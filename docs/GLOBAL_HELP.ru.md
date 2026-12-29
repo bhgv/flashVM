@@ -113,3 +113,5 @@ python3 ide/tests/check_global_help.py out/global-help
 **0.2785:** [Автоматические события GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — deviceAdded/deviceRemoved при опросе владельца, слабые источники, стабильная идентичность и схлопывание снимков; DEVICE_UNUSABLE, CHANGE, sampleInterval, кэш и OS-порты открыты.
 
 **0.2786:** [CHANGE контролов GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — одно событие на изменённый включённый контрол за тик, включая возврат к прежнему значению; новые выборки отложены, выключение сбрасывает отметки; DEVICE_UNUSABLE, sampleInterval, кэш и OS-порты открыты.
+
+**0.2787:** [События доступности GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — явная нативная доступность без отключения, типизированный DEVICE_UNUSABLE, стабильная идентичность и восстановление enabled; sampleInterval, кэш, полный исторический порядок событий и OS-порты открыты.

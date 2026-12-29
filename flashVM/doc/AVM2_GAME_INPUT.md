@@ -122,9 +122,40 @@ consumed without allocating an Event. No public host C ABI change.
 [native capture](../src/multimedia/input/game_input.cpp) ·
 [ABC and capture regression](../tests/avm2_game_input_changes_test.inc).
 
+## Temporary device unavailability (0.2787)
+
+The portable host can explicitly mark an attached token unreadable through
+[fvm_game_input_set_usable](FVM_GAME_INPUT_SET_USABLE.md). The next subscribed
+owner poll reports a typed GameInputEvent.DEVICE_UNUSABLE with the same device
+object. A newly connected unavailable device reports DEVICE_ADDED followed
+by DEVICE_UNUSABLE. A repeated unavailable snapshot produces no duplicates.
+Recovery clears the reported flag without disconnect/reconnect events;
+a subsequent loss is reported again. A complete loss and recovery between
+polls coalesces away. Each GameInput source holds at most 16 extra Boolean
+records, released on detach or an unsubscribed poll. The source remains weak.
+
+The physical connection remains in numDevices and getDeviceAt. Its metadata
+stay readable; enabled reports the effective state (requested enabled AND
+host usable), and value throws IOError while unusable. The guest can change
+its requested enabled flag while the host is unavailable. On recovery that
+requested state applies; the last accepted sample is retained until a fresh
+publication. Host changes in either direction clear dirty and pending CHANGE
+flags, and sample publication while unavailable returns UNSUPPORTED.
+Provider shutdown and actual detach still deliver DEVICE_REMOVED.
+
+The reference describes DEVICE_UNUSABLE for a Windows driver in use by
+another application. FlashVM exposes a platform-independent host signal
+rather than detecting Windows contention itself. Enumeration, ordering of
+initial added/unusable events, and enable recovery are explicit FlashVM
+choices pending historical runtime comparison.
+
+[Implementation](../src/avm2/game_input_events.cpp) ·
+[Guest regression](../tests/avm2_game_input_unusable_test.inc).
+
 ## Not yet implemented
 
-Automatic OS/SDL gamepad adapters and host-driven DEVICE_UNUSABLE delivery, historical attach/removal dispatch order, sampleInterval scheduling,
+Automatic OS/SDL gamepad adapters, exact historical connection and usability
+dispatch order, sampleInterval scheduling,
 sample caching to ByteArray, dynamic control extensions, and complete
 historical exception-ID/driver comparison. The native registry limits are our
 bounded implementation choices, not Flash Player's hardware limits.
@@ -142,6 +173,9 @@ notifications for two sources, weak source lifetime, resubscription, provider
 shutdown and coalescing of a transient connection. 0.2786 adds two-axis CHANGE,
 round-trip values, zero polls, GC, pause, listener removal, disable/re-enable
 from an AS3 callback, malformed snapshots, detach, and native capture isolation.
+0.2787 tests two subscribers (one only DEVICE_UNUSABLE), initial loss, repeated
+loss, recovery, effective enabled, unchanged identity, GC and pending CHANGE
+cancellation.
 [Native host fixture](../tests/game_input.c) checks isolation and bounds;
 [API catalogue](../tests/avm2_api_profiles.cpp) adds 360 exact GameInput gates;
 [compiler](../../disVM/compiler/test_as3_target.c) verifies older imports are
@@ -163,4 +197,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
+| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:80](../include/flashvm/game_input.h#L80) |
 <!-- source-links:end -->

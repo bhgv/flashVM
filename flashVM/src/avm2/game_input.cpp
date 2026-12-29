@@ -47,11 +47,11 @@ FVM_Result bad_index(FVM_Context *context)
 }
 
 
-/* EN: Disabled or removed devices cannot return a sample.
- * RU: Выключенное или удалённое устройство не возвращает выборку. */
+/* EN: Disabled, unusable or removed devices cannot return a sample.
+ * RU: Выключенное, недоступное или удалённое устройство не возвращает выборку. */
 FVM_Result disabled(FVM_Context *context)
 {
-    return raise_error(context, NativeIOError, "GameInput device is disabled or removed", 0);
+    return raise_error(context, NativeIOError, "GameInput device is disabled, unusable or removed", 0);
 }
 
 

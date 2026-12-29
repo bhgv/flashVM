@@ -18,6 +18,7 @@ namespace
  * RU: Метаданные и выборки принадлежат одному подключению. */
 struct Device
 {
+    bool readable; /* Host can sample this connection / Хост может опрашивать подключение. */
     FVM_GameInputDeviceInfo info; /* Copied identity / Копия ID. */
     FVM_GameInputControlInfo controls[FVM_GAME_INPUT_MAX_CONTROLS]; /* Descriptors + values / Описания и значения. */
     bool dirty[FVM_GAME_INPUT_MAX_CONTROLS]; /* Changed since capture / Изменения после снимка. */
@@ -268,6 +269,7 @@ extern "C" FVM_Result fvm_game_input_attach(FVM_Context *context, const char *id
     }
     Device candidate;
     std::memset(&candidate, 0, sizeof(candidate));
+    candidate.readable = true;
     candidate.info.struct_size = sizeof(candidate.info);
     if (!label(id, candidate.info.id, sizeof(candidate.info.id), true) ||
         !label(name, candidate.info.name, sizeof(candidate.info.name), false) ||
@@ -316,6 +318,44 @@ extern "C" FVM_Result fvm_game_input_detach(FVM_Context *context, FVM_GameInputH
     {
         context->game_input_devices->indexed.erase(handle);
     }
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — game_input.h. */
+extern "C" FVM_Result fvm_game_input_set_usable(FVM_Context *context, FVM_GameInputHandle handle, int readable)
+{
+    if (!usable(context) || !handle || (readable != 0 && readable != 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    Device *device = find(context->game_input_registry, handle);
+    if (!device)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (device->readable != (readable != 0))
+    {
+        device->readable = readable != 0;
+        fvm_game_input_clear_changes(context, handle);
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — game_input.h. */
+extern "C" FVM_Result fvm_game_input_get_usable(FVM_Context *context, FVM_GameInputHandle handle, int *out)
+{
+    if (!usable(context) || !handle || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Device *device = find(context->game_input_registry, handle);
+    if (!device)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = device->readable ? 1 : 0;
     return FVM_OK;
 }
 
@@ -384,6 +424,10 @@ extern "C" FVM_Result fvm_game_input_publish(FVM_Context *context, FVM_GameInput
     if (!device)
     {
         return FVM_NOT_FOUND;
+    }
+    if (!device->readable)
+    {
+        return FVM_UNSUPPORTED;
     }
     if (count != device->info.control_count)
     {

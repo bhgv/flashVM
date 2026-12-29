@@ -398,6 +398,7 @@ bool disconnected(FVM_Object *modern,const FVM_Value &klass,const FVM_Value &dev
 #include "avm2_game_input_event_test.inc"
 #include "avm2_game_input_hotplug_test.inc"
 #include "avm2_game_input_changes_test.inc"
+#include "avm2_game_input_unusable_test.inc"
 
 /* [GC:] EN: Create independent older/newer movie plans with the chosen ceiling.
  * RU: Создать независимые старый/новый планы с выбранным потолком API. */
@@ -430,7 +431,7 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
         at(modern,ControlAt,retained_device,0,retained_control)==FVM_OK && retained_control.object==control.object);
     FVM_ObjectRootScope device_root(context,device.object);
     FVM_ObjectRootScope control_root(context,control.object);
-    CHECK(disconnected(modern,klass,device,control,first,second) && hotplug(modern,klass) && control_changes(modern,klass) && native_change_boundary(context));
+    CHECK(disconnected(modern,klass,device,control,first,second) && hotplug(modern,klass) && control_changes(modern,klass) && native_change_boundary(context) && unusable_events(modern,klass));
     return true;
 }
 }

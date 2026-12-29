@@ -19,7 +19,7 @@ context: live [FVM_Context](../src/core/runtime.hpp#L379) owned by the calling t
 
 ## Result and errors
 
-OK; NOT_FOUND for stale token; INVALID_ARGUMENT for incorrect length, invalid context or values including NaN/infinity. Entire previous sample is preserved on failure.
+OK; NOT_FOUND for stale token; UNSUPPORTED for a connected but unusable token; INVALID_ARGUMENT for incorrect length, invalid context or values including NaN/infinity. Entire previous sample is preserved on failure.
 
 ## Ownership, threading and availability
 
@@ -37,6 +37,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:96](../include/flashvm/game_input.h#L96) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:112](../include/flashvm/game_input.h#L112) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

@@ -74,6 +74,8 @@ typedef FVM_Context::GameInputObserver GameInputObserver; /* Native context-loca
 namespace
 {
 const unsigned int GameSourceSeen = LibraryFirst; /* [GC:] Managed map of reported devices / Карта сообщённых устройств. */
+const unsigned int GameSourceUnusable = LibrarySecond; /* [GC:] Reported unusable tokens / Сообщённые недоступные маркеры. */
+const char *const DeviceUnusable = "deviceUnusable"; /* Public event type / Тип события. */
 const char *const DeviceAdded = "deviceAdded"; /* Public event type / Тип события. */
 const char *const DeviceRemoved = "deviceRemoved"; /* Public event type / Тип события. */
 
@@ -86,16 +88,17 @@ void release_observer(void *data)
 }
 
 
-/* EN: Check both lifecycle event types without allocating or calling script.
- * RU: Проверить обе подписки без выделения и выполнения скрипта. */
+/* EN: Check the three lifecycle event types without allocating or calling script.
+ * RU: Проверить три подписки без выделения и выполнения скрипта. */
 bool subscribed(FVM_Object &source)
 {
     FVM_Object *table = 0;
-    FVM_Value added, removed;
+    FVM_Value added, removed, unusable;
     fvm_value_string(&added, DeviceAdded);
     fvm_value_string(&removed, DeviceRemoved);
+    fvm_value_string(&unusable, DeviceUnusable);
     return event_table(source, false, table) == FVM_OK &&
-        (has_listener(table, added, true) || has_listener(table, removed, true));
+        (has_listener(table, added, true) || has_listener(table, removed, true) || has_listener(table, unusable, true));
 }
 
 
@@ -127,6 +130,7 @@ FVM_Result collect_sources(FVM_Context *context, fvm_detail::vector<FVM_Value> &
         else
         {
             source->indexed.erase(GameSourceSeen);
+            source->indexed.erase(GameSourceUnusable);
         }
     }
     return FVM_OK;
@@ -138,7 +142,7 @@ FVM_Result collect_sources(FVM_Context *context, fvm_detail::vector<FVM_Value> &
  * RU: Снять упорядоченный снимок до обработчиков; out удерживает идентичности
  * даже при отключении устройства из обработчика. */
 FVM_Result capture_devices(FVM_Context *context, fvm_detail::vector<FVM_Value> &out,
-                           FVM_ExecutionWorkScope &work)
+                           bool *unusable, FVM_ExecutionWorkScope &work)
 {
     int available = 0;
     unsigned int count = 0;
@@ -160,7 +164,13 @@ FVM_Result capture_devices(FVM_Context *context, fvm_detail::vector<FVM_Value> &
             result = game_device_value(context, info, device);
             if (result == FVM_OK)
             {
-                out.push_back(device);
+                int readable = 0;
+                result = fvm_game_input_get_usable(context, info.handle, &readable);
+                if (result == FVM_OK)
+                {
+                    unusable[i] = readable == 0;
+                    out.push_back(device);
+                }
             }
         }
     }
@@ -187,7 +197,7 @@ bool contains(const fvm_detail::vector<FVM_Value> &devices, FVM_GameInputHandle 
  * listener. A temporary root retains its immutable descriptor after erasure.
  * RU: Доставить удаления по маркерам; удалить запись до обработчика.
  * Временный корень удерживает описание после удаления записи. */
-FVM_Result removed_devices(FVM_Object &source, FVM_Object &seen,
+FVM_Result removed_devices(FVM_Object &source, FVM_Object &seen, FVM_Object &reported_unusable,
                            const fvm_detail::vector<FVM_Value> &devices, FVM_ExecutionWorkScope &work)
 {
     for (Slots::iterator i = seen.indexed.begin(); i != seen.indexed.end();)
@@ -204,6 +214,7 @@ FVM_Result removed_devices(FVM_Object &source, FVM_Object &seen,
         {
             FVM_ObjectRootScope retained(source.owner, device.object);
             seen.indexed.erase(handle);
+            reported_unusable.indexed.erase(handle);
             const FVM_Result result = service_event(source, NativeGameInputEvent, DeviceRemoved, &device);
             if (result != FVM_OK)
             {
@@ -223,8 +234,8 @@ FVM_Result removed_devices(FVM_Object &source, FVM_Object &seen,
  * order; callbacks cannot invalidate the rooted snapshot or create duplicate events.
  * RU: Записать и доставить новые подключения в порядке снимка; callbacks
  * не могут инвалидировать удерживаемый снимок или продублировать события. */
-FVM_Result added_devices(FVM_Object &source, FVM_Object &seen,
-                         const fvm_detail::vector<FVM_Value> &devices, FVM_ExecutionWorkScope &work)
+FVM_Result added_devices(FVM_Object &source, FVM_Object &seen, FVM_Object &reported_unusable,
+                         const fvm_detail::vector<FVM_Value> &devices, const bool *unusable, FVM_ExecutionWorkScope &work)
 {
     for (size_t i = 0; i < devices.size() && !source.owner->player9_system_paused; ++i)
     {
@@ -244,6 +255,24 @@ FVM_Result added_devices(FVM_Object &source, FVM_Object &seen,
                 return result;
             }
         }
+        /* EN: A connected but unreadable device is not detached. Report its
+         * unavailable edge independently, once, and clear the edge on recovery.
+         * RU: Недоступное подключение не удаляется. Сообщить отдельно один
+         * переход в недоступность; сбросить отметку при восстановлении. */
+        if (!unusable[i])
+        {
+            reported_unusable.indexed.erase(handle);
+        }
+        else if (!source.owner->player9_system_paused &&
+                 reported_unusable.indexed.find(handle) == reported_unusable.indexed.end())
+        {
+            fvm_value_boolean(&reported_unusable.indexed[handle], true);
+            const FVM_Result result = service_event(source, NativeGameInputEvent, DeviceUnusable, &device);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
     }
     return FVM_OK;
 }
@@ -254,11 +283,12 @@ FVM_Result added_devices(FVM_Object &source, FVM_Object &seen,
  * RU: Согласовать один источник; его закрытая карта владеет прежними
  * идентичностями. Карта публикуется до выделений обработчика. */
 FVM_Result reconcile(FVM_Object &source, const fvm_detail::vector<FVM_Value> &devices,
-                     FVM_ExecutionWorkScope &work)
+                     const bool *unusable, FVM_ExecutionWorkScope &work)
 {
     if (!subscribed(source))
     {
         source.indexed.erase(GameSourceSeen);
+        source.indexed.erase(GameSourceUnusable);
         return FVM_OK;
     }
     FVM_Object *seen = load_object(&source, GameSourceSeen);
@@ -273,8 +303,20 @@ FVM_Result reconcile(FVM_Object &source, const fvm_detail::vector<FVM_Value> &de
         source.indexed[GameSourceSeen] = object(seen);
     }
     FVM_ObjectRootScope retained(source.owner, seen);
-    const FVM_Result result = removed_devices(source, *seen, devices, work);
-    return result == FVM_OK ? added_devices(source, *seen, devices, work) : result;
+    FVM_Object *reported_unusable = load_object(&source, GameSourceUnusable);
+    if (!reported_unusable)
+    {
+        const FVM_Result result = fvm_object_create(source.owner, &reported_unusable);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope retained_flags(source.owner, reported_unusable);
+        source.indexed[GameSourceUnusable] = object(reported_unusable);
+    }
+    FVM_ObjectRootScope retained_flags(source.owner, reported_unusable);
+    const FVM_Result result = removed_devices(source, *seen, *reported_unusable, devices, work);
+    return result == FVM_OK ? added_devices(source, *seen, *reported_unusable, devices, unusable, work) : result;
 }
 }
 
@@ -309,12 +351,13 @@ FVM_Result poll_game_input(FVM_Context *context, FVM_ExecutionWorkScope &work)
     }
     fvm_detail::vector<FVM_Value> devices;
     FVM_ValueVectorRootScope device_roots(context, devices);
-    result = capture_devices(context, devices, work);
+    bool unusable[FVM_GAME_INPUT_MAX_DEVICES];
+    result = capture_devices(context, devices, unusable, work);
     /* EN: Oldest source first, matching registration order.
      * RU: Сначала самый ранний источник, в порядке регистрации. */
     for (size_t i = sources.size(); result == FVM_OK && i && !context->player9_system_paused; --i)
     {
-        result = reconcile(*sources[i - 1].object, devices, work);
+        result = reconcile(*sources[i - 1].object, devices, unusable, work);
     }
     return result;
 }

@@ -19,7 +19,7 @@ context: live [FVM_Context](../src/core/runtime.hpp#L379) owned by the calling t
 
 ## Result and errors
 
-OK; NOT_FOUND for missing control/device; INVALID_ARGUMENT for invalid output, zero token or context. No output change on failure.
+OK; NOT_FOUND for missing control/device; INVALID_ARGUMENT for invalid output, zero token or context. No output change on failure. An unusable but connected token still returns copied metadata and the last accepted sample; query usability separately.
 
 ## Ownership, threading and availability
 
@@ -37,7 +37,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:88](../include/flashvm/game_input.h#L88) |
+| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:102](../include/flashvm/game_input.h#L102) |
 | `FVM_GameInputControlInfo` | struct | [include/flashvm/game_input.h:36](../include/flashvm/game_input.h#L36) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

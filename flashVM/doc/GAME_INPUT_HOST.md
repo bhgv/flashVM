@@ -27,6 +27,8 @@ finite values must fit the specified closed interval.
 | [fvm_game_input_status](FVM_GAME_INPUT_STATUS.md) | Read host availability together with the connected device count. |
 | [fvm_game_input_attach](FVM_GAME_INPUT_ATTACH.md) | Register one connection and copy its immutable descriptors and initial values. |
 | [fvm_game_input_detach](FVM_GAME_INPUT_DETACH.md) | Remove one live connection, compacting enumeration order. |
+| [fvm_game_input_set_usable](FVM_GAME_INPUT_SET_USABLE.md) | Mark a connected token usable or unavailable without detach. |
+| [fvm_game_input_get_usable](FVM_GAME_INPUT_GET_USABLE.md) | Query live usability independently of provider support. |
 | [fvm_game_input_device_at](FVM_GAME_INPUT_DEVICE_AT.md) | Copy the device at a current enumeration index. |
 | [fvm_game_input_device_info](FVM_GAME_INPUT_DEVICE_INFO.md) | Copy device metadata using its stable connection token. |
 | [fvm_game_input_control_at](FVM_GAME_INPUT_CONTROL_AT.md) | Copy a control descriptor and last accepted numeric value. |
@@ -36,9 +38,10 @@ finite values must fit the specified closed interval.
 
 1. Open a permitted controller using the host OS API.
 2. Declare support and attach a device with its ID, descriptors and initial samples.
-3. For each host poll, publish all controls through [`fvm_game_input_publish`](../include/flashvm/game_input.h#L96).
-4. Use connection tokens, not enumeration indices, for reads and detach.
-5. Disable the provider at shutdown. Context destruction automatically releases copied state.
+3. If sampling becomes unavailable without detach, set usable=0; set usable=1 on recovery.
+4. For each usable host poll, publish all controls through [`fvm_game_input_publish`](../include/flashvm/game_input.h#L112).
+5. Use connection tokens, not enumeration indices, for reads and detach.
+6. Disable the provider at shutdown. Context destruction automatically releases copied state.
 
 [Source-built C90 test](../tests/game_input.c) is a headless exercise of all
 operations, two contexts, bounds, transactional rejection, string copying,
@@ -55,6 +58,8 @@ reconnection and token retirement. No physical device was tested.
 
 **0.2786:** [GameInput control CHANGE](AVM2_GAME_INPUT.md) — one event per changed enabled control per tick, including changes returning to the original value; fresh samples deferred, disable resets; DEVICE_UNUSABLE, sampleInterval, caching and OS ports remain open.
 
+**0.2787:** [GameInput usability events](AVM2_GAME_INPUT.md) — explicit native usability state without detach, typed DEVICE_UNUSABLE, stable identity and enable recovery; sampleInterval, caching, full historical event order and OS ports remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -65,11 +70,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_game_input_attach` | function | [include/flashvm/game_input.h:65](../include/flashvm/game_input.h#L65) |
-| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:88](../include/flashvm/game_input.h#L88) |
+| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:102](../include/flashvm/game_input.h#L102) |
 | `fvm_game_input_detach` | function | [include/flashvm/game_input.h:71](../include/flashvm/game_input.h#L71) |
-| `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:78](../include/flashvm/game_input.h#L78) |
-| `fvm_game_input_device_info` | function | [include/flashvm/game_input.h:83](../include/flashvm/game_input.h#L83) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:96](../include/flashvm/game_input.h#L96) |
+| `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:92](../include/flashvm/game_input.h#L92) |
+| `fvm_game_input_device_info` | function | [include/flashvm/game_input.h:97](../include/flashvm/game_input.h#L97) |
+| `fvm_game_input_get_usable` | function | [include/flashvm/game_input.h:85](../include/flashvm/game_input.h#L85) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:112](../include/flashvm/game_input.h#L112) |
 | `fvm_game_input_set_available` | function | [include/flashvm/game_input.h:50](../include/flashvm/game_input.h#L50) |
+| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:80](../include/flashvm/game_input.h#L80) |
 | `fvm_game_input_status` | function | [include/flashvm/game_input.h:55](../include/flashvm/game_input.h#L55) |
 <!-- source-links:end -->

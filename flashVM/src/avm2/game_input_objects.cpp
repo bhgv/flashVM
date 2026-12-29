@@ -68,10 +68,9 @@ FVM_GameInputHandle game_device_handle(FVM_Object &device)
 /* EN/RU: Contract/Договор — game_input_objects.hpp. */
 bool game_device_enabled(FVM_Object &device)
 {
-    FVM_GameInputDeviceInfo info;
-    info.struct_size = sizeof(info);
+    int usable = 0;
     return load_slot(&device, GameDeviceEnabled).boolean &&
-        fvm_game_input_device_info(device.owner, game_device_handle(device), &info) == FVM_OK;
+        fvm_game_input_get_usable(device.owner, game_device_handle(device), &usable) == FVM_OK && usable != 0;
 }
 
 

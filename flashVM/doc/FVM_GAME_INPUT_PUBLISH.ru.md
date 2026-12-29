@@ -19,7 +19,7 @@ context: живой [FVM_Context](../src/core/runtime.hpp#L379), принадл�
 
 ## Результат и ошибки
 
-OK; NOT_FOUND для устаревшего маркера; INVALID_ARGUMENT при неверной длине, контексте или значениях, включая NaN/бесконечность. При ошибке прежний снимок сохраняется полностью.
+OK; NOT_FOUND для устаревшего маркера; UNSUPPORTED для подключённого, но недоступного маркера; INVALID_ARGUMENT при неверной длине, контексте или значениях, включая NaN/бесконечность. При ошибке прежний снимок сохраняется полностью.
 
 ## Владение, поток и доступность
 
@@ -37,6 +37,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:96](../include/flashvm/game_input.h#L96) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:112](../include/flashvm/game_input.h#L112) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

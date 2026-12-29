@@ -71,6 +71,20 @@ FVM_API FVM_Result fvm_game_input_attach(FVM_Context *context, const char *id, c
 FVM_API FVM_Result fvm_game_input_detach(FVM_Context *context, FVM_GameInputHandle handle);
 
 
+/* EN: Mark one connected device usable/unusable (1/0), without detaching it.
+ * The initial state is usable; a change cancels pending control events.
+ * Unusable devices reject publication but keep metadata and last sample.
+ * RU: Отметить подключённое устройство доступным/недоступным (1/0) без
+ * отключения. Изначально доступно; переход отменяет ожидающие события
+ * контролов. Недоступные устройства отклоняют публикацию, хранят описания. */
+FVM_API FVM_Result fvm_game_input_set_usable(FVM_Context *context, FVM_GameInputHandle handle, int usable);
+
+
+/* EN: Read current usability (1/0) for a live token; errors preserve output.
+ * RU: Прочитать доступность (1/0) живого маркера; ошибки не меняют выход. */
+FVM_API FVM_Result fvm_game_input_get_usable(FVM_Context *context, FVM_GameInputHandle handle, int *out);
+
+
 /* EN: Copy device by zero-based current enumeration index. Caller sets struct_size.
  * Invalid arguments or missing index preserve output.
  * RU: Копировать устройство по текущему индексу с нуля. Задать struct_size.
@@ -90,9 +104,11 @@ FVM_API FVM_Result fvm_game_input_control_at(FVM_Context *context, FVM_GameInput
 
 
 /* EN: Publish a complete snapshot in descriptor order. All values are checked
- * before writing any; count must match, even for zero controls. No script runs.
+ * before writing any; count must match, even for zero controls. Unusable devices
+ * return UNSUPPORTED. No script runs.
  * RU: Опубликовать полный снимок в порядке описаний. Все значения проверяются
- * до записи; count должен совпасть, включая ноль. Скрипт не выполняется. */
+ * до записи; count должен совпасть, включая ноль. Недоступное устройство —
+ * UNSUPPORTED. Скрипт не выполняется. */
 FVM_API FVM_Result fvm_game_input_publish(FVM_Context *context, FVM_GameInputHandle handle,
     unsigned int count, const double *values);
 

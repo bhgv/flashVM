@@ -16,7 +16,7 @@ namespace fvm_avm2
 enum GameInputSlot
 {
     GameDeviceHandle = LibraryFirst, /* Connection token / Маркер подключения. */
-    GameDeviceEnabled = LibrarySecond, /* Guest-enabled flag / Флаг гостя. */
+    GameDeviceEnabled = LibrarySecond, /* Requested guest-enable flag / Запрошенный флаг гостя. */
     GameDeviceId = LibraryThird, /* Copied managed ID / Управляемое ID. */
     GameDeviceName = LibraryFourth, /* Copied managed name / Управляемое имя. */
     GameDeviceCount = LibraryFifth, /* Immutable control count / Число контролов. */
@@ -34,8 +34,8 @@ enum GameInputSlot
 FVM_GameInputHandle game_device_handle(FVM_Object &device);
 
 
-/* EN: Test native connection and guest enable state without guest execution.
- * RU: Проверить подключение и enabled без входа в гостевой код. */
+/* EN: Test native connection, host usability and guest enable state without guest execution.
+ * RU: Проверить подключение, доступность и enabled без входа в гостевой код. */
 bool game_device_enabled(FVM_Object &device);
 
 

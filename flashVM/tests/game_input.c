@@ -85,6 +85,19 @@ static int exercise(FVM_Context *a, FVM_Context *b)
     samples[1] = 1.0;
     CHECK(fvm_game_input_publish(a, first, 2, samples) == FVM_OK);
     CHECK(value_is(a, first, 0, "AXIS_0", 0.25) && value_is(a, first, 1, "BUTTON_0", 1.0));
+    CHECK(fvm_game_input_get_usable(a, first, &available) == FVM_OK && available == 1 &&
+        fvm_game_input_set_usable(a, first, 2) == FVM_INVALID_ARGUMENT &&
+        fvm_game_input_set_usable(a, first, 0) == FVM_OK &&
+        fvm_game_input_get_usable(a, first, &available) == FVM_OK && available == 0);
+    CHECK(fvm_game_input_status(a, &available, &count) == FVM_OK && available && count == 2 &&
+        fvm_game_input_get_usable(b, first, &available) == FVM_NOT_FOUND && available == 1 &&
+        fvm_game_input_set_usable(b, first, 0) == FVM_NOT_FOUND &&
+        fvm_game_input_get_usable(a, first, 0) == FVM_INVALID_ARGUMENT);
+    samples[0] = 0.5;
+    CHECK(fvm_game_input_publish(a, first, 2, samples) == FVM_UNSUPPORTED &&
+        value_is(a, first, 0, "AXIS_0", 0.25) &&
+        fvm_game_input_set_usable(a, first, 1) == FVM_OK &&
+        fvm_game_input_get_usable(a, first, &available) == FVM_OK && available == 1);
     samples[0] = -1.0;
     samples[1] = HUGE_VAL;
     CHECK(fvm_game_input_publish(a, first, 2, samples) == FVM_INVALID_ARGUMENT);
@@ -99,7 +112,9 @@ static int exercise(FVM_Context *a, FVM_Context *b)
     CHECK(fvm_game_input_control_at(a, first, 2, &out) == FVM_NOT_FOUND && out.value == 42.0);
     CHECK(fvm_game_input_detach(a, first) == FVM_OK && fvm_game_input_detach(a, first) == FVM_NOT_FOUND);
     CHECK(fvm_game_input_device_at(a, 0, &info) == FVM_OK && info.handle == second);
-    CHECK(fvm_game_input_publish(a, first, 2, samples) == FVM_NOT_FOUND);
+    CHECK(fvm_game_input_publish(a, first, 2, samples) == FVM_NOT_FOUND &&
+        fvm_game_input_set_usable(a, first, 0) == FVM_NOT_FOUND &&
+        fvm_game_input_get_usable(a, first, &available) == FVM_NOT_FOUND && available == 1);
     CHECK(fvm_game_input_attach(a, "pad-a", "Reconnect", 0, 0, &fresh) == FVM_OK && fresh != first && fresh != second);
     CHECK(fvm_game_input_set_available(a, 0) == FVM_OK && fvm_game_input_status(a, &available, &count) == FVM_OK && !available && !count);
     CHECK(fvm_game_input_device_info(a, fresh, &info) == FVM_NOT_FOUND);

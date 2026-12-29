@@ -28,6 +28,8 @@ ActionScript или конкретного OS-драйвера. Гостевой
 | [fvm_game_input_status](FVM_GAME_INPUT_STATUS.ru.md) | Прочитать доступность хоста и число подключённых устройств. |
 | [fvm_game_input_attach](FVM_GAME_INPUT_ATTACH.ru.md) | Зарегистрировать одно подключение и скопировать описания и начальные значения. |
 | [fvm_game_input_detach](FVM_GAME_INPUT_DETACH.ru.md) | Удалить одно живое подключение, уплотнив порядок перечисления. |
+| [fvm_game_input_set_usable](FVM_GAME_INPUT_SET_USABLE.ru.md) | Отметить доступность подключённого маркера без отключения. |
+| [fvm_game_input_get_usable](FVM_GAME_INPUT_GET_USABLE.ru.md) | Прочитать доступность независимо от поддержки провайдера. |
 | [fvm_game_input_device_at](FVM_GAME_INPUT_DEVICE_AT.ru.md) | Копировать устройство по текущему индексу перечисления. |
 | [fvm_game_input_device_info](FVM_GAME_INPUT_DEVICE_INFO.ru.md) | Копировать метаданные по стабильному маркеру подключения. |
 | [fvm_game_input_control_at](FVM_GAME_INPUT_CONTROL_AT.ru.md) | Копировать описание контрола и его последнее принятое значение. |
@@ -37,9 +39,10 @@ ActionScript или конкретного OS-драйвера. Гостевой
 
 1. Хост открывает разрешённый контроллер через свой OS API.
 2. Объявляет поддержку, подключает устройство с идентификатором, описаниями и начальными значениями.
-3. При каждом опросе публикует все контролы через [`fvm_game_input_publish`](../include/flashvm/game_input.h#L96).
-4. Использует маркеры для чтения и отключения, не индексы.
-5. Перед окончанием работы отключает провайдер. Удаление контекста освобождает копии автоматически.
+3. Если выборки недоступны без отключения, задаёт usable=0; при восстановлении usable=1.
+4. При каждом доступном опросе публикует все контролы через [`fvm_game_input_publish`](../include/flashvm/game_input.h#L112).
+5. Использует маркеры для чтения и отключения, не индексы.
+6. Перед окончанием работы отключает провайдер. Удаление контекста освобождает копии автоматически.
 
 [Тест C90](../tests/game_input.c) — воспроизводимый headless пример всех
 операций с двумя контекстами, пределами, отказами без изменения состояния,
@@ -57,6 +60,8 @@ ActionScript или конкретного OS-драйвера. Гостевой
 
 **0.2786:** [CHANGE контролов GameInput](AVM2_GAME_INPUT.ru.md) — одно событие на изменённый включённый контрол за тик, включая возврат к прежнему значению; новые выборки отложены, выключение сбрасывает отметки; DEVICE_UNUSABLE, sampleInterval, кэш и OS-порты открыты.
 
+**0.2787:** [События доступности GameInput](AVM2_GAME_INPUT.ru.md) — явная нативная доступность без отключения, типизированный DEVICE_UNUSABLE, стабильная идентичность и восстановление enabled; sampleInterval, кэш, полный исторический порядок событий и OS-порты открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -67,11 +72,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_game_input_attach` | function | [include/flashvm/game_input.h:65](../include/flashvm/game_input.h#L65) |
-| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:88](../include/flashvm/game_input.h#L88) |
+| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:102](../include/flashvm/game_input.h#L102) |
 | `fvm_game_input_detach` | function | [include/flashvm/game_input.h:71](../include/flashvm/game_input.h#L71) |
-| `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:78](../include/flashvm/game_input.h#L78) |
-| `fvm_game_input_device_info` | function | [include/flashvm/game_input.h:83](../include/flashvm/game_input.h#L83) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:96](../include/flashvm/game_input.h#L96) |
+| `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:92](../include/flashvm/game_input.h#L92) |
+| `fvm_game_input_device_info` | function | [include/flashvm/game_input.h:97](../include/flashvm/game_input.h#L97) |
+| `fvm_game_input_get_usable` | function | [include/flashvm/game_input.h:85](../include/flashvm/game_input.h#L85) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:112](../include/flashvm/game_input.h#L112) |
 | `fvm_game_input_set_available` | function | [include/flashvm/game_input.h:50](../include/flashvm/game_input.h#L50) |
+| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:80](../include/flashvm/game_input.h#L80) |
 | `fvm_game_input_status` | function | [include/flashvm/game_input.h:55](../include/flashvm/game_input.h#L55) |
 <!-- source-links:end -->
