@@ -72,6 +72,12 @@ typedef enum AgalOpcode
     AGAL_M33 = 23, /* Matrix 3x3 / Матрица 3x3. */
     AGAL_M44 = 24, /* Matrix 4x4 / Матрица 4x4. */
     AGAL_M34 = 25, /* Matrix 3x4 / Матрица 3x4. */
+    AGAL_IFE = 28, /* Scalar equal / Равны. */
+    AGAL_INE = 29, /* Scalar not equal / Не равны. */
+    AGAL_IFG = 30, /* Scalar greater or equal / Не меньше. */
+    AGAL_IFL = 31, /* Scalar less / Меньше. */
+    AGAL_ELS = 32, /* Else / Иначе. */
+    AGAL_EIF = 33, /* End if / Конец условия. */
     AGAL_KIL = 39, /* Discard / Отбросить. */
     AGAL_TEX = 40, /* Sample RGBA8 / Выборка RGBA8. */
     AGAL_SGE = 41, /* Greater or equal / Не меньше. */
@@ -106,6 +112,7 @@ typedef struct AgalInstruction
     unsigned char mask;   /* Destination lane mask / Маска. */
     AgalSource a;         /* First source / Первый источник. */
     AgalSource b;         /* Second source or fs index / Второй источник либо fs. */
+    unsigned short target; /* Forward branch target / Цель перехода. */
     short bias;           /* Signed sampler LOD eighths / Знаковый LOD, восьмые. */
 } AgalInstruction;
 
@@ -132,8 +139,10 @@ typedef struct AgalPlan
     unsigned int stage;    /* 0 vertex or 1 fragment / Стадия. */
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */
     unsigned int relative_constants; /* Full vertex bank needed / Нужен весь банк vc. */
+    unsigned int flow; /* Structured flow present / Есть ветвление. */
+    unsigned char may_write[FVM_GRAPHICS_AGAL_VARYINGS]; /* Any vertex write / Любая запись. */
     unsigned char reads[FVM_GRAPHICS_AGAL_VARYINGS];  /* Fragment read lanes / Чтение. */
-    unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Vertex written lanes / Запись. */
+    unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Definitely written vertex lanes / Гарантированная запись. */
     AgalSampler samplers[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Static fs state / Состояние fs. */
     AgalInstruction code[AGAL_MAX_INSTRUCTIONS];      /* Decoded operations / Команды. */
 } AgalPlan;

@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2801:** [Structured AGAL2 flow](../flashVM/doc/GRAPHICS_AGAL2.md#flow-02801) — Scalar ife/ine/ifg/ifl, els/eif in both native stages; definite assignments at joins, CPU and GLSL/ESSL execution; texture/flow mixing and other AGAL2 operations remain open.
+
 **0.2800:** [AGAL2 full vertex constant bank](../flashVM/doc/GRAPHICS_AGAL2.md#vc-02800) — 250 vertex constants, separate explicit bank preserving the old ABI, relative and matrix bounds, indexed CPU draw and Mesa. 502 direct and 248 relative cases.
 
 **0.2799:** [AGAL2 extended fc bank](../flashVM/doc/GRAPHICS_AGAL2.md#fc-02799) — 64 fragment constants, explicit C API write, legacy 28 ceiling, CPU/raster/GLSL; 130 cases, matrices, rollback and context loss. Standard still not advertised.

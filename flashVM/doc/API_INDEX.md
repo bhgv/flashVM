@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Structured AGAL2 flow](GRAPHICS_AGAL2.md#flow-02801).
+
 [R26: AGAL2 full vertex constant bank](GRAPHICS_AGAL2.md#vc-02800).
 
 [R26: AGAL2 extended fc bank](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS_OPTIONS.md).

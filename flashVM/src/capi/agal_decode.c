@@ -2,7 +2,7 @@
  * EN: Exact AGAL1 wire decoder and lane-level straight-line validation.
  * RU: Точный декодер AGAL1 и проверка компонент линейной программы.
  */
-#include "agal_private.h"
+#include "agal_flow_decode.h"
 #include <string.h>
 
 
@@ -35,7 +35,7 @@ static int zero_bytes(const unsigned char *p, unsigned int count)
  * RU: Вернуть число источников; ноль для неизвестной или неподдержанной команды. */
 unsigned int fvm_agal_arity(unsigned int op)
 {
-    if (op <= AGAL_M34 || op == AGAL_KIL || op == AGAL_TEX || (op >= AGAL_SGE && op <= AGAL_SNE))
+    if (op <= AGAL_M34 || (op >= AGAL_IFE && op <= AGAL_IFL) || op == AGAL_KIL || op == AGAL_TEX || (op >= AGAL_SGE && op <= AGAL_SNE))
     {
         switch (op)
         {
@@ -258,6 +258,36 @@ static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstructio
 }
 
 
+/* EN: Conditional operands select one replicated component; block markers
+ * have no operands. Keep reserved bytes zero and reject legacy versions.
+ * RU: Условия используют одну повторённую компоненту; маркеры без операндов.
+ * Зарезервированные байты нулевые; старый формат не допускается. */
+static FVM_Result flow_instruction(const unsigned char *p, AgalPlan *plan,
+    AgalInstruction *ins, const unsigned char *temps, unsigned int op)
+{
+    FVM_Result result;
+    if (plan->version != AGAL2_VERSION)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (!zero_bytes(p + 4, 4))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    ins->opcode = (unsigned char)op;
+    if (op >= AGAL_ELS)
+    {
+        return zero_bytes(p + 8, 16) ? FVM_OK : FVM_INVALID_ARGUMENT;
+    }
+    if (p[11] != (p[11] & 3U) * 85U || p[19] != (p[19] & 3U) * 85U)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = source(p + 8, &ins->a, plan, temps, 1U, 0);
+    return result == FVM_OK ? source(p + 16, &ins->b, plan, temps, 1U, 0) : result;
+}
+
+
 /* EN: Decode one record and validate all sources before destination publication.
  * RU: Декодировать одну команду, проверяя источники до публикации назначения. */
 static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
@@ -268,6 +298,10 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
     unsigned int read_mask;
     unsigned int row;
     FVM_Result result;
+    if (opcode >= AGAL_IFE && opcode <= AGAL_EIF)
+    {
+        return flow_instruction(p, plan, ins, temps, (unsigned int)opcode);
+    }
     if (!arity)
     {
         return FVM_UNSUPPORTED;
@@ -343,6 +377,7 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
         else if (ins->type == AGAL_VARYING)
         {
             plan->writes[ins->reg] |= ins->mask;
+            plan->may_write[ins->reg] |= ins->mask;
         }
         else
         {
@@ -358,6 +393,7 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
 {
     const unsigned char *p = (const unsigned char *)data;
     unsigned char temps[AGAL_TEMPS];
+    AgalFlowCheck flow;
     unsigned int output = 0;
     unsigned int i;
     size_t count;
@@ -382,6 +418,7 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     }
     memset(plan, 0, sizeof(*plan));
     memset(temps, 0, sizeof(temps));
+    memset(&flow, 0, sizeof(flow));
     plan->version = (unsigned int)version;
     plan->stage = stage;
     plan->count = (unsigned int)count;
@@ -389,10 +426,14 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     for (i = 0; i < plan->count; ++i, p += AGAL_RECORD_BYTES)
     {
         result = instruction(p, plan, plan->code + i, temps, &output, flags);
+        if (result == FVM_OK)
+        {
+            result = fvm_agal_flow_step(&flow, plan, i, temps, &output);
+        }
         if (result != FVM_OK)
         {
             return result;
         }
     }
-    return output == AGAL_ALL ? FVM_OK : FVM_INVALID_ARGUMENT;
+    return !flow.depth && output == AGAL_ALL ? FVM_OK : FVM_INVALID_ARGUMENT;
 }

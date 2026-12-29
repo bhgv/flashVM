@@ -120,6 +120,9 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
     static const Operand high = {2, 25, 228};
     static const Operand extended = {1, 63, 228};
     static const Operand index = {1, 245, 228};
+    static const Operand index_w = {1, 245, 255};
+    static const Operand index_x = {1, 245, 0};
+    static const Operand row = {1, 246, 228};
     Movie vertex, fragment, bad;
     FVM_GraphicsShaderInputs input;
     FVM_GraphicsShaderOutputs output;
@@ -132,9 +135,13 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
     emit(&vertex, 0, 2, 25, 8, index, zero);
     emit(&vertex, 24, 3, 0, 15, va, fc);
     relative(&vertex, 1, 2, 25, 3, 0);
+    emit(&vertex, 30, 0, 0, 0, index_w, index_x);
     emit(&vertex, 1, 4, 0, 15, fc, fc);
     /* Add vc1, which remains zero in both CPU and Mesa. */
     vertex.data[vertex.size - 8] = 1;
+    emit(&vertex, 32, 0, 0, 0, zero, zero);
+    emit(&vertex, 0, 4, 0, 15, row, zero);
+    emit(&vertex, 33, 0, 0, 0, zero, zero);
     begin(&fragment, 1);
     fragment.data[1] = 2;
     emit(&fragment, 1, 2, 25, 15, v, extended);
@@ -174,6 +181,16 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
     for (i = 0; i < 4; ++i)
     {
         CHECK((int)(output.output[i] * 255.0f + 0.5f) == pixels[i]);
+    }
+    /* Change only the comparison; preserve the relative matrix index.
+     * Меняем только сравнение, не индекс матрицы. */
+    bank.rows[245][0] = 247;
+    CHECK(fvm_graphics_program_run_extended(d, h, FVM_GRAPHICS_SHADER_VERTEX, &input, &bank, &output) == FVM_OK);
+    memcpy(input.varyings, output.varyings, sizeof(input.varyings));
+    CHECK(fvm_graphics_program_run(d, h, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output) == FVM_OK);
+    for (i = 0; i < 4; ++i)
+    {
+        CHECK((int)(output.output[i] * 255.0f + 0.5f) == pixels[4+i]);
     }
     for (mode = 0; mode < 2; ++mode)
     {

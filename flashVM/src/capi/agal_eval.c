@@ -87,6 +87,9 @@ static int load_source(const AgalSource *source, unsigned int row,
 }
 
 
+#include "agal_eval_flow.inc"
+
+
 /* EN: Dot product over the requested three or four components.
  * RU: Скалярное произведение по трём или четырём компонентам. */
 static double dot(const double *a, const double *b, unsigned int count)
@@ -392,6 +395,12 @@ static FVM_Result evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *p
     {
         limit = bank_count;
     }
+    /* Flow plans contain no texture reads; helper lanes are unobservable.
+     * В планах с ветвлением нет выборок; результаты соседей не наблюдаемы. */
+    if (plan->flow)
+    {
+        valid = FVM_FRAGMENT_CENTER;
+    }
     memset(temps, 0, sizeof(temps));
     memset(results, 0, sizeof(results));
     results[0].struct_size = sizeof(results[0]);
@@ -399,6 +408,15 @@ static FVM_Result evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *p
     {
         const AgalInstruction *ins = plan->code + i;
         double lod = 0.0;
+        if (ins->opcode >= AGAL_IFE && ins->opcode <= AGAL_EIF)
+        {
+            status = flow_next(ins, inputs, temps[0], bank, limit, &i);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            continue;
+        }
         if (ins->opcode == AGAL_TEX && valid != FVM_FRAGMENT_CENTER)
         {
             status = texture_lod(device, plan, ins, inputs, bank, limit, states, temps, &valid, &lod);

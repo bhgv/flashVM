@@ -99,6 +99,46 @@ RGBA (17,19,23,255). Rechecked graphics and guest regressions and
 register-JIT loop test. Varying10, instructions/budgets, MRT, float
 textures, guest Standard, physical GPUs and R25 remain open.
 
+## flow (0.2801)
+
+Version-2 native stages admit the structured scalar conditions
+`ife`, `ine`, `ifg` (greater or equal), `ifl` (strictly less), followed
+by optional `els` and mandatory `eif`. Wire assignments follow the
+[AGAL2 opcode table](https://webarchive-beta.loc.gov/playback-services/general/20240224010919mp_/https://www.adobe.com/devnet/flashplayer/articles/what-is-agal.html)
+and the [version-2 assembler](https://github.com/Gamua/Starling-Framework/blob/master/starling/src/com/adobe/utils/AGALMiniAssembler.as).
+Both comparison operands must be scalar replicated swizzles (xxxx,
+yyyy, zzzz or wwww); reserved destination and marker operands are zero.
+The [decoder](../src/capi/agal_decode.c) and
+[path validator](../src/capi/agal_flow_decode.c) precompute forward
+targets and intersect definite temporary, varying and output lane masks
+at each join. Inputs used anywhere are tracked conservatively; vertex
+varyings written in only one arm may be declared but cannot satisfy
+a fragment read. Missing/duplicate markers, invalid operands and
+incomplete assignments reject the upload transaction.
+
+The local validation stack admits 16 nested conditions; this is a
+FlashVM implementation budget, not an asserted historical hardware
+limit. The existing 200-record cap remains. The CPU evaluator runs only
+the selected arm, rejects nonfinite condition reads, and does not
+publish output on an active arithmetic error. GLSL120/ESSL100 emit
+structured scalar if/else. Texture and flow in the same stage remain
+UNSUPPORTED (divergent helper sampling and implicit LOD not yet
+implemented); texture in the other stage is legal. No public ABI
+change, no guest Standard admission, no derivatives, and no new provider
+claims.
+
+[Regression](../tests/graphics_program_agal2_flow.c): all four comparisons
+with less/equal/greater in both stages (24 cases), non-x swizzles,
+nested branches, inactive invalid arithmetic, active error rollback,
+path masks, linkage, malformed records, 16/17 nesting and exact
+4x4 divergent fragment raster. [Mesa](../tests/graphics_program_mesa.py)
+matches both vertex arms (RGBA 17,19,23,255 / 64,96,128,255) and all 16
+red/green split-fragment pixels with GLSL120 and ESSL100. Rechecked
+AGAL1/2, sampler state, draw, RTT, multisample, device and constrained
+profiles. Remaining: 10 varyings, instruction budgets, derivatives,
+texture/flow mixing, MRT/float textures, Standard guest/provider admission,
+physical GPUs and R25 acceptance.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

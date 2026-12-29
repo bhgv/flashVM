@@ -105,6 +105,10 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
     for (i = 0; i < plan->count; ++i)
     {
         const AgalInstruction *ins = plan->code + i;
+        if (ins->opcode == AGAL_ELS || ins->opcode == AGAL_EIF)
+        {
+            continue;
+        }
         mark(&registers, &ins->a, 0);
         if (ins->opcode >= AGAL_M33 && ins->opcode <= AGAL_M34)
         {
@@ -156,7 +160,7 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
     }
     for (i = 0; i < FVM_GRAPHICS_AGAL_VARYINGS; ++i)
     {
-        if (plan->stage ? plan->reads[i] : plan->writes[i])
+        if (plan->stage ? plan->reads[i] : plan->may_write[i])
         {
             declaration(sink, es ? "varying mediump " : "varying ", "fvm_v", i, 0);
         }
@@ -182,7 +186,7 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
     {
         for (i = 0; i < FVM_GRAPHICS_AGAL_VARYINGS; ++i)
         {
-            if (plan->writes[i])
+            if (plan->may_write[i])
             {
                 char name[GLSL_NAME_BYTES];
                 sprintf(name, "    fvm_v%u = vec4(0.0);\n", i);
@@ -371,6 +375,29 @@ static void expression(ShaderText *sink, unsigned int op, const char *a, const c
 }
 
 
+/* EN: Structured scalar comparisons preserve non-executed arms in GLSL.
+ * RU: Структурные скалярные сравнения сохраняют неисполнение другой ветви. */
+static void flow_text(ShaderText *sink, const AgalInstruction *ins, const AgalPlan *plan)
+{
+    static const char *const compare[] = {" == ", " != ", " >= ", " < "};
+    char a[GLSL_NAME_BYTES], b[GLSL_NAME_BYTES];
+    if (ins->opcode >= AGAL_ELS)
+    {
+        append(sink, ins->opcode == AGAL_ELS ? "    } else {\n" : "    }\n");
+        return;
+    }
+    source_name(a, &ins->a, 0, plan);
+    source_name(b, &ins->b, 0, plan);
+    append(sink, "    if ((");
+    append(sink, a);
+    append(sink, ").x");
+    append(sink, compare[ins->opcode - AGAL_IFE]);
+    append(sink, "(");
+    append(sink, b);
+    append(sink, ").x) {\n");
+}
+
+
 /* EN: Emit one exact write mask after a temporary expression, or fragment kill.
  * RU: Выдать точную маску записи после временного выражения либо kill. */
 static void instruction(ShaderText *sink, const AgalInstruction *ins, const AgalPlan *plan)
@@ -383,6 +410,11 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, const Agal
     unsigned int count = 1U;
     static const char lanes[] = "xyzw"; /* Destination component names / Компоненты. */
     unsigned int stage = plan->stage;
+    if (ins->opcode >= AGAL_IFE && ins->opcode <= AGAL_EIF)
+    {
+        flow_text(sink, ins, plan);
+        return;
+    }
     source_name(a, &ins->a, 0, plan);
     if (ins->opcode == AGAL_KIL)
     {

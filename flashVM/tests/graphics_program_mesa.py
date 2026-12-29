@@ -82,9 +82,32 @@ class GL:
         self.error = bind(library, "glGetError", u)
 
 
+# EN: Independently draw the divergent fragment flow fixture in all 16 pixels.
+# RU: Независимо отрисовать расхождение fragment во всех 16 пикселях.
+def flow_pixels(gl, program, es):
+    attr = gl.attrib(program, b"fvm_va0")
+    check(attr >= 0, "flow position")
+    for row, value in enumerate(((0,0,0,0), (1,0,0,1), (0,1,0,1))):
+        location = gl.uniform(program, f"fvm_fc{row}".encode())
+        check(location >= 0, "flow constant")
+        gl.uniform4f(location, *value)
+    vertices = (C.c_float * 12)(-1,-1,0,1,3,-1,0,1,-1,3,0,1)
+    gl.viewport(0,0,4,4)
+    gl.disable(0x0BD0)
+    gl.enable_attrib(attr)
+    gl.attrib_pointer(attr,4,0x1406,0,0,C.cast(vertices,C.c_void_p))
+    gl.draw(0x0004,0,3)
+    gl.finish()
+    pixels = (C.c_ubyte * 64)()
+    gl.read(0,0,4,4,0x1908,0x1401,pixels)
+    expected = ((255,0,0,255)*2 + (0,255,0,255)*2)*4
+    check(gl.error() == 0 and tuple(pixels) == expected, "divergent fragment pixels")
+    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 divergent fragment 16 pixels: PASS")
+
+
 # EN: Create one surfaceless pbuffer and test an independently compiled pair.
 # RU: Создать один surfaceless pbuffer и проверить независимо скомпилированную пару.
-def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False):
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -131,6 +154,12 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False):
             gl.program_log(program, len(log), None, log)
             raise RuntimeError(log.value.decode(errors="replace"))
         gl.use(program)
+        if flow:
+            flow_pixels(gl, program, es)
+            gl.delete_program(program)
+            for shader in (vs, fs, corpus):
+                gl.delete_shader(shader)
+            return
         attr = gl.attrib(program, b"fvm_va0")
         uniform = gl.uniform(program, b"fvm_vc[0]" if relative else b"fvm_vc0")
         sampler = gl.uniform(program, b"fvm_fs0")
@@ -174,6 +203,16 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False):
         check(gl.error() == 0 and tuple(pixel) == expected, f"RGBA {tuple(pixel)}")
         print(f"{'ESSL100' if es else 'GLSL120'} {'relative' if relative else 'direct'} RGBA {tuple(pixel)}: PASS; "
               f"{gl.string(0x1F01).decode()} / {gl.string(0x1F02).decode()}")
+        if extended_fc:
+            # EN/RU: Change only condition / Изменить только условие.
+            location = gl.uniform(program, b"fvm_vc[245]")
+            gl.uniform4f(location, 247.0, 0.0, 0.0, 246.0)
+            gl.draw(0x0004, 0, 3)
+            gl.finish()
+            gl.read(1, 1, 1, 1, 0x1908, 0x1401, pixel)
+            check(gl.error() == 0 and tuple(pixel) == (64,96,128,255),
+                  f"AGAL2 else RGBA {tuple(pixel)}")
+            print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 else RGBA {tuple(pixel)}: PASS")
         gl.delete_textures(1, C.byref(texture))
         gl.delete_program(program)
         for shader in (vs, fs, corpus):
@@ -190,8 +229,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False):
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100]]")
+    if len(sys.argv) not in (7, 9, 13, 17):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -199,9 +238,12 @@ def main():
     if len(sys.argv) >= 9:
         render(False, sys.argv[7], sys.argv[2], sys.argv[3], relative=True)
         render(True, sys.argv[8], sys.argv[5], sys.argv[6], relative=True)
-    if len(sys.argv) == 13:
+    if len(sys.argv) >= 13:
         render(False, sys.argv[9], sys.argv[10], sys.argv[3], relative=True, extended_fc=True)
         render(True, sys.argv[11], sys.argv[12], sys.argv[6], relative=True, extended_fc=True)
+    if len(sys.argv) == 17:
+        render(False, sys.argv[13], sys.argv[14], sys.argv[3], flow=True)
+        render(True, sys.argv[15], sys.argv[16], sys.argv[6], flow=True)
 
 
 if __name__ == "__main__":
