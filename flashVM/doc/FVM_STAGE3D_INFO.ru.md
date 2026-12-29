@@ -40,6 +40,8 @@ if (fvm_stage3d_info(context, 0, &info) == FVM_OK && info.width)
 
 [Readback](FVM_STAGE3D_READBACK.ru.md) · [Информация устройства](FVM_GRAPHICS_DEVICE_INFO.ru.md) · [Реализация](../src/capi/stage3d_c.cpp).
 
+[fvm_stage3d_memory](FVM_STAGE3D_MEMORY.ru.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -56,4 +58,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
+| `fvm_stage3d_memory` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
 <!-- source-links:end -->

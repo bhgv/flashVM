@@ -35,11 +35,11 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:44](../include/flashvm/graphics_draw.h#L44) |
 | `FVM_GRAPHICS_REFERENCE_DRAW_ABI` | macro / define | [include/flashvm/graphics_draw.h:14](../include/flashvm/graphics_draw.h#L14) |
-| `FVM_GraphicsBackend` | struct | [include/flashvm/graphics_device.h:74](../include/flashvm/graphics_device.h#L74) |
+| `FVM_GraphicsBackend` | struct | [include/flashvm/graphics_device.h:94](../include/flashvm/graphics_device.h#L94) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:78](../src/capi/graphics_device_internal.h#L78) |
 | `FVM_GraphicsDeviceConfig` | struct | [include/flashvm/graphics_device.h:32](../include/flashvm/graphics_device.h#L32) |
 | `FVM_GraphicsGeometryBackend` | struct | [include/flashvm/graphics_vertex.h:25](../include/flashvm/graphics_vertex.h#L25) |
-| `FVM_GraphicsPipelineBackend` | struct | [include/flashvm/graphics_device.h:333](../include/flashvm/graphics_device.h#L333) |
+| `FVM_GraphicsPipelineBackend` | struct | [include/flashvm/graphics_device.h:360](../include/flashvm/graphics_device.h#L360) |
 | `FVM_GraphicsReferenceDrawBackend` | struct | [include/flashvm/graphics_draw.h:29](../include/flashvm/graphics_draw.h#L29) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -36,5 +36,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:81](../include/flashvm/stage3d.h#L81) |
+| `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:88](../include/flashvm/stage3d.h#L88) |
 <!-- source-links:end -->

@@ -15,6 +15,7 @@ int main(void)
     FVM_GraphicsDeviceConfig config;
     FVM_GraphicsDevice *device = NULL;
     FVM_GraphicsDeviceInfo info;
+    FVM_GraphicsMemory memory; /* Logical device payload / Логический объём устройства. */
     FVM_GraphicsPipelineState pipeline;
     FVM_GraphicsPipelineState accepted;
     FVM_RasterColor color = {18, 52, 86, 255};
@@ -24,6 +25,7 @@ int main(void)
     unsigned char pixels[4 * 3 * 4];
     int ok;
     info.struct_size = sizeof(info);
+    memory.struct_size = sizeof(memory);
     accepted.struct_size = sizeof(accepted);
     memset(commands, 0, sizeof(commands));
     for (i = 0; i < 3; ++i)
@@ -37,6 +39,8 @@ int main(void)
     ok = fvm_graphics_device_config_init(&config) == FVM_OK &&
         fvm_graphics_device_create_cpu(&config, &device) == FVM_OK &&
         fvm_graphics_device_configure(device, 4, 3) == FVM_OK &&
+        fvm_graphics_device_memory(device, &memory) == FVM_OK &&
+        memory.used == 96 && memory.surfaces == memory.used &&
         fvm_graphics_pipeline_init(&pipeline, 4, 3) == FVM_OK &&
         fvm_graphics_device_set_pipeline(device, &pipeline) == FVM_OK &&
         fvm_graphics_device_get_pipeline(device, &accepted) == FVM_OK &&
@@ -50,7 +54,8 @@ int main(void)
             (unsigned int)pixels[2], (unsigned int)pixels[3]);
         ok = fvm_graphics_device_lose(device) == FVM_OK &&
             fvm_graphics_device_info(device, &info) == FVM_OK &&
-            info.lost && !info.used_bytes;
+            info.lost && !info.used_bytes &&
+            fvm_graphics_device_memory(device, &memory) == FVM_OK && !memory.used;
     }
     if (ok)
     {

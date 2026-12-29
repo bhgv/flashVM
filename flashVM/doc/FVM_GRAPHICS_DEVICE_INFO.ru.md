@@ -25,6 +25,8 @@ device: живое устройство. out: задать struct_size=sizeof(*o
 
 [Объявление](../include/flashvm/graphics_device.h#L121).
 
+[fvm_graphics_device_memory](FVM_GRAPHICS_DEVICE_MEMORY.ru.md)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -34,7 +36,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_info` | function | [include/flashvm/graphics_device.h:121](../include/flashvm/graphics_device.h#L121) |
+| `fvm_graphics_device_info` | function | [include/flashvm/graphics_device.h:141](../include/flashvm/graphics_device.h#L141) |
+| `fvm_graphics_device_memory` | function | [include/flashvm/graphics_device.h:148](../include/flashvm/graphics_device.h#L148) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:78](../src/capi/graphics_device_internal.h#L78) |
 | `FVM_GraphicsDeviceInfo` | struct | [include/flashvm/graphics_device.h:42](../include/flashvm/graphics_device.h#L42) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

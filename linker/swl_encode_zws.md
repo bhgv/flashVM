@@ -1,8 +1,8 @@
-# Encode an existing SWF 13–31 as ZWS
+# Encode an existing SWF 13–33 as ZWS
 
 [Русский](swl_encode_zws.ru.md) · [Wire format and VM decoder](../flashVM/doc/SWF13_ZWS.md)
 
-`swl zws OUTPUT.swf INPUT.fws` converts an existing uncompressed **SWF 13–31**.
+`swl zws OUTPUT.swf INPUT.fws` converts an existing uncompressed **SWF 13–33**.
 It does not author tags, change the SWF/ABC/API version, or turn a SWF 8/9
 link into a Player 11 movie. Existing SWL FWS/CWS link and ABC commands remain
 unchanged.
@@ -25,7 +25,7 @@ SDK is a configure error. No system liblzma or VM link is required.
 
 | Parameter | Contract |
 | --- | --- |
-| `fws`, `size` | Borrowed FWS13–31 bytes; exact UI32 FileLength; total at most 64 MiB. |
+| `fws`, `size` | Borrowed FWS13–33 bytes; exact UI32 FileLength; total at most 64 MiB. |
 | `writer`, `user` | Callback invoked once after a successful complete encode; output valid until return. |
 | `error`, `capacity` | Optional caller-owned diagnostic buffer. |
 | Return | 1 after writer acceptance, 0 on invalid input, codec/limit or writer failure. |

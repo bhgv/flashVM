@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2846 — R34 · SWF32–33, GPU memory and Loader recovery
+
+[SWF32–33, GPU memory and Loader recovery](SWF33_SUBSET.md#targets) — FP21 property visibility, CPU budget breakdown, FP20–30 static SDK deltas and malformed shared Loader replacements.
+
 ## 0.2844 — R32 · SWF31, FP20 and StageVideo orientation
 
 [SWF31, FP20 and StageVideo orientation](SWF31_SUBSET.md#targets) — SWF9–31 exact targets, 26,450 plan checks, clockwise rotation of shared video frames with a per-plane override and unchanged media clock.

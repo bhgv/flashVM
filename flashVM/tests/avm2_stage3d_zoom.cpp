@@ -44,9 +44,11 @@ enum Method
     EventOwn,  /* Static flag / Статическое свойство. */
     EventIn,   /* Static in / Наличие константы. */
     StageWrite, /* Read-only zoom / Запрет записи. */
+    Memory,    /* Software GPU counter / Счётчик GPU. */
+    MemoryWrite, /* Read-only counter / Запрет записи. */
     End        /* Closure count / Число замыканий. */
 };
-const unsigned char Counts[] = {0,5,6,7,1,1,1,1,1,1,0,2,2,0,0,1}; /* Formal counts / Число параметров. */
+const unsigned char Counts[] = {0,5,6,7,1,1,1,1,1,1,0,2,2,0,0,1,1,1}; /* Formal counts / Число параметров. */
 
 
 /* EN: Author each method in the declaring SWF. No source SDK is needed.
@@ -56,9 +58,9 @@ Bytes film(unsigned char version)
     using namespace avm2_test;
     const char *names[] = {"configureBackBuffer","configureBackBuffer","configureBackBuffer",
         "backBufferWidth","backBufferHeight","contentsScaleFactor","browserZoomFactor",
-        "backBufferWidth","trace","BROWSER_ZOOM_CHANGE","hasOwnProperty","in","owns","contains","setter","target",
+        "backBufferWidth","trace","BROWSER_ZOOM_CHANGE","hasOwnProperty","in","owns","contains","setter","totalGPUMemory","totalGPUMemory","target",
         "basic","density","browser","widthOf","heightOf","scaleOf","zoomOf",
-        "tryWrite","listener","constant","own","member","eventOwn","eventMember","stageWrite","flash.events","Event"};
+        "tryWrite","listener","constant","own","member","eventOwn","eventMember","stageWrite","memory","tryMemory","flash.events","Event"};
     const unsigned char klass = sizeof(names)/sizeof(*names);
     const unsigned char prefix[] = {16,0,46,0,0,0,0,klass+1};
     Bytes abc(prefix,prefix+sizeof(prefix));
@@ -130,6 +132,10 @@ Bytes film(unsigned char version)
     body(abc,EventOwn,2,1,1,1,event_own,sizeof(event_own));
     body(abc,EventIn,2,1,1,1,event_in,sizeof(event_in));
     body(abc,StageWrite,2,2,1,1,stage_write,sizeof(stage_write));
+    const unsigned char memory[] = {0xd1,0x66,Memory,0x48};
+    const unsigned char overwrite[] = {0xd1,0x24,1,0x61,MemoryWrite,0x47};
+    body(abc,Memory,1,2,1,1,memory,sizeof(memory));
+    body(abc,MemoryWrite,2,2,1,1,overwrite,sizeof(overwrite));
     return movie(abc,0,false,version);
 }
 
@@ -288,6 +294,18 @@ bool run(FVM_Context *context, unsigned char recent, bool modern_root, FVM_AVM2A
     {
         fvm_value_boolean(&args[i],true);
     }
+    const bool memory = recent >= 32 && (profile == FVM_AVM2_API_AUTO || profile >= FVM_AVM2_API_FP21);
+    CHECK(has(old,handle,"totalGPUMemory",false) && has(modern,handle,"totalGPUMemory",memory));
+    CHECK(fault(context,call(old,Memory,args,out)));
+    if (memory)
+    {
+        CHECK(call(modern,Memory,args,out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == 0);
+        CHECK(fault(context,call(modern,MemoryWrite,args,out)));
+    }
+    else
+    {
+        CHECK(fault(context,call(modern,Memory,args,out)));
+    }
     CHECK(has(old,stage,"contentsScaleFactor",false) && has(modern,stage,"contentsScaleFactor",true));
     CHECK(has(modern,stage,"browserZoomFactor",browser) && has(modern,handle,"backBufferWidth",browser));
     CHECK(call(modern,EventOwn,0,out) == FVM_OK && out.type == FVM_VALUE_BOOLEAN && !!out.boolean == browser);
@@ -306,6 +324,16 @@ bool run(FVM_Context *context, unsigned char recent, bool modern_root, FVM_AVM2A
     FVM_GraphicsDeviceInfo info;
     info.struct_size = sizeof(info);
     CHECK(fvm_stage3d_info(context,0,&info) == FVM_OK && info.width == 5 && info.height == 4);
+    FVM_GraphicsMemory charges;
+    charges.struct_size = sizeof(charges);
+    CHECK(fvm_stage3d_memory(context,0,&charges) == FVM_OK && charges.used == info.used_bytes &&
+        charges.surfaces == 160 && charges.used > charges.surfaces);
+    CHECK(fvm_stage3d_memory(context,2,&charges) == FVM_INVALID_ARGUMENT && charges.used == info.used_bytes);
+    CHECK(fvm_stage3d_memory(context,1,&charges) == FVM_OK && charges.used == 0);
+    if (memory)
+    {
+        CHECK(call(modern,Memory,args,out) == FVM_OK && out.number == 0);
+    }
     if (!browser)
     {
         CHECK(fault(context,call(modern,Browser,args,out)));
@@ -347,6 +375,14 @@ bool run(FVM_Context *context, unsigned char recent, bool modern_root, FVM_AVM2A
     CHECK(fvm_avm1_set_trace_rooted(context,0,0,0) == FVM_OK);
     CHECK(fvm_stage3d_lose(context,0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
         fault(context,call(modern,Width,args,out)) && size_is(modern,load_object(first,PlaneContext),0,0));
+    CHECK(fvm_stage3d_memory(context,0,&charges) == FVM_OK && charges.used == 0);
+    CHECK(fvm_stage3d_memory(context,1,&charges) == FVM_OK && charges.used > 0);
+    if (memory)
+    {
+        CHECK(fault(context,call(modern,Memory,args,out)));
+        args[0] = object(load_object(first,PlaneContext));
+        CHECK(call(modern,Memory,args,out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == 0);
+    }
     return true;
 }
 
@@ -355,8 +391,9 @@ bool run(FVM_Context *context, unsigned char recent, bool modern_root, FVM_AVM2A
  * RU: При доступном JIT требовать нативных входов без отката. */
 bool engine(FVM_Runtime *runtime, FVM_ExecutionMode mode)
 {
-    const unsigned char versions[] = {17,25,26,29};
-    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15};
+    const unsigned char versions[] = {17,25,26,29,31,32,33};
+    const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15,
+        FVM_AVM2_API_FP20,FVM_AVM2_API_FP21,FVM_AVM2_API_FP22};
     for (size_t v = 0; v < sizeof(versions); ++v)
     {
         for (size_t p = 0; p < sizeof(profiles)/sizeof(profiles[0]); ++p)
@@ -398,7 +435,7 @@ int main()
     fvm_runtime_destroy(runtime);
     if (ok)
     {
-        std::printf("Stage3D HiDPI and browser zoom, 48 mixed-domain cases PASS (JIT %d)\n",fvm_jit_available());
+        std::printf("Stage3D HiDPI, browser zoom and GPU memory, 168 mixed-domain cases PASS (JIT %d)\n",fvm_jit_available());
     }
     return ok ? 0 : 1;
 }

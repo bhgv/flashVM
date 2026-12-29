@@ -41,7 +41,7 @@ and CLI consumers. Original FIRDBG1 stays separate. The standalone canonical
 regression compares exact Dis bytes for four languages and both options, and
 export acceptance compares all three formats with independently run tools.
 
-[Exact SWF9–31 output and FWS/CWS/ZWS](dvm_compile_as3_project_ex.md).
+[Exact SWF9–33 output and FWS/CWS/ZWS](dvm_compile_as3_project_ex.md).
 
 [Native Limbo call and IDE worker](../../ide/dis/examples/as3-target/README.md).
 

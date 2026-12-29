@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2846:** Software totalGPUMemory is zero. CPU payload is measured separately. Driver deletion, VRAM and streaming SDK semantics remain open. |
 | 2026-12-29 | AVM2 removes the 256-method cache ceiling in both JIT modes. The existing per-movie emitted-code budget includes register loops. | DesktopIDE reached 256 methods before the first timed tab click. The regression executes 321 methods in all three modes. [Admission](../flashVM/src/avm2/native.cpp) · [Test](../flashVM/tests/avm2_jit_admission.cpp) |
 | 2026-12-29 | **0.2844:** SWF31 and per-plane CPU rotation. FLV rotation is a FlashVM extension. MP4 matrices, accelerator controls, historical comparison and G5 pending. |
 | 2026-12-29 | **0.2843:** SWF30/FP19, typed and sparse collection edits. Signed Array length ceiling 2,147,483,647. GPU error parity pending. |

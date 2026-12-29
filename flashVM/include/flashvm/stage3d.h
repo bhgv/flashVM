@@ -20,6 +20,13 @@ extern "C"
 FVM_API FVM_Result fvm_stage3d_info(FVM_Context *context, unsigned int index, FVM_GraphicsDeviceInfo *out);
 
 
+/* EN: Copy the live plane's device budget into exact-size out. Same owner
+ * and index rules as info. No callbacks. Preserve output on failure.
+ * RU: Прочитать бюджет живой плоскости в out точного размера. Владелец
+ * и индекс как у info. Без обратных вызовов. Ошибка сохраняет out. */
+FVM_API FVM_Result fvm_stage3d_memory(FVM_Context *context, unsigned int index, FVM_GraphicsMemory *out);
+
+
 /* EN: Copy last presented packed top-first RGBA8 to caller storage with
  * sufficient capacity. No device handle leaves VM. Same restrictions as info.
  * RU: Скопировать показанный плотный RGBA8 сверху вниз в достаточную память

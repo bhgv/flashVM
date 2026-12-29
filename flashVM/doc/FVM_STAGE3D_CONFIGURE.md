@@ -16,7 +16,7 @@ Library: flashvm.
 ## Parameters, order and lifetime
 
 - context: borrowed live VM context. Owner thread only, outside script execution, import, SWF advance, GC callbacks and destruction. No concurrent use.
-- count: zero through [`FVM_STAGE3D_MAX_PLANES`](../include/flashvm/stage3d.h#L48) (4), inclusive. Initial embedding policy is [`FVM_STAGE3D_DEFAULT_PLANES`](../include/flashvm/stage3d.h#L49) (1). Zero means an empty fixed stage3Ds vector and no composition. Desktop player explicitly selects four before SWF load.
+- count: zero through [`FVM_STAGE3D_MAX_PLANES`](../include/flashvm/stage3d.h#L55) (4), inclusive. Initial embedding policy is [`FVM_STAGE3D_DEFAULT_PLANES`](../include/flashvm/stage3d.h#L56) (1). Zero means an empty fixed stage3Ds vector and no composition. Desktop player explicitly selects four before SWF load.
 - alpha: 0 — opaque viewport (default), 1 — source-over for standalone hosts. Affects host-frame composition only, not front/readback alpha, target colors or shaders.
 
 Lower indices paint first. Shrinking cancels requests and releases native devices immediately, making removed guest handles stale. Surviving indices retain identity. Growing only admits new indices: objects are created lazily when reading stage3Ds, and devices when servicing requests. Old vectors are snapshots; removed handles never revive. Reapplying the current configuration is a no-op. Changes request a host redraw without executing AS3. Policy survives successful movie replacement, which retires all prior planes. The context pointer is not retained.
@@ -56,7 +56,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage3d_configure` | function | [include/flashvm/stage3d.h:64](../include/flashvm/stage3d.h#L64) |
-| `FVM_STAGE3D_DEFAULT_PLANES` | macro / define | [include/flashvm/stage3d.h:49](../include/flashvm/stage3d.h#L49) |
-| `FVM_STAGE3D_MAX_PLANES` | macro / define | [include/flashvm/stage3d.h:48](../include/flashvm/stage3d.h#L48) |
+| `fvm_stage3d_configure` | function | [include/flashvm/stage3d.h:71](../include/flashvm/stage3d.h#L71) |
+| `FVM_STAGE3D_DEFAULT_PLANES` | macro / define | [include/flashvm/stage3d.h:56](../include/flashvm/stage3d.h#L56) |
+| `FVM_STAGE3D_MAX_PLANES` | macro / define | [include/flashvm/stage3d.h:55](../include/flashvm/stage3d.h#L55) |
 <!-- source-links:end -->

@@ -10,7 +10,7 @@ FVM_Result fvm_graphics_device_set_blend_factors(FVM_GraphicsDevice *device,
 
 Устанавливает независимые множители источника и назначения для последующих
 вызовов общего эталонного рисования. Оба аргумента — одно из десяти значений
-[`FVM_GraphicsBlendFactor`](../include/flashvm/graphics_device.h#L265): [`FVM_GRAPHICS_FACTOR_ZERO`](../include/flashvm/graphics_device.h#L267), [`FVM_GRAPHICS_FACTOR_ONE`](../include/flashvm/graphics_device.h#L268),
+[`FVM_GraphicsBlendFactor`](../include/flashvm/graphics_device.h#L292): [`FVM_GRAPHICS_FACTOR_ZERO`](../include/flashvm/graphics_device.h#L294), [`FVM_GRAPHICS_FACTOR_ONE`](../include/flashvm/graphics_device.h#L295),
 цвет или alpha источника/назначения, либо их дополнение до единицы.
 Для RGB и alpha используется одна пара множителей. Эталон FlashVM допускает
 все 100 комбинаций.
@@ -27,9 +27,9 @@ FVM_Result fvm_graphics_device_set_blend_factors(FVM_GraphicsDevice *device,
 изменения размера ABI. [`FVM_OK`](../include/flashvm/flashvm.h#L44) публикует принятое состояние,
 [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) отклоняет неверные аргументы, [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) —
 провайдера без общего reference draw; прочие ошибки передаются вызывающему.
-При отказе прежнее состояние сохраняется. В снимке [`FVM_GraphicsPipelineState`](../include/flashvm/graphics_device.h#L307)
-пара кодируется как [`FVM_GRAPHICS_BLEND_FACTORS_BASE`](../include/flashvm/graphics_device.h#L286) + source *
-[`FVM_GRAPHICS_FACTOR_COUNT`](../include/flashvm/graphics_device.h#L279) + destination; код можно восстановить через
+При отказе прежнее состояние сохраняется. В снимке [`FVM_GraphicsPipelineState`](../include/flashvm/graphics_device.h#L334)
+пара кодируется как [`FVM_GRAPHICS_BLEND_FACTORS_BASE`](../include/flashvm/graphics_device.h#L313) + source *
+[`FVM_GRAPHICS_FACTOR_COUNT`](../include/flashvm/graphics_device.h#L306) + destination; код можно восстановить через
 set_pipeline. Callback получает старый REPLACE: множители применяет общий
 эталонный растеризатор. Другие изменения сохраняют пару, успешная
 перенастройка поверхности или потеря контекста её аннулируют до режима замены.
@@ -45,14 +45,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_BLEND_FACTORS_BASE` | enum constant | [include/flashvm/graphics_device.h:286](../include/flashvm/graphics_device.h#L286) |
-| `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:385](../include/flashvm/graphics_device.h#L385) |
-| `FVM_GRAPHICS_FACTOR_COUNT` | macro / define | [include/flashvm/graphics_device.h:279](../include/flashvm/graphics_device.h#L279) |
-| `FVM_GRAPHICS_FACTOR_ONE` | enum constant | [include/flashvm/graphics_device.h:268](../include/flashvm/graphics_device.h#L268) |
-| `FVM_GRAPHICS_FACTOR_ZERO` | enum constant | [include/flashvm/graphics_device.h:267](../include/flashvm/graphics_device.h#L267) |
-| `FVM_GraphicsBlendFactor` | enum | [include/flashvm/graphics_device.h:265](../include/flashvm/graphics_device.h#L265) |
+| `FVM_GRAPHICS_BLEND_FACTORS_BASE` | enum constant | [include/flashvm/graphics_device.h:313](../include/flashvm/graphics_device.h#L313) |
+| `fvm_graphics_device_set_blend_factors` | function | [include/flashvm/graphics_device.h:412](../include/flashvm/graphics_device.h#L412) |
+| `FVM_GRAPHICS_FACTOR_COUNT` | macro / define | [include/flashvm/graphics_device.h:306](../include/flashvm/graphics_device.h#L306) |
+| `FVM_GRAPHICS_FACTOR_ONE` | enum constant | [include/flashvm/graphics_device.h:295](../include/flashvm/graphics_device.h#L295) |
+| `FVM_GRAPHICS_FACTOR_ZERO` | enum constant | [include/flashvm/graphics_device.h:294](../include/flashvm/graphics_device.h#L294) |
+| `FVM_GraphicsBlendFactor` | enum | [include/flashvm/graphics_device.h:292](../include/flashvm/graphics_device.h#L292) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:78](../src/capi/graphics_device_internal.h#L78) |
-| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:307](../include/flashvm/graphics_device.h#L307) |
+| `FVM_GraphicsPipelineState` | struct | [include/flashvm/graphics_device.h:334](../include/flashvm/graphics_device.h#L334) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

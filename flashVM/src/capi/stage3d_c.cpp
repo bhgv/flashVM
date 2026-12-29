@@ -42,6 +42,18 @@ extern "C" FVM_Result fvm_stage3d_info(FVM_Context *context, unsigned int index,
 
 
 /* EN/RU: See flashvm/stage3d.h. / См. flashvm/stage3d.h. */
+extern "C" FVM_Result fvm_stage3d_memory(FVM_Context *context, unsigned int index, FVM_GraphicsMemory *out)
+{
+    if (!usable(context) || index >= context->stage3d_host.count || !out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, index);
+    return device ? fvm_graphics_device_memory(device, out) : FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See flashvm/stage3d.h. / См. flashvm/stage3d.h. */
 extern "C" FVM_Result fvm_stage3d_readback(FVM_Context *context, unsigned int index, void *pixels, size_t capacity)
 {
     if (!usable(context) || index >= context->stage3d_host.count || !pixels)

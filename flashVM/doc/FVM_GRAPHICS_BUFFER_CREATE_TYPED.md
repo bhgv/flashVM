@@ -20,7 +20,7 @@ Library: flashvm.
 - kind: [FVM_GRAPHICS_BUFFER_VERTEX_F32](../include/flashvm/graphics_buffer.h#L21) (packed IEEE binary32) or [FVM_GRAPHICS_BUFFER_INDEX_U16](../include/flashvm/graphics_buffer.h#L22) (packed unsigned 16-bit integers); RAW is not accepted here.
 - count: positive number of elements (vertices or indices).
 - components: 1..64 for vertices, exactly one for indices. Stride is components*4 or 2 bytes respectively.
-- out: writable handle, unchanged upon failure. The device owns the allocation; dispose using the existing [fvm_graphics_buffer_dispose](../include/flashvm/graphics_device.h#L160).
+- out: writable handle, unchanged upon failure. The device owns the allocation; dispose using the existing [fvm_graphics_buffer_dispose](../include/flashvm/graphics_device.h#L187).
 
 Owner thread only; no recursive call from provider callbacks. Native API independent of SWF profile; AS3 typed-buffer binding is described in [Stage3D geometry buffers](AVM2_STAGE3D_BUFFERS.md).
 
@@ -51,7 +51,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_buffer_create_typed` | function | [include/flashvm/graphics_buffer.h:56](../include/flashvm/graphics_buffer.h#L56) |
-| `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:160](../include/flashvm/graphics_device.h#L160) |
+| `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:187](../include/flashvm/graphics_device.h#L187) |
 | `FVM_GRAPHICS_BUFFER_INDEX_U16` | enum constant | [include/flashvm/graphics_buffer.h:22](../include/flashvm/graphics_buffer.h#L22) |
 | `FVM_GRAPHICS_BUFFER_VERTEX_F32` | enum constant | [include/flashvm/graphics_buffer.h:21](../include/flashvm/graphics_buffer.h#L21) |
 | `FVM_GRAPHICS_DEVICE_MAX_BYTES` | macro / define | [include/flashvm/graphics_device.h:15](../include/flashvm/graphics_device.h#L15) |

@@ -20,7 +20,7 @@ FVM_Result fvm_graphics_buffer_create_typed_usage(FVM_GraphicsDevice *device,
 - usage: [`FVM_GRAPHICS_BUFFER_STATIC_DRAW`](../include/flashvm/graphics_buffer.h#L30) (0) or
   [`FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW`](../include/flashvm/graphics_buffer.h#L31) (1). Both permit updates.
 - out: writable token, unchanged on failure. Device owns the allocation; use
-  [`fvm_graphics_buffer_dispose`](../include/flashvm/graphics_device.h#L160) to release it.
+  [`fvm_graphics_buffer_dispose`](../include/flashvm/graphics_device.h#L187) to release it.
 
 Same byte and resource bounds as [`fvm_graphics_buffer_create_typed`](../include/flashvm/graphics_buffer.h#L56).
 That older entry now delegates with STATIC_DRAW. No structure/ABI size
@@ -53,7 +53,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_buffer_create_typed` | function | [include/flashvm/graphics_buffer.h:56](../include/flashvm/graphics_buffer.h#L56) |
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
-| `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:160](../include/flashvm/graphics_device.h#L160) |
+| `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:187](../include/flashvm/graphics_device.h#L187) |
 | `FVM_GRAPHICS_BUFFER_DYNAMIC_DRAW` | enum constant | [include/flashvm/graphics_buffer.h:31](../include/flashvm/graphics_buffer.h#L31) |
 | `FVM_GRAPHICS_BUFFER_STATIC_DRAW` | enum constant | [include/flashvm/graphics_buffer.h:30](../include/flashvm/graphics_buffer.h#L30) |
 | `FVM_GRAPHICS_BUFFER_VERTEX_F32` | enum constant | [include/flashvm/graphics_buffer.h:21](../include/flashvm/graphics_buffer.h#L21) |

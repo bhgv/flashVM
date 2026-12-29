@@ -57,7 +57,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_create_with_reference_draw` | function | [include/flashvm/graphics_draw.h:44](../include/flashvm/graphics_draw.h#L44) |
 | `fvm_graphics_device_draw_triangles` | function | [include/flashvm/graphics_draw.h:72](../include/flashvm/graphics_draw.h#L72) |
 | `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:90](../include/flashvm/graphics_draw.h#L90) |
-| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:362](../include/flashvm/graphics_device.h#L362) |
+| `fvm_graphics_device_set_pipeline` | function | [include/flashvm/graphics_device.h:389](../include/flashvm/graphics_device.h#L389) |
 | `FVM_GRAPHICS_DRAW_MAX_SAMPLES` | macro / define | [include/flashvm/graphics_draw.h:17](../include/flashvm/graphics_draw.h#L17) |
 | `FVM_GRAPHICS_DRAW_MAX_TRIANGLES` | macro / define | [include/flashvm/graphics_draw.h:15](../include/flashvm/graphics_draw.h#L15) |
 | `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:160](../include/flashvm/graphics_program.h#L160) |

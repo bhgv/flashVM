@@ -36,4 +36,4 @@ does not retain the input snapshots.
 
 [Dis acceptance program](../../ide/dis/examples/as3-inheritance/README.md)
 
-[Exact SWF9–31 output and FWS/CWS/ZWS](dvm_compile_as3_project_ex.md).
+[Exact SWF9–33 output and FWS/CWS/ZWS](dvm_compile_as3_project_ex.md).

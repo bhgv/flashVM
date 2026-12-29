@@ -20,7 +20,7 @@ FVM_Result fvm_graphics_buffer_create_typed(FVM_GraphicsDevice *device,
 - kind: [FVM_GRAPHICS_BUFFER_VERTEX_F32](../include/flashvm/graphics_buffer.h#L21) (плотный IEEE binary32) или [FVM_GRAPHICS_BUFFER_INDEX_U16](../include/flashvm/graphics_buffer.h#L22) (плотный unsigned 16-bit); RAW здесь не допускается.
 - count: положительное число элементов (вершин либо индексов).
 - components: 1..64 для вершин, строго один для индексов. Шаг соответственно components*4 или 2 байта.
-- out: записываемый токен, при отказе не меняется. Устройство владеет выделением; для удаления применять существующую [fvm_graphics_buffer_dispose](../include/flashvm/graphics_device.h#L160).
+- out: записываемый токен, при отказе не меняется. Устройство владеет выделением; для удаления применять существующую [fvm_graphics_buffer_dispose](../include/flashvm/graphics_device.h#L187).
 
 Только поток владельца; не входить повторно из callback провайдера. Нативный API независим от профиля SWF; привязка типизированных буферов AS3 описана в [буферах геометрии Stage3D](AVM2_STAGE3D_BUFFERS.ru.md).
 
@@ -51,7 +51,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_graphics_buffer_create_typed` | function | [include/flashvm/graphics_buffer.h:56](../include/flashvm/graphics_buffer.h#L56) |
-| `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:160](../include/flashvm/graphics_device.h#L160) |
+| `fvm_graphics_buffer_dispose` | function | [include/flashvm/graphics_device.h:187](../include/flashvm/graphics_device.h#L187) |
 | `FVM_GRAPHICS_BUFFER_INDEX_U16` | enum constant | [include/flashvm/graphics_buffer.h:22](../include/flashvm/graphics_buffer.h#L22) |
 | `FVM_GRAPHICS_BUFFER_VERTEX_F32` | enum constant | [include/flashvm/graphics_buffer.h:21](../include/flashvm/graphics_buffer.h#L21) |
 | `FVM_GRAPHICS_DEVICE_MAX_BYTES` | macro / define | [include/flashvm/graphics_device.h:15](../include/flashvm/graphics_device.h#L15) |

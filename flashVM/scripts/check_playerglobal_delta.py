@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 bhgv
-"""Compare public declarations of local FP13–20 SDKs without running SDK code.
-Сравнить открытые объявления локальных SDK FP13–20 без запуска кода SDK.
+"""Compare public declarations of local FP13–30 SDKs without running SDK code.
+Сравнить открытые объявления локальных SDK FP13–30 без запуска кода SDK.
 """
 import argparse
 import csv
@@ -38,7 +38,7 @@ def inspect(swc, members):
     return declarations
 
 
-def audit(root, members):
+def audit(root, members, first=FIRST, last=LAST):
     """Return stable CSV with SDK identities, counts and member changes.
     Вернуть стабильный CSV с идентификаторами SDK, числами и изменениями.
     """
@@ -46,7 +46,7 @@ def audit(root, members):
     writer = csv.writer(output, lineterminator="\n")
     writer.writerow(("fp", "change", "owner", "side", "kind", "member", "namespace", "value"))
     previous = None
-    for version in range(FIRST, LAST + 1):
+    for version in range(first, last + 1):
         swc = root / f"{version}.0" / "playerglobal.swc"
         entries = inspect(swc, members)
         classes = sum(row[2] == "definition" for row in entries)
@@ -70,18 +70,21 @@ def main():
     По умолчанию сверить, новый отчёт записывать по явному запросу.
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, required=True, help="Local SDK root containing 13.0 … 20.0")
+    parser.add_argument("--root", type=Path, required=True, help="Local SDK root with a subdirectory per Player version")
     parser.add_argument("--members", type=Path, required=True, help="Built flashvm_player9_members")
+    parser.add_argument("--series", choices=("13-20", "20-30"), default="13-20",
+                        help="Contiguous SDK series to compare (default 13-20)")
     parser.add_argument("--write", type=Path, help="Write candidate CSV instead of checking")
     options = parser.parse_args()
-    report = audit(options.root.resolve(), options.members.resolve())
+    first, last = map(int, options.series.split("-"))
+    report = audit(options.root.resolve(), options.members.resolve(), first, last)
     if options.write:
         options.write.write_bytes(report.encode("utf-8"))
         return
-    reference = Path(__file__).resolve().parents[1] / "doc" / "PLAYERGLOBAL_FP13_20.csv"
+    reference = Path(__file__).resolve().parents[1] / "doc" / f"PLAYERGLOBAL_FP{first}_{last}.csv"
     if report != reference.read_text(encoding="utf-8"):
         raise SystemExit("SDK identity or declarations differ. Use --write FILE and review the diff.")
-    print("PASS FP13–20 SDK identities, definitions, public members and decoded scalar deltas")
+    print(f"PASS FP{first}–{last} SDK identities, definitions, public members and decoded scalar deltas")
 
 
 if __name__ == "__main__":

@@ -53,6 +53,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage3d_configure` | function | [include/flashvm/stage3d.h:64](../include/flashvm/stage3d.h#L64) |
-| `fvm_stage3d_get_config` | function | [include/flashvm/stage3d.h:71](../include/flashvm/stage3d.h#L71) |
+| `fvm_stage3d_configure` | function | [include/flashvm/stage3d.h:71](../include/flashvm/stage3d.h#L71) |
+| `fvm_stage3d_get_config` | function | [include/flashvm/stage3d.h:78](../include/flashvm/stage3d.h#L78) |
 <!-- source-links:end -->

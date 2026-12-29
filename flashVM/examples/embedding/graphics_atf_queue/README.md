@@ -49,9 +49,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_atf_queue_destroy` | function | [include/flashvm/graphics_atf_queue.h:102](../../../include/flashvm/graphics_atf_queue.h#L102) |
 | `fvm_graphics_atf_queue_poll` | function | [include/flashvm/graphics_atf_queue.h:76](../../../include/flashvm/graphics_atf_queue.h#L76) |
 | `fvm_graphics_atf_queue_submit` | function | [include/flashvm/graphics_atf_queue.h:62](../../../include/flashvm/graphics_atf_queue.h#L62) |
-| `fvm_graphics_device_config_init` | function | [include/flashvm/graphics_device.h:95](../../../include/flashvm/graphics_device.h#L95) |
-| `fvm_graphics_device_create_cpu` | function | [include/flashvm/graphics_device.h:110](../../../include/flashvm/graphics_device.h#L110) |
-| `fvm_graphics_device_destroy` | function | [include/flashvm/graphics_device.h:116](../../../include/flashvm/graphics_device.h#L116) |
+| `fvm_graphics_device_config_init` | function | [include/flashvm/graphics_device.h:115](../../../include/flashvm/graphics_device.h#L115) |
+| `fvm_graphics_device_create_cpu` | function | [include/flashvm/graphics_device.h:130](../../../include/flashvm/graphics_device.h#L130) |
+| `fvm_graphics_device_destroy` | function | [include/flashvm/graphics_device.h:136](../../../include/flashvm/graphics_device.h#L136) |
 | `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:53](../../../include/flashvm/graphics_texture.h#L53) |
 | `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:143](../../../include/flashvm/graphics_texture.h#L143) |
 | `fvm_graphics_texture_upload_atf_image` | function | [include/flashvm/graphics_atf.h:134](../../../include/flashvm/graphics_atf.h#L134) |

@@ -20,7 +20,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_device_set_depth_state` | function | [include/flashvm/graphics_depth.h:61](../include/flashvm/graphics_depth.h#L61) |
-| `FVM_GraphicsCompare` | enum | [include/flashvm/graphics_device.h:292](../include/flashvm/graphics_device.h#L292) |
+| `FVM_GraphicsCompare` | enum | [include/flashvm/graphics_device.h:319](../include/flashvm/graphics_device.h#L319) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:78](../src/capi/graphics_device_internal.h#L78) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

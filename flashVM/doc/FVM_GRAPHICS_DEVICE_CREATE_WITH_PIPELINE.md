@@ -34,11 +34,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_create_with_pipeline` | function | [include/flashvm/graphics_device.h:353](../include/flashvm/graphics_device.h#L353) |
-| `FVM_GraphicsBackend` | struct | [include/flashvm/graphics_device.h:74](../include/flashvm/graphics_device.h#L74) |
+| `fvm_graphics_device_create_with_pipeline` | function | [include/flashvm/graphics_device.h:380](../include/flashvm/graphics_device.h#L380) |
+| `FVM_GraphicsBackend` | struct | [include/flashvm/graphics_device.h:94](../include/flashvm/graphics_device.h#L94) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:78](../src/capi/graphics_device_internal.h#L78) |
 | `FVM_GraphicsDeviceConfig` | struct | [include/flashvm/graphics_device.h:32](../include/flashvm/graphics_device.h#L32) |
-| `FVM_GraphicsPipelineBackend` | struct | [include/flashvm/graphics_device.h:333](../include/flashvm/graphics_device.h#L333) |
+| `FVM_GraphicsPipelineBackend` | struct | [include/flashvm/graphics_device.h:360](../include/flashvm/graphics_device.h#L360) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

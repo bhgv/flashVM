@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2846:** [SWF32–33, память GPU и восстановление Loader](../flashVM/doc/SWF33_SUBSET.ru.md#targets) — Видимость свойства FP21, разбивка бюджета CPU, статическая сверка SDK FP20–30 и замена повреждённых фильмов Loader через общую память.
+
 **0.2844:** [SWF31, FP20 и поворот StageVideo](../flashVM/doc/SWF31_SUBSET.ru.md#targets) — Точные цели SWF9–31, 26 450 проверок планов и поворот общего видеокадра отдельно для каждой плоскости с сохранением времени показа.
 
 **0.2843:** [SWF30 и методы коллекций FP19](../flashVM/doc/SWF30_SUBSET.ru.md#targets) — insertAt/removeAt для Array и Vector, разреженное хранение, приведение типов и ошибки fixed.

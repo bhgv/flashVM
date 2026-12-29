@@ -44,6 +44,7 @@ bool property(GlobalNative id, const FVM_Value &name, FVM_Context *context)
 {
     return id == NativeStage3D ? mutable_slot(name) != 0 || core_name(name, "context3D") :
         id == NativeContext3D && (core_name(name, "driverInfo") ||
+            (caller_api_at_least(context, FVM_AVM2_API_FP21) && core_name(name, "totalGPUMemory")) ||
             (caller_api_at_least(context, FVM_AVM2_API_FP15) &&
                 (core_name(name, "backBufferWidth") || core_name(name, "backBufferHeight"))) ||
             (caller_api_at_least(context, FVM_AVM2_API_FP12) && core_name(name, "profile")));
@@ -125,6 +126,17 @@ FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     }
     if (id == NativeContext3D)
     {
+        if (core_name(name, "totalGPUMemory"))
+        {
+            /* EN: CPU Stage3D has no GPU allocation. Keep host payload accounting separate.
+             * RU: У программного Stage3D нет видеопамяти. Расход памяти хоста учитывается отдельно. */
+            if (!context3d_live(handle))
+            {
+                return context3d_result(handle.owner, FVM_NOT_FOUND);
+            }
+            out = number(0);
+            return FVM_OK;
+        }
         if (core_name(name, "backBufferWidth") || core_name(name, "backBufferHeight"))
         {
             FVM_GraphicsDevice *device = context3d_live(handle);

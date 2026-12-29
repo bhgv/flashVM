@@ -26,3 +26,17 @@ restore оставляет пустой контекст, destroy удаляет
 и pipeline — оставшиеся этапы R12–R18.
 
 Пример также задаёт [состояние pipeline](../../../doc/FVM_GRAPHICS_DEVICE_SET_PIPELINE.ru.md) и проверяет принятый viewport. Пока это только состояние: отрисовки треугольников и depth нет, clear очищает всю поверхность.
+
+Пример проверяет 96 байт двух поверхностей RGBA8 размером 4×3 и нулевой расход после потери через [fvm_graphics_device_memory](../../../doc/FVM_GRAPHICS_DEVICE_MEMORY.ru.md).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_graphics_device_memory` | function | [include/flashvm/graphics_device.h:148](../../../include/flashvm/graphics_device.h#L148) |
+<!-- source-links:end -->

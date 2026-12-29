@@ -9,9 +9,18 @@ set(FVM_SWF9_MEDIA_REFERENCE_FIXTURES "" CACHE PATH "Pinned video color conversi
 # EN: Share the native ABC reader. The static audit needs no Flash runtime or mxmlc.
 # RU: Общий декодер ABC. Для статической сверки не нужны Flash Player и mxmlc.
 set(FVM_PLAYERGLOBAL_ROOT "" CACHE PATH "Local playerglobal SDKs in 13.0 through 20.0 subdirectories")
-if(FVM_BUILD_TESTS AND (FVM_SWF9_PLAYERGLOBAL OR FVM_PLAYERGLOBAL_ROOT) AND NOT CMAKE_CROSSCOMPILING)
+set(FVM_PLAYERGLOBAL_LATE_ROOT "" CACHE PATH "Local playerglobal SDKs in 20.0 through 30.0 subdirectories")
+if(FVM_BUILD_TESTS AND (FVM_SWF9_PLAYERGLOBAL OR FVM_PLAYERGLOBAL_ROOT OR FVM_PLAYERGLOBAL_LATE_ROOT) AND NOT CMAKE_CROSSCOMPILING)
     add_executable(flashvm_player9_members "${PROJECT_SOURCE_DIR}/tests/reference/player9_members.cpp")
     target_link_libraries(flashvm_player9_members PRIVATE flashvm)
+    if(FVM_PLAYERGLOBAL_LATE_ROOT)
+        if(NOT Python3_Interpreter_FOUND)
+            message(FATAL_ERROR "The FP20-30 SDK audit requires Python 3")
+        endif()
+        add_test(NAME flashvm_playerglobal_delta_late COMMAND "${Python3_EXECUTABLE}" -B
+            "${PROJECT_SOURCE_DIR}/scripts/check_playerglobal_delta.py" --series 20-30
+            --root "${FVM_PLAYERGLOBAL_LATE_ROOT}" --members "$<TARGET_FILE:flashvm_player9_members>")
+    endif()
     if(FVM_PLAYERGLOBAL_ROOT)
         if(NOT Python3_Interpreter_FOUND)
             message(FATAL_ERROR "The FP13-20 SDK audit requires Python 3")

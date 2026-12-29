@@ -16,7 +16,7 @@ FVM_Result fvm_stage3d_configure(FVM_Context *context, unsigned int count, int a
 ## Параметры, порядок и время жизни
 
 - context: заимствованный живой контекст VM. Только поток владельца вне выполнения скрипта, импорта, продвижения SWF, callback GC и разрушения. Параллельное использование запрещено.
-- count: от 0 до [`FVM_STAGE3D_MAX_PLANES`](../include/flashvm/stage3d.h#L48) (4) включительно. Начальная политика встраивания — [`FVM_STAGE3D_DEFAULT_PLANES`](../include/flashvm/stage3d.h#L49) (1). Ноль означает пустой фиксированный вектор stage3Ds, без компоновки. Настольный плеер явно выбирает четыре до загрузки SWF.
+- count: от 0 до [`FVM_STAGE3D_MAX_PLANES`](../include/flashvm/stage3d.h#L55) (4) включительно. Начальная политика встраивания — [`FVM_STAGE3D_DEFAULT_PLANES`](../include/flashvm/stage3d.h#L56) (1). Ноль означает пустой фиксированный вектор stage3Ds, без компоновки. Настольный плеер явно выбирает четыре до загрузки SWF.
 - alpha: 0 — непрозрачный viewport (по умолчанию), 1 — смешивание source-over для автономного хоста. Выбор изменяет только компоновку в кадр хоста, не альфу front/readback, цвет цели или шейдеры.
 
 Меньший индекс рисуется раньше большего. Уменьшение count немедленно отменяет запросы, освобождает нативные устройства и делает старые удалённые обёртки непригодными. Оставшиеся индексы сохраняют идентичность. Увеличение лишь допускает новые индексы — объекты создаются лениво при чтении stage3Ds, устройства при обработке запросов. Старые векторы являются снимками; удалённые ссылки не оживают. Повторный вызов с текущей конфигурацией — no-op. При изменении запрашивается новая отрисовка, без исполнения AS3. Политика остаётся после успешной смены фильма, а все прежние плоскости удаляются. Указатель context не удерживается.
@@ -56,7 +56,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage3d_configure` | function | [include/flashvm/stage3d.h:64](../include/flashvm/stage3d.h#L64) |
-| `FVM_STAGE3D_DEFAULT_PLANES` | macro / define | [include/flashvm/stage3d.h:49](../include/flashvm/stage3d.h#L49) |
-| `FVM_STAGE3D_MAX_PLANES` | macro / define | [include/flashvm/stage3d.h:48](../include/flashvm/stage3d.h#L48) |
+| `fvm_stage3d_configure` | function | [include/flashvm/stage3d.h:71](../include/flashvm/stage3d.h#L71) |
+| `FVM_STAGE3D_DEFAULT_PLANES` | macro / define | [include/flashvm/stage3d.h:56](../include/flashvm/stage3d.h#L56) |
+| `FVM_STAGE3D_MAX_PLANES` | macro / define | [include/flashvm/stage3d.h:55](../include/flashvm/stage3d.h#L55) |
 <!-- source-links:end -->

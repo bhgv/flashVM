@@ -58,13 +58,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_graphics_device_lose` | function | [include/flashvm/graphics_device.h:170](../include/flashvm/graphics_device.h#L170) |
+| `fvm_graphics_device_lose` | function | [include/flashvm/graphics_device.h:197](../include/flashvm/graphics_device.h#L197) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_stage3d_info` | function | [include/flashvm/stage3d.h:20](../include/flashvm/stage3d.h#L20) |
-| `fvm_stage3d_lose` | function | [include/flashvm/stage3d.h:103](../include/flashvm/stage3d.h#L103) |
-| `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
+| `fvm_stage3d_lose` | function | [include/flashvm/stage3d.h:110](../include/flashvm/stage3d.h#L110) |
+| `fvm_stage3d_readback` | function | [include/flashvm/stage3d.h:34](../include/flashvm/stage3d.h#L34) |
 | `fvm_stage_prepare_render` | function | [include/flashvm/stage.h:128](../include/flashvm/stage.h#L128) |
 <!-- source-links:end -->

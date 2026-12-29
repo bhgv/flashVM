@@ -232,6 +232,63 @@ bool retire(FVM_Object *root,const FVM_Value &worker,FVM_ExecutionMode mode)
 }
 
 
+/* [GC:] EN: Use the guest Loader to replace a shared byte image with a
+ * truncated movie and then recover. Both plans must retain their own versions.
+ * RU: Заменить общий образ через гостевой Loader усечённым фильмом, затем
+ * восстановить. Оба плана должны сохранить собственные версии. */
+bool loader_pair(FVM_Context *context, unsigned char parent, unsigned char child)
+{
+    const Bytes main = film(parent, false);
+    const Bytes nested = film(child, false);
+    FVM_Object *root = 0;
+    CHECK(fvm_load_memory(context, &main[0], main.size()) == FVM_OK &&
+        fvm_standard_install(context) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK &&
+        fvm_movieclip_advance(context, root, 1) == FVM_OK);
+    FVM_Value args[2], klass, loader, out;
+    fvm_value_string(args, "flash.display::Loader");
+    CHECK(call(root, Lookup, 1, args, klass) == FVM_OK && call(root, Construct0, 1, &klass, loader) == FVM_OK);
+    FVM_ObjectRootScope retained(context, loader.object);
+    for (unsigned int pass = 0; pass < 3; ++pass)
+    {
+        FVM_Value image;
+        CHECK(new_byte_array(context, 3, image) == FVM_OK);
+        FVM_ObjectRootScope held(context, image.object);
+        const size_t size = nested.size() - (pass == 1 ? 1U : 0U);
+        byte_array(context, image)->data.assign(&nested[0], &nested[0] + size);
+        args[0] = image;
+        fvm_value_boolean(args + 1, true);
+        CHECK(call(root, ShareWrite, 2, args, out) == FVM_OK);
+        args[0] = loader;
+        args[1] = image;
+        CHECK(call(root, LoadBytes, 2, args, out) == FVM_OK);
+        {
+            ByteArrayWriteAccess access(*byte_array(context, image));
+            access.data()[3] = 0;
+        }
+        CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+        for (size_t tick = 0; tick < 8; ++tick)
+        {
+            CHECK(fvm_movieclip_advance(context, root, 1) == FVM_OK);
+        }
+        CHECK(call(root, Content, 1, &loader, out) == FVM_OK);
+        FVM_AVM2Movie *outer = fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
+        CHECK(outer && outer->swf_version == parent);
+        if (pass == 1)
+        {
+            CHECK(out.type == FVM_VALUE_NULL);
+        }
+        else
+        {
+            CHECK(out.type == FVM_VALUE_OBJECT && out.object);
+            FVM_AVM2Movie *inner = fvm_avm2_domain_plan(fvm_avm2_bound_domain(out.object->resource_result.object));
+            CHECK(inner && inner != outer && inner->swf_version == child);
+            CHECK(call(out.object, Length, 1, &image, out) == FVM_OK && out.number == size);
+        }
+    }
+    return true;
+}
+
+
 /* EN: Verify sharing, CAS contention, domain floor, detach, transport and lifecycle.
  * RU: Проверить общую память, конкуренцию CAS, минимум домена, отделение и транспорт. */
 bool run(FVM_Context *c,FVM_ExecutionMode mode)
@@ -398,7 +455,12 @@ int main()
         }
         FVM_Context *c=0;
         ok=fvm_context_create(runtime,&c)==FVM_OK && fvm_execution_set_mode(c,modes[i],0)==FVM_OK && run(c,modes[i]);
-        std::printf("shared ByteArray mode %d: %s\n",modes[i],ok?"PASS":"FAIL");
+        const unsigned char versions[] = {18, 31, 32, 33};
+        for (size_t v = 0; v < sizeof(versions) && ok; ++v)
+        {
+            ok = loader_pair(c, 33, versions[v]) && loader_pair(c, versions[v], 33);
+        }
+        std::printf("shared ByteArray and Loader replacements mode %d: %s\n",modes[i],ok?"PASS":"FAIL");
         fvm_context_destroy(c);
     }
     fvm_runtime_destroy(runtime);

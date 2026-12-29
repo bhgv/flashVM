@@ -5,6 +5,61 @@
 #include "graphics_device_internal.h"
 
 
+/* EN/RU: See graphics_device.h. / См. graphics_device.h. */
+FVM_API FVM_Result fvm_graphics_device_memory(const FVM_GraphicsDevice *device, FVM_GraphicsMemory *out)
+{
+    FVM_GraphicsMemory total = {0};
+    unsigned int i;
+    if (!device || !out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    total.struct_size = sizeof(total);
+    total.limit = device->config.byte_limit;
+    total.surfaces = device->surface_bytes;
+    total.samples = device->sample_color_bytes;
+    total.depth = device->depth_bytes;
+    total.target_colors = (unsigned long)(device->target.color_bytes + device->target.aux_bytes);
+    total.target_depth = (unsigned long)device->target.depth_bytes;
+    for (i = 0; i < device->config.buffer_limit; ++i)
+    {
+        const DeviceBuffer *entry = &device->buffers[i];
+        if (!entry->token)
+        {
+            continue;
+        }
+        if (entry->texture.faces)
+        {
+            total.textures += (unsigned long)entry->bytes;
+        }
+        else if (entry->local_dispose)
+        {
+            total.programs += (unsigned long)entry->bytes;
+        }
+        else if (entry->kind == FVM_GRAPHICS_BUFFER_VERTEX_F32)
+        {
+            total.vertices += (unsigned long)entry->bytes;
+        }
+        else if (entry->kind == FVM_GRAPHICS_BUFFER_INDEX_U16)
+        {
+            total.indices += (unsigned long)entry->bytes;
+        }
+        else
+        {
+            total.raw += (unsigned long)entry->bytes;
+        }
+    }
+    total.used = total.raw + total.vertices + total.indices + total.textures + total.programs +
+        total.surfaces + total.samples + total.depth + total.target_colors + total.target_depth;
+    if (total.used != device->info.used_bytes || total.used > total.limit)
+    {
+        return FVM_ERROR;
+    }
+    *out = total;
+    return FVM_OK;
+}
+
+
 /* EN: Compute the packed stride for the supported closed layout.
  * Return zero for untyped/invalid input.
  * RU: Вычислить плотный шаг для известной разметки.

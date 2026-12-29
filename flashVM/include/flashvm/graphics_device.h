@@ -51,6 +51,26 @@ typedef struct FVM_GraphicsDeviceInfo
 } FVM_GraphicsDeviceInfo;
 
 
+/* EN: Non-overlapping logical charges to the device budget, in bytes.
+ * RU: Непересекающиеся статьи логического бюджета устройства в байтах. */
+typedef struct FVM_GraphicsMemory
+{
+    size_t struct_size;           /* Exact sizeof / Точный размер. */
+    unsigned long limit;          /* Device budget / Бюджет устройства. */
+    unsigned long used;           /* Sum of the fields below / Сумма полей ниже. */
+    unsigned long raw;            /* Untyped buffers / Буферы без типа. */
+    unsigned long vertices;       /* Float vertex buffers / Вершинные буферы. */
+    unsigned long indices;        /* Index buffers / Индексные буферы. */
+    unsigned long textures;       /* Faces and mip chains / Грани и mip-уровни. */
+    unsigned long programs;       /* Program objects and decoded AGAL / Программы и AGAL. */
+    unsigned long surfaces;       /* Front and back RGBA8 / Обе поверхности. */
+    unsigned long samples;        /* Backbuffer color samples / Цветовые пробы. */
+    unsigned long depth;          /* Backbuffer D24S8 / Глубина и трафарет. */
+    unsigned long target_colors;  /* Temporary MRT samples / Временные пробы MRT. */
+    unsigned long target_depth;   /* Texture-scope D24S8 / D24S8 цели-текстуры. */
+} FVM_GraphicsMemory;
+
+
 /* EN: Synchronous, owner-thread-only callback table. The device copies this
  * table; state transfers only after successful creation and is disposed once.
  * Providers must not call device/VM APIs recursively. Non-OK configure,
@@ -119,6 +139,13 @@ FVM_API void fvm_graphics_device_destroy(FVM_GraphicsDevice *device);
 /* EN: Copy current info into exact-size out without invoking provider callbacks.
  * RU: Скопировать info в out точного размера без вызовов провайдера. */
 FVM_API FVM_Result fvm_graphics_device_info(const FVM_GraphicsDevice *device, FVM_GraphicsDeviceInfo *out);
+
+
+/* EN: Copy logical resource charges of a borrowed device into exact-size out.
+ * Owner thread, no callbacks or allocation. Output unchanged on failure.
+ * RU: Записать расходы заимствованного устройства в out точного размера.
+ * У владельца без вызовов провайдера и выделений. Ошибка сохраняет out. */
+FVM_API FVM_Result fvm_graphics_device_memory(const FVM_GraphicsDevice *device, FVM_GraphicsMemory *out);
 
 
 /* EN: Atomically replace back/front with zero RGBA8 surfaces within budget.

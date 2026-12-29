@@ -35,5 +35,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_stage3d_composite` | function | [include/flashvm/stage3d.h:44](../include/flashvm/stage3d.h#L44) |
+| `fvm_stage3d_composite` | function | [include/flashvm/stage3d.h:51](../include/flashvm/stage3d.h#L51) |
 <!-- source-links:end -->

@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2846:** [SWF32–33, GPU memory and Loader recovery](../flashVM/doc/SWF33_SUBSET.md#targets) — FP21 property visibility, CPU budget breakdown, FP20–30 static SDK deltas and malformed shared Loader replacements.
+
 **0.2844:** [SWF31, FP20 and StageVideo orientation](../flashVM/doc/SWF31_SUBSET.md#targets) — SWF9–31 exact targets, 26,450 plan checks, clockwise rotation of shared video frames with a per-plane override and unchanged media clock.
 
 **0.2843:** [SWF30 and FP19 collection edits](../flashVM/doc/SWF30_SUBSET.md#targets) — Array and Vector insertAt/removeAt, sparse storage, coercion and fixed-length errors.
