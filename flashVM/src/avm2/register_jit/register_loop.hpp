@@ -22,7 +22,8 @@ enum RegisterOpcode
     RegisterAdd, RegisterSubtract, RegisterMultiply, RegisterAnd, RegisterOr, RegisterXor,
     RegisterSignedWord, RegisterUnsignedWord, RegisterNumberAdd, RegisterNumberSubtract,
     RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall, RegisterAsciiChar,
-    RegisterIndexRead, RegisterIndexWrite
+    RegisterIndexRead, RegisterIndexWrite,
+    RegisterInlineLabel, RegisterInlineJump, RegisterInlineBranch, RegisterInlineDebit
 };
 
 enum RegisterPredicate
@@ -41,6 +42,15 @@ struct RegisterCondition
     bool unordered;           /* Take the branch when a Number comparison is unordered. */
 };
 
+/* EN: One conditional edge within an inlined method.
+ * RU: Условное ребро внутри встроенного метода. */
+struct RegisterInlineEdge
+{
+    RegisterCondition condition; /* Tests virtual values in the current block. */
+    size_t target;                /* Label of the taken successor. */
+};
+
+
 /* EN: A stack-neutral basic block with explicit successors.
  * RU: Базовый блок с нейтральным стеком и явными преемниками. */
 struct RegisterBlock
@@ -49,7 +59,8 @@ struct RegisterBlock
     RegisterCondition condition;
     size_t taken;             /* Target block, zero for the next iteration, or block count for exit. */
     size_t next;              /* Untaken target for a conditional branch. */
-    size_t work;              /* Original instructions on this path, including any inlined calls. */
+    size_t work;              /* Work charged at block entry, including straight-line callees. */
+    size_t extra_work;        /* Maximum additional work along embedded branches. */
     size_t inline_work;       /* The call instructions charged to callee frames. */
 };
 
@@ -70,6 +81,7 @@ struct RegisterInstruction
 enum RegisterSource
 {
     LocalSource,      /* Ordinary local or the final stack output. */
+    InlineSource,     /* Numeric local shared by the paths of an inlined frame. */
     FieldSource,      /* Numeric field with one working copy in the region. */
     DirectFieldSource, /* Numeric field that can alias another receiver's field. */
     LengthSource,     /* UTF-16 length of an invariant string. */
@@ -182,7 +194,10 @@ struct RegisterLoop
     size_t values;
     RegisterCondition condition; /* Back edge of the constant-work linear loop. */
     bool binary64;   /* Locals and virtual values use Number; word operations convert explicitly. */
-    size_t inline_work;  /* Original callee instructions summed over the IR. */
+    size_t inline_work;   /* Callee instructions charged by the outer blocks. */
+    size_t routed_work;   /* Maximum callee work charged along internal paths. */
+    size_t inline_labels; /* Number of local branch labels in the register instructions. */
+    fvm_detail::vector<RegisterInlineEdge> inline_edges; /* Condition and target for each internal edge. */
     fvm_detail::vector<RegisterBorrow> borrows; /* Entry checks for borrowed arguments and results. */
     size_t inline_bytes; /* Largest simultaneous footprint of elided frames. */
     size_t inline_depth; /* Deepest chain of elided frames. */

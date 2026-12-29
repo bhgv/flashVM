@@ -157,7 +157,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             std::memcpy(words + i + 1, &field, sizeof(field));
             continue;
         }
-        if (!home.read_before_write)
+        if (home.source == InlineSource || !home.read_before_write)
         {
             continue;
         }
@@ -266,7 +266,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     {
         RegisterHome home;
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
-        if (home.written && home.source != DirectFieldSource)
+        if (home.written && home.source != DirectFieldSource && home.source != InlineSource)
         {
             FVM_Value value;
             if (home.word)

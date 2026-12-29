@@ -100,6 +100,49 @@ private:
     size_t inline_offset_;            /* Transfer offset for callee work, or NoRegisterValue. */
 };
 
+/* EN: Bind intra-callee edges in the mixed AMD64 emitter.
+ * RU: Связывать переходы внутри встроенного метода в генераторе AMD64. */
+class InlineFlow
+{
+
+public:
+
+    /* EN: Prepare native destinations for this loop's inline labels.
+     * RU: Подготовить машинные адреса для внутренних меток цикла. */
+    InlineFlow(Bytes &bytes, size_t labels) : bytes_(bytes), labels_(labels)
+    {
+    }
+
+
+    /* EN: Emit a label, unconditional edge or work debit. Return false for other ops.
+     * RU: Выпустить метку, безусловный переход или учёт работы. Для прочих команд вернуть false. */
+    bool emit(const RegisterInstruction &ins);
+
+
+    /* EN: Record a numeric edge, fixing the NaN outcome independently of its ordered result.
+     * RU: Записать числовой переход, учитывая результат NaN отдельно от обычного сравнения. */
+    void branch(const RegisterInlineEdge &edge, const PredicateJumps &jumps);
+
+
+    /* EN: Resolve all targets after emitting the entire body.
+     * RU: Разрешить адреса после генерации всего тела. */
+    void finish();
+
+private:
+
+    /* EN: Pending jump location and destination. / RU: Место перехода и его назначение. */
+    struct Link
+    {
+        size_t at;    /* rel32 displacement position. */
+        size_t label; /* Inline destination ordinal. */
+    };
+
+    Bytes &bytes_;                    /* Current mixed leaf emission. */
+    fvm_detail::vector<size_t> labels_; /* Native target offsets. */
+    fvm_detail::vector<Link> links_;    /* Pending relocations. */
+};
+
+
 /* EN: Append a fixed sequence of AMD64 instruction bytes.
  * RU: Добавить фиксированную последовательность байтов команд AMD64. */
 template <size_t Size>

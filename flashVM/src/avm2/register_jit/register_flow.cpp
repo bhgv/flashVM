@@ -51,7 +51,7 @@ size_t maximum_work(const fvm_detail::vector<RegisterBlock> &blocks)
         const RegisterBlock &block = blocks[i - 1];
         const size_t taken = block.taken ? remaining[block.taken] : 0;
         const size_t next = block.condition.left != NoRegisterValue && block.next ? remaining[block.next] : 0;
-        remaining[i - 1] = block.work + std::max(taken, next);
+        remaining[i - 1] = block.work + block.extra_work + std::max(taken, next);
     }
     return remaining[0];
 }
@@ -78,6 +78,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const bool conditional = branches && last.opcode != Jump;
         RegisterBlock block = RegisterBlock();
         const size_t before_calls = loop.inline_work;
+        const size_t before_routes = loop.routed_work;
         if (!lower_register_block(state, operations, leaders[i], end + (branches ? 0 : 1),
                                   conditional, block.condition))
         {
@@ -88,6 +89,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         block.next = i + 1;
         block.inline_work = loop.inline_work - before_calls;
         block.work = end + 1 - leaders[i] + block.inline_work;
+        block.extra_work = loop.routed_work - before_routes;
         exits = exits || block.taken == count || (conditional && block.next == count);
         loop.blocks.push_back(block);
     }

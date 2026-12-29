@@ -277,7 +277,17 @@ namespace
  * RU: Прочитать локальное значение из текущего реального или встроенного кадра. */
 size_t local_value(RegisterLowering &state, size_t slot)
 {
-    return state.frame ? state.frame->locals[slot].word : register_read(state, find_home(state, slot));
+    if (!state.frame)
+    {
+        return register_read(state, find_home(state, slot));
+    }
+    const RegisterInlineFrame &frame = *state.frame;
+    const size_t value = frame.locals[slot].word;
+    if (value != NoRegisterValue && !frame.homes.empty() && frame.homes[slot] != NoRegisterValue)
+    {
+        return register_read(state, frame.homes[slot]);
+    }
+    return value;
 }
 
 /* EN: Write a local in the current real or inlined frame.
@@ -286,7 +296,12 @@ void assign_local(RegisterLowering &state, size_t slot, size_t word)
 {
     if (state.frame)
     {
-        state.frame->locals[slot] = RegisterOperand(word);
+        RegisterInlineFrame &frame = *state.frame;
+        if (!frame.homes.empty() && frame.homes[slot] != NoRegisterValue)
+        {
+            register_write(state, frame.homes[slot], word);
+        }
+        frame.locals[slot] = RegisterOperand(word);
     }
     else
     {
@@ -341,6 +356,10 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
         if (state.frame)
         {
             operand = state.frame->locals[ins.index];
+            if (operand.word != NoRegisterValue)
+            {
+                operand.word = local_value(state, ins.index);
+            }
             if (operand.receiver == NoRegisterValue && operand.word == NoRegisterValue)
             {
                 return false;
@@ -365,7 +384,15 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
     case SetLocal:
         if (state.frame && depth && ins.index)
         {
-            state.frame->locals[ins.index] = state.stack.back();
+            const RegisterOperand value = state.stack.back();
+            if (value.word == NoRegisterValue)
+            {
+                state.frame->locals[ins.index] = value;
+            }
+            else
+            {
+                assign_local(state, ins.index, value.word);
+            }
             state.stack.pop_back();
             return true;
         }

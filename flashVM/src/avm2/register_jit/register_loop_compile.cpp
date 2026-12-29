@@ -107,31 +107,23 @@ bool lower_register_operation(RegisterLowering &state, const Instruction &ins)
 }
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
-bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
-                          bool branch, RegisterCondition &condition)
+bool prepare_register_branch(const Instruction *code, size_t first, size_t end,
+                             size_t &body_end, RegisterCondition &condition)
 {
     bool fused = false;
     condition.left = condition.right = NoRegisterValue;
-    if (branch && !predicate(operations[end].opcode, first < end ? operations[end - 1].opcode : Nop,
-                             condition, fused))
+    if (!predicate(code[end].opcode, first < end ? code[end - 1].opcode : Nop, condition, fused))
     {
         return false;
     }
-    const size_t limit = end - static_cast<size_t>(fused);
-    for (size_t i = first; i < limit;)
-    {
-        const size_t indexed = lower_register_index(state, operations, i, limit);
-        const size_t consumed = indexed ? indexed : lower_register_text(state, operations + i, limit - i);
-        if (!consumed && !lower_register_operation(state, operations[i]))
-        {
-            return false;
-        }
-        i += consumed ? consumed : 1;
-    }
-    if (!branch)
-    {
-        return state.stack.empty();
-    }
+    body_end = end - static_cast<size_t>(fused);
+    return true;
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool take_register_branch(RegisterLowering &state, RegisterCondition &condition)
+{
     const size_t arity = condition.predicate == RegisterNonzero || condition.predicate == RegisterZero ? 1 : 2;
     if (state.stack.size() != arity || !register_scalar_operands(state, arity))
     {
@@ -145,6 +137,31 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
     state.stack.clear();
     return true;
 }
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
+                          bool branch, RegisterCondition &condition)
+{
+    condition.left = condition.right = NoRegisterValue;
+    size_t limit = end;
+    if (branch && !prepare_register_branch(operations, first, end, limit, condition))
+    {
+        return false;
+    }
+    for (size_t i = first; i < limit;)
+    {
+        const size_t indexed = lower_register_index(state, operations, i, limit);
+        const size_t consumed = indexed ? indexed : lower_register_text(state, operations + i, limit - i);
+        if (!consumed && !lower_register_operation(state, operations[i]))
+        {
+            return false;
+        }
+        i += consumed ? consumed : 1;
+    }
+    return branch ? take_register_branch(state, condition) : state.stack.empty();
+}
+
 
 /* EN: Keep every guarded receiver invariant across the entire graph.
  * RU: Сохранять неизменными всех проверенных получателей графа. */
@@ -207,9 +224,19 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
         lower_register_block(state, operations, first, last, true, loop.condition);
     if (!branching)
     {
-        loop.maximum_work = last + 1 - first + loop.inline_work;
+        loop.maximum_work = last + 1 - first + loop.inline_work + loop.routed_work;
+        if (accepted && loop.routed_work)
+        {
+            const RegisterBlock block = {loop.instructions.size(), loop.condition, 0, 1,
+                last + 1 - first + loop.inline_work, loop.routed_work, loop.inline_work};
+            loop.blocks.push_back(block);
+            for (size_t i = 0; i < loop.homes.size(); ++i)
+            {
+                loop.homes[i].read_before_write = true;
+            }
+        }
     }
-    return accepted && (!branching || loop.texts.empty()) && !loop.homes.empty() &&
+    return accepted && (loop.blocks.empty() || loop.texts.empty()) && !loop.homes.empty() &&
         register_index_exits(loop) && stable_register_inputs(state);
 }
 
@@ -263,7 +290,7 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
     FVM_JitCode *child = new FVM_JitCode;
     parent.blocks.back().code = child;
     RegisterLoopHeader header = {exit, loop.maximum_work, 0, loop.homes.size(), loop.binary64,
-                                 loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_work,
+                                 loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_work + loop.routed_work,
                                  loop.inline_bytes, loop.inline_depth, loop.borrows.size(),
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, loop.texts.size()};
     const bool emitted = loop.binary64 ? emit_number_loop(loop, *child, header.words, code_left) :

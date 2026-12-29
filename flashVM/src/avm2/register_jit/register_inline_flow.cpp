@@ -1,0 +1,313 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Translate acyclic inlined calls with path-local work and joined scalar values.
+ * RU: Переводить ациклические встроенные вызовы с учётом пути и слиянием скаляров.
+ */
+#include "register_lowering.hpp"
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include <algorithm>
+
+namespace fvm_avm2
+{
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+size_t register_inline_home(RegisterLoop &loop)
+{
+    const RegisterHome home = {NoRegisterValue, false, false, false, InlineSource};
+    loop.homes.push_back(home);
+    return loop.homes.size() - 1;
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+void register_inline_control(RegisterLoop &loop, RegisterOpcode opcode, size_t operand, size_t left, size_t right)
+{
+    const RegisterInstruction instruction = {opcode, NoRegisterValue, left, right, operand, 0};
+    loop.instructions.push_back(instruction);
+}
+
+
+namespace
+{
+
+
+/* EN: One reachable forward block with merged locals and work until a return.
+ * RU: Достижимый блок со слитыми локальными значениями и работой до возврата. */
+struct InlineBlock
+{
+    size_t label; /* Register label emitted at the first operation. */
+    size_t cost;  /* Original instructions plus the longest nested call paths in this block. */
+    size_t taken; /* Main successor, or block count for a return. */
+    size_t next;  /* Second successor, or block count for a single edge. */
+    bool live;    /* A reachable predecessor has supplied locals. */
+    fvm_detail::vector<RegisterOperand> locals; /* Values admitted on every predecessor. */
+};
+
+
+/* EN: Mark block boundaries and reject cycles and computed branches.
+ * RU: Найти границы блоков и отклонить циклы и вычисляемые переходы. */
+bool leaders(const Instruction *code, size_t first, size_t limit,
+             fvm_detail::vector<size_t> &labels, fvm_detail::vector<size_t> &starts)
+{
+    labels[first] = 0;
+    for (size_t i = first; i < limit; ++i)
+    {
+        const Instruction &ins = code[i];
+        if (ins.opcode == LookUpSwitch)
+        {
+            return false;
+        }
+        if (is_relative_branch(ins.opcode))
+        {
+            if (ins.index <= i || ins.index >= limit)
+            {
+                return false;
+            }
+            labels[ins.index] = 0;
+            labels[i + 1] = 0;
+        }
+        else if (ins.opcode == ReturnValue || ins.opcode == ReturnVoid)
+        {
+            labels[i + 1] = 0;
+        }
+    }
+    for (size_t i = first; i <= limit; ++i)
+    {
+        if (labels[i] != NoRegisterValue)
+        {
+            labels[i] = starts.size();
+            starts.push_back(i);
+        }
+    }
+    return starts.size() > 1 && starts.back() == limit;
+}
+
+
+/* EN: Allocate common homes for mutable locals and seed them from numeric arguments.
+ * RU: Создать общие ячейки изменяемых слотов и заполнить их числовыми аргументами. */
+void seed_homes(RegisterLowering &state, const Instruction *code, size_t start)
+{
+    RegisterInlineFrame &frame = *state.frame;
+    frame.homes.resize(frame.locals.size());
+    std::fill(frame.homes.begin(), frame.homes.end(), NoRegisterValue);
+    for (size_t i = start; i < frame.method.length; ++i)
+    {
+        const Instruction &ins = code[i];
+        if (ins.opcode == SetLocal || ins.opcode == IncLocal || ins.opcode == DecLocal ||
+            ins.opcode == IncLocalInt || ins.opcode == DecLocalInt)
+        {
+            size_t &home = frame.homes[ins.index];
+            if (home == NoRegisterValue)
+            {
+                home = register_inline_home(state.loop);
+                if (frame.locals[ins.index].word != NoRegisterValue)
+                {
+                    register_write(state, home, frame.locals[ins.index].word);
+                }
+            }
+        }
+    }
+}
+
+
+/* EN: Keep a local available only when every incoming path supplies a compatible value.
+ * RU: Оставить слот доступным, если все входящие пути дают совместимые значения. */
+bool merge(RegisterLowering &state, InlineBlock &block)
+{
+    const RegisterInlineFrame &frame = *state.frame;
+    if (frame.locals.size() > state.scan_left)
+    {
+        return false;
+    }
+    state.scan_left -= frame.locals.size();
+    if (!block.live)
+    {
+        block.locals = frame.locals;
+        block.live = true;
+        return true;
+    }
+    for (size_t i = 0; i < block.locals.size(); ++i)
+    {
+        RegisterOperand &joined = block.locals[i];
+        const RegisterOperand &other = frame.locals[i];
+        if (joined.word != NoRegisterValue && other.word != NoRegisterValue &&
+            frame.homes[i] != NoRegisterValue)
+        {
+            continue;
+        }
+        if (joined.word != other.word || joined.receiver != other.receiver || joined.text != other.text)
+        {
+            joined = RegisterOperand();
+        }
+    }
+    return true;
+}
+
+
+/* EN: Route a return to one continuation and record one shared numeric or rooted result.
+ * RU: Направить возврат к общему продолжению и записать общий числовой результат или ссылку. */
+bool join_return(RegisterLowering &state, Opcode terminal, bool discard, bool seen,
+                 RegisterOperand &result, size_t &home, size_t exit)
+{
+    const Method &method = state.frame->method;
+    if (terminal == ReturnVoid)
+    {
+        if (!discard || !state.stack.empty() || (method.result != VoidType && method.result != AnyType))
+        {
+            return false;
+        }
+    }
+    else
+    {
+        if (state.stack.size() != 1)
+        {
+            return false;
+        }
+        RegisterOperand value = state.stack.back();
+        if (!(discard && method.result == VoidType) &&
+            !coerce_register_operand(state, value, method.result, method.result_class))
+        {
+            return false;
+        }
+        if (!discard)
+        {
+            if (!seen && value.word != NoRegisterValue)
+            {
+                home = register_inline_home(state.loop);
+            }
+            if (home != NoRegisterValue)
+            {
+                if (value.word == NoRegisterValue)
+                {
+                    return false;
+                }
+                register_write(state, home, value.word);
+            }
+            else if (!seen)
+            {
+                result = value;
+            }
+            else if (value.word != NoRegisterValue || result.receiver != value.receiver || result.text != value.text)
+            {
+                return false;
+            }
+        }
+        state.stack.clear();
+    }
+    register_inline_control(state.loop, RegisterInlineJump, exit);
+    return true;
+}
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t start,
+                        bool discard, RegisterOperand &result)
+{
+    RegisterLoop &loop = state.loop;
+    const size_t limit = state.frame->method.length;
+    fvm_detail::vector<size_t> labels(limit + 1);
+    std::fill(labels.begin(), labels.end(), NoRegisterValue);
+    fvm_detail::vector<size_t> starts;
+    if (!leaders(code, start, limit, labels, starts))
+    {
+        return false;
+    }
+    loop.binary64 = true;
+    seed_homes(state, code, start);
+    const size_t count = starts.size() - 1;
+    fvm_detail::vector<InlineBlock> blocks(count);
+    const size_t exit = loop.inline_labels++;
+    for (size_t i = 0; i < count; ++i)
+    {
+        blocks[i].label = loop.inline_labels++;
+    }
+    if (!merge(state, blocks[0]))
+    {
+        return false;
+    }
+    const size_t prior_work = loop.routed_work;
+    bool returned = false;
+    size_t returned_home = NoRegisterValue;
+    for (size_t i = 0; i < count; ++i)
+    {
+        InlineBlock &block = blocks[i];
+        if (!block.live)
+        {
+            continue;
+        }
+        state.frame->locals.swap(block.locals);
+        const size_t first = starts[i];
+        const size_t last = starts[i + 1] - 1;
+        const Instruction &terminal = code[last];
+        const bool returning = terminal.opcode == ReturnValue || terminal.opcode == ReturnVoid;
+        const bool branching = is_relative_branch(terminal.opcode);
+        const bool conditional = branching && terminal.opcode != Jump;
+        size_t body_end = returning || branching ? last : last + 1;
+        RegisterCondition condition = RegisterCondition();
+        if (conditional && !prepare_register_branch(code, first, last, body_end, condition))
+        {
+            return false;
+        }
+        const size_t work = last + 1 - first + (i == 0 ? start : 0);
+        const size_t before_calls = loop.routed_work;
+        register_inline_control(loop, RegisterInlineLabel, block.label);
+        register_inline_control(loop, RegisterInlineDebit, work);
+        for (size_t pc = first; pc < body_end; ++pc)
+        {
+            if (!lower_register_operation(state, code[pc]))
+            {
+                return false;
+            }
+        }
+        block.cost = work + loop.routed_work - before_calls;
+        block.taken = returning ? count : (branching ? labels[terminal.index] : i + 1);
+        block.next = conditional ? i + 1 : count;
+        if (returning)
+        {
+            if (!join_return(state, terminal.opcode, discard, returned, result, returned_home, exit))
+            {
+                return false;
+            }
+            returned = true;
+        }
+        else if (block.taken >= count || (conditional && (block.next >= count || !take_register_branch(state, condition))) ||
+                 !state.stack.empty() || !merge(state, blocks[block.taken]) ||
+                 (conditional && block.taken != block.next && !merge(state, blocks[block.next])))
+        {
+            return false;
+        }
+        else if (conditional)
+        {
+            const RegisterInlineEdge edge = {condition, blocks[block.taken].label};
+            register_inline_control(loop, RegisterInlineBranch, loop.inline_edges.size(), condition.left, condition.right);
+            loop.inline_edges.push_back(edge);
+        }
+        else if (branching)
+        {
+            register_inline_control(loop, RegisterInlineJump, blocks[block.taken].label);
+        }
+    }
+    if (!returned)
+    {
+        return false;
+    }
+    fvm_detail::vector<size_t> work(count + 1);
+    for (size_t i = count; i > 0; --i)
+    {
+        const InlineBlock &block = blocks[i - 1];
+        if (block.live)
+        {
+            work[i - 1] = block.cost + std::max(work[block.taken], work[block.next]);
+        }
+    }
+    loop.routed_work = prior_work + work[0];
+    register_inline_control(loop, RegisterInlineLabel, exit);
+    if (returned_home != NoRegisterValue)
+    {
+        result = RegisterOperand(register_read(state, returned_home));
+    }
+    return true;
+}
+}
+#endif

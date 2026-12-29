@@ -32,14 +32,17 @@ struct RegisterInlineFrame
     const Method &method; /* Callee and its lexical owner. */
     RegisterInlineFrame *parent; /* Borrowed parent during lowering. */
     fvm_detail::vector<RegisterOperand> locals; /* Values owned by this compile-time frame. */
+    fvm_detail::vector<size_t> homes; /* Scratch homes for locals written in a branching callee. */
+    bool routed; /* Charge this frame with internal work instructions. */
     size_t bytes; /* Logical frame memory through this call. */
     size_t depth; /* Call depth relative to the real activation. */
 
 
     /* EN: Prepare isolated locals and account for the original frame and its callers.
      * RU: Подготовить отдельные слоты и учесть оригинальный кадр вместе с вызывающими. */
-    RegisterInlineFrame(const Method &callee, RegisterInlineFrame *caller)
+    RegisterInlineFrame(const Method &callee, RegisterInlineFrame *caller, bool branching)
         : method(callee), parent(caller), locals(callee.locals),
+          routed(branching || (caller && caller->routed)),
           bytes((caller ? caller->bytes : 0) + sizeof(Activation) +
                 (callee.locals + callee.stack + callee.scopes) * sizeof(FVM_Value)),
           depth(caller ? caller->depth + 1 : 1)
@@ -183,6 +186,34 @@ bool lower_register_field(RegisterLowering &state, const Instruction &ins);
 /* EN: Inline an effect-free virtual callee in the register graph.
  * RU: Встроить виртуальный метод без эффектов в регистровый граф. */
 bool lower_register_call(RegisterLowering &state, const Instruction &ins);
+
+/* EN: Prepare a predicate, removing a compare folded into the branch from the body range.
+ * RU: Подготовить условие, исключив из тела сравнение, объединённое с переходом. */
+bool prepare_register_branch(const Instruction *code, size_t first, size_t end,
+                             size_t &body_end, RegisterCondition &condition);
+
+
+/* EN: Fill the predicate from the complete numeric operand suffix.
+ * RU: Заполнить условие из полного набора числовых операндов. */
+bool take_register_branch(RegisterLowering &state, RegisterCondition &condition);
+
+
+/* EN: Create scratch storage for a conditional callee's scalar current value.
+ * RU: Создать временную ячейку текущего числового значения условного метода. */
+size_t register_inline_home(RegisterLoop &loop);
+
+
+/* EN: Emit an inline control instruction, with a work count, label or condition index.
+ * RU: Добавить команду управления с объёмом работы, меткой либо номером условия. */
+void register_inline_control(RegisterLoop &loop, RegisterOpcode opcode, size_t operand,
+                             size_t left = NoRegisterValue, size_t right = NoRegisterValue);
+
+
+/* EN: Translate an acyclic inlined method and merge the values from its returns.
+ * RU: Перевести ациклический встроенный метод и объединить результаты его возвратов. */
+bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t start,
+                        bool discard, RegisterOperand &result);
+
 
 /* EN: Lower one ordinary statement or arithmetic instruction inside a loop.
  * RU: Перевести оператор или арифметическую команду внутри цикла. */

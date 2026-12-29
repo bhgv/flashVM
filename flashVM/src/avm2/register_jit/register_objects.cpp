@@ -279,12 +279,18 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     state.scan_left -= callee.length;
     const Instruction *code = state.movie.instructions.begin() + callee.first;
     const Opcode terminal = code[callee.length - 1].opcode;
-    if (terminal != ReturnValue && !(terminal == ReturnVoid && discard &&
+    bool branching = false;
+    for (size_t i = 0; i + 1 < callee.length && !branching; ++i)
+    {
+        branching = is_relative_branch(code[i].opcode) || code[i].opcode == ReturnValue ||
+            code[i].opcode == ReturnVoid;
+    }
+    if (!branching && terminal != ReturnValue && !(terminal == ReturnVoid && discard &&
         (callee.result == VoidType || callee.result == AnyType)))
     {
         return false;
     }
-    RegisterInlineFrame frame(callee, state.frame);
+    RegisterInlineFrame frame(callee, state.frame, branching);
     frame.locals[0] = state.stack[base];
     for (size_t i = 0; i < ins.arguments; ++i)
     {
@@ -304,19 +310,25 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     {
         start = 2;
     }
-    bool accepted = true;
-    for (size_t i = start; i + 1 < callee.length && accepted; ++i)
-    {
-        accepted = lower_register_operation(state, code[i]);
-    }
-    accepted = accepted && (terminal == ReturnVoid ? state.stack.empty() :
-        state.stack.size() == 1);
     RegisterOperand result;
-    if (accepted && terminal == ReturnValue)
+    bool accepted = true;
+    if (branching)
     {
-        result = state.stack.back();
-        accepted = (discard && callee.result == VoidType) ||
-            coerce_register_operand(state, result, callee.result, callee.result_class);
+        accepted = lower_inline_graph(state, code, start, discard, result);
+    }
+    else
+    {
+        for (size_t i = start; i + 1 < callee.length && accepted; ++i)
+        {
+            accepted = lower_register_operation(state, code[i]);
+        }
+        accepted = accepted && (terminal == ReturnVoid ? state.stack.empty() : state.stack.size() == 1);
+        if (accepted && terminal == ReturnValue)
+        {
+            result = state.stack.back();
+            accepted = (discard && callee.result == VoidType) ||
+                coerce_register_operand(state, result, callee.result, callee.result_class);
+        }
     }
     state.frame = frame.parent;
     outer.swap(state.stack);
@@ -324,7 +336,18 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     {
         const RegisterCall call = {receiver, klass, member->target, ins.index, lexical};
         state.loop.calls.push_back(call);
-        state.loop.inline_work += callee.length;
+        if (!branching)
+        {
+            if (frame.routed)
+            {
+                register_inline_control(state.loop, RegisterInlineDebit, callee.length);
+                state.loop.routed_work += callee.length;
+            }
+            else
+            {
+                state.loop.inline_work += callee.length;
+            }
+        }
         state.loop.inline_bytes = std::max(state.loop.inline_bytes, frame.bytes);
         state.loop.inline_depth = std::max(state.loop.inline_depth, frame.depth);
         if (!discard)

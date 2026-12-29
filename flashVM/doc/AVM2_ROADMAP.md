@@ -530,6 +530,36 @@ The fixture also compares every work cutoff and checks UTF-16 lengths,
 null errors and numeric coercion of a string used as a character index.
 [SWF fixture](../tests/avm2_register_borrows.cpp)
 
+<a id="branches-in-inlined-methods"></a>
+#### Branches inside inlined methods
+
+Acyclic inlined methods can take forward branches, make nested calls and
+return early to a shared continuation. The compiler joins numeric locals
+through private scratch homes. A borrowed value can cross a join when both
+paths preserve the same source. Each return checks its declared conversion.
+Field writes execute only on the chosen path. The compiler uses the
+longest path to reserve enough work for an iteration and debits each
+original block on entry, including the actual instructions of nested calls.
+An iteration that cannot fit resumes through the regular handlers. Regular
+dispatch also covers backward edges inside the callee, incompatible joins
+and guards that fail at entry. [Callee control flow](../src/avm2/register_jit/register_inline_flow.cpp) ·
+[AMD64 edges and work](../src/avm2/register_jit/register_inline_x64.cpp)
+
+Run `flashvm_tests_avm2_register_borrows --benchmark-branches` to repeat
+the comparison. Each sample times eight calls of 1,024 iterations after
+one warmup. The median of seven samples is shown in milliseconds on
+Linux x86-64 pinned to one CPU on 29 December 2026, v0.2869 → v0.2871.
+Output and guest work match across modes. The fixture checks each work
+boundary, conditional stores and the path where a local stays undefined.
+[SWF fixture](../tests/avm2_register_borrows.cpp)
+
+| Scenario | Interpreter | Legacy JIT | Register JIT |
+|---|---:|---:|---:|
+| Early returns | 9.6816 → 9.4972 | 9.3383 → 9.3198 | 13.5342 → 0.0245 |
+| Joined local | 10.4224 → 9.3978 | 9.2237 → 9.3197 | 9.2644 → 0.0326 |
+| Nested branches | 10.0148 → 9.5290 | 9.4075 → 9.7962 | 9.4962 → 0.0537 |
+| Branch in caller and callee | 9.9878 → 8.2094 | 7.6778 → 8.1818 | 8.2702 → 0.0208 |
+
 #### Branches inside register loops
 
 Numeric `if/else`, `break` and `continue` can run inside the same native loop

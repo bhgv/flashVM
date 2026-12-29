@@ -405,6 +405,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
         }
     }
     Flow flow(bytes, loop, words, sizeof(double));
+    InlineFlow inlined(bytes, loop.inline_labels);
     const size_t start = bytes.size();
     fvm_detail::vector<size_t> misses;
     size_t cursor = 0;
@@ -419,7 +420,16 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
         const size_t end = branching ? loop.blocks[i].end : loop.instructions.size();
         for (; cursor < end; ++cursor)
         {
-            instruction(bytes, loop.instructions[cursor], registers, loop, misses);
+            const RegisterInstruction &op = loop.instructions[cursor];
+            if (op.opcode == RegisterInlineBranch)
+            {
+                const RegisterInlineEdge &edge = loop.inline_edges[op.home];
+                inlined.branch(edge, compare(bytes, edge.condition, registers));
+            }
+            else if (!inlined.emit(op))
+            {
+                instruction(bytes, op, registers, loop, misses);
+            }
             if (bytes.size() > available_bytes)
             {
                 return false;
@@ -439,6 +449,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
             linear_back_edge(bytes, loop.condition, compare(bytes, loop.condition, registers), start);
         }
     }
+    inlined.finish();
     if (branching)
     {
         flow.finish();
@@ -450,7 +461,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         const Location home = registers.homes[i];
-        if (loop.homes[i].written && home.reg != NoMachineRegister)
+        if (loop.homes[i].written && loop.homes[i].source != InlineSource && home.reg != NoMachineRegister)
         {
             const Location memory = {NoMachineRegister, i + 1};
             if (loop.homes[i].word)

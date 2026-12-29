@@ -56,7 +56,7 @@ Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
     : bytes_(bytes), loop_(loop), labels_(loop.blocks.empty() ? 0 : loop.blocks.size() + 2),
       inline_offset_(NoRegisterValue)
 {
-    if (!loop.blocks.empty() && loop.inline_work)
+    if (!loop.blocks.empty() && (loop.inline_work || loop.routed_work))
     {
         inline_offset_ = words * stride;
         words += sizeof(unsigned long) / stride;
