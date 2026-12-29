@@ -118,3 +118,5 @@ also browse the original source paths.
 **0.2787:** [GameInput usability events](../flashVM/doc/AVM2_GAME_INPUT.md) — explicit native usability state without detach, typed DEVICE_UNUSABLE, stable identity and enable recovery; sampleInterval, caching, full historical event order and OS ports remain open.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
+
+**0.2789:** [GameInput caching](../flashVM/doc/AVM2_GAME_INPUT.md) — start/stop/get, up to 32000 bytes per token, selected IDs, binary64/NaN, endian/append, transactional draining; physical adapters and exact historical comparison remain open.

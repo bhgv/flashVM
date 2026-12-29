@@ -36,6 +36,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_game_input_status` | function | [include/flashvm/game_input.h:56](../include/flashvm/game_input.h#L56) |
+| `fvm_game_input_status` | function | [include/flashvm/game_input.h:57](../include/flashvm/game_input.h#L57) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

@@ -46,6 +46,7 @@ void accept(Device &device, const double *values)
         }
         device.controls[i].value = values[i];
     }
+    cache_sample(device);
 }
 }
 

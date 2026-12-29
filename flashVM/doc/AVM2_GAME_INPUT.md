@@ -14,7 +14,8 @@ class, instance or bound method cannot bypass the caller's admission.
 | --- | --- | --- |
 | GameInput | static | isSupported, numDevices, getDeviceAt(index:int) |
 | GameInput | instance | constructor(), EventDispatcher base |
-| GameInputDevice | instance | id, name, numControls, enabled and sampleInterval (read/write), getControlAt(index:int) |
+| GameInputDevice | static | MAX_BUFFER_SIZE |
+| GameInputDevice | instance | id, name, numControls, enabled and sampleInterval (read/write), getControlAt(index:int), startCachingSamples, getCachedSamples, stopCachingSamples |
 | GameInputControl | instance | id, device, minValue, maxValue, value, EventDispatcher base |
 
 Indices are zero-based. Out of range gives RangeError (reference error ID
@@ -192,10 +193,72 @@ frame script phases requires a reference runtime comparison.
 [Native scheduler](../src/multimedia/input/game_input_sampling.cpp) ·
 [ABC timing regression](../tests/avm2_game_input_sampling_test.inc).
 
+## Cached samples (0.2789)
+
+GameInputDevice.MAX_BUFFER_SIZE (32000) and three methods use the same
+FP11.8 caller gate:
+
+- `startCachingSamples(numSamples:int, controls:Vector.<String>):void`
+  creates a new empty ring of numSamples rows. The vector selects exact
+  control IDs in output order (1..64, duplicate IDs permitted). Unknown
+  or null IDs and empty selections give ArgumentError, the wrong vector
+  type gives TypeError, nonpositive row counts give RangeError.
+- `stopCachingSamples():void` stops capture, retaining unread rows.
+- `getCachedSamples(data:ByteArray, append:Boolean=false):int` drains
+  rows from oldest to newest and returns their count, not the double count.
+
+Every accepted complete sample of an effectively enabled device records a
+row, even if all values match the previous one. Overflow replaces oldest
+rows. Full ring size is numSamples × control count × 8 bytes, capped at
+32000 bytes per device; total retained ring data also respects the
+configured context memory limit if set. Allocation failure or exceeding
+a cap in startCachingSamples raises MemoryError and preserves the old ring.
+
+Each output cell is an eight-byte IEEE binary64 in the ByteArray's endian.
+The first retrieved row is always absolute; cells unchanged from the
+previous row are subsequently encoded as NaN. Each retrieved block is
+therefore independently decodable, including after overwrite or draining.
+append=false replaces the whole buffer (empty if no rows); append=true
+writes at the end regardless of the initial position. On success position
+is at the end and unread rows are consumed. An active ring keeps capturing;
+a stopped ring is released after draining. Output failure (for example
+the domainMemory minimum) preserves both ByteArray contents/cursor and
+unread samples.
+
+Example (after enabling a device):
+
+```actionscript
+import flash.utils.ByteArray;
+var ids:Vector.<String> = new Vector.<String>();
+ids.push(pad.getControlAt(0).id);
+pad.startCachingSamples(120, ids);
+// After several frames:
+var data:ByteArray = new ByteArray();
+var rows:int = pad.getCachedSamples(data);
+data.position = 0;
+for (var i:int = 0; i < rows; ++i) {
+    trace(data.readDouble()); // NaN means the previous value.
+}
+pad.stopCachingSamples();
+```
+
+start/get on a disabled or unavailable token raise IOError; stop raises
+Error. Disable or temporary unavailability pauses capture without losing
+unread rows, while detach, provider shutdown and context destruction free
+the ring. Null ByteArray arguments raise ArgumentError and incompatible
+types raise TypeError. Historical accounting of MAX_BUFFER_SIZE (bytes or
+other units), duplicate IDs, ring retention across stop/recovery and exact
+error IDs still require a reference runtime comparison; the above is the
+bounded FlashVM contract.
+
+[Native ring](../src/multimedia/input/game_input_cache.cpp) ·
+[AVM2 methods](../src/avm2/game_input_cache.cpp) ·
+[ABC regression](../tests/avm2_game_input_cache_test.inc).
+
 ## Not yet implemented
 
 Automatic OS/SDL gamepad adapters, exact historical connection and usability
-dispatch order, sample caching to ByteArray, dynamic control extensions, and complete
+dispatch order, dynamic control extensions, and complete
 historical exception-ID/driver comparison. The native registry limits are our
 bounded implementation choices, not Flash Player's hardware limits.
 
@@ -216,6 +279,8 @@ from an AS3 callback, malformed snapshots, detach, and native capture isolation.
 loss, recovery, effective enabled, unchanged identity, GC and pending CHANGE
 cancellation. 0.2788 checks raw timing, frame coalescing, rate boundaries,
 invalid and reordered offers, caller admission, pause and transition reset.
+0.2789 checks selected order, overwrite, NaNs, endian, append, drain, stop,
+the 32000-byte boundary, type and admission errors, and domainMemory failure.
 [Native host fixture](../tests/game_input.c) checks isolation and bounds;
 [API catalogue](../tests/avm2_api_profiles.cpp) adds 360 exact GameInput gates;
 [compiler](../../disVM/compiler/test_as3_target.c) verifies older imports are
@@ -237,8 +302,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
-| `fvm_game_input_get_sampling` | function | [include/flashvm/game_input.h:124](../include/flashvm/game_input.h#L124) |
-| `fvm_game_input_offer` | function | [include/flashvm/game_input.h:136](../include/flashvm/game_input.h#L136) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:115](../include/flashvm/game_input.h#L115) |
-| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:81](../include/flashvm/game_input.h#L81) |
+| `fvm_game_input_get_sampling` | function | [include/flashvm/game_input.h:125](../include/flashvm/game_input.h#L125) |
+| `fvm_game_input_offer` | function | [include/flashvm/game_input.h:137](../include/flashvm/game_input.h#L137) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:116](../include/flashvm/game_input.h#L116) |
+| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:82](../include/flashvm/game_input.h#L82) |
 <!-- source-links:end -->

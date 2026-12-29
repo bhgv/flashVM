@@ -11,7 +11,7 @@ Support defaults to false even if physical hardware is present.
 
 This is the host foundation for GameInput (FP11.8/SWF21), not the
 ActionScript API or a specific OS driver. Guest polling and the lifecycle
-bridge are described below; sample caching and hardware adapters remain open.
+bridge are described below; sample caching is available in the guest; hardware adapters remain open.
 All operations run on the owner thread, without GC edges or callbacks.
 One lazily allocated bounded registry: 16 connected devices × 64 controls.
 IDs up to 63 bytes and names up to 127 bytes of UTF-8 excluding NUL. Tokens
@@ -41,7 +41,7 @@ finite values must fit the specified closed interval.
 1. Open a permitted controller using the host OS API.
 2. Declare support and attach a device with its ID, descriptors and initial samples.
 3. If sampling becomes unavailable without detach, set usable=0; set usable=1 on recovery.
-4. For each usable host poll, publish all controls through [`fvm_game_input_publish`](../include/flashvm/game_input.h#L115).
+4. For each usable host poll, publish all controls through [`fvm_game_input_publish`](../include/flashvm/game_input.h#L116).
 5. Use connection tokens, not enumeration indices, for reads and detach.
 6. Disable the provider at shutdown. Context destruction automatically releases copied state.
 
@@ -64,6 +64,8 @@ reconnection and token retirement. No physical device was tested.
 
 **0.2788:** [GameInput sampling](AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2789:** [GameInput caching](AVM2_GAME_INPUT.md) — start/stop/get, up to 32000 bytes per token, selected IDs, binary64/NaN, endian/append, transactional draining; physical adapters and exact historical comparison remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -73,16 +75,16 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_game_input_attach` | function | [include/flashvm/game_input.h:66](../include/flashvm/game_input.h#L66) |
-| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:103](../include/flashvm/game_input.h#L103) |
-| `fvm_game_input_detach` | function | [include/flashvm/game_input.h:72](../include/flashvm/game_input.h#L72) |
-| `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:93](../include/flashvm/game_input.h#L93) |
-| `fvm_game_input_device_info` | function | [include/flashvm/game_input.h:98](../include/flashvm/game_input.h#L98) |
-| `fvm_game_input_get_sampling` | function | [include/flashvm/game_input.h:124](../include/flashvm/game_input.h#L124) |
-| `fvm_game_input_get_usable` | function | [include/flashvm/game_input.h:86](../include/flashvm/game_input.h#L86) |
-| `fvm_game_input_offer` | function | [include/flashvm/game_input.h:136](../include/flashvm/game_input.h#L136) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:115](../include/flashvm/game_input.h#L115) |
-| `fvm_game_input_set_available` | function | [include/flashvm/game_input.h:51](../include/flashvm/game_input.h#L51) |
-| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:81](../include/flashvm/game_input.h#L81) |
-| `fvm_game_input_status` | function | [include/flashvm/game_input.h:56](../include/flashvm/game_input.h#L56) |
+| `fvm_game_input_attach` | function | [include/flashvm/game_input.h:67](../include/flashvm/game_input.h#L67) |
+| `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:104](../include/flashvm/game_input.h#L104) |
+| `fvm_game_input_detach` | function | [include/flashvm/game_input.h:73](../include/flashvm/game_input.h#L73) |
+| `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:94](../include/flashvm/game_input.h#L94) |
+| `fvm_game_input_device_info` | function | [include/flashvm/game_input.h:99](../include/flashvm/game_input.h#L99) |
+| `fvm_game_input_get_sampling` | function | [include/flashvm/game_input.h:125](../include/flashvm/game_input.h#L125) |
+| `fvm_game_input_get_usable` | function | [include/flashvm/game_input.h:87](../include/flashvm/game_input.h#L87) |
+| `fvm_game_input_offer` | function | [include/flashvm/game_input.h:137](../include/flashvm/game_input.h#L137) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:116](../include/flashvm/game_input.h#L116) |
+| `fvm_game_input_set_available` | function | [include/flashvm/game_input.h:52](../include/flashvm/game_input.h#L52) |
+| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:82](../include/flashvm/game_input.h#L82) |
+| `fvm_game_input_status` | function | [include/flashvm/game_input.h:57](../include/flashvm/game_input.h#L57) |
 <!-- source-links:end -->

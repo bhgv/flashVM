@@ -14,7 +14,8 @@ FlashVM v0.2783 подключает [переносимый нативный р
 | --- | --- | --- |
 | GameInput | статический | isSupported, numDevices, getDeviceAt(index:int) |
 | GameInput | экземпляр | constructor(), базовый EventDispatcher |
-| GameInputDevice | экземпляр | id, name, numControls, enabled и sampleInterval (чтение/запись), getControlAt(index:int) |
+| GameInputDevice | статический | MAX_BUFFER_SIZE |
+| GameInputDevice | экземпляр | id, name, numControls, enabled и sampleInterval (чтение/запись), getControlAt(index:int), startCachingSamples, getCachedSamples, stopCachingSamples |
 | GameInputControl | экземпляр | id, device, minValue, maxValue, value, базовый EventDispatcher |
 
 Индекс с нуля. Вне диапазона — RangeError (номер эталонной реализации
@@ -200,10 +201,74 @@ GameInputDevice.sampleInterval — доступный вызывающему int
 [Нативное расписание](../src/multimedia/input/game_input_sampling.cpp) ·
 [проверка ABC](../tests/avm2_game_input_sampling_test.inc).
 
+## Кэширование выборок (0.2789)
+
+Доступны константа GameInputDevice.MAX_BUFFER_SIZE (32000) и три метода
+с тем же допуском FP11.8. Сигнатуры:
+
+- `startCachingSamples(numSamples:int, controls:Vector.<String>):void` —
+  создать новое пустое кольцо из numSamples строк. Вектор задаёт точные ID
+  и порядок контролов (1..64, допускается повтор ID). Неизвестный или null ID,
+  пустой список — ArgumentError; неверный тип вектора — TypeError;
+  неположительное число строк — RangeError.
+- `stopCachingSamples():void` — прекратить запись, оставить непрочитанные строки.
+- `getCachedSamples(data:ByteArray, append:Boolean=false):int` —
+  извлечь строки от старейшей к новейшей и вернуть их число, не число double.
+
+На каждую принятую полную выборку работающего включённого устройства
+записывается одна строка, даже если все значения неизменны. Старейшие строки
+перезаписываются при переполнении. Размер полного кольца равен
+numSamples × числу контролов × 8 байт; предел 32000 байт на устройство,
+а совокупный размер данных колец не превышает настроенный лимит памяти
+контекста (если задан). При отказе выделения или превышении лимита
+startCachingSamples даёт MemoryError и сохраняет старое кольцо.
+
+В выходном ByteArray каждая ячейка занимает восемь байт IEEE binary64,
+порядок байтов берётся из endian самого ByteArray. Первая извлечённая
+строка всегда абсолютная, далее неизменившиеся относительно предыдущей
+строки значения записываются как NaN. Это позволяет независимо декодировать
+прочитанный блок даже после перезаписи кольца или предыдущего чтения.
+append=false заменяет весь буфер (при нуле строк — пустым), append=true
+записывает в конец, независимо от исходного position. После успешной записи
+position находится в конце, непрочитанные строки удаляются; активное кольцо
+остаётся доступно для новых выборок. Остановленное кольцо освобождается
+после извлечения. Ошибка записи (например, ограничение domainMemory)
+сохраняет и данные/курсор ByteArray, и непрочитанные строки.
+
+Пример (после включения устройства):
+
+```actionscript
+import flash.utils.ByteArray;
+var ids:Vector.<String> = new Vector.<String>();
+ids.push(pad.getControlAt(0).id);
+pad.startCachingSamples(120, ids);
+// После нескольких кадров:
+var data:ByteArray = new ByteArray();
+var rows:int = pad.getCachedSamples(data);
+data.position = 0;
+for (var i:int = 0; i < rows; ++i) {
+    trace(data.readDouble()); // NaN означает прежнее значение.
+}
+pad.stopCachingSamples();
+```
+
+start/get на недоступном или выключенном устройстве дают IOError, stop —
+Error; выключение и временная недоступность приостанавливают заполнение,
+не стирая уже снятые строки. Удаление маркера, выключение провайдера и
+удаление контекста освобождают нативный кэш. Для null вместо ByteArray —
+ArgumentError, для несовместимого типа — TypeError. Точный исторический
+учёт MAX_BUFFER_SIZE (байты либо иные единицы), дубликаты ID, поведение
+кольца при остановке/восстановлении и номера ошибок требуют сравнения
+с эталоном; здесь описан ограниченный договор FlashVM.
+
+[Нативное кольцо](../src/multimedia/input/game_input_cache.cpp) ·
+[методы AVM2](../src/avm2/game_input_cache.cpp) ·
+[ABC-проверка](../tests/avm2_game_input_cache_test.inc).
+
 ## Пока не реализовано
 
 Автоматические OS/SDL-адаптеры геймпадов, точный исторический порядок
-событий подключения и доступности, кэширование выборок в ByteArray, динамические расширения
+событий подключения и доступности, динамические расширения
 контролов и полное историческое сравнение errorID/драйверов. Пределы
 нативного реестра — выбор ограниченной реализации, а не аппаратные
 пределы Flash Player.
@@ -227,6 +292,8 @@ AS3-обработчику и удержание отключённого уст
 идентичность, GC и отмену ожидающих CHANGE.
 0.2788 проверяет время сырых предложений, кадры, границы интервала, ошибки,
 допуск, паузу и сброс при переходах.
+0.2789 проверяет порядок контролов, перезапись, NaN, endian, append, чтение,
+stop, предел 32000 байт, ошибки типов и допуск, отказ записи в domainMemory.
 [C90](../tests/game_input.c) — изоляция и пределы хоста;
 [каталог API](../tests/avm2_api_profiles.cpp) — 360 точных допусков GameInput;
 [компилятор](../../disVM/compiler/test_as3_target.c) — отказ старых импортов
@@ -248,8 +315,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
-| `fvm_game_input_get_sampling` | function | [include/flashvm/game_input.h:124](../include/flashvm/game_input.h#L124) |
-| `fvm_game_input_offer` | function | [include/flashvm/game_input.h:136](../include/flashvm/game_input.h#L136) |
-| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:115](../include/flashvm/game_input.h#L115) |
-| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:81](../include/flashvm/game_input.h#L81) |
+| `fvm_game_input_get_sampling` | function | [include/flashvm/game_input.h:125](../include/flashvm/game_input.h#L125) |
+| `fvm_game_input_offer` | function | [include/flashvm/game_input.h:137](../include/flashvm/game_input.h#L137) |
+| `fvm_game_input_publish` | function | [include/flashvm/game_input.h:116](../include/flashvm/game_input.h#L116) |
+| `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:82](../include/flashvm/game_input.h#L82) |
 <!-- source-links:end -->

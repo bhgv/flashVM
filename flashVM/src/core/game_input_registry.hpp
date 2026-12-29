@@ -39,4 +39,43 @@ unsigned int fvm_game_input_frame_changes(FVM_Context *context, FVM_GameInputHan
 /* EN: Consume one captured change before a callback; never consume new samples.
  * RU: Учесть одно снятое изменение до callback; не трогать новые выборки. */
 bool fvm_game_input_take_change(FVM_Context *context, FVM_GameInputHandle handle, unsigned int index);
+
+
+/* EN: Borrow native cached full rows, oldest first modulo capacity. Owner only;
+ * no calls which mutate the registry before finishing/clearing this view.
+ * RU: Заимствовать полные строки кэша, от старейшей по модулю ёмкости.
+ * Только владелец, без мутаций реестра до завершения/очистки. */
+struct FVM_GameInputCacheView
+{
+    const double *values; /* Borrowed full rows / Заимствованные полные строки. */
+    unsigned int width; /* Selected controls per row / Выбранные контролы в строке. */
+    unsigned int capacity; /* Number of allocated rows / Ёмкость в строках. */
+    unsigned int count; /* Rows presently stored / Число хранимых строк. */
+    unsigned int oldest; /* Physical index of oldest row / Индекс старейшей строки. */
+};
+
+
+/* EN: Configure a bounded ring; copy selected descriptor indices. Existing
+ * cache remains unchanged if validation or allocation fails.
+ * RU: Настроить ограниченное кольцо; копировать индексы описаний.
+ * Старый кэш остаётся неизменным при ошибке. */
+FVM_Result fvm_game_input_cache_start(FVM_Context *context, FVM_GameInputHandle handle,
+    unsigned int samples, unsigned int width, const unsigned int *indices);
+
+
+/* EN: Stop storing new samples, retaining unread rows for retrieval.
+ * RU: Остановить заполнение, сохранив непрочитанные строки. */
+FVM_Result fvm_game_input_cache_stop(FVM_Context *context, FVM_GameInputHandle handle);
+
+
+/* EN: Snapshot the native ring coordinates without allocating or clearing.
+ * Empty cache succeeds with zero rows; unavailable device is UNSUPPORTED.
+ * RU: Снять координаты кольца без выделения/очистки. Пустой кэш — 0 строк;
+ * недоступное устройство — UNSUPPORTED. */
+FVM_Result fvm_game_input_cache_view(FVM_Context *context, FVM_GameInputHandle handle, FVM_GameInputCacheView &out);
+
+
+/* EN: Consume the ring after successful ByteArray publication; free if stopped.
+ * RU: Очистить кольцо после успешной публикации ByteArray; освободить если остановлено. */
+void fvm_game_input_cache_clear(FVM_Context *context, FVM_GameInputHandle handle);
 #endif

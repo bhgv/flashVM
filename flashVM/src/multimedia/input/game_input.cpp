@@ -129,6 +129,13 @@ using namespace fvm_game_input;
 /* EN/RU: Contract/Договор — game_input_registry.hpp. */
 void fvm_game_input_cleanup(FVM_Context *context)
 {
+    if (context->game_input_registry)
+    {
+        for (unsigned int i = 0; i < context->game_input_registry->count; ++i)
+        {
+            release_cache(context->game_input_registry->devices[i]);
+        }
+    }
     delete context->game_input_registry;
     context->game_input_registry = 0;
 }
@@ -154,6 +161,10 @@ extern "C" FVM_Result fvm_game_input_set_available(FVM_Context *context, int ava
         context->game_input_registry->available = available != 0;
         if (!available)
         {
+            for (unsigned int i = 0; i < context->game_input_registry->count; ++i)
+            {
+                release_cache(context->game_input_registry->devices[i]);
+            }
             context->game_input_registry->count = 0;
             /* [GC:] EN: Retire cached identities without callbacks.
              * RU: Удалить корни идентичностей без callback. */
@@ -238,11 +249,13 @@ extern "C" FVM_Result fvm_game_input_detach(FVM_Context *context, FVM_GameInputH
         return FVM_NOT_FOUND;
     }
     const unsigned int index = static_cast<unsigned int>(device - registry->devices);
+    release_cache(*device);
     for (unsigned int i = index + 1; i < registry->count; ++i)
     {
         registry->devices[i - 1] = registry->devices[i];
     }
     --registry->count;
+    registry->devices[registry->count].cache = 0;
     /* [GC:] EN: Existing guest references still retain their descriptors.
      * RU: Существующие гостевые ссылки сохраняют свои описания. */
     if (context->game_input_devices)

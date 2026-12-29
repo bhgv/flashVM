@@ -14,6 +14,7 @@ extern "C"
 #define FVM_GAME_INPUT_MAX_CONTROLS 64U /* Controls per device / Контролы устройства. */
 #define FVM_GAME_INPUT_ID_BYTES 64U /* UTF-8 bytes incl. NUL / Байты UTF-8 с NUL. */
 #define FVM_GAME_INPUT_NAME_BYTES 128U /* UTF-8 bytes incl. NUL / Байты UTF-8 с NUL. */
+#define FVM_GAME_INPUT_MAX_CACHE_BYTES 32000U /* Per-device cached sample bytes / Байты кэша устройства. */
 #define FVM_GAME_INPUT_MAX_INTERVAL_MS 0x7fffffffUL /* AS3 int milliseconds / int мс AS3. */
 #define FVM_GAME_INPUT_MAX_HANDLE 0x7fffffffUL /* Never recycled in one context / Без повторного использования. */
 

@@ -12,6 +12,9 @@ namespace fvm_game_input
 {
 
 
+struct Cache; /* Bounded optional sample ring / Необязательное кольцо выборок. */
+
+
 /* EN: One physical connection; POD fields permit transactional compaction.
  * RU: Одно подключение; поля POD позволяют транзакционное уплотнение. */
 struct Device
@@ -29,6 +32,7 @@ struct Device
     double last_sample; /* Timestamp of last accepted timed offer / Время принятой выборки. */
     bool raw_pending; /* Unsampled frame-mode offer / Ожидающее предложение кадра. */
     double raw[FVM_GAME_INPUT_MAX_CONTROLS]; /* Latest copied frame-mode values / Последние сырые значения. */
+    Cache *cache; /* Owned ring or null; compaction transfers ownership / Кольцо либо null; перенос владения. */
 };
 
 
@@ -47,6 +51,16 @@ Device *find(FVM_GameInputRegistry *registry, FVM_GameInputHandle handle);
  * RU: Очистить расписание и отметки изменений при переходе подключения,
  * сохранив монотонные часы, интервал и принятую выборку. */
 void reset_sampling(Device &device);
+
+
+/* EN: Add one accepted sample to a configured enabled ring; no allocation.
+ * RU: Добавить принятую выборку во включённое кольцо; без выделения. */
+void cache_sample(Device &device);
+
+
+/* EN: Destroy the optional ring; caller owns a live slot.
+ * RU: Удалить необязательное кольцо; вызывающий владеет живой записью. */
+void release_cache(Device &device);
 }
 
 

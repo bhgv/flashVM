@@ -4,9 +4,13 @@
  */
 #include "avm2_fixture.hpp"
 #include "../src/avm2/bound_method.hpp"
+#include "../src/avm2/byte_array.hpp"
+#include "../src/avm2/vector_value.hpp"
 #include "../src/avm2/loader.hpp"
 #include "../src/avm2/loader_state.hpp"
 #include "../src/avm2/domain_resource.hpp"
+#include "../src/avm2/domain_memory.hpp"
+#include "../src/avm2/library_values.hpp"
 #include "../src/avm2/host_bindings.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "../src/core/game_input_registry.hpp"
@@ -39,31 +43,31 @@ enum Method
     Resolve=1, Has, In, Supported, NumDevices, DeviceAt, ControlAt,
     ReadId, ReadName, NumControls, Enabled, SetEnabled, Value, Parent,
     Minimum, Maximum, Bound, Invoke, Length, Construct, IsType, WriteId, ReadAdded, ReadRemoved, ReadUnusable, MakeEvent,
-    MakeDefault, CloneEvent, StringEvent, WriteDevice, Dispatch, EventTarget, ListenEvent, ObserveEvent, UnlistenEvent, RecordEvent, CycleEnable, ReadInterval, SetInterval, EventCount, LastEvent, End
+    MakeDefault, CloneEvent, StringEvent, WriteDevice, Dispatch, EventTarget, ListenEvent, ObserveEvent, UnlistenEvent, RecordEvent, CycleEnable, ReadInterval, SetInterval, ReadBufferMax, StartCache, StopCache, ReadCache, ReadCacheAppend, BindCache, EventCount, LastEvent, End
 };
 enum Name
 {
     FlashUtils=1, GetDefinition, HasOwn, IsSupported, Devices, GetDeviceAt,
     GetControlAt, Id, DeviceName, Controls, EnabledName, ControlValue,
-    Device, MinValue, MaxValue, FunctionLength, Added, Removed, Unusable, Clone, ToString, DispatchEvent, Target, AddListener, RemoveListener, Interval, FirstTrait
+    Device, MinValue, MaxValue, FunctionLength, Added, Removed, Unusable, Clone, ToString, DispatchEvent, Target, AddListener, RemoveListener, Interval, MaxBuffer, StartCaching, StopCaching, GetCached, FirstTrait
 };
 
 
 /* EN: Build independent ABC closures; no external compiler or SWF required.
  * RU: Собрать независимые замыкания ABC, без внешнего компилятора/SWF. */
-Bytes film(unsigned char version)
+avm2_test::Bytes film(unsigned char version)
 {
     const char *names[] = {"flash.utils","getDefinitionByName","hasOwnProperty","isSupported",
         "numDevices","getDeviceAt","getControlAt","id","name","numControls","enabled",
         "value","device","minValue","maxValue","length","DEVICE_ADDED","DEVICE_REMOVED","DEVICE_UNUSABLE",
-        "clone","toString","dispatchEvent","target","addEventListener","removeEventListener","sampleInterval","resolve","has","inMember",
+        "clone","toString","dispatchEvent","target","addEventListener","removeEventListener","sampleInterval","MAX_BUFFER_SIZE","startCachingSamples","stopCachingSamples","getCachedSamples","resolve","has","inMember",
         "supported","numDevicesValue","deviceAt","controlAt","readId","readName",
         "numControlsValue","enabledValue","setEnabled","controlValue","parent",
         "minimum","maximum","bound","invoke","lengthOf","construct","isType","writeId","readAdded","readRemoved","readUnusable","makeEvent",
-        "makeDefault","cloneEvent","stringEvent","writeDevice","dispatch","eventTarget","listenEvent","observeEvent","unlistenEvent","recordEvent","cycleEnable","readInterval","setInterval","eventCount","lastEvent"};
+        "makeDefault","cloneEvent","stringEvent","writeDevice","dispatch","eventTarget","listenEvent","observeEvent","unlistenEvent","recordEvent","cycleEnable","readInterval","setInterval","readBufferMax","startCache","stopCache","readCache","readCacheAppend","bindCache","eventCount","lastEvent"};
     const unsigned char pool=FirstTrait+End-1;
     const unsigned char prefix[]={16,0,46,0,0,0,0,pool};
-    Bytes abc(prefix,prefix+sizeof(prefix));
+    avm2_test::Bytes abc(prefix,prefix+sizeof(prefix));
     for(size_t i=0;i<sizeof(names)/sizeof(*names);++i)
     {
         string(abc,names[i]);
@@ -77,7 +81,7 @@ Bytes film(unsigned char version)
     }
     abc.push_back(End);
     const unsigned char counts[]={0,1,2,2,1,1,2,2,1,1,1,1,2,1,1,1,1,1,2,1,1,2,2,
-        1,1,1,3,2,1,1,2,2,1,3,1,3,1,1,1,2,0,0};
+        1,1,1,3,2,1,1,2,2,1,3,1,3,1,1,1,2,1,3,1,2,3,1,0,0};
     for(size_t i=0;i<End;++i)
     {
         abc.push_back(counts[i]);
@@ -85,7 +89,7 @@ Bytes film(unsigned char version)
     }
     const unsigned char script[]={0,0,1,0,End-1};
     abc.insert(abc.end(),script,script+sizeof(script));
-    Bytes init;
+    avm2_test::Bytes init;
     init.push_back(0xd0);
     init.push_back(0x30);
     for(unsigned char i=1;i<End;++i)
@@ -131,15 +135,21 @@ Bytes film(unsigned char version)
     const unsigned char cycle[]={0xd1,0x66,Target,0x66,Device,0x2a,0x27,0x61,EnabledName,0x26,0x61,EnabledName,0x47};
     const unsigned char interval[]={0xd1,0x66,Interval,0x48};
     const unsigned char set_interval[]={0xd1,0xd2,0x61,Interval,0x47};
+    const unsigned char buffer_max[]={0xd1,0x66,MaxBuffer,0x48};
+    const unsigned char cache_start[]={0xd1,0xd2,0xd3,0x4f,StartCaching,2,0x47};
+    const unsigned char cache_stop[]={0xd1,0x4f,StopCaching,0,0x47};
+    const unsigned char cache_read[]={0xd1,0xd2,0x46,GetCached,1,0x48};
+    const unsigned char cache_append[]={0xd1,0xd2,0xd3,0x46,GetCached,2,0x48};
+    const unsigned char bind_cache[]={0xd1,0x66,StartCaching,0x48};
     const unsigned char empty[]={0x47};
     const unsigned char *code[]={resolve,has,in,supported,devices,device_at,control_at,id,name,controls,
         enabled,set_enabled,value,parent,minimum,maximum,bound,invoke,length,construct,is_type,write_id,
-        added,removed,unusable,make,make_default,clone,str,write_device,dispatch,target,listen,observe,unlisten,record,cycle,interval,set_interval,empty,empty};
+        added,removed,unusable,make,make_default,clone,str,write_device,dispatch,target,listen,observe,unlisten,record,cycle,interval,set_interval,buffer_max,cache_start,cache_stop,cache_read,cache_append,bind_cache,empty,empty};
     const size_t sizes[]={sizeof(resolve),sizeof(has),sizeof(in),sizeof(supported),sizeof(devices),
         sizeof(device_at),sizeof(control_at),sizeof(id),sizeof(name),sizeof(controls),sizeof(enabled),
         sizeof(set_enabled),sizeof(value),sizeof(parent),sizeof(minimum),sizeof(maximum),sizeof(bound),
         sizeof(invoke),sizeof(length),sizeof(construct),sizeof(is_type),sizeof(write_id),sizeof(added),
-        sizeof(removed),sizeof(unusable),sizeof(make),sizeof(make_default),sizeof(clone),sizeof(str),sizeof(write_device),sizeof(dispatch),sizeof(target),sizeof(listen),sizeof(observe),sizeof(unlisten),sizeof(record),sizeof(cycle),sizeof(interval),sizeof(set_interval),sizeof(empty),sizeof(empty)};
+        sizeof(removed),sizeof(unusable),sizeof(make),sizeof(make_default),sizeof(clone),sizeof(str),sizeof(write_device),sizeof(dispatch),sizeof(target),sizeof(listen),sizeof(observe),sizeof(unlisten),sizeof(record),sizeof(cycle),sizeof(interval),sizeof(set_interval),sizeof(buffer_max),sizeof(cache_start),sizeof(cache_stop),sizeof(cache_read),sizeof(cache_append),sizeof(bind_cache),sizeof(empty),sizeof(empty)};
     for(unsigned char i=1;i<End;++i)
     {
         body(abc,i,5,counts[i]+1,1,1,code[i-1],sizes[i-1]);
@@ -402,12 +412,13 @@ bool disconnected(FVM_Object *modern,const FVM_Value &klass,const FVM_Value &dev
 #include "avm2_game_input_changes_test.inc"
 #include "avm2_game_input_unusable_test.inc"
 #include "avm2_game_input_sampling_test.inc"
+#include "avm2_game_input_cache_test.inc"
 
 /* [GC:] EN: Create independent older/newer movie plans with the chosen ceiling.
  * RU: Создать независимые старый/новый планы с выбранным потолком API. */
 bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiProfile profile)
 {
-    const Bytes main=film(modern_root?recent:20),sub=film(modern_root?20:recent);
+    const avm2_test::Bytes main=film(modern_root?recent:20),sub=film(modern_root?20:recent);
     FVM_Object *root=0,*child=0;
     CHECK(fvm_context_set_avm2_api_profile(context,profile)==FVM_OK &&
         fvm_load_memory(context,&main[0],main.size())==FVM_OK && fvm_standard_install(context)==FVM_OK &&
@@ -434,7 +445,7 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
         at(modern,ControlAt,retained_device,0,retained_control)==FVM_OK && retained_control.object==control.object);
     FVM_ObjectRootScope device_root(context,device.object);
     FVM_ObjectRootScope control_root(context,control.object);
-    CHECK(disconnected(modern,klass,device,control,first,second) && hotplug(modern,klass) && control_changes(modern,klass) && native_change_boundary(context) && unusable_events(modern,klass) && sampling(modern,old,klass));
+    CHECK(disconnected(modern,klass,device,control,first,second) && hotplug(modern,klass) && control_changes(modern,klass) && native_change_boundary(context) && unusable_events(modern,klass) && sampling(modern,old,klass) && cached_samples(modern,old,klass));
     return true;
 }
 }

@@ -4,6 +4,7 @@
  */
 #include "game_input.hpp"
 #include "game_input_events.hpp"
+#include "game_input_cache.hpp"
 #include "game_input_ids.h"
 #include "game_input_objects.hpp"
 #include "caller_api_level.hpp"
@@ -27,7 +28,8 @@ using namespace fvm_movieclip_storage;
 bool method(GlobalNative id, bool instance, const FVM_Value &name)
 {
     return (!instance && id == NativeGameInput && core_name(name, "getDeviceAt")) ||
-        (instance && id == NativeGameInputDevice && core_name(name, "getControlAt"));
+        (instance && id == NativeGameInputDevice && (core_name(name, "getControlAt") ||
+            game_input_cache_arity(name) != FVM_AVM2_NO_METHOD));
 }
 
 
@@ -149,7 +151,8 @@ bool game_input_member(GlobalNative id, bool instance, const FVM_Value &name)
     }
     if (!instance)
     {
-        return id == NativeGameInput && (core_name(name, "isSupported") || core_name(name, "numDevices"));
+        return (id == NativeGameInput && (core_name(name, "isSupported") || core_name(name, "numDevices"))) ||
+            (id == NativeGameInputDevice && core_name(name, "MAX_BUFFER_SIZE"));
     }
     if (id == NativeGameInputDevice)
     {
@@ -170,7 +173,12 @@ bool game_input_admitted(FVM_Context *context)
 /* EN/RU: Contract/Договор — game_input.hpp. */
 size_t game_input_arity(FVM_Context *context, GlobalNative id, bool instance, const FVM_Value &name)
 {
-    return game_input_admitted(context) && method(id, instance, name) ? 1 : FVM_AVM2_NO_METHOD;
+    if (!game_input_admitted(context) || !method(id, instance, name))
+    {
+        return FVM_AVM2_NO_METHOD;
+    }
+    const size_t cache = instance && id == NativeGameInputDevice ? game_input_cache_arity(name) : FVM_AVM2_NO_METHOD;
+    return cache == FVM_AVM2_NO_METHOD ? 1 : cache;
 }
 
 
@@ -219,6 +227,11 @@ FVM_Result read_game_input(FVM_Context *context, const FVM_Value &receiver,
     {
         return id == NativeGameInputDevice ? read_device(*receiver.object, name, out) :
             read_control(*receiver.object, name, out);
+    }
+    if (id == NativeGameInputDevice)
+    {
+        out = number(FVM_GAME_INPUT_MAX_CACHE_BYTES);
+        return FVM_OK;
     }
     int supported;
     unsigned int count;
@@ -304,6 +317,10 @@ FVM_Result call_game_input(FVM_Context *context, const FVM_Value &receiver,
     if (!game_input_admitted(context))
     {
         return hidden(context);
+    }
+    if (instance && id == NativeGameInputDevice && game_input_cache_arity(name) != FVM_AVM2_NO_METHOD)
+    {
+        return call_game_input_cache(*receiver.object, name, count, args, out);
     }
     if (count != 1)
     {
