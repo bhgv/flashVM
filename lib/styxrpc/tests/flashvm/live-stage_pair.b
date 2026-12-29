@@ -9,16 +9,17 @@ Client: module { init: fn(); };
 sys: Sys; # Local system I/O and rendezvous with the movie.
 exports: Vfsexport; # Native capability constructors and mount operations.
 Directory: con "/live/.var"; # Private publication for the file visibility check.
+StageBudgetMs: con 25000; # Whole movie, including 64 round trips / Весь фильм, включая 64 обмена.
 
 include "named_movie_upload.b";
 
 
-# EN: Wait for a positive marker from the movie, with a bounded startup budget.
-# RU: Дождаться положительной метки фильма с ограниченным сроком.
+# EN: Require the final marker at path before the outer driver's 30 second deadline.
+# RU: Дождаться итоговой метки по пути path до истечения 30 секунд внешней проверки.
 await(path: string)
 {
     began := sys->millisec();
-    while (sys->millisec() - began < 5000) {
+    while (sys->millisec() - began < StageBudgetMs) {
         (ok, nil) := sys->stat(path);
         if (ok == 0) {
             return;

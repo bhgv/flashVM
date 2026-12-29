@@ -7,8 +7,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE 1 /* RTLD_NOLOAD on glibc / RTLD_NOLOAD в glibc. */
 #endif
-#include "contract.h"
-#include "flashvm/execution_mode.h"
+#include "runner.h"
 #include "flashvm/jit.h"
 #include <dlfcn.h>
 #include <stdio.h>
@@ -21,7 +20,7 @@
  * entries. Push the result name, argument 2, count 1 and function name.
  * RU: Запускать тот же CallFunction после загрузки и сверять входы движка.
  * Поместить имя результата, аргумент 2, число аргументов 1 и имя функции. */
-static int execute(FVM_Context *context, Fixture *state, FVM_ExecutionMode mode, int revoked)
+int native_unload_execute(FVM_Context *context, Fixture *state, FVM_ExecutionMode mode, int revoked)
 {
     static const unsigned char code[] = {
         0x96,3,0,0,'r',0,
@@ -71,6 +70,7 @@ static int exercise(FVM_Context *context, const char *path, Fixture *state, void
         CHECK(*handle);
         module = (const Module *)dlsym(*handle, "flashvm_unload_fixture");
         CHECK(module && module->install(context, state) == FVM_OK);
+        CHECK(native_unload_workers(context, module, state));
         if (prior)
         {
             CHECK(api->function_invoke(context, prior, NULL, 0, NULL, &result) == FVM_NOT_FOUND);
@@ -86,10 +86,10 @@ static int exercise(FVM_Context *context, const char *path, Fixture *state, void
         bad[1] = old;
         CHECK(fvm_native_lease_revoke_many(context, bad, 2) == (old ? FVM_NOT_FOUND : FVM_INVALID_ARGUMENT));
         CHECK(api->set_global_bytes(context, "stored", 6, &second) == FVM_OK);
-        CHECK(execute(context, state, FVM_EXECUTION_INTERPRETER, 0));
+        CHECK(native_unload_execute(context, state, FVM_EXECUTION_INTERPRETER, 0));
         if (fvm_jit_available())
         {
-            CHECK(execute(context, state, FVM_EXECUTION_JIT, 0));
+            CHECK(native_unload_execute(context, state, FVM_EXECUTION_JIT, 0));
         }
         api->value_number(&input, 2);
         CHECK(api->call_bytes(context, "first", 5, 1, &input, &result) == FVM_OK);
@@ -103,10 +103,10 @@ static int exercise(FVM_Context *context, const char *path, Fixture *state, void
         CHECK(!*handle);
 #endif
         CHECK(fvm_gc_collect(context, NULL) == FVM_OK);
-        CHECK(execute(context, state, FVM_EXECUTION_INTERPRETER, 1));
+        CHECK(native_unload_execute(context, state, FVM_EXECUTION_INTERPRETER, 1));
         if (fvm_jit_available())
         {
-            CHECK(execute(context, state, FVM_EXECUTION_JIT, 1));
+            CHECK(native_unload_execute(context, state, FVM_EXECUTION_JIT, 1));
         }
         CHECK(api->function_invoke(context, first.object, NULL, 1, &input, &result) == FVM_NOT_FOUND);
         CHECK(api->function_invoke(context, second.object, NULL, 1, &input, &result) == FVM_NOT_FOUND);
@@ -147,6 +147,6 @@ int main(int argc, char **argv)
         dlclose(handle);
     }
     fvm_runtime_destroy(runtime);
-    printf("32 module reloads with JIT=%d: %s\n", fvm_jit_available(), ok ? "PASS" : "FAIL");
+    printf("32 module reloads, 64 active workers and 32 cancellations with JIT=%d: %s\n", fvm_jit_available(), ok ? "PASS" : "FAIL");
     return ok ? 0 : 1;
 }

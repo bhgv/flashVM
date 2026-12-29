@@ -74,6 +74,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 
 [Групповой отзыв и тест выгрузки в Linux](AIR_RUNTIME.ru.md#native-group).
 
+[Рабочие потоки и отмена](AIR_RUNTIME.ru.md#native-workers).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

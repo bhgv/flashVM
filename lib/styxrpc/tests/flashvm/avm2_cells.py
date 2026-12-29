@@ -19,6 +19,8 @@ def main():
     movie_source = parser.add_mutually_exclusive_group(required=True)
     for field in ("generator", "interface-movie", "text-movie"):
         movie_source.add_argument("--" + field, type=lambda path: Path(path).resolve())
+    parser.add_argument("--swf-version", type=int, choices=range(9, 44),
+                        help="Player header required from the live-cell generator")
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--tcp", action="store_true")
     parser.add_argument("--cancel", action="store_true", help="require the paired worker cancellation trace")
@@ -31,6 +33,8 @@ def main():
     parser.add_argument("--source-asinc", action="store_true",
                         help="require the native AS3 lexical-cell round trip through an asinc task")
     args = parser.parse_args()
+    if args.swf_version is not None and not args.generator:
+        parser.error("--swf-version requires --generator")
     if args.worker_classes and not args.interface_movie:
         parser.error("--worker-classes requires --interface-movie")
     if args.typed_cells and not args.interface_movie:
@@ -68,7 +72,13 @@ def main():
             copyfile(args.text_movie, movie)
             trace = ("PASS AVM2 text updated a native Ref",)
         else:
-            subprocess.run([args.generator, "--paired-swf", movie], check=True, timeout=15)
+            command = [args.generator, "--paired-swf", movie]
+            if args.swf_version is not None:
+                command.append(str(args.swf_version))
+            subprocess.run(command, check=True, timeout=15)
+            with movie.open("rb") as stream:
+                if stream.read(4) != b"FWS" + bytes([args.swf_version or 9]):
+                    raise RuntimeError("live-cell generator returned an unexpected SWF header")
         for module in ("styxvalue", "styxnamed"):
             compile_image(args, directory, args.source / "limbo" / (module + ".b"), module + ".dis")
         image = compile_image(args, directory, tests / "avm2_cells.b", "avm2-cells.dis")

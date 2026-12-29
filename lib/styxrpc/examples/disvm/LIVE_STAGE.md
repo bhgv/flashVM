@@ -19,6 +19,8 @@ python3 lib/styxrpc/tests/flashvm/mixed_pair.py \
 
 This command compiles the Limbo library and the SWF, opens a paired mount with live load enabled, and starts the owners. The default is a Unix socket and the interpreter. Add `--jit` for native JIT and `--tcp` for loopback TCP. Both options can be combined. Success prints `PASS native live-stage RPC paired VMs` and `PASS Dis application completed`. An incorrect value or missing rendezvous fails the launcher. Temporary images and connections are cleaned up on exit.
 
+The [guest](../../tests/flashvm/live-stage_pair.b) waits up to 25 seconds for the final marker, which includes the 64 [channel round trips](../../tests/flashvm/live-stage_churn.as). The [driver](../../tests/flashvm/mixed_pair.py) allows 30 seconds for the complete exchange. These test deadlines leave the individual RPC deadlines unchanged. CTest counts two processes per compiled pair. It schedules the separate 600 ms cancellation test alone.
+
 ## Check access to service nodes
 
 The [Limbo owner](../../tests/flashvm/live-stage_pair.b) mounts a native record at a reserved path. The

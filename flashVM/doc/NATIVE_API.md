@@ -72,6 +72,8 @@ The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registrat
 
 [Batch revocation and a Linux unload test](AIR_RUNTIME.md#native-group).
 
+[Worker lifetime and cancellation](AIR_RUNTIME.md#native-workers).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

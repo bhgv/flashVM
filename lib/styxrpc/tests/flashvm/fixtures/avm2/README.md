@@ -20,6 +20,19 @@ the lease, then the movie runs `finally`, checks identity and returns the
 same lease. The peer checks the revision conflict and reads the returned
 lease after channel close.
 
+<a id="generated-cells"></a>
+## Generated movies and the Limbo owner
+
+Use the FlashVM test build with the StyxRPC bridge and build `flashvm_tests_avm2_worker_values` alongside `flashvm_styx_player`. Enable the [paired SDK tests](../../../../examples/disvm/REF_PORT_CANCELLATION.md) and pass the absolute path of the first executable as `STYXRPC_FLASHVM_CELL_GENERATOR` and the second as `STYXRPC_FLASHVM_PLAYER`. The generator is optional. When selected, both executables must exist. In the configured SDK build directory run
+
+```sh
+ctest -R '^styxrpc-avm2-cell' --output-on-failure
+```
+
+[The generator check](../../cell_generator.py) compares the ABC payload and header for SWF9 through SWF43 and verifies that rejected versions leave the destination untouched. The test binary accepts `--paired-swf OUTPUT [VERSION]`. The decimal version defaults to 9. It rejects leading zeros, signs and values outside 9–43. It replaces OUTPUT on success. Use a disposable file.
+
+Twelve [paired tests](../../avm2_cells.py) run SWF9, SWF37 and SWF43 with the interpreter and JIT over Unix sockets and loopback TCP. The AVM2 movie shares an initial 4 with [Limbo](../../avm2_cells.b), which writes 41. The movie writes 42. A commit using the stale revision must fail. Limbo then publishes a 7 and checks 57 through both aliases, including after closing the port. In the Python driver, `--generator PATH --swf-version N` selects a particular version and checks its FWS header before launch. The other input modes use externally authored movies. Flex interface coverage is reported separately.
+
 ## Build and run
 
 Run `./build-static-cell.sh OUTPUT_DIR --swc` to build the same

@@ -7,6 +7,15 @@ if(FVM_TEST_NATIVE_AS3 AND DEFINED fvm_as3_source_${target})
 else()
     set_tests_properties(${target} PROPERTIES TIMEOUT 30)
 endif()
+# EN: The original test covers SWF9 and SWF10. Isolate later versions under the same deadline.
+# RU: Исходный тест охватывает SWF9 и SWF10. Проверять следующие версии отдельно с тем же сроком.
+if(target STREQUAL "flashvm_tests_avm2_worker_values")
+    foreach(worker_version RANGE 11 43)
+        set(worker_case "${target}_swf${worker_version}")
+        add_test(NAME "${worker_case}" COMMAND ${target} --worker-swf ${worker_version})
+        set_tests_properties("${worker_case}" PROPERTIES TIMEOUT 30)
+    endforeach()
+endif()
 if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
       target STREQUAL "flashvm_tests_avm2_timers" OR
       target STREQUAL "flashvm_tests_avm2_text" OR

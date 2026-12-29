@@ -157,11 +157,40 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, Variant variant, bool ses
 }
 
 
-/* EN: Write the exact paired test SWF for the DisVM harness.
- * RU: Записать SWF парного теста для запуска через DisVM. */
-int emit_pair(const char *path)
+/* EN: Parse a canonical Player version. Return zero for unsupported input.
+ * RU: Прочитать каноническую версию Player. Вернуть ноль при ошибке. */
+unsigned char player_version(const char *version)
 {
-    const Bytes image = movie(script(Paired), 0);
+    unsigned int target = 0;
+    for (const char *digit = version; *digit; ++digit)
+    {
+        if (*digit < '0' || *digit > '9' || (!target && *digit == '0'))
+        {
+            return 0;
+        }
+        target = target * 10U + static_cast<unsigned int>(*digit - '0');
+        if (target > 43)
+        {
+            return 0;
+        }
+    }
+    if (target < 9)
+    {
+        return 0;
+    }
+    return static_cast<unsigned char>(target);
+}
+
+
+/* EN: Write one paired movie to path after validating version. Return process status.
+ * RU: Записать парный фильм по пути path после проверки версии. Вернуть код завершения. */
+int emit_pair(const char *path, unsigned char version)
+{
+    if (!version)
+    {
+        return EXIT_FAILURE;
+    }
+    const Bytes image = movie(script(Paired), 0, false, version);
     FILE *file = std::fopen(path, "wb");
     if (!file)
     {
@@ -177,11 +206,13 @@ int emit_pair(const char *path)
 /* EN: Validate both dispatch paths. RU: Проверить оба пути исполнения. */
 int main(int argc, char **argv)
 {
-    if (argc == 3 && !std::strcmp(argv[1], "--paired-swf"))
+    if ((argc == 3 || argc == 4) && !std::strcmp(argv[1], "--paired-swf"))
     {
-        return emit_pair(argv[2]);
+        return emit_pair(argv[2], argc == 4 ? player_version(argv[3]) : 9);
     }
-    if (argc != 1)
+    const unsigned char selected = argc == 3 && !std::strcmp(argv[1], "--worker-swf") ?
+        player_version(argv[2]) : 0;
+    if (argc != 1 && !selected)
     {
         return EXIT_FAILURE;
     }
@@ -192,24 +223,24 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
     bool passed = true;
-    for (unsigned char version = 9; passed && version <= 10; ++version)
+    const unsigned char last = selected ? selected : 10;
+    for (unsigned char version = selected ? selected : 9; passed && version <= last; ++version)
     {
         for (Variant variant = Graph; passed && variant < Paired; variant = static_cast<Variant>(variant + 1))
         {
             passed = run(runtime, FVM_EXECUTION_INTERPRETER, variant, false, version) &&
                 run(runtime, FVM_EXECUTION_JIT, variant, false, version);
+#ifdef FVM_TEST_ASYNC_STYX
+            if (passed && variant != Queued)
+            {
+                passed = run(runtime, FVM_EXECUTION_INTERPRETER, variant, true, version) &&
+                    run(runtime, FVM_EXECUTION_JIT, variant, true, version);
+            }
+#endif
         }
     }
-#ifdef FVM_TEST_ASYNC_STYX
-    passed = passed && run(runtime, FVM_EXECUTION_INTERPRETER, Graph, true) &&
-        run(runtime, FVM_EXECUTION_JIT, Graph, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Shared, true) &&
-        run(runtime, FVM_EXECUTION_JIT, Shared, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Caught, true) &&
-        run(runtime, FVM_EXECUTION_JIT, Caught, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Created, true) &&
-        run(runtime, FVM_EXECUTION_JIT, Created, true) && run(runtime, FVM_EXECUTION_INTERPRETER, Dynamic, true) &&
-        run(runtime, FVM_EXECUTION_JIT, Dynamic, true);
-#endif
     const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_FP9, FVM_AVM2_API_FP10_0, FVM_AVM2_API_FP10_1};
-    for (size_t i = 0; passed && i < sizeof(profiles) / sizeof(profiles[0]); ++i)
+    for (size_t i = 0; !selected && passed && i < sizeof(profiles) / sizeof(profiles[0]); ++i)
     {
         passed = run(runtime, FVM_EXECUTION_INTERPRETER, Graph, false, 10, profiles[i]) &&
             run(runtime, FVM_EXECUTION_JIT, Graph, false, 10, profiles[i]);

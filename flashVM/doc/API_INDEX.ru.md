@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R55: Время жизни модуля в рабочих контекстах](AIR_RUNTIME.ru.md#native-workers).
+
 [Переносимые таблицы имён STEPcode](../../external/stepcode/README.ru.md#portable-names).
 
 [R52: Подстановка и условное чтение членов AS3](AIR_RUNTIME.ru.md#nullish).

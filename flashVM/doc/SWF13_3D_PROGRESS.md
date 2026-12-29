@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2862 — R55 · Module lifetime across worker contexts
+
+[Module lifetime across worker contexts](AIR_RUNTIME.md#native-workers) — The host joins two independent callers and a cancelled worker before unloading each generation. UniBus queue tests now build with CMake 3.10.3.
+
 ## 0.2860 — ModelIO · Portable STEPcode complex names
 
 [Portable STEPcode complex names](../../external/stepcode/README.md#portable-names) — The build adapter emits short array initializers for the four STEP profiles. All eight structural/full tables match the raw generator byte for byte on Linux.

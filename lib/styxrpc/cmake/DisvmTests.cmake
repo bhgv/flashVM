@@ -68,13 +68,30 @@ foreach(mode IN ITEMS interpreter jit)
                     COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/mixed_pair.py"
                         ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}" --player "${STYXRPC_FLASHVM_PLAYER}"
                         ${tool_args} ${mode_args} ${transport_args} "--${profile}")
-                set_tests_properties("${test_name}" PROPERTIES TIMEOUT 70)
+                # EN: Each compiled pair runs two VM processes concurrently.
+                # RU: В каждой паре одновременно работают два процесса VM.
+                set_tests_properties("${test_name}" PROPERTIES TIMEOUT 70 PROCESSORS 2)
+                # EN: Keep the 600 ms cancellation check independent of competing CTest workloads.
+                # RU: Проверить отмену за 600 мс без конкурирующих нагрузок CTest.
+                if(profile STREQUAL "cancel-dis-call")
+                    set_tests_properties("${test_name}" PROPERTIES RUN_SERIAL TRUE)
+                endif()
             endforeach()
         endforeach()
     endforeach()
 endif()
 
 set(embedded_player_args)
+if(STYXRPC_FLASHVM_CELL_GENERATOR AND
+        (NOT EXISTS "${STYXRPC_FLASHVM_CELL_GENERATOR}" OR NOT EXISTS "${STYXRPC_FLASHVM_PLAYER}"))
+    message(FATAL_ERROR "Generated live-cell tests require flashvm_tests_avm2_worker_values and STYXRPC_FLASHVM_PLAYER")
+endif()
+if(STYXRPC_FLASHVM_CELL_GENERATOR)
+    add_test(NAME styxrpc-avm2-cell-generator
+        COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/cell_generator.py"
+            "${STYXRPC_FLASHVM_CELL_GENERATOR}")
+    set_tests_properties(styxrpc-avm2-cell-generator PROPERTIES TIMEOUT 60)
+endif()
 if(STYXRPC_FLASHVM_TOOLS)
     list(APPEND embedded_player_args --player "${STYXRPC_FLASHVM_PLAYER}" ${tool_args})
 endif()
@@ -98,6 +115,19 @@ foreach(mode IN ITEMS interpreter jit)
             list(APPEND transport_args --tcp)
         endif()
         if(STYXRPC_FLASHVM_PLAYER)
+            # EN: Keep generated movies independent of the authored Flex interface fixture.
+            # RU: Проверить генератор отдельно от авторского примера с интерфейсом Flex.
+            if(STYXRPC_FLASHVM_CELL_GENERATOR)
+                foreach(version IN ITEMS 9 37 43)
+                    set(test_name "styxrpc-avm2-cells-swf${version}-${mode}-${transport}")
+                    add_test(NAME "${test_name}"
+                        COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/avm2_cells.py"
+                            ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}" --player "${STYXRPC_FLASHVM_PLAYER}"
+                            --generator "${STYXRPC_FLASHVM_CELL_GENERATOR}" --swf-version "${version}"
+                            ${mode_args} ${transport_args})
+                    set_tests_properties("${test_name}" PROPERTIES TIMEOUT 60 PROCESSORS 2)
+                endforeach()
+            endif()
             set(test_name "styxrpc-avm2-interfaces-${mode}-${transport}")
             add_test(NAME "${test_name}"
                 COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/avm2_cells.py"
@@ -158,7 +188,9 @@ foreach(mode IN ITEMS interpreter jit)
                     ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}" --driver "$<TARGET_FILE:styxrpc-named-buffer-sdk>"
                     --reenter-driver "$<TARGET_FILE:styxrpc-reenter-sdk>"
                     --player "${STYXRPC_FLASHVM_PLAYER}" ${tool_args} ${mode_args} ${transport_args})
-            set_tests_properties("${test_name}" PROPERTIES TIMEOUT 85)
+            # EN: Diagnostics repeat the compiled pair with tracing enabled.
+            # RU: Диагностика повторяет парный запуск с трассировкой.
+            set_tests_properties("${test_name}" PROPERTIES TIMEOUT 85 PROCESSORS 2)
         endif()
         set(test_name "styxrpc-disvm-reenter-sdk-${mode}-${transport}")
         add_test(NAME "${test_name}"

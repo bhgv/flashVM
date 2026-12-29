@@ -261,7 +261,9 @@ def main():
                                                                   "cancel-channel-setup") else ()), "--",
                                 "--native-spawn", mode, client.name],
             f"PASS native {name} RPC paired VMs",
-            tcp=args.tcp, timeout=30 if name in ("live-dis", "named", "table-access", "nested-record", "inline-record") else 15,
+            tcp=args.tcp, timeout=30 if name in (
+                "live-dis", "live-stage", "named", "table-access", "nested-record", "inline-record"
+            ) else 15,
         )
         if name == "asinc-vfs" and ((directory / "tools/result").read_bytes() != b"0" or
                                     (directory / "task-temp").exists()):

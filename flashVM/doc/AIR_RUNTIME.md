@@ -151,6 +151,21 @@ The output is 0 followed by 7. The null receiver skips the lookup and the argume
 
 SWF13 and SWF43 run in FWS, CWS and ZWS with and without a linked scene, optimization on and off. The interpreter and native x86-64 JIT compare all 20 trace entries. Each also replays private copies with synthetic SWF50 and SWF51 headers via explicit AIR loading. The compiler still emits Player targets through SWF43. These fixtures do not establish AIR SDK interoperability, float support or ABC 47.16.
 
+<a id="native-workers"></a>
+## v0.2862 — Module lifetime across worker contexts
+
+A shared library may be mapped once and serve several independent contexts. Keep its code and all host-owned data live while any worker can still enter the module. Each owner installs its own callbacks through [the v2 table](NATIVE_API.md). Revoke them in that context, then join all workers, including stopped workers, before the final dlclose. A successful revocation in one context says nothing about another.
+
+The Linux [worker test](../tests/native_unload/workers.c) starts from [the unload example](#native-group). Each of the 32 rounds keeps the original module active in the host, starts two suspended workers and requests a stop on a third before it runs. The latter observes the request and exits without installing callbacks. Active workers keep separate userdata, retain a Function in their own globals and submit a deliberately mixed pair of local and foreign tokens. A failed batch must preserve the callable local function. After revocation and GC both AVM1 engines reject the saved function. The host checks the joined results before destroying worker handles, verifies its own functions still work, then revokes and unloads. No object crosses heaps. The counts describe test coverage, not runtime limits.
+
+These checks use one Linux x86-64 process. For separate processes use the existing [StyxRPC bridge](STYX_RPC.md) and [UniBus build](../../lib/libunibus/README.md#queue-tests). Local function pointers and lease numbers cannot authorize remote operations. Two-machine acceptance is still open.
+
+### Worker and process checks
+
+In the FlashVM test build run `ctest -R '^flashvm_tests_avm2_worker_values' --output-on-failure`. The [worker program](../tests/avm2_worker_values.cpp) uses SWF9 and SWF10 by default. Use `--worker-swf 43` for one Player version from 9 through 43. CTest runs each later version separately with a 30 second timeout. A trace checks the retained version, API selection and actual execution engine. The owner collects garbage between callbacks. The service-enabled Linux build passed 776 cases and the local build passed 426.
+
+The [paired example](../../lib/styxrpc/examples/disvm/LIVE_STAGE.md) exercises the AVM1 bridge. The [AVM2 live-cell tests](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#generated-cells) check bidirectional writes, stale revisions and lease lifetime through both transports. On Linux x86-64 all 303 enabled StyxRPC tests passed. Four independent Flex interface tests were disabled without the SDK. The separate generator suite adds 13 tests. DisVM passed 96 native workloads and 42 host checks. A separate run of all 35 Player headers passed 140 bidirectional cell exchanges (two engines and two transports per version). All processes ran on one machine.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

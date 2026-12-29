@@ -104,6 +104,8 @@ at the `--build-root` used by `build-workspace.sh`. The SDK accepts the
 workspace CMake path `as2/view/as2_viewc` and the flat `as2/as2_viewc` path.
 [Paired test setup](examples/disvm/REF_PORT_CANCELLATION.md)
 
+[Generated movies and the Limbo owner](tests/flashvm/fixtures/avm2/README.md#generated-cells) · `STYXRPC_FLASHVM_CELL_GENERATOR`.
+
 ## Interfaces
 
 | Syntax | Parameters and description | Result |

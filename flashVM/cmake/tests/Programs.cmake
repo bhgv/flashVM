@@ -367,11 +367,12 @@ if(FVM_BUILD_TESTS)
         add_library(fvm_native_unload_fixture MODULE tests/native_unload/module.c)
         target_include_directories(fvm_native_unload_fixture PRIVATE "${PROJECT_SOURCE_DIR}/include")
         set_target_properties(fvm_native_unload_fixture PROPERTIES C_VISIBILITY_PRESET default)
-        add_executable(flashvm_tests_native_unload tests/native_unload/host.c)
+        add_executable(flashvm_tests_native_unload tests/native_unload/host.c tests/native_unload/workers.c)
         target_link_libraries(flashvm_tests_native_unload PRIVATE flashvm ${CMAKE_DL_LIBS})
         add_dependencies(flashvm_tests_native_unload fvm_native_unload_fixture)
         add_test(NAME flashvm_tests_native_unload
             COMMAND flashvm_tests_native_unload "$<TARGET_FILE:fvm_native_unload_fixture>")
+        set_tests_properties(flashvm_tests_native_unload PROPERTIES TIMEOUT 60)
     endif()
     if(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
        CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)

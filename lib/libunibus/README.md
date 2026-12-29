@@ -37,22 +37,33 @@ as the complete native FlashVM terminal broker or its generic RPC marshaller.
 ## Minimal build
 
 ```sh
-cmake -S . -B build-small -DUNIBUS_QUEUES=OFF -DBUILD_TESTING=ON
-cmake --build build-small
-ctest --test-dir build-small --output-on-failure
+mkdir -p build-small
+(
+    cd build-small || exit 1
+    cmake -DUNIBUS_QUEUES=OFF -DBUILD_TESTING=ON .. &&
+    cmake --build . &&
+    ctest --output-on-failure
+)
 ```
 
 Only the C89 wire library and allocation-free nested-record example are built.
 No Python, pthread or socket is required. With `BUILD_TESTING=OFF`, only the archive
 and headers are produced, suitable for incorporation into a device toolchain.
 
+<a id="queue-tests"></a>
 ## Hosted queues and examples
 
+The following commands work with CMake 3.10.3 from the library directory. The Linux [failure checks](tests/queue_failures.c) link a private static archive of [the original example](examples/queues.c) with its main renamed. The final executable injects failures at queue, barrier and thread creation and checks cleanup. Run `ctest -R '^unibus-example-failures$' --output-on-failure` in the build directory to isolate this case. The test archive is excluded from installation.
+
 ```sh
-cmake -S . -B build -DUNIBUS_QUEUES=ON -DBUILD_TESTING=ON
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-cmake --install build --prefix "$PWD/sdk"
+mkdir -p build
+(
+    cd build || exit 1
+    cmake -DUNIBUS_QUEUES=ON -DBUILD_TESTING=ON -DCMAKE_INSTALL_PREFIX="$PWD/../sdk" .. &&
+    cmake --build . &&
+    ctest --output-on-failure &&
+    cmake --build . --target install
+)
 ```
 
 Native queues need pthread. The POSIX gateway and its independent acceptance test

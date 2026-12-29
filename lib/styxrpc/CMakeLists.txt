@@ -21,6 +21,7 @@ set(STYXRPC_DISVM_SOURCE "" CACHE PATH "DisVM source directory for integration t
 set(STYXRPC_DISVM_BUILD "" CACHE PATH "Native DisVM build with the terminal launch SDK")
 set(STYXRPC_FLASHVM_TEST_HOST "" CACHE FILEPATH "FlashVM test executable built with FVM_ENABLE_STYXRPC")
 set(STYXRPC_FLASHVM_PLAYER "" CACHE FILEPATH "Installed-equivalent flashvm_styx_player binary for native pair tests")
+set(STYXRPC_FLASHVM_CELL_GENERATOR "" CACHE FILEPATH "FlashVM avm2_worker_values executable for generated live-cell movies")
 set(STYXRPC_FLASHVM_STATIC_CELL_MOVIE "" CACHE FILEPATH "Flex-built StaticCellMovie.swf for class cell pair tests")
 set(STYXRPC_FLASHVM_SOURCE_ASINC_MOVIE "" CACHE FILEPATH "Native AS3 Cells.swf for lexical cell pair tests")
 set(STYXRPC_FLASHVM_TOOLS "" CACHE PATH "FlashVM tool build root containing as2/, fir/ and linker/ for compiled pair tests")
@@ -168,6 +169,7 @@ if(STYXRPC_EXAMPLES)
     endif()
 endif()
 if(STYXRPC_DISVM_SOURCE OR STYXRPC_DISVM_BUILD OR STYXRPC_FLASHVM_TEST_HOST OR STYXRPC_FLASHVM_PLAYER
+        OR STYXRPC_FLASHVM_CELL_GENERATOR
         OR STYXRPC_FLASHVM_STATIC_CELL_MOVIE OR STYXRPC_FLASHVM_SOURCE_ASINC_MOVIE
         OR STYXRPC_FLASHVM_WINDOW_PLAYER OR STYXRPC_FLASHVM_TOOLS)
     if(NOT BUILD_TESTING OR NOT STYXRPC_EXAMPLES OR NOT STYXRPC_DISVM_SOURCE OR NOT STYXRPC_DISVM_BUILD)

@@ -35,22 +35,33 @@ FlashVM terminal grants, публикация runtime sysevents, admission за�
 ## Минимальная сборка
 
 ```sh
-cmake -S . -B build-small -DUNIBUS_QUEUES=OFF -DBUILD_TESTING=ON
-cmake --build build-small
-ctest --test-dir build-small --output-on-failure
+mkdir -p build-small
+(
+    cd build-small || exit 1
+    cmake -DUNIBUS_QUEUES=OFF -DBUILD_TESTING=ON .. &&
+    cmake --build . &&
+    ctest --output-on-failure
+)
 ```
 
 Собираются C89 wire-библиотека и пример вложенных записей без allocator/OS.
 Python, pthread и socket не нужны. При `BUILD_TESTING=OFF` остаются только archive
 и headers для включения в toolchain устройства.
 
+<a id="queue-tests"></a>
 ## Нативные очереди и примеры
 
+Следующие команды работают с CMake 3.10.3 из каталога библиотеки. В Linux [проверка отказов](tests/queue_failures.c) линкует закрытую статическую библиотеку из [исходного примера](examples/queues.c) с переименованной main. Исполняемый файл имитирует отказы при создании очереди, барьера и потока и проверяет очистку. Для отдельной проверки выполните в каталоге сборки `ctest -R '^unibus-example-failures$' --output-on-failure`. Тестовая библиотека не устанавливается.
+
 ```sh
-cmake -S . -B build -DUNIBUS_QUEUES=ON -DBUILD_TESTING=ON
-cmake --build build -j
-ctest --test-dir build --output-on-failure
-cmake --install build --prefix "$PWD/sdk"
+mkdir -p build
+(
+    cd build || exit 1
+    cmake -DUNIBUS_QUEUES=ON -DBUILD_TESTING=ON -DCMAKE_INSTALL_PREFIX="$PWD/../sdk" .. &&
+    cmake --build . &&
+    ctest --output-on-failure &&
+    cmake --build . --target install
+)
 ```
 
 Очередям нужен pthread. POSIX-шлюз добавляет sockets, его проверка — Python3;

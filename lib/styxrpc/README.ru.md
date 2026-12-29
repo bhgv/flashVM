@@ -107,6 +107,8 @@ cmake --install build --prefix /path/to/prefix
 `as2/view/as2_viewc` сборки CMake и путь `as2/as2_viewc`.
 [Настройка парных тестов](examples/disvm/REF_PORT_CANCELLATION.ru.md)
 
+[Генерируемые фильмы и владелец Limbo](tests/flashvm/fixtures/avm2/README.ru.md#generated-cells) · `STYXRPC_FLASHVM_CELL_GENERATOR`.
+
 ## Интерфейсы
 
 | Синтаксис | Параметры и назначение | Результат |

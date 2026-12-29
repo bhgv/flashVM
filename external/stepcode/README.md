@@ -89,7 +89,7 @@ In [Windows CI](https://github.com/bhgv/flashVM/actions/runs/52558626597/job/162
 
 The script accepts the pinned ASCII identifier alphabet and octal NUL separators. It checks the array capacity including the implicit final terminator. Any unknown escape or length mismatch stops generation. [The regression](tests/complex_names.cmake) compares an 81,922-byte synthetic pool with the expected initializer. Run `ctest -R fvm_stepcode_ --output-on-failure` in a native test build to include the four exchange round trips and joint registration test.
 
-On Linux x86-64, GCC compiled all four complex images in both metadata modes with overlength strings treated as errors. Each C and converted C++ image matched every byte of its original C++ object. The largest AP242 image was 157,888 bytes including a 59,835-byte name array. A Windows runner must confirm the MSVC result.
+On Linux x86-64, GCC compiled all four complex images in both metadata modes with overlength strings treated as errors. Each C and converted C++ image matched every byte of its original C++ object. The largest AP242 image was 157,888 bytes including a 59,835-byte name array. The [Windows 2022 build and startup check](https://github.com/bhgv/flashVM/actions/runs/52562720702/job/162633894483) passed for 0.2860.
 
 ### Cross compilation
 
