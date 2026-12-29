@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2889** [Передача функций локальных модулей и DisVM без глобальных имён](../flashVM/doc/AIR_RUNTIME.ru.md#native-private).
+
 **0.2885:** [Нативные lease-callbacks String.replace](../flashVM/doc/AIR_RUNTIME.ru.md#native-module-replace).
 
 **0.2884:** [Метаданные текстур и sampler GLB](../common/modelio/doc/modelio_gltf_decode_texture.ru.md) — Индексы изображения и sampler, точные фильтры и повтор U/V, без загрузки ресурсов.

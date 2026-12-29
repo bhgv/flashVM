@@ -35,5 +35,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_styxrpc_dis_info` | function | [include/flashvm/styxrpc_module.h:97](../include/flashvm/styxrpc_module.h#L97) |
+| `fvm_styxrpc_dis_info` | function | [include/flashvm/styxrpc_module.h:120](../include/flashvm/styxrpc_module.h#L120) |
 <!-- source-links:end -->

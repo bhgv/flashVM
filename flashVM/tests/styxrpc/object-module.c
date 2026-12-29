@@ -3,6 +3,7 @@
  * RU: Проверка удерживаемого образа Flash и пространства модулей парной DisVM.
  */
 #include "object-module.h"
+#include "module-lease.h"
 #include "managed-test.h"
 #include "channel-test.h"
 #include "flashvm/execution.h"
@@ -194,5 +195,6 @@ int test_object_module_call(FVM_Context *context, StyxClient *session)
         result.type == FVM_VALUE_OBJECT && fvm_object_get(context, result.object, "0", &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == -12.5 &&
         fvm_object_get(context, result.object, "1", &value) == FVM_OK &&
-        value.type == FVM_VALUE_STRING && !strcmp(value.string, "native");
+        value.type == FVM_VALUE_STRING && !strcmp(value.string, "native") &&
+        test_module_leases(&spec, module.object);
 }

@@ -67,6 +67,31 @@ static int install(FVM_Context *context, Host *host, const char *name)
 }
 
 
+/* [GC:] EN: Keep a private capture alive and reject a partial or foreign bind.
+ * RU: Сохранить локальный корень и отвергнуть неполную или чужую привязку. */
+static int unnamed(FVM_Context *owner, FVM_Object *foreign)
+{
+    Host host = {77, 0, 0, 45};
+    FVM_Object *function = foreign;
+    FVM_Object *capture = NULL;
+    FVM_Value result;
+    CHECK(fvm_native_lease_create(owner, callback, &host, foreign, &function, &host.lease) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_native_lease_create(owner, NULL, &host, NULL, &function, &host.lease) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_native_lease_create(owner, callback, &host, NULL, NULL, &host.lease) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_native_lease_create(owner, callback, &host, NULL, &function, NULL) == FVM_INVALID_ARGUMENT);
+    CHECK(function == foreign && host.lease == 77);
+    CHECK(api.v1.object_create(owner, &capture) == FVM_OK);
+    CHECK(fvm_userdata_attach(owner, capture, &host, collected) == FVM_OK);
+    CHECK(fvm_native_lease_create(owner, callback, &host, capture, &function, &host.lease) == FVM_OK);
+    CHECK(api.v1.gc_pin(owner, function) == FVM_OK && fvm_gc_collect(owner, NULL) == FVM_OK && !host.freed);
+    CHECK(api.v1.function_invoke(owner, function, NULL, 0, NULL, &result) == FVM_OK && result.number == 45);
+    CHECK(api.lease_revoke(owner, host.lease) == FVM_OK && fvm_gc_collect(owner, NULL) == FVM_OK);
+    CHECK(api.v1.function_invoke(owner, function, NULL, 0, NULL, &result) == FVM_NOT_FOUND);
+    CHECK(host.freed == 1 && host.calls == 1 && api.v1.gc_unpin(owner, function) == FVM_OK);
+    return 1;
+}
+
+
 /* [GC:] EN: Revoke a displaced function and then the current generation.
  * RU: Отозвать вытесненную функцию, затем текущую регистрацию. */
 static int scenario(FVM_Runtime *runtime, int legacy)
@@ -85,6 +110,7 @@ static int scenario(FVM_Runtime *runtime, int legacy)
     CHECK(!legacy || fvm_load_memory(owner, movie, sizeof(movie)) == FVM_OK);
     CHECK(fvm_standard_install(owner) == FVM_OK);
     CHECK(api.v1.object_create(other, &foreign) == FVM_OK);
+    CHECK(unnamed(owner, foreign));
     CHECK(api.lease_register(owner, "test", 4, callback, NULL, foreign, &invalid) == FVM_INVALID_ARGUMENT);
     CHECK(invalid == 77 && api.lease_revoke(owner, 0) == FVM_INVALID_ARGUMENT);
     absent = api.v1.call_bytes(owner, "Ex\0t", 4, 0, NULL, &out);

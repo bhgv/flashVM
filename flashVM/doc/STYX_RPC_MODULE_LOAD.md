@@ -32,7 +32,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_styxrpc_module_load` | function | [include/flashvm/styxrpc_module.h:78](../include/flashvm/styxrpc_module.h#L78) |
-| `FVM_StyxRpcLoadSpec` | struct | [include/flashvm/styxrpc_module.h:62](../include/flashvm/styxrpc_module.h#L62) |
+| `fvm_styxrpc_module_load` | function | [include/flashvm/styxrpc_module.h:79](../include/flashvm/styxrpc_module.h#L79) |
+| `FVM_StyxRpcLoadSpec` | struct | [include/flashvm/styxrpc_module.h:63](../include/flashvm/styxrpc_module.h#L63) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 <!-- source-links:end -->

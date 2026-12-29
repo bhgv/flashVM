@@ -211,9 +211,10 @@ extern "C" FVM_Result fvm_native_module_export_name(const FVM_NativeModule *modu
 }
 
 
-/* [GC:] EN/RU: See native_module.h. / См. native_module.h. */
-extern "C" FVM_Result fvm_native_module_register(FVM_NativeModule *module, size_t index,
-    FVM_Object *capture)
+/* [GC:] EN: Track one checked export by index, named unless a Function is requested.
+ * RU: Учесть проверенный экспорт по индексу, публикуя имя только без запроса Function. */
+static FVM_Result bind_export(FVM_NativeModule *module, size_t index,
+    FVM_Object *capture, FVM_Object **function)
 {
     const char *name = 0;
     size_t length = 0;
@@ -235,14 +236,32 @@ extern "C" FVM_Result fvm_native_module_register(FVM_NativeModule *module, size_
     }
     OwnerOperation operation(module->context);
     module->busy = true;
-    const FVM_Result status = fvm_native_lease_register(module->context, name, length,
-        entry.call, &module->call, capture, &module->leases.back());
+    const FVM_Result status = function ? fvm_native_lease_create(module->context,
+        entry.call, &module->call, capture, function, &module->leases.back()) :
+        fvm_native_lease_register(module->context, name, length,
+            entry.call, &module->call, capture, &module->leases.back());
     if (status != FVM_OK)
     {
         module->leases.pop_back();
     }
     module->busy = false;
     return status;
+}
+
+
+/* [GC:] EN/RU: See native_module.h. / См. native_module.h. */
+extern "C" FVM_Result fvm_native_module_register(FVM_NativeModule *module, size_t index,
+    FVM_Object *capture)
+{
+    return bind_export(module, index, capture, 0);
+}
+
+
+/* [GC:] EN/RU: See native_module.h. / См. native_module.h. */
+extern "C" FVM_Result fvm_native_module_function(FVM_NativeModule *module, size_t index,
+    FVM_Object *capture, FVM_Object **function)
+{
+    return function ? bind_export(module, index, capture, function) : FVM_INVALID_ARGUMENT;
 }
 
 

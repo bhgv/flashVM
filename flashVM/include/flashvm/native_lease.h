@@ -27,6 +27,18 @@ FVM_API FVM_Result fvm_native_lease_register(FVM_Context *context, const char *n
     FVM_NativeFunction callback, void *userdata, FVM_Object *capture, FVM_NativeLease *out);
 
 
+/* [GC:] EN: Create an unnamed Function and an independent revocation token.
+ * The owner must root the returned function before any collection. The lease
+ * retains capture, not the Function. Callback and userdata follow register.
+ * Neither output changes on failure. Host entry point outside the ABI tables.
+ * RU: Создать безымянную функцию и независимый номер для отзыва. Владелец
+ * должен закрепить функцию до сборки мусора. Регистрация хранит capture,
+ * но не Function. Время жизни callback и userdata как у register. При ошибке
+ * оба выхода неизменны. Вход для хоста вне таблиц ABI. */
+FVM_API FVM_Result fvm_native_lease_create(FVM_Context *context, FVM_NativeFunction callback,
+    void *userdata, FVM_Object *capture, FVM_Object **function, FVM_NativeLease *out);
+
+
 /* [GC:] EN: Revoke only this generation. Saved Functions stop entering the host
  * and return FVM_NOT_FOUND. Stale or foreign identities return FVM_NOT_FOUND.
  * Zero, invalid owner state or active callback return FVM_INVALID_ARGUMENT.

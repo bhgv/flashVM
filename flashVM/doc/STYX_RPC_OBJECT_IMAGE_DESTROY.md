@@ -21,6 +21,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_styxrpc_object_image_destroy` | function | [include/flashvm/styxrpc_module.h:60](../include/flashvm/styxrpc_module.h#L60) |
+| `fvm_styxrpc_object_image_destroy` | function | [include/flashvm/styxrpc_module.h:61](../include/flashvm/styxrpc_module.h#L61) |
 | `FVM_StyxRpcObjectImage` | struct | [src/styxrpc/object_image.c:31](../src/styxrpc/object_image.c#L31) |
 <!-- source-links:end -->

@@ -90,6 +90,8 @@ The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registrat
 
 0.2885: [Native lease callbacks for String.replace](AIR_RUNTIME.md#native-module-replace).
 
+0.2889 — [Private Functions from local and DisVM modules](AIR_RUNTIME.md#native-private).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

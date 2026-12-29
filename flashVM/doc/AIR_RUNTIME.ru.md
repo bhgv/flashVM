@@ -63,7 +63,7 @@ trace(bytes.toHexString());         // 00010241
 <a id="native-leases"></a>
 ## v0.2856 — Отзыв нативной функции
 
-Для доверенного локального модуля подключите [native_lease.h](../include/flashvm/native_lease.h). Вызывайте функции из потока владельца контекста. Укажите в struct_size точный sizeof([FVM_NativeApiV2](../include/flashvm/native_lease.h#L54)), запросите нужную версию и ABI ядра. Ошибка размера или выходного указателя даёт [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47), несовпадение версии или ABI даёт [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Выходная таблица меняется только при успехе. Прежние операции доступны через api.v1.
+Для доверенного локального модуля подключите [native_lease.h](../include/flashvm/native_lease.h). Вызывайте функции из потока владельца контекста. Укажите в struct_size точный sizeof([FVM_NativeApiV2](../include/flashvm/native_lease.h#L66)), запросите нужную версию и ABI ядра. Ошибка размера или выходного указателя даёт [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47), несовпадение версии или ABI даёт [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Выходная таблица меняется только при успехе. Прежние операции доступны через api.v1.
 
 Передайте в [fvm_native_lease_register](../include/flashvm/native_lease.h#L26) непустое имя с явной длиной в байтах, обработчик, данные хоста и при необходимости объект этого контекста, который надо удерживать от сборки мусора. В имени возможны нулевые байты. Сохраните номер регистрации. При нехватке памяти [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) оставляет прежнюю привязку и выходной номер без изменений. После замены имени старая функция доступна через сохранённый Function и удерживает связанный объект.
 
@@ -85,7 +85,7 @@ FVM_Result install(FVM_Context *owner, FVM_NativeFunction callback,
 }
 ```
 
-Перед освобождением данных хоста вызовите [fvm_native_lease_revoke](../include/flashvm/native_lease.h#L36)(owner, token) или api.lease_revoke. При [FVM_OK](../include/flashvm/flashvm.h#L44) ядро снимает только эту регистрацию, освобождает корень GC и прекращает вход в хост через все сохранённые ссылки. Их прямой вызов даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Поиск по имени снова даёт обычный для отсутствующего имени результат или находит более новую регистрацию. Чужой или устаревший номер даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Ноль, изменение во время GC или закрытия, отзыв во время активного вызова, включая рекурсию, дают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Повторите отзыв в потоке владельца после выхода из обработчика.
+Перед освобождением данных хоста вызовите [fvm_native_lease_revoke](../include/flashvm/native_lease.h#L48)(owner, token) или api.lease_revoke. При [FVM_OK](../include/flashvm/flashvm.h#L44) ядро снимает только эту регистрацию, освобождает корень GC и прекращает вход в хост через все сохранённые ссылки. Их прямой вызов даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Поиск по имени снова даёт обычный для отсутствующего имени результат или находит более новую регистрацию. Чужой или устаревший номер даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Ноль, изменение во время GC или закрытия, отзыв во время активного вызова, включая рекурсию, дают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Повторите отзыв в потоке владельца после выхода из обработчика.
 
 Храните модуль и данные хоста до успешного отзыва или полного уничтожения контекста. Отдельно завершите остальные вызовы, включая обработчики v1, финализаторы и асинхронную работу. Локальный номер не даёт прав удалённого доступа. Динамическая загрузка, выгрузка модуля целиком и FRE остаются открыты. См. [сценарии C89](../tests/native_lease.c) и [отказы выделения памяти](../tests/global_native_replacement_allocation.cpp).
 
@@ -113,7 +113,7 @@ trace(Microphone.permissionStatus);
 <a id="native-group"></a>
 ## v0.2858 — Групповой отзыв перед выгрузкой модуля
 
-Вызовите [fvm_native_lease_revoke_many](../include/flashvm/native_lease.h#L49) в потоке владельца. Хост передаёт неизменяемый на время вызова массив различных активных регистраций одного контекста. NULL допустим только при нулевом размере. При доступном владельце пустая группа даёт успех. Функция хоста сохраняет разметку обеих согласуемых таблиц.
+Вызовите [fvm_native_lease_revoke_many](../include/flashvm/native_lease.h#L61) в потоке владельца. Хост передаёт неизменяемый на время вызова массив различных активных регистраций одного контекста. NULL допустим только при нулевом размере. При доступном владельце пустая группа даёт успех. Функция хоста сохраняет разметку обеих согласуемых таблиц.
 
 ```c
 #include "flashvm/native_lease.h"
@@ -196,7 +196,7 @@ if (Camera.permissionStatus == PermissionStatus.GRANTED) {
 <a id="native-table-v3"></a>
 ## v0.2866 — Согласуемая локальная таблица v3
 
-Разметка v1 и v2, символы запросов и ABI ядра не изменены. Хост и доверенный модуль C89, которым нужен групповой отзыв, согласуют [`FVM_NativeApiV3`](../include/flashvm/native_lease.h#L77) через [`fvm_native_api_query_v3`](../include/flashvm/native_lease.h#L94). Полная вложенная таблица v2 содержит v1, регистрацию и отзыв одной записи с прежними смещениями в v2. Новая точка входа `lease_revoke_many` прямо вызывает имеющийся транзакционный групповой отзыв, а не второй реестр. Отдельно передавать указатель на эту функцию расширению больше не требуется.
+Разметка v1 и v2, символы запросов и ABI ядра не изменены. Хост и доверенный модуль C89, которым нужен групповой отзыв, согласуют [`FVM_NativeApiV3`](../include/flashvm/native_lease.h#L89) через [`fvm_native_api_query_v3`](../include/flashvm/native_lease.h#L106). Полная вложенная таблица v2 содержит v1, регистрацию и отзыв одной записи с прежними смещениями в v2. Новая точка входа `lease_revoke_many` прямо вызывает имеющийся транзакционный групповой отзыв, а не второй реестр. Отдельно передавать указатель на эту функцию расширению больше не требуется.
 
 ```c
 #include "flashvm/native_lease.h"
@@ -287,7 +287,7 @@ trace(v.includes("2"));              // true
 | [`fvm_native_module_open`](../include/flashvm/native_module.h#L84) | Открыть явно разрешённый абсолютный путь UTF-8. Проверить размер/версию дескриптора, ABI ядра и таблицы до регистрации. |
 | [`fvm_native_module_export_count`](../include/flashvm/native_module.h#L96) / [`fvm_native_module_export_name`](../include/flashvm/native_module.h#L97) | Прочитать имена с длиной по индексу; заимствованные метаданные действуют только до закрытия модуля. |
 | [`fvm_native_module_register`](../include/flashvm/native_module.h#L113) | Зарегистрировать экспорт по индексу с необязательным корнем capture. Запись реестра отзыва выделяется до регистрации; у каждой замены свой номер. |
-| [`fvm_native_module_close`](../include/flashvm/native_module.h#L134) | Атомарно отозвать все учтённые регистрации, затем выгрузить. Активный callback блокирует закрытие целиком. Сохранённые функции не переходят в код модуля. При ошибке выгрузки ОС handle остаётся для повторной попытки, регистрации отозваны. |
+| [`fvm_native_module_close`](../include/flashvm/native_module.h#L144) | Атомарно отозвать все учтённые регистрации, затем выгрузить. Активный callback блокирует закрытие целиком. Сохранённые функции не переходят в код модуля. При ошибке выгрузки ОС handle остаётся для повторной попытки, регистрации отозваны. |
 
 В модуле без линковки userdata обработчика — заимствованный [`FVM_NativeModuleCallV1`](../include/flashvm/native_module.h#L61) с таблицей v3 хоста и прикладным userdata. Первый аргумент callback по-прежнему непрозрачный локальный `FVM_Context*`. См. [исходник модуля](../tests/native_module/module.c) и [исходник хоста](../tests/native_module/host.c); CMake 3.10 собирает независимую библиотеку и хост. Минимальный порядок вызовов (обработка ошибок и создание контекста опущены):
 
@@ -318,7 +318,7 @@ if (status == FVM_OK) {
 
 - У живого владельца прежний атомарный групповой отзыв перед выгрузкой сохраняется.
 - При активной операции загрузки/регистрации/выгрузки вложенное уничтожение владельца отклоняется. Во время любого этапа очистки владельца операции модуля блокируются.
-- После завершённого уничтожения метаданные и регистрация возвращают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) без изменения выходных параметров. Допустим только [`fvm_native_module_close`](../include/flashvm/native_module.h#L134) в потоке прежнего владельца; хост по-прежнему отвечает за остановку внешних точек входа и время жизни userdata.
+- После завершённого уничтожения метаданные и регистрация возвращают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) без изменения выходных параметров. Допустим только [`fvm_native_module_close`](../include/flashvm/native_module.h#L144) в потоке прежнего владельца; хост по-прежнему отвечает за остановку внешних точек входа и время жизни userdata.
 - Несколько контекстов могут независимо открыть одну DSO. Закрытие одного handle не отзывает функции другого и не выгружает библиотеку, пока ОС удерживает другие ссылки. Это не удалённая сессия или многопроцессный менеджер.
 
 [Регрессия C89](../tests/native_module/host.c) проверяет уничтожение контекста раньше модуля, удаление средней записи списка, пустой handle, финализатор capture с вложенным close, неизменность результатов ошибки, продолжение исполнения другим владельцем и фактическую выгрузку после последнего close в Linux. Автоматическая выгрузка при уничтожении контекста намеренно не выполняется: хост может иметь внешних пользователей библиотеки. ANE/FRE, независимые платформенные тесты, удалённые контексты и G8 остаются открытыми.
@@ -456,6 +456,27 @@ UTF-16 и исходную строку. Результат приводится
 1 (String/Vector source-built SWF) пропущена без Flex SDK.
 Удалённые контексты, ANE/FRE и G8 остаются открытыми.
 
+<a id="native-private"></a>
+## v0.2889 — Передача функций локальных модулей и DisVM без глобальных имён (R55)
+
+[fvm_native_lease_create](FVM_NATIVE_LEASE_CREATE.ru.md) · [fvm_native_module_function](FVM_NATIVE_MODULE_FUNCTION.ru.md) · [fvm_styxrpc_module_lease](FVM_STYXRPC_MODULE_LEASE.ru.md) · [fvm_styxrpc_module_unload](FVM_STYXRPC_MODULE_UNLOAD.ru.md)
+
+Хост может передать Function прямо в AVM2 без публикации глобального имени AS.
+Выберите обработчик хоста, экспорт уже открытой библиотеки или проверенный
+прокси StyxRPC. Между сборками мусора удерживайте функцию корнем. Локальный
+загрузчик сам учитывает регистрации. Для DisVM можно отозвать отдельный номер
+либо завершить все привязки одного прокси обычной выгрузкой. Храните заимствованный
+транспорт до окончания всех операций. Указатели хоста через соединение не передаются.
+
+[Гость](../tests/styxrpc/module-lease.cpp) вызывает next(41), получает 42,
+обрабатывает удалённое исключение на нуле и вызывает apply для пары real/string.
+Он проверяет независимые привязки, сборку мусора, замену свойства и старые ссылки.
+[Драйвер](../../lib/styxrpc/tests/flashvm/run.py) запускает отдельную DisVM.
+В каталоге сборки StyxRPC с настроенным парным SDK выполните
+ctest -R 'module-load|flashvm-library|object-image'. На Linux x64 проверены SWF9 и AIR51,
+интерпретатор и нативный JIT, локальные сокеты и TCP на одной машине.
+Проверка двух машин, ANE/FRE и общая приёмка G8 остаются открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -481,20 +502,22 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_get_global` | function | [include/flashvm/value.h:125](../include/flashvm/value.h#L125) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
-| `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:69](../include/flashvm/native_lease.h#L69) |
-| `fvm_native_api_query_v3` | function | [include/flashvm/native_lease.h:94](../include/flashvm/native_lease.h#L94) |
+| `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:81](../include/flashvm/native_lease.h#L81) |
+| `fvm_native_api_query_v3` | function | [include/flashvm/native_lease.h:106](../include/flashvm/native_lease.h#L106) |
 | `FVM_NATIVE_API_VERSION_2` | macro / define | [include/flashvm/native_lease.h:13](../include/flashvm/native_lease.h#L13) |
-| `FVM_NATIVE_API_VERSION_3` | macro / define | [include/flashvm/native_lease.h:72](../include/flashvm/native_lease.h#L72) |
+| `FVM_NATIVE_API_VERSION_3` | macro / define | [include/flashvm/native_lease.h:84](../include/flashvm/native_lease.h#L84) |
+| `fvm_native_lease_create` | function | [include/flashvm/native_lease.h:38](../include/flashvm/native_lease.h#L38) |
 | `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
-| `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:36](../include/flashvm/native_lease.h#L36) |
-| `fvm_native_lease_revoke_many` | function | [include/flashvm/native_lease.h:49](../include/flashvm/native_lease.h#L49) |
-| `fvm_native_module_close` | function | [include/flashvm/native_module.h:134](../include/flashvm/native_module.h#L134) |
+| `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:48](../include/flashvm/native_lease.h#L48) |
+| `fvm_native_lease_revoke_many` | function | [include/flashvm/native_lease.h:61](../include/flashvm/native_lease.h#L61) |
+| `fvm_native_module_close` | function | [include/flashvm/native_module.h:144](../include/flashvm/native_module.h#L144) |
 | `fvm_native_module_export_count` | function | [include/flashvm/native_module.h:96](../include/flashvm/native_module.h#L96) |
 | `fvm_native_module_export_name` | function | [include/flashvm/native_module.h:97](../include/flashvm/native_module.h#L97) |
+| `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../include/flashvm/native_module.h#L123) |
 | `fvm_native_module_open` | function | [include/flashvm/native_module.h:84](../include/flashvm/native_module.h#L84) |
 | `fvm_native_module_register` | function | [include/flashvm/native_module.h:113](../include/flashvm/native_module.h#L113) |
-| `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:54](../include/flashvm/native_lease.h#L54) |
-| `FVM_NativeApiV3` | struct | [include/flashvm/native_lease.h:77](../include/flashvm/native_lease.h#L77) |
+| `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:66](../include/flashvm/native_lease.h#L66) |
+| `FVM_NativeApiV3` | struct | [include/flashvm/native_lease.h:89](../include/flashvm/native_lease.h#L89) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `FVM_NativeModule` | struct | [src/capi/native_module.cpp:12](../src/capi/native_module.cpp#L12) |
 | `FVM_NativeModuleCallV1` | struct | [include/flashvm/native_module.h:61](../include/flashvm/native_module.h#L61) |
@@ -504,6 +527,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../include/flashvm/standard.h#L23) |
+| `fvm_styxrpc_module_lease` | function | [include/flashvm/styxrpc_module.h:90](../include/flashvm/styxrpc_module.h#L90) |
+| `fvm_styxrpc_module_unload` | function | [include/flashvm/styxrpc_module.h:100](../include/flashvm/styxrpc_module.h#L100) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 | `fvm_swf_root` | function | [include/flashvm/swf.h:146](../include/flashvm/swf.h#L146) |
 | `FVM_SWFInfo` | struct | [include/flashvm/swf.h:19](../include/flashvm/swf.h#L19) |

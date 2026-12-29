@@ -114,6 +114,16 @@ FVM_API FVM_Result fvm_native_module_register(FVM_NativeModule *module, size_t e
     FVM_Object *capture);
 
 
+/* [GC:] EN: Return one unnamed Function for this export on the owner thread.
+ * Root it before GC. The module owns its lease through close. Optional capture
+ * belongs to the owner. Failure preserves *function and all globals.
+ * RU: Вернуть безымянный Function экспорта в потоке владельца. Закрепить его
+ * до GC. Модуль владеет регистрацией до close. Необязательный capture
+ * принадлежит владельцу. При ошибке *function и глобальные имена неизменны. */
+FVM_API FVM_Result fvm_native_module_function(FVM_NativeModule *module, size_t export_index,
+    FVM_Object *capture, FVM_Object **function);
+
+
 /* [GC:] EN: Close on the owner thread after the host has quiesced all external
  * entry points, either before owner destruction or after completed teardown.
  * Atomically revoke all tracked leases on a live owner, then unload. Owner

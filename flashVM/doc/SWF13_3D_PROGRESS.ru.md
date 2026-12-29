@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2889 — R55 · Передача функций локальных модулей и DisVM без глобальных имён
+
+[Передача функций локальных модулей и DisVM без глобальных имён](AIR_RUNTIME.ru.md#native-private).
+
 ## 0.2885 — R55 · Нативные lease-callbacks String.replace
 
 [Нативные lease-callbacks String.replace](AIR_RUNTIME.ru.md#native-module-replace).

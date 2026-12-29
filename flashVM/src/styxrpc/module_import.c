@@ -6,6 +6,7 @@
 #include "module_info.h"
 #include "managed_values.h"
 #include "../capi/userdata_internal.h"
+#include "../capi/native_lease_bound.h"
 #include "flashvm/styxrpc.h"
 #include "flashvm/styxrpc_channel.h"
 #include "flashvm/userdata.h"
@@ -43,6 +44,7 @@ struct LoadedModule
 {
     FVM_StyxModuleLease *lease; /* Owned when loaded from an ordinary file. */
     struct StyxFid *directory; /* Owned unopened directory for all method walks. */
+    size_t count;              /* Verified methods / Проверенные методы. */
     unsigned active;           /* Invocations already holding this directory on the VM stack. */
     int closed;                /* Explicit retirement immediately rejects new invocations. */
     StyxRpcRefNames names;     /* Owned metadata bytes through callback retirement. */
@@ -205,30 +207,49 @@ static void release(void *state)
 }
 
 
+/* [GC:] EN/RU: See flashvm/styxrpc_module.h. / См. flashvm/styxrpc_module.h. */
+FVM_Result fvm_styxrpc_module_unload(FVM_Context *context, FVM_Object *proxy)
+{
+    LoadedModule *module = fvm_userdata_get_bound(context, proxy, release);
+    FVM_Worker *worker = NULL;
+    FVM_Result revoked;
+    if (!module)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (module->closed)
+    {
+        return FVM_NOT_FOUND;
+    }
+    revoked = fvm_native_lease_revoke_bound(context, invoke, proxy);
+    if (revoked != FVM_OK)
+    {
+        return revoked;
+    }
+    fvm_worker_current(context, &worker);
+    module->closed = 1;
+    retire(module, worker && fvm_styxrpc_worker_stopped(worker));
+    return FVM_OK;
+}
+
+
 /* [GC:] EN/RU: See module_import.h. / См. module_import.h. */
 FVM_Result fvm_styxrpc_unload_module(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *argv, FVM_Value *out, void *state)
 {
-    LoadedModule *module;
+    FVM_Result status;
     (void)self;
     (void)state;
     if (argc != 1 || argv->type != FVM_VALUE_OBJECT)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    module = fvm_userdata_get_bound(context, argv->object, release);
-    if (!module)
+    status = fvm_styxrpc_module_unload(context, argv->object);
+    if (status != FVM_OK && status != FVM_NOT_FOUND)
     {
-        return FVM_INVALID_ARGUMENT;
+        return status;
     }
-    fvm_value_boolean(out, !module->closed);
-    if (!module->closed)
-    {
-        FVM_Worker *worker = NULL;
-        fvm_worker_current(context, &worker);
-        module->closed = 1;
-        retire(module, worker && fvm_styxrpc_worker_stopped(worker));
-    }
+    fvm_value_boolean(out, status == FVM_OK);
     return FVM_OK;
 }
 
@@ -378,6 +399,7 @@ FVM_Result fvm_styxrpc_module_load_at(FVM_Context *context, struct StyxFid *base
             directory = NULL;
             module->names = names;
             names.bytes = NULL;
+            module->count = spec->count;
             strcpy(module->path, spec->path);
             for (i = 0; status == FVM_OK && i < spec->count; ++i)
             {
@@ -430,60 +452,26 @@ FVM_Result fvm_styxrpc_module_load(FVM_Context *context, const FVM_StyxRpcLoadSp
 }
 
 
-/* [ASINC] EN: Resolve an exact catalog path and use the ordinary typed loader.
- * RU: Разрешить точный путь каталога и вызвать обычный типизированный загрузчик. */
-static FVM_Result load_path(FVM_Context *context, FVM_Object *unused, unsigned argc,
-    const FVM_Value *args, FVM_Value *out, void *state)
+/* [GC:] EN/RU: See flashvm/styxrpc_module.h. / См. flashvm/styxrpc_module.h. */
+FVM_Result fvm_styxrpc_module_lease(FVM_Context *context, FVM_Object *proxy,
+    const char *name, FVM_Object **function, FVM_NativeLease *out)
 {
-    const FVM_StyxRpcModuleCatalog *catalog = state;
-    const char *path;
-    size_t length, index;
-    (void)unused;
-    if (argc != 1 || args->type != FVM_VALUE_STRING || !args->string)
+    LoadedModule *module = fvm_userdata_get_bound(context, proxy, release);
+    size_t i;
+    if (!module || module->closed || !name || !*name || !function || !out)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    path = args->string;
-    length = fvm_value_string_size(args);
-    if (length && path[0] == '/')
+    for (i = 0; i < module->count; ++i)
     {
-        ++path;
-        --length;
-    }
-    for (index = 0; index < catalog->count; ++index)
-    {
-        const FVM_StyxRpcLoadSpec *spec = catalog->modules + index;
-        if (strlen(spec->path) == length && !memcmp(spec->path, path, length))
+        LoadedMethod *method = module->methods + i;
+        if (!strcmp(method->name, name))
         {
-            return fvm_styxrpc_module_load(context, spec, out);
+            return fvm_native_lease_create(context, invoke, method, proxy, function, out);
         }
     }
     return FVM_NOT_FOUND;
 }
 
 
-/* [GC:] EN/RU: See flashvm/styxrpc_module.h. / См. flashvm/styxrpc_module.h. */
-FVM_Result fvm_styxrpc_module_loader_install(FVM_Context *context, const char *global,
-    const FVM_StyxRpcModuleCatalog *catalog)
-{
-    size_t i, j;
-    if (!context || !global || !*global || !catalog || !catalog->modules || !catalog->count)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    for (i = 0; i < catalog->count; ++i)
-    {
-        if (!checked(catalog->modules + i) || catalog->modules[i].path[0] == '/')
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        for (j = 0; j < i; ++j)
-        {
-            if (!strcmp(catalog->modules[i].path, catalog->modules[j].path))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-        }
-    }
-    return fvm_register_function(context, global, load_path, (void *)catalog);
-}
+#include "module_catalog.inc"

@@ -25,6 +25,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_styxrpc_module_loader_install` | function | [include/flashvm/styxrpc_module.h:89](../include/flashvm/styxrpc_module.h#L89) |
-| `FVM_StyxRpcModuleCatalog` | struct | [include/flashvm/styxrpc_module.h:80](../include/flashvm/styxrpc_module.h#L80) |
+| `fvm_styxrpc_module_loader_install` | function | [include/flashvm/styxrpc_module.h:112](../include/flashvm/styxrpc_module.h#L112) |
+| `FVM_StyxRpcModuleCatalog` | struct | [include/flashvm/styxrpc_module.h:103](../include/flashvm/styxrpc_module.h#L103) |
 <!-- source-links:end -->

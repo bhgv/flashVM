@@ -9,7 +9,7 @@
 #include "event_callbacks.hpp"
 #include "timer_callbacks.hpp"
 #include "text_callbacks.hpp"
-#include "../avm2_fixture.hpp"
+#include "guest.hpp"
 #include "../../src/avm2/bound_method.hpp"
 #include "../../src/avm2/domain_resource.hpp"
 #include "../../src/avm2/host_bindings.hpp"
@@ -38,101 +38,6 @@ using namespace avm2_test;
 using namespace fvm_avm2;
 using fvm_movieclip_storage::object;
 using fvm_movieclip_storage::number;
-
-enum Method
-{
-    Direct=1, StaticCall, StaticApply, LateCall, LateApply, TypeOf, IsFunction,
-    Length, LateLength, LateOne, NewRegex, End
-};
-enum Name
-{
-    CallKey=1, ApplyKey, LengthKey, FunctionKey, RegExpKey, FirstTrait, LateKey=FirstTrait+End-1
-};
-const unsigned char counts[] = {0,3,3,3,4,4,1,1,1,2,3,2}; /* Argument counts / Число аргументов. */
-
-
-/* EN: Source-only ABC exercises direct call, fixed and computed members,
- * runtime type and length; no SDK or prebuilt SWF.
- * RU: ABC из исходника проверяет прямой вызов, обычные и вычисляемые члены,
- * тип и length; без SDK или готового SWF. */
-Bytes film(unsigned char version)
-{
-    const char *names[] = {"call","apply","length","Function","RegExp","direct","staticCall",
-        "staticApply","lateCall","lateApply","typeOf","isFunction","lengthOf","lateLength","lateOne","newRegex"};
-    const unsigned char prefix[] = {16,0,46,0,0,0,0,LateKey};
-    Bytes abc(prefix,prefix+sizeof(prefix));
-    for (size_t i=0;i<sizeof(names)/sizeof(*names);++i)
-    {
-        string(abc,names[i]);
-    }
-    const unsigned char ns[] = {2,0x16,0,2,1,1,LateKey+1};
-    abc.insert(abc.end(),ns,ns+sizeof(ns));
-    for (unsigned char i=1;i<LateKey;++i)
-    {
-        const unsigned char key[] = {7,1,i};
-        abc.insert(abc.end(),key,key+sizeof(key));
-    }
-    const unsigned char late[] = {0x1b,1};
-    abc.insert(abc.end(),late,late+sizeof(late));
-    abc.push_back(End);
-    for (size_t i=0;i<End;++i)
-    {
-        abc.push_back(counts[i]);
-        abc.insert(abc.end(),counts[i]+3,0);
-    }
-    const unsigned char script[] = {0,0,1,0,End-1};
-    abc.insert(abc.end(),script,script+sizeof(script));
-    Bytes init;
-    init.push_back(0xd0);
-    init.push_back(0x30);
-    for (unsigned char i=1;i<End;++i)
-    {
-        const unsigned char trait[] = {static_cast<unsigned char>(FirstTrait+i-1),0,i,0,0};
-        abc.insert(abc.end(),trait,trait+sizeof(trait));
-        const unsigned char closure[] = {0xd0,0x40,i,0x6d,i};
-        init.insert(init.end(),closure,closure+sizeof(closure));
-    }
-    init.push_back(0x47);
-    abc.push_back(End);
-    body(abc,0,2,1,0,1,&init[0],init.size());
-    const unsigned char direct[] = {0xd1,0xd2,0xd3,0x41,1,0x48};
-    const unsigned char call[] = {0xd1,0xd2,0xd3,0x46,CallKey,2,0x48};
-    const unsigned char apply[] = {0xd1,0xd2,0xd3,0x46,ApplyKey,2,0x48};
-    const unsigned char lateCall[] = {0xd1,0xd2,0xd3,0x62,4,0x46,LateKey,2,0x48};
-    const unsigned char lateApply[] = {0xd1,0xd2,0xd3,0x62,4,0x46,LateKey,2,0x48};
-    const unsigned char typeOf[] = {0xd1,0x95,0x48};
-    const unsigned char isFunction[] = {0xd1,0xb2,FunctionKey,0x48};
-    const unsigned char length[] = {0xd1,0x66,LengthKey,0x48};
-    const unsigned char lateLength[] = {0xd1,0xd2,0x66,LateKey,0x48};
-    const unsigned char lateOne[] = {0xd1,0xd2,0xd3,0x46,LateKey,1,0x48};
-    const unsigned char newRegex[] = {0x60,RegExpKey,0xd1,0xd2,0x42,2,0x48};
-    const unsigned char *code[] = {direct,call,apply,lateCall,lateApply,typeOf,isFunction,length,lateLength,lateOne,newRegex};
-    const size_t sizes[] = {sizeof(direct),sizeof(call),sizeof(apply),sizeof(lateCall),
-        sizeof(lateApply),sizeof(typeOf),sizeof(isFunction),sizeof(length),sizeof(lateLength),sizeof(lateOne),sizeof(newRegex)};
-    for (unsigned char i=1;i<End;++i)
-    {
-        body(abc,i,5,counts[i]+1,1,1,code[i-1],sizes[i-1]);
-    }
-    return movie(abc,0,false,version);
-}
-
-
-/* [GC:] EN: Enter the verified method from an owner root, sharing a work scope.
- * RU: Войти в проверенный метод из корня владельца с общим бюджетом работы. */
-FVM_Result guest(FVM_Object *clip, Method method, const FVM_Value *args, FVM_Value &out)
-{
-    FVM_AVM2Movie *plan=fvm_avm2_domain_plan(fvm_avm2_bound_domain(clip->resource_result.object));
-    if (!plan || plan->entries.size()!=1 || plan->entries[0].state.values.size()!=End)
-    {
-        return FVM_ERROR;
-    }
-    FVM_Value receiver;
-    fvm_value_undefined(&receiver);
-    FVM_ExecutionWorkScope work(clip->owner);
-    return invoke_function(clip->owner,plan->entries[0].state.values[method].object,receiver,
-        counts[method],args,1024*1024,0,work,out);
-}
-
 
 /* EN: Call computed members from ABC. RU: Вызвать вычисляемые члены из ABC. */
 FVM_Result guest_one(FVM_Object *root, const FVM_Value *args, FVM_Value &out)
@@ -400,10 +305,14 @@ bool run(FVM_Context *context, const char *path, unsigned char version, State &s
     CHECK(guest(root,Direct,admitted,out)==FVM_NOT_FOUND && p.calls==1);
     const FVM_Value unleased_map[]={object(array),text("map"),ordinary,object(receiver)};
     CHECK(type_error(context,guest(root,LateCall,unleased_map,out)) && p.calls==1);
-    CHECK(fvm_native_module_register(state.module,0,0)==FVM_OK);
-    FVM_Value predicate;
-    CHECK(fvm_get_global(context,"moduleSecond",&predicate)==FVM_OK && predicate.type==FVM_VALUE_OBJECT);
+    FVM_Object *private_function=receiver;
+    CHECK(fvm_native_module_function(state.module,0,0,0)==FVM_INVALID_ARGUMENT);
+    CHECK(fvm_native_module_function(state.module,99,0,&private_function)==FVM_INVALID_ARGUMENT);
+    CHECK(private_function==receiver);
+    CHECK(fvm_native_module_function(state.module,0,0,&private_function)==FVM_OK);
+    FVM_Value predicate=object(private_function);
     FVM_ObjectRootScope keep_predicate(context,predicate.object);
+    CHECK(fvm_get_global(context,"moduleSecond",&out)==FVM_OK && out.type==FVM_VALUE_UNDEFINED);
     CHECK(collections(root,state,receiver,function,predicate,false));
     if (version>=10)
     {

@@ -5,6 +5,7 @@
 #ifndef FLASHVM_STYXRPC_MODULE_H
 #define FLASHVM_STYXRPC_MODULE_H
 #include "flashvm/value.h"
+#include "flashvm/native_lease.h"
 #include "styxrpc/module_client.h"
 #include "styxrpc/channel_arguments.h"
 
@@ -76,6 +77,28 @@ typedef struct FVM_StyxRpcLoadSpec
  * RU: Проверить смонтированный интерфейс и вернуть методы, удерживающие
  * выбранный каталог модуля. Замена не перепривязывает методы. */
 FVM_Result fvm_styxrpc_module_load(FVM_Context *context, const FVM_StyxRpcLoadSpec *spec, FVM_Value *out);
+
+
+/* [GC:] EN: Bind the exact checked export name of a live proxy to an unnamed
+ * Function on its owner thread. Root *function before GC. Each lease holds
+ * the proxy until revoked or unloaded. The session remains borrowed. An
+ * absent export returns FVM_NOT_FOUND. Failure preserves both outputs.
+ * RU: Связать точное имя проверенного экспорта живого прокси с безымянной
+ * функцией в потоке владельца. Закрепить *function до GC. Каждая регистрация
+ * удерживает прокси до отзыва или выгрузки. Сессия заимствована. Для неизвестного
+ * имени возвращается FVM_NOT_FOUND. При отказе оба выхода неизменны. */
+FVM_Result fvm_styxrpc_module_lease(FVM_Context *context, FVM_Object *proxy,
+    const char *name, FVM_Object **function, FVM_NativeLease *out);
+
+
+/* [GC:] EN: Retire a proxy on its owner thread and revoke its remaining method
+ * leases together. An active lease rejects the entire operation. Returns
+ * FVM_NOT_FOUND for a previously unloaded proxy. May wait for Styx clunk.
+ * RU: Закрыть прокси у владельца и одновременно отозвать оставшиеся привязки
+ * методов. Активная привязка отменяет всю операцию. Для уже закрытого прокси
+ * возвращается FVM_NOT_FOUND. Возможно ожидание Styx clunk. */
+FVM_Result fvm_styxrpc_module_unload(FVM_Context *context, FVM_Object *proxy);
+
 
 typedef struct FVM_StyxRpcModuleCatalog
 {

@@ -1,5 +1,9 @@
 # Указатель C API FlashVM
 
+[Передача функций локальных модулей и DisVM без глобальных имён](AIR_RUNTIME.ru.md#native-private)
+
+[fvm_native_lease_create](FVM_NATIVE_LEASE_CREATE.ru.md) · [fvm_native_module_function](FVM_NATIVE_MODULE_FUNCTION.ru.md) · [fvm_styxrpc_module_lease](FVM_STYXRPC_MODULE_LEASE.ru.md) · [fvm_styxrpc_module_unload](FVM_STYXRPC_MODULE_UNLOAD.ru.md)
+
 [Нативные lease-callbacks String.replace](AIR_RUNTIME.ru.md#native-module-replace).
 
 [Метаданные текстур и sampler GLB](../../common/modelio/doc/modelio_gltf_decode_texture.ru.md).
@@ -422,6 +426,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_input_set_multitouch_mode` | function | [include/flashvm/touch.h:77](../include/flashvm/touch.h#L77) |
 | `fvm_movieclip_dispatch_key_press` | function | [include/flashvm/clip_actions.h:106](../include/flashvm/clip_actions.h#L106) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
+| `fvm_native_lease_create` | function | [include/flashvm/native_lease.h:38](../include/flashvm/native_lease.h#L38) |
+| `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../include/flashvm/native_module.h#L123) |
 | `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
 | `fvm_runtime_compute_info` | function | [include/flashvm/compute_provider.h:82](../include/flashvm/compute_provider.h#L82) |
 | `fvm_runtime_copy_backend` | function | [include/flashvm/acceleration.h:33](../include/flashvm/acceleration.h#L33) |
@@ -451,5 +457,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_video_set_rotation` | function | [include/flashvm/stage_video.h:113](../include/flashvm/stage_video.h#L113) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
+| `fvm_styxrpc_module_lease` | function | [include/flashvm/styxrpc_module.h:90](../include/flashvm/styxrpc_module.h#L90) |
+| `fvm_styxrpc_module_unload` | function | [include/flashvm/styxrpc_module.h:100](../include/flashvm/styxrpc_module.h#L100) |
 | `fvm_swf_font4_open` | function | [include/flashvm/swf_font4.h:34](../include/flashvm/swf_font4.h#L34) |
 <!-- source-links:end -->

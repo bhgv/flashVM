@@ -1,9 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Revocable native globals. All saved functions call a core-owned gate.
- * RU: Отзываемые глобальные функции. Сохранённые ссылки проходят через ядро.
+ * [GC:] EN: Revocable native functions. All saved functions call a core-owned gate.
+ * RU: Отзываемые нативные функции. Сохранённые ссылки проходят через ядро.
  */
 #include "flashvm/native_lease.h"
 #include "flashvm/userdata.h"
+#include "flashvm/function.h"
+#include "native_lease_bound.h"
 #include "../core/runtime.hpp"
 #include "../core/native_lease_internal.hpp"
 #include "../core/object_root_scope.hpp"
@@ -21,6 +23,7 @@ struct Binding
 {
     FVM_NativeFunction call; /* Borrowed until revoke / До отзыва. */
     void *userdata;          /* Borrowed until revoke / До отзыва. */
+    bool named;              /* May own a global / Может владеть именем. */
     bool selected;           /* In current batch / В текущей группе. */
     bool busy;               /* Any nested activation / Активен хотя бы один вызов. */
 };
@@ -127,14 +130,19 @@ bool fvm_native_lease_active(const FVM_Object *function)
 }
 
 
-/* [GC:] EN/RU: See flashvm/native_lease.h / См. flashvm/native_lease.h. */
-extern "C" FVM_Result fvm_native_lease_register(FVM_Context *context, const char *name, size_t length,
-    FVM_NativeFunction callback, void *userdata, FVM_Object *capture, FVM_NativeLease *out)
+/* [GC:] EN: Publish either a named entry or an unnamed Function and return its
+ * token only after both the capture and the forwarding record are installed.
+ * RU: Опубликовать имя или безымянный Function и вернуть номер лишь после
+ * установки корня и записи для перенаправления вызова. */
+static FVM_Result bind_lease(FVM_Context *context, const char *name, size_t length,
+    FVM_NativeFunction callback, void *userdata, FVM_Object *capture,
+    FVM_Object **function, FVM_NativeLease *out)
 {
-    if (!available(context) || !name || !length || !callback || !out || (capture && capture->owner != context))
+    if (!available(context) || !callback || !out || (capture && capture->owner != context))
     {
         return FVM_INVALID_ARGUMENT;
     }
+    FVM_Object *created = 0;
     FVM_ObjectRootScope keep_capture(context, capture);
     FVM_Object *anchor = 0;
     FVM_Result status = fvm_object_create(context, &anchor);
@@ -155,6 +163,7 @@ extern "C" FVM_Result fvm_native_lease_register(FVM_Context *context, const char
     }
     binding->call = callback;
     binding->userdata = userdata;
+    binding->named = name != 0;
     binding->selected = false;
     binding->busy = false;
     status = fvm_userdata_attach(context, anchor, binding, release);
@@ -173,7 +182,8 @@ extern "C" FVM_Result fvm_native_lease_register(FVM_Context *context, const char
     try
     {
         context->native_leases[id] = anchor;
-        status = fvm_register_function_rooted_bytes(context, name, length, forward, anchor, anchor);
+        status = function ? fvm_function_create_native(context, forward, anchor, anchor, &created) :
+            fvm_register_function_rooted_bytes(context, name, length, forward, anchor, anchor);
     }
     catch (const std::bad_alloc &)
     {
@@ -187,7 +197,82 @@ extern "C" FVM_Result fvm_native_lease_register(FVM_Context *context, const char
         fvm_release_object_resource(context, anchor);
         return status;
     }
+    if (function)
+    {
+        *function = created;
+    }
     *out = id;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See flashvm/native_lease.h / См. flashvm/native_lease.h. */
+extern "C" FVM_Result fvm_native_lease_register(FVM_Context *context, const char *name, size_t length,
+    FVM_NativeFunction callback, void *userdata, FVM_Object *capture, FVM_NativeLease *out)
+{
+    return name && length ? bind_lease(context, name, length, callback, userdata, capture, 0, out) :
+        FVM_INVALID_ARGUMENT;
+}
+
+
+/* [GC:] EN/RU: See flashvm/native_lease.h / См. flashvm/native_lease.h. */
+extern "C" FVM_Result fvm_native_lease_create(FVM_Context *context, FVM_NativeFunction callback,
+    void *userdata, FVM_Object *capture, FVM_Object **function, FVM_NativeLease *out)
+{
+    return function ? bind_lease(context, 0, 0, callback, userdata, capture, function, out) :
+        FVM_INVALID_ARGUMENT;
+}
+
+
+/* [GC:] EN: Detach a preflighted anchor without calling the host or allocating.
+ * RU: Отсоединить проверенную запись без вызова хоста и выделения памяти. */
+static void detach(FVM_Context *context, FVM_NativeLease id, FVM_Object *anchor, Binding *binding)
+{
+    binding->call = 0;
+    binding->userdata = 0;
+    anchor->resource_result_valid = false;
+    fvm_value_undefined(&anchor->resource_result);
+    if (binding->named)
+    {
+        forget(context, anchor);
+    }
+    context->native_leases.erase(id);
+}
+
+
+/* [GC:] EN/RU: See native_lease_bound.h / См. native_lease_bound.h. */
+extern "C" FVM_Result fvm_native_lease_revoke_bound(FVM_Context *context,
+    FVM_NativeFunction callback, FVM_Object *capture)
+{
+    if (!available(context) || !callback || !capture || capture->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    /* EN: Preflight the entire group before erasing. Map nodes are stable.
+     * RU: Проверить всю группу до удаления. Узлы таблицы не перемещаются. */
+    for (unsigned pass = 0; pass < 2; ++pass)
+    {
+        Leases::iterator it = context->native_leases.begin();
+        while (it != context->native_leases.end())
+        {
+            FVM_Object *anchor = it->second;
+            const FVM_NativeLease id = it->first;
+            ++it;
+            Binding *binding = static_cast<Binding *>(anchor->resource);
+            if (!binding->named && binding->call == callback && anchor->resource_result_valid &&
+                anchor->resource_result.object == capture)
+            {
+                if (binding->busy)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                if (pass)
+                {
+                    detach(context, id, anchor, binding);
+                }
+            }
+        }
+    }
     return FVM_OK;
 }
 
@@ -237,12 +322,7 @@ extern "C" FVM_Result fvm_native_lease_revoke_many(FVM_Context *context,
         binding->selected = false;
         if (status == FVM_OK)
         {
-            binding->call = 0;
-            binding->userdata = 0;
-            anchor->resource_result_valid = false;
-            fvm_value_undefined(&anchor->resource_result);
-            forget(context, anchor);
-            context->native_leases.erase(leases[i]);
+            detach(context, leases[i], anchor, binding);
         }
     }
     return status;

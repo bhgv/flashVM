@@ -24,7 +24,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_styxrpc_object_image_create` | function | [include/flashvm/styxrpc_module.h:49](../include/flashvm/styxrpc_module.h#L49) |
+| `fvm_styxrpc_object_image_create` | function | [include/flashvm/styxrpc_module.h:50](../include/flashvm/styxrpc_module.h#L50) |
 | `FVM_StyxRpcObjectImage` | struct | [src/styxrpc/object_image.c:31](../src/styxrpc/object_image.c#L31) |
-| `FVM_StyxRpcObjectSpec` | struct | [include/flashvm/styxrpc_module.h:34](../include/flashvm/styxrpc_module.h#L34) |
+| `FVM_StyxRpcObjectSpec` | struct | [include/flashvm/styxrpc_module.h:35](../include/flashvm/styxrpc_module.h#L35) |
 <!-- source-links:end -->

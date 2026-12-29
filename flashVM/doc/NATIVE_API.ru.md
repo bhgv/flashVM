@@ -92,6 +92,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 
 0.2885: [Нативные lease-callbacks String.replace](AIR_RUNTIME.ru.md#native-module-replace).
 
+0.2889 — [Передача функций локальных модулей и DisVM без глобальных имён](AIR_RUNTIME.ru.md#native-private).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
