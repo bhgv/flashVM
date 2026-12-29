@@ -165,7 +165,7 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
             declaration(sink, es ? "varying mediump " : "varying ", "fvm_v", i, 0);
         }
     }
-    for (i = 0; i < FVM_GRAPHICS_TEXTURE_SLOTS; ++i)
+    for (i = 0; i < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++i)
     {
         if (plan->samplers[i].faces)
         {

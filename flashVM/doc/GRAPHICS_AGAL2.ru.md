@@ -188,8 +188,8 @@ Standard/провайдеры и приёмка R25.
 Прежние [FVM_GraphicsShaderInputs](../include/flashvm/graphics_program.h#L34) и [FVM_GraphicsShaderOutputs](../include/flashvm/graphics_program.h#L45), как и
 макрос восьми строк, не изменены. Дополнительный
 [graphics_program2.h](../include/flashvm/graphics_program2.h) содержит
-[FVM_GRAPHICS_AGAL2_VARYINGS](../include/flashvm/graphics_program2.h#L14), [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L19) (250 констант,
-8 атрибутов, 10 varying) и [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L30) (10 varying на
+[FVM_GRAPHICS_AGAL2_VARYINGS](../include/flashvm/graphics_program2.h#L15), [FVM_GraphicsShaderInputs2](../include/flashvm/graphics_program2.h#L20) (250 констант,
+8 атрибутов, 10 varying) и [FVM_GraphicsShaderOutputs2](../include/flashvm/graphics_program2.h#L31) (10 varying на
 выходе). Используйте [явный run2](FVM_GRAPHICS_PROGRAM_RUN2.ru.md),
 [привязанный run2](FVM_GRAPHICS_PROGRAM_RUN_BOUND2.ru.md) либо
 [привязанный vertex2](FVM_GRAPHICS_PROGRAM_RUN_BOUND_VERTEX2.ru.md).
@@ -215,6 +215,36 @@ GLSL/ESSL объявляют реально используемые v8/v9. Эт
 0.2803 Number/integer register loop. Открыты производные AGAL2, 16
 семплеров, выход глубины, tex/ветвления, float-ресурсы и actual Standard.
 
+<a id="samplers-02806"></a>
+## 0.2806 — полные 16 слотов семплеров фрагмента
+
+AGAL1 ограничивает fs диапазоном 0..7. С явным флагом допуска AGAL2
+и фрагментом версии 2 принимаются fs0..fs15; выборка на вершинной стадии
+не поддерживается. Банк устройства и декодированное состояние каждой
+стадии содержат 16 слотов. Старый API сохраняет 0..7; нативные вызовы
+используют дополнительные функции ниже. AGAL1 отклоняет fs8 даже с
+вершиной AGAL2; запрос высокого fs у фрагмента AGAL1 также недопустим.
+
+CPU preflight, выборка, неявный LOD, учёт чтений помощников,
+декларации GLSL/ESSL и проверка feedback цели используют расширенный банк.
+Привязка/перезагрузка публикует статику кроме ignoresampler. Удаление
+текстуры очищает все её слабые слоты; потеря контекста очищает привязки
+и сбрасывает эффективное состояние. Constrained отклоняет высокие слоты.
+Гостевой предел, размер публичных записей, ABI провайдера и возможности
+Standard не изменены.
+
+[fvm_graphics_texture_bind2](FVM_GRAPHICS_TEXTURE_BIND2.ru.md) · [fvm_graphics_texture_get_bound2](FVM_GRAPHICS_TEXTURE_GET_BOUND2.ru.md) · [fvm_graphics_program_sampler2](FVM_GRAPHICS_PROGRAM_SAMPLER2.ru.md) · [fvm_graphics_program_sampler_encoding2](FVM_GRAPHICS_PROGRAM_SAMPLER_ENCODING2.ru.md) · [fvm_graphics_program_set_sampler_state2](FVM_GRAPHICS_PROGRAM_SET_SAMPLER_STATE2.ru.md) · [fvm_graphics_program_get_sampler_state2](FVM_GRAPHICS_PROGRAM_GET_SAMPLER_STATE2.ru.md)
+
+[Регрессия](../tests/graphics_program_agal2_samplers.c): 34 независимые
+пары версии/индекса, неверный старший байт, конфликт состояния,
+отрицательные запросы старого API/метаданных, 16 разных текселей,
+индексный draw всех слотов, перезагрузка и ignoresampler, неверное
+состояние, несовпадение cube, учёт чтений, dispose, реальный feedback
+цели и restore. Mesa GLSL120 и ESSL100 независимо связали все 16
+активных uniform; RGBA (136,136,16,255) совпадает с CPU во всех 16 пикселях.
+Физическая GPU-ёмкость не проверена. Открыты производные, выход глубины,
+tex/ветвления, бюджет ALU draw, float-ресурсы и гостевой Standard.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -225,15 +255,21 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
-| `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:14](../include/flashvm/graphics_program2.h#L14) |
+| `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:15](../include/flashvm/graphics_program2.h#L15) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
+| `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:112](../include/flashvm/graphics_program2.h#L112) |
 | `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |
+| `fvm_graphics_program_sampler2` | function | [include/flashvm/graphics_program2.h:87](../include/flashvm/graphics_program2.h#L87) |
+| `fvm_graphics_program_sampler_encoding2` | function | [include/flashvm/graphics_program2.h:94](../include/flashvm/graphics_program2.h#L94) |
 | `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
+| `fvm_graphics_program_set_sampler_state2` | function | [include/flashvm/graphics_program2.h:104](../include/flashvm/graphics_program2.h#L104) |
 | `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
+| `fvm_graphics_texture_bind2` | function | [include/flashvm/graphics_program2.h:73](../include/flashvm/graphics_program2.h#L73) |
+| `fvm_graphics_texture_get_bound2` | function | [include/flashvm/graphics_program2.h:79](../include/flashvm/graphics_program2.h#L79) |
 | `FVM_GraphicsShaderConstantBank` | struct | [include/flashvm/graphics_program.h:129](../include/flashvm/graphics_program.h#L129) |
 | `FVM_GraphicsShaderInputs` | struct | [include/flashvm/graphics_program.h:34](../include/flashvm/graphics_program.h#L34) |
-| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:19](../include/flashvm/graphics_program2.h#L19) |
+| `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:20](../include/flashvm/graphics_program2.h#L20) |
 | `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:45](../include/flashvm/graphics_program.h#L45) |
-| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:30](../include/flashvm/graphics_program2.h#L30) |
+| `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:31](../include/flashvm/graphics_program2.h#L31) |
 <!-- source-links:end -->

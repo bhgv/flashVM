@@ -78,8 +78,8 @@ struct FVM_GraphicsDevice
     FVM_GraphicsPipelineBackend pipeline; /* Optional copied extension / Доп. таблица. */
     FVM_GraphicsStencilState stencil_state; /* Reference S8 / Эталон S8. */
     FVM_GraphicsPipelineState pipeline_state; /* Last accepted state / Последнее состояние. */
-    unsigned long texture_bindings[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Weak fs tokens / Слабые fs. */
-    FVM_GraphicsSamplerState sampler_states[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Effective fs bank; zero size is initial / Банк fs, нулевой размер — начальный. */
+    unsigned long texture_bindings[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS]; /* Weak fs tokens / Слабые fs. */
+    FVM_GraphicsSamplerState sampler_states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS]; /* Effective fs bank; zero size is initial / Банк fs, нулевой размер — начальный. */
     unsigned long bound_program; /* Live token or zero / Токен или ноль. */
     float vertex_constants[FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS][4]; /* vc bank / Банк vc. */
     float fragment_constants[FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS][4]; /* fc bank / Банк fc. */

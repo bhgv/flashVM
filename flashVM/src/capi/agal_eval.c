@@ -382,7 +382,7 @@ FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan 
     unsigned int i;
     unsigned int lane;
     unsigned int limit = plan->stage ? AGAL_PLAN_FRAGMENT_CONSTANTS(plan) : AGAL_PLAN_VERTEX_CONSTANTS(plan);
-    FVM_GraphicsSamplerState states[FVM_GRAPHICS_TEXTURE_SLOTS];
+    FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
     FVM_Result status = fvm_agal_sampler_preflight(device, plan, bound, states);
     if (status != FVM_OK)
     {

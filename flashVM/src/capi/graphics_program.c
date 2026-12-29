@@ -160,7 +160,7 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
-    FVM_GraphicsSamplerState states[FVM_GRAPHICS_TEXTURE_SLOTS];
+    FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
     FVM_Result result;
     unsigned int reads = 0;
     unsigned int helpers = 0;
@@ -185,7 +185,7 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
      * даже если шейдер мог читать другие mip или грань. */
     if (forbidden_texture)
     {
-        for (i = 0; i < FVM_GRAPHICS_TEXTURE_SLOTS; ++i)
+        for (i = 0; i < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++i)
         {
             if (program->fragment.samplers[i].faces && device->texture_bindings[i] == forbidden_texture)
             {

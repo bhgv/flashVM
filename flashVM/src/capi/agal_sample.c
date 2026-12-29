@@ -18,11 +18,11 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
     unsigned int slot;
     const DeviceBuffer *entry;
     FVM_Result result;
-    for (slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
+    for (slot = 0; slot < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++slot)
     {
         if (plan->samplers[slot].faces)
         {
-            result = fvm_graphics_texture_get_bound(device, slot, &handle);
+            result = fvm_graphics_texture_get_bound2(device, slot, &handle);
             if (result != FVM_OK)
             {
                 return result;
@@ -88,7 +88,7 @@ FVM_Result fvm_agal_sample(FVM_GraphicsDevice *device, const AgalSampler *sample
     const FVM_GraphicsSamplerState *state, unsigned int slot, short bias, double lod, const double *coordinates, float *out)
 {
     FVM_GraphicsHandle handle;
-    FVM_Result result = fvm_graphics_texture_get_bound(device, slot, &handle);
+    FVM_Result result = fvm_graphics_texture_get_bound2(device, slot, &handle);
     if (result != FVM_OK)
     {
         return result;
@@ -141,7 +141,7 @@ FVM_Result fvm_agal_lod(FVM_GraphicsDevice *device, const AgalSampler *sampler,
     {
         return FVM_OK;
     }
-    result = fvm_graphics_texture_get_bound(device, slot, &handle);
+    result = fvm_graphics_texture_get_bound2(device, slot, &handle);
     if (result != FVM_OK)
     {
         return result;

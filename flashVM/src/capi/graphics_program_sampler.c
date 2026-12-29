@@ -12,7 +12,7 @@ static FVM_Result read_sampler(FVM_GraphicsDevice *device, FVM_GraphicsHandle ha
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
-    if (!entry || slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    if (!entry || slot >= FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -20,6 +20,10 @@ static FVM_Result read_sampler(FVM_GraphicsDevice *device, FVM_GraphicsHandle ha
     if (!program->ready)
     {
         return FVM_ERROR;
+    }
+    if (slot >= AGAL_PLAN_SAMPLERS(&program->fragment))
+    {
+        return FVM_INVALID_ARGUMENT;
     }
     if (!program->fragment.samplers[slot].faces)
     {
@@ -32,6 +36,19 @@ static FVM_Result read_sampler(FVM_GraphicsDevice *device, FVM_GraphicsHandle ha
 
 /* EN/RU: Contract/Договор — graphics_program.h. */
 FVM_API FVM_Result fvm_graphics_program_sampler(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int slot, unsigned int *out_faces,
+    FVM_GraphicsSamplerState *out)
+{
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_graphics_program_sampler2(device, handle, slot, out_faces, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program2.h. */
+FVM_API FVM_Result fvm_graphics_program_sampler2(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned int slot, unsigned int *out_faces,
     FVM_GraphicsSamplerState *out)
 {
@@ -56,6 +73,18 @@ FVM_API FVM_Result fvm_graphics_program_sampler(FVM_GraphicsDevice *device,
 
 /* EN/RU: Contract/Договор — graphics_program.h. */
 FVM_API FVM_Result fvm_graphics_program_sampler_encoding(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int slot, FVM_GraphicsTextureEncoding *out)
+{
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_graphics_program_sampler_encoding2(device, handle, slot, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program2.h. */
+FVM_API FVM_Result fvm_graphics_program_sampler_encoding2(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned int slot, FVM_GraphicsTextureEncoding *out)
 {
     const AgalSampler *sampler;
@@ -94,13 +123,29 @@ static void read_bank(FVM_GraphicsDevice *device, unsigned int slot, FVM_Graphic
 FVM_API FVM_Result fvm_graphics_program_set_sampler_state(FVM_GraphicsDevice *device,
     unsigned int slot, const FVM_GraphicsSamplerState *state)
 {
-    if (!device || slot >= FVM_GRAPHICS_TEXTURE_SLOTS || !fvm_graphics_sampler_valid(state))
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_graphics_program_set_sampler_state2(device, slot, state);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program2.h. */
+FVM_API FVM_Result fvm_graphics_program_set_sampler_state2(FVM_GraphicsDevice *device,
+    unsigned int slot, const FVM_GraphicsSamplerState *state)
+{
+    if (!device || slot >= FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS || !fvm_graphics_sampler_valid(state))
     {
         return FVM_INVALID_ARGUMENT;
     }
     if (device->info.lost)
     {
         return FVM_ERROR;
+    }
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS && device->constrained_profile)
+    {
+        return FVM_UNSUPPORTED;
     }
     device->sampler_states[slot] = *state;
     return FVM_OK;
@@ -111,13 +156,29 @@ FVM_API FVM_Result fvm_graphics_program_set_sampler_state(FVM_GraphicsDevice *de
 FVM_API FVM_Result fvm_graphics_program_get_sampler_state(FVM_GraphicsDevice *device,
     unsigned int slot, FVM_GraphicsSamplerState *out)
 {
-    if (!device || slot >= FVM_GRAPHICS_TEXTURE_SLOTS || !out || out->struct_size != sizeof(*out))
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_graphics_program_get_sampler_state2(device, slot, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program2.h. */
+FVM_API FVM_Result fvm_graphics_program_get_sampler_state2(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsSamplerState *out)
+{
+    if (!device || slot >= FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS || !out || out->struct_size != sizeof(*out))
     {
         return FVM_INVALID_ARGUMENT;
     }
     if (device->info.lost)
     {
         return FVM_ERROR;
+    }
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS && device->constrained_profile)
+    {
+        return FVM_UNSUPPORTED;
     }
     read_bank(device, slot, out);
     return FVM_OK;
@@ -128,7 +189,7 @@ FVM_API FVM_Result fvm_graphics_program_get_sampler_state(FVM_GraphicsDevice *de
 void fvm_agal_apply_sampler_bank(FVM_GraphicsDevice *device, const AgalPlan *plan)
 {
     unsigned int slot;
-    for (slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
+    for (slot = 0; slot < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++slot)
     {
         if (plan->samplers[slot].faces && !plan->samplers[slot].ignore)
         {

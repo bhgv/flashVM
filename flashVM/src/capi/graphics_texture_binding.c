@@ -9,14 +9,30 @@
 FVM_API FVM_Result fvm_graphics_texture_bind(FVM_GraphicsDevice *device,
     unsigned int slot, FVM_GraphicsHandle texture)
 {
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_graphics_texture_bind2(device, slot, texture);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program2.h. */
+FVM_API FVM_Result fvm_graphics_texture_bind2(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle texture)
+{
     const DeviceBuffer *entry;
-    if (!device || slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    if (!device || slot >= FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS)
     {
         return FVM_INVALID_ARGUMENT;
     }
     if (device->info.lost)
     {
         return FVM_ERROR;
+    }
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS && device->constrained_profile)
+    {
+        return FVM_UNSUPPORTED;
     }
     if (!texture.owner && !texture.token)
     {
@@ -37,14 +53,30 @@ FVM_API FVM_Result fvm_graphics_texture_bind(FVM_GraphicsDevice *device,
 FVM_API FVM_Result fvm_graphics_texture_get_bound(FVM_GraphicsDevice *device,
     unsigned int slot, FVM_GraphicsHandle *out)
 {
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_graphics_texture_get_bound2(device, slot, out);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program2.h. */
+FVM_API FVM_Result fvm_graphics_texture_get_bound2(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle *out)
+{
     FVM_GraphicsHandle handle;
-    if (!device || !out || slot >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    if (!device || !out || slot >= FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS)
     {
         return FVM_INVALID_ARGUMENT;
     }
     if (device->info.lost)
     {
         return FVM_ERROR;
+    }
+    if (slot >= FVM_GRAPHICS_TEXTURE_SLOTS && device->constrained_profile)
+    {
+        return FVM_UNSUPPORTED;
     }
     if (!device->texture_bindings[slot])
     {

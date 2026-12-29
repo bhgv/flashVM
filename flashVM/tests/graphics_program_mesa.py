@@ -66,6 +66,8 @@ class GL:
         self.uniform1i = bind(library, "glUniform1i", None, i, i)
         self.gen_textures = bind(library, "glGenTextures", None, i, C.POINTER(u))
         self.bind_texture = bind(library, "glBindTexture", None, u, u)
+        self.active_texture = bind(library, "glActiveTexture", None, u)
+        self.integer = bind(library, "glGetIntegerv", None, u, pi)
         self.tex_parameter = bind(library, "glTexParameteri", None, u, u, i)
         self.tex_image = bind(library, "glTexImage2D", None, u, i, i, i, i, i, u, u, p)
         self.delete_textures = bind(library, "glDeleteTextures", None, i, C.POINTER(u))
@@ -105,9 +107,43 @@ def flow_pixels(gl, program, es):
     print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 divergent fragment 16 pixels: PASS")
 
 
+# EN: Bind each of 16 real texture units, then match the CPU sum pixel-for-pixel.
+# RU: Привязать 16 настоящих текстурных блоков и сравнить сумму с CPU.
+def sampler_pixels(gl, program, es):
+    attr = gl.attrib(program, b"fvm_va0")
+    uniform = gl.uniform(program, b"fvm_vc0")
+    check(attr >= 0 and uniform >= 0, "sampler fixture registers")
+    textures = (C.c_uint * 16)()
+    gl.gen_textures(16, textures)
+    for slot in range(16):
+        location = gl.uniform(program, f"fvm_fs{slot}".encode())
+        check(location >= 0, f"active sampler {slot}")
+        gl.active_texture(0x84C0 + slot)
+        gl.bind_texture(0x0DE1, textures[slot])
+        for parameter, value in ((0x2800,0x2600), (0x2801,0x2600),
+                                 (0x2802,0x812F), (0x2803,0x812F)):
+            gl.tex_parameter(0x0DE1, parameter, value)
+        texel = (C.c_ubyte * 4)(slot+1, 16-slot, 2*(slot%2), 255 if slot==15 else 0)
+        gl.tex_image(0x0DE1,0,0x1908,1,1,0,0x1908,0x1401,texel)
+        gl.uniform1i(location, slot)
+    vertices = (C.c_float * 12)(-1,-1,0,1,3,-1,0,1,-1,3,0,1)
+    gl.uniform4f(uniform,0.5,0.5,0,0)
+    gl.viewport(0,0,4,4)
+    gl.disable(0x0BD0)
+    gl.enable_attrib(attr)
+    gl.attrib_pointer(attr,4,0x1406,0,0,C.cast(vertices,C.c_void_p))
+    gl.draw(0x0004,0,3)
+    gl.finish()
+    pixels = (C.c_ubyte * 64)()
+    gl.read(0,0,4,4,0x1908,0x1401,pixels)
+    check(gl.error() == 0 and tuple(pixels) == (136,136,16,255)*16, f"16 sampler pixels: {tuple(pixels)}")
+    gl.delete_textures(16,textures)
+    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 16 active samplers, 16 pixels: PASS")
+
+
 # EN: Create one surfaceless pbuffer and test an independently compiled pair.
 # RU: Создать один surfaceless pbuffer и проверить независимо скомпилированную пару.
-def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False):
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -139,6 +175,12 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
         context = context_new(display, config, None, attrib)
         check(context and make_current(display, surface, surface, context), "eglMakeCurrent")
         gl = GL(C.CDLL("libGLESv2.so.2" if es else "libGL.so.1"))
+        if samplers:
+            units = i()
+            gl.integer(0x8872, C.byref(units))
+            if units.value < 16:
+                print(f"{'ESSL100' if es else 'GLSL120'} 16 samplers: SKIP (only {units.value} fragment units)")
+                return
         vs = compile_shader(gl, 0x8B31, vertex)
         fs = compile_shader(gl, 0x8B30, fragment)
         corpus = compile_shader(gl, 0x8B30, all_ops)
@@ -154,8 +196,11 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
             gl.program_log(program, len(log), None, log)
             raise RuntimeError(log.value.decode(errors="replace"))
         gl.use(program)
-        if flow:
-            flow_pixels(gl, program, es)
+        if flow or samplers:
+            if flow:
+                flow_pixels(gl, program, es)
+            else:
+                sampler_pixels(gl, program, es)
             gl.delete_program(program)
             for shader in (vs, fs, corpus):
                 gl.delete_shader(shader)
@@ -229,8 +274,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13, 17, 21):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100]]]]")
+    if len(sys.argv) not in (7, 9, 13, 17, 21, 25):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100]]]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -244,9 +289,12 @@ def main():
     if len(sys.argv) >= 17:
         render(False, sys.argv[13], sys.argv[14], sys.argv[3], flow=True)
         render(True, sys.argv[15], sys.argv[16], sys.argv[6], flow=True)
-    if len(sys.argv) == 21:
+    if len(sys.argv) >= 21:
         render(False, sys.argv[17], sys.argv[18], sys.argv[3], flow=True)
         render(True, sys.argv[19], sys.argv[20], sys.argv[6], flow=True)
+    if len(sys.argv) == 25:
+        render(False, sys.argv[21], sys.argv[22], sys.argv[3], samplers=True)
+        render(True, sys.argv[23], sys.argv[24], sys.argv[6], samplers=True)
 
 
 if __name__ == "__main__":

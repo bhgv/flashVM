@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2806 — R26 · AGAL2 sixteen fragment samplers
+
+[AGAL2 sixteen fragment samplers](GRAPHICS_AGAL2.md#samplers-02806) — Full native fs bank, additive API, transactional feedback and context lifecycle; legacy and guest limits retained.
+
 ## 0.2804 — R26 · AGAL2 ten varying registers and full-record C ABI
 
 [AGAL2 ten varying registers and full-record C ABI](GRAPHICS_AGAL2.md#varyings-02804) — Independent version gates retain eight for AGAL1; v8/v9 linking, clipping, interpolation, full explicit and bound records, old ABI unchanged. 44 pairs and CPU/Mesa pixels.

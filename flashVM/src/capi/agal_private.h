@@ -27,6 +27,8 @@
     FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS)
 #define AGAL_PLAN_VARYINGS(plan) ((plan)->version == AGAL2_VERSION ? \
     FVM_GRAPHICS_AGAL2_VARYINGS : FVM_GRAPHICS_AGAL_VARYINGS)
+#define AGAL_PLAN_SAMPLERS(plan) ((plan)->version == AGAL2_VERSION ? \
+    FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS : FVM_GRAPHICS_TEXTURE_SLOTS)
 #define AGAL_XY 3U                 /* Two texture coordinates / Две координаты. */
 #define AGAL_SAMPLER_TYPE 5U        /* Wire register type / Тип fs. */
 #define AGAL_IGNORE_SAMPLER 4U      /* Special sampler nibble bit / Бит особого ниббла fs. */
@@ -146,7 +148,7 @@ typedef struct AgalPlan
     unsigned char may_write[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Any vertex write / Любая запись. */
     unsigned char reads[FVM_GRAPHICS_AGAL2_VARYINGS];  /* Fragment read lanes / Чтение. */
     unsigned char writes[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Definitely written vertex lanes / Гарантированная запись. */
-    AgalSampler samplers[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Static fs state / Состояние fs. */
+    AgalSampler samplers[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS]; /* Static fs state / Состояние fs. */
     AgalInstruction *code; /* Owner-supplied exact record storage / Массив владельца. */
 } AgalPlan;
 

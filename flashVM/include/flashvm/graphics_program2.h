@@ -11,6 +11,7 @@ extern "C"
 {
 #endif
 
+#define FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS 16U /* Fragment sampler limit / Предел fs. */
 #define FVM_GRAPHICS_AGAL2_VARYINGS 10U /* Inter-stage register limit / Предел varying. */
 
 
@@ -64,6 +65,52 @@ FVM_API FVM_Result fvm_graphics_program_run_bound2(FVM_GraphicsDevice *device,
  * При ошибке выход неизменен. Владение буферами как у run_bound_vertex. */
 FVM_API FVM_Result fvm_graphics_program_run_bound_vertex2(FVM_GraphicsDevice *device,
     size_t vertex, FVM_GraphicsShaderOutputs2 *out);
+
+/* EN: Same weak binding and ownership as texture_bind, slots 0..15.
+ * High slots on constrained devices return UNSUPPORTED. No guest admission.
+ * RU: Слабая привязка и владение как texture_bind, слоты 0..15.
+ * Высокие слоты на constrained дают UNSUPPORTED. Без гостевого допуска. */
+FVM_API FVM_Result fvm_graphics_texture_bind2(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle texture);
+
+
+/* EN: Read the full weak slot bank, same rules as texture_get_bound.
+ * RU: Читать полный банк слабых слотов, правила как texture_get_bound. */
+FVM_API FVM_Result fvm_graphics_texture_get_bound2(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle *out);
+
+
+/* EN: Read declared sampler metadata within the fragment's wire version;
+ * output unchanged on failure, NOT_FOUND if slot unreferenced.
+ * RU: Читать объявленные метаданные fs в пределах версии фрагмента;
+ * при ошибке выход неизменен, NOT_FOUND для неиспользуемого слота. */
+FVM_API FVM_Result fvm_graphics_program_sampler2(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int slot, unsigned int *out_faces,
+    FVM_GraphicsSamplerState *out);
+
+
+/* EN: Read declared texture encoding with same version and ownership rules.
+ * RU: Читать объявленный формат текстуры с теми же правилами версии и владения. */
+FVM_API FVM_Result fvm_graphics_program_sampler_encoding2(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle handle, unsigned int slot, FVM_GraphicsTextureEncoding *out);
+
+
+/* EN: Copy validated state into the full effective bank; same owner-thread
+ * rules and bind/ignoresampler semantics as legacy. High constrained slots
+ * are UNSUPPORTED; prior state is unchanged on failure.
+ * RU: Копировать проверенное состояние в полный эффективный банк; правила
+ * потока владельца, bind/ignoresampler как раньше. Высокие constrained
+ * слоты не поддерживаются; при ошибке прежнее состояние неизменно. */
+FVM_API FVM_Result fvm_graphics_program_set_sampler_state2(FVM_GraphicsDevice *device,
+    unsigned int slot, const FVM_GraphicsSamplerState *state);
+
+
+/* EN: Copy effective state of full bank; exact initialized output record,
+ * unchanged on failure. All slots reset on context loss.
+ * RU: Копировать эффективное состояние полного банка; выход точного размера
+ * неизменен при ошибке. При потере контекста весь банк сбрасывается. */
+FVM_API FVM_Result fvm_graphics_program_get_sampler_state2(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsSamplerState *out);
 
 #ifdef __cplusplus
 }

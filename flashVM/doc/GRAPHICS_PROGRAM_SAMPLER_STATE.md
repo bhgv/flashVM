@@ -1,5 +1,7 @@
 # Stage3D effective sampler state
 
+**0.2806:** [Full native AGAL2 bank](GRAPHICS_AGAL2.md#samplers-02806) has 16 slots through additive functions. The old APIs remain eight-slot; all effective states reset on loss.
+
 The v0.2780 native stage introduces an eight-slot fs bank in GraphicsDevice,
 without changing public struct layouts. Initial values are repeat on both
 axes, nearest, no mip. A normal shader bind copies its referenced fs state

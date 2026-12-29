@@ -228,7 +228,7 @@ static FVM_Result sampler(const unsigned char *p, AgalPlan *plan, AgalInstructio
     {
         return FVM_UNSUPPORTED;
     }
-    if (p[1] || p[0] >= FVM_GRAPHICS_TEXTURE_SLOTS || p[3] || p[4] != AGAL_SAMPLER_TYPE)
+    if (p[1] || p[0] >= AGAL_PLAN_SAMPLERS(plan) || p[3] || p[4] != AGAL_SAMPLER_TYPE)
     {
         return FVM_INVALID_ARGUMENT;
     }

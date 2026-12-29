@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2806:** [AGAL2 sixteen fragment samplers](../flashVM/doc/GRAPHICS_AGAL2.md#samplers-02806) — Full native fs bank, additive API, transactional feedback and context lifecycle; legacy and guest limits retained.
+
 **0.2804:** [AGAL2 ten varying registers and full-record C ABI](../flashVM/doc/GRAPHICS_AGAL2.md#varyings-02804) — Independent version gates retain eight for AGAL1; v8/v9 linking, clipping, interpolation, full explicit and bound records, old ABI unchanged. 44 pairs and CPU/Mesa pixels.
 
 **0.2802:** [AGAL2 1024-token stages and exact retained storage](../flashVM/doc/GRAPHICS_AGAL2.md#tokens-02802) — Independent version gates retain AGAL1 200; exact-sized decoded arrays, checked device memory and atomic replacement. 32 boundary cases, 1024-record flow and budget rollback.
