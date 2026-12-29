@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R55: Revoking a group before module unload](AIR_RUNTIME.md#native-group).
+
 [R54: AIR capture permissions](AIR_RUNTIME.md#capture-access).
 
 [R55: Revoking a native callback](AIR_RUNTIME.md#native-leases).

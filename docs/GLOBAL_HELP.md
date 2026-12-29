@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2858:** [Revoking a group before module unload](../flashVM/doc/AIR_RUNTIME.md#native-group) — The host can revoke several local registrations together. A Linux fixture exercises saved AVM1 functions across real shared-library unloads.
+
 **0.2857:** [AIR capture permissions](../flashVM/doc/AIR_RUNTIME.md#capture-access) — Camera and Microphone report effective access independently, using the same caller and URL checks as acquisition.
 
 **0.2856:** [Revoking a native callback](../flashVM/doc/AIR_RUNTIME.md#native-leases) — V2 retains the v1 table and can revoke a single registration, including saved function objects.

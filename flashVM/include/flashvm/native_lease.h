@@ -36,6 +36,19 @@ FVM_API FVM_Result fvm_native_lease_register(FVM_Context *context, const char *n
 FVM_API FVM_Result fvm_native_lease_revoke(FVM_Context *context, FVM_NativeLease lease);
 
 
+/* [GC:] EN: Host-only, owner-thread batch revocation. Borrow count distinct tokens
+ * from this context for the duration of the call. A null array is valid only for
+ * zero count. No allocation, no host callbacks. An invalid, duplicate, busy,
+ * stale or foreign token leaves every registration unchanged. Status codes
+ * follow fvm_native_lease_revoke. A successful empty batch is a no-op.
+ * RU: Групповой отзыв хостом в потоке владельца. Заимствует count разных номеров
+ * этого контекста на время вызова. Нулевой указатель допустим при нулевом размере.
+ * Без выделений и вызовов хоста. При ошибке, повторе, активном вызове, устаревшем
+ * или чужом номере все регистрации остаются прежними. Коды как при одиночном
+ * отзыве. Пустая группа ничего не меняет. */
+FVM_API FVM_Result fvm_native_lease_revoke_many(FVM_Context *context, const FVM_NativeLease *leases, size_t count);
+
+
 /* EN: Separate negotiated layout. The nested v1 remains byte-for-byte compatible.
  * RU: Отдельная согласуемая структура. Вложенная v1 сохраняет прежнюю разметку. */
 typedef struct FVM_NativeApiV2

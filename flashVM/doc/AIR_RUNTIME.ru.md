@@ -63,7 +63,7 @@ trace(bytes.toHexString());         // 00010241
 <a id="native-leases"></a>
 ## v0.2856 — Отзыв нативной функции
 
-Для доверенного локального модуля подключите [native_lease.h](../include/flashvm/native_lease.h). Вызывайте функции из потока владельца контекста. Укажите в struct_size точный sizeof([FVM_NativeApiV2](../include/flashvm/native_lease.h#L41)), запросите нужную версию и ABI ядра. Ошибка размера или выходного указателя даёт [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47), несовпадение версии или ABI даёт [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Выходная таблица меняется только при успехе. Прежние операции доступны через api.v1.
+Для доверенного локального модуля подключите [native_lease.h](../include/flashvm/native_lease.h). Вызывайте функции из потока владельца контекста. Укажите в struct_size точный sizeof([FVM_NativeApiV2](../include/flashvm/native_lease.h#L54)), запросите нужную версию и ABI ядра. Ошибка размера или выходного указателя даёт [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47), несовпадение версии или ABI даёт [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Выходная таблица меняется только при успехе. Прежние операции доступны через api.v1.
 
 Передайте в [fvm_native_lease_register](../include/flashvm/native_lease.h#L26) непустое имя с явной длиной в байтах, обработчик, данные хоста и при необходимости объект этого контекста, который надо удерживать от сборки мусора. В имени возможны нулевые байты. Сохраните номер регистрации. При нехватке памяти [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) оставляет прежнюю привязку и выходной номер без изменений. После замены имени старая функция доступна через сохранённый Function и удерживает связанный объект.
 
@@ -110,6 +110,29 @@ trace(Microphone.permissionStatus);
 
 [Camera](https://airsdk.dev/reference/actionscript/3.0/flash/media/Camera.html#permissionStatus) · [Microphone](https://airsdk.dev/reference/actionscript/3.0/flash/media/Microphone.html#permissionStatus) · [PermissionStatus](https://airsdk.dev/reference/actionscript/3.0/flash/permissions/PermissionStatus.html)
 
+<a id="native-group"></a>
+## v0.2858 — Групповой отзыв перед выгрузкой модуля
+
+Вызовите [fvm_native_lease_revoke_many](../include/flashvm/native_lease.h#L49) в потоке владельца. Хост передаёт неизменяемый на время вызова массив различных активных регистраций одного контекста. NULL допустим только при нулевом размере. При доступном владельце пустая группа даёт успех. Функция хоста сохраняет разметку обеих согласуемых таблиц.
+
+```c
+#include "flashvm/native_lease.h"
+
+FVM_Result detach_pair(FVM_Context *owner, FVM_NativeLease a, FVM_NativeLease b)
+{
+    FVM_NativeLease group[2];
+    group[0] = a;
+    group[1] = b;
+    return fvm_native_lease_revoke_many(owner, group, 2);
+}
+```
+
+Ядро проверяет всю группу до отзыва. Память не выделяется, обработчики хоста не вызываются. Чужой или устаревший номер даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Повтор, ноль, занятый обработчик, недоступное состояние владельца или отсутствие непустого массива дают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). В случае ошибки все регистрации и корни GC сохраняются. После [FVM_OK](../include/flashvm/flashvm.h#L44) сохранённые функции больше не вызывают эти обработчики даже при повторном использовании имён новой библиотекой. При ошибке отзыва библиотеку выгружать нельзя.
+
+В Linux соберите flashvm_tests_native_unload и запустите `ctest -R '^flashvm_tests_native_unload$' --output-on-failure` в каталоге тестовой сборки. [Тестовый модуль](../tests/native_unload/module.c) не линкуется с VM. [Хост проверки](../tests/native_unload/host.c) выполняет 32 цикла загрузки и выгрузки, сохраняя Function в глобальной переменной AVM1. Попытка отозвать группу из выполняющегося обработчика должна завершиться отказом с сохранением первой функции. После dlclose оба движка вызывают сохранённую обёртку и получают [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Там, где доступен RTLD_NOLOAD, дополнительно проверяется отсутствие модуля. [Проверка C89](../tests/native_lease.c) охватывает чужие контексты, замену имени, GC и откат.
+
+В тесте известны все точки входа в модуль. Хост должен отдельно завершить вызовы v1, финализаторы, обращения из других контекстов, фоновые потоки и отложенные операции. Загрузчик для гостя, удалённые полномочия и формат пакета здесь не определяются.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -133,11 +156,12 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
-| `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:56](../include/flashvm/native_lease.h#L56) |
+| `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:69](../include/flashvm/native_lease.h#L69) |
 | `FVM_NATIVE_API_VERSION_2` | macro / define | [include/flashvm/native_lease.h:13](../include/flashvm/native_lease.h#L13) |
 | `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:36](../include/flashvm/native_lease.h#L36) |
-| `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:41](../include/flashvm/native_lease.h#L41) |
+| `fvm_native_lease_revoke_many` | function | [include/flashvm/native_lease.h:49](../include/flashvm/native_lease.h#L49) |
+| `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:54](../include/flashvm/native_lease.h#L54) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |

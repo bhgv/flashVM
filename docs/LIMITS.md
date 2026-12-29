@@ -14,6 +14,7 @@ chunk and viewport sizes.
 | Date | Change | Basis and verification |
 | --- | --- | --- |
 | 2026-12-29 | AVM2 forward register regions use the existing compilation and emitted-code budgets. A region admits enough guest work for one complete passage. | With less work available, the ordinary dispatcher reaches the exact instruction boundary. The regression checks every budget from one instruction through full execution. [Entry](../flashVM/src/avm2/register_jit/register_loop_runtime.cpp) · [Test](../flashVM/tests/avm2_register_regions.cpp) |
+| 2026-12-29 | **0.2858:** R55 local batch revocation and 32 Linux x86-64 dynamic unloads with AVM1 interpreter and JIT. Other module entry points, platforms and distributed tests remain open. |
 | 2026-12-29 | **0.2857:** R54 exposes granted and denied for host capture sources. Additional permission states, system prompts, events and device validation remain open. |
 | 2026-12-29 | **0.2856:** R55 v2 revokes individual local globals. The host still controls module lifetime and all other routes. |
 | 2026-12-29 | **0.2855:** AIR 51 binary text is limited to the shared strict RFC 4648 codec. Independent vendor runtime comparison, ZIP and other services remain pending. |

@@ -1,4 +1,4 @@
-# Native extension API table v1 (R55 foundation)
+# Native extension API table v1 / v2 (R55 foundation)
 
 [Русский](NATIVE_API.ru.md) · [Native callbacks](EXTENDING_API.md) · [Lua-inspired API](LUA_STYLE_API.md) · [C89 tutorial](../examples/extending/native_api/README.md)
 
@@ -52,9 +52,8 @@ assuming an alternate ABI, ownership or error policy.
 
 ## Scope still open
 
-This is a local function-table foundation, not a module loader, ANE/FRE
-adapter, safe extension unload/lease mechanism or Dis remote-context
-protocol. The existing [StyxRPC live calls](STYX_RPC_LIVE_DIS.md) and
+The host still owns module loading and all callbacks outside the v2 leases.
+ANE/FRE and remote Dis context negotiation remain separate. The existing [StyxRPC live calls](STYX_RPC_LIVE_DIS.md) and
 [capability API](../include/flashvm/capability.h) remain independent.
 A remote service routes serialized messages and opaque identities through
 its authority; it never receives these pointer values. No new native package
@@ -70,6 +69,8 @@ results, not the declaration.
 ## Local callback lifetime
 
 The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registration revocation.
+
+[Batch revocation and a Linux unload test](AIR_RUNTIME.md#native-group).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

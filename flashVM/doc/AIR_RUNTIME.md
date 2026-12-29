@@ -63,7 +63,7 @@ The [C codec](BINARY_TEXT.md) accepts canonical padded Base64 and even-length he
 <a id="native-leases"></a>
 ## v0.2856 — Revoking a native callback
 
-Use [native_lease.h](../include/flashvm/native_lease.h) for a trusted local module. Call from the context owner thread. Set struct_size to sizeof([FVM_NativeApiV2](../include/flashvm/native_lease.h#L41)) and request the exact version and core ABI. A size or output error returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). A version or ABI mismatch returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). The output changes only on success. Use api.v1 for existing operations.
+Use [native_lease.h](../include/flashvm/native_lease.h) for a trusted local module. Call from the context owner thread. Set struct_size to sizeof([FVM_NativeApiV2](../include/flashvm/native_lease.h#L54)) and request the exact version and core ABI. A size or output error returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). A version or ABI mismatch returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). The output changes only on success. Use api.v1 for existing operations.
 
 Pass a nonempty name and its byte count, a callback, borrowed host data and an optional same-context capture to [fvm_native_lease_register](../include/flashvm/native_lease.h#L26). The name may contain zero bytes. Keep the token for this registration. On allocation failure [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) preserves the previous binding and token. A replaced registration can still be invoked through a saved Function and keeps its capture alive.
 
@@ -110,6 +110,29 @@ Assignments raise ReferenceError 1074. Ordinary Player callers including childre
 
 [Camera](https://airsdk.dev/reference/actionscript/3.0/flash/media/Camera.html#permissionStatus) · [Microphone](https://airsdk.dev/reference/actionscript/3.0/flash/media/Microphone.html#permissionStatus) · [PermissionStatus](https://airsdk.dev/reference/actionscript/3.0/flash/permissions/PermissionStatus.html)
 
+<a id="native-group"></a>
+## v0.2858 — Revoking a group before module unload
+
+Use [fvm_native_lease_revoke_many](../include/flashvm/native_lease.h#L49) on the owner thread. The host supplies a stable array of distinct live registrations belonging to the same context. Pass NULL only with zero count. An empty batch succeeds on an available owner. This host function leaves both negotiated table layouts unchanged.
+
+```c
+#include "flashvm/native_lease.h"
+
+FVM_Result detach_pair(FVM_Context *owner, FVM_NativeLease a, FVM_NativeLease b)
+{
+    FVM_NativeLease group[2];
+    group[0] = a;
+    group[1] = b;
+    return fvm_native_lease_revoke_many(owner, group, 2);
+}
+```
+
+The core checks the complete group before detaching anything. It allocates no memory and calls no host code. A foreign or stale ID gives [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). A duplicate, zero, busy registration, invalid owner state or missing nonempty array gives [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). On failure every registration and captured root remains live. On [FVM_OK](../include/flashvm/flashvm.h#L44) saved function values cannot enter these callbacks again, even when a new library takes the same names. Do not unload a module on a failed detach.
+
+On Linux, build flashvm_tests_native_unload and run `ctest -R '^flashvm_tests_native_unload$' --output-on-failure` in the test build directory. The [trusted module](../tests/native_unload/module.c) has no link dependency on the VM. Its [test host](../tests/native_unload/host.c) runs 32 load/close cycles with an AVM1 global holding an old Function. During execution the callback attempts to remove the group and must fail without affecting the first function. After dlclose both engines call the saved wrapper and get [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). RTLD_NOLOAD checks removal on platforms providing that flag. A separate [C89 test](../tests/native_lease.c) covers foreign owners, collisions, GC and rollback.
+
+This fixture owns every entry into its module. Hosts must separately quiesce v1 functions, finalizers, other contexts, background threads and pending work. There is no guest-controlled loader, remote token or binary package format here.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -133,11 +156,12 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
-| `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:56](../include/flashvm/native_lease.h#L56) |
+| `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:69](../include/flashvm/native_lease.h#L69) |
 | `FVM_NATIVE_API_VERSION_2` | macro / define | [include/flashvm/native_lease.h:13](../include/flashvm/native_lease.h#L13) |
 | `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:36](../include/flashvm/native_lease.h#L36) |
-| `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:41](../include/flashvm/native_lease.h#L41) |
+| `fvm_native_lease_revoke_many` | function | [include/flashvm/native_lease.h:49](../include/flashvm/native_lease.h#L49) |
+| `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:54](../include/flashvm/native_lease.h#L54) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |

@@ -361,6 +361,18 @@ if(FVM_BUILD_TESTS)
     foreach(source ${FVM_TEST_SOURCES})
         fvm_add_program(${source})
     endforeach()
+    # EN: Trusted test DSO independent of the VM link, loaded only by its test host.
+    # RU: Доверенная тестовая библиотека без линковки с VM, только для тестового хоста.
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_library(fvm_native_unload_fixture MODULE tests/native_unload/module.c)
+        target_include_directories(fvm_native_unload_fixture PRIVATE "${PROJECT_SOURCE_DIR}/include")
+        set_target_properties(fvm_native_unload_fixture PROPERTIES C_VISIBILITY_PRESET default)
+        add_executable(flashvm_tests_native_unload tests/native_unload/host.c)
+        target_link_libraries(flashvm_tests_native_unload PRIVATE flashvm ${CMAKE_DL_LIBS})
+        add_dependencies(flashvm_tests_native_unload fvm_native_unload_fixture)
+        add_test(NAME flashvm_tests_native_unload
+            COMMAND flashvm_tests_native_unload "$<TARGET_FILE:fvm_native_unload_fixture>")
+    endif()
     if(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
        CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
         add_test(NAME flashvm_tests_avm2_register_loop_native

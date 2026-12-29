@@ -1,4 +1,4 @@
-# Таблица нативного API v1 (основа R55)
+# Таблица нативного API v1 / v2 (основа R55)
 
 [English](NATIVE_API.md) · [Нативные callback](EXTENDING_API.ru.md) · [Lua-подобный API](LUA_STYLE_API.ru.md) · [Туториал C89](../examples/extending/native_api/README.ru.md)
 
@@ -53,8 +53,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 
 ## Что остаётся открытым
 
-Это основа таблицы локальных функций, а не загрузчик модулей, адаптер ANE/FRE,
-безопасная выгрузка с leases или протокол удалённых контекстов Dis.
+Хост управляет загрузкой модуля и всеми обработчиками вне регистраций v2.
+Адаптер ANE/FRE и протокол удалённых контекстов Dis остаются отдельными задачами.
 Существующие [живые вызовы StyxRPC](STYX_RPC_LIVE_DIS.ru.md) и
 [capability API](../include/flashvm/capability.h) независимы. Удалённая
 служба направляет сериализованные сообщения и непрозрачные идентификаторы
@@ -71,6 +71,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 ## Время жизни локального обработчика
 
 [Таблица v2](AIR_RUNTIME.ru.md#native-leases) сохраняет v1 и добавляет отзыв отдельной регистрации.
+
+[Групповой отзыв и тест выгрузки в Linux](AIR_RUNTIME.ru.md#native-group).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

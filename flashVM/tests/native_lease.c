@@ -119,6 +119,45 @@ static int scenario(FVM_Runtime *runtime, int legacy)
 }
 
 
+/* [GC:] EN: Mix two contexts, a duplicate and a zero with an active prefix.
+ * Check that every rejected batch preserves the roots and both generations.
+ * RU: Смешать два контекста, повтор и ноль с верным префиксом. При каждом
+ * отказе проверить сохранение корней и обеих регистраций. */
+static int group(FVM_Runtime *runtime)
+{
+    FVM_Context *owner = NULL, *other = NULL;
+    Host first = {0,0,0,11}, second = {0,0,0,12}, remote = {0,0,0,13};
+    FVM_NativeLease batch[3];
+    FVM_Value saved, out;
+    CHECK(fvm_context_create(runtime, &owner) == FVM_OK && fvm_context_create(runtime, &other) == FVM_OK);
+    CHECK(install(owner, &first, "same"));
+    CHECK(api.v1.get_global_bytes(owner, "same", 4, &saved) == FVM_OK && saved.type == FVM_VALUE_OBJECT);
+    CHECK(api.v1.gc_pin(owner, saved.object) == FVM_OK);
+    CHECK(install(owner, &second, "same") && install(other, &remote, "same"));
+    batch[0] = first.lease;
+    batch[1] = second.lease;
+    batch[2] = remote.lease;
+    CHECK(fvm_native_lease_revoke_many(owner, batch, 3) == FVM_NOT_FOUND);
+    batch[2] = batch[0];
+    CHECK(fvm_native_lease_revoke_many(owner, batch, 3) == FVM_INVALID_ARGUMENT);
+    batch[2] = 0;
+    CHECK(fvm_native_lease_revoke_many(owner, batch, 3) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_gc_collect(owner, NULL) == FVM_OK && !first.freed && !second.freed);
+    CHECK(api.v1.function_invoke(owner, saved.object, NULL, 0, NULL, &out) == FVM_OK && out.number == 11);
+    CHECK(api.v1.call_bytes(owner, "same", 4, 0, NULL, &out) == FVM_OK && out.number == 12);
+    CHECK(fvm_native_lease_revoke_many(owner, batch, 2) == FVM_OK);
+    CHECK(fvm_native_lease_revoke_many(owner, batch, 2) == FVM_NOT_FOUND);
+    CHECK(fvm_gc_collect(owner, NULL) == FVM_OK && first.freed == 1 && second.freed == 1);
+    CHECK(api.v1.function_invoke(owner, saved.object, NULL, 0, NULL, &out) == FVM_NOT_FOUND);
+    CHECK(api.v1.gc_unpin(owner, saved.object) == FVM_OK);
+    CHECK(api.v1.call_bytes(other, "same", 4, 0, NULL, &out) == FVM_OK && out.number == 13);
+    fvm_context_destroy(owner);
+    fvm_context_destroy(other);
+    CHECK(remote.freed == 1 && first.calls == 1 && second.calls == 1 && remote.calls == 1);
+    return 1;
+}
+
+
 /* EN: Negotiate v2, checking untouched outputs on mismatch.
  * RU: Согласовать v2 и проверить неизменность выходов при несовпадении. */
 static int negotiate(void)
@@ -148,6 +187,10 @@ int main(void)
     {
         return 1;
     }
+    if (!group(runtime))
+    {
+        return 1;
+    }
     for (i = 0; i < 128; ++i)
     {
         if (!scenario(runtime, i % 2))
@@ -156,6 +199,6 @@ int main(void)
         }
     }
     fvm_runtime_destroy(runtime);
-    puts("PASS native v2 revocation, captures, nested calls and 128 shutdowns");
+    puts("PASS native v2 single and batch revocation, captures, nested calls and 128 shutdowns");
     return 0;
 }

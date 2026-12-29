@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R55: Групповой отзыв перед выгрузкой модуля](AIR_RUNTIME.ru.md#native-group).
+
 [R54: Разрешения захвата в AIR](AIR_RUNTIME.ru.md#capture-access).
 
 [R55: Отзыв нативной функции](AIR_RUNTIME.ru.md#native-leases).

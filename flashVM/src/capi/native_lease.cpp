@@ -20,6 +20,7 @@ struct Binding
 {
     FVM_NativeFunction call; /* Borrowed until revoke / До отзыва. */
     void *userdata;          /* Borrowed until revoke / До отзыва. */
+    bool selected;           /* In current batch / В текущей группе. */
     bool busy;               /* Any nested activation / Активен хотя бы один вызов. */
 };
 
@@ -131,6 +132,7 @@ extern "C" FVM_Result fvm_native_lease_register(FVM_Context *context, const char
     }
     binding->call = callback;
     binding->userdata = userdata;
+    binding->selected = false;
     binding->busy = false;
     status = fvm_userdata_attach(context, anchor, binding, release);
     if (status != FVM_OK)
@@ -170,26 +172,55 @@ extern "C" FVM_Result fvm_native_lease_register(FVM_Context *context, const char
 /* [GC:] EN/RU: See flashvm/native_lease.h / См. flashvm/native_lease.h. */
 extern "C" FVM_Result fvm_native_lease_revoke(FVM_Context *context, FVM_NativeLease lease)
 {
-    if (!available(context) || !lease)
+    return fvm_native_lease_revoke_many(context, &lease, 1);
+}
+
+
+/* [GC:] EN/RU: See flashvm/native_lease.h / См. flashvm/native_lease.h. */
+extern "C" FVM_Result fvm_native_lease_revoke_many(FVM_Context *context,
+    const FVM_NativeLease *leases, size_t count)
+{
+    if (!available(context) || (!leases && count))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const Leases::iterator found = context->native_leases.find(lease);
-    if (found == context->native_leases.end())
+    /* EN: Mark only after validation. The owner cannot reenter between the
+     * preflight and the commit. Undo the whole prefix on any failure.
+     * RU: Отмечать только после проверки. Между проверкой и фиксацией нет
+     * повторного входа. При ошибке снять все уже поставленные отметки. */
+    FVM_Result status = FVM_OK;
+    size_t selected = 0;
+    for (; selected < count; ++selected)
     {
-        return FVM_NOT_FOUND;
+        const FVM_NativeLease token = leases[selected];
+        const Leases::iterator found = context->native_leases.find(token);
+        if (found == context->native_leases.end())
+        {
+            status = token ? FVM_NOT_FOUND : FVM_INVALID_ARGUMENT;
+            break;
+        }
+        Binding *binding = static_cast<Binding *>(found->second->resource);
+        if (binding->busy || binding->selected)
+        {
+            status = FVM_INVALID_ARGUMENT;
+            break;
+        }
+        binding->selected = true;
     }
-    FVM_Object *anchor = found->second;
-    Binding *binding = static_cast<Binding *>(anchor->resource);
-    if (binding->busy)
+    for (size_t i = 0; i < selected; ++i)
     {
-        return FVM_INVALID_ARGUMENT;
+        FVM_Object *anchor = context->native_leases.find(leases[i])->second;
+        Binding *binding = static_cast<Binding *>(anchor->resource);
+        binding->selected = false;
+        if (status == FVM_OK)
+        {
+            binding->call = 0;
+            binding->userdata = 0;
+            anchor->resource_result_valid = false;
+            fvm_value_undefined(&anchor->resource_result);
+            forget(context, anchor);
+            context->native_leases.erase(leases[i]);
+        }
     }
-    binding->call = 0;
-    binding->userdata = 0;
-    anchor->resource_result_valid = false;
-    fvm_value_undefined(&anchor->resource_result);
-    forget(context, anchor);
-    context->native_leases.erase(lease);
-    return FVM_OK;
+    return status;
 }
