@@ -139,6 +139,46 @@ profiles. Remaining: 10 varyings, instruction budgets, derivatives,
 texture/flow mixing, MRT/float textures, Standard guest/provider admission,
 physical GPUs and R25 acceptance.
 
+## tokens (0.2802)
+
+The [AGAL register and token table](https://airsdk.dev/docs/development/appendixes/adobe-graphics-assembly-language-agal/agal-bytecode-format)
+specifies 200 AGAL1 and 1024 AGAL2 tokens per shader stage. The
+[versioned record-count check](../src/capi/agal_decode.c) now enforces
+1…200 (4807 bytes maximum) and 1…1024 (24583 bytes maximum) separately.
+The original [FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES](../include/flashvm/graphics_program.h#L14)
+remains 4807; the new [FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES](../include/flashvm/graphics_program.h#L21) exposes the
+extended bound only for callers opting into the native subset.
+The 7-byte header and 24-byte token are unchanged. Stage mismatch,
+trailing bytes, empty or over-limit streams are rejected before allocation.
+The guest byte-array path still admits only AGAL1.
+
+[Program storage](../src/capi/graphics_program.c) is now one allocation:
+header followed by exactly the two decoded instruction arrays. Creation
+charges the header; a successful upload charges the actual retained
+pair, not 200/1024 reserved records per stage. Replacement preflights the
+shared device byte budget after subtracting the previous pair, and allocates
+bounded temporary scratch without publishing anything. On failure,
+including allocation, budget or linkage, old code, token, bound state
+and used_bytes stay unchanged. Shrink, disposal and loss return retained
+bytes. As before the logical budget excludes allocator metadata and
+temporary replacement scratch. This changes reported retained memory
+for AGAL1 as well, but not its wire or public record ABI.
+
+[Regression](../tests/graphics_program_agal2_budget.c): 32 token
+boundaries across versions/stages (0,1,199,200,201,1023,1024,1025),
+result of a max-length instruction sequence, 1024-record conditional
+jump beyond 8-bit offset, counted GLSL emission, two full banks at
+exact retained budget and one byte short, concurrent ordinary buffer,
+bound-token preservation, shrink and loss. Reference drawing retains
+its existing triangle/sample/texture caps; a separate CPU ALU work
+accounting review for larger shaders is open. Mesa comparisons for
+the previously admitted short shaders remain green; no claim that
+every 1024-token shader compiles on each GPU. Varying10, derivatives,
+texture/flow mixing, MRT/float textures, Standard/provider admission
+and R25 acceptance remain open.
+
+The changed C modules and both new tests also passed ASan/UBSan; LeakSanitizer was unavailable in the traced host environment.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -148,6 +188,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
+| `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |
 | `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |

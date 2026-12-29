@@ -7,7 +7,7 @@
 #include <string.h>
 
 
-/* EN: Two-pass sink, counting when text is null. Bounded by AGAL_MAX_INSTRUCTIONS.
+/* EN: Two-pass sink, counting when text is null. Bounded by the stage token cap.
  * RU: Двухпроходный приёмник, считает при text=null. Ограничен числом команд. */
 typedef struct ShaderText
 {

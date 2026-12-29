@@ -14,7 +14,7 @@ FVM_Result fvm_graphics_program_create(FVM_GraphicsDevice *device, FVM_GraphicsH
 - `device`: живое устройство потока владельца, не lost.
 - `out`: записываемый токен, неизменный при отказе.
 
-[FVM_OK](../include/flashvm/flashvm.h#L44) выдаёт новый токен; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) при null; [FVM_ERROR](../include/flashvm/flashvm.h#L45) при потере; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) при исчерпании слотов/байтов или отказе выделения; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) при исчерпании токенов. Фиксированный объём учтён сразу. Callback и настроенная поверхность не нужны.
+[FVM_OK](../include/flashvm/flashvm.h#L44) выдаёт новый токен; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) при null; [FVM_ERROR](../include/flashvm/flashvm.h#L45) при потере; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) при исчерпании слотов/байтов или отказе выделения; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) при исчерпании токенов. Заголовок учтён сразу; с 0.2802 upload учитывает массивы точной длины. Callback и настроенная поверхность не нужны.
 
 Только поток владельца; синхронный вызов, нет передачи прав владения вызывающему. Доступно в нативном C API v0.2690; не привязано к версии SWF.
 

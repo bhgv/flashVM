@@ -141,6 +141,7 @@ static int validation(FVM_GraphicsDevice *d, FVM_GraphicsHandle h)
 {
     Movie v, f, bad;
     AgalPlan plan;
+    AgalInstruction code[AGAL_MAX_INSTRUCTIONS];
     unsigned int i;
     const unsigned int flag = FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET;
     start(&v, 0);
@@ -211,7 +212,7 @@ static int validation(FVM_GraphicsDevice *d, FVM_GraphicsHandle h)
         {
             marker(&bad, 33);
         }
-        CHECK(fvm_agal_decode(bad.data,bad.size,1,flag,&plan) ==
+        CHECK(fvm_agal_decode(bad.data,bad.size,1,flag,code,AGAL_MAX_INSTRUCTIONS,&plan) ==
             (i == AGAL_FLOW_MAX_DEPTH ? FVM_OK : FVM_UNSUPPORTED));
     }
     /* A varying written only conditionally may be declared but not linked.
@@ -220,7 +221,7 @@ static int validation(FVM_GraphicsDevice *d, FVM_GraphicsHandle h)
     copy(&v, 4, 0, 15, first);
     marker(&v, 33);
     CHECK(admit(d,h,&v,&f) == FVM_OK);
-    CHECK(fvm_agal_decode(v.data,v.size,0,flag,&plan) == FVM_OK);
+    CHECK(fvm_agal_decode(v.data,v.size,0,flag,code,AGAL_MAX_INSTRUCTIONS,&plan) == FVM_OK);
     CHECK(plan.may_write[0] == 15 && plan.writes[0] == 0);
     start(&bad, 1);
     copy(&bad, 3, 0, 15, varying);

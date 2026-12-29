@@ -16,6 +16,8 @@ Since v0.2780 also [FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE](../include/flashvm/graph
 
 0.2796: [`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L87) (4). [Native AGAL2 admission](GRAPHICS_AGAL2.md) — Explicit native API flag, 26 temporaries, CPU and GLSL/ESSL; 162 version/index cases, 52 uninitialized-lane refusals, Mesa pixel oracle. Other limits and Standard unchanged.
 
+0.2802: AGAL2 permits 1024 records per stage (AGAL1 stays at 200). Successful upload charges exact retained arrays; insufficient budget returns OUT_OF_MEMORY and preserves the previous pair. [Details](GRAPHICS_AGAL2.md#tokens-02802).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

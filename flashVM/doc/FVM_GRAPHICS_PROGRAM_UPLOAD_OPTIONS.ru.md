@@ -16,6 +16,8 @@ FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,
 
 0.2796: [`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L87) (4). [Нативный допуск AGAL2](GRAPHICS_AGAL2.ru.md) — Явный флаг нативного API, 26 временных регистров, CPU и GLSL/ESSL; 162 проверки версии/номера, 52 отказа чтения неинициализированных компонент, Mesa пиксельный эталон. Остальные лимиты и Standard не изменены.
 
+0.2802: AGAL2 допускает 1024 команды на стадию (AGAL1 — 200). Успешная загрузка учитывает точный объём массивов; нехватка бюджета даёт OUT_OF_MEMORY с сохранением прежней пары. [Подробнее](GRAPHICS_AGAL2.ru.md#tokens-02802).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -14,7 +14,8 @@
 #define AGAL_INDEX_LANE_COUNT 4U   /* Scalar index components / Компоненты индекса. */
 #define AGAL_OFFSET_SIGN 128U      /* Sign threshold for wire displacement / Знак смещения. */
 #define AGAL_OFFSET_MODULUS 256    /* Modulus of wire displacement / Модуль смещения. */
-#define AGAL_MAX_INSTRUCTIONS 200U /* AGAL1 straight-line cap / Предел AGAL1. */
+#define AGAL_MAX_INSTRUCTIONS 200U /* AGAL1 record cap / Предел AGAL1. */
+#define AGAL2_MAX_INSTRUCTIONS 1024U /* AGAL2 record cap / Предел AGAL2. */
 #define AGAL_HEADER_BYTES 7U       /* Version and stage / Версия и стадия. */
 #define AGAL_RECORD_BYTES 24U      /* Instruction width / Ширина команды. */
 #define AGAL1_TEMPS 8U             /* Legacy temporary registers / Временные AGAL1. */
@@ -130,8 +131,8 @@ typedef struct AgalSampler
 } AgalSampler;
 
 
-/* EN: Fixed owner-local, immutable-after-decode plan.
- * RU: Фиксированный локальный план, неизменный после декодирования. */
+/* EN: Owner-local, immutable-after-decode plan.
+ * RU: Локальный план, неизменный после декодирования. */
 typedef struct AgalPlan
 {
     unsigned int version;  /* Exact admitted wire version / Версия формата. */
@@ -144,7 +145,7 @@ typedef struct AgalPlan
     unsigned char reads[FVM_GRAPHICS_AGAL_VARYINGS];  /* Fragment read lanes / Чтение. */
     unsigned char writes[FVM_GRAPHICS_AGAL_VARYINGS]; /* Definitely written vertex lanes / Гарантированная запись. */
     AgalSampler samplers[FVM_GRAPHICS_TEXTURE_SLOTS]; /* Static fs state / Состояние fs. */
-    AgalInstruction code[AGAL_MAX_INSTRUCTIONS];      /* Decoded operations / Команды. */
+    AgalInstruction *code; /* Owner-supplied exact record storage / Массив владельца. */
 } AgalPlan;
 
 
@@ -155,11 +156,19 @@ typedef struct AgalPlan
 FVM_Result fvm_agal_constrained_plan(const AgalPlan *plan);
 
 
-/* EN: Decode an exact stage byte span into a scratch plan, validating all fields,
+/* EN: Validate header and exact record count before allocating code.
+ * RU: Проверить заголовок и точное число команд до выделения массива. */
+FVM_Result fvm_agal_record_count(const void *data, size_t bytes, unsigned int stage,
+    unsigned int flags, unsigned int *out);
+
+
+/* EN: Decode an exact stage byte span into owner-provided code storage,
+ * validating all fields,
  * definite initialization and full output. Caller discards plan on error.
  * RU: Декодировать точный диапазон стадии в рабочий план, проверяя поля,
  * инициализацию и полный выход. При ошибке вызывающий отбрасывает план. */
-FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, unsigned int flags, AgalPlan *plan);
+FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, unsigned int flags,
+    AgalInstruction *code, unsigned int capacity, AgalPlan *plan);
 
 
 /* EN: Convert admitted wire state to the common independent-axis sampler.

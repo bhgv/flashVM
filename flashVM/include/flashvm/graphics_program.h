@@ -18,7 +18,7 @@ extern "C"
 #define FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS 28U /* Baseline fragment bank / Константы фрагмента. */
 #define FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS 64U /* AGAL2 fragment bank / Константы AGAL2. */
 #define FVM_GRAPHICS_AGAL_VARYINGS 8U     /* Inter-stage registers / Между стадиями. */
-
+#define FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES 24583U /* 7 + 1024*24 / Макс. размер AGAL2. */
 
 /* EN: One invocation selects the vertex or fragment program.
  * RU: Один вызов выбирает вершинную или фрагментную программу. */
@@ -51,20 +51,20 @@ typedef struct FVM_GraphicsShaderOutputs
 } FVM_GraphicsShaderOutputs;
 
 
-/* EN: Allocate an empty, device-owned program with a bounded retained plan.
+/* EN: Allocate an empty, device-owned program with a retained header; upload charges decoded records.
  * The output handle is unchanged on failure. No provider callback.
- * RU: Выделить пустую программу устройства с ограниченным планом.
+ * RU: Выделить пустую программу устройства с заголовком; upload учитывает команды.
  * При ошибке токен неизменен. Без callback провайдера. */
 FVM_API FVM_Result fvm_graphics_program_create(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle *out);
 
 
 /* EN: Decode exact AGAL1 vertex/fragment byte spans and link varying lanes.
- * Replace the prior pair only on success; borrow both sources until return.
+ * Replace the prior pair and retained byte count only on success; borrow sources until return.
  * Baseline RGBA/DXT1/DXT5 tex and relative vertex vc are supported; later AGAL is not.
  * Owner thread only; no provider callbacks or native shader compilation.
  * RU: Декодировать точные диапазоны байтов AGAL1 и связать компоненты varying.
- * Заменить прежнюю пару только при успехе; данные нужны до возврата.
+ * Заменить пару и учёт байтов только при успехе; данные нужны до возврата.
  * Базовый RGBA/DXT1/DXT5 tex и косвенные vc вершины поддержаны; поздний AGAL нет.
  * Только поток владельца; без callback и компиляции шейдера провайдером. */
 FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
@@ -80,9 +80,9 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
 #define FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE 2U /* AGAL ignoresampler / AGAL ignoresampler. */
 
 
-/* EN: Explicit native AGAL2 subset: 26 temporaries, 250 vc, 64 fc, legacy other limits.
+/* EN: Explicit native AGAL2 subset: 26 temporaries, 250 vc, 64 fc, 1024 tokens.
  * Not a Standard profile capability. Refused on constrained devices.
- * RU: Явное нативное подмножество AGAL2: 26 временных, 250 vc, 64 fc, остальные пределы прежние.
+ * RU: Явное нативное подмножество AGAL2: 26 временных, 250 vc, 64 fc, 1024 команды.
  * Не возможность профиля Standard. На constrained отклоняется. */
 #define FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET 4U
 

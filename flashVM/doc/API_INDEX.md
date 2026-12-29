@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: AGAL2 1024-token stages and exact retained storage](GRAPHICS_AGAL2.md#tokens-02802).
+
 [R26: Structured AGAL2 flow](GRAPHICS_AGAL2.md#flow-02801).
 
 [R26: AGAL2 full vertex constant bank](GRAPHICS_AGAL2.md#vc-02800).

@@ -31,11 +31,11 @@ typedef struct Operand
 } Operand;
 
 
-/* EN: Mutable generated fixture with room for maximum AGAL1 instruction count.
- * RU: Генерируемый тестовый буфер с местом под максимум команд AGAL1. */
+/* EN: Mutable generated fixture with room for an over-limit AGAL2 record.
+ * RU: Генерируемый тестовый буфер с местом для проверки превышения AGAL2. */
 typedef struct Movie
 {
-    unsigned char data[AGAL_HEADER_BYTES + AGAL_MAX_INSTRUCTIONS * AGAL_RECORD_BYTES]; /* Wire / Данные. */
+    unsigned char data[AGAL_HEADER_BYTES + (AGAL2_MAX_INSTRUCTIONS + 1U) * AGAL_RECORD_BYTES]; /* Wire / Данные. */
     size_t size; /* Counted bytes / Число байтов. */
 } Movie;
 

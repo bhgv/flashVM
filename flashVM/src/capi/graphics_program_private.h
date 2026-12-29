@@ -7,8 +7,8 @@
 #include "agal_private.h"
 
 
-/* EN: Fixed retained logical storage; empty has no admitted pair.
- * RU: Фиксированное удерживаемое хранилище; пустое без принятой пары. */
+/* EN: Header followed by exact decoded record arrays in one allocation.
+ * RU: Заголовок и точные массивы декодированных команд в одном выделении. */
 typedef struct GraphicsProgram
 {
     int ready;              /* Uploaded linked pair / Загруженная связанная пара. */

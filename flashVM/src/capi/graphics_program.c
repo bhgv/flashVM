@@ -70,22 +70,50 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
     DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     GraphicsProgram *scratch;
     FVM_Result result;
-    unsigned int i;
+    unsigned int i, vc, fc;
+    size_t bytes;
+    unsigned long retained;
+    AgalInstruction *code;
     if (!entry || !vertex || !fragment || (flags & ~(FVM_GRAPHICS_PROGRAM_FP13_WRAP |
         FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE | FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET)))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    scratch = (GraphicsProgram *)malloc(sizeof(*scratch));
+    result = fvm_agal_record_count(vertex, vertex_bytes, FVM_GRAPHICS_SHADER_VERTEX, flags, &vc);
+    if (result == FVM_OK)
+    {
+        result = fvm_agal_record_count(fragment, fragment_bytes, FVM_GRAPHICS_SHADER_FRAGMENT, flags, &fc);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    /* EN: Bound both counts before size arithmetic, and charge only the
+     * final retained pair. The previous pair remains live until commit.
+     * RU: Ограничить числа до вычисления размера; учесть итоговую пару.
+     * Прежняя пара жива до фиксации. */
+    if ((size_t)vc + fc > ((size_t)-1 - sizeof(*scratch)) / sizeof(*code))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    bytes = sizeof(*scratch) + ((size_t)vc + fc) * sizeof(*code);
+    retained = device->info.used_bytes - (unsigned long)entry->bytes;
+    if (bytes > device->config.byte_limit - retained)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    scratch = (GraphicsProgram *)malloc(bytes);
     if (!scratch)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    result = fvm_agal_decode(vertex, vertex_bytes, FVM_GRAPHICS_SHADER_VERTEX, flags, &scratch->vertex);
+    code = (AgalInstruction *)(scratch + 1);
+    result = fvm_agal_decode(vertex, vertex_bytes, FVM_GRAPHICS_SHADER_VERTEX, flags,
+        code, vc, &scratch->vertex);
     if (result == FVM_OK)
     {
         result = fvm_agal_decode(fragment, fragment_bytes, FVM_GRAPHICS_SHADER_FRAGMENT, flags,
-            &scratch->fragment);
+            code + vc, fc, &scratch->fragment);
     }
     if (result == FVM_OK && device->constrained_profile)
     {
@@ -111,6 +139,8 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
         scratch->ready = 1;
         release_program(entry->local);
         entry->local = scratch;
+        entry->bytes = bytes;
+        device->info.used_bytes = retained + (unsigned long)bytes;
         if (device->bound_program == handle.token)
         {
             fvm_agal_apply_sampler_bank(device, &scratch->fragment);

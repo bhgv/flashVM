@@ -15,7 +15,7 @@ Decode and link one exact pair, atomically replacing its prior plans.
 - `vertex`, `fragment`: non-null borrowed AGAL1 byte spans, stage 0 and 1 respectively.
 - `vertex_bytes`, `fragment_bytes`: exact span lengths in bytes, header plus 1–200 records, no trailing bytes.
 
-[FVM_OK](../include/flashvm/flashvm.h#L44) publishes both; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects wrong/stale token, invalid spans, registers, lane initialization or missing varying lanes. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported version/instruction or indirect source outside the relative vertex vc subset; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) if bounded scratch allocation fails. Sources are needed only until return. No provider invocation; retained budget remains fixed. No partial upload.
+[FVM_OK](../include/flashvm/flashvm.h#L44) publishes both; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) rejects wrong/stale token, invalid spans, registers, lane initialization or missing varying lanes. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) rejects unsupported version/instruction or indirect source outside the relative vertex vc subset; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) if the final retained pair would exceed the shared byte budget or bounded scratch allocation fails. Sources are needed only until return. No provider invocation; retained bytes update only on success (exact pair size since 0.2802). No partial upload.
 
 Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2690; not tied to a SWF version.
 

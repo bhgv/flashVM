@@ -14,7 +14,7 @@ Create an empty retained AGAL1 pair; no shader is ready yet.
 - `device`: live owner-thread device, not lost.
 - `out`: writable handle, unchanged on failure.
 
-Returns [FVM_OK](../include/flashvm/flashvm.h#L44) with a new token; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for null parameters; [FVM_ERROR](../include/flashvm/flashvm.h#L45) for a lost device; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) for slot/byte exhaustion or allocation failure; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) on exhausted token space. Fixed plan storage is charged immediately. No provider callback or configured surface.
+Returns [FVM_OK](../include/flashvm/flashvm.h#L44) with a new token; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for null parameters; [FVM_ERROR](../include/flashvm/flashvm.h#L45) for a lost device; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) for slot/byte exhaustion or allocation failure; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) on exhausted token space. The program header is charged immediately; upload charges the exact decoded arrays since 0.2802. No provider callback or configured surface.
 
 Owner thread only; synchronous, no transfer of device ownership. Native C API since v0.2690; not tied to a SWF version.
 

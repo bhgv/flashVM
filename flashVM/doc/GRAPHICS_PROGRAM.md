@@ -12,7 +12,7 @@ R26: [Native AGAL2 admission](GRAPHICS_AGAL2.md) — Explicit native API flag, 2
 
 The 7-byte AGAL1 header declares version and vertex/fragment stage; each
 instruction is exactly 24 bytes. Decode explicit little-endian fields into
-a fixed, typed intermediate plan. Admit 1–200 instructions per stage.
+an exactly sized, typed intermediate plan. Admit 1–200 instructions per stage.
 Require valid direct or supported relative sources, initialized temporary lanes, legal destination
 banks and a fully written output. Check each swizzle and the fragment's
 varying reads against the vertex's written lanes. Do not retain caller
@@ -34,8 +34,8 @@ It is a finite reference, not a claim of bit-identical GPU precision.
 Fragment discard returns an explicit flag and zero outputs. Input and
 output are exact-size caller records, with no allocation in an invocation.
 
-The fixed plan pair is charged to the device budget even before upload.
-Replacement temporarily allocates one additional bounded scratch pair.
+Since 0.2802 the header is charged before upload; successful upload charges the exact two decoded arrays as well.
+Replacement preflights the final device budget and temporarily allocates one additional bounded scratch pair. See [AGAL2 storage](GRAPHICS_AGAL2.md#tokens-02802).
 The logical budget excludes allocator metadata and transient scratch.
 Program storage occupies a resource slot without provider buffer operations; tex execution reads bound texture payloads.
 Loss/disposal frees them; restoration does not revive tokens. Neither

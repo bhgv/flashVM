@@ -137,6 +137,45 @@ varying и выходов на слияниях. Используемые вхо
 tex/ветвления, MRT/float-текстуры, гостевой Standard/провайдеры,
 физические GPU и приёмка R25.
 
+## tokens (0.2802)
+
+[Таблица AGAL](https://airsdk.dev/docs/development/appendixes/adobe-graphics-assembly-language-agal/agal-bytecode-format)
+задаёт 200 команд AGAL1 и 1024 команды AGAL2 на стадию.
+[Проверка количества](../src/capi/agal_decode.c) теперь отдельно
+допускает 1…200 (не более 4807 байт) и 1…1024 (не более 24583 байт).
+Прежний [FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES](../include/flashvm/graphics_program.h#L14) остаётся 4807;
+[FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES](../include/flashvm/graphics_program.h#L21)
+отражает расширенный предел для явного нативного подмножества.
+Заголовок 7 байт и запись 24 байта без изменений. Неверная стадия,
+хвост, пустой диапазон и превышение отклоняются до выделения.
+Гостевой вход ByteArray по-прежнему допускает только AGAL1.
+
+[Хранилище программы](../src/capi/graphics_program.c) — одно выделение:
+заголовок и два массива декодированных команд точной длины. Создание
+учитывает заголовок; загрузка при успехе учитывает реальный объём
+пары, не резервирует 200/1024 записей на стадию. Замена проверяет
+общий бюджет байтов устройства за вычетом прежней пары и выделяет
+ограниченную временную память без публикации. При отказе выделения,
+бюджета либо связывания прежние код, токен, привязка и used_bytes
+не меняются. Уменьшение пары, dispose и потеря возвращают удерживаемые
+байты. Как раньше, логический бюджет не учитывает метаданные аллокатора
+и временную замену. Это меняет отчёт об удерживаемой памяти AGAL1,
+но не формат и не ABI публичных записей.
+
+[Регрессия](../tests/graphics_program_agal2_budget.c): 32 границы
+версий/стадий (0,1,199,200,201,1023,1024,1025), результат максимальной
+последовательности, переход через 1024 записи за диапазон 8 бит,
+размер выдачи GLSL, две полные стадии при точном бюджете и на байт
+меньше, соседний обычный буфер, сохранение привязки, уменьшение и
+потеря контекста. Эталонный draw сохраняет текущие пределы треугольников,
+проб и чтений; отдельный пересмотр учёта ALU-работы CPU для длинных
+шейдеров открыт. Прежние короткие шейдеры успешно сверены с Mesa;
+не заявляется компиляция каждой 1024-командной программы на любом GPU.
+Открыты varying10, производные, tex/ветвления, MRT/float-текстуры,
+Standard/провайдеры и приёмка R25.
+
+Изменённые C-модули и оба новых теста также прошли ASan/UBSan; LeakSanitizer в трассируемой среде хоста недоступен.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -146,6 +185,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
+| `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |
 | `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |

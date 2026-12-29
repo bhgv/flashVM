@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2802 — R26 · AGAL2 1024-token stages and exact retained storage
+
+[AGAL2 1024-token stages and exact retained storage](GRAPHICS_AGAL2.md#tokens-02802) — Independent version gates retain AGAL1 200; exact-sized decoded arrays, checked device memory and atomic replacement. 32 boundary cases, 1024-record flow and budget rollback.
+
 ## 0.2801 — R26 · Structured AGAL2 flow
 
 [Structured AGAL2 flow](GRAPHICS_AGAL2.md#flow-02801) — Scalar ife/ine/ifg/ifl, els/eif in both native stages; definite assignments at joins, CPU and GLSL/ESSL execution; texture/flow mixing and other AGAL2 operations remain open.

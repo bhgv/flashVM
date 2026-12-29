@@ -209,6 +209,10 @@ static int run(FVM_GraphicsDevice *device)
         depth[0] == 0 && depth[1] == 0 && depth[2] == 64 && depth[3] == 7);
     CHECK(fvm_graphics_device_readback(device, front, sizeof(front)) == FVM_OK && front[2] == 255);
     CHECK(feedback(device, texture, indices, program));
+    /* The feedback pair adds exactly one retained vertex instruction.
+     * Пара обратной связи добавляет ровно одну команду вершины. */
+    retained += sizeof(AgalInstruction);
+    CHECK(fvm_graphics_device_info(device, &info) == FVM_OK && info.used_bytes == retained + 64);
     CHECK(texel(device, texture, 0, 0.125, 0.125, 0.0, green));
     CHECK(fvm_graphics_device_set_render_texture(device, cube, 5, 0) == FVM_OK);
     CHECK(!fvm_graphics_device_has_reference_depth(device));

@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: 1024 команды AGAL2 и точный учёт хранилища](GRAPHICS_AGAL2.ru.md#tokens-02802).
+
 [R26: Структурные ветвления AGAL2](GRAPHICS_AGAL2.ru.md#flow-02801).
 
 [R26: Полный банк vc AGAL2](GRAPHICS_AGAL2.ru.md#vc-02800).

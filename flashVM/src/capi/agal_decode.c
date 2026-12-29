@@ -389,17 +389,13 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
 
 
 /* EN/RU: Contract/Договор — agal_private.h. */
-FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, unsigned int flags, AgalPlan *plan)
+FVM_Result fvm_agal_record_count(const void *data, size_t bytes, unsigned int stage,
+    unsigned int flags, unsigned int *out)
 {
     const unsigned char *p = (const unsigned char *)data;
-    unsigned char temps[AGAL_TEMPS];
-    AgalFlowCheck flow;
-    unsigned int output = 0;
-    unsigned int i;
     size_t count;
     unsigned long version;
-    FVM_Result result;
-    if (!p || !plan || stage > 1U || bytes < AGAL_HEADER_BYTES ||
+    if (!p || !out || stage > 1U || bytes < AGAL_HEADER_BYTES ||
         p[0] != AGAL_MAGIC || p[5] != AGAL_STAGE_MARKER || p[6] != stage)
     {
         return FVM_INVALID_ARGUMENT;
@@ -411,17 +407,42 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
         return FVM_UNSUPPORTED;
     }
     count = (bytes - AGAL_HEADER_BYTES) / AGAL_RECORD_BYTES;
-    if (!count || count > AGAL_MAX_INSTRUCTIONS ||
+    if (!count || count > (version == AGAL_VERSION ? AGAL_MAX_INSTRUCTIONS : AGAL2_MAX_INSTRUCTIONS) ||
         (bytes - AGAL_HEADER_BYTES) % AGAL_RECORD_BYTES)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = (unsigned int)count;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
+FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, unsigned int flags,
+    AgalInstruction *code, unsigned int capacity, AgalPlan *plan)
+{
+    const unsigned char *p = (const unsigned char *)data;
+    unsigned char temps[AGAL_TEMPS];
+    AgalFlowCheck flow;
+    unsigned int output = 0;
+    unsigned int i, count;
+    FVM_Result result = fvm_agal_record_count(data, bytes, stage, flags, &count);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!plan || !code || capacity < count)
     {
         return FVM_INVALID_ARGUMENT;
     }
     memset(plan, 0, sizeof(*plan));
     memset(temps, 0, sizeof(temps));
     memset(&flow, 0, sizeof(flow));
-    plan->version = (unsigned int)version;
+    memset(code, 0, count * sizeof(*code));
+    plan->code = code;
+    plan->version = (unsigned int)word(p + 1);
     plan->stage = stage;
-    plan->count = (unsigned int)count;
+    plan->count = count;
     p += AGAL_HEADER_BYTES;
     for (i = 0; i < plan->count; ++i, p += AGAL_RECORD_BYTES)
     {
