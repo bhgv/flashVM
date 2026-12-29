@@ -3,6 +3,7 @@
  * RU: Переводить базовые блоки с нейтральным стеком и считать максимальную работу на пути цикла AVM2.
  */
 #include "register_lowering.hpp"
+#include "register_budget.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include <algorithm>
 
@@ -43,7 +44,7 @@ bool find_leaders(const Instruction *operations, size_t first, size_t limit,
 
 /* EN: Count the largest possible path until the next iteration or the exit.
  * RU: Посчитать самый длинный путь до следующей итерации либо выхода. */
-size_t maximum_work(const fvm_detail::vector<RegisterBlock> &blocks)
+bool maximum_work(const fvm_detail::vector<RegisterBlock> &blocks, size_t &result)
 {
     fvm_detail::vector<size_t> remaining(blocks.size() + 1);
     for (size_t i = blocks.size(); i != 0; --i)
@@ -51,9 +52,15 @@ size_t maximum_work(const fvm_detail::vector<RegisterBlock> &blocks)
         const RegisterBlock &block = blocks[i - 1];
         const size_t taken = block.taken ? remaining[block.taken] : 0;
         const size_t next = block.condition.left != NoRegisterValue && block.next ? remaining[block.next] : 0;
-        remaining[i - 1] = block.work + block.extra_work + std::max(taken, next);
+        size_t &work = remaining[i - 1];
+        work = block.work;
+        if (!add_register_work(work, block.extra_work) || !add_register_work(work, std::max(taken, next)))
+        {
+            return false;
+        }
     }
-    return remaining[0];
+    result = remaining[0];
+    return true;
 }
 }
 
@@ -93,11 +100,10 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         exits = exits || block.taken == count || (conditional && block.next == count);
         loop.blocks.push_back(block);
     }
-    if (!exits)
+    if (!exits || !maximum_work(loop.blocks, loop.maximum_work))
     {
         return false;
     }
-    loop.maximum_work = maximum_work(loop.blocks);
     // EN: A skipped store must leave the original value available through the join and exit.
     // RU: Пропущенная запись должна сохранить исходное значение на слиянии ветвей и выходе.
     for (size_t i = 0; i < loop.homes.size(); ++i)

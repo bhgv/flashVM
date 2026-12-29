@@ -1,8 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * EN: Translate acyclic inlined calls with path-local work and joined scalar values.
- * RU: Переводить ациклические встроенные вызовы с учётом пути и слиянием скаляров.
+ * EN: Translate inlined methods with path-local work and joined scalar values.
+ * RU: Переводить встроенные методы с учётом пути и слиянием скаляров.
  */
-#include "register_lowering.hpp"
+#include "register_inline_counted.hpp"
+#include "register_budget.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include <algorithm>
 
@@ -31,10 +32,11 @@ namespace
 {
 
 
-/* EN: One reachable forward block with merged locals and work until a return.
+/* EN: One reachable block with merged locals and work until a return.
  * RU: Достижимый блок со слитыми локальными значениями и работой до возврата. */
 struct InlineBlock
 {
+    size_t first_ir; /* IR instruction where this block starts. */
     size_t label; /* Register label emitted at the first operation. */
     size_t cost;  /* Original instructions plus the longest nested call paths in this block. */
     size_t taken; /* Main successor, or block count for a return. */
@@ -44,8 +46,8 @@ struct InlineBlock
 };
 
 
-/* EN: Mark block boundaries and reject cycles and computed branches.
- * RU: Найти границы блоков и отклонить циклы и вычисляемые переходы. */
+/* EN: Mark block boundaries and reject external and computed branches.
+ * RU: Найти границы блоков и отклонить внешние и вычисляемые переходы. */
 bool leaders(const Instruction *code, size_t first, size_t limit,
              fvm_detail::vector<size_t> &labels, fvm_detail::vector<size_t> &starts)
 {
@@ -59,7 +61,7 @@ bool leaders(const Instruction *code, size_t first, size_t limit,
         }
         if (is_relative_branch(ins.opcode))
         {
-            if (ins.index <= i || ins.index >= limit)
+            if (ins.index < first || ins.index >= limit)
             {
                 return false;
             }
@@ -144,6 +146,83 @@ bool merge(RegisterLowering &state, InlineBlock &block)
 }
 
 
+/* EN: A repeated block must see the same local homes and borrowed roots as its first entry.
+ * RU: При повторе блока нужны те же локальные ячейки и удерживаемые ссылки, что и при первом входе. */
+bool repeat_locals(RegisterLowering &state, const InlineBlock &header)
+{
+    const RegisterInlineFrame &frame = *state.frame;
+    if (!header.live || frame.locals.size() > state.scan_left || header.first_ir > state.scan_left - frame.locals.size())
+    {
+        return false;
+    }
+    state.scan_left -= frame.locals.size() + header.first_ir;
+    for (size_t i = 0; i < frame.locals.size(); ++i)
+    {
+        const RegisterOperand &first = header.locals[i];
+        const RegisterOperand &next = frame.locals[i];
+        if (first.word != NoRegisterValue &&
+            (next.word == NoRegisterValue || (frame.homes[i] == NoRegisterValue && next.word != first.word)))
+        {
+            return false;
+        }
+        if ((first.receiver != NoRegisterValue && first.receiver != next.receiver) ||
+            (first.text != NoRegisterValue && first.text != next.text))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* EN: Reserve enough work to finish an iteration even if every admitted loop runs to its bound.
+ * RU: Резервировать работу до конца итерации, даже если каждый допущенный цикл достигнет границы. */
+bool inline_work(const fvm_detail::vector<InlineBlock> &blocks,
+                 const fvm_detail::vector<RegisterCountedCycle> &cycles,
+                 size_t prior, size_t &result)
+{
+    fvm_detail::vector<size_t> work(blocks.size() + 1);
+    size_t remaining = cycles.size();
+    for (size_t i = blocks.size(); i > 0; --i)
+    {
+        const size_t index = i - 1;
+        const InlineBlock &block = blocks[index];
+        const bool preheader = remaining && index == cycles[remaining - 1].header - 1;
+        if (!block.live)
+        {
+            remaining -= static_cast<size_t>(preheader);
+            continue;
+        }
+        const size_t taken = block.taken > index ? work[block.taken] : 0;
+        work[index] = block.cost;
+        if (!add_register_work(work[index], std::max(taken, work[block.next])))
+        {
+            return false;
+        }
+        if (preheader)
+        {
+            const RegisterCountedCycle &cycle = cycles[--remaining];
+            size_t trip = 0;
+            for (size_t j = cycle.header; j <= cycle.latch; ++j)
+            {
+                if (!add_register_work(trip, blocks[j].cost))
+                {
+                    return false;
+                }
+            }
+            size_t repeated = block.cost;
+            if (!add_register_work(repeated, work[cycle.header]) ||
+                (cycle.top_tested && !add_register_work(repeated, blocks[cycle.latch].cost)) ||
+                !repeat_register_work(repeated, trip, cycle.trips - 1))
+            {
+                return false;
+            }
+            work[index] = std::max(work[index], repeated);
+        }
+    }
+    result = prior;
+    return add_register_work(result, work[0]);
+}
+
 /* EN: Route a return to one continuation and record one shared numeric or rooted result.
  * RU: Направить возврат к общему продолжению и записать общий числовой результат или ссылку. */
 bool join_return(RegisterLowering &state, Opcode terminal, bool discard, bool seen,
@@ -213,6 +292,11 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
     {
         return false;
     }
+    fvm_detail::vector<RegisterCountedCycle> cycles;
+    if (!prove_inline_cycles(state, code, starts, labels, cycles))
+    {
+        return false;
+    }
     loop.binary64 = true;
     seed_homes(state, code, start);
     const size_t count = starts.size() - 1;
@@ -227,16 +311,28 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         return false;
     }
     const size_t prior_work = loop.routed_work;
+    size_t active = 0;
     bool returned = false;
     size_t returned_home = NoRegisterValue;
     for (size_t i = 0; i < count; ++i)
     {
         InlineBlock &block = blocks[i];
+        const RegisterCountedCycle *cycle = active < cycles.size() ? &cycles[active] : 0;
+        const bool latch = cycle && cycle->latch == i;
+        active += static_cast<size_t>(latch);
         if (!block.live)
         {
             continue;
         }
-        state.frame->locals.swap(block.locals);
+        block.first_ir = loop.instructions.size();
+        if (cycle && cycle->header == i)
+        {
+            state.frame->locals = block.locals;
+        }
+        else
+        {
+            state.frame->locals.swap(block.locals);
+        }
         const size_t first = starts[i];
         const size_t last = starts[i + 1] - 1;
         const Instruction &terminal = code[last];
@@ -260,7 +356,11 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
                 return false;
             }
         }
-        block.cost = work + loop.routed_work - before_calls;
+        block.cost = work;
+        if (!add_register_work(block.cost, loop.routed_work - before_calls))
+        {
+            return false;
+        }
         block.taken = returning ? count : (branching ? labels[terminal.index] : i + 1);
         block.next = conditional ? i + 1 : count;
         if (returning)
@@ -272,7 +372,9 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
             returned = true;
         }
         else if (block.taken >= count || (conditional && (block.next >= count || !take_register_branch(state, condition))) ||
-                 !state.stack.empty() || !merge(state, blocks[block.taken]) ||
+                 !state.stack.empty() ||
+                 !(latch ? repeat_locals(state, blocks[block.taken]) : merge(state, blocks[block.taken])) ||
+                 (cycle && cycle->top_tested && i + 1 == cycle->header && !merge(state, blocks[cycle->header])) ||
                  (conditional && block.taken != block.next && !merge(state, blocks[block.next])))
         {
             return false;
@@ -282,26 +384,21 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
             const RegisterInlineEdge edge = {condition, blocks[block.taken].label};
             register_inline_control(loop, RegisterInlineBranch, loop.inline_edges.size(), condition.left, condition.right);
             loop.inline_edges.push_back(edge);
+            if (latch)
+            {
+                const RegisterInlineCycle range = {blocks[cycle->header].first_ir, loop.instructions.size() - 1};
+                loop.inline_cycles.push_back(range);
+            }
         }
         else if (branching)
         {
             register_inline_control(loop, RegisterInlineJump, blocks[block.taken].label);
         }
     }
-    if (!returned)
+    if (!returned || !inline_work(blocks, cycles, prior_work, loop.routed_work))
     {
         return false;
     }
-    fvm_detail::vector<size_t> work(count + 1);
-    for (size_t i = count; i > 0; --i)
-    {
-        const InlineBlock &block = blocks[i - 1];
-        if (block.live)
-        {
-            work[i - 1] = block.cost + std::max(work[block.taken], work[block.next]);
-        }
-    }
-    loop.routed_work = prior_work + work[0];
     register_inline_control(loop, RegisterInlineLabel, exit);
     if (returned_home != NoRegisterValue)
     {

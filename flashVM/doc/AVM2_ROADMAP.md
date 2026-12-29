@@ -541,7 +541,7 @@ Field writes execute only on the chosen path. The compiler uses the
 longest path to reserve enough work for an iteration and debits each
 original block on entry, including the actual instructions of nested calls.
 An iteration that cannot fit resumes through the regular handlers. Regular
-dispatch also covers backward edges inside the callee, incompatible joins
+dispatch also covers unproved callee back edges, incompatible joins
 and guards that fail at entry. [Callee control flow](../src/avm2/register_jit/register_inline_flow.cpp) ·
 [AMD64 edges and work](../src/avm2/register_jit/register_inline_x64.cpp)
 
@@ -559,6 +559,32 @@ boundary, conditional stores and the path where a local stays undefined.
 | Joined local | 10.4224 → 9.3978 | 9.2237 → 9.3197 | 9.2644 → 0.0326 |
 | Nested branches | 10.0148 → 9.5290 | 9.4075 → 9.7962 | 9.4962 → 0.0537 |
 | Branch in caller and callee | 9.9878 → 8.2094 | 7.6778 → 8.1818 | 8.2702 → 0.0208 |
+
+#### Counted cycles inside inlined methods
+
+The Linux x86-64 register JIT emits direct back edges for signed-integer
+countdowns to zero and ascending counts with literal bounds. It accepts both
+bottom-tested and top-tested cycles when the first body entry is established,
+the update cannot be bypassed and the counter cannot wrap. Early exits and
+guarded writes to fields stay on their original paths. Values defined before
+the cycle stay live across its back edge. The native entry reserves enough
+work for the full iteration, then charges each block actually executed.
+Cycles with unproved bounds or incompatible local values use regular dispatch.
+[Cycle proof](../src/avm2/register_jit/register_inline_counted.cpp) ·
+[Control flow](../src/avm2/register_jit/register_inline_flow.cpp)
+
+`flashvm_tests_avm2_register_borrows --benchmark-callees` reports the median
+of seven samples on one Linux x86-64 CPU. Each sample times eight calls of
+1,024 outer iterations with eight inner iterations per call after one warmup.
+Times are milliseconds, v0.2872 → v0.2873. Checks cover every work cutoff,
+field writes before an early exit and fallback when a second write to the
+counter invalidates the proof. [SWF fixture](../tests/avm2_register_borrows.cpp)
+
+| Scenario | Interpreter | Legacy JIT | Register JIT |
+|---|---:|---:|---:|
+| Countdown to zero | 69.6754 → 67.9509 | 67.8312 → 68.6701 | 6.5668 → 0.1883 |
+| Ascending count | 71.8300 → 74.4017 | 67.5572 → 70.0740 | 6.3085 → 0.1899 |
+| Top-tested cycle | 68.6133 → 68.4221 | 67.5367 → 70.5663 | 6.6176 → 0.1929 |
 
 #### Branches inside register loops
 

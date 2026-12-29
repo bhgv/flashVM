@@ -180,6 +180,14 @@ struct RegisterBorrow
 };
 
 
+/* EN: IR interval whose incoming values must remain live over a native back edge.
+ * RU: Интервал, входные значения которого должны жить до машинного обратного перехода. */
+struct RegisterInlineCycle
+{
+    size_t first;
+    size_t back_edge;
+};
+
 /* EN: A register region with dense virtual values and either bounded repetition or one passage.
  * RU: Регистровый участок с плотной нумерацией значений, выполняемый циклически или однократно. */
 struct RegisterLoop
@@ -198,6 +206,7 @@ struct RegisterLoop
     size_t routed_work;   /* Maximum callee work charged along internal paths. */
     size_t inline_labels; /* Number of local branch labels in the register instructions. */
     fvm_detail::vector<RegisterInlineEdge> inline_edges; /* Condition and target for each internal edge. */
+    fvm_detail::vector<RegisterInlineCycle> inline_cycles;
     fvm_detail::vector<RegisterBorrow> borrows; /* Entry checks for borrowed arguments and results. */
     size_t inline_bytes; /* Largest simultaneous footprint of elided frames. */
     size_t inline_depth; /* Deepest chain of elided frames. */

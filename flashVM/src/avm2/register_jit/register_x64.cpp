@@ -138,6 +138,18 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
             last[block.condition.right] = block.end;
         }
     }
+    for (size_t i = 0; i < loop.inline_cycles.size(); ++i)
+    {
+        const RegisterInlineCycle &cycle = loop.inline_cycles[i];
+        for (size_t j = 0; j < cycle.first; ++j)
+        {
+            const size_t value = loop.instructions[j].output;
+            if (value != NoRegisterValue && last[value] >= cycle.first && last[value] < cycle.back_edge)
+            {
+                last[value] = cycle.back_edge;
+            }
+        }
+    }
     fvm_detail::vector<size_t> owner(count);
     std::fill(owner.begin(), owner.end(), NoRegisterValue);
     for (size_t i = 0; i < instructions; ++i)

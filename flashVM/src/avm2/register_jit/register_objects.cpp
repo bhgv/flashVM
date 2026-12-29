@@ -3,6 +3,7 @@
  * RU: Разрешать типизированные поля текущего домена и простые виртуальные вызовы до генерации цикла.
  */
 #include "register_lowering.hpp"
+#include "register_budget.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "../class_layout.hpp"
 #include "../core_members.hpp"
@@ -341,7 +342,10 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
             if (frame.routed)
             {
                 register_inline_control(state.loop, RegisterInlineDebit, callee.length);
-                state.loop.routed_work += callee.length;
+                if (!add_register_work(state.loop.routed_work, callee.length))
+                {
+                    return false;
+                }
             }
             else
             {

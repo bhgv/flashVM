@@ -113,9 +113,21 @@ void Flow::finish()
 {
     const size_t count = loop_.blocks.size();
     labels_[count + 1] = bytes_.size();
-    const unsigned char budget[] = {0x48, 0x81, 0xfe}; /* cmp rsi,imm32 */
-    append(bytes_, budget);
-    word(bytes_, static_cast<uint32_t>(loop_.maximum_work));
+    if (loop_.maximum_work <= INT32_MAX)
+    {
+        const unsigned char budget[] = {0x48, 0x81, 0xfe}; /* cmp rsi,imm32 */
+        append(bytes_, budget);
+        word(bytes_, static_cast<uint32_t>(loop_.maximum_work));
+    }
+    else
+    {
+        const unsigned char immediate[] = {0x48, 0xb8}; /* movabs rax,imm64 */
+        const unsigned char budget[] = {0x48, 0x39, 0xc6}; /* cmp rsi,rax */
+        append(bytes_, immediate);
+        word(bytes_, static_cast<uint32_t>(loop_.maximum_work));
+        word(bytes_, static_cast<uint32_t>(loop_.maximum_work >> 32));
+        append(bytes_, budget);
+    }
     relocate(bytes_, conditional(bytes_, 0x83), labels_[0]); /* jae header */
     const size_t suspend = jump(bytes_);
     labels_[count] = bytes_.size();

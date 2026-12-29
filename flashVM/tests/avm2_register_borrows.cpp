@@ -6,7 +6,11 @@
 
 namespace
 {
-enum Kind { Length, Character, Object, Conditional, Unicode, Null, StringIndex, Early, Joined, ConditionalStore, NestedBranch, BothBranches, MissingLocal };
+enum Kind
+{
+    Length, Character, Object, Conditional, Unicode, Null, StringIndex, Early, Joined, ConditionalStore,
+    NestedBranch, BothBranches, MissingLocal, CountDown, CountUp, CountTop, CounterRewrite, CycleStore
+};
 
 
 /* EN: These cases pass the current iteration to a branching reader.
@@ -17,7 +21,7 @@ bool branched(Kind kind)
 }
 
 
-/* EN: Patch a forward ABC jump using the distance from the end of its instruction.
+/* EN: Patch a relative ABC jump using the distance from the end of its instruction.
  * RU: Записать смещение перехода от конца команды ABC. */
 void target(Bytes &code, size_t operand, size_t destination)
 {
@@ -72,6 +76,66 @@ Bytes choice(Kind kind)
     return code;
 }
 
+
+/* EN: Sum a caller argument and an object field inside a bounded callee loop.
+ * RU: Суммировать аргумент вызывающего метода и поле объекта в ограниченном внутреннем цикле. */
+Bytes inner_loop(Kind kind)
+{
+    const bool down = kind != CountUp && kind != CountTop;
+    const unsigned char init[] = {0xd0, 0x30, 0x24, 0, 0x63, 4, 0x24,
+        static_cast<unsigned char>(down ? 8 : (kind == CountTop ? 0 : 0xfc)), 0xd7};
+    Bytes code(init, init + sizeof(init));
+    if (kind == CountTop)
+    {
+        const unsigned char jump_to_test[] = {0x10, 0, 0, 0};
+        append(code, jump_to_test);
+    }
+    const size_t header = code.size();
+    if (kind == CycleStore)
+    {
+        const unsigned char escape[] = {0xd3, 0x24, 5, 0x13, 0, 0, 0,
+            0xd0, 0x2a, 0x66, 6, 0x24, 1, 0xa0, 0x61, 6};
+        append(code, escape);
+    }
+    else
+    {
+        const unsigned char sum[] = {0x62, 4, 0xd2, 0xd1, 0x66, 6, 0xa0, 0xa0, 0x63, 4};
+        append(code, sum);
+    }
+    if (kind == CounterRewrite)
+    {
+        const unsigned char extra[] = {0xc3, 3};
+        append(code, extra);
+    }
+    code.push_back(down ? 0xc3 : 0xc2);
+    code.push_back(3);
+    if (kind == CountTop)
+    {
+        target(code, header - 3, code.size());
+    }
+    code.push_back(0xd3);
+    if (!down)
+    {
+        code.push_back(0x24);
+        code.push_back(kind == CountTop ? 7 : 4);
+    }
+    code.push_back(down ? 0x11 : (kind == CountTop ? 0x16 : 0x15));
+    const unsigned char edge[] = {0, 0, 0};
+    append(code, edge);
+    target(code, code.size() - 3, header);
+    if (kind == CycleStore)
+    {
+        target(code, header + 4, code.size());
+        const unsigned char result[] = {0xd0, 0x66, 6, 0x48};
+        append(code, result);
+    }
+    else
+    {
+        const unsigned char result[] = {0x62, 4, 0x48};
+        append(code, result);
+    }
+    return code;
+}
 
 /* EN: Sum reads made by nested calls. Conditional skips the read on even indices.
  * RU: Суммировать результаты вложенных вызовов. Conditional пропускает чётные индексы. */
@@ -244,7 +308,7 @@ Bytes program(Kind kind, unsigned long count, unsigned long rounds)
     Bytes read(nested, nested + sizeof(nested));
     if (branched(kind))
     {
-        read = choice(kind);
+        read = kind >= CountDown ? inner_loop(kind) : choice(kind);
     }
     else if (kind == Character)
     {
@@ -260,7 +324,7 @@ Bytes program(Kind kind, unsigned long count, unsigned long rounds)
     {
         read.push_back(0x48);
     }
-    body(abc, 4, branched(kind) ? 3 : 2, branched(kind) ? 4 : 2, 3, branched(kind) ? 4 : 3, &read[0], read.size());
+    body(abc, 4, branched(kind) ? 3 : 2, kind >= CountDown ? 5 : (branched(kind) ? 4 : 2), 3, branched(kind) ? 4 : 3, &read[0], read.size());
     const Bytes code = counted(kind, count);
     body(abc, 5, branched(kind) ? 4 : 3, kind == StringIndex ? 5 : 4, 3, 3, &code[0], code.size());
     return movie(abc, 0, false, 10);
@@ -288,8 +352,10 @@ bool verify(Kind kind, const char *answer, bool require)
             const Outcome out = play(swf, Modes[i], limit);
             const unsigned long entries = kind == Object || kind == Conditional || branched(kind) ?
                 6 : (kind == StringIndex ? 4 : 5);
+            const bool rejected = kind == MissingLocal || kind == CounterRewrite;
+            const bool entered = out.native - out.regions == entries;
             if (out.status != ref.status || out.work != ref.work || out.lines != ref.lines || out.error != ref.error ||
-                (require && !limit && i == 2 && kind != Null && out.native - out.regions != entries))
+                (require && !limit && i == 2 && kind != Null && entered == rejected))
             {
                 std::fprintf(stderr, "case %d mode %d limit %lu status %d/%d work %lu/%lu native %lu regions %lu\n",
                     kind, Modes[i], limit, out.status, ref.status, out.work, ref.work, out.native, out.regions);
@@ -320,16 +386,24 @@ int main(int argc, char **argv)
             measure(program(NestedBranch, 1024, 8), "Nested branches", "5120") &&
             measure(program(BothBranches, 1024, 8), "Branch in caller and callee", "3584") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-callees") == 0)
+    {
+        return measure(program(CountDown, 1024, 8), "Inlined countdown", "4247552") &&
+            measure(program(CountUp, 1024, 8), "Inlined count up", "4247552") &&
+            measure(program(CountTop, 1024, 8), "Inlined top-tested cycle", "4247552") ? 0 : 1;
+    }
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-borrows") == 0;
     if (!verify(Length, "12", require) || !verify(Character, "291", require) ||
         !verify(Object, "21", require) || !verify(Conditional, "7", require) ||
         !verify(Unicode, "9", require) || !verify(Null, "", require) || !verify(StringIndex, "294", require) ||
         !verify(Early, "13", require) || !verify(Joined, "13", require) || !verify(ConditionalStore, "25", require) ||
         !verify(NestedBranch, "23", require) || !verify(BothBranches, "7", require) ||
-        !verify(MissingLocal, "NaN", false))
+        !verify(MissingLocal, "NaN", require) || !verify(CountDown, "192", require) ||
+        !verify(CountUp, "192", require) || !verify(CountTop, "192", require) ||
+        !verify(CounterRewrite, "96", require) || !verify(CycleStore, "39", require))
     {
         return 1;
     }
-    std::puts("PASS AVM2 borrowed values, nested branches, returns, field writes and exact work");
+    std::puts("PASS AVM2 borrowed values, nested branches, returns, field writes, bounded callee cycles and exact work");
     return 0;
 }

@@ -3,6 +3,7 @@
  * RU: Переводить операции проверенного стека AVM2 в явные определения регистров.
  */
 #include "register_lowering.hpp"
+#include "register_budget.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "../core_members.hpp"
 #include <algorithm>
@@ -224,7 +225,11 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
         lower_register_block(state, operations, first, last, true, loop.condition);
     if (!branching)
     {
-        loop.maximum_work = last + 1 - first + loop.inline_work + loop.routed_work;
+        loop.maximum_work = last + 1 - first + loop.inline_work;
+        if (!add_register_work(loop.maximum_work, loop.routed_work))
+        {
+            return false;
+        }
         if (accepted && loop.routed_work)
         {
             const RegisterBlock block = {loop.instructions.size(), loop.condition, 0, 1,
@@ -236,7 +241,8 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
             }
         }
     }
-    return accepted && (loop.blocks.empty() || loop.texts.empty()) && !loop.homes.empty() &&
+    size_t callee_work = loop.routed_work;
+    return accepted && add_register_work(callee_work, loop.inline_work) && (loop.blocks.empty() || loop.texts.empty()) && !loop.homes.empty() &&
         register_index_exits(loop) && stable_register_inputs(state);
 }
 
