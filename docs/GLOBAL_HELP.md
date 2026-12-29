@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2794:** [Masked ranges and underline](../flashVM/doc/TEXT_COLOR_RANGES.md#masked-unicode-ranges-02794) — translate retained logical source spans to display-mask offsets in one scan, without changing text or style; compare detached contours and invalid boundaries.
+
 **0.2793:** [Adjacent UTF-16 units](../flashVM/doc/STANDARD_TEXT.md#adjacent-utf-16-units-02793) — normalize complete WTF-8 pairs for text, htmlText, replaceText and restrict; canonical limits, NUL and transactional refusal; native and four SWF23/24 engine cases; historical parity open.
 
 **0.2792:** [Unicode password geometry](../flashVM/doc/STANDARD_TEXT.md#password-geometry-and-unicode-02792) — corrected scalar/byte mapping for pointer, caret and selection; native font-backed tests, historical parity open.

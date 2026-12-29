@@ -100,3 +100,27 @@ python3 disVM/compiler/tests_as3_target_playback.py --compiler PATH_TO_C_TEST --
 **0.2792:** [Unicode password geometry](STANDARD_TEXT.md#password-geometry-and-unicode-02792) — corrected scalar/byte mapping for pointer, caret and selection; native font-backed tests, historical parity open.
 
 **0.2793:** [Adjacent UTF-16 units](STANDARD_TEXT.md#adjacent-utf-16-units-02793) — normalize complete WTF-8 pairs for text, htmlText, replaceText and restrict; canonical limits, NUL and transactional refusal; native and four SWF23/24 engine cases; historical parity open.
+
+**0.2794:** [Masked ranges and underline](TEXT_COLOR_RANGES.md#masked-unicode-ranges-02794) — translate retained logical source spans to display-mask offsets in one scan, without changing text or style; compare detached contours and invalid boundaries.
+
+### Cumulative R25 host regression (0.2794)
+
+Manual strict C90/C++98 GCC build (1085 VM sources, headless/no fonts), with
+native x86-64 JIT available. A separately built font-enabled profile uses
+the bundled SDK headers, system FreeType/HarfBuzz/FriBidi shared libraries
+and source-built libunibreak plus generated original test fonts.
+
+- SWF9–24 independent container/profile/domain matrix: **9216/9216**.
+- R24 and earlier guest matrices: **408/408** (GameInput 48, Stage3D profile
+  matching 96, RectangleTexture 80, buffer usage 48, sampler state 80,
+  per-axis wrap 24, stopAllMovieClips 32); ATF v2 sync/async regression passed.
+- Real SDL2 virtual controller guest integration: four SWF21/24
+  interpreter/native cases, all passed (in addition to the 48 GameInput cases).
+- Eight font-backed executables passed: Unicode password, Unicode surrogate
+  pairs, guest surrogate pairs (four SWF23/24 engine cases), scroll, counted
+  text, underline transfer, standard field and field editing.
+
+This is a checkpoint towards R25, not G4 release acceptance. Full SWF1–24
+catalogue and applications, independent historical reference, compiler/IDE,
+foreign platform packages, hardware graphics/physical controller and other
+deferred roadmap tasks remain open. No R25 or later stage is marked complete.

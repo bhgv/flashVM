@@ -31,6 +31,50 @@ static size_t glyph_range(const Range *ranges, size_t count, size_t cluster)
 }
 
 
+/* EN: Advance monotonically from original byte offset to one scalar-aligned stop.
+ * Each scalar occupies one masked display byte; publish converted offset in stop.
+ * RU: Продвинуть исходное байтовое смещение до границы stop. Каждый скаляр занимает
+ * один байт маски; записать преобразованное смещение в stop. */
+static FVM_Result masked_range_boundary(const Field &field, size_t &source,
+    size_t &display, size_t &stop)
+{
+    size_t scalars = 0;
+    if (stop < source || stop > field.text_size ||
+        fvm_utf8_validate(field.text + source, stop - source, &scalars) != FVM_UTF8_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    source = stop;
+    display += scalars;
+    stop = display;
+    return FVM_OK;
+}
+
+
+/* EN: Convert ordered detached intervals to display bytes in one forward scan.
+ * The caller owns ranges and never changes the logical retained format.
+ * RU: Преобразовать упорядоченные независимые диапазоны за один проход.
+ * Вызывающий владеет ranges; сохранённое логическое оформление не меняется. */
+template <typename Range>
+static FVM_Result masked_ranges(const Field &field, fvm_detail::vector<Range> &ranges)
+{
+    size_t source = 0, display = 0;
+    for (size_t i = 0; i < ranges.size(); ++i)
+    {
+        FVM_Result result = masked_range_boundary(field, source, display, ranges[i].first);
+        if (result == FVM_OK)
+        {
+            result = masked_range_boundary(field, source, display, ranges[i].last);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* EN: Record a nonempty row boundary. Allocation failure drops the optional hints.
  * RU: Сохранить границу непустой строки. При нехватке памяти сбросить метки. */
 static void text_paint_row_end(fvm_detail::vector<size_t> *&rows, const FVM_Path *path)
@@ -107,6 +151,28 @@ static FVM_Result textfield_paths(
             }
         }
     }
+    fvm_detail::vector<FVM_TextPathRange> display_ranges;
+    if (selected && field->password && count)
+    {
+        try
+        {
+            display_ranges.resize(count);
+            for (size_t i = 0; i < count; ++i)
+            {
+                display_ranges[i] = ranges[i];
+            }
+        }
+        catch (const std::bad_alloc &)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        const FVM_Result mapped = masked_ranges(*field, display_ranges);
+        if (mapped != FVM_OK)
+        {
+            return mapped;
+        }
+        ranges = display_ranges.begin();
+    }
     FVM_Result result = ensure_layout(c, field);
     if (result != FVM_OK)
     {
@@ -132,6 +198,10 @@ static FVM_Result textfield_paths(
         try
         {
             result = fvm_text_html_runs(object, field->text_size, markup);
+            if (result == FVM_OK && field->password)
+            {
+                result = masked_ranges(*field, markup);
+            }
         }
         catch (const std::bad_alloc &)
         {

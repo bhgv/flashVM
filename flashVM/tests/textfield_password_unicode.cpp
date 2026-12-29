@@ -96,6 +96,45 @@ void compare_selection(FVM_Context *c, FVM_Object *masked, FVM_Object *plain, bo
     equal_paths(a, b);
     equal_paths(ca, cb);
 }
+
+
+/* EN: Compare detached range contours for two disjoint Unicode ranges and literal masks.
+ * RU: Сравнить независимые контуры двух непересекающихся диапазонов Unicode и маски. */
+void compare_ranges(FVM_Context *c, FVM_Object *masked, FVM_Object *plain)
+{
+    const FVM_TextPathRange source[] = {{1, 5}, {9, 12}};
+    const FVM_TextPathRange display[] = {{1, 2}, {5, 6}};
+    FVM_Path *a = 0, *b = 0;
+    check(fvm_textfield_path_ranges(c, masked, source, 2, &a) == FVM_OK &&
+        fvm_textfield_path_ranges(c, plain, display, 2, &b) == FVM_OK, "export two selected paths");
+    check(a && b && fvm_path_count(b), "nonempty reference contours");
+    equal_paths(a, b);
+    const FVM_TextPathRange invalid[] = {{2, 5}};
+    a = 0;
+    check(fvm_textfield_path_ranges(c, masked, invalid, 1, &a) == FVM_INVALID_ARGUMENT && !a,
+        "reject interior UTF-8 byte in a range");
+}
+
+
+/* EN: Compare whole-field geometry with retained underline on a supplementary scalar.
+ * RU: Сравнить геометрию поля с сохранённым подчёркиванием дополнительного скаляра. */
+void compare_markup(FVM_Context *c, FVM_Object *masked, FVM_Object *plain)
+{
+    FVM_Value value;
+    check(fvm_value_string(&value, "A<u>\xf0\x9f\x98\x80</u>B") == FVM_OK &&
+        fvm_object_set(c, masked, "htmlText", &value) == FVM_OK, "set masked markup");
+    check(fvm_value_string(&value, "*<u>*</u>*") == FVM_OK &&
+        fvm_object_set(c, plain, "htmlText", &value) == FVM_OK, "set reference markup");
+    FVM_Path *a = 0, *b = 0;
+    check(fvm_textfield_path(c, masked, &a) == FVM_OK && fvm_textfield_path(c, plain, &b) == FVM_OK,
+        "export underlined markup");
+    const FVM_TextPathRange all = {0, 3};
+    FVM_Path *bare = 0;
+    check(fvm_textfield_path_ranges(c, plain, &all, 1, &bare) == FVM_OK && bare &&
+        fvm_path_count(b) > fvm_path_count(bare), "reference has real underline contours");
+    fvm_path_destroy(bare);
+    equal_paths(a, b);
+}
 }
 #endif
 
@@ -135,9 +174,11 @@ int main()
     compare_selection(c, masked, plain, false);
     compare_selection(c, masked, plain, true);
     counted_text(c, masked, "A\xf0\x9f\x98\x80\xd0\x96\r\n\xe4\xb8\xad" "B", 13);
+    compare_ranges(c, masked, plain);
+    compare_markup(c, masked, plain);
     fvm_context_destroy(c);
     fvm_runtime_destroy(runtime);
-    puts("masked Unicode: caret, pointer and both selection paths passed");
+    puts("masked Unicode: caret, pointer, selection, ranges and underline passed");
 #else
     puts("masked Unicode: skipped (NO_FONTS)");
 #endif

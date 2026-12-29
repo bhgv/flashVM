@@ -58,6 +58,17 @@ partition, UTF-8 boundary/bounds rejection, quotas, empty output and detached
 ownership. Existing underline/scroll/counting and JIT field regressions remain
 separate compatibility checks. This closes no Flash compatibility or physical
 platform milestone.
+## Masked Unicode ranges (0.2794)
+
+The public range descriptor always addresses the original scalar-aligned
+UTF-8 byte stream, including when displayAsPassword is enabled. The native
+exporter translates a detached copy of sorted ranges to the one-byte-per-scalar
+masked layout in one forward scan. Retained HTML underline spans use the same
+mapping; logical text, style and caller descriptors remain unchanged.
+Invalid/split byte intervals still fail before path publication. A font-backed
+[regression](../tests/textfield_password_unicode.cpp) compares multiple disjoint
+ranges, actual underline commands and invalid boundaries with a literal mask.
+See also [caret and selection](STANDARD_TEXT.md#password-geometry-and-unicode-02792).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
