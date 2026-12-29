@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2854:** [Explicit AIR roots for SWF44, SWF50 and SWF51](../flashVM/doc/AIR_RUNTIME.md#roots) — R49–R51. Separate bounded inspection and opt-in playback of the existing AVM2 subset in FWS, CWS and ZWS.
+
 **0.2853:** [SWF39–43 in the AS3 toolchain and VM](../flashVM/doc/SWF43_SUBSET.md#targets) — R40–R48 partial checkpoint. Exact FP28–32 ceilings, mixed movies, file selection, media and rollback across the final Player profiles.
 
 **0.2852:** [SWF38 and approved audio output changes](../flashVM/doc/SWF38_SUBSET.md#targets) — FP27 classes, context-owned device lists, input-scoped approval, change reasons and hotplug.

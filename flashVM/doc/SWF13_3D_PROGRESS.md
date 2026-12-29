@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2854 — R49 · Explicit AIR roots for SWF44, SWF50 and SWF51
+
+[Explicit AIR roots for SWF44, SWF50 and SWF51](AIR_RUNTIME.md#roots) — R49–R51. Separate bounded inspection and opt-in playback of the existing AVM2 subset in FWS, CWS and ZWS.
+
 ## 0.2853 — R44 · SWF39–43 in the AS3 toolchain and VM
 
 [SWF39–43 in the AS3 toolchain and VM](SWF43_SUBSET.md#targets) — R40–R48 partial checkpoint. Exact FP28–32 ceilings, mixed movies, file selection, media and rollback across the final Player profiles.

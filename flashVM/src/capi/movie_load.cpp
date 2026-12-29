@@ -2,6 +2,7 @@
  * EN: Canonical movie replacement and pre-load native API profile selection.
  * RU: Замена канонического фильма и выбор профиля нативных имён до загрузки.
  */
+#include "../swf/air_profile.hpp"
 #include "../core/sampler_state.hpp"
 #include "../standard/async_tasks.hpp" /* Reap detached script workers at teardown. */
 #include "../standard/timers.hpp" /* Context-owned timer initialization and teardown. */
@@ -105,7 +106,7 @@ FVM_Result fvm_context_get_avm2_api_profile(const FVM_Context *context, FVM_AVM2
 
 /* EN: Replace context's canonical SWF from length borrowed bytes on success.
  * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
-FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
+static FVM_Result load_root(FVM_Context *context, const void *data, size_t length, unsigned int air_version)
 {
     if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
         context->destroying || context->gc_collecting || context->gc_releasing ||
@@ -122,7 +123,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
     FVM_AVM2Movie plan;
     plan.api_profile = context->avm2_api_profile;
-    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan);
+    FVM_Result result = fvm_swf_decode(data, length, limit, decoded, &info, &plan, 0, air_version);
     if (result != FVM_OK)
     {
         return result;
@@ -173,5 +174,20 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     context->swf_frame_fraction = 0;
     context->player9_system_paused = false;
     return FVM_OK;
+}
+
+
+/* [GC:] EN: Player only. RU: Только Player. */
+FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
+{
+    return load_root(context, data, length, 0);
+}
+
+
+/* [GC:] EN/RU: See flashvm/air.h / См. flashvm/air.h. */
+FVM_Result fvm_air_load_memory(FVM_Context *context, FVM_AIRProfile profile, const void *data, size_t length)
+{
+    const unsigned int version = fvm_air::header(profile);
+    return version ? load_root(context, data, length, version) : FVM_INVALID_ARGUMENT;
 }
 }

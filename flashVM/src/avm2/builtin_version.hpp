@@ -4,6 +4,7 @@
  */
 #ifndef FVM_AVM2_BUILTIN_VERSION_HPP
 #define FVM_AVM2_BUILTIN_VERSION_HPP
+#include "../swf/air_profile.hpp"
 #include "vector_types.hpp"
 #include "flashvm/avm2_api_profile.h"
 #include "display_options.hpp"
@@ -34,6 +35,12 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
     if (version < FVM_SWF_VERSION_10)
     {
         return FVM_AVM2_API_FP9;
+    }
+    /* EN: Share only the existing Player surface, preserving the real movie header.
+     * RU: Только реализованные API Player, с сохранением настоящей версии фильма. */
+    if (fvm_air::retained(version))
+    {
+        version = FVM_SWF_VERSION_43;
     }
     switch (version)
     {

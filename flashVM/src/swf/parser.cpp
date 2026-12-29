@@ -2,6 +2,7 @@
  * File: src/swf/parser.cpp.
  */
 
+#include "../swf/air_profile.hpp"
 #include "format_constants.h"
 #include "decode.hpp"
 #include "document.hpp"
@@ -125,7 +126,7 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info, F
             if (admission == FVM_OK)
             {
                 admission = (parsed.version >= FVM_SWF_ABC_MIN_VERSION &&
-                             parsed.version <= FVM_SWF_AVM2_PLAYBACK_MAX_VERSION) ?
+                             (parsed.version <= FVM_SWF_AVM2_PLAYBACK_MAX_VERSION || fvm_air::retained(parsed.version))) ?
                     profile.accept(code, p + pos, length, frame, scripts.size(), limit) : FVM_UNSUPPORTED;
                 if (admission != FVM_OK && admission != FVM_UNSUPPORTED)
                 {
@@ -202,7 +203,7 @@ FVM_Result fvm_swf_inspect_canonical(const unsigned char *data, size_t size, FVM
 {
     if (!data || size < 14 || !info || info->struct_size != sizeof(*info) ||
         data[0] != 'F' || data[1] != 'W' || data[2] != 'S' ||
-        data[3] < FVM_SWF_VERSION_1 || data[3] > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION ||
+        data[3] < FVM_SWF_VERSION_1 || (data[3] > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION && !fvm_air::retained(data[3])) ||
         read32(data + 4) != size)
     {
         return FVM_INVALID_ARGUMENT;
@@ -214,7 +215,7 @@ FVM_Result fvm_swf_inspect_canonical(const unsigned char *data, size_t size, FVM
 /* Decode swf. */
 FVM_Result
 fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<unsigned char> &bytes, FVM_SWFInfo *info,
-               FVM_AVM2Movie *avm2, FVM_Object *scope)
+               FVM_AVM2Movie *avm2, FVM_Object *scope, unsigned int air_version)
 {
     const unsigned char *p = (const unsigned char *)data;
     if (!info || info->struct_size != sizeof(*info) || !p || size < 8)
@@ -222,7 +223,8 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
         return FVM_INVALID_ARGUMENT;
     }
     if (p[1] != 'W' || p[2] != 'S' || (p[0] != 'F' && p[0] != 'C' && p[0] != 'Z') || p[3] < FVM_SWF_VERSION_1 ||
-        p[3] > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION)
+        (air_version ? !avm2 || !fvm_air::retained(air_version) || p[3] != air_version :
+            p[3] > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION))
     {
         return FVM_UNSUPPORTED;
     }
@@ -248,7 +250,7 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (declared > limit || declared > (size_t)-1 || (p[0] == 'Z' && size > limit))
+    if (declared > limit || declared > (size_t)-1 || ((air_version || p[0] == 'Z') && size > limit))
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -325,4 +327,19 @@ extern "C" FVM_Result fvm_swf_inspect(const void *data, size_t size, FVM_SWFInfo
     fvm_detail::vector<unsigned char> bytes;
     FVM_AVM2Movie plan;
     return fvm_swf_decode(data, size, FVM_SWF_DEFAULT_LIMIT, bytes, info, &plan);
+}
+
+
+/* EN/RU: See flashvm/air.h / См. flashvm/air.h. */
+extern "C" FVM_Result fvm_air_inspect(FVM_AIRProfile profile, const void *data, size_t size,
+    size_t limit, FVM_SWFInfo *info)
+{
+    const unsigned int version = fvm_air::header(profile);
+    if (!version || !limit || limit > FVM_SWF_DEFAULT_LIMIT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_detail::vector<unsigned char> bytes;
+    FVM_AVM2Movie plan;
+    return fvm_swf_decode(data, size, limit, bytes, info, &plan, 0, version);
 }

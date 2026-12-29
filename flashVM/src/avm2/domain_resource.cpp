@@ -2,6 +2,7 @@
  * [GC:] EN: Own ABC plans, rooted script globals and native code for loaded clips.
  * RU: Хранить планы ABC, корни скриптов и машинный код загруженных клипов.
  */
+#include "../swf/air_profile.hpp"
 #include "domain_resource.hpp"
 #include "../swf/format_constants.h"
 #include "prepare.hpp"
@@ -72,7 +73,8 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     {
         return FVM_OK;
     }
-    if (plan.swf_version < FVM_SWF_ABC_MIN_VERSION || plan.swf_version > FVM_SWF_AVM2_PLAYBACK_MAX_VERSION)
+    if (plan.swf_version < FVM_SWF_ABC_MIN_VERSION || (plan.swf_version > FVM_SWF_AVM2_PLAYBACK_MAX_VERSION &&
+        !fvm_air::retained(plan.swf_version)))
     {
         return FVM_INVALID_ARGUMENT;
     }

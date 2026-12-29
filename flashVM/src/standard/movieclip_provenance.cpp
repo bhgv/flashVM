@@ -1,4 +1,5 @@
 /* FlashVM: read retained source SWF version independently from ambient execution metadata. */
+#include "../swf/air_profile.hpp"
 #include "movieclip_state.hpp"
 #include "movieclip_storage.hpp"
 #include "movieclip_provenance_constants.h"
@@ -20,7 +21,9 @@ FVM_Result fvm_movieclip_library_version(FVM_Context *c, FVM_Object *library, un
     {
         const FVM_Value &value = field->second;
         if (value.type != FVM_VALUE_NUMBER || !(value.number >= FVM_SWF_VERSION_1) ||
-            value.number > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION || std::floor(value.number) != value.number)
+            value.number > fvm_air::Air51Header || std::floor(value.number) != value.number ||
+            (value.number > FVM_SWF_SCENE_PLAYBACK_MAX_VERSION &&
+             !fvm_air::retained(static_cast<unsigned int>(value.number))))
         {
             return FVM_INVALID_ARGUMENT;
         }

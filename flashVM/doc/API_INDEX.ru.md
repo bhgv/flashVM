@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R49: Явные корни AIR для SWF44, SWF50 и SWF51](AIR_RUNTIME.ru.md#roots).
+
 [R44: SWF39–43 в инструментах AS3 и VM](SWF43_SUBSET.ru.md#targets).
 
 [R39: SWF38 и выбор аудиовыхода с разрешения хоста](SWF38_SUBSET.ru.md#targets).

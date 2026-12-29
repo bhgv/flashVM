@@ -2,7 +2,7 @@
 
 [Русский](AIR_COMPATIBILITY_ROADMAP.ru.md) · [Full roadmap](SWF13_3D_ROADMAP.md) · [Global help](../../docs/GLOBAL_HELP.md) · [Historical SWF/Player reference](SWF_HISTORY.md) · [Limitations ledger](SWF_HOST_LIMITS.md)
 
-Status: **planned**, not implemented or certified by this document. Baseline reviewed: master 32b741f7bb805f1a28030557b533a1561f165e8f, FlashVM 0.2558. R01–R48 and their historical Player gates are unchanged. R49–R55 are a separate standalone AIR compatibility track, not a browser plugin or a replacement for the FlashVM–DisVM architecture.
+Progress through R49–R51 is recorded in [AIR runtime](AIR_RUNTIME.md#roots). The following tables describe the complete target. Player and AIR admission remain separate.
 
 ## Contents
 
