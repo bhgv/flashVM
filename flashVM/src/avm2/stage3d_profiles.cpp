@@ -9,6 +9,12 @@
 
 namespace fvm_avm2
 {
+/* EN/RU: See stage3d_private.hpp. / См. stage3d_private.hpp. */
+bool stage3d_standard_caller(FVM_Context *context, const Stage3DDeviceLease *lease)
+{
+    return lease && lease->standard && caller_api_at_least(context, FVM_AVM2_API_FP14);
+}
+
 
 
 /* EN/RU: Contract/Договор — stage3d_objects.hpp. */

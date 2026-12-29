@@ -135,11 +135,6 @@ FVM_Result call_stage3d_sampler(FVM_Object &handle, fvm_detail::vector<FVM_Value
     }
     FVM_GraphicsSamplerState state;
     fvm_graphics_sampler_init(&state);
-    if (values[0].number < 0 || values[0].number >= FVM_GRAPHICS_TEXTURE_SLOTS ||
-        !decode_wrap(context, values[1], state) || !decode_filter(values[2], values[3], state))
-    {
-        return context3d_result(context, FVM_INVALID_ARGUMENT);
-    }
     /* [GC:] EN: Coercion may have disposed the receiver. Resolve only now.
      * RU: Преобразование могло удалить receiver; разрешить только сейчас. */
     Stage3DDeviceLease *lease = context3d_live_lease(handle);
@@ -147,7 +142,15 @@ FVM_Result call_stage3d_sampler(FVM_Object &handle, fvm_detail::vector<FVM_Value
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    return context3d_result(context,
-        fvm_graphics_program_set_sampler_state(lease->device, static_cast<unsigned int>(values[0].number), &state));
+    const bool standard = stage3d_standard_caller(context, lease);
+    const unsigned int slots = standard ? FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS : FVM_GRAPHICS_TEXTURE_SLOTS;
+    if (values[0].number < 0 || values[0].number >= slots ||
+        !decode_wrap(context, values[1], state) || !decode_filter(values[2], values[3], state))
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    const unsigned int slot = static_cast<unsigned int>(values[0].number);
+    return context3d_result(context, standard ? fvm_graphics_program_set_sampler_state2(lease->device, slot, &state) :
+        fvm_graphics_program_set_sampler_state(lease->device, slot, &state));
 }
 }

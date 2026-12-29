@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: SWF25 Standard CPU opt-in and guest AGAL2](GRAPHICS_AGAL2.md#guest-standard-02828).
+
 [R26: Multisampled MRT and per-output blending](GRAPHICS_AGAL2.md#mrt-msaa-02827).
 
 [R26: Scoped and multisampled RGBA16F targets](GRAPHICS_AGAL2.md#half-scope-02826).
@@ -452,6 +454,7 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 - [fvm_graphics_texture_layout_extended](FVM_GRAPHICS_TEXTURE_LAYOUT_EXTENDED.md) / [RU](FVM_GRAPHICS_TEXTURE_LAYOUT_EXTENDED.ru.md).
 - [fvm_graphics_texture_create_extended](FVM_GRAPHICS_TEXTURE_CREATE_EXTENDED.md) / [RU](FVM_GRAPHICS_TEXTURE_CREATE_EXTENDED.ru.md).
 - [fvm_stage3d_configure_extended_reference](FVM_STAGE3D_CONFIGURE_EXTENDED_REFERENCE.md) / [RU](FVM_STAGE3D_CONFIGURE_EXTENDED_REFERENCE.ru.md).
+- [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md) / [RU](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.ru.md).
 
 - [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.md) / [RU](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.ru.md).
 
@@ -580,6 +583,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_sound_pcm_extract` | function | [include/flashvm/sound_pcm_extract.h:40](../include/flashvm/sound_pcm_extract.h#L40) |
 | `fvm_sound_sample_data_pcm` | function | [include/flashvm/sound_sample_data.h:39](../include/flashvm/sound_sample_data.h#L39) |
 | `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:81](../include/flashvm/stage3d.h#L81) |
+| `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:51](../include/flashvm/stage.h#L51) |
 | `fvm_stage_get_quality` | function | [include/flashvm/stage.h:62](../include/flashvm/stage.h#L62) |
 | `fvm_stage_get_update` | function | [include/flashvm/stage.h:105](../include/flashvm/stage.h#L105) |

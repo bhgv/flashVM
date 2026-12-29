@@ -7,6 +7,7 @@
 #include "stage3d_objects.hpp"
 #include "library_values.hpp"
 #include "flashvm/graphics_vertex.h"
+#include "flashvm/graphics_program2.h"
 
 #define FVM_STAGE3D_REGISTER_COMPONENTS 4U /* EN: xyzw lanes / RU: Компоненты xyzw. */
 
@@ -22,8 +23,8 @@ const unsigned long PlaneVisible = LibrarySixth; /* EN: Visibility flag. RU: В�
 const unsigned long PlaneIndex = PlaneVisible + 1U; /* EN: Stable plane index. RU: Постоянный номер слоя. */
 const unsigned long ContextProgram = LibrarySecond; /* [GC:] EN: Strong selected program edge. RU: Сильная связь с программой. */
 const unsigned long ContextVertexFirst = LibraryThird; /* [GC:] EN: Eight strong vertex edges. RU: Восемь сильных связей вершин. */
-const unsigned long ContextTextureFirst = ContextVertexFirst + FVM_GRAPHICS_AGAL_ATTRIBUTES; /* [GC:] EN: Eight strong fs edges. RU: Восемь сильных связей fs. */
-const unsigned long ContextRenderTarget = ContextTextureFirst + FVM_GRAPHICS_TEXTURE_SLOTS; /* [GC:] EN: Strong target edge. RU: Сильная связь цели. */
+const unsigned long ContextTextureFirst = ContextVertexFirst + FVM_GRAPHICS_AGAL_ATTRIBUTES; /* [GC:] EN: Sixteen strong fs edges. RU: Шестнадцать сильных связей fs. */
+const unsigned long ContextRenderTarget = ContextTextureFirst + FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; /* [GC:] EN: Strong target edge. RU: Сильная связь цели. */
 const unsigned long ContextTargetNeedsClear = ContextRenderTarget + 1U; /* EN: Historical texture first clear. RU: Первая очистка цели. */
 const unsigned long ContextAtfFirst = ContextTargetNeedsClear + 1U; /* [GC:] EN: Pending ATF texture roots. RU: Ссылки ожидающих ATF. */
 const unsigned int ContextAtfLimit = 32U; /* EN: Jobs per device. RU: Запросы на устройство. */
@@ -47,6 +48,7 @@ struct Stage3DDeviceLease
     FVM_GraphicsDevice *device; /* Owned until context disposal / Устройство контекста. */
     Stage3DAtfJobs *atf; /* Native-only queue / Нативная очередь. */
     size_t owners; /* Context and buffer wrappers / Контекст и обёртки. */
+    bool standard; /* CPU Standard subset / Подмножество Standard на CPU. */
     bool extended; /* Explicit reference profile / Явный эталонный профиль. */
     bool constrained; /* Immutable profile / Неизменяемый профиль. */
 };
@@ -244,9 +246,13 @@ enum Stage3DRequestKind
     RequestConstrained, /* CPU constrained / Ограниченный CPU. */
     RequestExtended,    /* Explicit reference opt-in / Явное включение. */
     RequestHardwareMatch, /* Requires GPU, no CPU fallback / Только GPU. */
-    RequestStandard       /* Recognized, unavailable / Известен, недоступен. */
+    RequestStandard       /* CPU reference opt-in / Явное включение CPU. */
 };
 
+
+/* EN: Require a Standard device and an effective FP14+ caller.
+ * RU: Проверить устройство Standard и эффективный API FP14+ вызывающего. */
+bool stage3d_standard_caller(FVM_Context *context, const Stage3DDeviceLease *lease);
 
 /* EN: Decode exact profile string under the active API gate.
  * RU: Распознать точную строку профиля с допуском вызывающего API. */

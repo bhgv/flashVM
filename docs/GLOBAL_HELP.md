@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2828:** [SWF25 Standard CPU opt-in and guest AGAL2](../flashVM/doc/GRAPHICS_AGAL2.md#guest-standard-02828) — Independent host budget, FP14 caller checks and full guest shader banks. Hardware matching remains unavailable on CPU.
+
 **0.2827:** [Multisampled MRT and per-output blending](../flashVM/doc/GRAPHICS_AGAL2.md#mrt-msaa-02827) — Retain individual CPU samples and configure each color mask and blend independently.
 
 **0.2826:** [Scoped and multisampled RGBA16F targets](../flashVM/doc/GRAPHICS_AGAL2.md#half-scope-02826) — One-shot mip rendering and scoped 1/2/4/8-sample CPU targets with independent D24S8, half resolve and byte snapshots.

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2828 — R26 · SWF25 Standard CPU opt-in and guest AGAL2
+
+[SWF25 Standard CPU opt-in and guest AGAL2](GRAPHICS_AGAL2.md#guest-standard-02828) — Independent host budget, FP14 caller checks and full guest shader banks. Hardware matching remains unavailable on CPU.
+
 ## 0.2827 — R26 · Multisampled MRT and per-output blending
 
 [Multisampled MRT and per-output blending](GRAPHICS_AGAL2.md#mrt-msaa-02827) — Retain individual CPU samples and configure each color mask and blend independently.

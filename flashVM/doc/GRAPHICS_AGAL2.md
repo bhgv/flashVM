@@ -678,6 +678,27 @@ work callback or resolve discards all private results. This extends
 the [single-sample call](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md)
 without changing its layout or defaults. Native CPU only.
 
+<a id="guest-standard-02828"></a>
+## v0.2828 — SWF25 Standard CPU opt-in and guest AGAL2
+
+The [host switch](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md) admits direct
+`auto` and `software` requests for `standard` on the CPU reference device.
+The executing movie needs SWF25 with effective FP14. Baseline, constrained
+and extended devices keep AGAL1 limits. A Standard device accepts the shared
+AGAL2 subset in Program3D.upload, up to 1024 instructions per stage. A failed
+replacement preserves the bound plan. Vector/Matrix uploads reach vc249
+and fc63. Slots fs0–15 have independent managed references, separate from
+the render target and pending ATF jobs. Legacy callers cannot bind a program
+or draw on Standard. Lower banks retain the old write bounds for those callers.
+
+[Mixed-domain ABC tests](../tests/avm2_stage3d_standard.cpp) execute genuine
+SWF24/25 closures in either root order with AUTO/FP13/FP14, interpreter
+and JIT. They check constant results, a 1024/1025 boundary, GC, disposal,
+loss and the last sampler. [Event tests](../tests/avm2_stage3d_profile_matching.cpp)
+cover refusal, reuse and budget changes. This checkpoint exposes single-target
+drawing. Guest MRT and float textures, full FP14 behavior and physical GPU
+acceptance remain separate work.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

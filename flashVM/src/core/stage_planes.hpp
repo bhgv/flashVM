@@ -14,13 +14,14 @@ struct FVM_Stage3DHostState
 {
     unsigned int count; /* EN: Admitted plane slots / RU: Допущенные слоты. */
     unsigned int next;  /* EN: Round-robin render request cursor / RU: Курсор очереди. */
+    unsigned long standard_bytes; /* CPU Standard budget / Бюджет Standard на CPU. */
     unsigned long extended_bytes; /* Explicit reference budget / Явный бюджет. */
     int alpha;          /* EN: 0 opaque, 1 source-over / RU: Режим альфы. */
 
 
     /* EN: One lazy software plane and historical opaque presentation.
      * RU: Один ленивый программный слой и непрозрачный исторический вывод. */
-    FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), extended_bytes(0), alpha(0)
+    FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), standard_bytes(0), extended_bytes(0), alpha(0)
     {
     }
 };

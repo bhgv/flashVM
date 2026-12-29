@@ -53,7 +53,7 @@ FVM_Result convert(FVM_Context *context, fvm_detail::vector<FVM_Value> &values, 
  * Окончательная атомарная запись — в C API; указатель не сохраняется.
  * -1 по умолчанию использует целые регистры, не неполные компоненты. */
 FVM_Result upload_vector(FVM_Context *context, FVM_GraphicsDevice *device,
-    FVM_GraphicsShaderStage stage, unsigned int first, unsigned int limit,
+    FVM_GraphicsShaderStage stage, unsigned int first, unsigned int limit, unsigned int flags,
     const fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
 {
     const VectorValue *vector = vector_value(context, values[2]);
@@ -81,7 +81,7 @@ FVM_Result upload_vector(FVM_Context *context, FVM_GraphicsDevice *device,
     {
         return charged;
     }
-    float snapshot[FVM_GRAPHICS_AGAL_CONSTANTS * FVM_STAGE3D_REGISTER_COMPONENTS];
+    float snapshot[FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS * FVM_STAGE3D_REGISTER_COMPONENTS];
     const double max = std::numeric_limits<float>::max();
     for (size_t i = 0; i < lanes; ++i)
     {
@@ -92,8 +92,8 @@ FVM_Result upload_vector(FVM_Context *context, FVM_GraphicsDevice *device,
         }
         snapshot[i] = static_cast<float>(value);
     }
-    return context3d_result(context, fvm_graphics_program_set_constants(device, stage,
-        first, static_cast<unsigned int>(count), snapshot, lanes));
+    return context3d_result(context, fvm_graphics_program_set_constants_options(device, stage,
+        first, static_cast<unsigned int>(count), snapshot, lanes, flags));
 }
 
 
@@ -104,7 +104,7 @@ FVM_Result upload_vector(FVM_Context *context, FVM_GraphicsDevice *device,
  * обменять строки/столбцы. При ошибке матрица и банк не меняются.
  * C API атомарно отклоняет неконечные компоненты binary32. */
 FVM_Result upload_matrix(FVM_Context *context, FVM_GraphicsDevice *device,
-    FVM_GraphicsShaderStage stage, unsigned int first, unsigned int limit,
+    FVM_GraphicsShaderStage stage, unsigned int first, unsigned int limit, unsigned int flags,
     const fvm_detail::vector<FVM_Value> &values, FVM_ExecutionWorkScope &work)
 {
     const Matrix3DData *matrix = matrix3d_value(context, values[2]);
@@ -132,8 +132,8 @@ FVM_Result upload_matrix(FVM_Context *context, FVM_GraphicsDevice *device,
                 lane * FVM_MATRIX3D_ORDER + reg : reg * FVM_MATRIX3D_ORDER + lane];
         }
     }
-    return context3d_result(context, fvm_graphics_program_set_constants(device, stage,
-        first, FVM_MATRIX3D_ORDER, snapshot, FVM_MATRIX3D_ELEMENTS));
+    return context3d_result(context, fvm_graphics_program_set_constants_options(device, stage,
+        first, FVM_MATRIX3D_ORDER, snapshot, FVM_MATRIX3D_ELEMENTS, flags));
 }
 }
 
@@ -172,7 +172,10 @@ FVM_Result call_stage3d_constants(FVM_Object &handle, const FVM_Value &name,
     {
         return converted;
     }
-    FVM_GraphicsDevice *device = context3d_live(handle);
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    FVM_GraphicsDevice *device = lease ? lease->device : 0;
+    const bool standard = stage3d_standard_caller(context, lease);
+    const unsigned int flags = standard ? FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET : 0U;
     if (!device)
     {
         return context3d_result(context, FVM_NOT_FOUND);
@@ -182,12 +185,12 @@ FVM_Result call_stage3d_constants(FVM_Object &handle, const FVM_Value &name,
     if (core_name(values[0], "vertex"))
     {
         stage = FVM_GRAPHICS_SHADER_VERTEX;
-        limit = FVM_GRAPHICS_AGAL_CONSTANTS;
+        limit = standard ? FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS : FVM_GRAPHICS_AGAL_CONSTANTS;
     }
     else if (core_name(values[0], "fragment"))
     {
         stage = FVM_GRAPHICS_SHADER_FRAGMENT;
-        limit = FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS;
+        limit = standard ? FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS;
     }
     else
     {
@@ -198,7 +201,7 @@ FVM_Result call_stage3d_constants(FVM_Object &handle, const FVM_Value &name,
         return range_error(context);
     }
     const unsigned int first = static_cast<unsigned int>(values[1].number);
-    return matrix ? upload_matrix(context, device, stage, first, limit, values, work) :
-        upload_vector(context, device, stage, first, limit, values, work);
+    return matrix ? upload_matrix(context, device, stage, first, limit, flags, values, work) :
+        upload_vector(context, device, stage, first, limit, flags, values, work);
 }
 }

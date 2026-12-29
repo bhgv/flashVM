@@ -86,6 +86,7 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     FVM_Context *context = plane.owner;
     const bool constrained = kind == RequestConstrained;
     const bool extended = kind == RequestExtended;
+    const bool standard = kind == RequestStandard;
     FVM_Object *old = load_object(&plane, PlaneContext);
     FVM_ObjectRootScope retained(context, old);
     if (constrained)
@@ -116,7 +117,7 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     {
         value.object->indexed[ContextVertexFirst + slot] = object(0);
     }
-    for (unsigned int slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
+    for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++slot)
     {
         value.object->indexed[ContextTextureFirst + slot] = object(0);
     }
@@ -126,9 +127,9 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     result = fvm_graphics_device_config_init(&config);
     if (result == FVM_OK)
     {
-        if (extended)
+        if (extended || standard)
         {
-            config.byte_limit = context->stage3d_host.extended_bytes;
+            config.byte_limit = standard ? context->stage3d_host.standard_bytes : context->stage3d_host.extended_bytes;
         }
         result = fvm_graphics_device_create_cpu(&config, &device);
     }
@@ -145,6 +146,7 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     device->constrained_profile = constrained ? 1 : 0;
     lease->constrained = constrained;
     lease->extended = extended;
+    lease->standard = standard;
     lease->device = device;
     lease->atf = 0;
     lease->owners = 1;
@@ -278,7 +280,7 @@ void context3d_dispose(FVM_Object &handle)
     {
         handle.indexed[ContextVertexFirst + slot] = object(0);
     }
-    for (unsigned int slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
+    for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++slot)
     {
         handle.indexed[ContextTextureFirst + slot] = object(0);
     }
@@ -343,11 +345,12 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     FVM_Object *handle = load_object(plane, PlaneContext);
     Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
     const bool extended = kind == RequestExtended;
-    const bool unavailable = kind == RequestHardwareMatch || kind == RequestStandard ||
-        (extended && !host.extended_bytes);
+    const bool standard = kind == RequestStandard;
+    const unsigned long budget = standard ? host.standard_bytes : (extended ? host.extended_bytes : 0);
+    const bool unavailable = kind == RequestHardwareMatch || ((extended || standard) && !budget);
     FVM_Result result = unavailable ? FVM_UNSUPPORTED :
         (lease && lease->constrained == constrained && lease->extended == extended &&
-         (!extended || lease->device->config.byte_limit == host.extended_bytes) ? FVM_OK : create_context(*plane, kind));
+         lease->standard == standard && (!budget || lease->device->config.byte_limit == budget) ? FVM_OK : create_context(*plane, kind));
     if (result == FVM_OK)
     {
         return service_event(*plane, NativeEvent, "context3DCreate");
@@ -455,7 +458,7 @@ FVM_Result stage3d_host_lose(FVM_Context *context, unsigned int index)
         return result;
     }
     const Stage3DDeviceLease *lease = context3d_live_lease(*handle);
-    const Stage3DRequestKind kind = lease->extended ? RequestExtended :
+    const Stage3DRequestKind kind = lease->standard ? RequestStandard : lease->extended ? RequestExtended :
         (lease->constrained ? RequestConstrained : RequestBaseline);
     result = fvm_graphics_device_lose(device);
     if (result == FVM_OK)

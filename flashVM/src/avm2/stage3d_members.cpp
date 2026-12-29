@@ -127,11 +127,12 @@ FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
             const FVM_Value selected = load_slot(&handle, ContextProfile);
             if (selected.type != FVM_VALUE_NUMBER ||
                 (selected.number != RequestBaseline && selected.number != RequestConstrained &&
-                 selected.number != RequestExtended))
+                 selected.number != RequestExtended && selected.number != RequestStandard))
             {
                 return FVM_NOT_FOUND;
             }
-            return fvm_value_string(&out, selected.number == RequestExtended ? "baselineExtended" :
+            return fvm_value_string(&out, selected.number == RequestStandard ? "standard" :
+                selected.number == RequestExtended ? "baselineExtended" :
                 (selected.number == RequestConstrained ? "baselineConstrained" : "baseline"));
         }
         return fvm_value_string(&out, context3d_live(handle) ? "Software (FlashVM CPU RGBA8)" : "Disposed");

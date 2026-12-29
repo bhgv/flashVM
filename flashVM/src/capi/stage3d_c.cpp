@@ -102,14 +102,32 @@ extern "C" FVM_Result fvm_stage3d_lose(FVM_Context *context, unsigned int index)
 }
 
 
+/* EN: Accept zero or a per-device budget inside both host caps.
+ * RU: Допустить ноль или бюджет устройства в обоих пределах хоста. */
+static bool reference_budget(FVM_Context *context, unsigned long bytes)
+{
+    return usable(context) && (!bytes || (bytes >= 96UL * 1024UL * 1024UL &&
+        bytes <= FVM_GRAPHICS_DEVICE_MAX_BYTES && bytes <= fvm_avm2::byte_array_limit(context)));
+}
+
 /* EN/RU: Contract/Договор — flashvm/stage3d.h. */
 extern "C" FVM_Result fvm_stage3d_configure_extended_reference(FVM_Context *context, unsigned long byte_limit)
 {
-    if (!usable(context) || (byte_limit && (byte_limit < 96UL * 1024UL * 1024UL ||
-        byte_limit > FVM_GRAPHICS_DEVICE_MAX_BYTES || byte_limit > fvm_avm2::byte_array_limit(context))))
+    if (!reference_budget(context, byte_limit))
     {
         return FVM_INVALID_ARGUMENT;
     }
     context->stage3d_host.extended_bytes = byte_limit;
+    return FVM_OK;
+}
+
+/* EN/RU: Contract/Договор — flashvm/stage3d.h. */
+extern "C" FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *context, unsigned long byte_limit)
+{
+    if (!reference_budget(context, byte_limit))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->stage3d_host.standard_bytes = byte_limit;
     return FVM_OK;
 }

@@ -37,3 +37,19 @@
 AGAL2, согласование Standard, float-текстуры, несколько целей рендера,
 сравнение с историческими плеерами/устройствами и приёмка R25 остаются
 открытыми. Поддержка Standard пока не объявляется.
+
+## 0.2828 · Stage3D
+
+[Standard / AGAL2](GRAPHICS_AGAL2.ru.md#guest-standard-02828) · [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.ru.md)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
+<!-- source-links:end -->

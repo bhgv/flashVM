@@ -1,0 +1,30 @@
+# fvm_stage3d_configure_standard_reference
+
+[English](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md) · [Standard / AGAL2](GRAPHICS_AGAL2.ru.md#guest-standard-02828)
+
+```c
+#include "flashvm/stage3d.h"
+FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *context, unsigned long byte_limit);
+```
+
+Задаёт бюджет для будущих прямых запросов Standard в данном контексте VM. Вызывается владельцем вне исполнения гостя и callback. Аргумент `context` обязателен, ссылка остаётся у вызывающего. `byte_limit` равен нулю для отключения (по умолчанию) либо задаёт 96–256 МиБ в байтах на устройство в пределах лимита памяти VM. При успехе возвращается [`FVM_OK`](../include/flashvm/flashvm.h#L44), при неверном контексте, повторном входе или бюджете возвращается [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) с сохранением прежней политики.
+
+Настройка независима от baselineExtended. Бюджет проверяется при обслуживании запроса. Для того же профиля и бюджета повторно используется живой контекст. Смена бюджета сама по себе не изменяет устройства. После потери контекста автоматический запрос учитывает текущую политику. При отключении прямой запрос даёт асинхронную ошибку, существующий контекст сохраняется. Аппаратное согласование на CPU недоступно.
+
+[Stage3D](AVM2_STAGE3D_PROFILE_MATCHING.ru.md) · [ABC](../tests/avm2_stage3d_standard.cpp) · [C++](../src/capi/stage3d_c.cpp)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
+<!-- source-links:end -->

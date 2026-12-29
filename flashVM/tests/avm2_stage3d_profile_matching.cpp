@@ -418,6 +418,27 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
             events.failed == before.failed + 3 && events.created == before.created &&
             load_object(plane,PlaneContext) == current && context3d_live(*current));
         CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"baselineExtended"));
+        CHECK(fvm_stage3d_configure_standard_reference(context,budget) == FVM_OK);
+        fvm_value_string(&profiles->elements[0],"standard");
+        CHECK(call(modern,Match,2,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            events.failed == before.failed + 4 && events.created == before.created && context3d_live(*current));
+        fvm_value_string(&args[1],"auto");
+        fvm_value_string(&args[2],"standard");
+        CHECK(call(modern,Request,3,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            events.created == before.created + 1 && !context3d_live(*current));
+        handle = object(load_object(plane,PlaneContext));
+        FVM_ObjectRootScope standard_root(context,handle.object);
+        CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"standard"));
+        CHECK(call(modern,Request,3,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            events.created == before.created + 2 && load_object(plane,PlaneContext) == handle.object);
+        CHECK(call(modern,Request,3,args,out) == FVM_OK &&
+            fvm_stage3d_configure_standard_reference(context,budget+1024UL) == FVM_OK &&
+            fvm_stage_prepare_render(context) == FVM_OK && events.created == before.created + 3 &&
+            !context3d_live(*handle.object));
+        CHECK(fvm_stage3d_lose(context,0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
+            events.created == before.created + 4 && events.failed == before.failed + 4);
+        handle = object(load_object(plane,PlaneContext));
+        CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"standard"));
     }
     return fvm_avm1_set_trace_rooted(context,0,0,0) == FVM_OK;
 }

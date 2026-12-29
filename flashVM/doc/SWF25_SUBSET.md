@@ -38,3 +38,19 @@ See [IDE example](../../ide/dis/examples/as3-target/README.md).
 AGAL2, Standard profile negotiation, float textures, multiple render
 targets, historical player/physical device comparisons and outstanding
 R25 acceptance remain open. No Standard capability is advertised here.
+
+## 0.2828 · Stage3D
+
+[Standard / AGAL2](GRAPHICS_AGAL2.md#guest-standard-02828) · [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
+<!-- source-links:end -->

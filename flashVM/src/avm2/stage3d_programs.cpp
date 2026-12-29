@@ -74,7 +74,8 @@ FVM_Result create(FVM_Object &handle, FVM_Value &out, FVM_ExecutionWorkScope &wo
      * Actual retained memory is separately charged by the native device.
      * RU: Учесть ограниченную работу по максимальному размеру пары.
      * Удерживаемую память отдельно учитывает нативное устройство. */
-    FVM_Result result = charge_byte_array(work, 2U * FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES);
+    FVM_Result result = charge_byte_array(work, 2U * (stage3d_standard_caller(context, lease) ?
+        FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES : FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES));
     if (result != FVM_OK)
     {
         return result;
@@ -132,7 +133,8 @@ FVM_Result select(FVM_Object &handle, FVM_Value &value)
             return raise_error(context, NativeTypeError, "setProgram requires Program3D", 1034);
         }
         const ProgramResource *program = static_cast<const ProgramResource *>(value.object->resource);
-        if (!program || program->lease != lease)
+        if (!program || program->lease != lease ||
+            (lease->standard && !stage3d_standard_caller(context, lease)))
         {
             return context3d_result(context, FVM_INVALID_ARGUMENT);
         }
@@ -175,11 +177,11 @@ void dispose(FVM_Object &handle)
 /* EN: Snapshot a complete visible shader bounded by the format and owner.
  * RU: Снять весь видимый шейдер с лимитом формата и владельца. */
 FVM_Result snapshot_program(FVM_ExecutionWorkScope &work,
-    const ByteArray &bytes, size_t limit, Bytes &out)
+    const ByteArray &bytes, size_t limit, size_t shader_limit, Bytes &out)
 {
     ByteArrayReadAccess access(bytes);
     const size_t size = std::min(bytes.read_end, access.data().size());
-    if (!size || size > FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES)
+    if (!size || size > shader_limit)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -207,17 +209,20 @@ FVM_Result upload(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values,
         return raise_error(context, NativeTypeError, "Program3D upload requires ByteArray", 1034);
     }
     Bytes vertex_code, fragment_code;
+    const bool standard = stage3d_standard_caller(context, program->lease);
+    const size_t shader_limit = standard ? FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES : FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES;
     const size_t limit = byte_array_limit(context);
-    FVM_Result result = snapshot_program(work, *vertex, limit, vertex_code);
+    FVM_Result result = snapshot_program(work, *vertex, limit, shader_limit, vertex_code);
     if (result == FVM_OK)
     {
-        result = snapshot_program(work, *fragment, limit - vertex_code.capacity(), fragment_code);
+        result = snapshot_program(work, *fragment, limit - vertex_code.capacity(), shader_limit, fragment_code);
     }
     if (result != FVM_OK)
     {
         return context3d_result(context, result);
     }
-    const unsigned int flags = (caller_api_at_least(context, FVM_AVM2_API_FP13) ? FVM_GRAPHICS_PROGRAM_FP13_WRAP : 0U) |
+    const unsigned int flags = (standard ? FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET : 0U) |
+        (caller_api_at_least(context, FVM_AVM2_API_FP13) ? FVM_GRAPHICS_PROGRAM_FP13_WRAP : 0U) |
         (caller_api_at_least(context, FVM_AVM2_API_FP11_6) ? FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE : 0U);
     return context3d_result(context, fvm_graphics_program_upload_options(program->lease->device,
         program->handle, vertex_code.begin(), vertex_code.size(), fragment_code.begin(), fragment_code.size(), flags));

@@ -358,7 +358,9 @@ FVM_Result bind(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
-    if (values[0].number < 0 || values[0].number >= FVM_GRAPHICS_TEXTURE_SLOTS)
+    const bool standard = stage3d_standard_caller(context, lease);
+    const unsigned int slots = standard ? FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS : FVM_GRAPHICS_TEXTURE_SLOTS;
+    if (values[0].number < 0 || values[0].number >= slots)
     {
         return range_error(context);
     }
@@ -377,7 +379,8 @@ FVM_Result bind(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
             return result;
         }
     }
-    result = fvm_graphics_texture_bind(lease->device, slot, token);
+    result = standard ? fvm_graphics_texture_bind2(lease->device, slot, token) :
+        fvm_graphics_texture_bind(lease->device, slot, token);
     if (result == FVM_OK)
     {
         handle.indexed[ContextTextureFirst + slot] = value;
@@ -406,7 +409,7 @@ void dispose_texture(FVM_Object &handle)
         {
             stage3d_drop_target(*owner);
         }
-        for (unsigned int slot = 0; slot < FVM_GRAPHICS_TEXTURE_SLOTS; ++slot)
+        for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++slot)
         {
             if (load_object(owner, ContextTextureFirst + slot) == &handle)
             {

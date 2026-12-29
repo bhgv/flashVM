@@ -12,8 +12,8 @@ claim that the underlying device can provide the profile.
 | Member | Version | Contract in this implementation |
 | --- | --- | --- |
 | `Context3DProfile.BASELINE_EXTENDED:String` | FP11.8 / SWF21 | Read-only static constant `"baselineExtended"`. A single-profile request recognizes it; by default the provider reports asynchronous unavailability; [explicit CPU opt-in](AVM2_STAGE3D_EXTENDED.md) is available. |
-| `Context3DProfile.STANDARD:String` | FP14 / SWF25 | Read-only static constant; recognized request, asynchronous unavailability with the current provider. |
-| `Context3D.profile:String` | FP12 / SWF23 | Read-only actual profile of this generation: `"baseline"` or `"baselineConstrained"`. |
+| `Context3DProfile.STANDARD:String` | FP14 / SWF25 | Asynchronous refusal by default. Enable direct CPU requests with [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md). |
+| `Context3D.profile:String` | FP12 / SWF23 | Actual generation profile — `baseline`, `baselineConstrained`, `baselineExtended`, `standard`. |
 | `Stage3D.requestContext3DMatchingProfiles(profiles:Vector.<String>):void` | FP12 / SWF23 | Admit a nonempty exact typed vector of known profiles; schedule hardware negotiation without software fallback. |
 
 The gate uses the executing movie's SWF ceiling and configured API cap,
@@ -94,6 +94,10 @@ Historical references:
 [Context3D.profile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3D.html#profile) ·
 [Context3DProfile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DProfile.html).
 
+## Standard (0.2828)
+
+[Standard / AGAL2](GRAPHICS_AGAL2.md#guest-standard-02828) · [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md)
+
 ## Standard (0.2797)
 
 SWF25 with FP14 exposes the read-only `STANDARD` constant with value
@@ -112,3 +116,15 @@ both engines (140 cases); STANDARD lookup, auto/software requests and
 matching refusal preserve a live generation even through GC. Rectangle,
 GameInput, BufferUsage, ATF v2, wrap, sampler state and catalogue
 regressions were also repeated.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
+<!-- source-links:end -->

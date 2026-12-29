@@ -12,8 +12,8 @@ FlashVM 0.2775 различает профиль, фактически созд�
 | Член | Версия | Контракт данной реализации |
 | --- | --- | --- |
 | `Context3DProfile.BASELINE_EXTENDED:String` | FP11.8 / SWF21 | Статическая константа только для чтения `"baselineExtended"`. Одиночный запрос распознаёт её; по умолчанию провайдер сообщает асинхронный отказ; есть [явное включение CPU](AVM2_STAGE3D_EXTENDED.ru.md). |
-| `Context3DProfile.STANDARD:String` | FP14 / SWF25 | Статическая константа только для чтения; запрос распознаётся, но текущий провайдер сообщает асинхронный отказ. |
-| `Context3D.profile:String` | FP12 / SWF23 | Фактический профиль данного поколения только для чтения: `"baseline"` или `"baselineConstrained"`. |
+| `Context3DProfile.STANDARD:String` | FP14 / SWF25 | По умолчанию асинхронный отказ. Прямой запрос после включения CPU через [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.ru.md). |
+| `Context3D.profile:String` | FP12 / SWF23 | Профиль поколения — `baseline`, `baselineConstrained`, `baselineExtended`, `standard`. |
 | `Stage3D.requestContext3DMatchingProfiles(profiles:Vector.<String>):void` | FP12 / SWF23 | Допускает непустой вектор точного типа и известных профилей; планирует согласование GPU без программной подмены. |
 
 Учитываются потолок SWF исполняемого фильма и настройка API, в том числе
@@ -94,6 +94,10 @@ SWF21–24 ABC-замыкания рядом с SWF20, шесть потолко
 [Context3D.profile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3D.html#profile) ·
 [Context3DProfile](https://docs.ruffle.rs/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DProfile.html).
 
+## Standard (0.2828)
+
+[Standard / AGAL2](GRAPHICS_AGAL2.ru.md#guest-standard-02828) · [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.ru.md)
+
 ## Standard (0.2797)
 
 В SWF25 с потолком FP14 доступна константа `STANDARD` со значением
@@ -114,3 +118,15 @@ SWF21–24 ABC-замыкания рядом с SWF20, шесть потолко
 отказ matching, неизменность поколения после GC, и отсутствие утечек
 в ранние версии. Повторены тесты RectangleTexture, GameInput, BufferUsage,
 ATF v2, wrap, динамического семплера и каталогов.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:90](../include/flashvm/stage3d.h#L90) |
+<!-- source-links:end -->

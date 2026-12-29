@@ -50,6 +50,10 @@ FVM_Result call_stage3d_draw(FVM_Object &handle, fvm_detail::vector<FVM_Value> &
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
+    if (lease->standard && !stage3d_standard_caller(context, lease))
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
     FVM_GraphicsHandle token;
     FVM_Result result = stage3d_index_handle(context, lease, values[0], token);
     if (result != FVM_OK)

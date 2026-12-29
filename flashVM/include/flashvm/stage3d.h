@@ -81,6 +81,15 @@ FVM_API FVM_Result fvm_stage3d_get_config(FVM_Context *context, unsigned int *co
 FVM_API FVM_Result fvm_stage3d_configure_extended_reference(FVM_Context *context, unsigned long byte_limit);
 
 
+/* EN: Set the independent CPU Standard subset budget for future SWF25+
+ * requests. Zero disables (default), otherwise 96..256 MiB in bytes within
+ * the runtime limit. No hardware matching. Owner thread outside callbacks.
+ * RU: Задать независимый бюджет подмножества Standard на CPU для будущих
+ * запросов SWF25+. Ноль выключает (по умолчанию), иначе 96..256 МиБ в
+ * байтах в пределах лимита VM. Без GPU. Поток владельца вне callback. */
+FVM_API FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *context, unsigned long byte_limit);
+
+
 /* EN: Report loss of one live Stage3D device on the VM owner thread, outside
  * guest/GC/provider callbacks. Expire this context's resources and old
  * requests, retain the plane handle and enqueue one automatic creation
