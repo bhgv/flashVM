@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2882 — R55 · AVM2 event delivery to native lease Functions
+
+[AVM2 event delivery to native lease Functions](AIR_RUNTIME.md#native-module-events).
+
 ## 0.2880 — R55 · Native lease callbacks for Array and Vector
 
 [Native lease callbacks for Array and Vector](AIR_RUNTIME.md#native-module-collections).

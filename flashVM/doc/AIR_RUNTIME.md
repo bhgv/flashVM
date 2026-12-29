@@ -373,6 +373,34 @@ The module regression ran SWF9, SWF10 and explicit AIR SWF51, each in interprete
 
 Linux x86-64 minimal-JIT, CMake 3.10.3: all 12 selected regressions passed, including original guest closures, collection visitors, AIR sequences, register JIT containers and native module lifecycle.
 
+<a id="native-module-events"></a>
+## v0.2882 — AVM2 event delivery to native lease Functions (R55)
+
+Explicitly passed owner-local leased Functions now work as strong and weak
+EventDispatcher listeners. Both ABC and outside-script delivery use the shared
+gate, execution budget, argument snapshot and AVM2 reentry guard; a lease has
+no ABC domain to resolve. Lease identity is exact Function identity rather
+than mutable object indices; weak registration observes the Function itself,
+preserving existing ABC method rules.
+
+Attempting delivery to a saved revoked listener returns [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49)
+(the existing error-stop dispatch rule); removal by the same Function remains
+possible without entering the module. A weak subscription does not retain
+a revoked Function without other roots. ABI and numeric limits are unchanged.
+
+[Delivery](../src/avm2/callback_delivery.cpp) ·
+[Weak references](../src/avm2/weak_listener.cpp) ·
+[DSO regression](../tests/native_module/event_callbacks.cpp).
+Original ABC checks duplicate subscription, removal, external/internal dispatch,
+weak subscription/GC and active-close refusal, then absence of DSO entry after
+real unload. SWF9, SWF10 and AIR SWF51, interpreter and JIT: three additional
+module entries and three active-close refusals in each mode.
+G8, remote execution and ANE/FRE remain open.
+
+
+Linux x86-64, CMake 3.10.3: 9 selected regressions passed, 2 skipped
+(no Flex mxmlc for independent gesture and StageVideo movies).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

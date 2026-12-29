@@ -58,8 +58,8 @@ size_t sample_bound_method(const FVM_AVM2Movie &movie, FVM_Object &function, FVM
 FVM_Result restore_bound_method(const FVM_AVM2Movie &movie, FVM_Object &node, size_t index, FVM_Object &receiver);
 
 
-/* EN: Compare receiver, domain and method identities for listener lookup.
- * RU: Сравнить идентификаторы получателя, домена и метода при поиске слушателя. */
+/* EN: Compare exact Function identity or verified ABC receiver, domain and method.
+ * RU: Сравнить идентичность Function или проверенных получателя, домена и метода ABC. */
 bool same_method(const FVM_Object *first, const FVM_Object *second);
 
 
@@ -85,9 +85,11 @@ FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_Executi
 
 
 /* [GC:] EN: Invoke an owner-loop callback with rooted args and an optional receiver
- * for an unbound closure. Ignore a retired movie domain.
+ * for an unbound closure. Ignore a retired movie domain; owner-local lease
+ * Functions have no ABC domain and use the shared gate (including revocation).
  * RU: Вызвать обработчик у владельца с удерживаемыми args и необязательным
- * получателем непривязанной функции. Пропустить выгруженный домен. */
+ * получателем непривязанной функции. Пропустить выгруженный домен; lease
+ * Function владельца не имеет домена ABC и использует общий шлюз, включая отзыв. */
 FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work,
                            const FVM_Value *client = 0, FVM_Value *out = 0);
 

@@ -392,7 +392,8 @@ if(FVM_BUILD_TESTS)
         set_tests_properties(flashvm_tests_native_module PROPERTIES TIMEOUT 60)
         # EN: The same no-link library is callable through explicit AVM2 values.
         # RU: Та же независимая библиотека вызывается через явные значения AVM2.
-        add_executable(flashvm_tests_native_module_avm2 tests/native_module/avm2.cpp)
+        add_executable(flashvm_tests_native_module_avm2 tests/native_module/avm2.cpp
+            tests/native_module/event_callbacks.cpp)
         target_link_libraries(flashvm_tests_native_module_avm2 PRIVATE flashvm)
         add_dependencies(flashvm_tests_native_module_avm2 fvm_native_module_fixture)
         add_test(NAME flashvm_tests_native_module_avm2 COMMAND flashvm_tests_native_module_avm2

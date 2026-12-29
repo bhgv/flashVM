@@ -6,6 +6,7 @@
 #define _GNU_SOURCE 1 /* RTLD_NOLOAD on supported POSIX loaders / RTLD_NOLOAD. */
 #endif
 #include "contract.h"
+#include "event_callbacks.hpp"
 #include "../avm2_fixture.hpp"
 #include "../../src/avm2/bound_method.hpp"
 #include "../../src/avm2/domain_resource.hpp"
@@ -39,13 +40,13 @@ using fvm_movieclip_storage::number;
 enum Method
 {
     Direct=1, StaticCall, StaticApply, LateCall, LateApply, TypeOf, IsFunction,
-    Length, LateLength, End
+    Length, LateLength, LateOne, End
 };
 enum Name
 {
     CallKey=1, ApplyKey, LengthKey, FunctionKey, FirstTrait, LateKey=FirstTrait+End-1
 };
-const unsigned char counts[] = {0,3,3,3,4,4,1,1,1,2}; /* Argument counts / Число аргументов. */
+const unsigned char counts[] = {0,3,3,3,4,4,1,1,1,2,3}; /* Argument counts / Число аргументов. */
 
 
 /* EN: Source-only ABC exercises direct call, fixed and computed members,
@@ -55,7 +56,7 @@ const unsigned char counts[] = {0,3,3,3,4,4,1,1,1,2}; /* Argument counts / Чи�
 Bytes film(unsigned char version)
 {
     const char *names[] = {"call","apply","length","Function","direct","staticCall",
-        "staticApply","lateCall","lateApply","typeOf","isFunction","lengthOf","lateLength"};
+        "staticApply","lateCall","lateApply","typeOf","isFunction","lengthOf","lateLength","lateOne"};
     const unsigned char prefix[] = {16,0,46,0,0,0,0,LateKey};
     Bytes abc(prefix,prefix+sizeof(prefix));
     for (size_t i=0;i<sizeof(names)/sizeof(*names);++i)
@@ -101,9 +102,10 @@ Bytes film(unsigned char version)
     const unsigned char isFunction[] = {0xd1,0xb2,FunctionKey,0x48};
     const unsigned char length[] = {0xd1,0x66,LengthKey,0x48};
     const unsigned char lateLength[] = {0xd1,0xd2,0x66,LateKey,0x48};
-    const unsigned char *code[] = {direct,call,apply,lateCall,lateApply,typeOf,isFunction,length,lateLength};
+    const unsigned char lateOne[] = {0xd1,0xd2,0xd3,0x46,LateKey,1,0x48};
+    const unsigned char *code[] = {direct,call,apply,lateCall,lateApply,typeOf,isFunction,length,lateLength,lateOne};
     const size_t sizes[] = {sizeof(direct),sizeof(call),sizeof(apply),sizeof(lateCall),
-        sizeof(lateApply),sizeof(typeOf),sizeof(isFunction),sizeof(length),sizeof(lateLength)};
+        sizeof(lateApply),sizeof(typeOf),sizeof(isFunction),sizeof(length),sizeof(lateLength),sizeof(lateOne)};
     for (unsigned char i=1;i<End;++i)
     {
         body(abc,i,5,counts[i]+1,1,1,code[i-1],sizes[i-1]);
@@ -126,6 +128,19 @@ FVM_Result guest(FVM_Object *clip, Method method, const FVM_Value *args, FVM_Val
     FVM_ExecutionWorkScope work(clip->owner);
     return invoke_function(clip->owner,plan->entries[0].state.values[method].object,receiver,
         counts[method],args,1024*1024,0,work,out);
+}
+
+
+/* EN: Call computed members from ABC. RU: Вызвать вычисляемые члены из ABC. */
+FVM_Result guest_one(FVM_Object *root, const FVM_Value *args, FVM_Value &out)
+{
+    return guest(root,LateOne,args,out);
+}
+
+
+FVM_Result guest_two(FVM_Object *root, const FVM_Value *args, FVM_Value &out)
+{
+    return guest(root,LateCall,args,out);
 }
 
 
@@ -371,6 +386,7 @@ bool run(FVM_Context *context, const char *path, unsigned char version, State &s
     {
         CHECK(collections(root,state,receiver,function,predicate,true));
     }
+    CHECK(event_callbacks(root,state,predicate,guest_one,guest_two));
     const unsigned int completed=state.calls;
     CHECK(fvm_native_module_close(state.module)==FVM_OK);
     state.module=0;
@@ -383,6 +399,7 @@ bool run(FVM_Context *context, const char *path, unsigned char version, State &s
     CHECK(guest(root,StaticApply,applied,out)==FVM_NOT_FOUND && state.calls==completed);
     const FVM_Value revoked_map[]={object(array),text("map"),function,object(receiver)};
     CHECK(guest(root,LateCall,revoked_map,out)==FVM_NOT_FOUND && state.calls==completed);
+    CHECK(revoked_event_callback(root,state,predicate,guest_two));
     return true;
 }
 }

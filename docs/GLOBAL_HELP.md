@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2882:** [AVM2 event delivery to native lease Functions](../flashVM/doc/AIR_RUNTIME.md#native-module-events).
+
 **0.2880:** [Native lease callbacks for Array and Vector](../flashVM/doc/AIR_RUNTIME.md#native-module-collections).
 
 **0.2878:** [Core GLB PBR material metadata](../common/modelio/doc/modelio_gltf_decode_material.md) — Core defaults, five texture references, strict preflight and caller-owned output; no image loading or rendering. [C99](../common/modelio/examples/gltf_material/README.md).

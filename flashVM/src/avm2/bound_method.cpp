@@ -6,7 +6,6 @@
 #include "with_scope.hpp"
 #include "domain_resource.hpp"
 #include "instance.hpp"
-#include "loader_scope.hpp"
 #include "loader_state.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/value_compare.hpp"
@@ -99,31 +98,6 @@ bool initializer_callee(const FVM_AVM2Movie &movie, size_t index, const FVM_Valu
         is_subclass(movie, instance(movie, receiver).index, method.klass);
 }
 
-
-/* EN: Guard the execution entry from host reentry until the callback has returned.
- * RU: Защитить вход от повторного вызова хостом до возврата обработчика. */
-class CallbackEntry
-{
-    FVM_Context *context_; /* Owner whose AVM2 stack becomes active. */
-
-  public:
-
-
-    /* EN: Mark context active at a verified outside-script call site.
-     * RU: Отметить context активным при вызове извне скрипта. */
-    explicit CallbackEntry(FVM_Context *context) : context_(context)
-    {
-        context_->avm2_running = true;
-    }
-
-
-    /* EN: Clear the active state on returns and exceptions.
-     * RU: Снять признак активности при возврате и исключении. */
-    ~CallbackEntry()
-    {
-        context_->avm2_running = false;
-    }
-};
 }
 
 
@@ -261,8 +235,17 @@ FVM_Result restore_bound_method(const FVM_AVM2Movie &movie, FVM_Object &node, si
 /* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
 bool same_method(const FVM_Object *first, const FVM_Object *second)
 {
+    if (first == second)
+    {
+        return true;
+    }
+    if (!first || !second || first->resource_kind != FVM_RESOURCE_AVM2_FUNCTION ||
+        second->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
+    {
+        return false;
+    }
     FVM_Object *receiver = load_object(first, MethodReceiver);
-    return first == second || (receiver && receiver == load_object(second, MethodReceiver) &&
+    return (receiver && receiver == load_object(second, MethodReceiver) &&
         load_object(first, MethodDomain) == load_object(second, MethodDomain) &&
         function_index(first) != FVM_AVM2_NO_METHOD &&
         load_slot(first, MethodIndex).number == load_slot(second, MethodIndex).number);
@@ -467,34 +450,4 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
 }
 
 
-/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
-FVM_Result deliver_method(FVM_Object *bound, const FVM_Value &event, FVM_ExecutionWorkScope &work)
-{
-    return deliver_function(bound, 1, &event, work);
-}
-
-
-/* EN/RU: See bound_method.hpp. / См. bound_method.hpp. */
-FVM_Result deliver_function(FVM_Object *bound, size_t count, const FVM_Value *args, FVM_ExecutionWorkScope &work,
-                           const FVM_Value *client, FVM_Value *out)
-{
-    FVM_Object *domain = function_domain(bound);
-    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
-    if (!movie || movie->fault != FVM_OK || !loader_scope_active(domain))
-    {
-        return FVM_OK;
-    }
-    FVM_Context *context = movie->owner;
-    if (context->avm2_running)
-    {
-        return FVM_ERROR;
-    }
-    const unsigned long configured = context->runtime->config.memory_limit_bytes;
-    const size_t limit = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
-    FVM_Value ignored;
-    FVM_Value receiver;
-    default_value(ObjectType, receiver);
-    CallbackEntry active(context);
-    return invoke_function(context, bound, client ? *client : receiver, count, args, limit, 0, work, out ? *out : ignored);
-}
 }

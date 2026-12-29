@@ -53,7 +53,10 @@ const WeakListener &weak(const FVM_Object &closure)
 /* [GC:] EN/RU: See weak_listener.hpp. / См. weak_listener.hpp. */
 FVM_Result make_weak_listener(FVM_Object &callback, FVM_Value &out)
 {
-    const size_t index = function_index(&callback);
+    /* EN: Native lease Functions have no verified ABC slots.
+     * RU: У нативных функций lease нет проверенных слотов ABC. */
+    const size_t index = callback.resource_kind == FVM_RESOURCE_AVM2_FUNCTION ?
+        function_index(&callback) : FVM_AVM2_NO_METHOD;
     FVM_Object *receiver = index == FVM_AVM2_NO_METHOD ? 0 : bound_receiver(&callback);
     FVM_Object *domain = receiver ? function_domain(&callback) : 0;
     const bool method = domain != 0;
@@ -86,6 +89,7 @@ bool same_weak_listener(const FVM_Object &closure, const FVM_Object &callback)
 {
     const WeakListener &state = weak(closure);
     return state.callback.get() == &callback || (state.index != FVM_AVM2_NO_METHOD &&
+        callback.resource_kind == FVM_RESOURCE_AVM2_FUNCTION &&
         state.index == function_index(&callback) && state.receiver.get() == bound_receiver(&callback) &&
         state.domain.get() == function_domain(&callback));
 }

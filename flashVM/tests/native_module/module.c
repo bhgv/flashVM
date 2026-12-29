@@ -37,6 +37,15 @@ static FVM_Result second(FVM_Context *context, FVM_Object *receiver, unsigned in
     const FVM_NativeModuleCallV1 *call = (const FVM_NativeModuleCallV1 *)userdata;
     State *state = (State *)call->userdata;
     (void)context;
+    if (argc == 1 && receiver == state->receiver && argv[0].type == FVM_VALUE_OBJECT &&
+        argv[0].object && (!state->collection || argv[0].object == state->collection) &&
+        state->close(state->module) == FVM_INVALID_ARGUMENT)
+    {
+        ++state->calls;
+        ++state->blocked;
+        call->api->v2.v1.value_undefined(out);
+        return FVM_OK;
+    }
     if (argc == 3 && receiver == state->receiver && argv[0].type == FVM_VALUE_NUMBER &&
         argv[1].type == FVM_VALUE_NUMBER && argv[2].type == FVM_VALUE_OBJECT &&
         argv[2].object == state->collection && state->close(state->module) == FVM_INVALID_ARGUMENT)

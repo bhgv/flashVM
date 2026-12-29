@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2882 — R55 · Доставка событий AVM2 нативным lease-функциям
+
+[Доставка событий AVM2 нативным lease-функциям](AIR_RUNTIME.ru.md#native-module-events).
+
 ## 0.2880 — R55 · Нативные lease-callbacks Array и Vector
 
 [Нативные lease-callbacks Array и Vector](AIR_RUNTIME.ru.md#native-module-collections).

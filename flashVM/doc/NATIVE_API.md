@@ -84,6 +84,8 @@ The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registrat
 
 0.2880: [Native lease callbacks for Array and Vector](AIR_RUNTIME.md#native-module-collections).
 
+0.2882: [AVM2 event delivery to native lease Functions](AIR_RUNTIME.md#native-module-events).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

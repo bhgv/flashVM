@@ -86,6 +86,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 
 0.2880: [Нативные lease-callbacks Array и Vector](AIR_RUNTIME.ru.md#native-module-collections).
 
+0.2882: [Доставка событий AVM2 нативным lease-функциям](AIR_RUNTIME.ru.md#native-module-events).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
