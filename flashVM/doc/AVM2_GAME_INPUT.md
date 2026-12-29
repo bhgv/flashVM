@@ -257,7 +257,9 @@ bounded FlashVM contract.
 
 ## Not yet implemented
 
-Automatic OS/SDL gamepad adapters, exact historical connection and usability
+The [SDL2 provider](GAME_INPUT_SDL.md) is available in standalone playback since 0.2790.
+
+Other OS adapters, physical-device acceptance, exact historical connection and usability
 dispatch order, dynamic control extensions, and complete
 historical exception-ID/driver comparison. The native registry limits are our
 bounded implementation choices, not Flash Player's hardware limits.

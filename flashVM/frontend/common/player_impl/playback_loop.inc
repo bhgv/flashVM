@@ -124,6 +124,14 @@
         }
 #endif
         /* Input may register timers; deliver due work even between timeline frames. */
+#ifdef FVM_DESKTOP_GAME_INPUT
+        /* EN: Sample on the owner before connection callbacks and real frame
+         * advancement. RU: Опрос у владельца до callbacks и реального кадра. */
+        if (!checked(fvm_sdl_game_input_poll(game_input, fvm_desktop_now()), "SDL GameInput poll", path))
+        {
+            goto cleanup;
+        }
+#endif
         if (!checked(fvm_timers_poll(context, &timer_callbacks), "scheduled callbacks", path))
         {
             goto cleanup;
@@ -201,6 +209,12 @@
                 goto cleanup;
             }
             wait = (int)timer_wait;
+#ifdef FVM_DESKTOP_GAME_INPUT
+            if (game_input && wait > (int)fvm_sdl_game_input_wait_ms(game_input))
+            {
+                wait = (int)fvm_sdl_game_input_wait_ms(game_input);
+            }
+#endif
             if (wait && !fvm_desktop_window_events(window, wait))
             {
                 *quit = 1;
@@ -272,6 +286,12 @@
                 goto cleanup;
             }
             wait = (int)timer_wait;
+#ifdef FVM_DESKTOP_GAME_INPUT
+            if (game_input && wait > (int)fvm_sdl_game_input_wait_ms(game_input))
+            {
+                wait = (int)fvm_sdl_game_input_wait_ms(game_input);
+            }
+#endif
             if ((connections_pending || (navigation && navigation->transfer)) &&
                 wait > (int)FVM_DESKTOP_BACKGROUND_WAIT_MS)
             {

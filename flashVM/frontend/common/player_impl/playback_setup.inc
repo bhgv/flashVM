@@ -14,6 +14,9 @@
     FVM_DesktopPlaybackSession *control = navigation ? navigation->control : 0;
     FVM_DesktopFrameSession *frames = navigation ? navigation->frames : 0;
     FVM_DesktopWindow *window = 0;
+#ifdef FVM_DESKTOP_GAME_INPUT
+    FVM_SdlGameInput *game_input = 0;
+#endif
 #ifdef FVM_DESKTOP_RTMP_SESSIONS
     FVM_SdlMicrophone *microphone = 0;
 #endif
@@ -162,6 +165,24 @@
     {
         goto cleanup;
     }
+#ifdef FVM_DESKTOP_GAME_INPUT
+    /* EN: Connect before scene import, so the first guest constructor can
+     * enumerate devices. Managed/hidden sessions do not seize host controllers.
+     * RU: Подключить до импорта сцены для конструктора гостя. Управляемые
+     * и скрытые сеансы не захватывают контроллеры хоста. */
+    if ((!frames || !frames->offscreen) && (!navigation || !navigation->managed))
+    {
+        FVM_Result opened = fvm_sdl_game_input_open(context, &game_input);
+        if (opened == FVM_UNSUPPORTED)
+        {
+            fprintf(stderr, "%s: SDL GameInput unavailable: %s\n", path, SDL_GetError());
+        }
+        else if (!checked(opened, "SDL GameInput", path))
+        {
+            goto cleanup;
+        }
+    }
+#endif
     if (!checked(fvm_swf_root_ex(context,
                                            (options->mute || stream_count) ? FVM_SWF_IMPORT_MUTE_ROOT_STREAMS : 0,
                                            &clip),

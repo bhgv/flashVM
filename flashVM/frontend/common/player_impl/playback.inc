@@ -5,6 +5,9 @@
 #include "flashvm/stage.h"
 #include "flashvm/player9.h"
 #include "flashvm/stage_video.h"
+#ifdef FVM_DESKTOP_GAME_INPUT
+#include "../../../src/multimedia/input/sdl_game_input.h"
+#endif
 
 #define FVM_DESKTOP_STAGE_VIDEO_SWF_MIN 11U /* EN: Project FP10.2 gate. RU: Допуск FP10.2. */
 #define FVM_DESKTOP_STAGE_VIDEO_PLANES 1U /* EN: CPU plane, not hardware. RU: CPU-плоскость, не HW. */

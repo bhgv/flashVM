@@ -2,7 +2,7 @@
 
 [Русская версия](GAME_INPUT_HOST.ru.md)
 
-FlashVM v0.2782 provides a common controller data ingress for R24. A platform Or query sampling and offer raw values for the VM scheduler; do not normally mix both paths.
+FlashVM v0.2782 provides a common controller data ingress for R24. A platform
 adapter selects devices and permissions, registers copied descriptors, and
 publishes coherent samples. The native registry belongs to a context, not a
 Stage or individual SWF. Enumeration indices may move; connection tokens
@@ -11,7 +11,7 @@ Support defaults to false even if physical hardware is present.
 
 This is the host foundation for GameInput (FP11.8/SWF21), not the
 ActionScript API or a specific OS driver. Guest polling and the lifecycle
-bridge are described below; sample caching is available in the guest; hardware adapters remain open.
+bridge are described below; sample caching is available in the guest; the [SDL2 adapter](GAME_INPUT_SDL.md) is available in 0.2790.
 All operations run on the owner thread, without GC edges or callbacks.
 One lazily allocated bounded registry: 16 connected devices × 64 controls.
 IDs up to 63 bytes and names up to 127 bytes of UTF-8 excluding NUL. Tokens
@@ -41,7 +41,7 @@ finite values must fit the specified closed interval.
 1. Open a permitted controller using the host OS API.
 2. Declare support and attach a device with its ID, descriptors and initial samples.
 3. If sampling becomes unavailable without detach, set usable=0; set usable=1 on recovery.
-4. For each usable host poll, publish all controls through [`fvm_game_input_publish`](../include/flashvm/game_input.h#L116).
+4. Publish already sampled controls through [`fvm_game_input_publish`](../include/flashvm/game_input.h#L116), or offer raw values for the VM scheduler; avoid mixing the paths.
 5. Use connection tokens, not enumeration indices, for reads and detach.
 6. Disable the provider at shutdown. Context destruction automatically releases copied state.
 
@@ -65,6 +65,8 @@ reconnection and token retirement. No physical device was tested.
 **0.2788:** [GameInput sampling](AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
 **0.2789:** [GameInput caching](AVM2_GAME_INPUT.md) — start/stop/get, up to 32000 bytes per token, selected IDs, binary64/NaN, endian/append, transactional draining; physical adapters and exact historical comparison remain open.
+
+**0.2790:** [SDL2 GameInput host](GAME_INPUT_SDL.md) — visible standalone player, raw axes/buttons/hats, hotplug, owner sampling and balanced SDL ownership; virtual joystick test, physical devices and other hosts remain open.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

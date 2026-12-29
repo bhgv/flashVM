@@ -3,6 +3,9 @@
  * RU: Shared player playback cleanup; подключается в порядке owner-thread зависимостей.
  */
 cleanup:
+#ifdef FVM_DESKTOP_GAME_INPUT
+    fvm_sdl_game_input_close(game_input);
+#endif
 #ifdef FVM_DESKTOP_RTMP_SESSIONS
     fvm_sdl_microphone_close(microphone);
 #endif
