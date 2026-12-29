@@ -25,6 +25,7 @@ static const char source[] = /* UTF-8 and ASI are intentional here. */
     "for (var key in tail) { é++; }\n"
     "é = a = key ? 1 : 2;\n"
     "do { xml.@[key]; } while (a);\n"
+    "a?.child ?? é ?? 0;\n"
     "}}";
 
 
@@ -173,6 +174,13 @@ static int check_statements(const As3SyntaxTree *tree, const As3SyntaxNode *body
     const As3SyntaxNode *selection = child(tree, child(tree, child(tree, post_loop)));
     const As3SyntaxNode *selector = next(tree, child(tree, selection));
     CHECK(span(post_loop, AS3_NODE_DO, "do { xml.@[key]; } while (a);"));
+    const As3SyntaxNode *fallback = child(tree, next(tree, post_loop));
+    const As3SyntaxNode *first = child(tree, fallback);
+    const As3SyntaxNode *optional = child(tree, first);
+    CHECK(span(fallback, AS3_NODE_BINARY, "a?.child ?? é ?? 0") && token(fallback, "??"));
+    CHECK(span(first, AS3_NODE_BINARY, "a?.child ?? é") && token(first, "??"));
+    CHECK(span(optional, AS3_NODE_MEMBER, "a?.child") && token(optional, "?."));
+    CHECK(span(next(tree, optional), AS3_NODE_NAME, "é"));
     CHECK(span(selector, AS3_NODE_SELECTOR, "@[key]"));
     CHECK(span(child(tree, selector), AS3_NODE_NAME, "key"));
     return 1;

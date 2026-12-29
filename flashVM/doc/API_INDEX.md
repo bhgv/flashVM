@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R52: AS3 nullish coalescing and conditional member reads](AIR_RUNTIME.md#nullish).
+
 [R55: Revoking a group before module unload](AIR_RUNTIME.md#native-group).
 
 [R54: AIR capture permissions](AIR_RUNTIME.md#capture-access).

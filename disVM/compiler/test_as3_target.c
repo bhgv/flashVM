@@ -241,6 +241,39 @@ static int verify_profile(void)
 }
 
 
+/* EN: A malformed operand and an over-budget chain must leave no artifact.
+ * RU: Синтаксическая ошибка и превышение бюджета цепочки не оставляют результата. */
+static int reject_nullish(void)
+{
+    char chain[1024] = "trace(null";
+    const char *invalid[] = {"trace(null ?? );", "trace(null?.);", "trace(null? .field);", chain};
+    for (unsigned i = 0; i < 80; ++i)
+    {
+        strcat(chain, " ?? null");
+    }
+    strcat(chain, ");");
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); ++i)
+    {
+        const DvmAs3Input input = {"Reject.as3", (const unsigned char *)invalid[i], strlen(invalid[i])};
+        DvmCompileOutput output;
+        dvm_compile_as3_project_ex(&input, 1, 0, 1, 43, DVM_AS3_FWS, &output);
+        const int ok = failure(&output, DVM_COMPILE_SOURCE) && output.line == 1 &&
+            (invalid[i] != chain || strstr(output.message, "block limit"));
+        if (!ok)
+        {
+            fprintf(stderr, "nullish case %u: stage=%d line=%d %s\n",
+                (unsigned)i, output.stage, output.line, output.message);
+        }
+        dvm_compile_dispose(&output);
+        if (!ok)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN: Read project input and test exact targets without retaining caller bytes.
  * RU: Прочитать вход проекта и проверить точные цели без удержания байтов. */
 int main(int argc, char **argv)
@@ -281,7 +314,7 @@ int main(int argc, char **argv)
         ok = verify(sources, 0, optimize, argc == 5 ? argv[4] : NULL) &&
             verify(sources, 1, optimize, argc == 5 ? argv[4] : NULL);
     }
-    if (!ok || !verify_profile())
+    if (!ok || !verify_profile() || !reject_nullish())
     {
         return 1;
     }

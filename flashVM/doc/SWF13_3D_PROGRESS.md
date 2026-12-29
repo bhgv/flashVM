@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2859 — R52 · AS3 nullish coalescing and conditional member reads
+
+[AS3 nullish coalescing and conditional member reads](AIR_RUNTIME.md#nullish) — The project compiler emits lazy branches for ?? and public ?. reads and calls, preserving false, zero and empty strings.
+
 ## 0.2858 — R55 · Revoking a group before module unload
 
 [Revoking a group before module unload](AIR_RUNTIME.md#native-group) — The host can revoke several local registrations together. A Linux fixture exercises saved AVM1 functions across real shared-library unloads.

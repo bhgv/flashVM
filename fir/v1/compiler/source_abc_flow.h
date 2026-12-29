@@ -5,6 +5,19 @@
 #ifndef FIR_SOURCE_ABC_FLOW_H
 #define FIR_SOURCE_ABC_FLOW_H
 #include "fir_abc_project.h"
+#include "lower.h"
+
+
+/* EN: Save the already evaluated left operand and open the fallback block.
+ * Complete it with source_logic_end. Errors abort publication of the AS3 project.
+ * RU: Сохранить вычисленный левый операнд и открыть блок подстановки.
+ * Завершить его через source_logic_end. При ошибке проект AS3 не публикуется. */
+SourceLogic source_coalesce_begin(int left);
+
+
+/* EN: Branch on an already evaluated receiver. The null arm returns null.
+ * RU: Разветвить код по готовому получателю. Ветвь null возвращает null. */
+SourceTernary source_optional_begin(int receiver);
 
 
 /* EN: Emit a constructor/method return. A negative value denotes return without expression.

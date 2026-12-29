@@ -77,6 +77,72 @@ SourceLogic source_logic_begin(int left, int disjunction)
 }
 
 
+/* EN/RU: See source_abc_flow.h. / См. source_abc_flow.h. */
+SourceLogic source_coalesce_begin(int left)
+{
+    SourceLogic logic = {0};
+    if (failed)
+    {
+        return logic;
+    }
+    if (!source_as3_profile() || !source_project_active() || !fir_abc_accepts(0, 0, table_values[left]))
+    {
+        reject("nullish coalescing requires an AS3 project value");
+        return logic;
+    }
+    if (blocks_used + 4 > FIR_BLOCKS)
+    {
+        reject("nullish coalescing block limit exceeded");
+        return logic;
+    }
+    blocks_used += 4;
+    source_promote_locals(0);
+    logic.choice = ++logic_serial;
+    logic.type = T_ANY;
+    logic.cell = table_operation(T_AS_SLOT, "as.local", left, -1);
+    /* EN: Strict tests avoid truth conversion and guest equality hooks.
+     * RU: Строгие сравнения без приведения к Boolean и обращений к коду гостя. */
+    const int nil = table_operation(T_ANY, "abc.nullish \"null\"", -1, -1);
+    const int is_null = table_operation(T_BOOL, "as.strict_eq", left, nil);
+    if (!failed)
+    {
+        fprintf(destination, "    if %%v%d, ^logic%d_rhs, ^logic%d_undefined\n^logic%d_undefined:\n",
+            is_null, logic.choice, logic.choice, logic.choice);
+    }
+    const int missing = table_operation(T_ANY, "abc.nullish \"undefined\"", -1, -1);
+    const int is_missing = table_operation(T_BOOL, "as.strict_eq", left, missing);
+    if (!failed)
+    {
+        fprintf(destination,
+            "    if %%v%d, ^logic%d_rhs, ^logic%d_skip\n"
+            "^logic%d_skip:\n    jump ^logic%d_join\n^logic%d_rhs:\n",
+            is_missing, logic.choice, logic.choice, logic.choice, logic.choice, logic.choice);
+        source_debug_event("nullish-branch", left, "", debug_scopes[scope_depth], scope_depth, location);
+    }
+    return logic;
+}
+
+
+/* EN/RU: See source_abc_flow.h. / См. source_abc_flow.h. */
+SourceTernary source_optional_begin(int receiver)
+{
+    if (!failed && (!source_project_active() || !fir_abc_accepts(0, 0, table_values[receiver])))
+    {
+        reject("optional access requires an AS3 project value");
+    }
+    if (failed)
+    {
+        SourceTernary empty = {0};
+        return empty;
+    }
+    const int nil = table_operation(T_ANY, "abc.nullish \"null\"", -1, -1);
+    const int test = table_operation(T_BOOL, "as.strict_eq", receiver, nil);
+    SourceTernary branch = source_ternary_begin(test);
+    source_ternary_else(&branch, nil);
+    return branch;
+}
+
+
 /* EN: Merge an executed right operand of the same kind or the skipped left
  * using logic. Keep the operator's source mark and reject mismatched operands.
  * RU: Объединить правый операнд общего типа или сохранённый левый через logic.

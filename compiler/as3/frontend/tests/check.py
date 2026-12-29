@@ -67,7 +67,20 @@ good += [
     p.read_text() for p in sorted((Path(__file__).resolve().parents[2] / "examples").glob("*.as"))
 ]
 good += ["function many(" + ",".join("p%d:Number" % i for i in range(2000)) + "):void {}"]
+good += [
+    "var x:* = root?.a?.b ?? backup();",
+    "trace(item?.get(answer()));",
+    "var x:Number = flag?.5:1;",
+    "var found:* = x ?? y ?? backup();",
+    "var a:* = (0 ?? 1) ? left : (right ?? null);",
+    "var x:* = false ?? (sideEffect() || 0);",
+]
 bad = [
+    "trace(item?.);",
+    "trace(item? .name);",
+    "var broken:* = value ?? ;",
+    "var broken:* = ?? value;",
+    "var broken:* = a ? ? b;",
     "CONFIG::debug { var x=; }",
     "class C { CONFIG::debug { trace(1); } }",
     "var v=new <int>[,1];",

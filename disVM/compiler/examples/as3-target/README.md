@@ -30,3 +30,9 @@ rollback. Without ZWS the C API checks clean rejection. No generated
 SWF/ABC files are added to Git.
 
 The C service tests exact SWF9–43 and independent playback of SWF13–43 in all three encodings.
+
+## AS3 nullish coalescing and conditional member reads
+
+The project compiler emits lazy branches for `??` and public `?.` reads and calls, preserving false, zero and empty strings.
+
+The [second document](nullish/TargetDocument.as3) tracks the calls of [demo.answer](nullish/answer.as3). The [playback test](../../tests_as3_target_playback.py) checks exactly four calls among 20 trace entries with both optimization settings. Use the same three logical filenames as the original example. The extra source syntax is lowered before linking, with no change to valid target versions.

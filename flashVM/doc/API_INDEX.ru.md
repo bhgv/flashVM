@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R52: Подстановка и условное чтение членов AS3](AIR_RUNTIME.ru.md#nullish).
+
 [R55: Групповой отзыв перед выгрузкой модуля](AIR_RUNTIME.ru.md#native-group).
 
 [R54: Разрешения захвата в AIR](AIR_RUNTIME.ru.md#capture-access).

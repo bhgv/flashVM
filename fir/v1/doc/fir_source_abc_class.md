@@ -65,3 +65,9 @@ entries. Link a successful result with [fir_abc_document](fir_abc_document.md).
 
 Use [fir_source_abc_class_debug](fir_source_abc_class_debug.md) to retain stable
 registers for named local bindings at source breakpoints.
+
+## AS3 nullish coalescing and conditional member reads
+
+The project compiler emits lazy branches for `??` and public `?.` reads and calls, preserving false, zero and empty strings.
+
+[Coalescing and optional public members](../compiler/source-grammar/scalar.atg) · [FIR control flow](../compiler/lower_conditions.inc). Strict equality preserves non-null false values. Optional assignments and computed optional keys remain outside this subset.

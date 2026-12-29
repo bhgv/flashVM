@@ -201,6 +201,11 @@ static int AbcLocalAhead(int token)
  * RU: Распознать текущую лексему свойства, потомков или вычисляемого ключа. */
 static int AbcSelectorAhead(int token)
 {
+    if (token == QuerySym && S_CurrentCh(S_NextPos + 1) == '.')
+    {
+        const int next = S_CurrentCh(S_NextPos + 2);
+        return next < '0' || next > '9'; /* Keep fractional arms / Сохранить дробную ветвь. */
+    }
     return token == PointSym || token == PointPointSym || token == LbrackSym;
 }
 

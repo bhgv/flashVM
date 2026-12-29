@@ -1,0 +1,31 @@
+// Copyright (c) 2026 bhgv
+// EN: Empty values and lazy calls. RU: Пустые значения и отложенные вызовы.
+package
+{
+    import demo.answer;
+
+    public class TargetDocument extends flash.display.MovieClip
+    {
+        public function TargetDocument()
+        {
+            trace(0 ?? answer());
+            trace(false ?? answer());
+            trace("" ?? answer());
+            trace(null ?? answer());
+            trace(undefined ?? answer());
+            trace(answer() ?? answer());
+            trace(null ?? undefined ?? 7);
+            trace((0 ?? 1) ? 5 : 6);
+            trace(1 ?? (0 ?? answer()));
+            var absent:Object = null;
+            trace(absent?.missing);
+            trace(absent?.missing(answer()) ?? 8);
+            trace(null?.field?.next ?? 9);
+            var data:Object = {outer: {value: 23}};
+            trace(data?.outer?.value ?? answer());
+            trace(({value: 0})?.value ?? answer());
+            trace([10, 11]?.length);
+            trace([1]?.push(answer()));
+        }
+    }
+}

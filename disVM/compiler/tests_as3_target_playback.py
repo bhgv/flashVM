@@ -43,28 +43,36 @@ def main():
     fixtures = Path(__file__).resolve().parent / "examples" / "as3-target"
     with tempfile.TemporaryDirectory(prefix="coco-as3-target-") as work:
         directory = Path(work)
-        subprocess.run([str(args.compiler.resolve()), str(fixtures / "TargetDocument.as3"),
-                        str(fixtures / "answer.as3"), str(fixtures / "TargetDocument.swlp"),
-                        str(directory)], check=True, timeout=180)
-        for version in range(13, 44):
-            for scene in (False, True):
-                flags = ["--coco"] + (["--scene"] if scene else [])
-                for optimize in (0, 1):
-                    prefix = "%d-%s-%d-" % (version, "scene" if scene else "single", optimize)
-                    paths = [directory / (prefix + c + ".swf") for c in "FCZ"]
-                    fws, cws, compressed = (path.read_bytes() for path in paths)
-                    verify(fws, cws, compressed, version)
-                    malformed = directory / "short.swf"
-                    malformed.write_bytes(compressed[:16])
-                    huge = directory / "huge.swf"
-                    huge.write_bytes(compressed[:4] + struct.pack("<I", 0x7fffffff) + compressed[8:])
-                    future = directory / "future.swf"
-                    future.write_bytes(compressed[:3] + b"\x2c" + compressed[4:])
-                    subprocess.run([str(args.runner.resolve())] + flags + ["3", "1"] +
-                                   [str(path) for path in paths + [malformed, huge, future]],
-                                   check=True, timeout=90)
-                    print("PASS Coco/R compiled SWF%d scene=%s optimize=%d FWS/CWS/ZWS" %
-                          (version, scene, optimize), flush=True)
+        compile_and_play(args, fixtures, fixtures, directory, False)
+        compile_and_play(args, fixtures, fixtures / "nullish", directory, True)
+
+
+def compile_and_play(args, fixtures, sources, directory, nullish):
+    """Compile the two source snapshots and check all encodings on both engines.
+    Собрать пару снимков исходников и проверить все кодировки на обоих движках.
+    """
+    subprocess.run([str(args.compiler.resolve()), str(sources / "TargetDocument.as3"),
+                    str(sources / "answer.as3"), str(fixtures / "TargetDocument.swlp"),
+                    str(directory)], check=True, timeout=180)
+    for version in ((13, 43) if nullish else range(13, 44)):
+        for scene in (False, True):
+            flags = ["--coco"] + (["--scene"] if scene else []) + (["--coalescing"] if nullish else [])
+            for optimize in (0, 1):
+                prefix = "%d-%s-%d-" % (version, "scene" if scene else "single", optimize)
+                paths = [directory / (prefix + c + ".swf") for c in "FCZ"]
+                fws, cws, compressed = (path.read_bytes() for path in paths)
+                verify(fws, cws, compressed, version)
+                malformed = directory / "short.swf"
+                malformed.write_bytes(compressed[:16])
+                huge = directory / "huge.swf"
+                huge.write_bytes(compressed[:4] + struct.pack("<I", 0x7fffffff) + compressed[8:])
+                future = directory / "future.swf"
+                future.write_bytes(compressed[:3] + b"\x2c" + compressed[4:])
+                subprocess.run([str(args.runner.resolve())] + flags + ["3", "1"] +
+                               [str(path) for path in paths + [malformed, huge, future]],
+                               check=True, timeout=90)
+                print("PASS Coco/R compiled SWF%d scene=%s optimize=%d nullish=%s FWS/CWS/ZWS" %
+                      (version, scene, optimize, nullish), flush=True)
 
 
 if __name__ == "__main__":

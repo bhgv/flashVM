@@ -51,3 +51,9 @@ Coco/R-грамматикой, включая вложенные XML/regexp. С�
 [Лексический профиль 0.6.0](../../LEXICAL_PROFILE.ru.md).
 
 0.6.0: [Identifier](grammar/declarations.atg#L408) | [IdentifierUnit](grammar/identifiers.atg#L38) | [IdentifierLine](grammar/identifiers.atg#L220) | [as3_identifier_valid](grammar/identifiers.atg#L91) | [as3_identifier_space](grammar/identifiers.atg#L115) | [as3_string_valid](grammar/identifiers.atg#L180) | [RegexPattern](grammar/regexp.atg#L339) | [RegexExpression](grammar/regexp.atg#L299) | [RegexEscape](grammar/regexp.atg#L88) | [RegexQuantifier](grammar/regexp.atg#L209) | [RegexClass](grammar/regexp.atg#L172) | [VectorLiteral](grammar/values.atg#L71) | [ConfigBlock](grammar/statements.atg#L45) | [ConfigMembers](grammar/statements.atg#L57).
+
+## Подстановка и условное чтение членов AS3
+
+Компилятор проектов выпускает условные переходы для `??` и открытых чтений и вызовов через `?.` с сохранением false, нуля и пустой строки.
+
+[Синтаксис и приоритеты](grammar/expressions.atg) · [Предпросмотр](grammar/lookahead.atg) · [Диапазоны UTF-8](tests/syntax_tree.c). Этот фронтенд записывает дерево. Исполнение реализовано отдельно в компиляторе проектов FIR.

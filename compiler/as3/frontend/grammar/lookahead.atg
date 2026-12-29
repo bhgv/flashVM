@@ -254,3 +254,18 @@ static int Sym;
 void as3_syntax_enter(void);
 void as3_syntax_leave(void);
 
+
+/* EN: Require an adjacent dot and keep a decimal arm such as flag?.5:1
+ * in the conditional grammar. The scanner still owns both original spans.
+ * RU: Точка должна примыкать к вопросу. Дробь в flag?.5:1 остаётся ветвью
+ * условного выражения. Сканер хранит оба исходных диапазона. */
+static int OptionalMemberAhead(int token)
+{
+    if (token != QuerySym || S_CurrentCh(S_NextPos + 1) != '.')
+    {
+        return 0;
+    }
+    const int next = S_CurrentCh(S_NextPos + 2);
+    return next < '0' || next > '9';
+}
+

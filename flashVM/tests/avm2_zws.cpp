@@ -3,6 +3,7 @@
  * RU: Документ из исходника в трёх кодировках SWF, откат неверной загрузки.
  */
 #include "avm2_fixture.hpp"
+#include "flashvm/air.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/movieclip.h"
@@ -35,6 +36,58 @@ bool same_info(const FVM_SWFInfo &a, const FVM_SWFInfo &b)
 }
 
 
+/* EN: Check both selected values and the exact positions of all side effects.
+ * RU: Сверить значения и точные позиции всех побочных эффектов. */
+bool coalescing_trace(const Trace &output)
+{
+    const char *expected[] = {"0", "false", "", "called", "42", "called", "42",
+        "called", "42", "7", "6", "1", "null", "8", "9", "23", "0", "2", "called", "2"};
+    if (output.lines.size() != sizeof(expected) / sizeof(*expected))
+    {
+        std::fprintf(stderr, "Nullish trace size %lu\n", static_cast<unsigned long>(output.lines.size()));
+        return false;
+    }
+    for (size_t i = 0; i < output.lines.size(); ++i)
+    {
+        if (output.lines[i] != expected[i])
+        {
+            std::fprintf(stderr, "Nullish trace %lu got %s\n", static_cast<unsigned long>(i), output.lines[i].c_str());
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* [GC:] EN: Test the same ABC 46.16 payload under a synthetic AIR header.
+ * This only changes a private fixture copy, never the compiler's target range.
+ * RU: Проверить те же ABC 46.16 с тестовым заголовком AIR. Изменить только
+ * локальную копию примера, сохраняя диапазон версий компилятора. */
+bool air_expression(FVM_Runtime *runtime, FVM_ExecutionMode mode, Bytes image, FVM_AIRProfile profile)
+{
+    image[3] = profile == FVM_AIR_50 ? 50 : 51;
+    FVM_Context *context = 0;
+    Trace output;
+    output.image = &image;
+    output.root = 0;
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    const bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
+        fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
+        fvm_air_load_memory(context, profile, &image[0], image.size()) == FVM_OK &&
+        fvm_standard_install(context) == FVM_OK && fvm_swf_root(context, &output.root) == FVM_OK &&
+        fvm_avm1_set_trace_rooted(context, avm2_test::trace, &output, 0) == FVM_OK &&
+        fvm_movieclip_advance(context, output.root, 1) == FVM_OK &&
+        coalescing_trace(output) && fvm_gc_collect(context, 0) == FVM_OK &&
+        fvm_execution_get_stats(context, &stats) == FVM_OK &&
+        (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
+            stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
+    fvm_context_destroy(context);
+    return ok;
+}
+
+
 /* EN: Ensure error leaves the previous root and metadata intact.
  * RU: Убедиться, что при ошибке прежние корень и метаданные сохранены. */
 bool reject(FVM_Context *context, FVM_Object *root, const FVM_SWFInfo &expected,
@@ -60,11 +113,16 @@ int main(int argc, char **argv)
     }
     bool scene = false;
     bool coco = false;
+    bool coalescing = false;
     while (argc > 1)
     {
         if (!scene && !std::strcmp(argv[1], "--scene"))
         {
             scene = true;
+        }
+        else if (!coalescing && !std::strcmp(argv[1], "--coalescing"))
+        {
+            coalescing = true;
         }
         else if (!coco && !std::strcmp(argv[1], "--coco"))
         {
@@ -123,7 +181,9 @@ int main(int argc, char **argv)
                 (!scene || (fvm_movieclip_advance(context, trace.root, 1) == FVM_OK &&
                     fvm_movieclip_get_playback_info(context, trace.root, &playback) == FVM_OK &&
                     playback.frame == 2 && playback.total_frames == 2 && playback.entered)) &&
-                trace.lines.size() == 1 && trace.lines[0] == (coco ? "42" : "zws 22") &&
+                (coalescing ? coalescing_trace(trace) && air_expression(runtime, modes[engine], film, FVM_AIR_50) &&
+                    air_expression(runtime, modes[engine], film, FVM_AIR_51) :
+                    trace.lines.size() == 1 && trace.lines[0] == (coco ? "42" : "zws 22")) &&
                 fvm_swf_stage_bounds(context, &bounds) == FVM_OK &&
                 bounds.x_min == 0 && bounds.y_min == 0 &&
                 bounds.x_max == (scene ? 20000 : coco ? 12800 : 6400) &&

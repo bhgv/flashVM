@@ -2,15 +2,15 @@
  * EN: Parse scalar expressions shared by source profiles.
  * RU: Разобрать скалярные выражения профилей исходника.
  */
-  /* EN: Bind the AS3 conditional below logical-or and parse nested arms right to left.
-   * RU: Разбирать условие AS3 ниже логического ИЛИ и связывать вложенные ветви справа налево. */
+  /* EN: Bind the AS3 conditional below coalescing and parse nested arms right to left.
+   * RU: Разбирать условие AS3 ниже оператора подстановки и связывать вложенные ветви справа налево. */
   Expression<int *result> =
     (.
         SourceTernary conditional;
         SourceMark operation;
         int yes = 0, no = 0;
     .)
-    NumericLogicalOr<result>
+    Coalescing<result>
     [
         IF(source_as3_profile() && Sym==QuerySym) "?"
         (.
@@ -36,6 +36,30 @@
             --depth;
         .)
     ]
+  .
+
+  /* EN: Stage the right operand only inside the null/undefined branch.
+   * RU: Поместить вычисление справа только в ветвь null или undefined. */
+  Coalescing<int *result> =
+    (.
+        SourceLogic logic;
+        SourceMark operation;
+        int right = 0;
+    .)
+    NumericLogicalOr<result>
+    {
+        "??"
+        (.
+            capture();
+            operation = source_mark();
+            logic = source_coalesce_begin(*result);
+        .)
+        NumericLogicalOr<&right>
+        (.
+            source_restore(operation);
+            *result = source_logic_end(logic, right);
+        .)
+    }
   .
 
   /* Union is the lowest bit level; each operand evaluates once, left to right. */
@@ -340,6 +364,7 @@
     (. int name = 0, direction; SourceMark target, operation; .)
     IF(Sym==LparenSym && depth<64) "("                                  (. ++depth; .)
     Expression<result> ")"                                              (. --depth; .)
+      [ IF(source_project_active() && depth<64 && AbcSelectorAhead(Sym)) AbcSelectors<result> ]
     | IF(source_project_active() && Sym==intSym && depth<64) AbcIntConversion<result>
     | IF(source_project_active() && Sym==functionSym && depth<64) AbcClosure<result>
     | IF(source_project_active() && depth < 64 && AsincAhead() == 1) AbcTaskBlock<result, 0>
@@ -369,12 +394,52 @@
               *result = source_numeric_increment(name, direction, operation, 1);
           .)
           | IF(source_project_active() && Sym==LparenSym && depth<64) AbcCall<name,target,result>
+            [ IF(AbcSelectorAhead(Sym)) AbcSelectors<result> ]
           | IF(source_project_active() && Sym==PointSym && depth<64 && source_abc_static_candidate(name))
             AbcStaticRead<name,target,result> [ IF(AbcSelectorAhead(Sym)) AbcSelectors<result> ]
           | IF(source_project_active() && depth<64 && AbcSelectorAhead(Sym))
-            (. *result = source_read(name); .) AbcSelectors<result>
+            (. *result = Sym == QuerySym ? source_scalar_read(name) : source_read(name); .) AbcSelectors<result>
           | IF(1) (. *result = source_scalar_read(name); .)
       )
     | Literal<result,0>
   .
 
+  /* EN: Apply the selectors bound to the completed operand before returning it.
+   * RU: Применить обращения к завершённому операнду до возврата в выражение. */
+  AbcSelectors<int *result> =
+    AbcSelector<result> { IF(AbcSelectorAhead(Sym)) AbcSelector<result> }
+  .
+
+  /* EN: Read one member or invoke a method. XML punctuation chooses the lookup kind.
+   * RU: Прочитать член или вызвать метод. Знаки E4X определяют вид поиска. */
+  AbcSelector<int *result> =
+    (. SourceMark at; int key; unsigned flags = 0; .)
+    "[" (. at = source_mark(); ++depth; .)
+    AbcArgument<&key,0> "]"
+    (. --depth; source_restore(at); *result = source_abc_computed_read(*result, key); .)
+    | AbcOptionalMember<result>
+    | ( "." | ".." (. flags = FIR_ABC_XML_DESCENDANTS; .) )
+      [ "@" (. flags |= FIR_ABC_XML_ATTRIBUTE; .) ]
+      ( IF((flags & FIR_ABC_XML_ATTRIBUTE) && Sym==LbrackSym) AbcXmlKey<&key>
+        (. *result = source_abc_xml_select(*result, key, -1, flags); .)
+        | AbcXmlNamed<result,flags> )
+  .
+
+  /* EN: Enter the member arm before compiling the arguments. A null receiver
+   * skips both lookup and argument evaluation. Restore the complete operator span.
+   * RU: Войти в ветвь обращения до компиляции аргументов. Для null пропустить
+   * поиск и вычисление аргументов. Восстановить весь диапазон оператора. */
+  AbcOptionalMember<int *result> =
+    (. int values[FIR_ABC_CALL_ARGUMENTS], value = 0; unsigned count = 0;
+       char name[FIR_TEXT] = ""; SourceMark at; SourceTernary branch; .)
+    "?" (. capture(); at = source_mark(); at.length = 2; .)
+    "." (. source_restore(at); branch = source_optional_begin(*result); .)
+    AbcPart<name>
+    ( IF(Sym == LparenSym && depth < 64)
+      AbcArguments<values,&count,at,0>
+      (. source_restore(at); value = source_abc_public_call(*result, name, values, count); .)
+    | IF(1)
+      (. source_restore(at); value = source_abc_public_read(*result, name); .)
+    )
+    (. *result = source_ternary_end(branch, value); .)
+  .

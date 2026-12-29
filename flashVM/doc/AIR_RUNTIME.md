@@ -133,6 +133,24 @@ On Linux, build flashvm_tests_native_unload and run `ctest -R '^flashvm_tests_na
 
 This fixture owns every entry into its module. Hosts must separately quiesce v1 functions, finalizers, other contexts, background threads and pending work. There is no guest-controlled loader, remote token or binary package format here.
 
+<a id="nullish"></a>
+## v0.2859 — AS3 nullish coalescing and conditional member reads
+
+The [AIR operators reference](https://airsdk.dev/reference/actionscript/3.0/operators.html) identifies these expressions as ActionScript 3.1, AIR 50. The [standalone C99 grammar](../../compiler/as3/frontend/grammar/expressions.atg) records both two-byte operator spans. The [project grammar](../../fir/v1/compiler/source-grammar/scalar.atg) and [FIR branches](../../fir/v1/compiler/lower_conditions.inc) compile a portable ABC 46.16 subset for existing targets. This choice adds no new opcode or Player API. Scalar teaching profiles do not enable these operators.
+
+```actionscript
+var missing:Object = null;
+var current:Object = {value: 0};
+trace(current?.value ?? 7);
+trace(missing?.lookup(answer()) ?? 7);
+```
+
+The output is 0 followed by 7. The null receiver skips the lookup and the argument call. A live receiver uses ordinary public member access. A chain guards each explicitly marked receiver. The ?? operator tests its left value once with strict null and undefined comparisons. It evaluates the right operand only for those two values. Use parentheses for mixed boolean expressions. This implementation groups ?? left to right, below logical OR and above the conditional expression. Optional assignment, computed optional names and a vendor comparison of undefined receivers and mixed precedence remain open.
+
+[Original document](../../disVM/compiler/examples/as3-target/nullish/TargetDocument.as3) · [Counted call](../../disVM/compiler/examples/as3-target/nullish/answer.as3) · [Compiler driver](../../disVM/compiler/tests_as3_target_playback.py) · [Runtime checks](../tests/avm2_zws.cpp).
+
+SWF13 and SWF43 run in FWS, CWS and ZWS with and without a linked scene, optimization on and off. The interpreter and native x86-64 JIT compare all 20 trace entries. Each also replays private copies with synthetic SWF50 and SWF51 headers via explicit AIR loading. The compiler still emits Player targets through SWF43. These fixtures do not establish AIR SDK interoperability, float support or ABC 47.16.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

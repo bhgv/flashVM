@@ -87,26 +87,6 @@
     | "." AbcPart<name> (. *value = source_abc_public_read(*value, name); .)
   .
 
-  /* EN: Apply the selectors bound to the completed operand before returning it.
-   * RU: Применить обращения к завершённому операнду до возврата в выражение. */
-  AbcSelectors<int *result> =
-    AbcSelector<result> { IF(AbcSelectorAhead(Sym)) AbcSelector<result> }
-  .
-
-  /* EN: Read one member or invoke a method. XML punctuation chooses the lookup kind.
-   * RU: Прочитать член или вызвать метод. Знаки E4X определяют вид поиска. */
-  AbcSelector<int *result> =
-    (. SourceMark at; int key; unsigned flags = 0; .)
-    "[" (. at = source_mark(); ++depth; .)
-    AbcArgument<&key,0> "]"
-    (. --depth; source_restore(at); *result = source_abc_computed_read(*result, key); .)
-    | ( "." | ".." (. flags = FIR_ABC_XML_DESCENDANTS; .) )
-      [ "@" (. flags |= FIR_ABC_XML_ATTRIBUTE; .) ]
-      ( IF((flags & FIR_ABC_XML_ATTRIBUTE) && Sym==LbrackSym) AbcXmlKey<&key>
-        (. *result = source_abc_xml_select(*result, key, -1, flags); .)
-        | AbcXmlNamed<result,flags> )
-  .
-
   /* EN: Resolve an explicit namespace before its key, or select an open name.
    * Interpolation may end the selector at a brace handled by the XML scanner.
    * RU: Вычислить явное пространство до ключа либо выбрать открытое имя.

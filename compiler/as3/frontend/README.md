@@ -51,3 +51,9 @@ Shared E4X lexical goal for Coco/R: [XmlCode](e4x_markup.inc#L42) | [XmlStart](e
 [Lexical profile 0.6.0](../../LEXICAL_PROFILE.md).
 
 0.6.0: [Identifier](grammar/declarations.atg#L408) | [IdentifierUnit](grammar/identifiers.atg#L38) | [IdentifierLine](grammar/identifiers.atg#L220) | [as3_identifier_valid](grammar/identifiers.atg#L91) | [as3_identifier_space](grammar/identifiers.atg#L115) | [as3_string_valid](grammar/identifiers.atg#L180) | [RegexPattern](grammar/regexp.atg#L339) | [RegexExpression](grammar/regexp.atg#L299) | [RegexEscape](grammar/regexp.atg#L88) | [RegexQuantifier](grammar/regexp.atg#L209) | [RegexClass](grammar/regexp.atg#L172) | [VectorLiteral](grammar/values.atg#L71) | [ConfigBlock](grammar/statements.atg#L45) | [ConfigMembers](grammar/statements.atg#L57).
+
+## AS3 nullish coalescing and conditional member reads
+
+The project compiler emits lazy branches for `??` and public `?.` reads and calls, preserving false, zero and empty strings.
+
+[Syntax and precedence](grammar/expressions.atg) · [Lookahead](grammar/lookahead.atg) · [UTF-8 spans](tests/syntax_tree.c). This frontend records the tree. The FIR project compiler implements execution separately.

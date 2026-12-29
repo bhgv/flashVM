@@ -78,6 +78,7 @@ int main(void)
     int cycle;
     const char unicode[] = "/*\xe4\xb8\xad*/\ttrace(missing);";
     const char duplicate[] = "var a=1;\nvar a=\n2;";
+    const char coalescing[] = "trace(1 ?? 2);";
     const char constant[] = "const x=1;\nx =\n2;";
     FirSourceDiagnostic d;
     char *large = (char *)malloc(65537);
@@ -93,6 +94,8 @@ int main(void)
         require(d.code == 0, "semantic code is zero");
         d = rejected(duplicate, strlen(duplicate), FIR_AS2, FIR_DIAG_SEMANTIC, sizeof(error));
         span(d, 13, 1, 2, 5);
+        d = rejected(coalescing, strlen(coalescing), FIR_AS3, FIR_DIAG_SEMANTIC, sizeof(error));
+        span(d, 8, 2, 1, 9);
         d = rejected(constant, strlen(constant), FIR_AS3, FIR_DIAG_SEMANTIC, sizeof(error));
         span(d, 11, 1, 2, 1);
         d = rejected("trace(1 +", 9, FIR_AS1, FIR_DIAG_SYNTAX, sizeof(error));
