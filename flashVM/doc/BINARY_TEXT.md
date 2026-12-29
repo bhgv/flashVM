@@ -7,7 +7,7 @@
 Binary packets, image data and application payloads sometimes cross text-only
 interfaces. The shared C90 codec translates bytes to RFC 4648 Base64 or Base16
 (hexadecimal) and back. The two functions are usable by embedded C hosts,
-native callbacks and future ByteArray bindings without depending on the VM,
+native callbacks and AIR 51 ByteArray bindings without depending on the VM,
 thread ownership, the network, an image library or a particular frontend.
 Both execution engines can call the same semantic implementation through their
 ordinary native binding boundary. There is no separate JIT codec.
@@ -53,6 +53,8 @@ overflow checks and unchanged outputs on error. The
 in memory and exercises the existing extension from interpreted and native
 AVM1 function bodies, with native-entry counters and GC. Actual platform
 results belong to the acceptance ledger, not the API declaration.
+
+[AIR 51 ByteArray](AIR_RUNTIME.md#binary-text).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

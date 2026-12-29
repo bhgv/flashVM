@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2855 — R53 · AIR 51 ByteArray Base64 and hex
+
+[AIR 51 ByteArray Base64 and hex](AIR_RUNTIME.md#binary-text) — Six methods reuse the C codec with cursor, shared storage, work limits and caller checks.
+
 ## 0.2854 — R49 · Explicit AIR roots for SWF44, SWF50 and SWF51
 
 [Explicit AIR roots for SWF44, SWF50 and SWF51](AIR_RUNTIME.md#roots) — R49–R51. Separate bounded inspection and opt-in playback of the existing AVM2 subset in FWS, CWS and ZWS.

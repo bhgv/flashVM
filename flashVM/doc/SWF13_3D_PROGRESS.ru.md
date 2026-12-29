@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2855 — R53 · Base64 и hex для ByteArray AIR 51
+
+[Base64 и hex для ByteArray AIR 51](AIR_RUNTIME.ru.md#binary-text) — Шесть методов используют кодек C с проверкой вызывающего, позиции, разделяемой памяти и бюджета работы.
+
 ## 0.2854 — R49 · Явные корни AIR для SWF44, SWF50 и SWF51
 
 [Явные корни AIR для SWF44, SWF50 и SWF51](AIR_RUNTIME.ru.md#roots) — R49–R51. Отдельная проверка с лимитом и явная загрузка существующего подмножества AVM2 в FWS, CWS и ZWS.

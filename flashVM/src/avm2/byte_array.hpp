@@ -130,6 +130,13 @@ bool has_byte_array_member(const ByteArray &bytes, const FVM_Value &key, FVM_Con
 /* EN: Find a ByteArray method's declared arity. / RU: Найти объявленное число параметров метода. */
 size_t byte_array_arity(const FVM_Value &key, FVM_Context *context = 0);
 
+
+/* EN: Identify AIR51 Base64 and hex traits, and gate on the calling domain.
+ * RU: Определить трейты Base64 и hex AIR51 и проверить вызывающий домен. */
+bool binary_text_member(const FVM_Value &key, bool factory);
+size_t binary_text_arity(FVM_Context *context, const FVM_Value &key, bool factory);
+
+
 /* EN: Identify compression names and caller-visible arity.
  * RU: Распознать имена сжатия и число аргументов для профиля вызывающего. */
 bool byte_array_compression_member(const FVM_Value &key);
@@ -218,6 +225,12 @@ class ByteArrayOperation
     /* EN: Assign ByteArray.defaultObjectEncoding on its class token.
      * RU: Записать ByteArray.defaultObjectEncoding в объект класса. */
     FVM_Result write_default_encoding(FVM_Object &klass, const FVM_Value &value);
+
+    /* [GC:] EN: Convert whole buffers or decode into the cursor. Null bytes selects a factory.
+     * RU: Преобразовать весь буфер или записать по курсору. Нулевой bytes означает фабрику. */
+    FVM_Result binary_text(ByteArray *bytes, const FVM_Value &key, size_t count,
+        const FVM_Value *args, FVM_Value &out);
+
 
     /* EN: Dispatch a method with checked arity. / RU: Вызвать метод с проверкой числа параметров. */
     FVM_Result method(ByteArray &bytes, const FVM_Value &key, size_t count, const FVM_Value *args, FVM_Value &out);

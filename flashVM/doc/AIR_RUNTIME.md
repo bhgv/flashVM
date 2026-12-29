@@ -41,6 +41,25 @@ Inspection is optional. It checks lengths, tag structure, ABC and linking withou
 
 The domain and clip retain the actual version. The host can lower the common Player API ceiling before loading. Further ordinary child loads still follow Player rules. No mapping is assigned to SWF45–49. AIR package extraction, application descriptor processing, encrypted envelopes, AIR-specific child and worker admission and ABC 47.16 float remain pending. See `tests/air_profiles.cpp` for direct, zlib and LZMA examples and replacement back to SWF43.
 
+<a id="binary-text"></a>
+## v0.2855 — AIR 51 ByteArray Base64 and hex
+
+A calling SWF51 domain loaded through [fvm_air_load_memory](../include/flashvm/air.h#L45) gains six [ByteArray](https://airsdk.dev/reference/actionscript/3.0/flash/utils/ByteArray.html) methods. The common Player API ceiling is separate. An older caller cannot use borrowed ByteArray instances, classes or bound methods to obtain these codecs.
+
+```as3
+var bytes:ByteArray = ByteArray.createFromHexString("00FF8041");
+trace(bytes.toBase64());            // AP+AQQ==
+bytes.position = 1;
+trace(bytes.writeBase64("AQI="));   // 2
+trace(bytes.toHexString());         // 00010241
+```
+
+- Static createFromBase64(text) and createFromHexString(text) start an empty ByteArray with the current default encoding and write the decoded bytes. Position ends at length.
+- writeBase64(text) and writeHexString(text) overwrite at position, keep the remaining suffix, zero-fill a gap on a nonempty write and return the byte count. Empty input writes zero bytes.
+- toBase64() and toHexString() encode the whole buffer without moving position. Shared storage uses a stable snapshot. Aliases retain independent cursors.
+
+The [C codec](BINARY_TEXT.md) accepts canonical padded Base64 and even-length hexadecimal in either case. Encoded hex is uppercase. Invalid text, including embedded NUL, raises ArgumentError before mutation. Null inputs raise TypeError. Conversion uses the ByteArray memory and native work limits. See `tests/avm2_air_binary_text.cpp` for reflection, shared writes and mixed-domain tests. These hand-assembled ABC 46.16 fixtures exercise service bindings independently of the AIR compiler.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

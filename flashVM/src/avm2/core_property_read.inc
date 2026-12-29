@@ -39,6 +39,17 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return raise_error(script_.context, NativeReferenceError, "StageVideo.attachCamera requires FP11.4",
             FVM_AVM2_SEALED_READ_ERROR);
     }
+    const bool factory = builtin_class_id(script_.context, receiver) == NativeByteArray;
+    if ((factory || byte_array(script_.context, receiver)) && binary_text_member(key, factory))
+    {
+        const size_t parameters = binary_text_arity(script_.context, key, factory);
+        if (parameters == FVM_AVM2_NO_METHOD)
+        {
+            return raise_error(script_.context, NativeReferenceError, "Binary text requires AIR 51",
+                FVM_AVM2_SEALED_READ_ERROR);
+        }
+        return bind_core_method(script_, receiver, key, parameters, out);
+    }
     if (byte_array(script_.context, receiver) && byte_array_shareable_member(key) &&
         !byte_array_shareable_admitted(script_.context))
     {
@@ -73,7 +84,9 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if (builtin_class_id(script_.context, receiver) == NativeEvent ||
+    if (factory || audio_output_class(library_value_id(script_.context, receiver)) ||
+        audio_output_class(builtin_class_id(script_.context, receiver)) ||
+        builtin_class_id(script_.context, receiver) == NativeEvent ||
         game_input_class(library_value_id(script_.context, receiver)) || game_input_class(builtin_class_id(script_.context, receiver)) ||
         standard_worker_class(library_value_id(script_.context, receiver)) || standard_worker_class(builtin_class_id(script_.context, receiver)) ||
         byte_array(script_.context, receiver) || font_type || texture_format || stage_profile || shader_class(library_value_id(script_.context, receiver)) || swf10_option_class(builtin_class_id(script_.context, receiver)) ||

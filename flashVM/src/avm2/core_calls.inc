@@ -18,6 +18,10 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return call_native(script_.context, receiver, key, static_cast<unsigned int>(count), args, out);
     }
+    if (builtin_class_id(script_.context, receiver) == NativeByteArray && binary_text_member(key, true))
+    {
+        return ByteArrayOperation(*this).binary_text(0, key, count, args, out);
+    }
     const GlobalNative receiver_type = library_value_id(script_.context, receiver);
     if (receiver_type == NativeStageVideo && stage_video_camera_denied(script_.context, key))
     {

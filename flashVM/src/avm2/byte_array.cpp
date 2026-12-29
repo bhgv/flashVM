@@ -138,6 +138,10 @@ size_t byte_array_arity(const FVM_Value &key, FVM_Context *context)
     {
         return member->arity;
     }
+    if (binary_text_member(key, false))
+    {
+        return binary_text_arity(context, key, false);
+    }
     return byte_array_atomic_member(key) ? byte_array_atomic_arity(context, key) : byte_array_compression_arity(context, key);
 }
 
@@ -171,6 +175,10 @@ FVM_Result ByteArrayOperation::argument_text(const FVM_Value &value, FVM_Value &
 FVM_Result ByteArrayOperation::method(ByteArray &bytes, const FVM_Value &key,
                                      size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    if (binary_text_member(key, false))
+    {
+        return binary_text(&bytes, key, count, args, out);
+    }
     if (byte_array_atomic_member(key))
     {
         return atomic(bytes, key, count, args, out);

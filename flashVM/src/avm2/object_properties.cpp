@@ -79,7 +79,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool static_option = stage3d_versioned_constant_class(id) || ((swf10_option_class(id) || id == NativeContext3DTextureFormat) &&
         native_version_allowed(id, script.movie.swf_version, script.movie.api_profile));
     const GlobalNative library = library_value_id(script.context, receiver);
-    if (!audio_output_class(id) && !audio_output_class(library) && !game_input_class(id) && !game_input_class(library) && !standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && id != NativeEvent && !static_option && !graphics_data_object(library) &&
+    if (id != NativeByteArray && !audio_output_class(id) && !audio_output_class(library) && !game_input_class(id) && !game_input_class(library) && !standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && id != NativeEvent && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo && !stage3d_class(library) &&
         library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions && library != NativeSocket &&
         library != NativeNetStream && id != NativeSystem &&
@@ -338,9 +338,12 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value option;
     const ByteArray *bytes = byte_array(context, receiver);
-    if (bytes && (byte_array_compression_member(key) || byte_array_atomic_member(key) || byte_array_shareable_member(key)))
+    const bool factory = id == NativeByteArray && binary_text_member(key, true);
+    if (factory || (bytes && (binary_text_member(key, false) || byte_array_compression_member(key) ||
+        byte_array_atomic_member(key) || byte_array_shareable_member(key))))
     {
-        const bool present = byte_array_shareable_member(key) ? byte_array_shareable_admitted(context) :
+        const bool present = factory ? binary_text_arity(context, key, true) != FVM_AVM2_NO_METHOD :
+            byte_array_shareable_member(key) ? byte_array_shareable_admitted(context) :
             byte_array_arity(key, context) != FVM_AVM2_NO_METHOD;
         if (write)
         {

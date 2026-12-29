@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R53: AIR 51 ByteArray Base64 and hex](AIR_RUNTIME.md#binary-text).
+
 [R49: Explicit AIR roots for SWF44, SWF50 and SWF51](AIR_RUNTIME.md#roots).
 
 [R44: SWF39–43 in the AS3 toolchain and VM](SWF43_SUBSET.md#targets).
