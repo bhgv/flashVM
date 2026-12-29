@@ -85,7 +85,9 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
             }
         }
     }
-    for (size_t i = 0; i < job.paints.size(); ++i)
+    const size_t first = !fixed.pixels && !clipped ?
+        seed_pane_prefix(job, 0, job.paints.size(), target, -mark.x, -mark.y) : 0;
+    for (size_t i = first; i < job.paints.size(); ++i)
     {
         FVM_Result result = draw(*job.paints[i], &target, -mark.x - left, -mark.y - top);
         if (result != FVM_OK)
@@ -256,6 +258,7 @@ extern "C" int fvm_movie_raster_overlay_at(FVM_MovieRaster *overlay, const FVM_M
     try
     {
         overlay->panes.reserve(count);
+        fvm_movie_raster_pane_cache(overlay, base->pane_cache);
         overlay->desktop = new DesktopPlanes;
         overlay->desktop->stage.retain(base->desktop->stage);
         retain_desktop_front(*overlay->desktop, *base->desktop);

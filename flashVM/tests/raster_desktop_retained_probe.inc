@@ -54,6 +54,22 @@ void retained_drag_test(FVM_MovieRaster *base, FVM_RasterSurface &current, FVM_R
 }
 
 
+/* EN: Replace pane 1 with the same paint again and verify a cache hit against the uncached pixels.
+ * RU: Повторить отрисовку панели 1, проверить попадание в кэш и сравнить с пикселями без кэша. */
+void retained_prefix_hit(FVM_Context *context, FVM_Object *pane, FVM_MovieRaster *base, FVM_RasterCache *cache,
+    const FVM_Affine &transform, FVM_RasterColor background, FVM_RasterSurface &actual, const FVM_RasterSurface &reference)
+{
+    FVM_MovieRaster *overlay = 0;
+    const unsigned long hits = fvm_raster_cache_hits(cache);
+    expect(fvm_movie_raster_capture(context, pane, &transform, actual.width, actual.height, background, &overlay) == FVM_OK &&
+        fvm_movie_raster_overlay_backdrop(overlay, base, 1, 1) &&
+        fvm_movie_raster_patch_desktop(overlay, &actual) == FVM_OK && fvm_raster_cache_hits(cache) == hits + 1 &&
+        !std::memcmp(actual.pixels, reference.pixels, actual.stride * actual.height),
+        "reuse unchanged translucent pane pixels exactly, including padded rows");
+    fvm_movie_raster_destroy(overlay);
+}
+
+
 /* EN: Verify reuse, overlap, ownership and subpixel fallback through the fixture's VM context.
  * RU: Проверить переиспользование, перекрытие, владение и дробный сдвиг через контекст VM теста. */
 void retained_desktop_test(FVM_Context *context)

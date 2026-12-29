@@ -269,6 +269,31 @@ the same native Linux x86-64 player and DisVM JIT.
 | Legacy JIT | 14.3 → 11.3 | 12.6 → 9.3 |
 | Register JIT | 13.6 → 10.8 | 11.9 → 9.0 |
 
+### Reusing the solid paints behind tabs
+
+For a complete pane replacement the raster worker can copy the saved pixels
+of its leading solid paints. The key covers the ordered commands, tile extent
+and position. Later paints run in their original order on those pixels, with
+the same alpha rounding as direct replay. Clipped damage and overlays with
+an existing base use direct replay. The feature shares the existing context
+bitmap cache and its admission budget. [Bitmap cache](../../flashVM/doc/AVM1_DISPLAY_FILTERS.md#reuse-a-rendered-layer)
+
+On Linux x86-64, three instrumented register-JIT runs reused 19 solid
+paints per switch. The median for worker rasterization and composition fell
+from 3.83 to 2.37 ms across six updates of the 392 × 324 pane. Before reuse,
+capturing the changed pane took 1.22–1.72 ms and SDL presentation took
+0.30–0.63 ms. The latter timings cover the updated rectangle.
+
+The table gives medians of three interleaved runs with SDL dummy and DisVM in
+JIT. Timing starts at SDL event posting and ends at the first visible editor
+update. The interpreter's immediate return was slower in this sample.
+
+| FlashVM mode | First switch, before → after (ms) | Immediate return, before → after (ms) |
+| --- | ---: | ---: |
+| Interpreter | 12.2 → 11.5 | 9.7 → 10.9 |
+| Legacy JIT | 12.9 → 10.8 | 11.2 → 7.9 |
+| Register JIT | 12.6 → 9.7 | 9.6 → 8.0 |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

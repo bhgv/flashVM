@@ -6467,6 +6467,14 @@ static FVM_Result capture_raster(FVM_Context *c, FVM_Object *clip, const FVM_Aff
         return result;
     }
     fvm_movie_raster_capture_policy(recording, 0);
+    if (reuse)
+    {
+        if (!c->raster_cache)
+        {
+            c->raster_cache = fvm_raster_cache_create(c->runtime->config.memory_limit_bytes);
+        }
+        fvm_movie_raster_pane_cache(recording, c->raster_cache);
+    }
     *out = recording;
     return FVM_OK;
 }

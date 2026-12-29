@@ -122,6 +122,17 @@ void fvm_movie_raster_capture_policy(FVM_MovieRaster *job, const FVM_DesktopCapt
 
 
 /* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
+void fvm_movie_raster_pane_cache(FVM_MovieRaster *job, FVM_RasterCache *cache)
+{
+    if (cache && !job->pane_cache)
+    {
+        fvm_raster_cache_retain(cache);
+        job->pane_cache = cache;
+    }
+}
+
+
+/* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
 bool fvm_movie_raster_tracks_pane(const FVM_MovieRaster *job)
 {
     return job && job->capture;

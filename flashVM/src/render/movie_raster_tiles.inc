@@ -2,6 +2,20 @@
  * EN: Rasterize bounded pane tiles on the worker during desktop presentation.
  * RU: Растеризовать ограниченные плитки панелей в рабочем потоке при показе desktop.
  */
+
+
+/* EN: Copy a packed native base into a same-sized raster with any valid pitch.
+ * RU: Скопировать упакованный базовый слой в растр того же размера с допустимым шагом. */
+static void copy_desktop_base(const FVM_RasterSurface &base, FVM_RasterSurface *target)
+{
+    for (unsigned row = 0; row < target->height; ++row)
+    {
+        std::memcpy(target->pixels + row * target->stride, base.pixels + row * base.stride, base.stride);
+    }
+}
+
+#include "movie_raster_pane_prefix.inc"
+
 namespace
 {
 const size_t max_pane_tiles_bytes = 32U * 1024U * 1024U; /* Per-recording cache budget. */
@@ -27,7 +41,8 @@ PaneTile *raster_pane(const FVM_MovieRaster &job, const RasterMark &mark, bool p
             return tile;
         }
         tile->plane.allocate(mark.w, mark.h);
-        for (size_t i = mark.first; i < mark.end; ++i)
+        const size_t first = seed_pane_prefix(job, mark.first, mark.end, tile->plane.surface, -mark.x, -mark.y);
+        for (size_t i = first; i < mark.end; ++i)
         {
             if (draw(*job.paints[i], &tile->plane.surface, -mark.x, -mark.y, 0, false, 0, parallel_text) != FVM_OK)
             {
@@ -375,17 +390,6 @@ DesktopPlanes *desktop_planes(FVM_MovieRaster &job, size_t first, size_t end)
         return 0;
     }
     return planes;
-}
-
-
-/* EN: Copy a packed native base into a same-sized raster with any valid pitch.
- * RU: Скопировать упакованный базовый слой в растр того же размера с допустимым шагом. */
-void copy_desktop_base(const FVM_RasterSurface &base, FVM_RasterSurface *target)
-{
-    for (unsigned row = 0; row < target->height; ++row)
-    {
-        std::memcpy(target->pixels + row * target->stride, base.pixels + row * base.stride, base.stride);
-    }
 }
 
 

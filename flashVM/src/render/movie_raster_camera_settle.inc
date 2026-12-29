@@ -20,6 +20,7 @@ extern "C" FVM_MovieRaster *fvm_movie_camera_settle(const FVM_MovieCamera *camer
     }
     try
     {
+        fvm_movie_raster_pane_cache(settled, base.pane_cache);
         settled->desktop = new DesktopPlanes;
         DesktopPlanes &planes = *settled->desktop;
         planes.stage.retain(camera->stage);

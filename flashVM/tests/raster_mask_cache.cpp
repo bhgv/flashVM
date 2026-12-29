@@ -197,6 +197,9 @@ void table_camera(FVM_Context *context, bool tiles, bool varying_background)
     if (tiles)
     {
         table_ink(context, root, entered.object, transform, background, preview);
+        FVM_RasterCache *pane_cache = fvm_raster_cache_create(0);
+        expect(pane_cache != 0, "allocate the fixture's pane paint cache");
+        fvm_movie_raster_pane_cache(base, pane_cache);
         std::memset(expected, 0, sizeof(expected));
         expect(fvm_movie_raster_draw_desktop(base, &full) == FVM_OK,
             "prepare the original pane tile cache");
@@ -205,6 +208,7 @@ void table_camera(FVM_Context *context, bool tiles, bool varying_background)
         std::memcpy(actual, expected, sizeof(actual));
         number(context, first.object, "_alpha", 50);
         FVM_MovieRaster *overlay = 0, *live = 0;
+        const unsigned long hits = fvm_raster_cache_hits(pane_cache);
         expect(fvm_movie_raster_capture(context, first.object, &transform, width, height, background, &overlay) == FVM_OK &&
             fvm_movie_raster_overlay_backdrop(overlay, base, 1, 1) &&
             fvm_movie_raster_patch_desktop(overlay, &preview) == FVM_OK &&
@@ -212,8 +216,10 @@ void table_camera(FVM_Context *context, bool tiles, bool varying_background)
             fvm_movie_raster_draw_desktop(live, &full) == FVM_OK, "redraw the changed pane into the retained desktop");
         expect(!std::memcmp(actual, expected, sizeof(actual)),
             "match clipped pixels, overlapping shelf and row padding");
+        expect(fvm_raster_cache_hits(pane_cache) == hits, "invalidate a pane prefix when its alpha changes");
         fvm_movie_raster_destroy(live);
         fvm_movie_raster_destroy(overlay);
+        retained_prefix_hit(context, first.object, base, pane_cache, transform, background, preview, full);
         const FVM_Value nib = add_clip(context, first.object, "nib", 1, 4, 100);
         number(context, nib.object, "_x", 12);
         number(context, nib.object, "_y", 1);
@@ -238,6 +244,7 @@ void table_camera(FVM_Context *context, bool tiles, bool varying_background)
         }
         fvm_movie_raster_destroy(live);
         fvm_movie_raster_destroy(overlay);
+        fvm_raster_cache_release(pane_cache);
         call(context, nib.object, "removeMovieClip", 0, NULL);
         number(context, first.object, "_alpha", 100);
     }

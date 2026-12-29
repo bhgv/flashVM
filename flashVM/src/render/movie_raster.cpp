@@ -136,6 +136,7 @@ struct FVM_MovieRaster
     PaneTile *shelf_cards; /* Fixed card strip below the camera outline. */
     PaneTile *project_rows; /* Independent fixed result list used by the foreground. */
     DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
+    FVM_RasterCache *pane_cache; /* Optional retained context bitmaps for pane paint prefixes. */
     const FVM_DesktopCapture *capture; /* Borrowed owner-only policy, cleared before transfer. */
     size_t reused_panes; /* Count of panes retained before visiting descendants. */
     bool reused_project_rows; /* The fixed result list used the previously displayed pixels. */
@@ -154,6 +155,7 @@ struct FVM_MovieRaster
     /* EN: Release all admitted commands. / RU: Освободить принятые команды. */
     ~FVM_MovieRaster()
     {
+        fvm_raster_cache_release(pane_cache);
         delete desktop;
         delete shelf_cards;
         delete project_rows;
@@ -187,6 +189,7 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->record_clip_spans = false;
         job->isolated = false;
         job->desktop = 0;
+        job->pane_cache = 0;
         job->shelf_cards = 0;
         job->project_rows = 0;
         job->capture = 0;

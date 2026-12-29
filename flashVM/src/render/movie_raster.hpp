@@ -42,6 +42,13 @@ struct FVM_DesktopPaneStamp
  * RU: Заимствовать подтверждение владельца только на время обхода. */
 void fvm_movie_raster_capture_policy(FVM_MovieRaster *, const FVM_DesktopCapture *);
 bool fvm_movie_raster_tracks_pane(const FVM_MovieRaster *);
+
+
+/* EN: Attach the shared bitmap cache once on the recording owner before submission.
+ * RU: Закрепить общий кэш битмапов у владельца записи перед отправкой в рабочий поток. */
+void fvm_movie_raster_pane_cache(FVM_MovieRaster *, FVM_RasterCache *);
+
+
 /* EN: Check whether a capture that skipped subtrees can use independent panes.
  * RU: Проверить пригодность записи с пропусками поддеревьев для независимой композиции. */
 bool fvm_movie_raster_retained_compatible(const FVM_MovieRaster *);
