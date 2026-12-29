@@ -248,6 +248,37 @@ ESSL100 independently linked all 16 active uniforms and matched CPU RGBA
 Derivatives, depth output, texture/flow mixing, ALU draw budget, float
 resources, and guest Standard remain open.
 
+<a id="draw-work-02807"></a>
+## 0.2807 — bounded CPU shader work
+
+A native pair containing AGAL2 now shares an independent cap of
+[`FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS`](../include/flashvm/graphics_draw.h#L18) (= 16,777,216 record visits) per
+indexed reference draw. This is a conservative implementation budget, not
+an AGAL wire/profile limit. One unit per decoded token per evaluated vertex
+or fragment, with all static flow records counted (including both arms).
+Fragment helpers count the same number of records per helper as the
+central invocation; mip read costs remain separately bounded. Repeated
+indices are charged again because no invocation cache is assumed.
+
+The gate runs before vertex fetch/execution and before fragment execution,
+including depth/stencil updates or later discard. Whole-draw color,
+depth/stencil, retained multisample state and texture publication remain
+transactional on UNSUPPORTED (cap) or a non-OK caller-work response.
+The optional counted API charges the same static record costs in addition
+to its existing triangle, bounding-box, copy, texel and resolve units;
+previously charged mip helper instructions are not double counted.
+Pairs containing only AGAL1 retain their exact prior callback and limits.
+No change to direct single-invocation calls, guest profile admission or GPU ABI.
+
+[Regression](../tests/graphics_program_agal2_draw_work.c): independent
+version pairs, exact 128 units for a 4x4 five-record fragment, both flow
+arms, 192 units with mip helpers, one-short rollback, scoped RTT and MSAA,
+hard-cap arithmetic, actual 128x128 draw with 1024 records exceeding the
+cap by 12 charged visits (no callback), unchanged target after late denial,
+and successful scissored draw. A future GPU backend must independently
+define its submission cost and limits. Derivatives, depth output,
+texture/flow mixing, float resources and actual Standard remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -260,6 +291,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
 | `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:15](../include/flashvm/graphics_program2.h#L15) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
+| `FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS` | macro / define | [include/flashvm/graphics_draw.h:18](../include/flashvm/graphics_draw.h#L18) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:112](../include/flashvm/graphics_program2.h#L112) |
 | `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |

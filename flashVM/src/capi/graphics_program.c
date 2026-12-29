@@ -221,6 +221,29 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
 }
 
 
+/* EN/RU: Contract/Договор — graphics_device_internal.h. */
+FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle,
+    unsigned int *vertex_steps, unsigned int *fragment_steps)
+{
+    const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
+    const GraphicsProgram *program;
+    int extended;
+    if (!entry || !vertex_steps || !fragment_steps || vertex_steps == fragment_steps)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    program = (const GraphicsProgram *)entry->local;
+    if (!program->ready)
+    {
+        return FVM_ERROR;
+    }
+    extended = program->vertex.version == AGAL2_VERSION || program->fragment.version == AGAL2_VERSION;
+    *vertex_steps = extended ? program->vertex.count : 0U;
+    *fragment_steps = extended ? program->fragment.count : 0U;
+    return FVM_OK;
+}
+
+
 /* EN/RU: Contract/Договор — graphics_program.h. */
 FVM_API FVM_Result fvm_graphics_program_dispose(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
 {

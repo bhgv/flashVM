@@ -24,6 +24,12 @@ RGBA8 с округлением вверх по 4096 байт, плюс две �
 
 При выбранной [нативной области текстуры](GRAPHICS_RENDER_TARGET.ru.md) операции clear/draw, pipeline и depth/stencil обращаются к этой цели. Readback читает front, успешные present и configure завершают область.
 
+С 0.2807 пара с AGAL2 также учитывает единицу на статический token
+каждого вызова вершины/фрагмента; прежние единицы помощников не дублируются.
+Общий предел 16 777 216 посещений на draw действует и без callback.
+См. [учёт работы AGAL2](GRAPHICS_AGAL2.ru.md#draw-work-02807).
+Чистые пары AGAL1 сохраняют прежние значения.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -33,9 +39,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:84](../include/flashvm/graphics_draw.h#L84) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:90](../include/flashvm/graphics_draw.h#L90) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
-| `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:82](../include/flashvm/graphics_draw.h#L82) |
+| `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:88](../include/flashvm/graphics_draw.h#L88) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

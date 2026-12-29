@@ -25,6 +25,12 @@ Texture bindings are checked before any nonempty draw; [tex](GRAPHICS_AGAL_TEXTU
 
 With a selected [native texture scope](GRAPHICS_RENDER_TARGET.md), clear/draw, pipeline and depth/stencil address that target. Readback reads front; successful present and configure end the scope.
 
+Since 0.2807, pairs containing AGAL2 also charge one conservative unit per
+static token per vertex/fragment evaluation; existing helper units remain
+charged once. The combined hard cap of 16,777,216 record visits per draw
+applies even without a callback. See [AGAL2 draw work](GRAPHICS_AGAL2.md#draw-work-02807).
+Pure AGAL1 pairs preserve their previous totals.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -34,9 +40,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:84](../include/flashvm/graphics_draw.h#L84) |
+| `fvm_graphics_device_draw_triangles_counted` | function | [include/flashvm/graphics_draw.h:90](../include/flashvm/graphics_draw.h#L90) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
-| `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:82](../include/flashvm/graphics_draw.h#L82) |
+| `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:88](../include/flashvm/graphics_draw.h#L88) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

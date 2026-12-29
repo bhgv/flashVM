@@ -245,6 +245,35 @@ Standard не изменены.
 Физическая GPU-ёмкость не проверена. Открыты производные, выход глубины,
 tex/ветвления, бюджет ALU draw, float-ресурсы и гостевой Standard.
 
+<a id="draw-work-02807"></a>
+## 0.2807 — ограничение работы CPU-шейдеров
+
+Нативная пара с хотя бы одной стадией AGAL2 использует отдельный общий
+предел [`FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS`](../include/flashvm/graphics_draw.h#L18) (= 16 777 216 посещений команд)
+на индексный эталонный draw. Это консервативный бюджет реализации, а не
+предел формата AGAL. Одна единица на декодированный token каждого
+выполненного вызова вершины/фрагмента; статически учитываются обе ветви.
+Mip-помощники учитываются по полному числу команд каждой соседней пробы;
+чтения текселей ограничены отдельно. Повторные индексы учитываются снова,
+поскольку кэш вызовов не предполагается.
+
+Проверка — до получения/исполнения вершин и до исполнения фрагмента,
+в том числе до изменения depth/stencil или последующего discard.
+При UNSUPPORTED (предел) либо отказе callback цвет, depth/stencil,
+хранимые многовыборочные данные и публикация текстур остаются неизменными.
+Counted API добавляет тот же учёт к треугольникам, пробам прямоугольника,
+копиям, чтениям и resolve; ранее учтённые команды mip-помощников не
+дублируются. У чистых пар AGAL1 прежний callback и пределы без изменений.
+Явные единичные вызовы, гостевой допуск и ABI GPU не изменены.
+
+[Регрессия](../tests/graphics_program_agal2_draw_work.c): независимые версии,
+ровно 128 единиц для 4x4 и пяти команд фрагмента, обе ветви, 192 единицы
+с mip-помощниками, откат при нехватке одной единицы, RTT и MSAA, арифметика
+точного предела, реальный draw 128x128 из 1024 команд с превышением на
+12 посещений (без callback), неизменная цель при позднем отказе,
+успешный draw со scissor. Будущий GPU-бэкенд определит свой бюджет отдельно.
+Открыты производные, выход глубины, tex/ветвления, float-ресурсы и actual Standard.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -257,6 +286,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
 | `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:15](../include/flashvm/graphics_program2.h#L15) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
+| `FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS` | macro / define | [include/flashvm/graphics_draw.h:18](../include/flashvm/graphics_draw.h#L18) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:112](../include/flashvm/graphics_program2.h#L112) |
 | `fvm_graphics_program_run_extended` | function | [include/flashvm/graphics_program.h:142](../include/flashvm/graphics_program.h#L142) |

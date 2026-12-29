@@ -4,7 +4,7 @@
 
 Render-to-texture (RTT) makes a completed rendered image available to another shader. A camera image, shadow map, texture processing pass or offscreen UI can eventually use this mechanism. This implementation supplies the shared CPU color primitive, not an installed graphics driver. Persistent selection is a separate scope.
 
-[`fvm_graphics_device_draw_triangles_to_texture`](../include/flashvm/graphics_draw.h#L102) accepts a live local texture (2D or cube), explicit zero-based face and mip, a typed index buffer and triangle range. It uses exactly the same bound AGAL pair, vertex bindings, constants, sampler slots, clipping, perspective varyings, color masks and blending as drawing the backbuffer. There is only one shader decoder and rasterizer. The target's own dimensions define the full viewport by default; an optional exact-size pipeline snapshot can define a viewport, scissor, culling, blend and RGBA write mask inside that target. Current device backbuffer state is not copied implicitly. Depth test/write are rejected and stencil is disabled for this color-only entry.
+[`fvm_graphics_device_draw_triangles_to_texture`](../include/flashvm/graphics_draw.h#L108) accepts a live local texture (2D or cube), explicit zero-based face and mip, a typed index buffer and triangle range. It uses exactly the same bound AGAL pair, vertex bindings, constants, sampler slots, clipping, perspective varyings, color masks and blending as drawing the backbuffer. There is only one shader decoder and rasterizer. The target's own dimensions define the full viewport by default; an optional exact-size pipeline snapshot can define a viewport, scissor, culling, blend and RGBA write mask inside that target. Current device backbuffer state is not copied implicitly. Depth test/write are rejected and stencil is disabled for this color-only entry.
 
 The common preflight validates the target, geometry range and pipeline before any read. A zero triangle range returns OK after this validation without shader invocation, provider callbacks or work charges. Nonempty work requires the selected uploaded program, matching texture slots and the provider geometry-read callback. Any referenced slot holding the target **object**, even another face/mip, is rejected (no read/write feedback). An unused binding of the same target is allowed.
 
@@ -29,7 +29,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles_to_texture` | function | [include/flashvm/graphics_draw.h:102](../include/flashvm/graphics_draw.h#L102) |
+| `fvm_graphics_device_draw_triangles_to_texture` | function | [include/flashvm/graphics_draw.h:108](../include/flashvm/graphics_draw.h#L108) |
 | `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:107](../include/flashvm/graphics_sampler.h#L107) |
 | `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:140](../include/flashvm/graphics_texture.h#L140) |
 <!-- source-links:end -->

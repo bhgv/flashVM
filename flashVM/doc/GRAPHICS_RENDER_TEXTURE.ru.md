@@ -4,7 +4,7 @@
 
 Render-to-texture (RTT) делает нарисованное изображение доступным другому шейдеру. В дальнейшем это пригодится для камер, теневых карт, обработки текстур, внеэкранного UI. Реализация предоставляет общую CPU-примитиву цвета, а не аппаратный драйвер. Постоянный выбор — отдельная область.
 
-[`fvm_graphics_device_draw_triangles_to_texture`](../include/flashvm/graphics_draw.h#L102) принимает живую свою текстуру (2D или cube), явную грань и mip от нуля, типизированный индексный буфер и диапазон треугольников. Использует ту же выбранную пару AGAL, вершины, константы, слоты текстур, отсечение, перспективные varying, маски цвета и смешивание, что и backbuffer. Декодер и растеризатор единственные. По умолчанию viewport занимает всю цель; необязательный снимок pipeline точного размера задаёт viewport, scissor, culling, blend и маску RGBA в пределах цели. Текущее состояние pipeline backbuffer не копируется неявно. Depth test/write отклоняются, stencil отключён в этом цветовом входе.
+[`fvm_graphics_device_draw_triangles_to_texture`](../include/flashvm/graphics_draw.h#L108) принимает живую свою текстуру (2D или cube), явную грань и mip от нуля, типизированный индексный буфер и диапазон треугольников. Использует ту же выбранную пару AGAL, вершины, константы, слоты текстур, отсечение, перспективные varying, маски цвета и смешивание, что и backbuffer. Декодер и растеризатор единственные. По умолчанию viewport занимает всю цель; необязательный снимок pipeline точного размера задаёт viewport, scissor, culling, blend и маску RGBA в пределах цели. Текущее состояние pipeline backbuffer не копируется неявно. Depth test/write отклоняются, stencil отключён в этом цветовом входе.
 
 До чтения проверяются цель, диапазон геометрии и pipeline. Ноль треугольников возвращает OK после этой проверки без шейдера, callback и учёта работы. Для непустого пакета нужны выбранная загруженная программа, совпадающие слоты текстур и callback чтения геометрии провайдера. Любой используемый слот с **самим объектом цели**, даже другой гранью/mip, отклоняется (запрет обратной связи чтения/записи). Неиспользуемый слот цели допустим.
 
@@ -29,7 +29,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_device_draw_triangles_to_texture` | function | [include/flashvm/graphics_draw.h:102](../include/flashvm/graphics_draw.h#L102) |
+| `fvm_graphics_device_draw_triangles_to_texture` | function | [include/flashvm/graphics_draw.h:108](../include/flashvm/graphics_draw.h#L108) |
 | `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:107](../include/flashvm/graphics_sampler.h#L107) |
 | `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:140](../include/flashvm/graphics_texture.h#L140) |
 <!-- source-links:end -->

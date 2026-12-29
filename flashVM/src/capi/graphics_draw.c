@@ -20,7 +20,12 @@ static FVM_Result triangle(FvmDrawTarget *target, FVM_GraphicsHandle indices, si
     unsigned char wire[6];
     FVM_GraphicsShaderOutputs2 vertices[FVM_DRAW_TRIANGLE_VERTICES];
     unsigned int i;
-    FVM_Result result = fvm_graphics_buffer_read_elements(target->device, indices,
+    FVM_Result result = fvm_draw_charge_shader(target, target->vertex_steps * FVM_DRAW_TRIANGLE_VERTICES, 0, 0);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = fvm_graphics_buffer_read_elements(target->device, indices,
         first, FVM_DRAW_TRIANGLE_VERTICES, wire, sizeof(wire));
     if (result != FVM_OK)
     {
@@ -75,6 +80,12 @@ FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, s
     {
         return result;
     }
+    result = fvm_graphics_program_draw_steps(device, program, &target->vertex_steps, &target->fragment_steps);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    target->shader_steps_left = FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS;
     target->device = device;
     target->sample_count = FVM_GRAPHICS_REFERENCE_SAMPLE_1;
     target->work = work;
@@ -91,6 +102,30 @@ FVM_Result fvm_draw_charge_copies(FvmDrawTarget *target, size_t color_bytes, siz
     const size_t copy_units = (color_bytes / 4096U + (color_bytes % 4096U != 0U) +
         depth_bytes / 4096U + (depth_bytes % 4096U != 0U)) * 2U;
     return target->work ? target->work(target->work_state, copy_units) : FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_charge_shader(FvmDrawTarget *target, unsigned int primary,
+    unsigned int helpers, unsigned int reads)
+{
+    const unsigned long steps = primary ? (unsigned long)primary + helpers : 0UL;
+    const size_t units = (size_t)primary + helpers + reads;
+    if (steps > target->shader_steps_left || reads > target->texture_reads_left)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (units && target->work)
+    {
+        const FVM_Result result = target->work(target->work_state, units);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    target->shader_steps_left -= steps;
+    target->texture_reads_left -= reads;
+    return FVM_OK;
 }
 
 

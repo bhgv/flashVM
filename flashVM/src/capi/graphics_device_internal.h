@@ -134,6 +134,14 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device, F
     unsigned long forbidden_texture, unsigned int *reads_per_fragment, unsigned int *helper_steps);
 
 
+/* EN: Report static stage counts for a ready pair containing AGAL2,
+ * or zero/zero for AGAL1-only; outputs unchanged on error.
+ * RU: Выдать числа команд готовой пары с AGAL2 или нули для чистой AGAL1;
+ * при ошибке выходы неизменны. */
+FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
+    unsigned int *vertex_steps, unsigned int *fragment_steps);
+
+
 /* EN: Validate a pipeline snapshot against explicit target dimensions.
  * RU: Проверить снимок pipeline для явных размеров цели. */
 int fvm_graphics_pipeline_valid(unsigned int width, unsigned int height,

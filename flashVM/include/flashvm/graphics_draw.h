@@ -15,6 +15,7 @@ extern "C"
 #define FVM_GRAPHICS_DRAW_MAX_TRIANGLES 65535UL /* Triangle submission bound / Предел пакета. */
 #define FVM_GRAPHICS_DRAW_MAX_TEXEL_READS 16777216UL /* Conservative 4-byte reads per draw / Предел чтений. */
 #define FVM_GRAPHICS_DRAW_MAX_SAMPLES 16777216UL /* Bounding-box sample visits per draw / Предел проб. */
+#define FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS 16777216UL /* Record visits per AGAL2 draw / Посещения команд AGAL2. */
 
 
 /* EN: Optional synchronous copy of the exact back RGBA8 surface, straight
@@ -74,10 +75,15 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles(FVM_GraphicsDevice *device
 /* EN: Optional work callback; synchronous, no re-entry. Charge one unit
  * per original triangle and bounding-box sample, plus one per 4096 bytes
  * of each active color/depth surface copy. For tex, charge the conservative
- * static read cost per executed fragment. Any non-OK cancels the whole draw.
+ * static read cost per executed fragment plus mip helpers. If either shader
+ * is AGAL2, also charge one per static vertex/fragment token for each
+ * evaluated invocation (including both branch arms in the bound). The
+ * AGAL2 record-visit cap includes helpers. Any non-OK cancels the whole draw.
  * RU: Необязательный синхронный учёт без повторного входа. Единица на
  * исходный треугольник и пробу, плюс на 4096 байт копий цвета/depth цели.
- * Для tex учесть верхнюю оценку чтений на исполняемый фрагмент.
+ * Для tex учесть верхнюю оценку чтений и mip-помощников. Если хотя бы
+ * одна стадия AGAL2, учесть каждый статический token на каждый вызов
+ * (обе ветви в оценке); предел AGAL2 включает помощников.
  * Любой отказ отменяет весь пакет. */
 typedef FVM_Result (*FVM_GraphicsDrawWork)(void *state, size_t units);
 

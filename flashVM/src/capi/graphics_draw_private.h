@@ -34,6 +34,9 @@ typedef struct FvmDrawTarget
     unsigned int sample_count;       /* Color/depth samples per pixel / Пробы пикселя. */
     FVM_GraphicsDrawWork work; /* Optional accounting / Учёт работы. */
     void *work_state; /* Borrowed callback state / Состояние callback. */
+    unsigned int vertex_steps; /* Static records per vertex, zero for AGAL1-only / Команды вершины. */
+    unsigned int fragment_steps; /* Static center records, zero for AGAL1-only / Команды фрагмента. */
+    unsigned long shader_steps_left; /* Shared AGAL2 vertex/fragment/helper cap / Остаток команд. */
     unsigned int helper_steps; /* Extra AGAL instruction visits / Команды соседей. */
     unsigned int texture_reads_per_fragment; /* Static conservative cost / Стоимость выборки. */
     unsigned long texture_reads_left; /* Remaining bounded reads / Остаток чтений. */
@@ -58,6 +61,17 @@ FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, s
 /* EN: Account for reading and final publication of private packed copies.
  * RU: Учесть чтение и конечную публикацию закрытых плотных копий. */
 FVM_Result fvm_draw_charge_copies(FvmDrawTarget *target, size_t color_bytes, size_t depth_bytes);
+
+
+/* EN: Before shader execution, charge static center record visits, helper
+ * record visits and texel reads. Only AGAL2 pairs spend the record cap;
+ * AGAL1 pairs pass zero primary and retain helper/read callback semantics.
+ * On refusal neither cap changes. All values bounded by decoded stage limits.
+ * RU: До исполнения учесть команды центра, команды соседей и чтения текселей.
+ * Предел команд для AGAL2; чистый AGAL1 передаёт primary=0 и сохраняет старый
+ * учёт соседей/чтений. При отказе оба остатка неизменны. Значения ограничены IR. */
+FVM_Result fvm_draw_charge_shader(FvmDrawTarget *target, unsigned int primary,
+    unsigned int helpers, unsigned int reads);
 
 
 /* EN: Iterate original triangles only into caller's allocated scratch.

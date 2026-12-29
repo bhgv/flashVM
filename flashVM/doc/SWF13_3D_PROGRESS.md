@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2807 — R26 · AGAL2 bounded CPU shader visits
+
+[AGAL2 bounded CPU shader visits](GRAPHICS_AGAL2.md#draw-work-02807) — Count vertex, fragment and mip helper record visits, preserve AGAL1-only callback semantics and atomically reject exhausted draws.
+
 ## 0.2806 — R26 · AGAL2 sixteen fragment samplers
 
 [AGAL2 sixteen fragment samplers](GRAPHICS_AGAL2.md#samplers-02806) — Full native fs bank, additive API, transactional feedback and context lifecycle; legacy and guest limits retained.

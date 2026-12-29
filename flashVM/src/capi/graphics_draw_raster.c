@@ -296,23 +296,16 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
         return FVM_INVALID_ARGUMENT;
     }
     output.struct_size = sizeof(output);
-    /* EN: Bound tex work before execution; charge the conservative static
-     * number of four-byte reads even if a later KIL discards the fragment.
-     * RU: Ограничить работу tex до исполнения; учесть верхнюю оценку
-     * чтений по 4 байта даже при последующем KIL. */
-    if (target->texture_reads_per_fragment > target->texture_reads_left)
+    /* EN: Bound both static shader visits and texel reads before execution,
+     * including helper lanes, even if a later KIL discards the fragment.
+     * RU: До исполнения ограничить команды и чтения текселей, включая
+     * соседей, даже при последующем KIL. */
+    result = fvm_draw_charge_shader(target, target->fragment_steps,
+        target->helper_steps, target->texture_reads_per_fragment);
+    if (result != FVM_OK)
     {
-        return FVM_UNSUPPORTED;
+        return result;
     }
-    if (target->texture_reads_per_fragment && target->work)
-    {
-        result = target->work(target->work_state, target->texture_reads_per_fragment + target->helper_steps);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    target->texture_reads_left -= target->texture_reads_per_fragment;
     result = fvm_graphics_program_run_raster(target->device, inputs, valid, &output);
     if (result == FVM_OK && !output.discarded)
     {
