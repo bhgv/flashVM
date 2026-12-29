@@ -69,6 +69,31 @@ typedef struct FVM_NativeApiV2
 FVM_API FVM_Result fvm_native_api_query_v2(unsigned long version, unsigned long required_core_abi,
     FVM_NativeApiV2 *out);
 
+#define FVM_NATIVE_API_VERSION_3 3UL /* Group revocation / Групповой отзыв. */
+
+
+/* EN: Add the existing owner-local group operation without changing v1 or v2.
+ * RU: Добавить имеющийся локальный групповой отзыв без изменения v1 или v2. */
+typedef struct FVM_NativeApiV3
+{
+    size_t struct_size;       /* Set to sizeof(FVM_NativeApiV3) / Задать размер v3. */
+    unsigned long version;   /* FVM_NATIVE_API_VERSION_3. */
+    FVM_NativeApiV2 v2;       /* Complete previous table / Полная прежняя таблица. */
+    FVM_Result (*lease_revoke_many)(FVM_Context *, const FVM_NativeLease *, size_t); /* Atomic / Атомарно. */
+} FVM_NativeApiV3;
+
+
+/* EN: Query the exact v3 size, version and host ABI; leave out unchanged on
+ * failure. All v2 operations retain their contracts. Batch revocation remains
+ * owner-thread-only and does not unload modules; the caller must quiesce all
+ * other entry points before unloading. Addresses are process-local.
+ * RU: Запросить точные размер, версию v3 и ABI хоста. При отказе сохранить out.
+ * Все правила v2 остаются прежними. Групповой отзыв допустим только в потоке
+ * владельца и сам не выгружает модуль; перед выгрузкой нужно остановить остальные
+ * точки входа. Адреса действуют только в данном процессе. */
+FVM_API FVM_Result fvm_native_api_query_v3(unsigned long version, unsigned long required_core_abi,
+    FVM_NativeApiV3 *out);
+
 #ifdef __cplusplus
 }
 #endif

@@ -33,12 +33,12 @@ int native_unload_execute(FVM_Context *context, Fixture *state, FVM_ExecutionMod
     FVM_Value result;
     before.struct_size = sizeof(before);
     after.struct_size = sizeof(after);
-    state->api.v1.value_undefined(&result);
-    CHECK(state->api.v1.set_global_bytes(context, "r", 1, &result) == FVM_OK);
+    state->api.v2.v1.value_undefined(&result);
+    CHECK(state->api.v2.v1.set_global_bytes(context, "r", 1, &result) == FVM_OK);
     CHECK(fvm_execution_set_mode(context, mode, 0) == FVM_OK);
     CHECK(fvm_execution_get_stats(context, &before) == FVM_OK);
     CHECK(fvm_avm1_execute(context, code, sizeof(code)) == (revoked ? FVM_NOT_FOUND : FVM_OK));
-    CHECK(state->api.v1.get_global_bytes(context, "r", 1, &result) == FVM_OK);
+    CHECK(state->api.v2.v1.get_global_bytes(context, "r", 1, &result) == FVM_OK);
     CHECK(revoked ? result.type == FVM_VALUE_UNDEFINED : result.type == FVM_VALUE_NUMBER && result.number == 42);
     CHECK(fvm_execution_get_stats(context, &after) == FVM_OK);
     CHECK(after.fallbacks == before.fallbacks);
@@ -54,12 +54,12 @@ int native_unload_execute(FVM_Context *context, Fixture *state, FVM_ExecutionMod
  * Оставить последнюю ссылку до следующей загрузки. */
 static int exercise(FVM_Context *context, const char *path, Fixture *state, void **handle)
 {
-    FVM_NativeApiV1 *api = &state->api.v1;
+    FVM_NativeApiV1 *api = &state->api.v2.v1;
     FVM_NativeLease old = 0;
     FVM_Object *prior = NULL;
     unsigned int i;
-    CHECK(fvm_native_lease_revoke_many(context, NULL, 0) == FVM_OK);
-    CHECK(fvm_native_lease_revoke_many(context, NULL, 1) == FVM_INVALID_ARGUMENT);
+    CHECK(state->api.lease_revoke_many(context, NULL, 0) == FVM_OK);
+    CHECK(state->api.lease_revoke_many(context, NULL, 1) == FVM_INVALID_ARGUMENT);
     for (i = 0; i < 32; ++i)
     {
         const Module *module;
@@ -69,7 +69,23 @@ static int exercise(FVM_Context *context, const char *path, Fixture *state, void
         *handle = dlopen(path, RTLD_NOW | RTLD_LOCAL);
         CHECK(*handle);
         module = (const Module *)dlsym(*handle, "flashvm_unload_fixture");
-        CHECK(module && module->install(context, state) == FVM_OK);
+        CHECK(module);
+        if (!i)
+        {
+            Fixture invalid;
+            memset(&invalid, 0, sizeof(invalid));
+            invalid.api = state->api;
+            invalid.api.version = FVM_NATIVE_API_VERSION_2;
+            CHECK(module->install(context, &invalid) == FVM_UNSUPPORTED);
+            invalid.api = state->api;
+            invalid.api.lease_revoke_many = NULL;
+            CHECK(module->install(context, &invalid) == FVM_UNSUPPORTED);
+            invalid.api = state->api;
+            invalid.api.v2.v1.core_abi = FVM_ABI_VERSION + 1;
+            CHECK(module->install(context, &invalid) == FVM_UNSUPPORTED);
+            CHECK(!invalid.tokens[0] && !invalid.tokens[1] && !invalid.calls);
+        }
+        CHECK(module->install(context, state) == FVM_OK);
         CHECK(native_unload_workers(context, module, state));
         if (prior)
         {
@@ -82,9 +98,9 @@ static int exercise(FVM_Context *context, const char *path, Fixture *state, void
         CHECK(api->gc_pin(context, second.object) == FVM_OK);
         bad[0] = state->tokens[0];
         bad[1] = bad[0];
-        CHECK(fvm_native_lease_revoke_many(context, bad, 2) == FVM_INVALID_ARGUMENT);
+        CHECK(state->api.lease_revoke_many(context, bad, 2) == FVM_INVALID_ARGUMENT);
         bad[1] = old;
-        CHECK(fvm_native_lease_revoke_many(context, bad, 2) == (old ? FVM_NOT_FOUND : FVM_INVALID_ARGUMENT));
+        CHECK(state->api.lease_revoke_many(context, bad, 2) == (old ? FVM_NOT_FOUND : FVM_INVALID_ARGUMENT));
         CHECK(api->set_global_bytes(context, "stored", 6, &second) == FVM_OK);
         CHECK(native_unload_execute(context, state, FVM_EXECUTION_INTERPRETER, 0));
         if (fvm_jit_available())
@@ -95,7 +111,7 @@ static int exercise(FVM_Context *context, const char *path, Fixture *state, void
         CHECK(api->call_bytes(context, "first", 5, 1, &input, &result) == FVM_OK);
         CHECK(result.type == FVM_VALUE_NUMBER && result.number == 42);
         CHECK(state->calls == (fvm_jit_available() ? 3U : 2U));
-        CHECK(fvm_native_lease_revoke_many(context, state->tokens, 2) == FVM_OK);
+        CHECK(state->api.lease_revoke_many(context, state->tokens, 2) == FVM_OK);
         CHECK(dlclose(*handle) == 0);
         *handle = NULL;
 #ifdef RTLD_NOLOAD
@@ -131,8 +147,7 @@ int main(int argc, char **argv)
     int ok;
     memset(&state, 0, sizeof(state));
     state.api.struct_size = sizeof(state.api);
-    state.attempt = fvm_native_lease_revoke_many;
-    if (argc != 2 || fvm_native_api_query_v2(FVM_NATIVE_API_VERSION_2, FVM_ABI_VERSION, &state.api) != FVM_OK ||
+    if (argc != 2 || fvm_native_api_query_v3(FVM_NATIVE_API_VERSION_3, FVM_ABI_VERSION, &state.api) != FVM_OK ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return 1;
@@ -147,6 +162,6 @@ int main(int argc, char **argv)
         dlclose(handle);
     }
     fvm_runtime_destroy(runtime);
-    printf("32 module reloads, 64 active workers and 32 cancellations with JIT=%d: %s\n", fvm_jit_available(), ok ? "PASS" : "FAIL");
+    printf("v3 table: 32 module reloads, 64 active workers and 32 cancellations with JIT=%d: %s\n", fvm_jit_available(), ok ? "PASS" : "FAIL");
     return ok ? 0 : 1;
 }

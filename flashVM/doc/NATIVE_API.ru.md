@@ -76,6 +76,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 
 [Рабочие потоки и отмена](AIR_RUNTIME.ru.md#native-workers).
 
+[Согласуемая локальная таблица v3](AIR_RUNTIME.ru.md#native-table-v3).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

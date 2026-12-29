@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R55: Negotiated local native table v3](AIR_RUNTIME.md#native-table-v3).
+
 [R55: Module lifetime across worker contexts](AIR_RUNTIME.md#native-workers).
 
 [Portable STEPcode complex names](../../external/stepcode/README.md#portable-names).

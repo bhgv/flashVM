@@ -93,3 +93,31 @@ FVM_Result fvm_native_api_query_v2(unsigned long version, unsigned long required
     *out = table;
     return FVM_OK;
 }
+
+
+/* EN/RU: Public contract in native_lease.h / Договор в native_lease.h. */
+FVM_Result fvm_native_api_query_v3(unsigned long version, unsigned long required_core_abi, FVM_NativeApiV3 *out)
+{
+    FVM_NativeApiV3 table;
+    FVM_Result status;
+    if (!out || out->struct_size != sizeof(table))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (version != FVM_NATIVE_API_VERSION_3)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    memset(&table, 0, sizeof(table));
+    table.struct_size = sizeof(table);
+    table.version = version;
+    table.v2.struct_size = sizeof(table.v2);
+    status = fvm_native_api_query_v2(FVM_NATIVE_API_VERSION_2, required_core_abi, &table.v2);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    table.lease_revoke_many = fvm_native_lease_revoke_many;
+    *out = table;
+    return FVM_OK;
+}

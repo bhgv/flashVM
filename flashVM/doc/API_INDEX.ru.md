@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R55: Согласуемая локальная таблица v3](AIR_RUNTIME.ru.md#native-table-v3).
+
 [R55: Время жизни модуля в рабочих контекстах](AIR_RUNTIME.ru.md#native-workers).
 
 [Переносимые таблицы имён STEPcode](../../external/stepcode/README.ru.md#portable-names).

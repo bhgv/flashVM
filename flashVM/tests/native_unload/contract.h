@@ -8,10 +8,9 @@
 
 typedef struct Fixture
 {
-    FVM_NativeApiV2 api;          /* Negotiated table / Согласованная таблица. */
+    FVM_NativeApiV3 api;          /* Negotiated table / Согласованная таблица. */
     FVM_NativeLease tokens[2];    /* Both generations / Обе регистрации. */
     unsigned int calls;           /* Successful callbacks / Успешные вызовы. */
-    FVM_Result (*attempt)(FVM_Context *, const FVM_NativeLease *, size_t); /* Reentry / Повторный вход. */
 } Fixture;
 
 typedef struct Module

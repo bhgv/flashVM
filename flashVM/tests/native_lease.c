@@ -177,13 +177,56 @@ static int negotiate(void)
 }
 
 
+/* EN: The exact v3 size is mandatory. Verify failed queries preserve the whole
+ * output including surrounding bytes; v1/v2 entry points remain available.
+ * RU: Требуется точный размер v3. При отказе весь выход и соседние байты
+ * неизменны; точки входа v1/v2 остаются доступны. */
+static int negotiate_v3(void)
+{
+    struct Guarded
+    {
+        unsigned long prefix;
+        FVM_NativeApiV3 table;
+        unsigned long suffix;
+    } guarded, before;
+    FVM_NativeApiV3 *table = &guarded.table;
+    memset(&guarded, 0xa5, sizeof(guarded));
+    guarded.prefix = 0x1234UL;
+    guarded.suffix = 0x5678UL;
+    table->struct_size = sizeof(*table) - 1;
+    memcpy(&before, &guarded, sizeof(guarded));
+    CHECK(fvm_native_api_query_v3(3, FVM_ABI_VERSION, NULL) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_native_api_query_v3(3, FVM_ABI_VERSION, table) == FVM_INVALID_ARGUMENT);
+    CHECK(!memcmp(&before, &guarded, sizeof(guarded)));
+    table->struct_size = sizeof(*table) + 1;
+    memcpy(&before, &guarded, sizeof(guarded));
+    CHECK(fvm_native_api_query_v3(3, FVM_ABI_VERSION, table) == FVM_INVALID_ARGUMENT);
+    CHECK(!memcmp(&before, &guarded, sizeof(guarded)));
+    table->struct_size = sizeof(*table);
+    memcpy(&before, &guarded, sizeof(guarded));
+    CHECK(fvm_native_api_query_v3(2, FVM_ABI_VERSION, table) == FVM_UNSUPPORTED);
+    CHECK(!memcmp(&before, &guarded, sizeof(guarded)));
+    CHECK(fvm_native_api_query_v3(3, FVM_ABI_VERSION + 1, table) == FVM_UNSUPPORTED);
+    CHECK(!memcmp(&before, &guarded, sizeof(guarded)));
+    CHECK(fvm_native_api_query_v3(FVM_NATIVE_API_VERSION_3, FVM_ABI_VERSION, table) == FVM_OK);
+    CHECK(guarded.prefix == 0x1234UL && guarded.suffix == 0x5678UL);
+    CHECK(table->struct_size == sizeof(*table) && table->version == 3);
+    CHECK(table->v2.struct_size == sizeof(table->v2) && table->v2.version == 2);
+    CHECK(table->v2.v1.struct_size == sizeof(table->v2.v1) && table->v2.v1.version == 1);
+    CHECK(table->v2.v1.core_abi == FVM_ABI_VERSION && table->v2.v1.call_bytes == api.v1.call_bytes);
+    CHECK(table->v2.lease_register == api.lease_register && table->v2.lease_revoke == api.lease_revoke);
+    CHECK(table->lease_revoke_many == fvm_native_lease_revoke_many);
+    return 1;
+}
+
+
 /* EN: Repeat both name models. RU: Повторить обе модели имён. */
 int main(void)
 {
     FVM_Config config;
     FVM_Runtime *runtime = NULL;
     unsigned int i;
-    if (!negotiate() || fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    if (!negotiate() || !negotiate_v3() || fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return 1;
     }
@@ -199,6 +242,6 @@ int main(void)
         }
     }
     fvm_runtime_destroy(runtime);
-    puts("PASS native v2 single and batch revocation, captures, nested calls and 128 shutdowns");
+    puts("PASS native v2/v3 negotiation, single and batch revocation, captures, nested calls and 128 shutdowns");
     return 0;
 }

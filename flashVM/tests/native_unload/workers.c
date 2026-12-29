@@ -28,7 +28,7 @@ typedef struct Task
 static int check_worker(FVM_Context *context, Task *task, FVM_NativeLease foreign)
 {
     Fixture *local = &task->state;
-    FVM_NativeApiV1 *api = &local->api.v1;
+    FVM_NativeApiV1 *api = &local->api.v2.v1;
     FVM_Value saved;
     FVM_NativeLease mixed[2];
     if (task->module->install(context, local) != FVM_OK)
@@ -37,12 +37,12 @@ static int check_worker(FVM_Context *context, Task *task, FVM_NativeLease foreig
     }
     mixed[0] = local->tokens[1];
     mixed[1] = foreign;
-    if (local->attempt(context, mixed, 2) != FVM_NOT_FOUND ||
+    if (local->api.lease_revoke_many(context, mixed, 2) != FVM_NOT_FOUND ||
         api->get_global_bytes(context, "second", 6, &saved) != FVM_OK || saved.type != FVM_VALUE_OBJECT ||
         api->set_global_bytes(context, "stored", 6, &saved) != FVM_OK ||
         !native_unload_execute(context, local, FVM_EXECUTION_INTERPRETER, 0) ||
         (fvm_jit_available() && !native_unload_execute(context, local, FVM_EXECUTION_JIT, 0)) ||
-        local->attempt(context, local->tokens, 2) != FVM_OK || fvm_gc_collect(context, NULL) != FVM_OK)
+        local->api.lease_revoke_many(context, local->tokens, 2) != FVM_OK || fvm_gc_collect(context, NULL) != FVM_OK)
     {
         return 0;
     }
@@ -69,7 +69,7 @@ static FVM_Result run(FVM_Context *context, const FVM_Value *input, FVM_Value *o
     {
         return FVM_ERROR;
     }
-    task->state.api.v1.value_number(output, task->state.calls);
+    task->state.api.v2.v1.value_number(output, task->state.calls);
     return FVM_OK;
 }
 
@@ -89,11 +89,10 @@ int native_unload_workers(FVM_Context *owner, const Module *module, const Fixtur
     {
         return 0;
     }
-    active->api.v1.value_number(&input, (double)active->tokens[0]);
+    active->api.v2.v1.value_number(&input, (double)active->tokens[0]);
     for (i = 0; i < TOTAL_WORKERS; ++i)
     {
         tasks[i].state.api = active->api;
-        tasks[i].state.attempt = active->attempt;
         tasks[i].module = module;
         if (fvm_worker_run_suspended(&config, run, &input, tasks + i, workers + i) != FVM_OK)
         {
@@ -118,7 +117,7 @@ int native_unload_workers(FVM_Context *owner, const Module *module, const Fixtur
         const unsigned int expected = i < LIVE_WORKERS ? (fvm_jit_available() ? 2U : 1U) : 0U;
         if (fvm_worker_join(workers[i], &output) != FVM_OK || output.type != FVM_VALUE_NUMBER ||
             output.number != expected || local->calls != expected ||
-            (i < LIVE_WORKERS && active->attempt(owner, local->tokens, 2) != FVM_NOT_FOUND) ||
+            (i < LIVE_WORKERS && active->api.lease_revoke_many(owner, local->tokens, 2) != FVM_NOT_FOUND) ||
             (i == LIVE_WORKERS && (local->tokens[0] || local->tokens[1])))
         {
             fprintf(stderr, "native worker %u failed\n", i);

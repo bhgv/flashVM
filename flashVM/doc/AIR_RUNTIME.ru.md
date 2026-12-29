@@ -193,6 +193,31 @@ if (Camera.permissionStatus == PermissionStatus.GRANTED) {
 
 В каталоге тестовой сборки FlashVM выполнить `ctest -R '^flashvm_tests_avm2_air_permissions$' --output-on-failure`. [Авторский тест ABC](../tests/avm2_air_permissions.cpp) проверяет поиск класса, доступ через заимствованный класс, наличие свойств, ошибки, GC и независимую выдачу/отзыв источников с тремя заголовками AIR в обоих движках.
 
+<a id="native-table-v3"></a>
+## v0.2866 — Согласуемая локальная таблица v3
+
+Разметка v1 и v2, символы запросов и ABI ядра не изменены. Хост и доверенный модуль C89, которым нужен групповой отзыв, согласуют [`FVM_NativeApiV3`](../include/flashvm/native_lease.h#L77) через [`fvm_native_api_query_v3`](../include/flashvm/native_lease.h#L94). Полная вложенная таблица v2 содержит v1, регистрацию и отзыв одной записи с прежними смещениями в v2. Новая точка входа `lease_revoke_many` прямо вызывает имеющийся транзакционный групповой отзыв, а не второй реестр. Отдельно передавать указатель на эту функцию расширению больше не требуется.
+
+```c
+#include "flashvm/native_lease.h"
+
+FVM_NativeApiV3 api = {0};
+api.struct_size = sizeof(api);
+if (fvm_native_api_query_v3(FVM_NATIVE_API_VERSION_3,
+                           FVM_ABI_VERSION, &api) != FVM_OK)
+{
+    /* Не устанавливать модуль, требующий v3. */
+    return FVM_UNSUPPORTED;
+}
+/* api.v2.v1: исходные операции; api.v2: операции с одной записью. */
+/* В безопасной точке владельца отозвать зарегистрированные записи. */
+status = api.lease_revoke_many(context, leases, count);
+```
+
+Пример предполагает контекст владельца `context`, заимствованный массив из `count` зарегистрированных номеров и переменную результата `status`. Запрос сверяет точные размер, версию и ABI ядра; при ошибке выход не меняется. Старый хост не должен молча запускать требующий v3 модуль с v2. Групповой отзыв следует [существующему договору](#native-group), включая отказ при выполняющемся обработчике. Выгрузка кода не происходит автоматически, а передача этих адресов между процессами или по сети недопустима.
+
+[Тест согласования C89](../tests/native_lease.c) проверяет слишком малый и большой размеры, нулевой выход, неверную версию и ABI, соседние защитные поля и совпадение адресов v1/v2. [Модуль Linux](../tests/native_unload/module.c) использует только согласованную таблицу v3, проверяет вложенную разметку и ABI, отвергает отсутствие точки группового отзыва. [Хост](../tests/native_unload/host.c) и [рабочие потоки](../tests/native_unload/workers.c) вызывают ту же функцию для проверки отката, отзыва и сохранённых функций в 32 реальных циклах выгрузки/загрузки библиотеки, с 64 активными и 32 отменёнными потоками, в том числе в нативном JIT. Это пока пример доверенного модуля под управлением хоста; общий загрузчик, ANE/FRE, другие ОС и независимые машины остаются открытыми задачами.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -217,11 +242,14 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
 | `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:69](../include/flashvm/native_lease.h#L69) |
+| `fvm_native_api_query_v3` | function | [include/flashvm/native_lease.h:94](../include/flashvm/native_lease.h#L94) |
 | `FVM_NATIVE_API_VERSION_2` | macro / define | [include/flashvm/native_lease.h:13](../include/flashvm/native_lease.h#L13) |
+| `FVM_NATIVE_API_VERSION_3` | macro / define | [include/flashvm/native_lease.h:72](../include/flashvm/native_lease.h#L72) |
 | `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:36](../include/flashvm/native_lease.h#L36) |
 | `fvm_native_lease_revoke_many` | function | [include/flashvm/native_lease.h:49](../include/flashvm/native_lease.h#L49) |
 | `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:54](../include/flashvm/native_lease.h#L54) |
+| `FVM_NativeApiV3` | struct | [include/flashvm/native_lease.h:77](../include/flashvm/native_lease.h#L77) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |

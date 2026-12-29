@@ -193,6 +193,31 @@ The two capture properties continue to report only granted or denied from the ex
 
 Run `ctest -R '^flashvm_tests_avm2_air_permissions$' --output-on-failure` in the FlashVM test build. The [original ABC fixture](../tests/avm2_air_permissions.cpp) checks class lookup, borrowed-class access, trait probes, errors, GC, and independent source grant/revocation with all three AIR headers in both engines.
 
+<a id="native-table-v3"></a>
+## v0.2866 — Negotiated local native table v3
+
+The original v1 and v2 layouts, query symbols and core ABI are unchanged. Hosts and trusted C89 modules that need group revocation can negotiate [`FVM_NativeApiV3`](../include/flashvm/native_lease.h#L77) through [`fvm_native_api_query_v3`](../include/flashvm/native_lease.h#L94). Its complete nested v2 table retains v1, single-lease registration and revocation without changing their offsets in v2. The new `lease_revoke_many` entry points directly to the existing transactional batch operation, not a second registry. A module no longer needs a separately supplied pointer to that function.
+
+```c
+#include "flashvm/native_lease.h"
+
+FVM_NativeApiV3 api = {0};
+api.struct_size = sizeof(api);
+if (fvm_native_api_query_v3(FVM_NATIVE_API_VERSION_3,
+                           FVM_ABI_VERSION, &api) != FVM_OK)
+{
+    /* Do not install a module requiring v3. */
+    return FVM_UNSUPPORTED;
+}
+/* api.v2.v1: original operations; api.v2: single-lease operations. */
+/* At an owner safe point, revoke exactly the registered leases. */
+status = api.lease_revoke_many(context, leases, count);
+```
+
+The example assumes an existing owner `context`, a borrowed array of `count` registered tokens and a result variable `status`. Query checks exact size, version and core ABI; errors leave the output unchanged. An older host must not silently run an extension requiring v3 with v2. The batch follows [the existing contract](#native-group), including rejection of active callbacks. No code unload follows automatically, and none of these addresses can cross a process or network boundary.
+
+The [C89 negotiation test](../tests/native_lease.c) checks too-short and too-long tables, null output, version/ABI mismatch, surrounding guards and v1/v2 entry identity. The [Linux module](../tests/native_unload/module.c) now consumes only the negotiated v3 table, checks its nested shape and ABI and refuses an absent batch pointer. The [host](../tests/native_unload/host.c) and [workers](../tests/native_unload/workers.c) use that same entry for transactional rollback, revocation and saved-function tests across 32 actual library reloads, 64 active workers and 32 cancellations, including the native JIT. This remains a host-directed trusted module example; a generic loader, ANE/FRE, another OS and independent-machine validation remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -217,11 +242,14 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
 | `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:69](../include/flashvm/native_lease.h#L69) |
+| `fvm_native_api_query_v3` | function | [include/flashvm/native_lease.h:94](../include/flashvm/native_lease.h#L94) |
 | `FVM_NATIVE_API_VERSION_2` | macro / define | [include/flashvm/native_lease.h:13](../include/flashvm/native_lease.h#L13) |
+| `FVM_NATIVE_API_VERSION_3` | macro / define | [include/flashvm/native_lease.h:72](../include/flashvm/native_lease.h#L72) |
 | `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:36](../include/flashvm/native_lease.h#L36) |
 | `fvm_native_lease_revoke_many` | function | [include/flashvm/native_lease.h:49](../include/flashvm/native_lease.h#L49) |
 | `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:54](../include/flashvm/native_lease.h#L54) |
+| `FVM_NativeApiV3` | struct | [include/flashvm/native_lease.h:77](../include/flashvm/native_lease.h#L77) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |

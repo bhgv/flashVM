@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2866 — R55 · Negotiated local native table v3
+
+[Negotiated local native table v3](AIR_RUNTIME.md#native-table-v3) — The v3 table retains v1/v2 and exposes the existing transactional batch operation for no-link modules.
+
 ## 0.2865 — R54 · AIR permission constants and trait visibility
 
 [Permission constants and trait visibility](AIR_RUNTIME.md#permission-traits) — The four AIR-only constants share the caller gate with camera and microphone permission reflection.

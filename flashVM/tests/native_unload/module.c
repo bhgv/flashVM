@@ -15,11 +15,11 @@ static FVM_Result add(FVM_Context *context, FVM_Object *self, unsigned int argc,
     Fixture *state = (Fixture *)userdata;
     (void)self;
     if (argc != 1 || argv[0].type != FVM_VALUE_NUMBER ||
-        state->attempt(context, state->tokens, 2) != FVM_INVALID_ARGUMENT)
+        state->api.lease_revoke_many(context, state->tokens, 2) != FVM_INVALID_ARGUMENT)
     {
         return FVM_ERROR;
     }
-    state->api.v1.value_number(out, argv[0].number + 40);
+    state->api.v2.v1.value_number(out, argv[0].number + 40);
     ++state->calls;
     return FVM_OK;
 }
@@ -29,9 +29,11 @@ static FVM_Result add(FVM_Context *context, FVM_Object *self, unsigned int argc,
  * RU: Использовать только адреса хоста. При ошибке снять первую регистрацию. */
 static FVM_Result install(FVM_Context *context, Fixture *state)
 {
-    FVM_NativeApiV2 *api = &state->api;
+    FVM_NativeApiV3 *table = &state->api;
+    FVM_NativeApiV2 *api = &table->v2;
     FVM_Result status;
-    if (api->struct_size != sizeof(*api) || api->version != FVM_NATIVE_API_VERSION_2 ||
+    if (table->struct_size != sizeof(*table) || table->version != FVM_NATIVE_API_VERSION_3 ||
+        !table->lease_revoke_many || api->struct_size != sizeof(*api) || api->version != FVM_NATIVE_API_VERSION_2 ||
         api->v1.version != FVM_NATIVE_API_VERSION_1 || api->v1.struct_size != sizeof(api->v1) ||
         api->v1.core_abi != FVM_ABI_VERSION)
     {

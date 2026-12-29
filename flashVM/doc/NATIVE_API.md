@@ -74,6 +74,8 @@ The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registrat
 
 [Worker lifetime and cancellation](AIR_RUNTIME.md#native-workers).
 
+[Negotiated local native table v3](AIR_RUNTIME.md#native-table-v3).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
