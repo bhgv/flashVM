@@ -14,19 +14,45 @@ namespace fvm_avm2
 
 const size_t RegisterLoopInlineWords = 64; /* Small scalar frames keep their transfer buffer on the host stack. */
 
+/* EN: Borrow an exact Number, including signed zero and NaN.
+ * RU: Заимствовать точное значение Number, включая знаковый ноль и NaN. */
+bool capture_number(const FVM_Value &value, double &word)
+{
+    if (value.type != FVM_VALUE_NUMBER || value.metatable)
+    {
+        return false;
+    }
+    word = value.number;
+    return true;
+}
+
+/* EN: Borrow a checked Int32 from a Number. / RU: Заимствовать проверенный Int32 из Number. */
+bool capture_number(const FVM_Value &value, int32_t &word)
+{
+    return register_word(value, word);
+}
+
 /* [GC:] EN: Transfer locals only while this callback-free leaf owns the active frame.
  * RU: Переносить локальные значения, пока текущим кадром владеет блок без обратных вызовов. */
 struct RegisterLoopFrame
 {
     /* [GC:] EN: Execute complete iterations and publish the resulting locals.
      * RU: Выполнить целые итерации и опубликовать результат в локальных слотах. */
+    template <class Cell>
     static void run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                    int32_t *words, unsigned long iterations);
+                    unsigned long iterations);
+
+    /* [GC:] EN: Execute complete iterations using a prepared cell buffer.
+     * RU: Выполнить целые итерации с подготовленным буфером ячеек. */
+    template <class Cell>
+    static void execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                        Cell *words, unsigned long iterations);
 };
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
-void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                           int32_t *words, unsigned long iterations)
+template <class Cell>
+void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                               Cell *words, unsigned long iterations)
 {
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
     const unsigned char *const homes = child.source.begin() + sizeof(header);
@@ -35,13 +61,26 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         RegisterHome home;
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
         words[i + 1] = 0;
-        if (home.read_before_write && !register_word(locals[home.slot], words[i + 1]))
+        if (!home.read_before_write)
+        {
+            continue;
+        }
+        if (home.word)
+        {
+            int32_t input;
+            if (!register_word(locals[home.slot], input))
+            {
+                return;
+            }
+            std::memcpy(words + i + 1, &input, sizeof(input));
+        }
+        else if (!capture_number(locals[home.slot], words[i + 1]))
         {
             return;
         }
     }
 
-    typedef unsigned long (*LoopLeaf)(int32_t *, unsigned long);
+    typedef unsigned long (*LoopLeaf)(Cell *, unsigned long);
     LoopLeaf leaf;
     std::memcpy(&leaf, &child.memory, sizeof(leaf));
     words[0] = 0;
@@ -53,16 +92,50 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
         if (home.written)
         {
-            fvm_value_number(&locals[home.slot], static_cast<double>(words[i + 1]));
+            if (home.word)
+            {
+                int32_t output;
+                std::memcpy(&output, words + i + 1, sizeof(output));
+                fvm_value_number(&locals[home.slot], output);
+            }
+            else
+            {
+                fvm_value_number(&locals[home.slot], static_cast<double>(words[i + 1]));
+            }
         }
     }
     const unsigned long work = (iterations - left) * header.work_per_iteration;
     state.context->avm1_steps += work;
     state.steps += work;
-    state.condition = words[0] != 0;
+    int32_t completed;
+    std::memcpy(&completed, words, sizeof(completed)); /* Both leaves write the low 32 bits of cell zero. */
+    state.condition = completed != 0;
     if (state.condition)
     {
         state.next = header.exit;
+    }
+}
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+template <class Cell>
+void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                           unsigned long iterations)
+{
+    Cell words[RegisterLoopInlineWords];
+    if (header.words <= sizeof(words) / sizeof(*words))
+    {
+        execute(state, child, header, words, iterations);
+        return;
+    }
+    try
+    {
+        fvm_detail::vector<Cell> expanded(header.words);
+        execute(state, child, header, expanded.begin(), iterations);
+    }
+    catch (const std::bad_alloc &)
+    {
+        /* EN: The original handlers remain available after scratch allocation failure.
+         * RU: При нехватке памяти для буфера остаются доступны штатные обработчики. */
     }
 }
 
@@ -88,22 +161,13 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     {
         return FVM_OK;
     }
-    int32_t words[RegisterLoopInlineWords];
-    if (header.words <= sizeof(words) / sizeof(*words))
+    if (header.binary64)
     {
-        RegisterLoopFrame::run(state, child, header, words, iterations);
+        RegisterLoopFrame::run<double>(state, child, header, iterations);
     }
     else
     {
-        try
-        {
-            fvm_detail::vector<int32_t> expanded(header.words);
-            RegisterLoopFrame::run(state, child, header, expanded.begin(), iterations);
-        }
-        catch (const std::bad_alloc &)
-        {
-            return FVM_OK; /* The original instruction path needs no register scratch. */
-        }
+        RegisterLoopFrame::run<int32_t>(state, child, header, iterations);
     }
     return FVM_OK;
 }

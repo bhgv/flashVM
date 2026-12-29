@@ -24,7 +24,7 @@ endif()
 option(FVM_BUILD_TESTS "Build regression tests" ON)
 option(FVM_BUILD_EXAMPLES "Build embedding and extension examples" ON)
 option(FVM_BUILD_REFERENCE_RUNNER "Build the SWF action/root-timeline trace comparison runner" OFF)
-option(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS "Compile verified AVM2 Int32 loops to native registers" ON)
+option(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS "Compile verified AVM2 numeric loops to native registers" ON)
 include(cmake/BuildDefinitions.cmake)
 include(../external/Dependencies.cmake)
 # EN: Optional compile-only C99 admission; never link bgfx into the VM here.

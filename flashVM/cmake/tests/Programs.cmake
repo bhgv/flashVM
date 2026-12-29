@@ -365,6 +365,8 @@ if(FVM_BUILD_TESTS)
        CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
         add_test(NAME flashvm_tests_avm2_register_loop_native
                  COMMAND flashvm_tests_avm2_register_loop --require-register-loop)
+        add_test(NAME flashvm_tests_avm2_register_number_native
+                 COMMAND flashvm_tests_avm2_register_number --require-register-number)
     endif()
 elseif(FVM_BUILD_DESKTOP_FRONTEND AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
     # EN/RU: Keep the installed-player replay available on demand / тест для установленного плеера по запросу.

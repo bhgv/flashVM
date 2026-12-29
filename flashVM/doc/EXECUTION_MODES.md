@@ -29,7 +29,7 @@ requested policy. Each context owns its own policy/cache/counters.
   entries. The AVM1 JIT continues to use its existing policy. Use
   [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L80) on the context owner to select either native tier.
   The mode and flags retain their configured values when a method falls back.
-  See the [register JIT coverage and command-line switches](AVM2_ROADMAP.md#integer-loops-in-the-register-jit).
+  See the [register JIT coverage and command-line switches](AVM2_ROADMAP.md#numeric-loops-in-the-register-jit).
 - [`FVM_EXECUTION_MANUAL`](../include/flashvm/execution_mode.h#L13) preserves the previous embedding ABI: ordinary functions
   interpret, explicit native-body attachments execute. Fresh contexts use this
   compatibility mode; `options_init` explicitly selects the interpreter.

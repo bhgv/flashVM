@@ -413,15 +413,20 @@ guest mailbox for source stops. [ABC debugger](AVM2_SOURCE_DEBUG.md)
 
 ## 7. SWF 9 acceptance and performance
 
-### Integer loops in the register JIT
+### Numeric loops in the register JIT
 
-On Linux x86-64, FlashVM's default JIT compiles verified stack-neutral Int32
-loops to native code. The compiler substitutes explicit virtual registers
-for the ABC operand stack. It allocates registers for live temporaries and
-keeps up to four locals in registers across the backward branch. Additional
-values spill to a growing word buffer. Each supported iteration uses the
-original instruction budget. The native loop writes the updated locals back
-before the original handlers run any partial iteration.
+On Linux x86-64, FlashVM's default JIT compiles verified stack-neutral
+numeric loops to native code. The compiler substitutes explicit virtual
+registers for the ABC operand stack. The Int32 path keeps up to four local
+values in integer registers. The mixed path keeps up to eight Number locals
+in XMM registers and up to three checked Int32 locals in integer registers.
+Word operations wrap at 32 bits and stay in the word lane until a Number
+consumer needs conversion. The mixed path handles
+signed zero, unordered comparisons and conversion from the full binary64
+range to Int32 and UInt32. Live values beyond the physical register bank
+spill to a growing buffer. Each iteration charges the original instruction
+budget and publishes the updated locals before the normal VM runs any
+partial iteration.
 
 The original AVM2 JIT remains selectable with `--legacy-jit` or
 [`FVM_EXECUTION_LEGACY_JIT`](../include/flashvm/execution_mode.h#L16). `--jit` selects the default JIT, and `--no-jit`
@@ -431,9 +436,17 @@ Other platforms, operations outside the supported numeric subset, workers,
 debugging and pending collector work use the original path.
 
 [Lowering](../src/avm2/register_jit/register_loop_compile.cpp) ·
-[AMD64 emission](../src/avm2/register_jit/register_loop_x64.cpp) ·
+[Integer emission](../src/avm2/register_jit/register_loop_x64.cpp) ·
+[Mixed emission](../src/avm2/register_jit/register_number_x64.cpp) ·
 [Frame and budget](../src/avm2/register_jit/register_loop_runtime.cpp) ·
-[Regression](../tests/avm2_register_loop.cpp)
+[Integer tests](../tests/avm2_register_loop.cpp) ·
+[Mixed tests and benchmark](../tests/avm2_register_number.cpp)
+
+With tests enabled, run `flashvm_tests_avm2_register_number --benchmark`
+from the build directory. It reports median elapsed milliseconds per warmed
+invocation for the interpreter, legacy JIT and default JIT. Each test loop
+runs 30,001 iterations with matching results and guest instruction counts
+across the three modes. The first call compiles and warms the method.
 
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
