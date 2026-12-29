@@ -35,6 +35,7 @@ package desktop {
             this.sheet = plane;
             this.frame = new Sprite();
             this.addChild(this.frame);
+            WorkspaceLayout.boundPointer(this, 44, 192, true);
         }
 
 

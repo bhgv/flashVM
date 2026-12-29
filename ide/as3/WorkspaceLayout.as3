@@ -207,6 +207,7 @@ package desktop {
                 button = new ToolbarButton(panel.caption(), 8 + extras.numChildren * 72);
                 button.asCard();
                 extras.addChild(button);
+                WorkspaceLayout.boundPointer(extras, 80, extras.numChildren * 72, true);
                 record = [panel, button, null];
                 companions[key] = record;
                 this.moveRail(this.railOffset);
@@ -262,6 +263,7 @@ package desktop {
                     button = extras.getChildAt(index);
                     button.y = 8 + index * 72;
                 }
+                WorkspaceLayout.boundPointer(extras, 80, extras.numChildren * 72, true);
                 this.moveRail(Math.min(this.railOffset, this.railLimit()));
             }
         }
@@ -397,6 +399,23 @@ package desktop {
             var port:* = StyxTerminal;
             if (port != null && port.markCameraPane != null) {
                 port.markCameraPane(pane, key, w, h);
+            }
+        }
+
+
+        // EN: Publish a pane envelope with room for its frame stroke. Remove
+        // the hint while a control may extend beyond the pane.
+        // RU: Передать границы окна с запасом на обводку. Убрать подсказку,
+        // если контрол может выступать за окно.
+        public static function boundPointer(pane:*, width:Number, height:Number, bounded:Boolean):void {
+            var port:* = StyxTerminal;
+            if (port == null || port.setPointerBounds == null) {
+                return;
+            }
+            if (bounded) {
+                port.setPointerBounds(pane, -2, -2, width + 2, height + 2);
+            } else {
+                port.setPointerBounds(pane, null, 0, 0, 0);
             }
         }
 
@@ -873,6 +892,7 @@ package desktop {
             button.asCard();
             button.showSelection(active);
             shelf.addChild(button);
+            WorkspaceLayout.boundPointer(shelf, 80, shelf.numChildren * 72, true);
             buttons[slot] = button;
         }
 

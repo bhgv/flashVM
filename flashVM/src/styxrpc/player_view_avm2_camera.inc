@@ -74,6 +74,27 @@ static FVM_Result mark_stage_pane(FVM_Context *c, FVM_Object *receiver, unsigned
 }
 
 
+/* EN: Cache the authored pane's local pointer bounds independently of its raster tile.
+ * RU: Сохранить локальные границы ввода окна независимо от его плитки. */
+static FVM_Result set_stage_pointer_bounds(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_Result result;
+    (void)receiver;
+    (void)state;
+    if (count != 5 || args[0].type != FVM_VALUE_OBJECT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = fvm_avm2_set_pointer_bounds(c, args[0].object, args[1].type == FVM_VALUE_NULL ? NULL : args + 1);
+    if (result == FVM_OK)
+    {
+        fvm_value_boolean(out, 1);
+    }
+    return result;
+}
+
+
 /* EN: Forward a translation or release to the same owner queue used by hostInput.
  * RU: Передать сдвиг или отпускание в общую с hostInput очередь владельца. */
 static FVM_Result move_stage_camera(FVM_Context *c, FVM_Object *receiver, unsigned count,
@@ -525,6 +546,7 @@ static FVM_Result stamp_project_rows(FVM_Context *c, FVM_Object *receiver, unsig
 static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_PairedView *view)
 {
     if (fvm_object_define_method_rooted(c, port, "markCameraPane", mark_stage_pane, view, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(c, port, "setPointerBounds", set_stage_pointer_bounds, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "bindCamera", bind_stage_camera, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "publishCamera", move_stage_camera, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "setMoviePreviewFrames", set_stage_movie_preview, view, NULL) != FVM_OK ||

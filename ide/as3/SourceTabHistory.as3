@@ -233,6 +233,25 @@ package desktop {
             this.targets = rows;
             this.menu = panel;
             this.addChild(panel);
+            this.refreshPointerBounds();
+        }
+
+
+        // EN: The history rows may extend outside the tab group.
+        // RU: Строки истории могут выступать за группу вкладок.
+        public function opened():Boolean {
+            return this.menu != null;
+        }
+
+
+        // EN: Update the group's envelope after the popup changes.
+        // RU: Обновить границы группы после изменения списка.
+        private function refreshPointerBounds():void {
+            var history:* = this;
+            var group:* = history.parent;
+            if (group != null) {
+                group.refreshPointerBounds();
+            }
         }
 
 
@@ -273,6 +292,7 @@ package desktop {
                 this.removeChild(panel);
                 this.menu = null;
                 this.targets = null;
+                this.refreshPointerBounds();
             }
         }
     }

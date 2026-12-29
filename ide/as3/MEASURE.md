@@ -227,6 +227,29 @@ scheduling fix alone to the combined changes as follows, in milliseconds.
 A separate differential test matched all 57,600 results across both fill
 rules, including open contours, endpoint probes and translated curves.
 
+### Bounds for pointer targeting
+
+The view supplies local pointer bounds for source panes, tab groups with
+contained editors, both left-shelf card strips, and the minimap. The native
+picker transforms the point to the pane's current coordinates. A miss skips
+the subtree before mask, child-order and shape checks. An open tab popup or
+source context menu temporarily removes the affected bounds.
+
+In the instrumented Linux x86-64 register-JIT replay, one press or release
+visited 84–86 nodes with bounds versus 100–116 without them. The number of
+shape and text checks fell from 62–63 to 46–48. The measured native pick took
+0.9–1.3 ms with bounds versus 2.5–3.4 ms without them.
+
+The two installed views used the same player and DisVM JIT. Each row gives
+the medians of three interleaved runs, in milliseconds from SDL event
+posting to the first visible editor update.
+
+| FlashVM mode | First switch, before → after | Immediate return, before → after |
+| --- | ---: | ---: |
+| Interpreter | 18.4 → 16.5 | 17.6 → 13.6 |
+| Legacy JIT | 18.7 → 16.0 | 14.3 → 12.7 |
+| Register JIT | 19.4 → 14.7 | 19.3 → 12.1 |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

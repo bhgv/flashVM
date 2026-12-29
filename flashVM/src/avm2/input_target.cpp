@@ -3,6 +3,7 @@
  * RU: Выбирать цели ввода AS3 по клипам, глубинам и маскам нативной сцены.
  */
 #include "input_target.hpp"
+#include "pointer_bounds.h"
 #include "graphics.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
@@ -23,6 +24,7 @@
 #include "flashvm/scene3d.h"
 #include "../standard/text_edit.hpp"
 #include <limits>
+#include <new>
 
 namespace fvm_avm2
 {
@@ -35,6 +37,7 @@ const char MouseChildren[] = "avm2_mouse_children"; /* Native switch for descend
 const char DoubleClickEnabled[] = "avm2_double_click"; /* Native switch for a paired click. */
 const char UseHandCursor[] = "avm2_use_hand_cursor"; /* Cursor preference of button-like objects. */
 const char HitArea[] = "avm2_hit_area"; /* Traced optional Sprite edge in private input state. */
+const fvm_detail::string PointerBounds("desktop_pointer_bounds"); /* Optional owner-authored subtree envelope. */
 
 
 /* EN: Borrow the input flag storage for a Stage or a native clip.
@@ -100,6 +103,27 @@ FVM_Result own_hit(FVM_Object &clip, double x, double y, bool &hit)
 }
 
 
+/* [GC:] EN: Reject a subtree only on a definite miss. Read the current
+ * transform so moving or scaling a pane does not invalidate its local rectangle.
+ * RU: Пропустить поддерево лишь при гарантированном промахе. Читать текущее
+ * преобразование, чтобы перенос или масштаб окна сохранял локальные границы. */
+bool outside_pointer_bounds(FVM_Object &clip, FVM_Object &data, double x, double y)
+{
+    const Properties::const_iterator bounds = data.properties.find(PointerBounds);
+    if (bounds == data.properties.end())
+    {
+        return false;
+    }
+    const Slots &edges = bounds->second.object->indexed;
+    if (target_local(clip, x, y) != FVM_OK)
+    {
+        return false;
+    }
+    return x < edges.find(0)->second.number || y < edges.find(1)->second.number ||
+           x > edges.find(2)->second.number || y > edges.find(3)->second.number;
+}
+
+
 /* [GC:] EN: Search painter order front to back. fallback receives noninteractive art.
  * When targets is false, all matching art goes to fallback. Work and level bound traversal.
  * RU: Искать от передних объектов к задним. fallback получает неинтерактивную графику.
@@ -122,7 +146,7 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
     {
         return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
     }
-    if (data->properties.find("clip_depth") != data->properties.end())
+    if (data->properties.find("clip_depth") != data->properties.end() || outside_pointer_bounds(clip, *data, x, y))
     {
         return FVM_OK;
     }
@@ -545,4 +569,62 @@ FVM_Result target_local(FVM_Object &target, double &x, double &y)
     }
     return result;
 }
+}
+
+
+/* [GC:] EN/RU: See pointer_bounds.h. / См. pointer_bounds.h. */
+extern "C" FVM_Result fvm_avm2_set_pointer_bounds(FVM_Context *context, FVM_Object *clip, const FVM_Value *edges)
+try
+{
+    using namespace fvm_movieclip_storage;
+    FVM_Object *data = 0;
+    if (!context || !clip || clip->owner != context || state(clip, data) != FVM_OK ||
+        clip->resource_kind != FVM_RESOURCE_MOVIECLIP)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!edges)
+    {
+        data->properties.erase(fvm_avm2::PointerBounds);
+        return FVM_OK;
+    }
+    const double finite = std::numeric_limits<double>::max();
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        if (edges[i].type != FVM_VALUE_NUMBER || !(edges[i].number >= -finite && edges[i].number <= finite))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    if (edges[0].number > edges[2].number || edges[1].number > edges[3].number)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Properties::iterator current = data->properties.find(fvm_avm2::PointerBounds);
+    if (current != data->properties.end())
+    {
+        Slots &stored = current->second.object->indexed;
+        for (unsigned i = 0; i < 4; ++i)
+        {
+            stored.find(i)->second = edges[i];
+        }
+        return FVM_OK;
+    }
+    FVM_Object *record = 0;
+    FVM_Result result = fvm_object_create(context, &record);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(context, record);
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        record->indexed[i] = edges[i];
+    }
+    data->properties[fvm_avm2::PointerBounds] = object(record);
+    return FVM_OK;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
 }

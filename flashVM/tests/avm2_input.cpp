@@ -3,8 +3,12 @@
  * RU: Сравнить события ввода и жизненного цикла SWF 9 в обоих режимах.
  */
 #include "avm2_fixture.hpp"
+#include "../src/avm2/graphics.hpp"
 #include "../src/avm2/input_target.hpp"
 #include "../src/avm2/loader_state.hpp"
+#include "../src/avm2/pointer_bounds.h"
+#include "../src/avm2/stage.hpp"
+#include "../src/core/execution_work_scope.hpp"
 #include "flashvm/clip_actions.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
@@ -125,6 +129,90 @@ bool canonical(FVM_Runtime *runtime)
         fvm_swf_root_ex(context, FVM_SWF_IMPORT_MUTE_ROOT_STREAMS, &first) == FVM_OK &&
         fvm_swf_root(context, &second) == FVM_OK && first && first == second &&
         fvm_swf_root_ex(context, ~FVM_SWF_IMPORT_MUTE_ROOT_STREAMS, &second) == FVM_INVALID_ARGUMENT && !second;
+    fvm_context_destroy(context);
+    return passed;
+}
+
+
+/* EN: Attach a native interactive test clip beneath an already rooted parent.
+ * RU: Прикрепить интерактивный тестовый клип к удерживаемому родителю. */
+FVM_Object *pointer_child(FVM_Context *context, FVM_Object *parent, const char *name, int depth)
+{
+    FVM_Value args[2], child;
+    fvm_value_string(args, name);
+    fvm_value_number(args + 1, depth);
+    if (fvm_object_call(context, parent, "createEmptyMovieClip", 2, args, &child) != FVM_OK ||
+        child.type != FVM_VALUE_OBJECT)
+    {
+        return 0;
+    }
+    fvm_avm2::mark_display(child.object, fvm_avm2::NativeSprite);
+    return child.object;
+}
+
+
+/* EN: Draw one filled test rectangle through the native Graphics entries.
+ * RU: Нарисовать тестовый прямоугольник нативными операциями Graphics. */
+bool pointer_paint(FVM_Object &clip, double width)
+{
+    FVM_Value color, method, rect[4], out;
+    fvm_value_number(&color, 0xff4040);
+    fvm_value_string(&method, "drawRect");
+    fvm_value_number(rect, 0);
+    fvm_value_number(rect + 1, 0);
+    fvm_value_number(rect + 2, width);
+    fvm_value_number(rect + 3, 20);
+    return fvm_avm2::call_native_pen(clip, "beginFill", 1, &color, out) == FVM_OK &&
+        fvm_avm2::draw_graphics_shape(clip, method, rect, out) == FVM_OK &&
+        fvm_avm2::call_native_pen(clip, "endFill", 0, 0, out) == FVM_OK;
+}
+
+
+/* EN: Inspect the native target without delivering guest events.
+ * RU: Проверить нативную цель без доставки событий гостю. */
+bool pointer_at(FVM_Context *context, FVM_Object &stage, double x, FVM_Object *expected)
+{
+    FVM_Object *target = 0;
+    FVM_ExecutionWorkScope work(context);
+    return fvm_avm2::pointer_target(stage, x, 10, work, target) == FVM_OK && target == expected;
+}
+
+
+/* EN: Reject a front subtree before looking at its overflowing child, then
+ * verify moving the group and clearing its envelope keep painter order.
+ * RU: Отсечь переднее поддерево до проверки выступающего потомка. Проверить
+ * порядок попадания после переноса группы и снятия ограничения. */
+bool pointer_bounds(FVM_Runtime *runtime)
+{
+    FVM_Context *context = 0;
+    if (fvm_context_create(runtime, &context) != FVM_OK)
+    {
+        return false;
+    }
+    FVM_Object *root = 0, *stage = 0;
+    const bool ready = fvm_load_memory(context, BlankSwf, sizeof(BlankSwf)) == FVM_OK &&
+        fvm_standard_install(context) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK &&
+        fvm_avm2::main_stage(context, true, stage) == FVM_OK && stage;
+    FVM_Object *back = ready ? pointer_child(context, root, "back", 0) : 0;
+    FVM_Object *group = back ? pointer_child(context, root, "group", 1) : 0;
+    FVM_Object *front = group ? pointer_child(context, group, "front", 0) : 0;
+    FVM_Value local[4], shift;
+    fvm_value_number(local, 0);
+    fvm_value_number(local + 1, 0);
+    fvm_value_number(local + 2, 20);
+    fvm_value_number(local + 3, 20);
+    fvm_value_number(&shift, 40);
+    bool passed = front && pointer_paint(*back, 130) && pointer_paint(*front, 30) &&
+        fvm_object_set(context, group, "_x", &shift) == FVM_OK &&
+        pointer_at(context, *stage, 65, front) &&
+        fvm_avm2_set_pointer_bounds(context, group, local) == FVM_OK &&
+        fvm_gc_collect(context, 0) == FVM_OK &&
+        pointer_at(context, *stage, 60, front) && pointer_at(context, *stage, 65, back);
+    fvm_value_number(&shift, 70);
+    passed = passed && fvm_object_set(context, group, "_x", &shift) == FVM_OK &&
+        pointer_at(context, *stage, 60, back) && pointer_at(context, *stage, 85, front) &&
+        pointer_at(context, *stage, 95, back) &&
+        fvm_avm2_set_pointer_bounds(context, group, 0) == FVM_OK && pointer_at(context, *stage, 95, front);
     fvm_context_destroy(context);
     return passed;
 }
@@ -474,7 +562,7 @@ int main(int argc, char **argv)
     const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
     const char *const names[] = {"Input", "Lifecycle", "AuthoredEvents", "LoaderEvents", "Focus", "Roll", "DoubleClick", "HitArea"};
     const char *const suffixes[] = {"-true.swf", "-false.swf"};
-    bool passed = canonical(runtime) && click_deadline(runtime);
+    bool passed = canonical(runtime) && click_deadline(runtime) && pointer_bounds(runtime);
     for (size_t i = 0; argc >= 2 && i < sizeof(modes) / sizeof(*modes); ++i)
     {
         for (size_t j = 0; j < sizeof(names) / sizeof(*names); ++j)

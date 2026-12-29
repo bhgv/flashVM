@@ -22,6 +22,7 @@ package desktop {
         private var active:Boolean; // EN/RU: Current focus style / текущий стиль фокуса.
         private var sourceReserve:Number = 0; // EN/RU: Width reserved for the outline / ширина структуры.
         private var sourceField:* = null; // EN/RU: Retained editor field / сохранённое поле редактора.
+        private var pointerMenus:Number = 0; // EN/RU: Context menus that can extend outside / контекстные меню с возможным выступом.
         public var sourceGutter:* = null; // EN/RU: Retained line gutter / сохранённая колонка строк.
         private var wheelX:Number = 0; // EN/RU: Fractional horizontal pixels / дробные пиксели по горизонтали.
         private var wheelY:Number = 0; // EN/RU: Fractional vertical rows / дробные строки по вертикали.
@@ -191,6 +192,7 @@ package desktop {
             this.resizeTerminal();
             this.paintScrollbars();
             this.paintFrame();
+            this.refreshPointerBounds();
         }
 
         // EN: Copy shelf inputs from the fields currently rendered by this pane.
@@ -243,8 +245,39 @@ package desktop {
                     note.x = field.x;
                     note.width = field.width;
                 }
+                this.refreshPointerBounds();
             }
             return changed;
+        }
+
+
+        // EN: A context menu can extend past a source pane. In a narrow pane
+        // the gutter and its field can also exceed the available width.
+        // RU: Меню может выступать за окно исходника. В слишком узком окне
+        // за край также могут выйти колонка строк и текстовое поле.
+        public function boundedSourceInput():Boolean {
+            return this.sourceField != null && this.pointerMenus == 0 &&
+                this.wide >= this.sourceReserve + 23 && this.high >= 46;
+        }
+
+
+        // EN: Update the local envelope and notify the enclosing tab group.
+        // RU: Обновить локальные границы и уведомить внешнюю группу вкладок.
+        private function refreshPointerBounds():void {
+            var pane:* = this;
+            var group:* = pane.parent;
+            WorkspaceLayout.boundPointer(pane, this.wide, this.high, this.boundedSourceInput());
+            if (group is WorkspaceGroup) {
+                group.refreshPointerBounds();
+            }
+        }
+
+
+        // EN: Keep the full input path until every transient context menu closes.
+        // RU: Сохранять полный обход ввода, пока открыто хотя бы одно контекстное меню.
+        public function pointerMenu(delta:Number):void {
+            this.pointerMenus = this.pointerMenus + delta;
+            this.refreshPointerBounds();
         }
 
 

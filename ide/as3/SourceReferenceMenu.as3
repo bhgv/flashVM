@@ -9,6 +9,7 @@ package desktop {
         private var buttons:* = []; // EN/RU: Reusable visible controls / переиспользуемые контролы.
         private var callback:* = null; // EN/RU: Action for this opening / действие текущего меню.
         private var screen:* = null; // EN/RU: Stage capturing outside clicks / сцена для внешних нажатий.
+        private var pointerPane:* = null; // EN/RU: Source pane borrowing unbounded input / окно с временным полным обходом ввода.
         private var entry:* = null; // EN/RU: Reference metadata when opening help / данные строки справки.
         private var edition:Number = 0; // EN/RU: Source language / язык исходника.
 
@@ -62,6 +63,10 @@ package desktop {
             this.x = Math.max(4, Math.min(point.x, pane.width - 164));
             this.y = Math.max(4, Math.min(point.y, pane.height - height - 4));
             this.visible = true;
+            if (pane is DesktopPane) {
+                this.pointerPane = pane;
+                pane.pointerMenu(1);
+            }
             screen = this.stage;
             this.screen = screen;
             if (screen != null) {
@@ -74,11 +79,16 @@ package desktop {
         // RU: Снять скопированную команду и скрыть её контролы.
         public function dismiss():void {
             var screen:* = this.screen;
+            var pane:* = this.pointerPane;
             if (screen != null) {
                 screen.removeEventListener("mouseDown", this.outside, true);
             }
             this.screen = null;
             this.visible = false;
+            if (pane != null) {
+                this.pointerPane = null;
+                pane.pointerMenu(-1);
+            }
             this.entry = null;
             this.callback = null;
         }

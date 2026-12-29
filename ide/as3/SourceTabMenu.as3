@@ -84,6 +84,23 @@ package desktop {
             button = this.trigger;
             button.showSelection(true);
             this.addChild(panel);
+            this.refreshPointerBounds();
+        }
+
+        // EN: The expanded command list can extend below the group.
+        // RU: Развёрнутый список команд может выступать под группой.
+        public function opened():Boolean {
+            return this.panel != null;
+        }
+
+        // EN: Update the group's envelope after mounting or removing the list.
+        // RU: Обновить границы группы после установки или снятия списка.
+        private function refreshPointerBounds():void {
+            var menu:* = this;
+            var group:* = menu.parent;
+            if (group != null) {
+                group.refreshPointerBounds();
+            }
         }
 
         // EN: Close on an outside press or Escape, keeping keyboard focus off retired rows.
@@ -102,6 +119,7 @@ package desktop {
             this.removeChild(panel);
             this.panel = null;
             button.showSelection(false);
+            this.refreshPointerBounds();
             return true;
         }
     }

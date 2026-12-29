@@ -61,6 +61,7 @@ package desktop {
             this.slot = pane.slot;
             this.body = pane;
             this.addChildAt(pane, this.numChildren - 1);
+            this.refreshPointerBounds();
         }
 
 
@@ -305,6 +306,22 @@ package desktop {
                 history.place(wide, top, picker);
                 menu.place(wide, top, left != 0 && button != null);
             }
+            this.refreshPointerBounds();
+        }
+
+
+        // EN: Bound a contained source body and the closed tab strip together.
+        // Open tab lists may extend beyond the group.
+        // RU: Ограничить вложенный редактор вместе с закрытой полосой вкладок.
+        // Открытые списки могут выступать за группу.
+        public function refreshPointerBounds():void {
+            var body:* = this.body;
+            var menu:* = this.sourceMenu;
+            var history:* = this.sourceHistory;
+            var bounded:Boolean = body != null && body.boundedSourceInput() && body.x >= 0 && body.y >= 0 &&
+                body.x + body.paneWidth() <= this.wide && body.y + body.paneHeight() <= this.high &&
+                (menu == null || !menu.opened()) && (history == null || !history.opened());
+            WorkspaceLayout.boundPointer(this, this.wide, this.high, bounded);
         }
 
 

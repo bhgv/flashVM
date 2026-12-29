@@ -24,6 +24,7 @@
 #ifdef FVM_STYXRPC_WINDOW
 #include "window.h"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+#include "../avm2/pointer_bounds.h"
 #include "../render/movie_raster.h"
 #include "../render/render_queue_internal.h"
 
