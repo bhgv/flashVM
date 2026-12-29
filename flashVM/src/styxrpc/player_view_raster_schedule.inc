@@ -119,10 +119,8 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         {
             return 0;
         }
-        if (view->tab_presented)
+        if (yield_after_tab(view, wait_ms))
         {
-            view->tab_presented = 0;
-            *wait_ms = 0;
             return 1;
         }
         if (!view->raster_pending)

@@ -379,6 +379,14 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         {
             return -1;
         }
+        /* EN: A pane can finish here or in present_async. Preserve this turn's
+         * new input and movie advancement when they still need publication.
+         * RU: Панель может завершиться здесь или в present_async. Сохранить
+         * публикацию новых событий и продвижения фильма текущего прохода. */
+        if (!advanced && before_input == view->seen_input && yield_after_tab(view, wait_ms))
+        {
+            return 1;
+        }
 #endif
         if (fvm_styxrpc_playback_dispatch(playback, dispatch, state) != FVM_OK)
         {

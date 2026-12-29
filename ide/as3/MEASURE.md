@@ -174,6 +174,35 @@ the artifact, and presenting the stopped guest. A tab's retained pane patch
 took 6–9 ms by the mode medians. Most of the return click's time preceded
 selection of the tab body.
 
+### Tab input after a retained pane is presented
+
+The same native Linux x86-64 SDL dummy replay issued a return click as soon
+as it observed the first editor patch. Both builds used the same DesktopView
+and DisVM JIT. Each cell is the median of three runs in milliseconds from
+posting the click to observing the selected editor.
+
+| FlashVM mode | First switch, before → after | Immediate return, before → after |
+| --- | ---: | ---: |
+| Interpreter | 19.9 → 20.5 | 37.4 → 21.0 |
+| Legacy JIT | 19.1 → 20.4 | 36.1 → 17.0 |
+| Register JIT | 19.2 → 19.3 | 40.4 → 16.3 |
+
+On the early pane-completion path, the player used to run a terminal owner
+turn before polling SDL. The AS turn advanced source exchanges and analysis,
+then visited the visible panes to update text layout, diagnostics, completion,
+breakpoint marks and scrollbars. This occupied about 12–17 ms during traced
+return clicks. The player now polls SDL immediately after presenting that pane
+when the current turn has no new input or movie advancement to publish.
+
+Press and release still independently pick a target in the live display tree.
+One register-JIT trace visited 100–116 display nodes and tested 62–63 shapes
+or text bounds per pick. Each pick took 3.0–4.4 ms, mostly in geometry
+queries. Child ordering and mask admission took at most 0.21 ms per pick
+in that trace. After click dispatch, the view selects the retained pane,
+reattaches its source and focus, and presents the affected rectangle. The
+file service receives the selection and the shelf publishes its own update
+separately.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

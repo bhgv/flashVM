@@ -408,6 +408,19 @@ static int present_input_damage(FVM_PairedView *view, FVM_Context *context, int 
 }
 
 
+/* EN: Poll SDL before running secondary owner work after a priority tab presentation.
+ * RU: После показа приоритетной вкладки опросить SDL до второстепенной работы владельца. */
+static int yield_after_tab(FVM_PairedView *view, int *wait_ms)
+{
+    if (!view->tab_presented)
+    {
+        return 0;
+    }
+    view->tab_presented = 0;
+    *wait_ms = 0;
+    return 1;
+}
+
 #include "player_view_raster_schedule.inc"
 
 
