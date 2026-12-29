@@ -82,6 +82,15 @@ for registry, entity operations and the native generator itself. The original
 upstream files are unchanged. Generated C/C++ and executables exist only in
 build directories, never in Git. Neither Python nor a system STEP SDK is needed.
 
+<a id="portable-names"></a>
+### Portable STEPcode complex names
+
+In [Windows CI](https://github.com/bhgv/flashVM/actions/runs/52558626597/job/162619642666) the compressed entity name pool exceeded the MSVC string literal limit in AP203e2, AP214 and AP242 (C2026). [ComplexNames.cmake](ComplexNames.cmake) converts the identifier pool into character constants before C99 compilation. The optional MSVC C++ path builds a separate converted copy. The original exp2cxx output and the pinned dependency stay intact.
+
+The script accepts the pinned ASCII identifier alphabet and octal NUL separators. It checks the array capacity including the implicit final terminator. Any unknown escape or length mismatch stops generation. [The regression](tests/complex_names.cmake) compares an 81,922-byte synthetic pool with the expected initializer. Run `ctest -R fvm_stepcode_ --output-on-failure` in a native test build to include the four exchange round trips and joint registration test.
+
+On Linux x86-64, GCC compiled all four complex images in both metadata modes with overlength strings treated as errors. Each C and converted C++ image matched every byte of its original C++ object. The largest AP242 image was 157,888 bytes including a 59,835-byte name array. A Windows runner must confirm the MSVC result.
+
 ### Cross compilation
 
 When CMake is cross-compiling, [HostGenerator.cmake](HostGenerator.cmake)

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2860 — ModelIO · Portable STEPcode complex names
+
+[Portable STEPcode complex names](../../external/stepcode/README.md#portable-names) — The build adapter emits short array initializers for the four STEP profiles. All eight structural/full tables match the raw generator byte for byte on Linux.
+
 ## 0.2859 — R52 · AS3 nullish coalescing and conditional member reads
 
 [AS3 nullish coalescing and conditional member reads](AIR_RUNTIME.md#nullish) — The project compiler emits lazy branches for ?? and public ?. reads and calls, preserving false, zero and empty strings.

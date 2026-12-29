@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Переносимые таблицы имён STEPcode](../../external/stepcode/README.ru.md#portable-names).
+
 [R52: Подстановка и условное чтение членов AS3](AIR_RUNTIME.ru.md#nullish).
 
 [R55: Групповой отзыв перед выгрузкой модуля](AIR_RUNTIME.ru.md#native-group).

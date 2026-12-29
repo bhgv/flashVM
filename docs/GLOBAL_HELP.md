@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2860:** [Portable STEPcode complex names](../external/stepcode/README.md#portable-names) — The build adapter emits short array initializers for the four STEP profiles. All eight structural/full tables match the raw generator byte for byte on Linux.
+
 **0.2859:** [AS3 nullish coalescing and conditional member reads](../flashVM/doc/AIR_RUNTIME.md#nullish) — The project compiler emits lazy branches for ?? and public ?. reads and calls, preserving false, zero and empty strings.
 
 **0.2858:** [Revoking a group before module unload](../flashVM/doc/AIR_RUNTIME.md#native-group) — The host can revoke several local registrations together. A Linux fixture exercises saved AVM1 functions across real shared-library unloads.

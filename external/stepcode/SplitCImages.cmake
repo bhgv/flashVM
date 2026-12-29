@@ -6,6 +6,7 @@
 if(NOT DEFINED DIR OR NOT DEFINED UPSTREAM OR NOT PROFILE MATCHES "^(ap203|ap203e2|ap214|ap242)$")
     message(FATAL_ERROR "STEPcode C image extraction requires DIR, UPSTREAM and PROFILE")
 endif()
+include("${CMAKE_CURRENT_LIST_DIR}/ComplexNames.cmake")
 set(header "/* Generated from the pinned STEPcode C++ declarations; do not edit. */\n#ifndef FVM_SC_IMAGE_LAYOUT_H\n#define FVM_SC_IMAGE_LAYOUT_H\n#include <stddef.h>\n#include <stdint.h>\n")
 
 
@@ -50,6 +51,9 @@ file(WRITE "${DIR}/image_layout.h" "${header}\n#endif\n")
 # экспортировать только уникальную функцию получения образа на C.
 function(split_image source basename image header_type symbol trailer)
     file(READ "${DIR}/${source}" original)
+    if("${image}" STREQUAL "GeneratedComplexImage")
+        fvm_stepcode_expand_names(original)
+    endif()
     string(FIND "${original}" "struct ${image} {" begin)
     string(FIND "${original}" "${trailer}" end)
     if(begin LESS 0 OR end LESS begin)

@@ -40,6 +40,7 @@ function(fvm_stepcode_add_schema profile)
     set(manifest "${dir}/Sdai${schema}.sources.cmake")
     set(raw_sources ${sources})
     set(image_command)
+    set(names_script "${CMAKE_CURRENT_SOURCE_DIR}/ComplexNames.cmake")
     set(image_deps)
     if(FVM_STEPCODE_C_IMAGES)
         list(REMOVE_ITEM sources "${dir}/SdaiAll.cc" "${dir}/compstructs.cc")
@@ -49,13 +50,22 @@ function(fvm_stepcode_add_schema profile)
         set(image_script "${CMAKE_CURRENT_SOURCE_DIR}/SplitCImages.cmake")
         set(image_command COMMAND "${CMAKE_COMMAND}" "-DDIR=${dir}"
             "-DUPSTREAM=${FVM_SC_UPSTREAM}" "-DPROFILE=${profile}" -P "${image_script}")
-        set(image_deps "${image_script}"
+        set(image_deps "${image_script}" "${names_script}"
             "${FVM_SC_UPSTREAM}/include/clstepcore/schemaInit.h"
             "${FVM_SC_UPSTREAM}/include/clstepcore/schemaModule.h"
             "${FVM_SC_UPSTREAM}/include/clstepcore/baseType.h"
             "${FVM_SC_UPSTREAM}/include/clstepcore/attrDescriptor.h"
             "${FVM_SC_UPSTREAM}/include/clstepcore/aggrTypeDescriptor.h"
             "${FVM_SC_UPSTREAM}/include/cldai/sdaiEnum.h")
+    elseif(MSVC)
+        # EN: Keep the raw output for inspection and compile a short-line C++ copy.
+        # RU: Сохранить результат генератора и собрать копию C++ с короткими строками.
+        list(REMOVE_ITEM sources "${dir}/compstructs.cc")
+        list(APPEND sources "${dir}/complexNames.cc")
+        set(image_command COMMAND "${CMAKE_COMMAND}"
+            "-DFVM_SC_COMPLEX_INPUT=${dir}/compstructs.cc"
+            "-DFVM_SC_COMPLEX_OUTPUT=${dir}/complexNames.cc" -P "${names_script}")
+        set(image_deps "${names_script}")
     endif()
     set(outputs ${raw_sources} ${sources} ${headers} "${manifest}")
     list(REMOVE_DUPLICATES outputs)

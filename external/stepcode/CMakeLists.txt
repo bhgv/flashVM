@@ -99,6 +99,8 @@ if(NOT FVM_STEPCODE_HOST_TOOLS_ONLY)
     endforeach()
     if(FVM_STEPCODE_TESTS)
         add_custom_target(fvm_stepcode_checks DEPENDS fvm_stepcode_profiles)
+        add_test(NAME fvm_stepcode_complex_names COMMAND "${CMAKE_COMMAND}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/complex_names.cmake")
         if(FVM_STEPCODE_SCHEMAS)
             add_executable(fvm_stepcode_profiles_link tests/profiles_link.cpp)
             fvm_stepcode_target(fvm_stepcode_profiles_link)
