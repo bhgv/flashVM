@@ -4,6 +4,7 @@
  */
 #include "standard_workers.hpp"
 #include "game_input.hpp"
+#include "audio_output.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "fte_line_display.hpp"
 #include "activation.hpp"
@@ -185,6 +186,10 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 {
     Script &script = frame_.script_;
     FVM_Context *context = script.context;
+    if (audio_output_class(id))
+    {
+        return construct_audio_output(context, id, count, out);
+    }
     if (game_input_class(id))
     {
         return construct_game_input(context, id, count, out);

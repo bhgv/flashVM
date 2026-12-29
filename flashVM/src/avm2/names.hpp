@@ -417,7 +417,10 @@ enum GlobalNative
     NativeGameInput, /* Controller entry class / Входной класс контроллеров. */
     NativeGameInputDevice, /* Connected device / Устройство. */
     NativeGameInputControl, /* Control descriptor and sample / Контрол и выборка. */
-    NativeGameInputEvent /* Controller device event / Событие контроллера. */
+    NativeGameInputEvent, /* Controller device event / Событие контроллера. */
+    NativeAudioDeviceManager,
+    NativeAudioOutputChangeReason,
+    NativeAudioOutputChangeEvent /* FP27 audio output / Аудиовыход FP27. */
 };
 
 

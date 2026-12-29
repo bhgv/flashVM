@@ -112,8 +112,8 @@ static bool catalog_equivalent()
     unsigned int synchronization_cases = 0;
     const FVM_AVM2ApiProfile sync_profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP9,
         FVM_AVM2_API_FP11_4, FVM_AVM2_API_FP11_5, FVM_AVM2_API_FP11_6, FVM_AVM2_API_FP11_7,
-        FVM_AVM2_API_FP11_8, FVM_AVM2_API_FP11_9, FVM_AVM2_API_FP12, FVM_AVM2_API_FP13, FVM_AVM2_API_FP14, FVM_AVM2_API_FP15, FVM_AVM2_API_FP16, FVM_AVM2_API_FP17, FVM_AVM2_API_FP18, FVM_AVM2_API_FP19, FVM_AVM2_API_FP20, FVM_AVM2_API_FP21, FVM_AVM2_API_FP22, FVM_AVM2_API_FP23, FVM_AVM2_API_FP24, FVM_AVM2_API_FP25, FVM_AVM2_API_FP26};
-    for (unsigned int version=16;version<=37;++version)
+        FVM_AVM2_API_FP11_8, FVM_AVM2_API_FP11_9, FVM_AVM2_API_FP12, FVM_AVM2_API_FP13, FVM_AVM2_API_FP14, FVM_AVM2_API_FP15, FVM_AVM2_API_FP16, FVM_AVM2_API_FP17, FVM_AVM2_API_FP18, FVM_AVM2_API_FP19, FVM_AVM2_API_FP20, FVM_AVM2_API_FP21, FVM_AVM2_API_FP22, FVM_AVM2_API_FP23, FVM_AVM2_API_FP24, FVM_AVM2_API_FP25, FVM_AVM2_API_FP26, FVM_AVM2_API_FP27};
+    for (unsigned int version=16;version<=38;++version)
     {
         for (size_t i=0;i<sizeof(sync_profiles)/sizeof(sync_profiles[0]);++i)
         {
@@ -130,7 +130,7 @@ static bool catalog_equivalent()
     }
     unsigned int stage3d_cases=0;
     unsigned int game_cases=0;
-    for (unsigned int version=16;version<=37;++version)
+    for (unsigned int version=16;version<=38;++version)
     {
         for (size_t i=0;i<sizeof(sync_profiles)/sizeof(sync_profiles[0]);++i)
         {
@@ -150,6 +150,14 @@ static bool catalog_equivalent()
                 return false;
             }
             stage3d_cases+=6;
+            const bool output=version>=38 && (cap==FVM_AVM2_API_AUTO || cap>=FVM_AVM2_API_FP27);
+            if (native_version_allowed(NativeAudioDeviceManager,version,cap)!=output ||
+                native_version_allowed(NativeAudioOutputChangeReason,version,cap)!=output ||
+                native_version_allowed(NativeAudioOutputChangeEvent,version,cap)!=output)
+            {
+                std::fprintf(stderr,"FP27 audio output gate failed\n");
+                return false;
+            }
             if (native_version_allowed(NativeGameInput,version,cap)!=rectangle ||
                 native_version_allowed(NativeGameInputDevice,version,cap)!=rectangle ||
                 native_version_allowed(NativeGameInputControl,version,cap)!=rectangle ||
@@ -232,7 +240,7 @@ bool run(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &film,
         if (ok)
         {
             Bytes future = film;
-            future[3] = 38;
+            future[3] = 39;
             FVM_Object *current = 0;
             ok = fvm_load_memory(context, &future[0], future.size()) == FVM_UNSUPPORTED &&
                 fvm_swf_root(context, &current) == FVM_OK && current == output.root;

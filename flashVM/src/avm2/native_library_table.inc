@@ -131,7 +131,9 @@ const LibraryClass LibraryClasses[] = {
     {NativeContext3DMipFilter, AnyType, Display3DPackage, "flash.display3D::Context3DMipFilter"},
     {NativeGameInput, GameInputType, UiPackage, "flash.ui::GameInput"},
     {NativeGameInputDevice, GameInputDeviceType, UiPackage, "flash.ui::GameInputDevice"},
-    {NativeGameInputControl, GameInputControlType, UiPackage, "flash.ui::GameInputControl"}
+    {NativeGameInputControl, GameInputControlType, UiPackage, "flash.ui::GameInputControl"},
+    {NativeAudioDeviceManager, AudioDeviceManagerType, MediaPackage, "flash.media::AudioDeviceManager"},
+    {NativeAudioOutputChangeReason, AudioOutputChangeReasonType, MediaPackage, "flash.media::AudioOutputChangeReason"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

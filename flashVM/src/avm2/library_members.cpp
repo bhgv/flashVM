@@ -4,6 +4,7 @@
  */
 #include "standard_workers.hpp"
 #include "game_input.hpp"
+#include "audio_output.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "player9_services.hpp"
 #include "abc_ids.h"
@@ -168,6 +169,11 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if ((audio_output_class(id) && audio_output_member(id, true, name)) ||
+        (audio_output_class(klass) && audio_output_member(klass, false, name)))
+    {
+        return read_audio_output(context, receiver, audio_output_class(id) ? id : klass, audio_output_class(id), name, out);
+    }
     if ((game_input_class(id) && game_input_member(id, true, name)) ||
         (game_input_class(klass) && game_input_member(klass, false, name)))
     {
@@ -320,6 +326,11 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if ((audio_output_class(id) && audio_output_member(id, true, name)) ||
+        (audio_output_class(klass) && audio_output_member(klass, false, name)))
+    {
+        return write_audio_output(context, receiver, audio_output_class(id) ? id : klass, audio_output_class(id), name, value);
+    }
     if ((game_input_class(id) && game_input_member(id, true, name)) ||
         (game_input_class(klass) && game_input_member(klass, false, name)))
     {

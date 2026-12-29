@@ -87,6 +87,10 @@ void fvm_context_destroy(FVM_Context *context)
     context->keyboard_listeners.clear();
     context->mouse_listeners.clear();     /* [GC:] Release pointer observers before finalization. */
     context->selection_listeners.clear(); /* [GC:] Drop focus observers before finalization. */
+    context->audio_manager = 0;
+    context->audio_names = 0;
+    context->audio_select = 0;
+    context->audio_userdata = 0;
     context->game_input_devices = 0;      /* [GC:] Drop controller identities before heap finalization. */
     context->keyboard_focus = 0;          /* [GC:] Release selection before object finalization. */
     /* [GC:] Учитываем флаг активной сборки и предотвращаем повторный вход. */

@@ -4,6 +4,7 @@
  */
 #include "events.hpp"
 #include "game_input.hpp"
+#include "audio_output.hpp"
 #include "abc_ids.h"
 #include "activation.hpp"
 #include "host_bindings.hpp"
@@ -81,6 +82,10 @@ FVM_Result EventOperation::initialize(FVM_Object &receiver, GlobalNative id, siz
             receiver.indexed[EventDelegate] = delegate;
         }
         return FVM_OK;
+    }
+    if (id == NativeAudioOutputChangeEvent && !audio_output_admitted(context))
+    {
+        return raise_error(context, NativeReferenceError, "AudioOutputChangeEvent requires FP27", FVM_AVM2_SEALED_READ_ERROR);
     }
     if (id == NativeGameInputEvent && !game_input_admitted(context))
     {

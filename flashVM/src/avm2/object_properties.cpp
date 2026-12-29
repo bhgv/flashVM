@@ -4,6 +4,7 @@
  */
 #include "standard_workers.hpp"
 #include "game_input.hpp"
+#include "audio_output.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "library_connections.hpp"
 #include "library_gc_hint.hpp"
@@ -78,7 +79,7 @@ FVM_Result read_object_property(Script &script, const FVM_Value &receiver, const
     const bool static_option = stage3d_versioned_constant_class(id) || ((swf10_option_class(id) || id == NativeContext3DTextureFormat) &&
         native_version_allowed(id, script.movie.swf_version, script.movie.api_profile));
     const GlobalNative library = library_value_id(script.context, receiver);
-    if (!game_input_class(id) && !game_input_class(library) && !standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && id != NativeEvent && !static_option && !graphics_data_object(library) &&
+    if (!audio_output_class(id) && !audio_output_class(library) && !game_input_class(id) && !game_input_class(library) && !standard_worker_class(id) && !standard_worker_class(library) && !target.storage && !array && !byte_array(script.context, receiver) && id != NativeFontType && id != NativeEvent && !static_option && !graphics_data_object(library) &&
         !fte_style_class(library) && !fte_config_class(id) && !content_element_class(library) && !content_element_class(id) && library != NativeFileReference && library != NativeStageVideo && !stage3d_class(library) &&
         library != NativeMicrophone && library != NativeMicrophoneEnhancedOptions && library != NativeSocket &&
         library != NativeNetStream && id != NativeSystem &&
@@ -212,6 +213,18 @@ FVM_Result ObjectPropertyOperation::call(const FVM_Value &receiver, const FVM_Va
         return FVM_OK;
     }
     const GlobalNative game_class = builtin_class_id(context, receiver);
+    if ((audio_output_class(graphic_data) && audio_output_member(graphic_data, true, key)) ||
+        (audio_output_class(game_class) && audio_output_member(game_class, false, key)))
+    {
+        const bool fixed = audio_output_admitted(context);
+        if (write)
+        {
+            fvm_value_undefined(&out);
+            return fixed ? FVM_OK : raise_error(context, NativeReferenceError, "Missing audio output member", FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        fvm_value_boolean(&out, fixed && core_name(name, "hasOwnProperty"));
+        return FVM_OK;
+    }
     if ((game_input_class(graphic_data) && game_input_member(graphic_data, true, key)) ||
         (game_input_class(game_class) && game_input_member(game_class, false, key)))
     {

@@ -7,6 +7,7 @@
 #include "activation.hpp"
 #include "events.hpp"
 #include "game_input.hpp"
+#include "audio_output.hpp"
 #include "host_bindings.hpp"
 #include "input_event_fields.hpp"
 #include "input_events.hpp"
@@ -44,13 +45,14 @@ enum PayloadSlot
     VideoColorSpace,   /* EN: Nullable color space. RU: Цветовое пространство или null. */
     OutputBytesPending, /* EN: Number, not uint. RU: Number, не uint. */
     OutputBytesTotal,   /* EN: Total output. RU: Общий объём вывода. */
-    InputDevicePayload /* [GC:] Retained gamepad / Удерживаемый контроллер. */
+    InputDevicePayload, /* [GC:] Retained gamepad / Удерживаемый контроллер. */
+    AudioReasonPayload /* Nullable change reason / Причина изменения или null. */
 
 };
 
 /* EN: Keep the old payload numbering disjoint from the appended touch range.
  * RU: Сохранить старые номера полей отдельно от нового диапазона касаний. */
-typedef char PayloadSlotsBeforeTouch[(InputDevicePayload < static_cast<int>(InputTouchId)) ? 1 : -1];
+typedef char PayloadSlotsBeforeTouch[(AudioReasonPayload < static_cast<int>(InputTouchId)) ? 1 : -1];
 
 struct Field
 {
@@ -85,6 +87,7 @@ const Field ChangeList = {"changeList", SyncChanges, ArrayType, true};
 const Field BytesLoaded = {"bytesLoaded", EventBytes, UIntType, true}; /* Player 9 loaded or received count. */
 const Field BytesTotal = {"bytesTotal", EventBytesTotal, UIntType, true}; /* Player 9 expected byte count. */
 
+const Field AudioReason = {"reason", AudioReasonPayload, StringType, false};
 const Field InputDevice = {"device", InputDevicePayload, GameInputDeviceType, false};
 const Field PendingOutput = {"bytesPending", OutputBytesPending, NumberType, true};
 const Field TotalOutput = {"bytesTotal", OutputBytesTotal, NumberType, true};
@@ -136,6 +139,9 @@ const PayloadClass VideoRenderPayload = {NativeStageVideoEvent, NativeEvent,
 const PayloadClass OutputPayload = {NativeOutputProgressEvent, NativeEvent,
     OutputProgressEventType, "flash.events::OutputProgressEvent", &PendingOutput, &TotalOutput, 0};
 
+const PayloadClass AudioPayload = {NativeAudioOutputChangeEvent, NativeEvent,
+    AudioOutputChangeEventType, "flash.events::AudioOutputChangeEvent", &AudioReason, 0, 0};
+
 const PayloadClass GameInputPayload = {NativeGameInputEvent, NativeEvent,
     GameInputEventType, "flash.events::GameInputEvent", &InputDevice, 0, 0};
 
@@ -175,6 +181,7 @@ const EventConstant Constants[] = {
     {NativeStageVideoEvent, "RENDER_STATUS_SOFTWARE", "software"},
     {NativeStageVideoEvent, "RENDER_STATUS_UNAVAILABLE", "unavailable"},
     {NativeOutputProgressEvent, "OUTPUT_PROGRESS", "outputProgress"},
+    {NativeAudioOutputChangeEvent, "AUDIO_OUTPUT_CHANGE", "audioOutputChange"},
     {NativeGameInputEvent, "DEVICE_ADDED", "deviceAdded"},
     {NativeGameInputEvent, "DEVICE_REMOVED", "deviceRemoved"},
     {NativeGameInputEvent, "DEVICE_UNUSABLE", "deviceUnusable"}
@@ -188,6 +195,10 @@ const PayloadClass *payload_class(GlobalNative id)
     if (id == NativeIOErrorEvent)
     {
         return &Classes[sizeof(Classes) / sizeof(*Classes) - 1];
+    }
+    if (id == NativeAudioOutputChangeEvent)
+    {
+        return &AudioPayload;
     }
     if (id == NativeGameInputEvent)
     {
@@ -254,7 +265,7 @@ FVM_Value field_value(const FVM_Object &event, const Field &field)
         return stored->second;
     }
     FVM_Value value;
-    if (field.type == StringType && field.slot != VideoAvailability &&
+    if (field.type == StringType && field.slot != AudioReasonPayload && field.slot != VideoAvailability &&
         field.slot != VideoStatus && field.slot != VideoColorSpace)
     {
         fvm_value_string(&value, "");
@@ -456,7 +467,7 @@ Type payload_event_field_type(GlobalNative id, const FVM_Value &name, bool &writ
 FVM_Result read_payload_event(FVM_Object &event, const FVM_Value &name, FVM_Value &out)
 {
     const Field *field = payload_field(payload_event_id(event), name);
-    if (!field || (field == &InputDevice && !game_input_admitted(event.owner)))
+    if (!field || (field == &AudioReason && !audio_output_admitted(event.owner)) || (field == &InputDevice && !game_input_admitted(event.owner)))
     {
         return FVM_NOT_FOUND;
     }
@@ -469,7 +480,7 @@ FVM_Result read_payload_event(FVM_Object &event, const FVM_Value &name, FVM_Valu
 FVM_Result write_payload_event(FVM_Object &event, const FVM_Value &name, const FVM_Value &value)
 {
     const Field *field = payload_field(payload_event_id(event), name);
-    if (!field || (field == &InputDevice && !game_input_admitted(event.owner)))
+    if (!field || (field == &AudioReason && !audio_output_admitted(event.owner)) || (field == &InputDevice && !game_input_admitted(event.owner)))
     {
         return FVM_NOT_FOUND;
     }

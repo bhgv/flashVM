@@ -4,6 +4,7 @@
  */
 #include "standard_workers.hpp"
 #include "game_input.hpp"
+#include "audio_output.hpp"
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
 #include "stage3d_objects.hpp"
@@ -219,7 +220,8 @@ static FVM_Result read_event_constant(FVM_Context *context, const FVM_Value &rec
     {
         return caller_fp11(context) ? fvm_value_string(&out, "textureReady") : FVM_NOT_FOUND;
     }
-    if (id == NativeGameInputEvent && !game_input_admitted(context))
+    if ((id == NativeGameInputEvent && !game_input_admitted(context)) ||
+        (id == NativeAudioOutputChangeEvent && !audio_output_admitted(context)))
     {
         return FVM_NOT_FOUND;
     }

@@ -97,7 +97,7 @@ FVM_Result default_hook(FVM_Context *context, ProxyHook hook, const FVM_Value &n
 bool ordinary_base(GlobalNative base)
 {
     return base == NativeObject || base == NativeProxy || base == NativeArray ||
-        (base != NativeGameInputEvent && event_constructor(base));
+        (base != NativeGameInputEvent && base != NativeAudioOutputChangeEvent && event_constructor(base));
 }
 
 

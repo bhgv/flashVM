@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2852:** [SWF38 and approved audio output changes](../flashVM/doc/SWF38_SUBSET.md#targets) — FP27 classes, context-owned device lists, input-scoped approval, change reasons and hotplug.
+
 **0.2851:** [SWF37 and portable vector print pages](../flashVM/doc/SWF37_SUBSET.md#targets) — FP26 admission across the compiler, linker and runtime. A host can retain vector pages independently of the VM.
 
 **0.2850:** [SWF36 and capture by movie URL](../flashVM/doc/SWF36_SUBSET.md#targets) — Independent camera and microphone grants bound to the exact HTTP or HTTPS source of the calling AVM2 movie.

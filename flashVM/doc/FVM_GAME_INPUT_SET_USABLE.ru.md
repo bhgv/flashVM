@@ -15,7 +15,7 @@ FVM_Result fvm_game_input_set_usable(FVM_Context *context, FVM_GameInputHandle h
 
 ## Аргументы
 
-context: живой [`FVM_Context`](../src/core/runtime.hpp#L379) вызывающего потока. handle: ненулевой маркер
+context: живой [`FVM_Context`](../src/core/runtime.hpp#L380) вызывающего потока. handle: ненулевой маркер
 подключения из attach. usable: 0 при временной недоступности, 1 при
 доступности (начальное состояние). Другие значения отклоняются.
 
@@ -52,7 +52,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:82](../include/flashvm/game_input.h#L82) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

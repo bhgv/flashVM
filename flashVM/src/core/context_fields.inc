@@ -224,6 +224,13 @@
     struct FVM_GameInputRegistry *game_input_registry; /* Native copied devices, no GC edges / Без ссылок GC. */
     class GameInputObserver; /* Native observer owned by source / Наблюдатель источника. */
     GameInputObserver *game_input_observers; /* [GC:] Weak source list / Слабые источники. */
+    FVM_Object *audio_manager; /* [GC:] Singleton / Единственный диспетчер. */
+    FVM_Object *audio_names; /* [GC:] Private label snapshot / Закрытый снимок имён. */
+    FVM_AudioOutputSelect audio_select; /* Host permission and switch / Разрешение и смена. */
+    void *audio_userdata; /* Borrowed host data / Заимствованные данные. */
+    int audio_selected; /* Current slot or -1 / Текущий индекс либо -1. */
+    unsigned int audio_count; /* Visible slots / Число устройств. */
+    bool audio_output_busy; /* Reject recursive changes / Запрет рекурсии. */
     FVM_Object *game_input_devices; /* [GC:] Strong roots of connected guest devices / Корни живых устройств. */
     FVM_CursorRegistry *cursor_registry; /* No GC edges / Без ссылок GC. */
     bool cursor_native; /* Host declaration / Декларация хоста. */

@@ -53,7 +53,7 @@ python3 disVM/runtime/test_as3_target.py --runtime build/disvm/disvm --runner bu
 Use --zws OFF with a runtime linked to the SWL SDK built without ZWS.
 The script generates a temporary archive, uses both Dis dispatch modes,
 tests invalid native-cell values, saved artifacts, old behavior and
-all exact target/encoding combinations, then plays the SWF13–37 output in
+all exact target/encoding combinations, then plays the SWF13–38 output in
 both FlashVM engines for SDK ON. It creates no tracked binary files.
 The SWF version is a container choice, not a promise that all native
 classes and members of that Player version are available. The graphical

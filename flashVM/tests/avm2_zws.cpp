@@ -89,7 +89,7 @@ int main(int argc, char **argv)
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (fws.empty() || fvm_swf_inspect(&fws[0], fws.size(), &reference) != FVM_OK ||
-        (reference.version < 13 || reference.version > 37) || reference.declared_length != fws.size() ||
+        (reference.version < 13 || reference.version > 38) || reference.declared_length != fws.size() ||
         reference.frame_count != (scene ? 2U : 1U) ||
         fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {

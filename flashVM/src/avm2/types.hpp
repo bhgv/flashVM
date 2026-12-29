@@ -276,7 +276,10 @@ enum Type
     GameInputType, /* Controller entry object / Объект входа контроллеров. */
     GameInputDeviceType, /* Controller device / Устройство. */
     GameInputControlType, /* Controller control / Контрол. */
-    GameInputEventType /* Controller device event / Событие контроллера. */
+    GameInputEventType, /* Controller device event / Событие контроллера. */
+    AudioDeviceManagerType,
+    AudioOutputChangeReasonType,
+    AudioOutputChangeEventType /* FP27 audio output / Аудиовыход FP27. */
 };
 
 
@@ -293,7 +296,7 @@ inline bool is_error_type(Type type)
 inline bool appended_payload_event_type(Type type)
 {
     return type == StageVideoAvailabilityEventType || type == StageVideoEventType ||
-        type == OutputProgressEventType || type == GameInputEventType;
+        type == OutputProgressEventType || type == GameInputEventType || type == AudioOutputChangeEventType;
 }
 
 

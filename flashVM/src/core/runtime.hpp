@@ -15,6 +15,7 @@
 #include "../gc/background/state.hpp"
 #include "resource_kinds.h"
 #include "flashvm/player9.h"
+#include "flashvm/audio_output.h"
 #include "numeric_constants.h"
 #include "../avm2/amf3_ids.h"
 #include "../swf/format_constants.h"

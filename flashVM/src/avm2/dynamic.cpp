@@ -4,6 +4,7 @@
  */
 #include "standard_workers.hpp"
 #include "game_input.hpp"
+#include "audio_output.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "library_connections.hpp"
 #include "library_gc_hint.hpp"
@@ -224,6 +225,12 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = socket_member(*receiver.object, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD ||
             core_name(name, "constructor");
+        return FVM_OK;
+    }
+    if ((audio_output_class(library) && audio_output_member(library, true, name)) ||
+        (audio_output_class(native) && audio_output_member(native, false, name)))
+    {
+        present = audio_output_admitted(context);
         return FVM_OK;
     }
     if ((game_input_class(library) && game_input_member(library, true, name)) ||

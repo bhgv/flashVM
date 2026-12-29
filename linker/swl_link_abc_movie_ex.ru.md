@@ -16,8 +16,8 @@ int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, 
 | Параметр | Договор |
 | --- | --- |
 | options, blocks/count, document_class | Правила исходного API. Заимствованы на время вызова. |
-| swf_version | Целое 9–37, без автоматического повышения. |
-| encoding | SWL_ABC_FWS (0), SWL_ABC_CWS (1), SWL_ABC_ZWS (2). Последний только для SWF13–37 и включённого LZMA SDK. |
+| swf_version | Целое 9–38, без автоматического повышения. |
+| encoding | SWL_ABC_FWS (0), SWL_ABC_CWS (1), SWL_ABC_ZWS (2). Последний только для SWF13–38 и включённого LZMA SDK. |
 | writer/user | Один вызов с полным результатом; указатель действителен только во время callback. |
 | error/capacity | Необязательный буфер ошибки вызывающего. |
 

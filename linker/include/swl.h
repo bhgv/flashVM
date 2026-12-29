@@ -83,7 +83,7 @@ int swl_emit_uncompressed(SwlContext *, SwlWriter, void *, char *, size_t);
 
 
 #define SWL_ABC_MIN_VERSION 9U /* Earliest ABC target / Первая версия ABC. */
-#define SWL_ABC_MAX_VERSION 37U /* Admitted ABC 46.16 target / Допустимая версия ABC 46.16. */
+#define SWL_ABC_MAX_VERSION 38U /* Admitted ABC 46.16 target / Допустимая версия ABC 46.16. */
 #define SWL_ZWS_MIN_VERSION 13U /* Earliest LZMA SWF / Первая версия LZMA SWF. */
 #define SWL_ZWS_MAX_BYTES (64U * 1024U * 1024U) /* Full input/output container. / Весь контейнер. */
 
@@ -93,10 +93,10 @@ int swl_emit_uncompressed(SwlContext *, SwlWriter, void *, char *, size_t);
 int swl_zws_available(void);
 
 
-/* EN: Encode a counted FWS13..37 as ZWS; no change to SWF version, tags or ABC.
+/* EN: Encode a counted FWS13..38 as ZWS; no change to SWF version, tags or ABC.
  * Input and output capped at 64 MiB. Validates wire header, not tag semantics.
  * Writer called once only after successful complete encoding; returns 1/0.
- * RU: Закодировать FWS13..37 с точной длиной в ZWS, не меняя версию, теги и ABC.
+ * RU: Закодировать FWS13..38 с точной длиной в ZWS, не меняя версию, теги и ABC.
  * Вход и выход до 64 МиБ. Проверяется заголовок, не семантика тегов.
  * writer вызывается один раз после полной кодировки; результат 1/0. */
 int swl_encode_zws(const void *fws, size_t size, SwlWriter writer, void *user,
@@ -212,17 +212,17 @@ typedef enum
 {
     SWL_ABC_FWS = 0, /* Uncompressed / Без сжатия. */
     SWL_ABC_CWS = 1, /* zlib / zlib. */
-    SWL_ABC_ZWS = 2  /* Raw LZMA1, SWF13..37 / LZMA1, SWF13..37. */
+    SWL_ABC_ZWS = 2  /* Raw LZMA1, SWF13..38 / LZMA1, SWF13..38. */
 } SwlAbcEncoding;
 
 
-/* EN: Author a one-frame ABC 46.16 movie targeting SWF 9..37.
- * FWS/CWS work for all admitted versions; ZWS requires 13..37 and the built encoder.
+/* EN: Author a one-frame ABC 46.16 movie targeting SWF 9..38.
+ * FWS/CWS work for all admitted versions; ZWS requires 13..38 and the built encoder.
  * The tag set and ABC bytes do not change with the target version. This is
  * container selection, not validation of the ABC's native API requirements.
  * No writer call on invalid target/encoding or failed linking/compression.
- * RU: Создать однокадровый фильм ABC 46.16 для SWF 9..37.
- * FWS/CWS для всех допустимых версий; ZWS требует 13..37 и включённый кодировщик.
+ * RU: Создать однокадровый фильм ABC 46.16 для SWF 9..38.
+ * FWS/CWS для всех допустимых версий; ZWS требует 13..38 и включённый кодировщик.
  * Набор тегов и ABC не меняются с версией. Это выбор контейнера, а не
  * проверка требований ABC к нативному API. При ошибке writer не вызывается. */
 int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, size_t count,
@@ -230,12 +230,12 @@ int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, 
     SwlWriter writer, void *user, char *error, size_t capacity);
 
 
-/* EN: Link the same SWLP1 plan with an exact SWF9..37 target. Winding
+/* EN: Link the same SWLP1 plan with an exact SWF9..38 target. Winding
  * shapes require at least SWF10; reject a lower target before writer.
- * ZWS requires SWF13..37 and the encoder. No silent version promotion.
- * RU: Собрать тот же SWLP1 с точным target SWF9..37. Фигуры winding
+ * ZWS requires SWF13..38 and the encoder. No silent version promotion.
+ * RU: Собрать тот же SWLP1 с точным target SWF9..38. Фигуры winding
  * требуют как минимум SWF10; меньшая версия отвергается до writer.
- * ZWS требует SWF13..37 и кодировщик. Не повышает версию неявно. */
+ * ZWS требует SWF13..38 и кодировщик. Не повышает версию неявно. */
 int swl_link_abc_scene_ex(const void *plan, size_t size, const SwlAbcBlock *blocks, size_t count,
     const char *document_class, unsigned swf_version, SwlAbcEncoding encoding,
     SwlWriter writer, void *user, char *error, size_t capacity);

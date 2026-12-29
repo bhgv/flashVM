@@ -291,6 +291,13 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->cursor_visible = true;
     context->cursor_kind = FVM_CURSOR_AUTO;
     context->game_input_registry = 0;
+    context->audio_manager = 0;
+    context->audio_names = 0;
+    context->audio_select = 0;
+    context->audio_userdata = 0;
+    context->audio_selected = -1;
+    context->audio_count = 0;
+    context->audio_output_busy = false;
     context->game_input_devices = 0;
     context->game_input_observers = 0;
     context->cursor_registry = 0;

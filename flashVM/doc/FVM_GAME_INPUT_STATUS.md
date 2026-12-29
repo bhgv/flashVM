@@ -14,7 +14,7 @@ FVM_Result fvm_game_input_status(FVM_Context *context, int *available, unsigned 
 
 ## Arguments
 
-context: live [FVM_Context](../src/core/runtime.hpp#L379) owned by the calling thread. available and count are required output pointers. A context without a provider returns 0,0. A supported provider with no devices returns 1,0.
+context: live [FVM_Context](../src/core/runtime.hpp#L380) owned by the calling thread. available and count are required output pointers. A context without a provider returns 0,0. A supported provider with no devices returns 1,0.
 
 ## Result and errors
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `fvm_game_input_status` | function | [include/flashvm/game_input.h:57](../include/flashvm/game_input.h#L57) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

@@ -145,3 +145,6 @@ FVM_AS3_NATIVE_LEVEL(NativeStandardMessageChannel, "flash.system.MessageChannel"
 FVM_AS3_NATIVE_LEVEL(NativeStandardMessageChannelState, "flash.system.MessageChannelState", 1104)
 FVM_AS3_NATIVE_LEVEL(NativeStandardMutex, "flash.concurrent.Mutex", 1105)
 FVM_AS3_NATIVE_LEVEL(NativeStandardCondition, "flash.concurrent.Condition", 1105)
+FVM_AS3_NATIVE_LEVEL(NativeAudioDeviceManager, "flash.media.AudioDeviceManager", 2700)
+FVM_AS3_NATIVE_LEVEL(NativeAudioOutputChangeReason, "flash.media.AudioOutputChangeReason", 2700)
+FVM_AS3_NATIVE_LEVEL(NativeAudioOutputChangeEvent, "flash.events.AudioOutputChangeEvent", 2700)

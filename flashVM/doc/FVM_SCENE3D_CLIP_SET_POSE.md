@@ -23,7 +23,7 @@ FlashVM library, since 0.2508, C89 ABI; no graphics backend required.
 
 | Parameter | Contract |
 |---|---|
-| context | Non-null live [`FVM_Context`](../src/core/runtime.hpp#L379) on its owner thread. |
+| context | Non-null live [`FVM_Context`](../src/core/runtime.hpp#L380) on its owner thread. |
 | clip | Live retained native clip belonging to that context. |
 | matrix | Readable [`FVM_Scene3DMatrix`](../include/flashvm/scene3d.h#L21) with all sixteen coefficients finite, in column order. Null clears the pose; no other argument may be null. |
 
@@ -58,9 +58,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:232](../src/core/runtime.hpp#L232) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
