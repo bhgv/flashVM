@@ -43,6 +43,8 @@ R25 acceptance remain open. No Standard capability is advertised here.
 
 [Standard / AGAL2](GRAPHICS_AGAL2.md#guest-standard-02828) · [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md)
 
+0.2831 · [Context3D.setRenderToTexture · MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md#mrt)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

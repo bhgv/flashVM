@@ -15,6 +15,8 @@ FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *context, unsign
 
 0.2829 · [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md#half) · [AGAL2](GRAPHICS_AGAL2.ru.md#guest-half-02829)
 
+0.2831 · [Context3D.setRenderToTexture · MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md#mrt)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

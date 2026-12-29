@@ -1,5 +1,7 @@
 # Context3D.setRenderToTexture
 
+**0.2831 · SWF25 Standard** — [colorOutputIndex · MRT](#mrt).
+
 **0.2829 · SWF25 Standard** — [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md#half) в слотах fs0–15 и в качестве цели 2D или куба. Ниже описан базовый профиль.
 
 [English](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) · [Stage3D](AVM2_STAGE3D.ru.md) · [Нативная область](GRAPHICS_RENDER_TARGET.ru.md) · [Туториал AS3](../examples/actionscript/swf13_stage3d_draw/README.ru.md)
@@ -31,4 +33,42 @@ context.setTextureAt(0, result);
 
 Предполагаются уже привязанные геометрия и программа, не читающая result при записи. Программу выборки привязать только для следующего прохода. Полный [SWF из исходника](../examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as) проверяет ошибки выбора, два прохода и GC.
 
-[Общий C-вход](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md) реализует выбор; [управляемый адаптер](../src/avm2/stage3d_render_target.cpp) выполняет приведение аргументов, GC-связи и учёт бюджета для интерпретатора и JIT. [Возврат в back](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.ru.md). [Договор MSAA](GRAPHICS_MULTISAMPLE.ru.md) · [Пример MSAA](../examples/actionscript/swf13_stage3d_multisample/README.ru.md). MRT, автоматические mip, поздние правила clear/сохранения depth (R27), точное историческое глобальное состояние pipeline и физический GPU остаются открытыми. Совпадение с Adobe не заявлено.
+[Общий C-вход](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md) реализует выбор; [управляемый адаптер](../src/avm2/stage3d_render_target.cpp) выполняет приведение аргументов, GC-связи и учёт бюджета для интерпретатора и JIT. [Возврат в back](AVM2_CONTEXT3D_SET_RENDER_TO_BACK_BUFFER.ru.md). [Договор MSAA](GRAPHICS_MULTISAMPLE.ru.md) · [Пример MSAA](../examples/actionscript/swf13_stage3d_multisample/README.ru.md). Автоматические mip, поздние правила clear/сохранения depth (R27), точное историческое глобальное состояние pipeline и физический GPU остаются открытыми. Совпадение с Adobe не заявлено.
+
+<a id="mrt"></a>
+## SWF25 · Standard MRT
+
+В SWF25 при эффективном FP14 доступен необязательный пятый аргумент
+`colorOutputIndex:int = 0`. У более раннего API остаются четыре аргумента.
+Для индексов 1–3 требуется [Standard на CPU](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.ru.md).
+Сначала выберите выход 0. Этот вызов начинает новую область и снимает
+прежние дополнительные привязки. Для следующих выходов укажите разные
+текстуры с теми же размерами, режимом глубины и числом проб. Разрешены
+пропуски, например 0 и 3. Поддержаны mip 0, грани куба 0–5, RGBA8 и
+[RGBA16F](AVM2_CONTEXT3D_TEXTURE_FORMAT.ru.md#half). Одна текстура не может
+занимать два слота даже при разных гранях. Все цели должны принадлежать
+текущему устройству, потоковая загрузка для целей исключена.
+
+После выбора всех целей вызовите clear. Маска цвета применяется ко всем
+целям, D24S8 общая. При рисовании шейдер обязан записывать ровно активные
+выходы и не читать цели. Для 2/4/8 проб используются отдельные массивы
+цвета, оплачиваемые из бюджета устройства. Повторный upload помечает для
+обновления только затронутую грань. При ошибке выбора прежняя область
+сохраняется. При ошибке рисования сохраняются и разрешённые цвета, и пробы,
+и глубина. Удаление любой привязанной цели, успешные configureBackBuffer,
+present или setRenderToBackBuffer освобождают всю область.
+
+Пример предполагает настроенный backbuffer, две разные текстуры a и b,
+привязанные буферы и программу AGAL2 с выходами oc0 и oc3.
+
+```actionscript
+context.setRenderToTexture(a, true, 4, 0, 0);
+context.setRenderToTexture(b, true, 4, 0, 3);
+context.clear(0, 0, 0, 1);
+context.drawTriangles(indices, 0, 1);
+context.setRenderToBackBuffer();
+```
+
+[Context3D](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#setRenderToTexture()) ·
+[ABC](../tests/avm2_stage3d_standard_mrt.inc) · [CPU](../src/capi/graphics_target_mrt.inc) ·
+[AGAL2](GRAPHICS_AGAL2.ru.md#guest-mrt-02831).

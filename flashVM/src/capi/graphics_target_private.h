@@ -6,6 +6,32 @@
 #define FVM_GRAPHICS_TARGET_PRIVATE_H
 #include "graphics_device_internal.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* EN: Add or replace oc1..3 in a live CPU scope at mip zero. Require a
+ * distinct texture, equal dimensions, sample count and depth choice.
+ * The old slot is preserved on failure. No callbacks, owner thread.
+ * RU: Добавить или заменить oc1..3 в активной области CPU на mip 0.
+ * Нужна другая текстура того же размера, числа проб и режима глубины.
+ * При отказе прежний слот сохранён. Без callback, поток владельца. */
+FVM_Result fvm_graphics_target_attach_color(FVM_GraphicsDevice *device,
+    unsigned int slot, FVM_GraphicsHandle texture, unsigned int face,
+    unsigned int samples, int depth);
+
+
+/* EN: Invalidate stored samples for an uploaded base face or all faces.
+ * RU: Пометить пробы устаревшими при загрузке грани или всех граней. */
+void fvm_graphics_target_uploaded(FVM_GraphicsDevice *device, unsigned long token,
+    unsigned int face, int all_faces);
+
+
+/* EN: Return nonzero for any active output with this token.
+ * RU: Вернуть неноль для активного выхода с таким токеном. */
+int fvm_graphics_target_contains(const FVM_GraphicsDevice *device, unsigned long token);
+
+
 /* EN: Active scope dimensions, not necessarily backbuffer dimensions.
  * RU: Размеры активной области, не обязательно backbuffer. */
 void fvm_graphics_target_size(const FVM_GraphicsDevice *device, unsigned int *width,
@@ -27,4 +53,7 @@ void fvm_graphics_target_drop(FVM_GraphicsDevice *device);
  * RU: Очистить выбранную текстуру; вызывающий проверяет живую область. */
 FVM_Result fvm_graphics_target_clear(FVM_GraphicsDevice *device, FVM_RasterColor color);
 
+#ifdef __cplusplus
+}
+#endif
 #endif

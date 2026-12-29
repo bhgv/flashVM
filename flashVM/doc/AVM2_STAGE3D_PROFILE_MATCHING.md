@@ -117,6 +117,8 @@ matching refusal preserve a live generation even through GC. Rectangle,
 GameInput, BufferUsage, ATF v2, wrap, sampler state and catalogue
 regressions were also repeated.
 
+0.2831 · [Context3D.setRenderToTexture · MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md#mrt)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

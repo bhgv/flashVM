@@ -103,6 +103,14 @@ FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
     FVM_GraphicsDrawWork work, void *work_state);
 
 
+/* EN: Draw the active multiple-output scope over the requested index range.
+ * Publish samples and depth only on success. Charge via the borrowed callback.
+ * RU: Рисовать выбранный диапазон индексов в активную область с несколькими
+ * выходами. Публиковать пробы и глубину при успехе, учитывать через callback. */
+FVM_Result fvm_draw_scoped_mrt(FVM_GraphicsDevice *device, FVM_GraphicsHandle indices,
+    size_t first, size_t count, FVM_GraphicsDrawWork work, void *work_state);
+
+
 /* EN: Convert admitted vertex results, clip to the homogeneous frustum,
  * triangulate and rasterize into private scratch. No provider publication.
  * RU: Преобразовать допущенные вершины, отсечь, триангулировать и растеризовать

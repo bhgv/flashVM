@@ -183,6 +183,7 @@ static FVM_Result charge(void *state,size_t units)
 
 #include "graphics_half_blend.inc"
 #include "graphics_half_mrt_msaa.inc"
+#include "graphics_scoped_mrt.inc"
 
 
 /* EN: Mixed color/half MRT and shared depth, errors, per-slot stride and sampling.
@@ -207,6 +208,7 @@ static int run(FVM_GraphicsDevice *d)
     a.color[2].face=5;
     CHECK(mixed_msaa(d,&a,ib,2) && mixed_msaa(d,&a,ib,4) && mixed_msaa(d,&a,ib,8));
     CHECK(scratch_cap(d,ib));
+    CHECK(scoped_mrt(d,&a,ib));
     CHECK(factor_pairs(d,&a,ib) && blend_edges(d,&a,ib));
     c[2]=-(float)ldexp(1.0,-25);
     c[10]=1.0f+3.0f*(float)ldexp(1.0,-11);

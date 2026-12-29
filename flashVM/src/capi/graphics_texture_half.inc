@@ -48,10 +48,9 @@ FVM_API FVM_Result fvm_graphics_texture_upload_half(FVM_GraphicsDevice *device,
     if (status == FVM_OK)
     {
         fvm_graphics_streaming_uploaded(entry,face,level,1U);
-        if (!level && device->target.colors && texture.token == device->target.texture.token &&
-            face == device->target.face)
+        if (!level)
         {
-            device->target.colors_dirty = 1;
+            fvm_graphics_target_uploaded(device, texture.token, face, 0);
         }
     }
     return status;

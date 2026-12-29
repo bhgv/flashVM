@@ -15,6 +15,8 @@ This switch is independent of baselineExtended. The request service checks the b
 
 0.2829 · [RGBA_HALF_FLOAT](AVM2_CONTEXT3D_TEXTURE_FORMAT.md#half) · [AGAL2](GRAPHICS_AGAL2.md#guest-half-02829)
 
+0.2831 · [Context3D.setRenderToTexture · MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md#mrt)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

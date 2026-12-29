@@ -39,6 +39,19 @@ typedef struct DeviceBuffer
 } DeviceBuffer;
 
 
+/* EN: Auxiliary color slot in the active CPU scope. No managed pointers.
+ * RU: Дополнительный цветовой слот активной области CPU без ссылок VM. */
+typedef struct FvmAuxColor
+{
+    FVM_GraphicsHandle texture; /* Weak token / Слабый токен. */
+    unsigned int face;          /* Base face / Грань. */
+    FVM_GraphicsTextureLevel span; /* Mip zero / Уровень ноль. */
+    unsigned char *colors;      /* Owned samples / Собственные пробы. */
+    size_t bytes;               /* Sample bytes / Байт в пробах. */
+    int dirty;                  /* Reload resolved level / Перечитать уровень. */
+} FvmAuxColor;
+
+
 /* EN: Scoped texture framebuffer. RU: Временная поверхность одной грани текстуры. */
 typedef struct FvmTextureTarget
 {
@@ -51,6 +64,9 @@ typedef struct FvmTextureTarget
     size_t color_bytes; /* Additional retained bytes / Дополнительные байты. */
     unsigned int sample_count; /* Active sample count / Число проб цели. */
     int half_color; /* Native RGBA16F face / Нативная грань RGBA16F. */
+    FvmAuxColor aux[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS - 1U]; /* oc1..3 / Выходы. */
+    size_t aux_bytes; /* Total extra sample storage / Объём дополнительных проб. */
+    unsigned int aux_mask; /* Active output bits except oc0 / Маска без oc0. */
     int colors_dirty; /* Resolved upload not yet expanded / Upload ещё не развёрнут. */
     FVM_GraphicsPipelineState pipeline; /* Isolated scope / Отдельная область. */
     FVM_GraphicsStencilState stencil; /* Isolated scope / Отдельная область. */

@@ -352,9 +352,13 @@ void dispose_texture(FVM_Object &handle)
     {
         FVM_ObjectRootScope root(handle.owner, owner);
         stage3d_atf_cancel(*owner, *texture->lease, texture->handle);
-        if (load_object(owner, ContextRenderTarget) == &handle)
+        for (unsigned int output = 0; output < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++output)
         {
-            stage3d_drop_target(*owner);
+            if (load_object(owner, ContextRenderTarget + output) == &handle)
+            {
+                stage3d_drop_target(*owner);
+                break;
+            }
         }
         for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++slot)
         {

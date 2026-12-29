@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: Несколько целей рендеринга SWF25 Standard](GRAPHICS_AGAL2.ru.md#guest-mrt-02831).
+
 [R26: Гостевые текстуры RGBA16F и отрисовка SWF25](GRAPHICS_AGAL2.ru.md#guest-half-02829).
 
 [R26: Явное включение Standard на CPU и гостевой AGAL2 в SWF25](GRAPHICS_AGAL2.ru.md#guest-standard-02828).

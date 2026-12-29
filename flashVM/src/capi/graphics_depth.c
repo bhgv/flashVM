@@ -90,7 +90,7 @@ static FVM_Result configure(FVM_GraphicsDevice *device, unsigned int width,
     sample_color = samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? color / 2UL * samples : 0UL;
     retained = device->info.used_bytes - device->surface_bytes - device->depth_bytes -
         device->sample_color_bytes - (unsigned long)device->target.depth_bytes -
-        (unsigned long)device->target.color_bytes;
+        (unsigned long)device->target.color_bytes - (unsigned long)device->target.aux_bytes;
     if (color + depth + sample_color > device->config.byte_limit - retained)
     {
         return FVM_OUT_OF_MEMORY;

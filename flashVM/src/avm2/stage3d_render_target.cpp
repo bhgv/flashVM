@@ -9,6 +9,7 @@
 #include "loader_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/graphics_target.h"
+#include "../capi/graphics_target_private.h"
 #include "flashvm/graphics_multisample.h"
 
 namespace fvm_avm2
@@ -18,7 +19,10 @@ namespace fvm_avm2
 /* [GC:] EN/RU: Contract/Договор — stage3d_private.hpp. */
 void stage3d_drop_target(FVM_Object &handle)
 {
-    handle.indexed[ContextRenderTarget] = fvm_movieclip_storage::object(0);
+    for (unsigned int slot = 0; slot < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++slot)
+    {
+        handle.indexed[ContextRenderTarget + slot] = fvm_movieclip_storage::object(0);
+    }
     fvm_value_boolean(&handle.indexed[ContextTargetNeedsClear], false);
 }
 
@@ -55,6 +59,13 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
     {
         return context3d_result(context, FVM_NOT_FOUND);
     }
+    const double output = values.size() > 4 ? values[4].number : 0;
+    if (output < 0 || output >= FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS ||
+        (output && !stage3d_standard_caller(context, lease)))
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    const unsigned int slot = static_cast<unsigned int>(output);
     const double anti_alias = values.size() > 2 ? values[2].number : 0;
     if ((anti_alias != 0 && anti_alias != 2 && anti_alias != 4 && anti_alias != 8) ||
         (values.size() > 3 && (values[3].number < 0 || values[3].number > 5)))
@@ -78,18 +89,23 @@ FVM_Result call_stage3d_target(FVM_Object &handle, const FVM_Value &name,
     {
         /* EN: D24S8 always uses four bytes, including for half-float targets.
          * RU: Для D24S8 всегда четыре байта, включая цели RGBA16F. */
-        const size_t depth_bytes = depth ? static_cast<size_t>(layout.width) * layout.height * 4U : 0U;
+        const size_t depth_bytes = depth && !slot ? static_cast<size_t>(layout.width) * layout.height * 4U : 0U;
         const size_t bytes = samples * (depth_bytes +
             (samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? layout.bytes : 0U));
         result = charge_byte_array(work, bytes);
     }
     if (result == FVM_OK)
     {
-        result = fvm_graphics_device_set_render_texture_multisample(lease->device, token, face, samples, depth ? 1 : 0);
+        result = slot ? fvm_graphics_target_attach_color(lease->device, slot, token, face, samples, depth ? 1 : 0) :
+            fvm_graphics_device_set_render_texture_multisample(lease->device, token, face, samples, depth ? 1 : 0);
     }
     if (result == FVM_OK)
     {
-        handle.indexed[ContextRenderTarget] = values[0];
+        if (!slot)
+        {
+            stage3d_drop_target(handle);
+        }
+        handle.indexed[ContextRenderTarget + slot] = values[0];
         fvm_value_boolean(&handle.indexed[ContextTargetNeedsClear], true);
     }
     return context3d_result(context, result);

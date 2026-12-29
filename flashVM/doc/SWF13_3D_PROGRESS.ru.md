@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2831 — R26 · Несколько целей рендеринга SWF25 Standard
+
+[Несколько целей рендеринга SWF25 Standard](GRAPHICS_AGAL2.ru.md#guest-mrt-02831) — Пятый аргумент setRenderToTexture выбирает oc0–oc3. Общая глубина, разреженные выходы, смешанные форматы и сохранение проб MSAA проверены через гостевой ABC.
+
 ## 0.2829 — R26 · Гостевые текстуры RGBA16F и отрисовка SWF25
 
 [Гостевые текстуры RGBA16F и отрисовка SWF25](GRAPHICS_AGAL2.ru.md#guest-half-02829) — Stage3D загружает RGBA32F little-endian и BitmapData в конечные half-текстуры 2D и куба. ABC рисует через fs15 и v9 в цели с 4× MSAA.

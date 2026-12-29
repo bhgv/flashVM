@@ -44,7 +44,7 @@ size_t stage3d_texture_arity(GlobalNative id, const FVM_Value &name, FVM_Context
         }
         if (core_name(name, "setRenderToTexture"))
         {
-            return 4;
+            return caller_api_at_least(context, FVM_AVM2_API_FP14) ? 5 : 4;
         }
         if (core_name(name, "setRenderToBackBuffer"))
         {

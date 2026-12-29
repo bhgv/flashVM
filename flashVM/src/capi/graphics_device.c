@@ -109,7 +109,7 @@ void fvm_graphics_device_publish_storage(FVM_GraphicsDevice *device,
 void fvm_graphics_device_release_storage(FVM_GraphicsDevice *device, DeviceBuffer *entry)
 {
     unsigned int slot;
-    if (device->target.texture.token == entry->token)
+    if (fvm_graphics_target_contains(device, entry->token))
     {
         fvm_graphics_target_drop(device);
     }

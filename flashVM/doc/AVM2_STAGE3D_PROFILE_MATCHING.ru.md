@@ -119,6 +119,8 @@ SWF21–24 ABC-замыкания рядом с SWF20, шесть потолко
 в ранние версии. Повторены тесты RectangleTexture, GameInput, BufferUsage,
 ATF v2, wrap, динамического семплера и каталогов.
 
+0.2831 · [Context3D.setRenderToTexture · MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md#mrt)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

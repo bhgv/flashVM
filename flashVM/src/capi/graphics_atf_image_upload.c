@@ -4,6 +4,7 @@
  */
 #include "graphics_atf_upload_private.h"
 #include "graphics_streaming.h"
+#include "graphics_target_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -62,9 +63,9 @@ FVM_Result fvm_atf_publish(FVM_GraphicsDevice *device, FVM_GraphicsHandle textur
             fvm_graphics_streaming_uploaded(entry, face, first_level, levels);
         }
     }
-    if (result == FVM_OK && !first_level && device->target.colors && texture.token == device->target.texture.token)
+    if (result == FVM_OK && !first_level)
     {
-        device->target.colors_dirty = 1;
+        fvm_graphics_target_uploaded(device, texture.token, 0, 1);
     }
     return result;
 }

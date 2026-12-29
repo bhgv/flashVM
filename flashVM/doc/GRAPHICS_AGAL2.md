@@ -716,6 +716,27 @@ binary16 patterns independently, then verify packing, ties and rejection.
 The tests use CPU and original generated ABC. Physical GPU parity, guest MRT,
 FP14 catalogue completion and R25 acceptance are open.
 
+<a id="guest-mrt-02831"></a>
+## v0.2831 — SWF25 Standard multiple render targets
+
+[Guest MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md#mrt) routes
+`drawTriangles` through the same CPU transaction as the native extended API.
+A scoped submission supplies retained per-output samples, current pipeline
+and shared D24S8. Public one-shot calls still reject an active scope.
+The [ABC fixture](../tests/avm2_stage3d_standard_mrt.inc) tests four and
+sparse mixed targets, cube face 5, stale sample invalidation, old callers,
+clear ordering and disposal. A [C regression](../tests/graphics_scoped_mrt.inc)
+forces a one-byte budget shortfall on replacement and cancellation in the
+last resolve. Resolved textures, samples, depth and flags survive failure.
+
+Linux headless validation covered 33 native and 12 AVM2 groups. Targeted
+ASan/UBSan covered four native and two guest tests. Separate software Mesa
+checks passed four RGBA8 outputs in GLSL120 and ESSL100, RGBA16F sampling
+in both, and desktop mixed targets and all 100 factor pairs. The documented
+half-way rounding difference remains. No physical GPU or platform acceptance
+is implied. R25, full FP14 catalogue, hardware negotiation and the remaining
+R26 compatibility tests are open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

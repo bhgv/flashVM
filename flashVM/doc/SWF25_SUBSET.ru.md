@@ -42,6 +42,8 @@ AGAL2, согласование Standard, float-текстуры, несколь
 
 [Standard / AGAL2](GRAPHICS_AGAL2.ru.md#guest-standard-02828) · [fvm_stage3d_configure_standard_reference](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.ru.md)
 
+0.2831 · [Context3D.setRenderToTexture · MRT](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.ru.md#mrt)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

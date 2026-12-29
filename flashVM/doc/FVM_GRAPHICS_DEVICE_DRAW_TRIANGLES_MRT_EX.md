@@ -79,7 +79,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_BLEND_REPLACE` | enum constant | [include/flashvm/graphics_device.h:284](../include/flashvm/graphics_device.h#L284) |
 | `fvm_graphics_device_draw_triangles_mrt_ex` | function | [include/flashvm/graphics_render_mrt_ex.h:56](../include/flashvm/graphics_render_mrt_ex.h#L56) |
 | `FVM_GRAPHICS_WRITE_RED` | macro / define | [include/flashvm/graphics_device.h:236](../include/flashvm/graphics_device.h#L236) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:78](../src/capi/graphics_device_internal.h#L78) |
 | `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:88](../include/flashvm/graphics_draw.h#L88) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_GraphicsMrtAttachments2` | struct | [include/flashvm/graphics_render_mrt.h:28](../include/flashvm/graphics_render_mrt.h#L28) |

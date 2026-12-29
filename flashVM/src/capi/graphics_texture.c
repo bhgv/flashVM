@@ -3,6 +3,7 @@
  * RU: Проверенная разметка RGBA8 mip/cube в общей таблице устройства.
  */
 #include "graphics_streaming.h"
+#include "graphics_target_private.h"
 #include "graphics_half_private.h"
 
 #define RGBA_BYTES 4U /* Packed R,G,B,A / Плотные R,G,B,A. */
@@ -315,14 +316,9 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
     {
         fvm_graphics_streaming_uploaded(entry, face, level, 1U);
     }
-    if (result == FVM_OK && level == 0U && device->target.colors &&
-        handle.token == device->target.texture.token && face == device->target.face)
+    if (result == FVM_OK && !level)
     {
-        /* EN: Lazy expansion preserves uniform replacement without doing
-         * unmetered per-sample work in uploads. A scoped draw repopulates it.
-         * RU: Ленивое разворачивание исключает неучтённую работу upload;
-         * scoped draw восстановит пробы. */
-        device->target.colors_dirty = 1;
+        fvm_graphics_target_uploaded(device, handle.token, face, 0);
     }
     return result;
 }

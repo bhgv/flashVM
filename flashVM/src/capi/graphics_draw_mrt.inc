@@ -171,12 +171,15 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
 }
 
 
-/* EN/RU: Contract/Договор — graphics_render_mrt_ex.h. */
-FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt_ex(FVM_GraphicsDevice *device,
+/* EN: Shared transaction for an explicitly supplied set or the current
+ * device scope. Only the internal path may draw with an active scope.
+ * RU: Общая транзакция для явных целей или текущей области устройства.
+ * Только внутренний путь может рисовать при активной области. */
+static FVM_Result draw_mrt(FVM_GraphicsDevice *device,
     const FVM_GraphicsMrtAttachments2 *attachments, const FVM_GraphicsMrtOptions *options,
     FVM_GraphicsHandle indices, size_t first_index, size_t count,
     const FVM_GraphicsPipelineState *pipeline, const FVM_GraphicsStencilState *stencil,
-    void *depth, size_t depth_bytes, FVM_GraphicsDrawWork work, void *work_state)
+    void *depth, size_t depth_bytes, FVM_GraphicsDrawWork work, void *work_state, int scoped)
 {
     unsigned int samples = FVM_GRAPHICS_REFERENCE_SAMPLE_1;
     FvmDrawTarget target;
@@ -192,7 +195,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt_ex(FVM_GraphicsDevice 
     {
         return FVM_ERROR;
     }
-    if (!device->reference_multisample_cpu || device->constrained_profile || device->target.texture.token)
+    if (!device->reference_multisample_cpu || device->constrained_profile || (!scoped && device->target.texture.token))
     {
         return FVM_UNSUPPORTED;
     }
@@ -264,4 +267,54 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt_ex(FVM_GraphicsDevice 
         }
     }
     return status;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_render_mrt_ex.h. */
+FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt_ex(FVM_GraphicsDevice *device,
+    const FVM_GraphicsMrtAttachments2 *attachments, const FVM_GraphicsMrtOptions *options,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count,
+    const FVM_GraphicsPipelineState *pipeline, const FVM_GraphicsStencilState *stencil,
+    void *depth, size_t depth_bytes, FVM_GraphicsDrawWork work, void *work_state)
+{
+    return draw_mrt(device, attachments, options, indices, first_index, count, pipeline,
+        stencil, depth, depth_bytes, work, work_state, 0);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_scoped_mrt(FVM_GraphicsDevice *device, FVM_GraphicsHandle indices,
+    size_t first, size_t count, FVM_GraphicsDrawWork work, void *work_state)
+{
+    FvmTextureTarget *target = &device->target;
+    FVM_GraphicsMrtAttachments2 attachments;
+    FVM_GraphicsMrtOptions options;
+    unsigned int i;
+    FVM_Result result;
+    memset(&attachments, 0, sizeof(attachments));
+    memset(&options, 0, sizeof(options));
+    attachments.struct_size = sizeof(attachments);
+    options.struct_size = sizeof(options);
+    options.samples = target->sample_count;
+    for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++i)
+    {
+        const FvmAuxColor *aux = i ? &target->aux[i - 1U] : NULL;
+        FVM_GraphicsMrtColor *color = options.color + i;
+        attachments.color[i].texture = aux ? aux->texture : target->texture;
+        attachments.color[i].face = aux ? aux->face : target->face;
+        color->samples = aux ? aux->colors : target->colors;
+        color->sample_bytes = aux ? aux->bytes : target->color_bytes;
+        color->load_samples = color->samples && !(aux ? aux->dirty : target->colors_dirty);
+    }
+    result = draw_mrt(device, &attachments, &options, indices, first, count, &target->pipeline,
+        target->depth ? &target->stencil : NULL, target->depth, target->depth_bytes, work, work_state, 1);
+    if (result == FVM_OK && count)
+    {
+        target->colors_dirty = 0;
+        for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS - 1U; ++i)
+        {
+            target->aux[i].dirty = 0;
+        }
+    }
+    return result;
 }

@@ -9,6 +9,7 @@
 #include "graphics_multisample_private.h"
 #include "flashvm/graphics_multisample.h"
 #include "graphics_stencil_private.h"
+#include "graphics_streaming.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -40,12 +41,20 @@ FVM_GraphicsStencilState *fvm_graphics_target_stencil(FVM_GraphicsDevice *device
 /* EN/RU: Contract/Договор — graphics_target_private.h. */
 void fvm_graphics_target_drop(FVM_GraphicsDevice *device)
 {
+    unsigned int i;
+    for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS - 1U; ++i)
+    {
+        free(device->target.aux[i].colors);
+    }
     free(device->target.depth);
     free(device->target.colors);
     device->info.used_bytes -= (unsigned long)device->target.depth_bytes +
-        (unsigned long)device->target.color_bytes;
+        (unsigned long)device->target.color_bytes + (unsigned long)device->target.aux_bytes;
     memset(&device->target, 0, sizeof(device->target));
 }
+
+
+#include "graphics_target_mrt.inc"
 
 
 /* EN/RU: Contract/Договор — graphics_target.h. */
@@ -137,7 +146,7 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
     next.color_bytes = samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? next.span.bytes * samples : 0U;
     next.colors_dirty = next.color_bytes != 0U;
     retained = device->info.used_bytes - (unsigned long)device->target.depth_bytes -
-        (unsigned long)device->target.color_bytes;
+        (unsigned long)device->target.color_bytes - (unsigned long)device->target.aux_bytes;
     if (next.color_bytes + next.depth_bytes > device->config.byte_limit - retained)
     {
         return FVM_OUT_OF_MEMORY;
@@ -206,9 +215,14 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
 FVM_Result fvm_graphics_target_clear(FVM_GraphicsDevice *device, FVM_RasterColor color)
 {
     const size_t bytes = device->target.span.bytes;
-    unsigned char *pixels = (unsigned char *)malloc(bytes);
+    unsigned char *pixels;
     size_t i;
     FVM_Result result;
+    if (device->target.aux_mask)
+    {
+        return clear_mrt(device, color);
+    }
+    pixels = (unsigned char *)malloc(bytes);
     if (!pixels)
     {
         return FVM_OUT_OF_MEMORY;

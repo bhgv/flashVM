@@ -12,6 +12,8 @@
 #include "../src/avm2/stage3d_private.hpp"
 #include "../src/avm2/byte_array.hpp"
 #include "../src/core/object_root_scope.hpp"
+#include "../src/core/value_vector_root_scope.hpp"
+#include "../src/capi/graphics_device_internal.h"
 #include "../src/core/execution_work_scope.hpp"
 #include "../src/standard/movieclip_storage.hpp"
 #include "flashvm/exception.h"
@@ -60,6 +62,7 @@ enum Method
     Fill,      /* Vector upload / Загрузка вектора. */
     Attribute, /* Vertex binding / Привязка атрибута. */
     Draw,      /* Triangle draw / Рисование треугольника. */
+    Output,   /* Select color slot / Цветовой выход. */
     Format,   /* Format read / Чтение формата. */
     Has,      /* Own-property check / Свойство. */
     In,       /* Membership / Наличие. */
@@ -79,12 +82,12 @@ avm2_test::Bytes film(unsigned char version)
         "createCubeTexture","uploadFromByteArray","uploadFromByteArray","uploadFromBitmapData",
         "setRenderToTexture","clear","setRenderToBackBuffer","configureBackBuffer",
         "createVertexBuffer","createIndexBuffer","uploadFromVector","setVertexBufferAt","drawTriangles",
-        "RGBA_HALF_FLOAT","hasOwnProperty","in","write",
+        "setRenderToTexture","RGBA_HALF_FLOAT","hasOwnProperty","in","write",
         "create","uploadPair","bind","request","constants","makeTexture","attach","sampler","release",
         "makeCube","bytes2d","bytesCube","bitmap","target","clearTarget","back",
-        "configure","vertex","index","fill","attribute","draw","readFormat","hasFormat",
+        "configure","vertex","index","fill","attribute","draw","selectOutput","readFormat","hasFormat",
         "inFormat","writeFormat","flash.display3D","Context3DTextureFormat"};
-    const unsigned char counts[]={0,1,3,2,3,4,5,3,5,1,4,4,5,3,5,5,1,5,3,2,4,5,2,0,0,0,0};
+    const unsigned char counts[]={0,1,3,2,3,4,5,3,5,1,4,4,5,3,5,5,1,5,3,2,4,5,2,6,0,0,0,0};
     const unsigned char klass=2*End;
     const unsigned char prefix[]={16,0,46,0,0,0,0,klass+1};
     avm2_test::Bytes abc(prefix,prefix+sizeof(prefix));
@@ -305,6 +308,7 @@ bool programs(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,bool standar
 
 #include "avm2_stage3d_standard_draw.inc"
 #include "avm2_stage3d_standard_half.inc"
+#include "avm2_stage3d_standard_mrt.inc"
 
 
 /* [GC:] EN: Exercise both domain orders, host opt-in and device loss.
@@ -349,6 +353,10 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     CHECK(handle && context3d_live_lease(*handle)->standard && programs(modern,old,handle,true) &&
         slots(modern,old,handle) && no_half(old,handle) &&
         half_texture(modern,old,handle,false) && half_texture(modern,old,handle,true));
+    for(unsigned int samples=1;samples<=8;samples*=2)
+    {
+        CHECK(multiple_targets(modern,old,handle,samples));
+    }
     CHECK(fvm_stage3d_lose(context,0)==FVM_OK && fvm_stage_prepare_render(context)==FVM_OK &&
         !context3d_live(*handle));
     handle=load_object(plane,PlaneContext);

@@ -41,7 +41,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_create_with_geometry` | function | [include/flashvm/graphics_vertex.h:40](../include/flashvm/graphics_vertex.h#L40) |
 | `FVM_GRAPHICS_GEOMETRY_ABI` | macro / define | [include/flashvm/graphics_vertex.h:15](../include/flashvm/graphics_vertex.h#L15) |
 | `FVM_GraphicsBackend` | struct | [include/flashvm/graphics_device.h:74](../include/flashvm/graphics_device.h#L74) |
-| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
+| `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:78](../src/capi/graphics_device_internal.h#L78) |
 | `FVM_GraphicsDeviceConfig` | struct | [include/flashvm/graphics_device.h:32](../include/flashvm/graphics_device.h#L32) |
 | `FVM_GraphicsGeometryBackend` | struct | [include/flashvm/graphics_vertex.h:25](../include/flashvm/graphics_vertex.h#L25) |
 | `FVM_GraphicsPipelineBackend` | struct | [include/flashvm/graphics_device.h:333](../include/flashvm/graphics_device.h#L333) |
