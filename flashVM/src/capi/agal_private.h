@@ -20,7 +20,8 @@
 #define AGAL1_TEMPS 8U             /* Legacy temporary registers / Временные AGAL1. */
 #define AGAL_TEMPS 26U             /* Largest temporary bank / Максимум временных. */
 #define AGAL_PLAN_TEMPS(plan) ((plan)->version == AGAL2_VERSION ? AGAL_TEMPS : AGAL1_TEMPS)
-#define AGAL_FRAGMENT_CONSTANTS FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS
+#define AGAL_PLAN_FRAGMENT_CONSTANTS(plan) ((plan)->version == AGAL2_VERSION ? \
+    FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS)
 #define AGAL_XY 3U                 /* Two texture coordinates / Две координаты. */
 #define AGAL_SAMPLER_TYPE 5U        /* Wire register type / Тип fs. */
 #define AGAL_IGNORE_SAMPLER 4U      /* Special sampler nibble bit / Бит особого ниббла fs. */

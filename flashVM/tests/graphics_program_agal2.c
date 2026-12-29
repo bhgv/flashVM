@@ -118,6 +118,7 @@ static int emit_source(FVM_GraphicsDevice *d, FVM_GraphicsHandle h,
 static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, char **argv)
 {
     static const Operand high = {2, 25, 228};
+    static const Operand extended = {1, 63, 228};
     Movie vertex, fragment, bad;
     FVM_GraphicsShaderInputs input;
     FVM_GraphicsShaderOutputs output;
@@ -135,7 +136,7 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
     vertex.data[vertex.size - 8] = 1;
     begin(&fragment, 1);
     fragment.data[1] = 2;
-    emit(&fragment, 0, 2, 25, 15, v, zero);
+    emit(&fragment, 1, 2, 25, 15, v, extended);
     emit_tex(&fragment, 3, 0, 15, high, 0, 0, 0, 0, 0, 0);
     CHECK(admit(d, h, &vertex, &fragment) == FVM_OK);
     bad = vertex;
@@ -155,6 +156,7 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
     input.constants[0][0] = 0.75f;
     input.constants[0][1] = 0.25f;
     input.constants[0][3] = 1;
+    input.constants[63][0] = -0.5f;
     for (i = 0; i < 4; ++i)
     {
         input.constants[4 + i][i] = 1;
@@ -165,7 +167,7 @@ static int render_pair(FVM_GraphicsDevice *d, FVM_GraphicsHandle h, int argc, ch
     CHECK(fvm_graphics_program_run(d, h, FVM_GRAPHICS_SHADER_FRAGMENT, &input, &output) == FVM_OK);
     for (i = 0; i < 4; ++i)
     {
-        CHECK((int)(output.output[i] * 255.0f + 0.5f) == pixels[4 + i]);
+        CHECK((int)(output.output[i] * 255.0f + 0.5f) == pixels[i]);
     }
     for (mode = 0; mode < 2; ++mode)
     {

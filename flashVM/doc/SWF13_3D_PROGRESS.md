@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2799 — R26 · AGAL2 extended fc bank
+
+[AGAL2 extended fc bank](GRAPHICS_AGAL2.md#fc-02799) — 64 fragment constants, explicit C API write, legacy 28 ceiling, CPU/raster/GLSL; 130 cases, matrices, rollback and context loss. Standard still not advertised.
+
 ## 0.2797 — R26 · Versioned Standard negotiation
 
 [Versioned Standard negotiation](AVM2_STAGE3D_PROFILE_MATCHING.md#standard-02797) — FP14/SWF25 STANDARD constant, reflection and exact requests; recognized profile without a provider fails asynchronously, retaining a live generation. 140 mixed guest cases. Actual Standard and GPU fallback remain open.

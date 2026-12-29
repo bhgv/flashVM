@@ -16,11 +16,11 @@
 для RectangleTexture, конфликт параметров одного fs и прочие резервные биты
 по-прежнему отклоняются. Неуспешная загрузка не меняет предыдущую программу;
 неуспешная проверка выборки не меняет выход. CPU-семплер и экспорт метаданных
-[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L178) используют одно преобразование ниббла.
+[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L190) используют одно преобразование ниббла.
 GLSL-понижение по-прежнему делегирует режим семплера хосту.
 
 Нативный API: [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.ru.md).
-Старый [fvm_graphics_program_upload](../include/flashvm/graphics_program.h#L68) сохраняет базовый допуск. Гостевой API реализован в 0.2781; физический GPU-эталон открыт.
+Старый [fvm_graphics_program_upload](../include/flashvm/graphics_program.h#L69) сохраняет базовый допуск. Гостевой API реализован в 0.2781; физический GPU-эталон открыт.
 
 Проверки: [C90](../tests/graphics_program_wrap.c) — реальные цвета
 асимметричной текстуры, обе оси, метаданные и транзакционные отказы;
@@ -42,7 +42,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:178](../include/flashvm/graphics_program.h#L178) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:94](../include/flashvm/graphics_program.h#L94) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:69](../include/flashvm/graphics_program.h#L69) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:95](../include/flashvm/graphics_program.h#L95) |
 <!-- source-links:end -->

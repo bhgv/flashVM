@@ -3,13 +3,13 @@
 [English](GRAPHICS_AGAL2.md) · [AGAL1](GRAPHICS_PROGRAM.ru.md) ·
 [SWF25](SWF25_SUBSET.ru.md) · [Роадмап](SWF13_3D_ROADMAP.ru.md)
 
-0.2796: явный флаг [`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L85) в
+В 0.2796 введён явный флаг [`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L86) в
 [fvm_graphics_program_upload_options](FVM_GRAPHICS_PROGRAM_UPLOAD_OPTIONS.ru.md).
 Версия 2 из заголовка сохраняется в неизменяемом проверенном IR каждой
 стадии. [Таблица регистров Adobe](https://help.adobe.com/en_US/as3/dev/as3_devguide.pdf#page=1152)
 описывает 26 временных регистров каждой стадии AGAL2.
 
-| Ресурс | AGAL1 | Нативное подмножество AGAL2 |
+| Ресурс | AGAL1 | Нативное подмножество AGAL2 в 0.2796 |
 | --- | --- | --- |
 | Временные регистры каждой стадии | 8 | 26 |
 | Команд на стадию | 200 | 200 (нынешний предел) |
@@ -44,6 +44,32 @@ CPU и независимый [эталон Mesa EGL](../tests/graphics_program_
 гостя и реальные GPU остаются открытыми. Приёмка R25 и отложенные
 интеграции провайдеров не закрыты.
 
+## fc (0.2799)
+
+Банк AGAL2 расширен до 64 констант фрагмента (fc0…fc63), включая
+маски строк матриц. AGAL1 по-прежнему допускает только fc0…fc27.
+Новый [fvm_graphics_program_set_constants_options](FVM_GRAPHICS_PROGRAM_SET_CONSTANTS_OPTIONS.ru.md)
+с явным флагом AGAL2_SUBSET записывает расширенный банк без необходимости
+привязки программы; прежний setter сохраняет границы. Банк вершин пока
+128. Публичные записи входа/выхода не изменены: существующий массив
+constants[128][4] достаточен, opaque device увеличивает банк фрагмента
+на 576 байт. Потеря контекста очищает весь банк. Constrained отклоняет
+расширенную запись; ошибочный диапазон или неfinite не оставляют
+частичных изменений.
+
+[Тест](../tests/graphics_program_agal2_constants.c) проверяет 130
+комбинаций версии и номера, матрицу на границе, привязанное исполнение,
+переключение версий, растровый вывод 4×4 и потерю контекста. Теперь
+fc63 меняет выбор текселя пары из предыдущего теста; CPU, GLSL120 и
+ESSL100 Mesa совпадают: RGBA (17,19,23,255), вместо (64,96,128,255).
+Повторены регрессии графического устройства, AGAL1, draw, RTT,
+multisample и гостевые Stage3D matching, ATF v2, sampler, rectangle, wrap.
+Допуск гостевого Standard, vc250, varying10, команды/пределы AGAL2,
+MRT, float-текстуры и физические GPU не завершены.
+
+
+Повторная сборка поверх независимого коммита 0.2798 с регистровым JIT: 1088 исходников; тест Int32-циклов, матрица SWF9–25 и перечисленные графические проверки прошли.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -53,6 +79,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:85](../include/flashvm/graphics_program.h#L85) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:94](../include/flashvm/graphics_program.h#L94) |
+| `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:86](../include/flashvm/graphics_program.h#L86) |
+| `fvm_graphics_program_set_constants_options` | function | [include/flashvm/graphics_program.h:168](../include/flashvm/graphics_program.h#L168) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:95](../include/flashvm/graphics_program.h#L95) |
 <!-- source-links:end -->

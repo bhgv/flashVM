@@ -321,9 +321,18 @@ FVM_API FVM_Result fvm_graphics_program_set_constants(FVM_GraphicsDevice *device
     FVM_GraphicsShaderStage stage, unsigned int first, unsigned int count,
     const float *values, size_t value_count)
 {
+    return fvm_graphics_program_set_constants_options(device, stage, first, count, values, value_count, 0);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_program.h. */
+FVM_API FVM_Result fvm_graphics_program_set_constants_options(FVM_GraphicsDevice *device,
+    FVM_GraphicsShaderStage stage, unsigned int first, unsigned int count,
+    const float *values, size_t value_count, unsigned int flags)
+{
     unsigned int limit;
     size_t i;
-    if (!device ||
+    if (!device || (flags & ~FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET) ||
         (stage != FVM_GRAPHICS_SHADER_VERTEX && stage != FVM_GRAPHICS_SHADER_FRAGMENT))
     {
         return FVM_INVALID_ARGUMENT;
@@ -332,8 +341,12 @@ FVM_API FVM_Result fvm_graphics_program_set_constants(FVM_GraphicsDevice *device
     {
         return FVM_ERROR;
     }
-    limit = stage == FVM_GRAPHICS_SHADER_VERTEX ?
-        FVM_GRAPHICS_AGAL_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS;
+    if (flags && device->constrained_profile)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    limit = stage == FVM_GRAPHICS_SHADER_VERTEX ? FVM_GRAPHICS_AGAL_CONSTANTS :
+        (flags ? FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS);
     if (first > limit || count > limit - first ||
         value_count != (size_t)count * 4U || (count && !values))
     {

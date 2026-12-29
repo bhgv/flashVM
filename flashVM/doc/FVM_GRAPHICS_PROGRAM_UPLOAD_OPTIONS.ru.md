@@ -8,13 +8,13 @@ FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,
     const void *fragment, size_t fragment_bytes, unsigned int flags);
 ```
 
-Явные flags: 0 либо [FVM_GRAPHICS_PROGRAM_FP13_WRAP](../include/flashvm/graphics_program.h#L75) (1). Остальная проверка AGAL1, связка varying и транзакционная публикация прежние. Разрешает только нибблы wrap 2 и 3 2D, не разрешает cube/rectangle repeat, AGAL2 без отдельного флага. Ошибка не меняет принятую пару.
+Явные flags: 0 либо [FVM_GRAPHICS_PROGRAM_FP13_WRAP](../include/flashvm/graphics_program.h#L76) (1). Остальная проверка AGAL1, связка varying и транзакционная публикация прежние. Разрешает только нибблы wrap 2 и 3 2D, не разрешает cube/rectangle repeat, AGAL2 без отдельного флага. Ошибка не меняет принятую пару.
 
 [Source / Исходник](../src/capi/graphics_program.c) · [C90 test / Тест](../tests/graphics_program_wrap.c).
 
-Дополнительно с v0.2780: [FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE](../include/flashvm/graphics_program.h#L78) (2), бит ignoresampler; комбинация 3 допустима. [Sampler bank](GRAPHICS_PROGRAM_SAMPLER_STATE.ru.md).
+Дополнительно с v0.2780: [FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE](../include/flashvm/graphics_program.h#L79) (2), бит ignoresampler; комбинация 3 допустима. [Sampler bank](GRAPHICS_PROGRAM_SAMPLER_STATE.ru.md).
 
-0.2796: [`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L85) (4). [Нативный допуск AGAL2](GRAPHICS_AGAL2.ru.md) — Явный флаг нативного API, 26 временных регистров, CPU и GLSL/ESSL; 162 проверки версии/номера, 52 отказа чтения неинициализированных компонент, Mesa пиксельный эталон. Остальные лимиты и Standard не изменены.
+0.2796: [`FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET`](../include/flashvm/graphics_program.h#L86) (4). [Нативный допуск AGAL2](GRAPHICS_AGAL2.ru.md) — Явный флаг нативного API, 26 временных регистров, CPU и GLSL/ESSL; 162 проверки версии/номера, 52 отказа чтения неинициализированных компонент, Mesa пиксельный эталон. Остальные лимиты и Standard не изменены.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -25,10 +25,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:85](../include/flashvm/graphics_program.h#L85) |
-| `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:78](../include/flashvm/graphics_program.h#L78) |
-| `FVM_GRAPHICS_PROGRAM_FP13_WRAP` | macro / define | [include/flashvm/graphics_program.h:75](../include/flashvm/graphics_program.h#L75) |
-| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:94](../include/flashvm/graphics_program.h#L94) |
+| `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:86](../include/flashvm/graphics_program.h#L86) |
+| `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
+| `FVM_GRAPHICS_PROGRAM_FP13_WRAP` | macro / define | [include/flashvm/graphics_program.h:76](../include/flashvm/graphics_program.h#L76) |
+| `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:95](../include/flashvm/graphics_program.h#L95) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

@@ -84,7 +84,7 @@ class GL:
 
 # EN: Create one surfaceless pbuffer and test an independently compiled pair.
 # RU: Создать один surfaceless pbuffer и проверить независимо скомпилированную пару.
-def render(es, vertex, fragment, all_ops, relative=False):
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -153,6 +153,10 @@ def render(es, vertex, fragment, all_ops, relative=False):
                 location = gl.uniform(program, f"fvm_vc[{4 + row}]".encode())
                 check(location >= 0, "relative matrix uniform")
                 gl.uniform4f(location, *(float(col == row) for col in range(4)))
+        if extended_fc:
+            location = gl.uniform(program, b"fvm_fc63")
+            check(location >= 0, "extended fragment constant")
+            gl.uniform4f(location, -0.5, 0.0, 0.0, 0.0)
         gl.viewport(0, 0, 4, 4)
         gl.disable(0x0BD0)  # Dither / Дизеринг.
         gl.enable_attrib(attr)
@@ -161,7 +165,8 @@ def render(es, vertex, fragment, all_ops, relative=False):
         gl.finish()
         pixel = (C.c_ubyte * 4)()
         gl.read(1, 1, 1, 1, 0x1908, 0x1401, pixel)
-        check(gl.error() == 0 and tuple(pixel) == (64, 96, 128, 255), f"RGBA {tuple(pixel)}")
+        expected = (17, 19, 23, 255) if extended_fc else (64, 96, 128, 255)
+        check(gl.error() == 0 and tuple(pixel) == expected, f"RGBA {tuple(pixel)}")
         print(f"{'ESSL100' if es else 'GLSL120'} {'relative' if relative else 'direct'} RGBA {tuple(pixel)}: PASS; "
               f"{gl.string(0x1F01).decode()} / {gl.string(0x1F02).decode()}")
         gl.delete_textures(1, C.byref(texture))
@@ -190,8 +195,8 @@ def main():
         render(False, sys.argv[7], sys.argv[2], sys.argv[3], relative=True)
         render(True, sys.argv[8], sys.argv[5], sys.argv[6], relative=True)
     if len(sys.argv) == 13:
-        render(False, sys.argv[9], sys.argv[10], sys.argv[3], relative=True)
-        render(True, sys.argv[11], sys.argv[12], sys.argv[6], relative=True)
+        render(False, sys.argv[9], sys.argv[10], sys.argv[3], relative=True, extended_fc=True)
+        render(True, sys.argv[11], sys.argv[12], sys.argv[6], relative=True, extended_fc=True)
 
 
 if __name__ == "__main__":

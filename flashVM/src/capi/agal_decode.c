@@ -158,7 +158,7 @@ static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan
         plan->attributes |= 1U << reg;
         break;
     case AGAL_CONSTANT:
-        if (reg >= (plan->stage ? AGAL_FRAGMENT_CONSTANTS : FVM_GRAPHICS_AGAL_CONSTANTS))
+        if (reg >= (plan->stage ? AGAL_PLAN_FRAGMENT_CONSTANTS(plan) : FVM_GRAPHICS_AGAL_CONSTANTS))
         {
             return FVM_INVALID_ARGUMENT;
         }

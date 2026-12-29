@@ -5,13 +5,13 @@
 на обеих осях, nearest, без mip. Обычная привязка шейдера копирует его
 параметры для используемых fs; не затрагивает остальные слоты. Флаг AGAL
 ignoresampler (бит 2 особого ниббла) при явном
-[`FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE`](../include/flashvm/graphics_program.h#L78) сохраняет банк; остальные особые
+[`FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE`](../include/flashvm/graphics_program.h#L79) сохраняет банк; остальные особые
 биты по-прежнему отклоняются. Неудачный upload/bind не меняет банк.
 Успешная замена уже привязанной программы также применяет её значения,
 кроме ignoresampler (явный контракт эталонной реализации).
 
-[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L178) читает **заявленное** состояние программы,
-[`fvm_graphics_program_get_sampler_state`](../include/flashvm/graphics_program.h#L108) — **действующее** в контексте.
+[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L190) читает **заявленное** состояние программы,
+[`fvm_graphics_program_get_sampler_state`](../include/flashvm/graphics_program.h#L109) — **действующее** в контексте.
 Вызов непривязанной программы сохраняет старое поведение (заявленное
 состояние, для ignoresampler — банк). Привязка null снимает программу,
 но не сбрасывает банк. Потеря устройства делает API недоступным.
@@ -42,7 +42,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:78](../include/flashvm/graphics_program.h#L78) |
-| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:108](../include/flashvm/graphics_program.h#L108) |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:178](../include/flashvm/graphics_program.h#L178) |
+| `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:79](../include/flashvm/graphics_program.h#L79) |
+| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:109](../include/flashvm/graphics_program.h#L109) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:190](../include/flashvm/graphics_program.h#L190) |
 <!-- source-links:end -->

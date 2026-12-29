@@ -108,6 +108,9 @@ The current execution is independent of window systems and graphics SDKs.
 
 [Sampler state query](FVM_GRAPHICS_PROGRAM_SAMPLER.md) · [AGAL texture instruction](GRAPHICS_AGAL_TEXTURE.md).
 
+
+0.2799: [AGAL2 extended fc bank](GRAPHICS_AGAL2.md#fc-02799) — 64 fragment constants, explicit C API write, legacy 28 ceiling, CPU/raster/GLSL; 130 cases, matrices, rollback and context loss. Standard still not advertised.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -117,14 +120,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:137](../include/flashvm/graphics_program.h#L137) |
-| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:56](../include/flashvm/graphics_program.h#L56) |
-| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:127](../include/flashvm/graphics_program.h#L127) |
-| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:143](../include/flashvm/graphics_program.h#L143) |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:209](../include/flashvm/graphics_program.h#L209) |
-| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:120](../include/flashvm/graphics_program.h#L120) |
-| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:167](../include/flashvm/graphics_program.h#L167) |
+| `fvm_graphics_program_bind` | function | [include/flashvm/graphics_program.h:138](../include/flashvm/graphics_program.h#L138) |
+| `fvm_graphics_program_create` | function | [include/flashvm/graphics_program.h:57](../include/flashvm/graphics_program.h#L57) |
+| `fvm_graphics_program_dispose` | function | [include/flashvm/graphics_program.h:128](../include/flashvm/graphics_program.h#L128) |
+| `fvm_graphics_program_get_bound` | function | [include/flashvm/graphics_program.h:144](../include/flashvm/graphics_program.h#L144) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:221](../include/flashvm/graphics_program.h#L221) |
+| `fvm_graphics_program_run` | function | [include/flashvm/graphics_program.h:121](../include/flashvm/graphics_program.h#L121) |
+| `fvm_graphics_program_run_bound` | function | [include/flashvm/graphics_program.h:179](../include/flashvm/graphics_program.h#L179) |
 | `fvm_graphics_program_run_bound_vertex` | function | [include/flashvm/graphics_vertex.h:120](../include/flashvm/graphics_vertex.h#L120) |
-| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:156](../include/flashvm/graphics_program.h#L156) |
-| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:68](../include/flashvm/graphics_program.h#L68) |
+| `fvm_graphics_program_set_constants` | function | [include/flashvm/graphics_program.h:157](../include/flashvm/graphics_program.h#L157) |
+| `fvm_graphics_program_upload` | function | [include/flashvm/graphics_program.h:69](../include/flashvm/graphics_program.h#L69) |
 <!-- source-links:end -->

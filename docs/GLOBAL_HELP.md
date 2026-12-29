@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2799:** [AGAL2 extended fc bank](../flashVM/doc/GRAPHICS_AGAL2.md#fc-02799) — 64 fragment constants, explicit C API write, legacy 28 ceiling, CPU/raster/GLSL; 130 cases, matrices, rollback and context loss. Standard still not advertised.
+
 **0.2797:** [Versioned Standard negotiation](../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.md#standard-02797) — FP14/SWF25 STANDARD constant, reflection and exact requests; recognized profile without a provider fails asynchronously, retaining a live generation. 140 mixed guest cases. Actual Standard and GPU fallback remain open.
 
 **0.2796:** [Native AGAL2 admission](../flashVM/doc/GRAPHICS_AGAL2.md) — Explicit native API flag, 26 temporaries, CPU and GLSL/ESSL; 162 version/index cases, 52 uninitialized-lane refusals, Mesa pixel oracle. Other limits and Standard unchanged.
