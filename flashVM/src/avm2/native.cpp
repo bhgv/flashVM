@@ -73,7 +73,7 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     fvm_detail::vector<RegisterLoopGate> gates(registers ? method.length : 0);
     if (registers)
     {
-        compile_register_loops(method, operations, code, gates, FVM_JIT_MAX_ACTIONS - actions);
+        compile_register_loops(movie, method, operations, code, gates, FVM_JIT_MAX_ACTIONS - actions);
         actions += code.blocks.size();
     }
 #else

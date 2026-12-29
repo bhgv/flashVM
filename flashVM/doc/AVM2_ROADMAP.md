@@ -448,6 +448,27 @@ invocation for the interpreter, legacy JIT and default JIT. Each test loop
 runs 30,001 iterations with matching results and guest instruction counts
 across the three modes. The first call compiles and warms the method.
 
+#### Instance fields and virtual calls
+
+The register compiler also handles mutable `Number`, `int` and `uint` fields
+of ordinary authored classes through positional slots and public names.
+It loads the live fields at loop entry, keeps them in the same register
+allocation as scalar locals and publishes the final values on exit. Each
+store still applies the declared field conversion. The compiler can inline a
+same-script virtual method with straight-line numeric operations and no
+observable side effects. The entry guard checks the exact receiver class,
+the captured scope and the available call frame. Subclasses, aliased fields
+through separate receivers, and traced or sampled calls use ordinary dispatch.
+The original bytecode and the inlined callee both count toward the guest work
+budget.
+
+Run `flashvm_tests_avm2_register_objects --benchmark` to compare all three
+modes on the same 30,001-iteration loop with both access forms. The check
+covers 930,050 guest instructions, the value 15002 and actual native entries
+per invocation. [Field and call lowering](../src/avm2/register_jit/register_objects.cpp) ·
+[Entry guards](../src/avm2/register_jit/register_loop_runtime.cpp) ·
+[Tests and benchmark](../tests/avm2_register_objects.cpp)
+
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.

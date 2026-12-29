@@ -45,10 +45,30 @@ struct RegisterInstruction
  * RU: Описать локальное значение, чтобы при входе и выходе переносить только живые слова. */
 struct RegisterHome
 {
-    size_t slot;
+    size_t slot;  /* Local index, or field descriptor index. */
     bool read_before_write;
     bool written;
     bool word; /* A checked Int32 retained in the mixed loop's word lane. */
+    bool field;   /* Read and publish a slot of an invariant receiver. */
+};
+
+/* EN: A field owned by one exact instance class in the current movie.
+ * RU: Поле экземпляра точного класса текущего фильма. */
+struct RegisterField
+{
+    size_t receiver; /* Rooted local holding the invariant receiver. */
+    size_t klass;    /* Class checked before the member can be borrowed. */
+    size_t slot;     /* Verified ordinal in the per-movie field layout. */
+    size_t property; /* Public name needing the native member guard, or NoRegisterValue. */
+};
+
+/* EN: A virtual call whose scalar body is present in the register graph.
+ * RU: Виртуальный вызов, чьё скалярное тело находится в регистровом графе. */
+struct RegisterCall
+{
+    size_t receiver; /* Rooted local holding the receiver. */
+    size_t klass;    /* Exact receiver class used to resolve dispatch. */
+    size_t callee;   /* Expected invoked method. */
 };
 
 /* EN: A closed loop. Values defined inside the body are numbered densely from zero.
@@ -57,12 +77,16 @@ struct RegisterLoop
 {
     fvm_detail::vector<RegisterInstruction> instructions;
     fvm_detail::vector<RegisterHome> homes;
+    fvm_detail::vector<RegisterField> fields;
+    fvm_detail::vector<RegisterCall> calls;
     size_t values;
     size_t left;
     size_t right;
     RegisterPredicate predicate;
     bool binary64;   /* Locals and virtual values use Number; word operations convert explicitly. */
     bool unordered;  /* A NaN operand takes the back edge for this predicate. */
+    size_t inline_work;  /* Original callee instructions per iteration. */
+    size_t inline_slots; /* Largest logical callee frame. */
 };
 
 /* EN: Metadata at one bytecode entry. A zero exit means ordinary native dispatch.
@@ -73,8 +97,8 @@ struct RegisterLoopGate
     size_t child;
 };
 
-/* EN: Serialized header owned by an executable child, followed by its local homes.
- * RU: Заголовок машинного блока, за которым записаны слоты локальных значений. */
+/* EN: Serialized header followed by scalar homes, guarded fields and guarded calls.
+ * RU: Заголовок с последующими скалярными ячейками, полями и проверками вызовов. */
 struct RegisterLoopHeader
 {
     size_t exit;
@@ -82,6 +106,10 @@ struct RegisterLoopHeader
     size_t words;  /* Count of mode-specific transfer cells, including the completion flag. */
     size_t homes;
     bool binary64; /* Eight-byte Number cells instead of four-byte word cells. */
+    size_t fields;
+    size_t calls;
+    size_t inline_work;
+    size_t inline_slots;
 };
 
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.
@@ -94,7 +122,8 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
 
 /* EN: Compile verified backwards branches and assign entry gates within existing JIT budgets.
  * RU: Скомпилировать проверенные обратные переходы и назначить входы в пределах бюджетов JIT. */
-void compile_register_loops(const Method &method, const Instruction *operations, FVM_JitCode &parent,
+void compile_register_loops(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
+                            FVM_JitCode &parent,
                             fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions);
 
 /* EN: Admit exactly representable Int32 inputs without dropping the sign of zero.

@@ -133,6 +133,10 @@ FVM_Result allocate_class(FVM_AVM2Movie &movie, size_t index, size_t count, size
  * RU: Заимствовать записанный слот из удерживаемого storage либо вернуть null до записи. */
 const FVM_Value *stored_field(const FVM_Object *storage, size_t slot);
 
+/* [GC:] EN: Borrow an entered instance Number for a callback-free run on the heap owner.
+ * RU: Заимствовать существующее поле Number для исполнения без обратных вызовов у владельца кучи. */
+FVM_Value *stored_number_field(FVM_Object &storage, size_t slot);
+
 
 /* [GC:] EN: Capture a verified public mutable field in movie and storage.
  * Materialize the initial slot value when needed and respect worker isolation.
