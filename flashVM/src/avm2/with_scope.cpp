@@ -5,6 +5,7 @@
 #include "proxy.hpp"
 #include "array_instance.hpp"
 #include "core_members.hpp"
+#include "builtin_version.hpp"
 #include "event_members.hpp"
 #include "with_scope.hpp"
 #include "activation.hpp"
@@ -149,7 +150,8 @@ FVM_Result Activation::lexical_receiver(const Property &binding, const Instructi
                 return own;
             }
             if (member || own == FVM_OK || (proxy_receiver(script_.movie, scope) && proxy_trait(script_.movie, binding)) ||
-                (array && array_native_member(core_member_key(script_.movie, binding))) ||
+                (array && array_native_member(core_member_key(script_.movie, binding),
+                    native_api_level(script_.movie.swf_version, script_.movie.api_profile))) ||
                 (target.storage && event_native_member(event_native_receiver(script_.context, scope), binding.member)) ||
                 (display && (has_display_property(scope.object, binding.member,
                 display_matches(scope.object, MovieClipType), script_.movie.swf_version) ||

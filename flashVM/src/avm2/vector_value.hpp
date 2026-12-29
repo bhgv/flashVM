@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_VECTOR_VALUE_HPP
 #define FVM_AVM2_VECTOR_VALUE_HPP
 #include "vector_types.hpp"
+#include "flashvm/avm2_api_profile.h"
 
 struct FVM_GCVisitor; /* Visitor common to all collectors. */
 
@@ -63,8 +64,8 @@ bool vector_index_name(const FVM_Value &key);
 
 /* EN: Test a member without reading a value; find the declared method arity.
  * RU: Проверить наличие члена без чтения; найти объявленную арность метода. */
-bool has_vector_member(const VectorValue &vector, const FVM_Value &key);
-size_t vector_arity(const FVM_Value &key);
+bool has_vector_member(const VectorValue &vector, const FVM_Value &key, FVM_AVM2ApiProfile level);
+size_t vector_arity(const FVM_Value &key, FVM_AVM2ApiProfile level);
 
 
 /* EN: Find a sequence method by its public name.
@@ -127,6 +128,11 @@ class VectorOperation
     /* [GC:] EN: Replace a range in vector using rooted args and return the removed elements.
      * RU: Заменить диапазон в vector с удержанием args и вернуть удалённые элементы. */
     FVM_Result splice(VectorValue &vector, size_t count, const FVM_Value *args, FVM_Value &out);
+
+
+    /* [GC:] EN: Insert or remove one FP19 element on a rooted receiver.
+     * RU: Вставить или удалить один элемент FP19 на удерживаемом получателе. */
+    FVM_Result edit(VectorValue &vector, bool insert, size_t count, const FVM_Value *args, FVM_Value &out);
 
 
     /* EN: Insert or remove elements at either end of the sequence.

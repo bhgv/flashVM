@@ -22,6 +22,8 @@
 #include "bound_method.hpp"
 #include "function_constructor.hpp"
 #include "core_members.hpp"
+#include "abc_ids.h"
+#include "builtin_version.hpp"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "filters.hpp"
@@ -155,9 +157,18 @@ FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiv
         {
             return status;
         }
-        if (array_receiver(script_.context, owner) && array_member_arity(name) != FVM_AVM2_NO_METHOD)
+        if (array_receiver(script_.context, owner))
         {
-            return visit_array(owner, name, count, args, out);
+            const FVM_AVM2ApiProfile level = native_api_level(script_.movie.swf_version, script_.movie.api_profile);
+            if (array_member_arity(name, level) != FVM_AVM2_NO_METHOD)
+            {
+                return visit_array(owner, name, count, args, out);
+            }
+            if (collection_edit_arity(name, FVM_AVM2_API_FP19) != FVM_AVM2_NO_METHOD)
+            {
+                return raise_error(script_.context, NativeTypeError, "Array edit requires FP19",
+                    FVM_AVM2_NONCALLABLE_ERROR);
+            }
         }
     }
     return call_native(script_.context, owner, name, static_cast<unsigned int>(count), args, out);

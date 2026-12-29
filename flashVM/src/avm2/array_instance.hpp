@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_ARRAY_INSTANCE_HPP
 #define FVM_AVM2_ARRAY_INSTANCE_HPP
 #include "flashvm/value.h"
+#include "flashvm/avm2_api_profile.h"
 
 class FVM_ExecutionWorkScope; /* Shared budget for prototype lookup. */
 
@@ -53,7 +54,7 @@ bool array_index_name(const FVM_Value &name);
 
 /* EN: Resolve an inherited Array member from a verified public or AS3 name.
  * RU: Найти унаследованный член Array по проверенному открытому имени или имени AS3. */
-bool array_native_member(const FVM_Value &name);
+bool array_native_member(const FVM_Value &name, FVM_AVM2ApiProfile level);
 
 
 /* [GC:] EN: Read an inherited data property of an authored Array.

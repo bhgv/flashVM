@@ -51,7 +51,12 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
  * RU: Вернуть формальную арность встроенного члена или NO_METHOD. */
 size_t string_member_arity(const FVM_Value &key);
 size_t math_member_arity(const FVM_Value &key);
-size_t array_member_arity(const FVM_Value &key);
+size_t array_member_arity(const FVM_Value &key, FVM_AVM2ApiProfile level);
+
+
+/* EN: Return the effective FP19 single-element edit arity for Array or Vector.
+ * RU: Вернуть доступную с FP19 арность правки одного элемента Array или Vector. */
+size_t collection_edit_arity(const FVM_Value &key, FVM_AVM2ApiProfile level);
 
 
 /* EN: Test whether receiver is native Array storage owned by context.

@@ -106,9 +106,10 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     }
     const bool array = array_receiver(script_.context, receiver);
     const Type bitmap = bitmap_value_type(script_.context, receiver);
-    const size_t arity = array ? array_member_arity(key) :
+    const FVM_AVM2ApiProfile level = native_api_level(script_.movie.swf_version, script_.movie.api_profile);
+    const size_t arity = array ? array_member_arity(key, level) :
         regex_pattern(script_.context, receiver) ? regexp_arity(key) :
-        vector_value(script_.context, receiver) ? vector_arity(key) :
+        vector_value(script_.context, receiver) ? vector_arity(key, level) :
         byte_array(script_.context, receiver) ? byte_array_arity(key, script_.context) :
         fvm_date_calendar::native(script_.context, receiver) ? date_arity(key, false) :
         id == NativeDate ? date_arity(key, true) :
@@ -136,6 +137,12 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         id == NativeString && core_name(key, "fromCharCode") ? 0 : FVM_AVM2_NO_METHOD;
     if (arity == FVM_AVM2_NO_METHOD)
     {
+        if (vector_value(script_.context, receiver) &&
+            collection_edit_arity(key, FVM_AVM2_API_FP19) != FVM_AVM2_NO_METHOD)
+        {
+            return raise_error(script_.context, NativeReferenceError, "Vector edit requires FP19",
+                FVM_AVM2_SEALED_READ_ERROR);
+        }
         if (graphics_owner(script_.context, receiver) &&
             graphics_arity(key, static_cast<unsigned int>(-1)) != FVM_AVM2_NO_METHOD)
         {

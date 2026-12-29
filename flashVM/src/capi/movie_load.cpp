@@ -51,7 +51,7 @@ FVM_Result fvm_context_set_avm2_api_profile(FVM_Context *context, FVM_AVM2ApiPro
         profile != FVM_AVM2_API_FP12 && profile != FVM_AVM2_API_FP13 &&
         profile != FVM_AVM2_API_FP14 && profile != FVM_AVM2_API_FP15 &&
         profile != FVM_AVM2_API_FP16 && profile != FVM_AVM2_API_FP17 &&
-        profile != FVM_AVM2_API_FP18))
+        profile != FVM_AVM2_API_FP18 && profile != FVM_AVM2_API_FP19))
     {
         return FVM_INVALID_ARGUMENT;
     }

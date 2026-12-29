@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2843:** SWF30/FP19, typed and sparse collection edits. Signed Array length ceiling 2,147,483,647. GPU error parity pending. |
 | 2026-12-29 | **0.2841:** Physical CPU storage changes as a group, logical dimensions stay fixed. No browser plug-in, automatic driver limits or native GPU scaling. |
 | 2026-12-29 | **0.2840:** SWF29/FP18, raw 2D ATF v3 on CPU, no extended cubes or GPU compressed transfers. |
 | 2026-12-29 | **0.2838:** SWF28/FP17 is the highest admitted ABC 46.16 target. Standard Extended has no device provider. Requests preserve the current generation on asynchronous refusal. |

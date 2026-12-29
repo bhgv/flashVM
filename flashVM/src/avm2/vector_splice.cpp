@@ -59,6 +59,75 @@ void open_gap(VectorValue &vector, size_t first, size_t removed, size_t inserted
 }
 
 
+/* [GC:] EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
+FVM_Result VectorOperation::edit(VectorValue &vector, bool insert, size_t count,
+                                 const FVM_Value *args, FVM_Value &out)
+{
+    Script &script = frame_.script_;
+    if (count != (insert ? 2U : 1U))
+    {
+        return raise_error(script.context, NativeArgumentError, "Wrong Vector edit argument count",
+            FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    fvm_detail::vector<FVM_Value> values(count);
+    FVM_ValueVectorRootScope roots(script.context, values);
+    for (size_t i = 0; i < count; ++i)
+    {
+        values[i] = args[i];
+    }
+    FVM_Result status = frame_.coerce_operand(values[0], IntType, FVM_AVM2_NO_CLASS);
+    if (status == FVM_OK && insert)
+    {
+        status = element(vector.type, values[1]);
+    }
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    /* EN: Conversions may reenter, resize or freeze the vector. Recheck
+     * everything afterwards. No guest calls while the gap is open.
+     * RU: Приведения могут изменить длину или fixed при повторном входе.
+     * Перепроверить после них. Во время сдвига гостевые вызовы запрещены. */
+    if (vector.fixed)
+    {
+        return raise_error(script.context, NativeRangeError, "Cannot change fixed Vector length",
+            FVM_AVM2_VECTOR_FIXED_ERROR);
+    }
+    const size_t length = vector.elements.size();
+    const double index = values[0].number < 0 ? length + values[0].number : values[0].number;
+    if (!insert && (index < 0 || index >= length))
+    {
+        return raise_error(script.context, NativeRangeError, "Vector index out of range",
+            FVM_AVM2_VECTOR_INDEX_ERROR);
+    }
+    const size_t first = index < 0 ? 0 : index > length ? length : static_cast<size_t>(index);
+    const size_t limit = byte_array_limit(script) / sizeof(FVM_Value);
+    if (length > limit || (insert && length == limit))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    const size_t changed = insert && length == vector.elements.capacity() ? length + 1 :
+        length - first + (insert ? 1 : 0);
+    status = charge_byte_array(script, changed * sizeof(FVM_Value));
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (insert)
+    {
+        open_gap(vector, first, 0, 1);
+        vector.elements[first] = values[1];
+        fvm_value_undefined(&out);
+    }
+    else
+    {
+        out = vector.elements[first];
+        open_gap(vector, first, 1, 0);
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Use the rooted receiver vector and count arguments in args.
  * Return removed entries in a new variable-length Vector via out. Like AVM+,
  * convert inserted items after making space, propagating conversion errors.

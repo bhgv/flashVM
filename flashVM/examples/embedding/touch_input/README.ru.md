@@ -49,7 +49,7 @@ SWF создаётся только после успешной проверки
 
 Пример передаёт синтетические отсчёты, а не системные события.
 Физический датчик и оконный SDK не нужны.
-API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L49), [fvm_input_dispatch_touch](../../../include/flashvm/touch.h#L48), [fvm_input_enqueue_touch](../../../include/flashvm/input_queue.h#L56), [fvm_input_pump](../../../include/flashvm/input_queue.h#L77),
+API: [fvm_context_set_avm2_api_profile](../../../include/flashvm/avm2_api_profile.h#L50), [fvm_input_dispatch_touch](../../../include/flashvm/touch.h#L48), [fvm_input_enqueue_touch](../../../include/flashvm/input_queue.h#L56), [fvm_input_pump](../../../include/flashvm/input_queue.h#L77),
 [fvm_load_memory](../../../include/flashvm/flashvm.h#L90), [fvm_swf_root](../../../include/flashvm/swf.h#L146), [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167) и приём trace.
 См. [API касаний](../../../doc/AVM2_TOUCH_EVENT.ru.md).
 
@@ -62,7 +62,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:49](../../../include/flashvm/avm2_api_profile.h#L49) |
+| `fvm_context_set_avm2_api_profile` | function | [include/flashvm/avm2_api_profile.h:50](../../../include/flashvm/avm2_api_profile.h#L50) |
 | `fvm_input_dispatch_touch` | function | [include/flashvm/touch.h:48](../../../include/flashvm/touch.h#L48) |
 | `fvm_input_enqueue_touch` | function | [include/flashvm/input_queue.h:56](../../../include/flashvm/input_queue.h#L56) |
 | `fvm_input_pump` | function | [include/flashvm/input_queue.h:77](../../../include/flashvm/input_queue.h#L77) |

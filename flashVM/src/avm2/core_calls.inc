@@ -94,6 +94,17 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     if (VectorValue *vector = vector_value(script_.context, receiver))
     {
         VectorOperation op(*this);
+        const size_t edit = collection_edit_arity(key,
+            native_api_level(script_.movie.swf_version, script_.movie.api_profile));
+        if (edit != FVM_AVM2_NO_METHOD)
+        {
+            return op.edit(*vector, edit == 2, count, args, out);
+        }
+        if (collection_edit_arity(key, FVM_AVM2_API_FP19) != FVM_AVM2_NO_METHOD)
+        {
+            return raise_error(script_.context, NativeReferenceError, "Vector edit requires FP19",
+                FVM_AVM2_SEALED_READ_ERROR);
+        }
         if (core_name(key, "splice"))
         {
             return op.splice(*vector, count, args, out);

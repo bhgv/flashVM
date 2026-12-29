@@ -12,8 +12,8 @@ rewrite a header after assembly.
 | Argument | Meaning |
 | --- | --- |
 | sources/count, optimize/debug | Same source snapshots, optimizer and debugger index as before. |
-| swf_version | 9 through 29 inclusive. Zero is invalid. |
-| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (SWF13–29 with encoder only). |
+| swf_version | 9 through 30 inclusive. Zero is invalid. |
+| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (SWF13–30 with encoder only). |
 | resolve/user | Only for sources_ex: original source provider contract. |
 | output | Owns movie and index bytes; release with dvm_compile_dispose. |
 

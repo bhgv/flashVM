@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R31: SWF30 и методы коллекций FP19](SWF30_SUBSET.ru.md#targets).
+
 [R30: Плотность пикселей Stage3D и масштаб браузера](SWF29_SUBSET.ru.md#scale).
 
 [R30: SWF29 и raw ATF v3](SWF29_SUBSET.ru.md#targets).

@@ -7,8 +7,10 @@
 #include "array_instance.hpp"
 #include "bound_method.hpp"
 #include "core_members.hpp"
+#include "builtin_version.hpp"
 #include "host_bindings.hpp"
 #include "../core/numeric_words.hpp"
+#include "../core/numeric_constants.h"
 #include "../core/object_root_scope.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -83,12 +85,23 @@ bool array_receiver(FVM_Context *context, const FVM_Value &receiver)
 
 
 /* EN/RU: See core_members.hpp. / См. core_members.hpp. */
-size_t array_member_arity(const FVM_Value &key)
+size_t collection_edit_arity(const FVM_Value &key, FVM_AVM2ApiProfile level)
+{
+    if (level < FVM_AVM2_API_FP19)
+    {
+        return FVM_AVM2_NO_METHOD;
+    }
+    return core_name(key, "insertAt") ? 2 : core_name(key, "removeAt") ? 1 : FVM_AVM2_NO_METHOD;
+}
+
+
+/* EN/RU: See core_members.hpp. / См. core_members.hpp. */
+size_t array_member_arity(const FVM_Value &key, FVM_AVM2ApiProfile level)
 {
     const ArrayMember member = operation(key);
     if (member == NoArrayMember)
     {
-        return FVM_AVM2_NO_METHOD;
+        return collection_edit_arity(key, level);
     }
     return member == ArraySort ? 0 : 2;
 }
@@ -195,6 +208,78 @@ FVM_Result Activation::search_array(const FVM_Value &receiver, bool reverse, siz
 FVM_Result Activation::visit_array(const FVM_Value &receiver, const FVM_Value &key,
                                    size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    const size_t edit = collection_edit_arity(key,
+        native_api_level(script_.movie.swf_version, script_.movie.api_profile));
+    if (edit != FVM_AVM2_NO_METHOD)
+    {
+        FVM_Context *context = script_.context;
+        if (count != edit)
+        {
+            return raise_error(context, NativeArgumentError, "Wrong Array edit argument count",
+                FVM_AVM2_ARGUMENT_COUNT_ERROR);
+        }
+        if (!array_receiver(context, receiver))
+        {
+            return raise_error(context, NativeTypeError, "Expected Array receiver", 1034);
+        }
+        /* [GC:] EN: Coerce only the index before reading length. Keep the payload
+         * rooted through valueOf and use the existing sparse splice transaction.
+         * RU: Привести только индекс до чтения длины. Удерживать значение при
+         * valueOf и использовать существующую транзакцию разреженного splice. */
+        fvm_detail::vector<FVM_Value> values(3);
+        FVM_ValueVectorRootScope roots(context, values);
+        values[0] = args[0];
+        const bool insert = edit == 2;
+        if (insert)
+        {
+            values[2] = args[1];
+        }
+        unsigned long length = 0;
+        FVM_Result status = coerce_operand(values[0], IntType, FVM_AVM2_NO_CLASS);
+        if (status == FVM_OK)
+        {
+            status = array_scan_length(receiver, length);
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        double index = values[0].number;
+        if (index < 0)
+        {
+            index += length;
+        }
+        fvm_value_undefined(&out);
+        if (!insert && (index < 0 || index >= length))
+        {
+            return FVM_OK;
+        }
+        /* EN: The shared legacy mover uses a signed length. Avoid wraparound.
+         * RU: Общий перенос использует знаковую длину. Не допускать переполнения. */
+        if (length > FVM_INT32_MAX_LONG || (insert && length == FVM_INT32_MAX_LONG))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        fvm_value_number(&values[0], index < 0 ? 0 : index > length ? length : index);
+        fvm_value_number(&values[1], insert ? 0 : 1);
+        FVM_Value splice, removed;
+        status = fvm_value_string(&splice, "splice");
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        status = call_array_builtin(context, receiver.object, splice, insert ? 3 : 2, &values[0], removed);
+        if (status != FVM_OK || insert)
+        {
+            return status;
+        }
+        if (!array_receiver(context, removed))
+        {
+            return FVM_ERROR;
+        }
+        FVM_ObjectRootScope retained(context, removed.object);
+        return fvm_table_get_index(context, removed.object, 0, &out);
+    }
     const ArrayMember member = operation(key);
     if (member == NoArrayMember)
     {
@@ -335,6 +420,10 @@ bool native_array_method(const FVM_Value &name)
 FVM_Result call_array_builtin(FVM_Context *context, FVM_Object *owner, const FVM_Value &name,
     unsigned int count, const FVM_Value *args, FVM_Value &out)
 {
+    if (collection_edit_arity(name, FVM_AVM2_API_FP19) != FVM_AVM2_NO_METHOD)
+    {
+        return raise_error(context, NativeTypeError, "Array edit requires FP19", FVM_AVM2_NONCALLABLE_ERROR);
+    }
     if (!context->array_builtin_prototype || !native_array_method(name))
     {
         return FVM_UNSUPPORTED;

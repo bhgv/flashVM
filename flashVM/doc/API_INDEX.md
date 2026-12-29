@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R31: SWF30 and FP19 collection edits](SWF30_SUBSET.md#targets).
+
 [R30: Stage3D pixel density and browser zoom](SWF29_SUBSET.md#scale).
 
 [R30: SWF29 and raw ATF v3](SWF29_SUBSET.md#targets).

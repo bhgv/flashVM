@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2843:** [SWF30 и методы коллекций FP19](../flashVM/doc/SWF30_SUBSET.ru.md#targets) — insertAt/removeAt для Array и Vector, разреженное хранение, приведение типов и ошибки fixed.
+
 **0.2841:** [Плотность пикселей Stage3D и масштаб браузера](../flashVM/doc/SWF29_SUBSET.ru.md#scale) — Логическое размещение, физическое разрешение по профилю и атомарное изменение размеров слоёв.
 
 **0.2840:** [SWF29 и raw ATF v3](../flashVM/doc/SWF29_SUBSET.ru.md#targets) — Проверка профиля FP18, синхронная и отложенная загрузка ETC2/EAC, точные цели компилятора и линкера.

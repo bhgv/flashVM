@@ -6,6 +6,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
+#include "caller_api_level.hpp"
 #include "data_literals.hpp"
 #include "host_bindings.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -165,9 +166,9 @@ FVM_Result Activation::write_array_subclass(const FVM_Value &receiver, const FVM
 
 
 /* EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
-bool array_native_member(const FVM_Value &name)
+bool array_native_member(const FVM_Value &name, FVM_AVM2ApiProfile level)
 {
-    return core_name(name, "length") || native_array_method(name) || array_member_arity(name) != FVM_AVM2_NO_METHOD;
+    return core_name(name, "length") || native_array_method(name) || array_member_arity(name, level) != FVM_AVM2_NO_METHOD;
 }
 
 
@@ -176,7 +177,7 @@ FVM_Result read_array_subclass(FVM_ExecutionWorkScope &work, const FVM_Value &re
                                bool sealed, FVM_Value &out)
 {
     FVM_Context *context = receiver.object->owner;
-    if (!sealed || array_native_member(name))
+    if (!sealed || array_native_member(name, caller_api_level(context)))
     {
         return get_native(context, receiver, name, out);
     }

@@ -29,6 +29,7 @@
 #include "bound_method.hpp"
 #include "function_constructor.hpp"
 #include "core_members.hpp"
+#include "builtin_version.hpp"
 #include "host_bindings.hpp"
 #include "filters.hpp"
 #include "font.hpp"
@@ -198,7 +199,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
              array_receiver(script_.context, receiver))
     {
         const FVM_Value name = core_member_key(script_.movie, binding);
-        if (array_member_arity(name) != FVM_AVM2_NO_METHOD)
+        if (array_member_arity(name, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD)
         {
             return visit_array(receiver, name, ins.arguments, args, value);
         }
@@ -328,7 +329,7 @@ FVM_Result Activation::call_property(const Instruction &ins, const FVM_Value &re
         else if (super && array_receiver(script_.context, receiver))
         {
             const FVM_Value key = core_member_key(script_.movie, binding);
-            return array_member_arity(key) != FVM_AVM2_NO_METHOD ? visit_array(receiver, key, ins.arguments, args, value) :
+            return array_member_arity(key, native_api_level(script_.movie.swf_version, script_.movie.api_profile)) != FVM_AVM2_NO_METHOD ? visit_array(receiver, key, ins.arguments, args, value) :
                 call_array_builtin(script_.context, receiver.object, key, ins.arguments, args, value);
         }
         else

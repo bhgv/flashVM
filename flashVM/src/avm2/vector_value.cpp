@@ -181,8 +181,13 @@ FVM_Result apply_vector_type(Script &script, const FVM_Value &factory, size_t co
 
 
 /* EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
-size_t vector_arity(const FVM_Value &key)
+size_t vector_arity(const FVM_Value &key, FVM_AVM2ApiProfile level)
 {
+    const size_t edit = collection_edit_arity(key, level);
+    if (edit != FVM_AVM2_NO_METHOD)
+    {
+        return edit;
+    }
     if (core_name(key, "sort"))
     {
         return 1;
@@ -205,11 +210,11 @@ bool vector_index_name(const FVM_Value &key)
 
 
 /* EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
-bool has_vector_member(const VectorValue &vector, const FVM_Value &key)
+bool has_vector_member(const VectorValue &vector, const FVM_Value &key, FVM_AVM2ApiProfile level)
 {
     size_t index;
     return core_name(key, "length") || core_name(key, "fixed") ||
-        vector_arity(key) != FVM_AVM2_NO_METHOD ||
+        vector_arity(key, level) != FVM_AVM2_NO_METHOD ||
         (index_key(key, index) && index < vector.elements.size());
 }
 
