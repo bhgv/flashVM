@@ -11,6 +11,8 @@ FVM_Result fvm_graphics_texture_info(FVM_GraphicsDevice *device, FVM_GraphicsHan
 
 device и handle заимствованы; вызывать только в потоке владельца живого устройства. [FVM_OK](../include/flashvm/flashvm.h#L44) означает успех. Срок жизни, пределы и доступность описаны в примере и общем договоре.
 
+С 0.2822 RGBA16F использует 8 байт на тексель; запросы разметки выдают физический размер, кодировка [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65). [Договор](GRAPHICS_TEXTURE.ru.md#rgba16f-storage-02822).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -20,7 +22,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:108](../include/flashvm/graphics_texture.h#L108) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:111](../include/flashvm/graphics_texture.h#L111) |
+| `FVM_GRAPHICS_TEXTURE_RGBA16F` | enum constant | [include/flashvm/graphics_texture.h:65](../include/flashvm/graphics_texture.h#L65) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_GraphicsTextureInfo` | struct | [include/flashvm/graphics_texture.h:21](../include/flashvm/graphics_texture.h#L21) |

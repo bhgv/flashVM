@@ -3,6 +3,7 @@
  * RU: Ограниченная интерполяция текселей/mip через существующее чтение провайдера.
  */
 #include "graphics_streaming.h"
+#include "graphics_half_private.h"
 #include "flashvm/graphics_sampler.h"
 #include <float.h>
 #include <math.h>
@@ -87,15 +88,33 @@ static unsigned int address_index(int value, unsigned int size,
 }
 
 
-/* EN: Read one four-byte texel of validated layout into caller scratch.
- * RU: Прочитать один тексель из проверенной разметки в scratch вызывающего. */
-static FVM_Result texel(const SampleSource *source, const FVM_GraphicsTextureLevel *span,
-    unsigned int x, unsigned int y, unsigned char *out)
+/* EN: Read one finite half texel or legacy raw byte components. The caller
+ * preserves byte normalization after interpolation for exact legacy rounding.
+ * RU: Прочитать один конечный half-тексель или обычные байтовые компоненты.
+ * Нормировка байтов остаётся после интерполяции для прежнего округления. */
+static FVM_Result texel(const SampleSource *source,const FVM_GraphicsTextureLevel *span,
+    unsigned int x,unsigned int y,double *out)
 {
-    const size_t offset = span->offset + ((size_t)y * span->width + x) *
-        FVM_GRAPHICS_SAMPLE_COMPONENTS;
-    return source->device->geometry.buffer_read(source->device->state, source->entry->native,
-        offset, out, FVM_GRAPHICS_SAMPLE_COMPONENTS);
+    const int half = source->entry->encoding == FVM_GRAPHICS_TEXTURE_RGBA16F;
+    const unsigned int bytes = half ? FVM_GRAPHICS_RGBA16F_BYTES : FVM_GRAPHICS_SAMPLE_COMPONENTS;
+    const size_t offset = span->offset + ((size_t)y * span->width + x) * bytes;
+    unsigned char raw[FVM_GRAPHICS_RGBA16F_BYTES];
+    unsigned int lane;
+    FVM_Result status = source->device->geometry.buffer_read(source->device->state,
+        source->entry->native,offset,raw,bytes);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (half)
+    {
+        return fvm_graphics_half_texel(raw,out);
+    }
+    for (lane = 0; lane < FVM_GRAPHICS_SAMPLE_COMPONENTS; ++lane)
+    {
+        out[lane] = raw[lane];
+    }
+    return FVM_OK;
 }
 
 
@@ -109,7 +128,8 @@ static FVM_Result sample_level(const SampleSource *source, unsigned int face, un
     FVM_GraphicsTextureLevel span;
     unsigned int xs[SAMPLER_NEIGHBORS];
     unsigned int ys[SAMPLER_NEIGHBORS];
-    unsigned char rgba[SAMPLER_QUAD_TEXELS][FVM_GRAPHICS_SAMPLE_COMPONENTS];
+    double rgba[SAMPLER_QUAD_TEXELS][FVM_GRAPHICS_SAMPLE_COMPONENTS];
+    const double normalization = source->entry->encoding == FVM_GRAPHICS_TEXTURE_RGBA16F ? 1.0 : SAMPLER_BYTE_MAX;
     unsigned int lane;
     FVM_Result result;
     double px;
@@ -131,7 +151,7 @@ static FVM_Result sample_level(const SampleSource *source, unsigned int face, un
         {
             for (lane = 0; lane < FVM_GRAPHICS_SAMPLE_COMPONENTS; ++lane)
             {
-                out[lane] = rgba[0][lane] / SAMPLER_BYTE_MAX;
+                out[lane] = rgba[0][lane] / normalization;
             }
         }
         return result;
@@ -164,7 +184,7 @@ static FVM_Result sample_level(const SampleSource *source, unsigned int face, un
         {
             const double a = rgba[0][lane] * (1.0 - fx) + rgba[1][lane] * fx;
             const double b = rgba[2][lane] * (1.0 - fx) + rgba[3][lane] * fx;
-            out[lane] = (a * (1.0 - fy) + b * fy) / SAMPLER_BYTE_MAX;
+            out[lane] = (a * (1.0 - fy) + b * fy) / normalization;
         }
     }
     return FVM_OK;

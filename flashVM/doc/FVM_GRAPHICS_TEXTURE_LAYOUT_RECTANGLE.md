@@ -20,7 +20,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_layout_rectangle` | function | [include/flashvm/graphics_texture.h:166](../include/flashvm/graphics_texture.h#L166) |
+| `fvm_graphics_texture_layout_rectangle` | function | [include/flashvm/graphics_texture.h:169](../include/flashvm/graphics_texture.h#L169) |
 | `FVM_GraphicsTextureInfo` | struct | [include/flashvm/graphics_texture.h:21](../include/flashvm/graphics_texture.h#L21) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

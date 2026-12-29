@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2822 — R26 · Native RGBA16F storage and sampling
+
+[Native RGBA16F storage and sampling](GRAPHICS_AGAL2.md#rgba16f-storage-02822) — Finite binary16 mip/cube levels, exact physical budget, AGAL2 unclamped sampling and independent Mesa; float target and guest admission remain open.
+
 ## 0.2821 — R26 · Converged flow mip sampling
 
 [Converged flow mip sampling](GRAPHICS_AGAL2.md#converged-flow-mip-02821) — AGAL2 mip before/after divergent control flow with independently advancing quad PCs and effective-state guards; inside-branch mip remains open.

@@ -91,5 +91,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:156](../include/flashvm/graphics_texture.h#L156) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:159](../include/flashvm/graphics_texture.h#L159) |
 <!-- source-links:end -->

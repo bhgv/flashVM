@@ -38,7 +38,9 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
             {
                 return result;
             }
-            if (encoding != (FVM_GraphicsTextureEncoding)plan->samplers[slot].encoding)
+            if (encoding != (FVM_GraphicsTextureEncoding)plan->samplers[slot].encoding &&
+                !(encoding == FVM_GRAPHICS_TEXTURE_RGBA16F && plan->version == AGAL2_VERSION &&
+                  plan->samplers[slot].encoding == FVM_GRAPHICS_TEXTURE_RGBA))
             {
                 return FVM_INVALID_ARGUMENT;
             }

@@ -46,6 +46,21 @@ Logical DXT1/DXT5 is immutable, uses the same RGBA8 budget, allows matching ATF 
 
 **0.2778:** [CPU baselineExtended](AVM2_STAGE3D_EXTENDED.md) — explicit opt-in, RGBA8 2D/NPOT up to 4096 and 13 mips; no cube/ATF or GPU expansion.
 
+<a id="rgba16f-storage-02822"></a>
+## RGBA16F (0.2822)
+
+Create with [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.md)
+and [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65) on the built-in nonconstrained CPU device.
+[Compute layout](FVM_GRAPHICS_TEXTURE_LAYOUT_HALF.md), then
+[upload](FVM_GRAPHICS_TEXTURE_UPLOAD_HALF.md) or
+[read](FVM_GRAPHICS_TEXTURE_READ_HALF.md) exact finite binary16 RGBA words,
+little-endian, 8 bytes per texel. Generic info/level report physical byte
+counts; legacy byte upload/read and ATF reject half. POT sides at most 2048,
+1 or 6 faces, full chain supported within the existing device budget.
+No float target rendering or guest profile admission yet.
+[Native AGAL2 sampling](GRAPHICS_AGAL2.md#rgba16f-storage-02822) and
+[executable fixture](../tests/graphics_texture_half.c).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -56,11 +71,12 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:53](../include/flashvm/graphics_texture.h#L53) |
-| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:74](../include/flashvm/graphics_texture.h#L74) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:148](../include/flashvm/graphics_texture.h#L148) |
-| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:100](../include/flashvm/graphics_texture.h#L100) |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:108](../include/flashvm/graphics_texture.h#L108) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:156](../include/flashvm/graphics_texture.h#L156) |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:116](../include/flashvm/graphics_texture.h#L116) |
-| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:130](../include/flashvm/graphics_texture.h#L130) |
+| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:77](../include/flashvm/graphics_texture.h#L77) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:151](../include/flashvm/graphics_texture.h#L151) |
+| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:103](../include/flashvm/graphics_texture.h#L103) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:111](../include/flashvm/graphics_texture.h#L111) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:159](../include/flashvm/graphics_texture.h#L159) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:119](../include/flashvm/graphics_texture.h#L119) |
+| `FVM_GRAPHICS_TEXTURE_RGBA16F` | enum constant | [include/flashvm/graphics_texture.h:65](../include/flashvm/graphics_texture.h#L65) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:133](../include/flashvm/graphics_texture.h#L133) |
 <!-- source-links:end -->

@@ -41,8 +41,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:212](../include/flashvm/graphics_program.h#L212) |
 | `fvm_graphics_program_sampler_encoding` | function | [include/flashvm/graphics_program.h:221](../include/flashvm/graphics_program.h#L221) |
-| `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:107](../include/flashvm/graphics_sampler.h#L107) |
-| `fvm_graphics_texture_get_bound` | function | [include/flashvm/graphics_sampler.h:113](../include/flashvm/graphics_sampler.h#L113) |
+| `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:109](../include/flashvm/graphics_sampler.h#L109) |
+| `fvm_graphics_texture_get_bound` | function | [include/flashvm/graphics_sampler.h:115](../include/flashvm/graphics_sampler.h#L115) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

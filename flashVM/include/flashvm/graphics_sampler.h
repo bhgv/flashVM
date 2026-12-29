@@ -74,13 +74,15 @@ FVM_API FVM_Result fvm_graphics_sampler_init(FVM_GraphicsSamplerState *out);
 
 /* EN: Sample one zero-based face of a live texture at finite normalized u,v
  * (top-left origin), explicit finite lod and validated state. Output four
- * floats RGBA in [0,1], no transfer function or premultiplication. No surface
- * required; provider must support geometry buffer reads. Up to eight 4-byte
+ * floats RGBA in [0,1] for byte textures, finite unclamped values for RGBA16F.
+ * No transfer function or premultiplication. No surface
+ * required; provider must support geometry buffer reads. Up to eight 4-byte or 8-byte
  * reads, no allocation; output unchanged on error. Owner thread only.
  * RU: Выбрать из живой текстуры грань от нуля по конечным u,v (начало сверху
  * слева), явному конечному lod и проверенному состоянию. Четыре float RGBA
- * в [0,1], без преобразования цвета или premultiply. Без поверхности, нужно
- * чтение буферов провайдера. До восьми чтений по 4 байта, без выделения,
+ * в [0,1] для байтовых текстур, конечные без clamp для RGBA16F.
+ * Без преобразования цвета или premultiply. Без поверхности, нужно
+ * чтение буферов провайдера. До восьми чтений по 4 или 8 байт, без выделения,
  * при отказе out неизменен. Только поток владельца. */
 FVM_API FVM_Result fvm_graphics_texture_sample_face(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle texture, unsigned int face, double u, double v, double lod,

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded packed RGBA8 texture staging storage; not a GPU texture ABI.
- * RU: Ограниченное RGBA8-хранилище текстур; не ABI GPU-текстур.
+ * EN: Bounded packed texture staging storage; not a GPU texture ABI.
+ * RU: Ограниченное плотное хранилище текстур; не ABI GPU-текстур.
  */
 #ifndef FLASHVM_GRAPHICS_TEXTURE_H
 #define FLASHVM_GRAPHICS_TEXTURE_H
@@ -30,15 +30,15 @@ typedef struct FVM_GraphicsTextureInfo
 } FVM_GraphicsTextureInfo;
 
 
-/* EN: One packed RGBA8 subresource; offset is relative to the whole payload.
- * RU: Плотный подресурс RGBA8; смещение от начала всех данных. */
+/* EN: One packed subresource; offset is relative to the whole payload.
+ * RU: Плотный подресурс; смещение от начала всех данных. */
 typedef struct FVM_GraphicsTextureLevel
 {
     size_t struct_size;      /* Exact sizeof / Точный размер. */
     unsigned int width;     /* Mip width in pixels / Ширина уровня. */
     unsigned int height;    /* Mip height in pixels / Высота уровня. */
     size_t offset;          /* Byte offset / Байтовое смещение. */
-    size_t bytes;           /* Packed RGBA8 byte count / Число байтов RGBA8. */
+    size_t bytes;           /* Packed format byte count / Число байтов формата. */
 } FVM_GraphicsTextureLevel;
 
 
@@ -55,22 +55,25 @@ FVM_API FVM_Result fvm_graphics_texture_create(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle *out);
 
 
-/* EN: Logical sampler encoding; the reference device stores RGBA8 for all.
- * RU: Логическая кодировка семплера; эталонное устройство хранит RGBA8. */
+/* EN: Logical texture encoding; DXT stores expanded RGBA8, RGBA16F stays half.
+ * RU: Логическая кодировка; DXT развёрнут в RGBA8, RGBA16F хранит half. */
 typedef enum FVM_GraphicsTextureEncoding
 {
     FVM_GRAPHICS_TEXTURE_RGBA = 0, /* Ordinary writable RGBA8 / Обычная RGBA8. */
     FVM_GRAPHICS_TEXTURE_DXT1 = 1, /* ATF BC1 RGB semantic / Семантика BC1 RGB. */
-    FVM_GRAPHICS_TEXTURE_DXT5 = 2  /* ATF BC3 RGBA semantic / Семантика BC3 RGBA. */
+    FVM_GRAPHICS_TEXTURE_DXT5 = 2, /* ATF BC3 RGBA semantic / Семантика BC3 RGBA. */
+    FVM_GRAPHICS_TEXTURE_RGBA16F = 3 /* Native storage only, not AGAL wire code / Хранилище, не код AGAL. */
 } FVM_GraphicsTextureEncoding;
 
 
 /* EN: Same layout/ownership as create; encoding immutable per token.
  * DXT1/5 storage is expanded RGBA8, upload via matching ATF only, not a
- * render target. Owner thread; unchanged out on failure.
+ * render target. RGBA16F requires the built-in nonconstrained CPU device;
+ * use graphics_texture_half.h for exact uploads/reads. Owner thread; unchanged out on failure.
  * RU: Разметка/владение как create; кодировка неизменна на токене.
  * DXT1/5 хранится развёрнутым RGBA8, загружается совпадающим ATF, не цель
- * отрисовки. Поток владельца; out неизменен при отказе. */
+ * отрисовки. RGBA16F — только встроенный CPU без constrained; загрузка/чтение
+ * через graphics_texture_half.h. Поток владельца; out неизменен при отказе. */
 FVM_API FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *device,
     unsigned int width, unsigned int height, unsigned int faces, unsigned int levels,
     FVM_GraphicsTextureEncoding encoding, FVM_GraphicsHandle *out);
@@ -120,22 +123,22 @@ FVM_API FVM_Result fvm_graphics_texture_level(FVM_GraphicsDevice *device,
 /* EN: Copy an entire mip face from tightly packed RGBA bytes, with exactly
  * width*height*4 bytes; face/level are zero-based. No row padding, endian
  * conversion or partial updates. Source borrowed only during synchronous call.
- * Logical DXT1/5 requires ATF, ordinary upload is unsupported.
+ * Logical DXT1/5 requires ATF; RGBA16F uses its dedicated upload.
  * Invalid input never reaches provider. Not a shader-sampleable GPU texture.
  * RU: Скопировать полный уровень грани из плотных RGBA-байтов, ровно
  * width*height*4; face/level от нуля. Без padding, изменения endian или
  * частичного обновления. Источник заимствован на синхронный вызов.
- * Логический DXT1/5 требует ATF, обычная загрузка не поддержана.
+ * DXT1/5 требует ATF; RGBA16F — отдельная загрузка.
  * Некорректный вход не достигает провайдера. Не GPU-текстура для шейдера. */
 FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned int face, unsigned int level, const void *rgba, size_t bytes);
 
 
 /* EN: Copy one exact packed RGBA8 face/mip to caller storage. No allocation.
- * Requires optional provider read; wrong range/length/token invalid, absent
+ * RGBA16F requires its dedicated read. Requires optional provider read; wrong range/length/token invalid, absent
  * callback unsupported. On any failure output remains unchanged.
  * RU: Копировать точную грань/mip RGBA8 в память вызывающего. Без выделения.
- * Нужно чтение провайдера; неверный диапазон/объём/токен — отказ, без чтения
+ * RGBA16F требует отдельное чтение. Нужно чтение провайдера; неверный диапазон/объём/токен — отказ, без чтения
  * unsupported. При отказе выход неизменен. */
 FVM_API FVM_Result fvm_graphics_texture_read(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle handle, unsigned int face, unsigned int level, void *rgba, size_t bytes);

@@ -29,6 +29,8 @@ All calls are synchronous on the device owner thread; provider callbacks must no
 
 [Native pixel and provider tests](../tests/graphics_sampler_fixture.inc) cover filtering, levels, cube orientation, negative coordinates, bounds and injected read failure. [AGAL tex and native/guest slot bindings](GRAPHICS_AGAL_TEXTURE.md) now use this reference primitive; [One-shot native color RTT](GRAPHICS_RENDER_TEXTURE.md) is available; persistent AS3 targets, RTT depth/stencil, automatic LOD, GPU and historical pixel matching remain open.
 
+Since 0.2822 [RGBA16F](GRAPHICS_TEXTURE.md#rgba16f-storage-02822) selects actual finite half values instead of normalizing bytes. Up to eight 8-byte reads, same address/filter/mip rules; interpolate in double and return float. No byte conversion, normalization or color clamping.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -39,8 +41,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_sampler_init` | function | [include/flashvm/graphics_sampler.h:72](../include/flashvm/graphics_sampler.h#L72) |
-| `fvm_graphics_texture_sample_cube` | function | [include/flashvm/graphics_sampler.h:97](../include/flashvm/graphics_sampler.h#L97) |
-| `fvm_graphics_texture_sample_face` | function | [include/flashvm/graphics_sampler.h:85](../include/flashvm/graphics_sampler.h#L85) |
+| `fvm_graphics_texture_sample_cube` | function | [include/flashvm/graphics_sampler.h:99](../include/flashvm/graphics_sampler.h#L99) |
+| `fvm_graphics_texture_sample_face` | function | [include/flashvm/graphics_sampler.h:87](../include/flashvm/graphics_sampler.h#L87) |
 | `FVM_GraphicsSamplerState` | struct | [include/flashvm/graphics_sampler.h:60](../include/flashvm/graphics_sampler.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

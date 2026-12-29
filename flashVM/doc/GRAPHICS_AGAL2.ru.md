@@ -570,6 +570,29 @@ mip-nearest, точный бюджет соседей, отказ внутри �
 сравнивает все 16 пикселей GLSL120/ESSL100. Mip внутри неравномерных
 ветвей по-прежнему не допускается; полной совместимости не заявлено.
 
+<a id="rgba16f-storage-02822"></a>
+## v0.2822 — Нативное хранилище и выборка RGBA16F
+
+[RGBA16F](GRAPHICS_TEXTURE.ru.md#rgba16f-storage-02822) хранит четыре
+little-endian IEEE binary16 на тексель, 8 байт, не замену нормированными
+байтами. Нативный семплер AGAL2 rgba (формат в потоке 0) допускает эти
+текстуры. C enum [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65) не является кодом AGAL;
+AGAL1 и несовпадающие сжатые семплеры по-прежнему отклоняются. Значения
+точно декодируются в double до nearest, bilinear и mip-интерполяции,
+затем в float для вызова. Сохраняются отрицательные значения, выше 1,
+крайние конечные и субнормальные значения. Без premultiply, преобразования
+цвета и clamp.
+
+Явный допуск встроенного CPU; гостевой Standard, float-цели, выделение
+GPU-провайдером и неконечные значения пока не поддержаны. Неверный формат,
+размер, ATF или неконечный upload не меняет данные. Прежние байтовые API
+сохраняют свою семантику.
+
+[Регрессия](../tests/graphics_texture_half.c) проверяет точную разметку mip
+и куба, байтовый бюджет, знаковый ноль, пределы, фильтры, отказ AGAL1,
+явный AGAL2 и растр с масштабированием. [Mesa](../tests/graphics_texture_half_mesa.py)
+загружает настоящую half-текстуру и проверяет 16 пикселей GLSL120/ESSL100.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -594,6 +617,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
 | `fvm_graphics_texture_bind2` | function | [include/flashvm/graphics_program2.h:110](../include/flashvm/graphics_program2.h#L110) |
 | `fvm_graphics_texture_get_bound2` | function | [include/flashvm/graphics_program2.h:116](../include/flashvm/graphics_program2.h#L116) |
+| `FVM_GRAPHICS_TEXTURE_RGBA16F` | enum constant | [include/flashvm/graphics_texture.h:65](../include/flashvm/graphics_texture.h#L65) |
 | `FVM_GraphicsShaderConstantBank` | struct | [include/flashvm/graphics_program.h:129](../include/flashvm/graphics_program.h#L129) |
 | `FVM_GraphicsShaderInputs` | struct | [include/flashvm/graphics_program.h:34](../include/flashvm/graphics_program.h#L34) |
 | `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:21](../include/flashvm/graphics_program2.h#L21) |

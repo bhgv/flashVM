@@ -53,6 +53,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_device_create_cpu` | function | [include/flashvm/graphics_device.h:110](../../../include/flashvm/graphics_device.h#L110) |
 | `fvm_graphics_device_destroy` | function | [include/flashvm/graphics_device.h:116](../../../include/flashvm/graphics_device.h#L116) |
 | `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:53](../../../include/flashvm/graphics_texture.h#L53) |
-| `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:140](../../../include/flashvm/graphics_texture.h#L140) |
+| `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:143](../../../include/flashvm/graphics_texture.h#L143) |
 | `fvm_graphics_texture_upload_atf_image` | function | [include/flashvm/graphics_atf.h:134](../../../include/flashvm/graphics_atf.h#L134) |
 <!-- source-links:end -->

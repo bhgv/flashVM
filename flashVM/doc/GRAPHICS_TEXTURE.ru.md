@@ -45,6 +45,21 @@ cube — шесть квадратных граней. Ноль уровней �
 
 **0.2778:** [CPU baselineExtended](AVM2_STAGE3D_EXTENDED.ru.md) — явное включение, RGBA8 2D/NPOT до 4096, 13 mip; cube/ATF и GPU не расширены.
 
+<a id="rgba16f-storage-02822"></a>
+## RGBA16F (0.2822)
+
+Создать [fvm_graphics_texture_create_encoded](FVM_GRAPHICS_TEXTURE_CREATE_ENCODED.ru.md)
+с [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65) на встроенном CPU без constrained.
+[Разметка](FVM_GRAPHICS_TEXTURE_LAYOUT_HALF.ru.md),
+[загрузка](FVM_GRAPHICS_TEXTURE_UPLOAD_HALF.ru.md) и
+[чтение](FVM_GRAPHICS_TEXTURE_READ_HALF.ru.md) точных конечных слов
+binary16 RGBA, little-endian, 8 байт на тексель. Общие info/level выдают
+физический размер; старые байтовые upload/read и ATF отклоняют half.
+Стороны POT до 2048, 1 или 6 граней, полная цепочка в прежнем бюджете.
+Float-цели и гостевой профиль ещё не допускаются.
+[Выборка AGAL2](GRAPHICS_AGAL2.ru.md#rgba16f-storage-02822) ·
+[Исполняемый тест](../tests/graphics_texture_half.c).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -55,11 +70,12 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_texture_create` | function | [include/flashvm/graphics_texture.h:53](../include/flashvm/graphics_texture.h#L53) |
-| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:74](../include/flashvm/graphics_texture.h#L74) |
-| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:148](../include/flashvm/graphics_texture.h#L148) |
-| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:100](../include/flashvm/graphics_texture.h#L100) |
-| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:108](../include/flashvm/graphics_texture.h#L108) |
-| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:156](../include/flashvm/graphics_texture.h#L156) |
-| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:116](../include/flashvm/graphics_texture.h#L116) |
-| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:130](../include/flashvm/graphics_texture.h#L130) |
+| `fvm_graphics_texture_create_encoded` | function | [include/flashvm/graphics_texture.h:77](../include/flashvm/graphics_texture.h#L77) |
+| `fvm_graphics_texture_dispose` | function | [include/flashvm/graphics_texture.h:151](../include/flashvm/graphics_texture.h#L151) |
+| `fvm_graphics_texture_encoding` | function | [include/flashvm/graphics_texture.h:103](../include/flashvm/graphics_texture.h#L103) |
+| `fvm_graphics_texture_info` | function | [include/flashvm/graphics_texture.h:111](../include/flashvm/graphics_texture.h#L111) |
+| `fvm_graphics_texture_layout` | function | [include/flashvm/graphics_texture.h:159](../include/flashvm/graphics_texture.h#L159) |
+| `fvm_graphics_texture_level` | function | [include/flashvm/graphics_texture.h:119](../include/flashvm/graphics_texture.h#L119) |
+| `FVM_GRAPHICS_TEXTURE_RGBA16F` | enum constant | [include/flashvm/graphics_texture.h:65](../include/flashvm/graphics_texture.h#L65) |
+| `fvm_graphics_texture_upload` | function | [include/flashvm/graphics_texture.h:133](../include/flashvm/graphics_texture.h#L133) |
 <!-- source-links:end -->

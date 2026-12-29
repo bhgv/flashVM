@@ -9,6 +9,8 @@ FVM_Result fvm_graphics_texture_read(FVM_GraphicsDevice *device, FVM_GraphicsHan
 
 Копирует ровно одну грань/mip живой своей RGBA8 в доступную на запись память вызывающего. face/level от нуля, bytes точно равен объёму подресурса. Без padding, передачи владения и выделения. Только поток владельца, синхронно, без повторного входа. [FVM_OK](../include/flashvm/flashvm.h#L44) копирует плотный RGBA8; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — токен, диапазон, null или объём; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) если нет callback чтения. Ошибка провайдера возвращается без изменения. При отказе выход сохраняется по договору callback. Не делает выборку, рисование, present, конверсию или обновление.
 
+RGBA16F требует [fvm_graphics_texture_read_half](FVM_GRAPHICS_TEXTURE_READ_HALF.ru.md); передача точного half-диапазона старому read возвращает [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -18,7 +20,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:140](../include/flashvm/graphics_texture.h#L140) |
+| `fvm_graphics_texture_read` | function | [include/flashvm/graphics_texture.h:143](../include/flashvm/graphics_texture.h#L143) |
+| `fvm_graphics_texture_read_half` | function | [include/flashvm/graphics_texture_half.h:48](../include/flashvm/graphics_texture_half.h#L48) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

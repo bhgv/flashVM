@@ -9,6 +9,8 @@ FVM_Result fvm_graphics_texture_sample_cube(FVM_GraphicsDevice *device, FVM_Grap
 
 Выбирает отсчёт живого шестигранного куба по конечному ненулевому направлению XYZ; оба адресных селектора CLAMP. Проекция, явный LOD и поведение края определены общим договором. Выход — доступный на запись массив четырёх float. [FVM_OK](../include/flashvm/flashvm.h#L44) записывает RGBA; [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — неверный ввод, [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) либо ошибка провайдера возвращается без изменения выхода. Только поток владельца, синхронно, без выделения и межгранной фильтрации.
 
+С 0.2822 та же функция допускает нативный RGBA16F, возвращая конечные значения без clamp: до восьми чтений по 8 байт, без нормировки байтов. [Договор](GRAPHICS_TEXTURE.ru.md#rgba16f-storage-02822).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -19,7 +21,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_GRAPHICS_SAMPLE_COMPONENTS` | macro / define | [include/flashvm/graphics_sampler.h:14](../include/flashvm/graphics_sampler.h#L14) |
-| `fvm_graphics_texture_sample_cube` | function | [include/flashvm/graphics_sampler.h:97](../include/flashvm/graphics_sampler.h#L97) |
+| `fvm_graphics_texture_sample_cube` | function | [include/flashvm/graphics_sampler.h:99](../include/flashvm/graphics_sampler.h#L99) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:62](../src/capi/graphics_device_internal.h#L62) |
 | `FVM_GraphicsHandle` | struct | [include/flashvm/graphics_device.h:23](../include/flashvm/graphics_device.h#L23) |
 | `FVM_GraphicsSamplerState` | struct | [include/flashvm/graphics_sampler.h:60](../include/flashvm/graphics_sampler.h#L60) |

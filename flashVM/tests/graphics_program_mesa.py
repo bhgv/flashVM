@@ -266,7 +266,7 @@ def fragment_depth_pixels(gl, program, es, library):
     print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 fragment depth 32 pixels: PASS")
 
 
-def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False, derivative_mip=False, derivative_kill=False, fragment_depth=False, fragment_mrt=False, converged_mip=False):
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False, derivative_mip=False, derivative_kill=False, fragment_depth=False, fragment_mrt=False, converged_mip=False, half_texture=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -324,13 +324,16 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
             gl.program_log(program, len(log), None, log)
             raise RuntimeError(log.value.decode(errors="replace"))
         gl.use(program)
-        if flow or samplers or flow_texture or derivatives or fragment_depth or fragment_mrt or converged_mip:
+        if flow or samplers or flow_texture or derivatives or fragment_depth or fragment_mrt or converged_mip or half_texture:
             if flow:
                 flow_pixels(gl, program, es)
             elif samplers:
                 sampler_pixels(gl, program, es)
             elif flow_texture:
                 flow_texture_pixels(gl, program, es)
+            elif half_texture:
+                from graphics_texture_half_mesa import half_pixels
+                half_pixels(gl, program, es, check)
             elif converged_mip:
                 from graphics_program_flow_mip_mesa import flow_mip_pixels
                 flow_mip_pixels(gl, program, es, check)

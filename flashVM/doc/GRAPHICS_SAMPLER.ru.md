@@ -29,6 +29,8 @@
 
 [Пиксельные тесты и провайдер](../tests/graphics_sampler_fixture.inc) проверяют фильтрацию, mip, ориентацию куба, отрицательные координаты, пределы и внедрённый отказ чтения. [AGAL tex и нативные/гостевые привязки](GRAPHICS_AGAL_TEXTURE.ru.md) используют эту примитиву; [Разовый нативный цветовой RTT](GRAPHICS_RENDER_TEXTURE.ru.md) доступен; постоянная цель AS3, RTT глубина/stencil, автоматический LOD, GPU и историческое совпадение пикселей открыты.
 
+С 0.2822 [RGBA16F](GRAPHICS_TEXTURE.ru.md#rgba16f-storage-02822) выбирает конечные half-значения вместо нормировки байтов. До восьми чтений по 8 байт, прежние адресация/фильтр/mip; интерполяция double, выход float. Без байтового преобразования, нормировки или clamp.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -39,8 +41,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_graphics_sampler_init` | function | [include/flashvm/graphics_sampler.h:72](../include/flashvm/graphics_sampler.h#L72) |
-| `fvm_graphics_texture_sample_cube` | function | [include/flashvm/graphics_sampler.h:97](../include/flashvm/graphics_sampler.h#L97) |
-| `fvm_graphics_texture_sample_face` | function | [include/flashvm/graphics_sampler.h:85](../include/flashvm/graphics_sampler.h#L85) |
+| `fvm_graphics_texture_sample_cube` | function | [include/flashvm/graphics_sampler.h:99](../include/flashvm/graphics_sampler.h#L99) |
+| `fvm_graphics_texture_sample_face` | function | [include/flashvm/graphics_sampler.h:87](../include/flashvm/graphics_sampler.h#L87) |
 | `FVM_GraphicsSamplerState` | struct | [include/flashvm/graphics_sampler.h:60](../include/flashvm/graphics_sampler.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

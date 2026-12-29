@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2822:** [Нативное хранение и выборка RGBA16F](../flashVM/doc/GRAPHICS_AGAL2.ru.md#rgba16f-storage-02822) — Конечные уровни binary16 mip/cube, точный физический бюджет, выборка AGAL2 без clamp и независимая Mesa; float-цели и гостевой допуск открыты.
+
 **0.2821:** [Mip после слияния ветвей](../flashVM/doc/GRAPHICS_AGAL2.ru.md#converged-flow-mip-02821) — AGAL2 mip до/после расходящихся путей с независимыми PC квадрата и проверкой эффективного состояния; mip внутри ветви открыт.
 
 **0.2818:** [Квадраты производных на одинаковых пробах MSAA](../flashVM/doc/GRAPHICS_AGAL2.ru.md#derivative-msaa-02818) — Нативные одноцветные backbuffer и текстурная область с 2/4/8 пробами, od/KIL на пробу, точные resolve и откат; MSAA MRT и соответствие GPU открыты.

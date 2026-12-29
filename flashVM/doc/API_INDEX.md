@@ -1,5 +1,9 @@
 # FlashVM C89/C++98 API index
 
+[R26: Native RGBA16F storage and sampling](GRAPHICS_AGAL2.md#rgba16f-storage-02822).
+
+[fvm_graphics_texture_layout_half](FVM_GRAPHICS_TEXTURE_LAYOUT_HALF.md) · [fvm_graphics_texture_upload_half](FVM_GRAPHICS_TEXTURE_UPLOAD_HALF.md) · [fvm_graphics_texture_read_half](FVM_GRAPHICS_TEXTURE_READ_HALF.md).
+
 [R26: Converged flow mip sampling](GRAPHICS_AGAL2.md#converged-flow-mip-02821).
 
 [R26: Same-sample derivative quads with MSAA](GRAPHICS_AGAL2.md#derivative-msaa-02818).
@@ -97,9 +101,9 @@
 - SWF18–20 container / Контейнер: [EN](SWF20_SUBSET.md) / [RU](SWF20_SUBSET.ru.md).
 - Stage3D streamingLevels: [EN](AVM2_STAGE3D_STREAMING.md) / [RU](AVM2_STAGE3D_STREAMING.ru.md).
 - RectangleTexture / NPOT: [EN](AVM2_RECTANGLE_TEXTURE.md) / [RU](AVM2_RECTANGLE_TEXTURE.ru.md).
-- [fvm_graphics_texture_layout_rectangle](../include/flashvm/graphics_texture.h#L166): [EN](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.ru.md).
-- [fvm_graphics_texture_create_rectangle](../include/flashvm/graphics_texture.h#L168): [EN](FVM_GRAPHICS_TEXTURE_CREATE_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_CREATE_RECTANGLE.ru.md).
-- [fvm_graphics_texture_is_rectangle](../include/flashvm/graphics_texture.h#L173): [EN](FVM_GRAPHICS_TEXTURE_IS_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_IS_RECTANGLE.ru.md).
+- [fvm_graphics_texture_layout_rectangle](../include/flashvm/graphics_texture.h#L169): [EN](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_LAYOUT_RECTANGLE.ru.md).
+- [fvm_graphics_texture_create_rectangle](../include/flashvm/graphics_texture.h#L171): [EN](FVM_GRAPHICS_TEXTURE_CREATE_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_CREATE_RECTANGLE.ru.md).
+- [fvm_graphics_texture_is_rectangle](../include/flashvm/graphics_texture.h#L176): [EN](FVM_GRAPHICS_TEXTURE_IS_RECTANGLE.md) / [RU](FVM_GRAPHICS_TEXTURE_IS_RECTANGLE.ru.md).
 - Context3DBufferUsage, createVertexBuffer/createIndexBuffer: [EN](AVM2_CONTEXT3D_BUFFER_USAGE.md) / [RU](AVM2_CONTEXT3D_BUFFER_USAGE.ru.md).
 - [fvm_graphics_buffer_create_typed_usage](../include/flashvm/graphics_buffer.h#L66): [EN](FVM_GRAPHICS_BUFFER_CREATE_TYPED_USAGE.md) / [RU](FVM_GRAPHICS_BUFFER_CREATE_TYPED_USAGE.ru.md); [fvm_graphics_buffer_usage](../include/flashvm/graphics_buffer.h#L75): [EN](FVM_GRAPHICS_BUFFER_USAGE.md) / [RU](FVM_GRAPHICS_BUFFER_USAGE.ru.md).
 - Stage3D.requestContext3DMatchingProfiles, Context3D.profile, Context3DProfile.BASELINE_EXTENDED: [EN](AVM2_STAGE3D_PROFILE_MATCHING.md) / [RU](AVM2_STAGE3D_PROFILE_MATCHING.ru.md).
@@ -502,12 +506,15 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_program_set_sampler_state2` | function | [include/flashvm/graphics_program2.h:141](../include/flashvm/graphics_program2.h#L141) |
 | `fvm_graphics_program_upload_options` | function | [include/flashvm/graphics_program.h:96](../include/flashvm/graphics_program.h#L96) |
 | `fvm_graphics_texture_bind2` | function | [include/flashvm/graphics_program2.h:110](../include/flashvm/graphics_program2.h#L110) |
-| `fvm_graphics_texture_create_extended` | function | [include/flashvm/graphics_texture.h:93](../include/flashvm/graphics_texture.h#L93) |
-| `fvm_graphics_texture_create_rectangle` | function | [include/flashvm/graphics_texture.h:168](../include/flashvm/graphics_texture.h#L168) |
+| `fvm_graphics_texture_create_extended` | function | [include/flashvm/graphics_texture.h:96](../include/flashvm/graphics_texture.h#L96) |
+| `fvm_graphics_texture_create_rectangle` | function | [include/flashvm/graphics_texture.h:171](../include/flashvm/graphics_texture.h#L171) |
 | `fvm_graphics_texture_get_bound2` | function | [include/flashvm/graphics_program2.h:116](../include/flashvm/graphics_program2.h#L116) |
-| `fvm_graphics_texture_is_rectangle` | function | [include/flashvm/graphics_texture.h:173](../include/flashvm/graphics_texture.h#L173) |
-| `fvm_graphics_texture_layout_extended` | function | [include/flashvm/graphics_texture.h:85](../include/flashvm/graphics_texture.h#L85) |
-| `fvm_graphics_texture_layout_rectangle` | function | [include/flashvm/graphics_texture.h:166](../include/flashvm/graphics_texture.h#L166) |
+| `fvm_graphics_texture_is_rectangle` | function | [include/flashvm/graphics_texture.h:176](../include/flashvm/graphics_texture.h#L176) |
+| `fvm_graphics_texture_layout_extended` | function | [include/flashvm/graphics_texture.h:88](../include/flashvm/graphics_texture.h#L88) |
+| `fvm_graphics_texture_layout_half` | function | [include/flashvm/graphics_texture_half.h:21](../include/flashvm/graphics_texture_half.h#L21) |
+| `fvm_graphics_texture_layout_rectangle` | function | [include/flashvm/graphics_texture.h:169](../include/flashvm/graphics_texture.h#L169) |
+| `fvm_graphics_texture_read_half` | function | [include/flashvm/graphics_texture_half.h:48](../include/flashvm/graphics_texture_half.h#L48) |
+| `fvm_graphics_texture_upload_half` | function | [include/flashvm/graphics_texture_half.h:37](../include/flashvm/graphics_texture_half.h#L37) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |

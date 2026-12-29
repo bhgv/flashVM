@@ -3,6 +3,7 @@
  * RU: Проверенная разметка RGBA8 mip/cube в общей таблице устройства.
  */
 #include "graphics_streaming.h"
+#include "graphics_half_private.h"
 
 #define RGBA_BYTES 4U /* Packed R,G,B,A / Плотные R,G,B,A. */
 
@@ -29,7 +30,7 @@ static unsigned int next_side(unsigned int side)
  * прямоугольные цепочки и шесть квадратных граней. Публикация после проверки. */
 static FVM_Result layout(unsigned int width, unsigned int height,
     unsigned int faces, unsigned int levels, unsigned int maximum,
-    FVM_GraphicsTextureInfo *out)
+    unsigned int texel_bytes, FVM_GraphicsTextureInfo *out)
 {
     unsigned int w = width;
     unsigned int h = height;
@@ -61,7 +62,7 @@ static FVM_Result layout(unsigned int width, unsigned int height,
     h = height;
     for (i = 0; i < levels; ++i)
     {
-        bytes = (size_t)w * h * RGBA_BYTES;
+        bytes = (size_t)w * h * texel_bytes;
         if (bytes > FVM_GRAPHICS_DEVICE_MAX_BYTES - total)
         {
             return FVM_INVALID_ARGUMENT;
@@ -93,7 +94,7 @@ FVM_API FVM_Result fvm_graphics_texture_layout(unsigned int width, unsigned int 
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return layout(width, height, faces, levels, FVM_GRAPHICS_TEXTURE_MAX_DIM, out);
+    return layout(width, height, faces, levels, FVM_GRAPHICS_TEXTURE_MAX_DIM, RGBA_BYTES, out);
 }
 
 
@@ -109,7 +110,7 @@ FVM_API FVM_Result fvm_graphics_texture_layout_extended(unsigned int width,
     if (!rectangle)
     {
         return layout(width, height, FVM_GRAPHICS_TEXTURE_2D, levels,
-            FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM, out);
+            FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM, RGBA_BYTES, out);
     }
     if (levels != 1U || !width || !height || width > FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM ||
         height > FVM_GRAPHICS_TEXTURE_EXTENDED_MAX_DIM)
@@ -138,9 +139,11 @@ static DeviceBuffer *texture_entry(FVM_GraphicsDevice *device, FVM_GraphicsHandl
 
 /* EN: Resolve one face-major mip span from validated immutable layout.
  * RU: Разрешить диапазон уровня выбранной грани по проверенной разметке. */
-static FVM_Result level_layout(const FVM_GraphicsTextureInfo *info,
+static FVM_Result level_layout(const DeviceBuffer *entry,
     unsigned int face, unsigned int level, FVM_GraphicsTextureLevel *out)
 {
+    const FVM_GraphicsTextureInfo *info = &entry->texture;
+    const unsigned int texel_bytes = entry->encoding == FVM_GRAPHICS_TEXTURE_RGBA16F ? FVM_GRAPHICS_RGBA16F_BYTES : RGBA_BYTES;
     unsigned int w = info->width;
     unsigned int h = info->height;
     unsigned int i;
@@ -152,14 +155,14 @@ static FVM_Result level_layout(const FVM_GraphicsTextureInfo *info,
     offset = (size_t)face * info->face_bytes;
     for (i = 0; i < level; ++i)
     {
-        offset += (size_t)w * h * RGBA_BYTES;
+        offset += (size_t)w * h * texel_bytes;
         w = next_side(w);
         h = next_side(h);
     }
     out->width = w;
     out->height = h;
     out->offset = offset;
-    out->bytes = (size_t)w * h * RGBA_BYTES;
+    out->bytes = (size_t)w * h * texel_bytes;
     return FVM_OK;
 }
 
@@ -207,12 +210,24 @@ FVM_API FVM_Result fvm_graphics_texture_create_encoded(FVM_GraphicsDevice *devic
     FVM_GraphicsTextureInfo info;
     FVM_Result result;
     if (!device || !out || (encoding != FVM_GRAPHICS_TEXTURE_RGBA &&
-        encoding != FVM_GRAPHICS_TEXTURE_DXT1 && encoding != FVM_GRAPHICS_TEXTURE_DXT5))
+        encoding != FVM_GRAPHICS_TEXTURE_DXT1 && encoding != FVM_GRAPHICS_TEXTURE_DXT5 &&
+        encoding != FVM_GRAPHICS_TEXTURE_RGBA16F))
     {
         return FVM_INVALID_ARGUMENT;
     }
     info.struct_size = sizeof(info);
-    result = fvm_graphics_texture_layout(width, height, faces, levels, &info);
+    if (encoding == FVM_GRAPHICS_TEXTURE_RGBA16F)
+    {
+        if (!device->reference_multisample_cpu || device->constrained_profile)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        result = fvm_graphics_texture_layout_half(width,height,faces,levels,&info);
+    }
+    else
+    {
+        result = fvm_graphics_texture_layout(width, height, faces, levels, &info);
+    }
     return result == FVM_OK ? create_layout(device, &info, encoding, 0, out) : result;
 }
 
@@ -275,7 +290,7 @@ FVM_API FVM_Result fvm_graphics_texture_level(FVM_GraphicsDevice *device,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return level_layout(&entry->texture, face, level, out);
+    return level_layout(entry, face, level, out);
 }
 
 
@@ -286,7 +301,7 @@ FVM_API FVM_Result fvm_graphics_texture_upload(FVM_GraphicsDevice *device,
     DeviceBuffer *entry = texture_entry(device, handle);
     FVM_GraphicsTextureLevel span;
     FVM_Result result;
-    if (!entry || !rgba || level_layout(&entry->texture, face, level, &span) != FVM_OK ||
+    if (!entry || !rgba || level_layout(entry, face, level, &span) != FVM_OK ||
         bytes != span.bytes)
     {
         return FVM_INVALID_ARGUMENT;
@@ -319,12 +334,12 @@ FVM_API FVM_Result fvm_graphics_texture_read(FVM_GraphicsDevice *device,
 {
     DeviceBuffer *entry = texture_entry(device, handle);
     FVM_GraphicsTextureLevel span;
-    if (!entry || !rgba || level_layout(&entry->texture, face, level, &span) != FVM_OK ||
+    if (!entry || !rgba || level_layout(entry, face, level, &span) != FVM_OK ||
         bytes != span.bytes)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!device->geometry.buffer_read)
+    if (entry->encoding == FVM_GRAPHICS_TEXTURE_RGBA16F || !device->geometry.buffer_read)
     {
         return FVM_UNSUPPORTED;
     }
@@ -343,3 +358,5 @@ FVM_API FVM_Result fvm_graphics_texture_dispose(FVM_GraphicsDevice *device, FVM_
     fvm_graphics_device_release_storage(device, entry);
     return FVM_OK;
 }
+
+#include "graphics_texture_half.inc"
