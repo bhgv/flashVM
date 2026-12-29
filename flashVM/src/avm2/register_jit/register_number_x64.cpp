@@ -4,7 +4,9 @@
  */
 #include "register_x64.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include <cstddef>
 #include <cstring>
+#include <limits>
 
 namespace fvm_avm2
 {
@@ -72,7 +74,8 @@ void assign(const RegisterLoop &loop, MixedRegisters &registers, size_t &words)
     words = loop.homes.size() + 1;
     allocate(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.values,
              words, registers.word.begin(), 0);
-    allocate(loop, WordTemporaries, sizeof(WordTemporaries) / sizeof(*WordTemporaries), registers.values,
+    const size_t words_available = sizeof(WordTemporaries) / sizeof(*WordTemporaries) - !loop.texts.empty();
+    allocate(loop, WordTemporaries, words_available, registers.values,
              words, registers.word.begin(), 1);
 }
 
@@ -240,6 +243,44 @@ void read_number(Bytes &bytes, Location target, const MixedRegisters &registers,
     }
 }
 
+/* EN: Convert the index only after checking both bounds. Load one ASCII byte through r15.
+ * RU: Привести индекс после проверки обеих границ. Прочитать один байт ASCII через r15. */
+void ascii_character(Bytes &bytes, size_t text)
+{
+    const size_t offset = text * sizeof(RegisterTextView);
+    const unsigned char zero[] = {0x66, 0x0f, 0x57, 0xc9};    /* xorpd xmm1,xmm1 */
+    const unsigned char compare[] = {0x66, 0x0f, 0x2e, 0xc1}; /* ucomisd xmm0,xmm1 */
+    append(bytes, zero);
+    append(bytes, compare);
+    const size_t negative = conditional(bytes, 0x82); /* jb: negative or unordered */
+    const unsigned char length[] = {0x49, 0x8b, 0x87}; /* mov rax,[r15+disp32] */
+    append(bytes, length);
+    word(bytes, static_cast<uint32_t>(offset + offsetof(RegisterTextView, bytes)));
+    const unsigned char widen[] = {0xf2, 0x48, 0x0f, 0x2a, 0xc8}; /* cvtsi2sd xmm1,rax */
+    append(bytes, widen);
+    append(bytes, compare);
+    const size_t outside = conditional(bytes, 0x83); /* jae: index >= length */
+    const unsigned char valid[] = {
+        0xf2, 0x48, 0x0f, 0x2c, 0xc0, /* cvttsd2si rax,xmm0 */
+        0x49, 0x8b, 0x8f              /* mov rcx,[r15+disp32] */
+    };
+    append(bytes, valid);
+    word(bytes, static_cast<uint32_t>(offset + offsetof(RegisterTextView, data)));
+    const unsigned char load[] = {
+        0x0f, 0xb6, 0x04, 0x01,      /* movzx eax,byte [rcx+rax] */
+        0xf2, 0x0f, 0x2a, 0xc0       /* cvtsi2sd xmm0,eax */
+    };
+    append(bytes, load);
+    const size_t finish = jump(bytes);
+    relocate(bytes, negative, bytes.size());
+    relocate(bytes, outside, bytes.size());
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    uint64_t bits;
+    std::memcpy(&bits, &nan, sizeof(bits));
+    literal(bytes, bits, LeftNumber);
+    relocate(bytes, finish, bytes.size());
+}
+
 /* EN: Lower one numeric instruction, preserving the original order of operands.
  * RU: Понизить одну числовую команду с сохранением исходного порядка операндов. */
 void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegisters &registers,
@@ -289,7 +330,12 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         }
         return;
     }
-    if (ins.opcode == RegisterMathCall)
+    if (ins.opcode == RegisterAsciiChar)
+    {
+        read_number(bytes, left, registers, ins.left);
+        ascii_character(bytes, ins.home);
+    }
+    else if (ins.opcode == RegisterMathCall)
     {
         read_number(bytes, left, registers, ins.left);
         if (loop.binary)
@@ -418,6 +464,11 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3,
         0x53, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57}; /* push rbx,r12,r13,r14,r15 */
     append(bytes, entry);
+    if (!loop.texts.empty())
+    {
+        const unsigned char frame[] = {0x49, 0x89, 0xd7}; /* mov r15,rdx */
+        append(bytes, frame);
+    }
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         const Location home = registers.homes[i];

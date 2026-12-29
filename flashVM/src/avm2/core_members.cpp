@@ -355,7 +355,7 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (receiver.type == FVM_VALUE_STRING && core_name(key, "length"))
     {
         size_t length;
-        const FVM_Result status = fvm_string_unit_count(receiver, length);
+        const FVM_Result status = fvm_context_string_length(context, receiver, fvm_string_size(receiver), length);
         if (status == FVM_OK)
         {
             fvm_value_number(&out, static_cast<double>(length));

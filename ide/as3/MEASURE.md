@@ -421,6 +421,21 @@ two control modes show the run-to-run variation at this scale. The
 standalone [arithmetic and Math benchmarks](../../flashVM/doc/AVM2_ROADMAP.md#forward-register-regions-and-typed-math-calls)
 time the guest computation separately.
 
+### String indexing
+
+The installed AS3 tab replay used the same DesktopView and SDL dummy on
+native x86-64 before and after the String changes. DisVM used JIT for both
+builds. Times are medians of three interleaved runs in milliseconds.
+
+| FlashVM mode | First switch, before → after | Return, before → after |
+| --- | ---: | ---: |
+| Interpreter | 8.9 → 9.8 | 6.2 → 7.6 |
+| Legacy JIT | 8.8 → 8.8 | 6.6 → 7.5 |
+| Register JIT | 9.0 → 8.5 | 7.1 → 7.1 |
+
+The string optimization targets text scans. The tab replay shows a much
+smaller change than the [standalone scan benchmark](../../flashVM/doc/AVM2_ROADMAP.md#string-length-and-character-scans).
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

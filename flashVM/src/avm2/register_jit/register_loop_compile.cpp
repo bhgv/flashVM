@@ -114,12 +114,14 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
         return false;
     }
     const size_t limit = end - static_cast<size_t>(fused);
-    for (size_t i = first; i < limit; ++i)
+    for (size_t i = first; i < limit;)
     {
-        if (!lower_register_operation(state, operations[i]))
+        const size_t text = lower_register_text(state, operations + i, limit - i);
+        if (!text && !lower_register_operation(state, operations[i]))
         {
             return false;
         }
+        i += text ? text : 1;
     }
     if (!branch)
     {
@@ -144,7 +146,7 @@ namespace
 
 /* EN: Keep every guarded receiver invariant across the entire graph.
  * RU: Сохранять неизменными всех проверенных получателей графа. */
-bool stable_receivers(const RegisterLowering &state)
+bool stable_inputs(const RegisterLowering &state)
 {
     const RegisterLoop &loop = state.loop;
     for (size_t i = 0; i < loop.fields.size() + loop.calls.size(); ++i)
@@ -152,6 +154,22 @@ bool stable_receivers(const RegisterLowering &state)
         const size_t receiver = i < loop.fields.size() ? loop.fields[i].receiver :
             loop.calls[i - loop.fields.size()].receiver;
         const size_t home = state.by_local[receiver];
+        if (home != NoRegisterValue && loop.homes[home].written)
+        {
+            return false;
+        }
+    }
+    for (fvm_detail::map<size_t, size_t>::const_iterator i = state.by_length.begin(); i != state.by_length.end(); ++i)
+    {
+        const size_t home = state.by_local[i->first];
+        if (home != NoRegisterValue && loop.homes[home].written)
+        {
+            return false;
+        }
+    }
+    for (size_t i = 0; i < loop.texts.size(); ++i)
+    {
+        const size_t home = state.by_local[loop.texts[i].local];
         if (home != NoRegisterValue && loop.homes[home].written)
         {
             return false;
@@ -176,7 +194,7 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
     {
         loop.maximum_work = last + 1 - first + loop.inline_work;
     }
-    return accepted && !loop.homes.empty() && stable_receivers(state);
+    return accepted && (!branching || loop.texts.empty()) && !loop.homes.empty() && stable_inputs(state);
 }
 
 /* EN: Keep locals in the word lane when a word operator updates them and every store is Int32.
@@ -226,7 +244,7 @@ void emit_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopGate &gate
     parent.blocks.back().code = child;
     RegisterLoopHeader header = {exit, loop.maximum_work, 0, loop.homes.size(), loop.binary64,
                                  loop.fields.size(), loop.calls.size(), loop.inline_work, loop.inline_slots,
-                                 !loop.blocks.empty(), loop.once, loop.unary || loop.binary};
+                                 !loop.blocks.empty(), loop.once, loop.unary || loop.binary, loop.texts.size()};
     const bool emitted = loop.binary64 ? emit_number_loop(loop, *child, header.words, code_left) :
         emit_register_loop(loop, *child, header.words, code_left);
     if (!emitted)
@@ -240,7 +258,8 @@ void emit_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopGate &gate
     const size_t homes = loop.homes.size() * sizeof(RegisterHome);
     const size_t fields = loop.fields.size() * sizeof(RegisterField);
     const size_t calls = loop.calls.size() * sizeof(RegisterCall);
-    child->source.resize(sizeof(header) + homes + fields + calls);
+    const size_t texts = loop.texts.size() * sizeof(RegisterText);
+    child->source.resize(sizeof(header) + homes + fields + calls + texts);
     unsigned char *const source = child->source.begin();
     std::memcpy(source, &header, sizeof(header));
     if (homes)
@@ -255,6 +274,10 @@ void emit_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopGate &gate
     {
         std::memcpy(source + sizeof(header) + homes + fields, loop.calls.begin(), calls);
     }
+    if (texts)
+    {
+        std::memcpy(source + sizeof(header) + homes + fields + calls, loop.texts.begin(), texts);
+    }
     gate.exit = header.exit;
     gate.child = child_index;
 }
@@ -265,7 +288,7 @@ void reset_locals(const RegisterLoop &loop, fvm_detail::vector<size_t> &by_local
 {
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
-        if (!loop.homes[i].field)
+        if (!loop.homes[i].field && !loop.homes[i].length)
         {
             by_local[loop.homes[i].slot] = NoRegisterValue;
         }
@@ -317,6 +340,24 @@ bool useful_region(const RegisterLoop &loop)
         }
     }
     return false;
+}
+
+/* EN: String patterns may consume three adjacent instructions inside this entry.
+ * RU: Шаблон чтения строки может объединить три соседние команды внутри этого входа. */
+size_t text_window(size_t first, size_t end, size_t budget,
+                   const fvm_detail::vector<unsigned char> &entries,
+                   const fvm_detail::vector<RegisterLoopGate> &gates)
+{
+    const size_t maximum = std::min(std::min(end - first, budget), static_cast<size_t>(3));
+    size_t count = 1;
+    for (; count < maximum; ++count)
+    {
+        if (entries[first + count] || gates[first + count].exit)
+        {
+            break;
+        }
+    }
+    return count;
 }
 }
 
@@ -390,8 +431,16 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
         for (; end + 1 < method.length && scan_left &&
              (end == first || (!entries[end] && !gates[end].exit)); ++end)
         {
-            --scan_left;
             const Instruction &ins = operations[end];
+            const size_t text = ins.opcode == GetLocal ? lower_register_text(state, operations + end,
+                text_window(end, method.length - 1, scan_left, entries, gates)) : 0;
+            if (text)
+            {
+                scan_left -= text;
+                end += text - 1;
+                continue;
+            }
+            --scan_left;
             if (math && !loop.unary && !loop.binary && (ins.opcode == CallProperty || ins.opcode == CallPropVoid))
             {
                 if (!lower_register_math(state, ins))
@@ -404,13 +453,16 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
                 break;
             }
         }
-        reset_locals(loop, by_local);
         const bool exit_stack = state.stack.empty() || (state.stack.size() == 1 && register_scalar_operands(state, 1));
-        if (exit_stack && (math ? loop.unary || loop.binary : end - first >= 3 && useful_region(loop)))
+        const bool stable = stable_inputs(state);
+        reset_locals(loop, by_local);
+        const bool useful = math ? loop.unary || loop.binary :
+            !loop.texts.empty() || (end - first >= 3 && useful_region(loop));
+        if (stable && exit_stack && useful)
         {
             if (!state.stack.empty())
             {
-                const RegisterHome output = {NoRegisterValue, false, false, false, false};
+                const RegisterHome output = {NoRegisterValue, false, false, false, false, false};
                 loop.homes.push_back(output);
                 register_write(state, loop.homes.size() - 1, state.stack.back().word);
             }
@@ -433,6 +485,8 @@ bool register_region_candidate(const FVM_AVM2Movie &movie, const Instruction &in
         return true;
     case GetLex:
         return math_operand(movie, ins);
+    case CallProperty:
+        return register_char_call(movie, ins);
     default:
         return false;
     }

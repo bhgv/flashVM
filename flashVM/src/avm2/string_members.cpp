@@ -17,6 +17,7 @@
 #include "flashvm/standard.h"
 #include "flashvm/table.h"
 #include <limits>
+#include <new>
 
 namespace fvm_avm2
 {
@@ -31,17 +32,16 @@ FVM_Result decode_text(Script &script, const FVM_Value &text, size_t limit, Unit
     {
         return FVM_OUT_OF_MEMORY;
     }
-    for (size_t i = 0; i < bytes; ++i)
-    {
-        const FVM_Result status = script.work.step();
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-    }
-    return fvm_string_units(text, units);
+    const FVM_Result status = script.work.step(bytes);
+    return status == FVM_OK ? fvm_string_units(text, units) : status;
 }
 
+/* EN/RU: See string_ranges.hpp. / См. string_ranges.hpp. */
+double ascii_char_code(const char *text, size_t length, double index)
+{
+    return index >= 0 && index < static_cast<double>(length) ?
+        static_cast<unsigned char>(text[static_cast<size_t>(index)]) : std::numeric_limits<double>::quiet_NaN();
+}
 
 /* EN: Test whether a complete surrogate pair fits in the requested UTF-16 range.
  * RU: Проверить, помещается ли суррогатная пара в заданный диапазон UTF-16. */
@@ -94,6 +94,85 @@ enum TextMethod
     Concat, LowerCase, UpperCase, StringValue, ScalarCount, ScalarOffset,
     Match, Search, Replace, LocaleCompare, UnknownText
 };
+
+/* EN: Read a single unit from an already validated non-ASCII span.
+ * RU: Прочитать одну единицу из уже проверенного буфера с кодами вне ASCII. */
+unsigned int string_code_at(const FVM_Value &text, size_t bytes, size_t index)
+{
+    size_t at = 0;
+    for (size_t unit = 0; at < bytes; ++unit)
+    {
+        unsigned long code = 0;
+        if (fvm_string_read(text.string, bytes, at, code) != FVM_OK)
+        {
+            break; /* The counted immutable span was validated before the scan. */
+        }
+        if (code >= FVM_UTF16_SUPPLEMENTARY_OFFSET)
+        {
+            code -= FVM_UTF16_SUPPLEMENTARY_OFFSET;
+            if (index == unit)
+            {
+                return static_cast<unsigned int>(FVM_UTF16_HIGH_SURROGATE_BASE + (code >> FVM_UTF16_PAIR_PAYLOAD_BITS));
+            }
+            if (index == ++unit)
+            {
+                return static_cast<unsigned int>(FVM_UTF16_LOW_SURROGATE_BASE + (code & FVM_UTF16_PAIR_PAYLOAD_MASK));
+            }
+        }
+        else if (index == unit)
+        {
+            return static_cast<unsigned int>(code);
+        }
+    }
+    return 0;
+}
+
+/* [GC:] EN: Read an already numeric index without allocating an owned UTF-16 copy per call.
+ * RU: Прочитать по готовому числовому индексу без выделения отдельной копии UTF-16 на вызов. */
+FVM_Result numeric_char_code(Script &script, const FVM_Value &text, size_t limit, double index, FVM_Value &out)
+{
+    const size_t bytes = fvm_string_size(text);
+    if (bytes > limit)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    size_t units = 0;
+    FVM_Result status = script.work.step(bytes);
+    if (status == FVM_OK)
+    {
+        status = fvm_context_string_length(script.context, text, bytes, units);
+    }
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (bytes == units)
+    {
+        fvm_value_number(&out, ascii_char_code(text.string, bytes, index));
+        return FVM_OK;
+    }
+    if (!(index >= 0 && index < static_cast<double>(units)))
+    {
+        fvm_value_number(&out, std::numeric_limits<double>::quiet_NaN());
+        return FVM_OK;
+    }
+    const size_t at = static_cast<size_t>(index);
+    const Units *view = 0;
+    try
+    {
+        status = fvm_string_read_view(script.context, text, view);
+    }
+    catch (const std::bad_alloc &)
+    {
+        status = FVM_NOT_FOUND; /* The decoded cache is optional. */
+    }
+    if (status == FVM_OK || status == FVM_NOT_FOUND)
+    {
+        fvm_value_number(&out, status == FVM_OK ? (*view)[at] : string_code_at(text, bytes, at));
+        return FVM_OK;
+    }
+    return status;
+}
 
 /* EN: Resolve exact builtin spellings, including FlashVM's Unicode extensions.
  * RU: Распознать точные имена встроенных функций и Unicode-расширений FlashVM. */
@@ -386,6 +465,10 @@ FVM_Result Activation::call_string(const FVM_Value &receiver, const FVM_Value &k
         return RegexOperation(*this).string(receiver, key, count, args, out);
     }
     const size_t limit = available_ / sizeof(unsigned int);
+    if (method == CharCodeAt && (!count || (args[0].type == FVM_VALUE_NUMBER && !args[0].metatable)))
+    {
+        return numeric_char_code(script_, receiver, limit, count ? args[0].number : 0, out);
+    }
     Units text;
     FVM_Result status = decode_text(script_, receiver, limit, text);
     if (status != FVM_OK)

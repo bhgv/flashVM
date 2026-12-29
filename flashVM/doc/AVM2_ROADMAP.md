@@ -527,6 +527,38 @@ median of nine batches took the following times in milliseconds.
 [AMD64 C call](../src/avm2/register_jit/register_number_x64.cpp) ·
 [Budget, coercion and exception regression](../tests/avm2_register_regions.cpp)
 
+#### String length and character scans
+
+The context remembers validated UTF-16 lengths alongside complete immutable
+string allocations. For an ASCII string, the byte count is also the unit
+count. The ordinary `charCodeAt` path uses that result for direct byte
+indexing, or uses a borrowed decoded view or a counted scan for Unicode.
+Only already numeric indices use this shortcut. Dynamic coercion and
+worker cancellation retain their ordinary checks.
+
+The AMD64 register JIT now reads the UTF-16 length of an invariant string
+local at region entry. It also lowers adjacent local receiver, numeric
+index and public `charCodeAt` instructions to a bounds check and one
+byte load for validated ASCII. The string remains rooted in the original
+activation. Forward fragments and linear loops charge the exact original
+per-call byte work. On a type or budget mismatch, ordinary dispatch
+resumes at the original instruction. Unicode character indexing uses the
+ordinary path. Branching loops can use individual forward fragments.
+
+The [string regression](../tests/avm2_register_strings.cpp) checks
+embedded NUL, Cyrillic, a supplementary pair, numeric index edges and each
+guest budget boundary. `flashvm_tests_avm2_register_strings --benchmark`
+measures eight warmed scans of 4,096 ASCII bytes. On native x86-64 on
+29 December 2026, the median of seven runs was 100.331 ms in the interpreter,
+99.220 ms in the legacy JIT and 0.114 ms in the register JIT. Each mode
+reported 151,400,551 guest work units for the warmup and timed scans,
+including the byte charges made by the original String contract.
+
+[String allocation metadata](../src/core/string_pool.cpp) ·
+[Ordinary character reads](../src/avm2/string_members.cpp) ·
+[String admission and accounting](../src/avm2/register_jit/register_loop_runtime.cpp) ·
+[AMD64 bounds and byte load](../src/avm2/register_jit/register_number_x64.cpp)
+
 - Maintain a Flash Player 9 matrix of tags, opcodes and APIs with versions, tests and known discrepancies. Keep source and reproducible builds for external samples. Test real movies, playback and debugging, mixed movies and existing AVM1 regressions. Record results with and without StyxRPC and for each tested platform and graphics configuration.
 - Maintain native parity on x86, x86-64, ARMv7, ARM64, RV32 and RV64 as ABC coverage grows. Exercise branches, calls, exceptions, GC and debugger stops in both modes. Profile hot paths before optimizing.
 - **Release criterion.** Each claimed SWF 9 feature has a reproducible test and documented API boundaries. Claim full compatibility after closing the matrix and running an independent SWF corpus.

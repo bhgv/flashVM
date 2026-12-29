@@ -92,6 +92,32 @@ void fvm_context_forget_string(FVM_Context *c, const char *data, bool read_cache
     }
 }
 
+/* [GC:] EN/RU: See string_storage.hpp. / См. string_storage.hpp. */
+FVM_Result fvm_context_string_length(FVM_Context *context, const FVM_Value &text, size_t bytes, size_t &units)
+{
+    const fvm_detail::map<size_t, size_t>::iterator owned =
+        context->string_allocations.find(reinterpret_cast<size_t>(text.string));
+    if (owned != context->string_allocations.end() && owned->second < context->strings.size())
+    {
+        FVM_ContextString &storage = context->strings[owned->second];
+        if (storage.length == bytes)
+        {
+            if (storage.units == static_cast<size_t>(-1))
+            {
+                const FVM_Result status = fvm_string_unit_count(text.string, bytes, units);
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+                storage.units = units;
+            }
+            units = storage.units;
+            return FVM_OK;
+        }
+    }
+    return fvm_string_unit_count(text.string, bytes, units);
+}
+
 
 /* [GC:] EN/RU: See string_storage.hpp. / См. string_storage.hpp. */
 FVM_Result fvm_string_read_view(FVM_Context *context, const FVM_Value &text,

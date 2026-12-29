@@ -385,6 +385,8 @@ if(FVM_BUILD_TESTS)
                  COMMAND flashvm_tests_avm2_register_flow --require-register-flow)
         add_test(NAME flashvm_tests_avm2_register_regions_native
                  COMMAND flashvm_tests_avm2_register_regions --require-register-regions)
+        add_test(NAME flashvm_tests_avm2_register_strings_native
+                 COMMAND flashvm_tests_avm2_register_strings --require-register-strings)
     endif()
 elseif(FVM_BUILD_DESKTOP_FRONTEND AND (FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO))
     # EN/RU: Keep the installed-player replay available on demand / тест для установленного плеера по запросу.

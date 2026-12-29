@@ -69,5 +69,38 @@ class FVM_ExecutionWorkScope
         }
         return FVM_OK;
     }
+
+
+    /* EN: Charge contiguous work without changing the exact failure boundary or worker polls.
+     * RU: Учесть непрерывный объём работы, сохраняя точную границу отказа и проверки потока. */
+    FVM_Result step(size_t amount)
+    {
+        if (!enabled_)
+        {
+            return FVM_OK;
+        }
+        if (context_->worker)
+        {
+            for (size_t i = 0; i < amount; ++i)
+            {
+                const FVM_Result result = step();
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+            return FVM_OK;
+        }
+        const unsigned long limit = context_->runtime->config.instruction_limit;
+        const unsigned long ceiling = limit ? limit : std::numeric_limits<unsigned long>::max();
+        const unsigned long left = context_->avm1_steps < ceiling ? ceiling - context_->avm1_steps : 0;
+        if (amount > left)
+        {
+            context_->avm1_steps += left;
+            return FVM_ERROR;
+        }
+        context_->avm1_steps += static_cast<unsigned long>(amount);
+        return FVM_OK;
+    }
 };
 #endif

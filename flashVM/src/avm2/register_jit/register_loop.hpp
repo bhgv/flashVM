@@ -21,7 +21,7 @@ enum RegisterOpcode
     RegisterLiteral, RegisterRead, RegisterWrite,
     RegisterAdd, RegisterSubtract, RegisterMultiply, RegisterAnd, RegisterOr, RegisterXor,
     RegisterSignedWord, RegisterUnsignedWord, RegisterNumberAdd, RegisterNumberSubtract,
-    RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall
+    RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall, RegisterAsciiChar
 };
 
 enum RegisterPredicate
@@ -73,8 +73,24 @@ struct RegisterHome
     bool written;
     bool word; /* A checked Int32 retained in the mixed loop's word lane. */
     bool field;   /* Read and publish a slot of an invariant receiver. */
+    bool length;  /* UTF-16 length read from an invariant string local. */
 };
 
+/* EN: One local providing a rooted ASCII string for register indexing.
+ * RU: Локальный слот с удерживаемой строкой ASCII для регистрового доступа. */
+struct RegisterText
+{
+    size_t local;
+    size_t reads; /* Byte charges for this many charCodeAt evaluations per passage. */
+};
+
+/* EN: Borrowed immutable slice passed as the third argument to an AMD64 leaf.
+ * RU: Заимствованный неизменяемый буфер, передаваемый третьим аргументом блоку AMD64. */
+struct RegisterTextView
+{
+    const char *data;
+    size_t bytes;
+};
 /* EN: A field owned by one exact instance class in the current movie.
  * RU: Поле экземпляра точного класса текущего фильма. */
 struct RegisterField
@@ -103,6 +119,7 @@ struct RegisterLoop
     fvm_detail::vector<RegisterField> fields;
     fvm_detail::vector<RegisterCall> calls;
     fvm_detail::vector<RegisterBlock> blocks; /* Empty for the constant-work linear loop. */
+    fvm_detail::vector<RegisterText> texts;   /* Invariant string locals passed as prepared views. */
     size_t values;
     RegisterCondition condition; /* Back edge of the constant-work linear loop. */
     bool binary64;   /* Locals and virtual values use Number; word operations convert explicitly. */
@@ -138,6 +155,7 @@ struct RegisterLoopHeader
     bool branching; /* Native argument is a work budget rather than an iteration count. */
     bool once;      /* Execute only one forward passage. */
     bool math;      /* Validate and consume the Math receiver at the top of the incoming stack. */
+    size_t texts;   /* Number of ASCII descriptors after the field and call records. */
 };
 
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.

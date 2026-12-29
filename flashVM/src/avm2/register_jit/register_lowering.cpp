@@ -4,6 +4,7 @@
  */
 #include "register_lowering.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "../core_members.hpp"
 #include <algorithm>
 namespace fvm_avm2
 {
@@ -27,7 +28,7 @@ size_t find_home(RegisterLowering &state, size_t slot)
     size_t &index = state.by_local[slot];
     if (index == NoRegisterValue)
     {
-        const RegisterHome home = {slot, false, false, false, false};
+        const RegisterHome home = {slot, false, false, false, false, false};
         index = state.loop.homes.size();
         state.loop.homes.push_back(home);
     }
@@ -112,6 +113,118 @@ bool lower_register_math(RegisterLowering &state, const Instruction &ins)
         state.stack.push_back(result);
     }
     return true;
+}
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool register_char_call(const FVM_AVM2Movie &movie, const Instruction &ins)
+{
+    if (ins.opcode != CallProperty || ins.arguments > 1)
+    {
+        return false;
+    }
+    const Property &binding = movie.properties[ins.index];
+    return core_name(binding.member, "charCodeAt") && register_public_binding(movie, binding);
+}
+
+namespace
+{
+/* EN: Reuse the read-only UTF-16 count for all length queries on this local.
+ * RU: Переиспользовать число единиц UTF-16 для всех обращений к длине данного слота. */
+size_t text_length(RegisterLowering &state, size_t slot)
+{
+    const fvm_detail::map<size_t, size_t>::iterator old = state.by_length.find(slot);
+    if (old != state.by_length.end())
+    {
+        return register_read(state, old->second);
+    }
+    const RegisterHome home = {slot, true, false, false, false, true};
+    const size_t index = state.loop.homes.size();
+    state.loop.homes.push_back(home);
+    state.by_length[slot] = index;
+    return register_read(state, index);
+}
+
+/* EN: Reuse one borrowed view and count each typed character access.
+ * RU: Переиспользовать один вид строки и учитывать каждое типизированное чтение символа. */
+size_t text_character(RegisterLowering &state, size_t slot, size_t operand)
+{
+    RegisterLoop &loop = state.loop;
+    const fvm_detail::map<size_t, size_t>::iterator old = state.by_text.find(slot);
+    size_t index;
+    if (old == state.by_text.end())
+    {
+        index = loop.texts.size();
+        const RegisterText string = {slot, 0};
+        loop.texts.push_back(string);
+        state.by_text[slot] = index;
+    }
+    else
+    {
+        index = old->second;
+    }
+    ++loop.texts[index].reads;
+    return operation(loop, RegisterAsciiChar, operand, NoRegisterValue, index);
+}
+
+/* EN: Recognize a simple numeric index before mutating the symbolic stack.
+ * RU: Распознать простой числовой индекс до изменения символического стека. */
+bool text_index(const RegisterLowering &state, size_t source, const Instruction &ins)
+{
+    switch (ins.opcode)
+    {
+    case PushByte: case PushShort: case PushInt: case PushUInt: case PushDouble:
+        return ins.literal.type == FVM_VALUE_NUMBER && !ins.literal.metatable;
+    case GetLocal:
+        return ins.index != source && register_receiver_class(state.movie, state.method, ins.index) == FVM_AVM2_NO_CLASS;
+    default:
+        return false;
+    }
+}
+}
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+size_t lower_register_text(RegisterLowering &state, const Instruction *operations, size_t available)
+{
+    if (available < 2 || operations[0].opcode != GetLocal)
+    {
+        return 0;
+    }
+    const size_t slot = operations[0].index;
+    const Instruction &next = operations[1];
+    if (next.opcode == GetProperty)
+    {
+        const Property &binding = state.movie.properties[next.index];
+        /* EN: Infer String from a declared formal or a character read in this region.
+         * Array and other length lookups keep their normal dispatch.
+         * RU: Определить String по объявленному параметру или чтению символа на участке.
+         * Длину Array и других объектов обслуживает обычный путь. */
+        const bool string = (slot && slot <= state.method.parameter_count &&
+            state.movie.parameters[state.method.parameters + slot - 1].type == StringType) ||
+            state.by_text.find(slot) != state.by_text.end();
+        if (string && core_name(binding.member, "length") && register_public_binding(state.movie, binding))
+        {
+            state.loop.binary64 = true;
+            state.stack.push_back(text_length(state, slot));
+            return 2;
+        }
+    }
+    if (register_char_call(state.movie, next) && !next.arguments)
+    {
+        state.loop.binary64 = true;
+        const size_t zero = operation(state.loop, RegisterLiteral);
+        state.stack.push_back(text_character(state, slot, zero));
+        return 2;
+    }
+    if (available >= 3 && text_index(state, slot, next) && register_char_call(state.movie, operations[2]) &&
+        operations[2].arguments == 1 && lower_register_scalar(state, next))
+    {
+        state.loop.binary64 = true;
+        const size_t index = state.stack.back().word;
+        state.stack.pop_back();
+        state.stack.push_back(text_character(state, slot, index));
+        return 3;
+    }
+    return 0;
 }
 
 namespace

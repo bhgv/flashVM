@@ -44,18 +44,24 @@ inline FVM_Result fvm_string_read(const char *s, size_t n, size_t &at, unsigned 
 
 /* Validate counted WTF-8 and count UTF-16 units without allocating a decoded copy.
  * Publish the count only after complete validation, including any trailing bytes. */
-inline FVM_Result fvm_string_unit_count(const FVM_Value &value, size_t &count)
+inline FVM_Result fvm_string_unit_count(const char *text, size_t n, size_t &count)
 {
     count = 0;
-    if (value.type != FVM_VALUE_STRING || !value.string)
+    if (!text)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    size_t n = fvm_string_size(value), at = 0, total = 0;
+    size_t at = 0, total = 0;
     while (at < n)
     {
+        if (static_cast<unsigned char>(text[at]) < FVM_UTF8_CONTINUATION_MARKER)
+        {
+            ++at;
+            ++total;
+            continue;
+        }
         unsigned long cp = 0;
-        FVM_Result result = fvm_string_read(value.string, n, at, cp);
+        const FVM_Result result = fvm_string_read(text, n, at, cp);
         if (result != FVM_OK)
         {
             return result;
@@ -70,6 +76,17 @@ inline FVM_Result fvm_string_unit_count(const FVM_Value &value, size_t &count)
     return FVM_OK;
 }
 
+/* EN: Count validated UTF-16 units from an ordinary tagged string.
+ * RU: Сосчитать проверенные единицы UTF-16 из обычного значения строки. */
+inline FVM_Result fvm_string_unit_count(const FVM_Value &value, size_t &count)
+{
+    if (value.type != FVM_VALUE_STRING || !value.string)
+    {
+        count = 0;
+        return FVM_INVALID_ARGUMENT;
+    }
+    return fvm_string_unit_count(value.string, fvm_string_size(value), count);
+}
 
 /* Append UTF-16 units, splitting supplementary scalars and retaining lone surrogates/NUL. */
 inline FVM_Result fvm_string_units(const FVM_Value &value, fvm_detail::vector<unsigned int> &units)

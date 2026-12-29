@@ -11,6 +11,7 @@
 #include "../loader.hpp"
 #include "../../avm1/encoding_constants.h"
 #include "../../core/sampler_state.hpp"
+#include "../../core/string_internal.hpp"
 #include <algorithm>
 #include <cstring>
 #include <functional>
@@ -22,6 +23,19 @@ namespace fvm_avm2
 
 const size_t RegisterLoopInlineWords = 64; /* Small scalar frames keep their transfer buffer on the host stack. */
 const size_t RegisterLoopInlineFields = 8; /* Small field sets keep borrowed pointers on the host stack. */
+const size_t RegisterLoopInlineTexts = 4; /* Larger text sets use an allocated scratch slice. */
+
+/* [GC:] EN: Read the validated length of a string held by the current activation.
+ * RU: Прочитать проверенную длину строки, которую удерживает текущая активация. */
+bool capture_text(FVM_Context *context, const FVM_Value &value, size_t &bytes, size_t &units)
+{
+    if (value.type != FVM_VALUE_STRING || value.metatable || !value.string)
+    {
+        return false;
+    }
+    bytes = fvm_string_size(value);
+    return fvm_context_string_length(context, value, bytes, units) == FVM_OK;
+}
 
 /* EN: Borrow an exact Number, including signed zero and NaN.
  * RU: Заимствовать точное значение Number, включая знаковый ноль и NaN. */
@@ -50,17 +64,23 @@ struct RegisterLoopFrame
     static bool admit(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                       FVM_Value **fields);
 
+    /* [GC:] EN: Prepare rooted ASCII views and cap a complete passage by the remaining guest work.
+     * RU: Подготовить удерживаемые буферы ASCII и проверить бюджет на целый проход. */
+    static bool admit_text(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                           RegisterTextView *views, unsigned long remaining, unsigned long &work);
+
     /* [GC:] EN: Execute complete iterations and publish the resulting locals.
      * RU: Выполнить целые итерации и опубликовать результат в локальных слотах. */
     template <class Cell>
     static void run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                    unsigned long budget);
+                    unsigned long remaining);
 
     /* [GC:] EN: Execute complete iterations using a prepared cell buffer.
      * RU: Выполнить целые итерации с подготовленным буфером ячеек. */
     template <class Cell>
     static void execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                        Cell *words, FVM_Value *const *fields, unsigned long budget);
+                        Cell *words, FVM_Value *const *fields, const RegisterTextView *texts,
+                        unsigned long budget, unsigned long text_work);
 };
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
@@ -136,9 +156,38 @@ bool RegisterLoopFrame::admit(Invocation &state, const FVM_JitCode &child, const
 }
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+bool RegisterLoopFrame::admit_text(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                                   RegisterTextView *views, unsigned long remaining, unsigned long &work)
+{
+    const unsigned char *cursor = child.source.begin() + sizeof(header) + header.homes * sizeof(RegisterHome) +
+        header.fields * sizeof(RegisterField) + header.calls * sizeof(RegisterCall);
+    unsigned long room = remaining - header.maximum_work;
+    for (size_t i = 0; i < header.texts; ++i)
+    {
+        RegisterText text;
+        std::memcpy(&text, cursor, sizeof(text));
+        cursor += sizeof(text);
+        const FVM_Value &value = state.activation.locals_[text.local];
+        size_t bytes, units;
+        if (!capture_text(state.context, value, bytes, units) || bytes != units ||
+            bytes > state.activation.available_ / sizeof(unsigned int) || bytes > room / text.reads)
+        {
+            return false;
+        }
+        const RegisterTextView view = {value.string, bytes};
+        views[i] = view;
+        const unsigned long cost = static_cast<unsigned long>(bytes * text.reads);
+        work += cost;
+        room -= cost;
+    }
+    return true;
+}
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 template <class Cell>
 void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                               Cell *words, FVM_Value *const *fields, unsigned long budget)
+                               Cell *words, FVM_Value *const *fields, const RegisterTextView *texts,
+                               unsigned long budget, unsigned long text_work)
 {
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
     fvm_detail::vector<FVM_Value> &stack = state.activation.stack_;
@@ -158,7 +207,16 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             continue;
         }
         const FVM_Value &value = home.field ? *fields[home.slot] : locals[home.slot];
-        if (home.word)
+        if (home.length)
+        {
+            size_t bytes, units;
+            if (!capture_text(state.context, value, bytes, units))
+            {
+                return;
+            }
+            words[i + 1] = static_cast<Cell>(units);
+        }
+        else if (home.word)
         {
             int32_t input;
             if (!register_word(value, input))
@@ -173,11 +231,11 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         }
     }
 
-    typedef unsigned long (*LoopLeaf)(Cell *, unsigned long);
+    typedef unsigned long (*LoopLeaf)(Cell *, unsigned long, const RegisterTextView *);
     LoopLeaf leaf;
     std::memcpy(&leaf, &child.memory, sizeof(leaf));
     words[0] = 0;
-    const unsigned long left = leaf(words, budget);
+    const unsigned long left = leaf(words, budget, texts);
     FVM_ExecutionModeState &mode = state.context->execution_mode;
     ++mode.stats.native_entries;
     mode.abc_register_regions += header.once;
@@ -215,7 +273,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         }
     }
     const unsigned long consumed = budget - left;
-    const unsigned long work = header.branching ? consumed : consumed * header.maximum_work;
+    const unsigned long work = header.branching ? consumed : consumed * (header.maximum_work + text_work);
     unsigned long inline_work = 0;
     if (header.inline_work)
     {
@@ -229,7 +287,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         }
     }
     state.context->avm1_steps += work;
-    state.steps += work - inline_work;
+    state.steps += work - inline_work - consumed * text_work;
     state.condition = completed != 0;
     if (state.condition)
     {
@@ -240,10 +298,11 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 template <class Cell>
 void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                           unsigned long budget)
+                           unsigned long remaining)
 {
     Cell words[RegisterLoopInlineWords];
     FVM_Value *inline_fields[RegisterLoopInlineFields];
+    RegisterTextView inline_texts[RegisterLoopInlineTexts];
     try
     {
         fvm_detail::vector<FVM_Value *> expanded_fields(header.fields > RegisterLoopInlineFields ? header.fields : 0);
@@ -252,14 +311,23 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         {
             return;
         }
+        fvm_detail::vector<RegisterTextView> expanded_texts(header.texts > RegisterLoopInlineTexts ? header.texts : 0);
+        RegisterTextView *texts = expanded_texts.empty() ? inline_texts : expanded_texts.begin();
+        unsigned long text_work = 0;
+        if (header.texts && !admit_text(state, child, header, texts, remaining, text_work))
+        {
+            return;
+        }
+        const unsigned long budget = header.once ? 1 :
+            header.branching ? remaining : remaining / (header.maximum_work + text_work);
         if (header.words <= sizeof(words) / sizeof(*words))
         {
-            execute(state, child, header, words, fields, budget);
+            execute(state, child, header, words, fields, texts, budget, text_work);
         }
         else
         {
             fvm_detail::vector<Cell> expanded(header.words);
-            execute(state, child, header, expanded.begin(), fields, budget);
+            execute(state, child, header, expanded.begin(), fields, texts, budget, text_work);
         }
     }
     catch (const std::bad_alloc &)
@@ -291,14 +359,13 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     {
         return FVM_OK;
     }
-    const unsigned long budget = header.once ? 1 : header.branching ? remaining : remaining / header.maximum_work;
     if (header.binary64)
     {
-        RegisterLoopFrame::run<double>(state, child, header, budget);
+        RegisterLoopFrame::run<double>(state, child, header, remaining);
     }
     else
     {
-        RegisterLoopFrame::run<int32_t>(state, child, header, budget);
+        RegisterLoopFrame::run<int32_t>(state, child, header, remaining);
     }
     return FVM_OK;
 }

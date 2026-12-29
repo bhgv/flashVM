@@ -51,6 +51,8 @@ struct RegisterLowering
     size_t &scan_left;                        /* Existing method-wide speculative action budget. */
     fvm_detail::vector<RegisterOperand> stack; /* Symbolic operand suffix. */
     fvm_detail::map<RegisterFieldKey, size_t> by_field; /* Canonical home by receiver and slot. */
+    fvm_detail::map<size_t, size_t> by_length; /* UTF-16 length home for each invariant string local. */
+    fvm_detail::map<size_t, size_t> by_text; /* ASCII argument record for each rooted string local. */
     fvm_detail::vector<size_t> *inline_locals; /* Optional private SSA frame for an inlined callee. */
 
     /* EN: Start a candidate with reusable local lookup and analysis budget.
@@ -95,6 +97,14 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins);
 /* EN: Lower a counted call on one borrowed Math receiver and already numeric operands.
  * RU: Перевести вызов Math с заимствованным получателем и готовыми числовыми аргументами. */
 bool lower_register_math(RegisterLowering &state, const Instruction &ins);
+
+/* EN: Test whether this is an ordinary public String.charCodeAt call.
+ * RU: Проверить, является ли команда обычным открытым вызовом String.charCodeAt. */
+bool register_char_call(const FVM_AVM2Movie &movie, const Instruction &ins);
+
+/* EN: Lower one adjacent string read within a single control-flow block.
+ * RU: Перевести последовательные команды чтения строки внутри одного базового блока. */
+size_t lower_register_text(RegisterLowering &state, const Instruction *operations, size_t available);
 
 /* EN: Resolve and lower a verified positional or named field access.
  * RU: Разрешить и перевести проверенный позиционный или именованный доступ к полю. */

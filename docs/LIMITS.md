@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | AVM2 string indexing preserves the existing byte work and scratch preflight. The register path checks the cost of one complete ASCII passage, including all character reads. | Short remaining budget resumes ordinary instruction execution. Validated lengths use one `size_t` per owned buffer. The decoded Unicode view keeps its existing cache budget. [Admission](../flashVM/src/avm2/register_jit/register_loop_runtime.cpp) · [Regression](../flashVM/tests/avm2_register_strings.cpp) |
 | 2026-12-29 | AVM2 forward register regions use the existing compilation and emitted-code budgets. A region admits enough guest work for one complete passage. | With less work available, the ordinary dispatcher reaches the exact instruction boundary. The regression checks every budget from one instruction through full execution. [Entry](../flashVM/src/avm2/register_jit/register_loop_runtime.cpp) · [Test](../flashVM/tests/avm2_register_regions.cpp) |
 | 2026-12-29 | **0.2860:** Windows [C2026](https://github.com/bhgv/flashVM/actions/runs/52558626597/job/162619642666) in generated STEPcode complex images. Linux matched all eight originals. Confirm MSVC separately. |
 | 2026-12-29 | **0.2859:** R52 short-circuit reads are exercised with original ABC 46.16. Conditional writes, SDK comparison, float and ABC 47.16 remain open. |

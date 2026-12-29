@@ -19,21 +19,27 @@ struct FVM_ContextString
 {
     char *data;    /* Context-owned bytes, with a final terminator. */
     size_t length; /* Payload bytes, including any embedded NUL. */
+    size_t units;  /* Validated UTF-16 length, or SIZE_MAX until first measured. */
 
 
     /* [GC:] EN: Initialize an unused descriptor without a buffer.
      * RU: Инициализировать свободную запись без буфера. */
-    FVM_ContextString() : data(0), length(0)
+    FVM_ContextString() : data(0), length(0), units(static_cast<size_t>(-1))
     {
     }
 
 
     /* [GC:] EN: Record bytes and their exact payload count in one descriptor.
      * RU: Сохранить bytes и точную длину count в одной записи. */
-    FVM_ContextString(char *bytes, size_t count) : data(bytes), length(count)
+    FVM_ContextString(char *bytes, size_t count) : data(bytes), length(count), units(static_cast<size_t>(-1))
     {
     }
 };
+
+
+/* EN: Count units and remember the result for a complete immutable owned string.
+ * RU: Сосчитать единицы и сохранить результат для полной неизменяемой строки текущего контекста. */
+FVM_Result fvm_context_string_length(FVM_Context *context, const FVM_Value &text, size_t bytes, size_t &units);
 
 
 /* [GC:] EN: Own decoded units and weakly identify their immutable source.

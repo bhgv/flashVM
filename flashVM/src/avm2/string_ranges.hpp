@@ -17,6 +17,10 @@ typedef fvm_detail::vector<unsigned int> Units; /* Copied UTF-16 code units, inc
  * RU: Дописать text в пределах limit и учесть работу в бюджете script. */
 FVM_Result decode_text(Script &script, const FVM_Value &text, size_t limit, Units &units);
 
+/* EN: Index a validated ASCII span with the AS3 charCodeAt numeric rules.
+ * RU: Прочитать код из проверенного ASCII-буфера по числовым правилам charCodeAt. */
+double ascii_char_code(const char *text, size_t length, double index);
+
 
 /* [GC:] EN: Encode units in [begin, end) as a counted, context-owned string in out.
  * RU: Закодировать units из [begin, end) в строку контекста с известной длиной, записать её в out. */
