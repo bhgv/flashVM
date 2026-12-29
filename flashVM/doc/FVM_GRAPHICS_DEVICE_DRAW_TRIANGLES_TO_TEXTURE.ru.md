@@ -12,13 +12,15 @@ FVM_Result fvm_graphics_device_draw_triangles_to_texture(
 ```
 
 - device: живое заимствованное устройство потока владельца. Backbuffer не требуется.
-- texture: живая своя RGBA8 2D/cube, вызов не удерживает токен.
+- texture: живая своя RGBA8/RGBA16F 2D/cube, вызов не удерживает токен.
 - face, level: существующие грань и mip от нуля.
 - indices: живой INDEX_U16 своего устройства; first_index — позиция индекса, count — число треугольников (по три последовательных индекса).
 - pipeline: null для полного viewport и defaults либо точный снимок, проверяемый относительно mip, без depth test/write и stencil.
 - work и work_state: необязательный синхронный callback и заимствованное состояние. Нельзя входить повторно или менять ресурсы/состояние владельца. Единицы как в [counted draw](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_COUNTED.ru.md).
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) публикует полный нарисованный mip либо проверяет ноль треугольников без callback. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) — неверный ввод, старый/чужой токен, диапазон, pipeline или обратная связь; [FVM_ERROR](../include/flashvm/flashvm.h#L45) — потеря устройства; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) — отсутствует программа/слот; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — нет чтения, depth или превышен лимит; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) — отказ scratch. Ошибки callback/провайдера передаются. При отказе нет частичной записи. Back/front, present_id, pipeline, другие mip/грани неизменны. Нет неявного present или постоянной цели. Позднее цель можно привязать для выборки. GPU/MSAA/RTT depth отсутствуют.
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826) — только CPU. Текстура сохраняет собственный физический формат.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

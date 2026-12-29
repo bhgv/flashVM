@@ -205,6 +205,9 @@ static int run(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,FVM_GraphicsHandle ib,
 }
 
 
+#include "graphics_half_scope.inc"
+
+
 /* EN: Check both kinds of target, all admitted counts. RU: Обе цели, все числа проб. */
 static int test(void)
 {
@@ -217,7 +220,7 @@ static int test(void)
     CHECK(geometry(d,&ib) && fvm_graphics_program_create(d,&h)==FVM_OK);
     for (n=2;n<=8;n*=2)
     {
-        CHECK(run(d,h,ib,n,0) && run(d,h,ib,n,1));
+        CHECK(run(d,h,ib,n,0) && run(d,h,ib,n,1) && half_scope(d,h,ib,n));
     }
     fvm_graphics_device_destroy(d);
     puts("PASS AGAL2 same-sample MSAA derivatives 2/4/8, per-sample od/KIL, both targets, atomic budget rollback");

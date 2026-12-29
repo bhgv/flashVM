@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2826 — R26 · Цели RGBA16F с выбором грани и MSAA
+
+[Цели RGBA16F с выбором грани и MSAA](GRAPHICS_AGAL2.ru.md#half-scope-02826) — Разовый вывод в mip и CPU-цели на 1/2/4/8 проб, независимая D24S8, усреднение half и снимки RGBA8.
+
 ## 0.2825 — R26 · Смешивание RGBA16F
 
 [Смешивание RGBA16F](GRAPHICS_AGAL2.ru.md#half-blend-02825) — Все 100 пар множителей и прямая альфа для смешанных CPU-целей.

@@ -645,6 +645,27 @@ REPLACE restriction. [CPU tests](../tests/graphics_half_blend.inc) cover
 signed channels, all pairs, masks and late overflow. The [Mesa oracle](../tests/graphics_half_blend_mesa.py)
 checks all 100 pairs using exactly representable inputs and outputs.
 
+<a id="half-scope-02826"></a>
+## v0.2826 — Scoped and multisampled RGBA16F targets
+
+The built-in CPU device now supports [one-shot mip draws](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_TO_TEXTURE.md)
+and [scoped base faces](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md)
+on finite RGBA16F textures. For P pixels and N > 1, retained color samples
+take 8PN bytes. Optional D24S8 always takes 4PN bytes, including N=1.
+Each sample uses the same [color rules](#half-blend-02825) and has separate
+depth/stencil. On resolve, average in double before rounding to binary16.
+Channels identical across samples keep every bit, including negative zero.
+The sample cache survives successful draws and is re-expanded after a clear
+or upload to that face. Other faces and mip levels stay independent.
+
+Clear maps each byte to its value divided by 255. [Copy to RGBA8](FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.md)
+saturates each channel to [0,1] and rounds to the nearest byte. For original
+physical values use [read_half](FVM_GRAPHICS_TEXTURE_READ_HALF.md).
+[Single-sample tests](../tests/graphics_texture_half.c) verify feedback rejection,
+mip output and signed HDR. [MSAA tests](../tests/graphics_half_scope.inc)
+check per-sample derivatives, discard, depth, stencil, padded snapshots,
+exact work limits and rollback. This is native CPU functionality.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

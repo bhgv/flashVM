@@ -4,6 +4,7 @@
  */
 #include "graphics_multisample_private.h"
 #include "flashvm/graphics_multisample.h"
+#include "graphics_half_private.h"
 #include <string.h>
 
 
@@ -58,17 +59,17 @@ int fvm_graphics_multisample_valid(unsigned int samples)
 
 /* EN/RU: Contract/Договор — graphics_multisample_private.h. */
 void fvm_graphics_multisample_expand(unsigned char *pixels,
-    size_t pixel_count, unsigned int samples)
+    size_t pixel_count, unsigned int samples, size_t stride)
 {
     while (pixel_count)
     {
-        unsigned char rgba[FVM_REFERENCE_RGBA_BYTES];
+        unsigned char rgba[FVM_GRAPHICS_RGBA16F_BYTES];
         unsigned int s;
         const size_t p = --pixel_count;
-        memcpy(rgba, pixels + p * FVM_REFERENCE_RGBA_BYTES, sizeof(rgba));
+        memcpy(rgba, pixels + p * stride, stride);
         for (s = 0; s < samples; ++s)
         {
-            memcpy(pixels + (p * samples + s) * FVM_REFERENCE_RGBA_BYTES, rgba, sizeof(rgba));
+            memcpy(pixels + (p * samples + s) * stride, rgba, stride);
         }
     }
 }
@@ -116,4 +117,47 @@ FVM_API unsigned int fvm_graphics_device_reference_samples(const FVM_GraphicsDev
         return 0;
     }
     return device->target.texture.token ? device->target.sample_count : device->reference_sample_count;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_multisample_private.h. */
+FVM_Result fvm_graphics_multisample_resolve_half(const unsigned char *samples,
+    unsigned char *resolved, size_t pixels, unsigned int count)
+{
+    size_t p;
+    for (p = 0; p < pixels; ++p)
+    {
+        unsigned int s, lane;
+        unsigned int changed = 0;
+        double sums[4] = {0, 0, 0, 0};
+        memcpy(resolved, samples, FVM_GRAPHICS_RGBA16F_BYTES);
+        for (s = 0; s < count; ++s)
+        {
+            double value[4];
+            if (fvm_graphics_half_texel(samples, value) != FVM_OK)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            for (lane = 0; lane < 4; ++lane)
+            {
+                const size_t offset = lane * FVM_HALF_COMPONENT_BYTES;
+                if (memcmp(samples + offset, resolved + offset, FVM_HALF_COMPONENT_BYTES))
+                {
+                    changed |= 1U << lane;
+                }
+                sums[lane] += value[lane];
+            }
+            samples += FVM_GRAPHICS_RGBA16F_BYTES;
+        }
+        for (lane = 0; lane < 4; ++lane)
+        {
+            sums[lane] /= count;
+        }
+        if (changed && fvm_graphics_half_write(resolved, sums, changed) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        resolved += FVM_GRAPHICS_RGBA16F_BYTES;
+    }
+    return FVM_OK;
 }

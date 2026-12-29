@@ -4,6 +4,8 @@
  */
 #include "flashvm/graphics_target.h"
 #include "graphics_target_private.h"
+#include "graphics_half_private.h"
+#include "graphics_multisample_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -50,12 +52,37 @@ FVM_API FVM_Result fvm_graphics_device_copy_render_target(FVM_GraphicsDevice *de
      * full snapshot. A partial failed provider read never touches the caller.
      * RU: Проверенная цель удерживается устройством; scratch — один снимок.
      * Частичный ошибочный callback не затрагивает память вызывающего. */
-    snapshot = (unsigned char *)malloc(source_bytes);
+    snapshot = (unsigned char *)malloc(device->target.half_color ? device->target.span.bytes : source_bytes);
     if (!snapshot)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    if (device->target.texture.token)
+    if (device->target.half_color)
+    {
+        size_t offset;
+        result = fvm_graphics_texture_read_half(device, device->target.texture, device->target.face,
+            0, snapshot, device->target.span.bytes);
+        /* EN: Compact forward into the same snapshot after decoding each full texel.
+         * RU: Уплотнять вперёд в том же снимке после декодирования всего текселя. */
+        for (offset = 0; result == FVM_OK && offset < source_bytes; offset += FVM_REFERENCE_RGBA_BYTES)
+        {
+            double rgba[4];
+            unsigned int lane;
+            result = fvm_graphics_half_texel(snapshot + offset * (FVM_GRAPHICS_RGBA16F_BYTES /
+                FVM_REFERENCE_RGBA_BYTES), rgba);
+            if (result != FVM_OK)
+            {
+                break;
+            }
+            for (lane = 0; lane < 4; ++lane)
+            {
+                const double value = rgba[lane];
+                snapshot[offset + lane] = value <= 0.0 ? 0U : value >= 1.0 ? 255U :
+                    (unsigned char)(value * 255.0 + 0.5);
+            }
+        }
+    }
+    else if (device->target.texture.token)
     {
         result = fvm_graphics_texture_read(device, device->target.texture,
             device->target.face, 0, snapshot, source_bytes);

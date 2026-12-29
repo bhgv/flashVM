@@ -57,7 +57,7 @@ and [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65) on
 little-endian, 8 bytes per texel. Generic info/level report physical byte
 counts; legacy byte upload/read and ATF reject half. POT sides at most 2048,
 1 or 6 faces, full chain supported within the existing device budget.
-Since 0.2823 the [native MRT transaction](GRAPHICS_AGAL2.md#rgba16f-mrt-02823) can write finite half levels with [blending since 0.2825](GRAPHICS_AGAL2.md#half-blend-02825); the scoped target and guest profile remain unsupported.
+Since 0.2823 the [native MRT transaction](GRAPHICS_AGAL2.md#rgba16f-mrt-02823) can write finite half levels with [blending since 0.2825](GRAPHICS_AGAL2.md#half-blend-02825); for scoped drawing see [RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826).
 [Native AGAL2 sampling](GRAPHICS_AGAL2.md#rgba16f-storage-02822) and
 [executable fixture](../tests/graphics_texture_half.c).
 

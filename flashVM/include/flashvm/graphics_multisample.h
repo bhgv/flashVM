@@ -35,13 +35,13 @@ FVM_API FVM_Result fvm_graphics_device_configure_reference_multisample(
 
 /* EN: Select base texture face with 1, 2, 4 or 8 samples and optional D24S8.
  * Multisampling requires the built-in CPU device. The texture's resolved
- * RGBA8 storage remains ordinary; each new scope begins from that image,
+ * RGBA8 or RGBA16F storage keeps its format; each new scope begins from that image,
  * with independent temporary samples and fresh depth/stencil. Successful
  * draws resolve immediately; uploads to that face invalidate its sample
  * colors, which the next draw expands from the resolved image. No implicit
  * mip generation. Failure preserves the previous scope. Owner thread only.
  * RU: Выбрать базовую грань текстуры с 1, 2, 4 или 8 пробами и D24S8.
- * Multisampling требует встроенный CPU. Хранилище RGBA8 остаётся обычным;
+ * Multisampling требует встроенный CPU. Формат RGBA8 или RGBA16F сохраняется;
  * новая область начинается из этого изображения, с независимыми временными
  * пробами и новой глубиной/stencil. Успешный draw сразу делает resolve;
  * upload в эту грань инвалидирует цвет проб, следующий draw разворачивает

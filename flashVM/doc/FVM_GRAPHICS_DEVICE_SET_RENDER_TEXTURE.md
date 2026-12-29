@@ -9,7 +9,7 @@ FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *device,
 ```
 
 Library: flashvm. Borrow the active configured owner-thread device and its
-live RGBA8 texture handle. `face` is zero for 2D or 0..5 for cube,
+live RGBA8/RGBA16F texture handle. `face` is zero for 2D or 0..5 for cube,
 `with_depth` is exactly 0 or 1. No ownership transfers. Select mip zero (one sample; see [multisample variant](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md));
 the temporary D24S8 (four bytes per pixel, depth one, stencil zero) is
 charged against retained device bytes. No provider callback or guest reentry.
@@ -26,6 +26,8 @@ attachment budget or allocation fails. No blocking I/O is performed.
 Scope semantics and limitations: [reference target](GRAPHICS_RENDER_TARGET.md).
 To restore the backbuffer explicitly call
 [fvm_graphics_device_set_render_back](FVM_GRAPHICS_DEVICE_SET_RENDER_BACK.md).
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU only. The output texture retains its own physical format.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

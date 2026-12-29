@@ -56,7 +56,7 @@ cube — шесть квадратных граней. Ноль уровней �
 binary16 RGBA, little-endian, 8 байт на тексель. Общие info/level выдают
 физический размер; старые байтовые upload/read и ATF отклоняют half.
 Стороны POT до 2048, 1 или 6 граней, полная цепочка в прежнем бюджете.
-С 0.2823 [нативная MRT-транзакция](GRAPHICS_AGAL2.ru.md#rgba16f-mrt-02823) записывает конечные half-уровни со [смешиванием с 0.2825](GRAPHICS_AGAL2.ru.md#half-blend-02825); scoped-цель и гостевой профиль ещё не допускаются.
+С 0.2823 [нативная MRT-транзакция](GRAPHICS_AGAL2.ru.md#rgba16f-mrt-02823) записывает конечные half-уровни со [смешиванием с 0.2825](GRAPHICS_AGAL2.ru.md#half-blend-02825); для выбранной грани см. [RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826).
 [Выборка AGAL2](GRAPHICS_AGAL2.ru.md#rgba16f-storage-02822) ·
 [Исполняемый тест](../tests/graphics_texture_half.c).
 

@@ -10,7 +10,7 @@ it is not yet a claim of full ActionScript Context3D render-target semantics.
 
 ## Lifecycle
 
-1. Configure the backbuffer and create a live RGBA8 texture (2D or cube).
+1. Configure the backbuffer and create a live RGBA8/RGBA16F texture (2D or cube).
 2. [Select a face](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.md) or [a multisample scope](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.md). Mip zero is
    selected, with a viewport matching that face. The optional temporary
    D24S8 allocation is independent of the backbuffer and charged to the
@@ -48,6 +48,8 @@ budget/resize failure, disposal, present and device loss.
 Use [fvm_graphics_device_render_size](FVM_GRAPHICS_DEVICE_RENDER_SIZE.md) for active dimensions; presented front dimensions remain unchanged. Single-sample scoped drawing delegates to the one-shot C APIs; [2x/4x/8x scopes](GRAPHICS_MULTISAMPLE.md) retain independent samples and resolve after successful draws, using the same rasterizer.
 
 [Active target copy](FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.md) reads current back or selected face without present or target mutation, distinct from front readback.
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU only. The output texture retains its own physical format.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

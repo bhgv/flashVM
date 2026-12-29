@@ -43,6 +43,8 @@ D24S8 вызывающего прежняя. Ноль треугольников
 чтения/рисования. Без неявного clear, present, изменения backbuffer,
 учёта удерживаемого хранилища и утверждений о GPU. [Точная регрессия](../tests/graphics_render_texture_depth.c).
 
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826) — очистка half на CPU нормирует байты, снимок с насыщением до RGBA8. Размеры точного чтения half и D24S8 независимы.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

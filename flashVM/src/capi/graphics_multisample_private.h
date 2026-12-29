@@ -31,12 +31,22 @@ void fvm_graphics_multisample_resolve(const unsigned char *samples,
 int fvm_graphics_multisample_valid(unsigned int samples);
 
 
-/* EN: Expand resolved RGBA8 bytes from the prefix of a sample-sized buffer
+/* EN: Expand resolved 4 or 8 byte texels from the prefix of a sample-sized buffer
  * into all of its pixel-major samples, in reverse order. No allocation.
- * RU: Развернуть RGBA8 из начала буфера проб во все пробы по пикселям,
+ * RU: Развернуть тексели по 4 или 8 байт из начала буфера проб во все пробы по пикселям,
  * в обратном порядке. Без выделения памяти. */
 void fvm_graphics_multisample_expand(unsigned char *pixels,
-    size_t pixel_count, unsigned int samples);
+    size_t pixel_count, unsigned int samples, size_t stride);
+
+
+/* EN: Average finite RGBA16F samples into a separate private image.
+ * Count is 2/4/8 per pixel. Identical channel words survive exactly.
+ * The caller discards the whole image if a nonfinite sample is found.
+ * RU: Усреднить конечные RGBA16F в отдельную рабочую картинку.
+ * На пиксель 2/4/8 проб. Совпадающие слова канала остаются без изменений.
+ * При неконечной пробе вызывающий отбрасывает всю рабочую картинку. */
+FVM_Result fvm_graphics_multisample_resolve_half(const unsigned char *samples,
+    unsigned char *resolved, size_t pixels, unsigned int count);
 
 
 /* EN: Return fixed offset in a pixel, for valid count and index.

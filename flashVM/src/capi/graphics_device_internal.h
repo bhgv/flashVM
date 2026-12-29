@@ -39,8 +39,7 @@ typedef struct DeviceBuffer
 } DeviceBuffer;
 
 
-/* EN: Temporary reference framebuffer bound to one live texture face.
- * RU: Временная эталонная поверхность одной живой грани текстуры. */
+/* EN: Scoped texture framebuffer. RU: Временная поверхность одной грани текстуры. */
 typedef struct FvmTextureTarget
 {
     FVM_GraphicsHandle texture; /* Weak token, zero when inactive / Слабый токен. */
@@ -51,6 +50,7 @@ typedef struct FvmTextureTarget
     unsigned char *colors; /* Owned temporary RGBA samples / Временные пробы RGBA. */
     size_t color_bytes; /* Additional retained bytes / Дополнительные байты. */
     unsigned int sample_count; /* Active sample count / Число проб цели. */
+    int half_color; /* Native RGBA16F face / Нативная грань RGBA16F. */
     int colors_dirty; /* Resolved upload not yet expanded / Upload ещё не развёрнут. */
     FVM_GraphicsPipelineState pipeline; /* Isolated scope / Отдельная область. */
     FVM_GraphicsStencilState stencil; /* Isolated scope / Отдельная область. */

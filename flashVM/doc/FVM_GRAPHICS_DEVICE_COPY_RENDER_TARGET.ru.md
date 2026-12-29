@@ -17,6 +17,8 @@ FVM_Result fvm_graphics_device_copy_render_target(FVM_GraphicsDevice *device,
 
 [Исходник теста](../tests/graphics_render_target.c) проверяет ограниченную копию, alpha, padding, неверную capacity и изоляцию опубликованного front. [Размер активной цели](FVM_GRAPHICS_DEVICE_RENDER_SIZE.ru.md) нужен для выделения памяти, [readback front](FVM_GRAPHICS_DEVICE_READBACK.ru.md) — для уже показанного изображения. [Реализация](../src/capi/graphics_target_copy.c).
 
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826) — очистка half на CPU нормирует байты, снимок с насыщением до RGBA8. Размеры точного чтения half и D24S8 независимы.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

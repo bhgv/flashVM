@@ -6,6 +6,8 @@
 #include "graphics_multisample_private.h"
 #include "flashvm/graphics_render_texture_depth.h"
 #include "graphics_stencil_private.h"
+#include "graphics_half_private.h"
+#include "graphics_depth_private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -66,11 +68,11 @@ static FVM_Result render_texture(FVM_GraphicsDevice *device,
     {
         return result;
     }
-    if (encoding != FVM_GRAPHICS_TEXTURE_RGBA)
+    if (encoding != FVM_GRAPHICS_TEXTURE_RGBA && encoding != FVM_GRAPHICS_TEXTURE_RGBA16F)
     {
         return FVM_UNSUPPORTED;
     }
-    if ((depth && depth_bytes != span.bytes) || (!depth && depth_bytes) ||
+    if ((depth && depth_bytes != (size_t)span.width * span.height * FVM_DRAW_DEPTH_STRIDE) || (!depth && depth_bytes) ||
         (stencil && (!depth || !valid_stencil(stencil))))
     {
         return FVM_INVALID_ARGUMENT;
@@ -109,6 +111,7 @@ static FVM_Result render_texture(FVM_GraphicsDevice *device,
     {
         return result;
     }
+    target.half_color_mask = encoding == FVM_GRAPHICS_TEXTURE_RGBA16F ? 1U : 0U;
     target.width = span.width;
     target.height = span.height;
     target.depth = NULL;
@@ -145,14 +148,18 @@ static FVM_Result render_texture(FVM_GraphicsDevice *device,
         }
         memcpy(target.depth, depth, depth_bytes);
     }
-    result = fvm_graphics_texture_read(device, texture, face, level, target.pixels, span.bytes);
+    result = target.half_color_mask ?
+        fvm_graphics_texture_read_half(device, texture, face, level, target.pixels, span.bytes) :
+        fvm_graphics_texture_read(device, texture, face, level, target.pixels, span.bytes);
     if (result == FVM_OK)
     {
         result = fvm_draw_triangles_scratch(&target, indices, first_index, count);
     }
     if (result == FVM_OK)
     {
-        result = fvm_graphics_texture_upload(device, texture, face, level, target.pixels, span.bytes);
+        result = target.half_color_mask ?
+            fvm_graphics_texture_upload_half(device, texture, face, level, target.pixels, span.bytes) :
+            fvm_graphics_texture_upload(device, texture, face, level, target.pixels, span.bytes);
     }
     if (result == FVM_OK && depth)
     {
@@ -198,8 +205,9 @@ FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
     FvmTextureTarget *selected = &device->target;
     FvmDrawTarget target;
     unsigned char *resolved;
-    const size_t pixels = selected->span.bytes / FVM_REFERENCE_RGBA_BYTES;
-    const size_t sample_units = selected->color_bytes / FVM_REFERENCE_RGBA_BYTES;
+    const size_t stride = selected->half_color ? FVM_GRAPHICS_RGBA16F_BYTES : FVM_REFERENCE_RGBA_BYTES;
+    const size_t pixels = selected->span.bytes / stride;
+    const size_t sample_units = selected->color_bytes / stride;
     FVM_Result result = fvm_draw_validate_indices(device, indices, first, count);
     if (result != FVM_OK || !count)
     {
@@ -215,6 +223,7 @@ FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
     {
         return result;
     }
+    target.half_color_mask = selected->half_color ? 1U : 0U;
     target.width = selected->span.width;
     target.height = selected->span.height;
     target.sample_count = selected->sample_count;
@@ -251,11 +260,12 @@ FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
          * backwards in private memory. A failure leaves the dirty flag set.
          * RU: Новая область или upload: читать разрешённое начало, разворачивать
          * в обратном порядке в закрытой памяти. При ошибке dirty остаётся. */
-        result = fvm_graphics_texture_read(device, selected->texture, selected->face,
-            0, target.pixels, selected->span.bytes);
+        result = selected->half_color ?
+            fvm_graphics_texture_read_half(device, selected->texture, selected->face, 0, target.pixels, selected->span.bytes) :
+            fvm_graphics_texture_read(device, selected->texture, selected->face, 0, target.pixels, selected->span.bytes);
         if (result == FVM_OK)
         {
-            fvm_graphics_multisample_expand(target.pixels, pixels, selected->sample_count);
+            fvm_graphics_multisample_expand(target.pixels, pixels, selected->sample_count, stride);
         }
     }
     else if (result == FVM_OK)
@@ -270,7 +280,16 @@ FVM_Result fvm_draw_multisample_texture(FVM_GraphicsDevice *device,
     {
         result = work(work_state, sample_units);
     }
-    if (result == FVM_OK)
+    if (result == FVM_OK && selected->half_color)
+    {
+        result = fvm_graphics_multisample_resolve_half(target.pixels, resolved, pixels, selected->sample_count);
+        if (result == FVM_OK)
+        {
+            result = fvm_graphics_texture_upload_half(device, selected->texture, selected->face, 0,
+                resolved, selected->span.bytes);
+        }
+    }
+    else if (result == FVM_OK)
     {
         fvm_graphics_multisample_resolve(target.pixels, resolved, pixels, selected->sample_count);
         result = fvm_graphics_texture_upload(device, selected->texture, selected->face, 0,

@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2826:** [Scoped and multisampled RGBA16F targets](../flashVM/doc/GRAPHICS_AGAL2.md#half-scope-02826) — One-shot mip rendering and scoped 1/2/4/8-sample CPU targets with independent D24S8, half resolve and byte snapshots.
+
 **0.2825:** [RGBA16F blending](../flashVM/doc/GRAPHICS_AGAL2.md#half-blend-02825) — All 100 factor pairs and straight-alpha source-over on mixed CPU targets.
 
 **0.2823:** [Mixed RGBA16F native MRT](../flashVM/doc/GRAPHICS_AGAL2.md#rgba16f-mrt-02823) — Finite binary16 render targets, exact per-format stride, shared D24S8 and deterministic rounding; guest and GPU admission remain open.

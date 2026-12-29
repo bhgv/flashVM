@@ -46,7 +46,7 @@ sample; color readback is ordinary resolved RGBA8.
 - [fvm_graphics_device_clear_reference](FVM_GRAPHICS_DEVICE_CLEAR_REFERENCE.md)
 
 A texture scope may independently select 1/2/4/8 samples; its extra retained
-color and optional D24S8 cost 4PN each for N > 1, plus the already allocated
+color costs 4PN (RGBA8) or 8PN (RGBA16F) and optional D24S8 costs 4PN for N > 1, plus the already allocated
 single-sample texture (N=1 has only optional 4P auxiliary bytes). A new scope
 starts with the resolved base face, fresh depth=1/stencil=0. Clear or external
 upload to that face invalidates cached colors; the next draw charges and
@@ -63,6 +63,8 @@ historical Adobe sample pattern/precision certification.
 and 8; the source-built SWF13 acceptance test requires ASC and remains to be run.
 
 [Implementation](../src/capi/graphics_multisample.c) · [Independent test](../tests/graphics_multisample.c).
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU half clear normalizes bytes, copy saturates to RGBA8. Exact half read and D24S8 sizes are independent.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

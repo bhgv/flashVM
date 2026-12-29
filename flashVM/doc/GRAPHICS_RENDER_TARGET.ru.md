@@ -10,7 +10,7 @@
 
 ## Жизненный цикл
 
-1. Настроить backbuffer и создать живую RGBA8-текстуру (2D или cube).
+1. Настроить backbuffer и создать живую RGBA8/RGBA16F-текстуру (2D или cube).
 2. [Выбрать грань](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.ru.md) или [многовыборочную область](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md). Выбирается
    mip 0 и viewport по размеру грани. Необязательная временная D24S8 отделена
    от backbuffer и учитывается в лимите байтов устройства.
@@ -47,6 +47,8 @@ D24S8: сохранение её содержимого между област�
 Размеры цели определяет [fvm_graphics_device_render_size](FVM_GRAPHICS_DEVICE_RENDER_SIZE.ru.md); размеры front остаются прежними. Однопробная отрисовка вызывает разовые C API; [области 2x/4x/8x](GRAPHICS_MULTISAMPLE.ru.md) сохраняют независимые пробы и делают resolve после успешных draw, используя тот же растеризатор.
 
 [Копия активной поверхности](FVM_GRAPHICS_DEVICE_COPY_RENDER_TARGET.ru.md) читает текущий back или выбранную грань без present и без изменения цели. Не путать с readback front.
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826) — только CPU. Текстура сохраняет собственный физический формат.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

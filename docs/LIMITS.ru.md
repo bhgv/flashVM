@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-29 | **0.2826:** [Область half CPU](../flashVM/src/capi/graphics_target.c), 1/2/4/8 проб, 8 байт на удерживаемый цвет и 4 на необязательную D24S8. | Проверка бюджета до выделения. При ошибке прежняя область цела. [Тесты](../flashVM/tests/graphics_half_scope.inc). |
 | 2026-12-29 | **0.2825:** [Смешивание half](../flashVM/src/capi/graphics_draw_color.inc) допускает 100 пар и SOURCE_OVER при обеих альфах в [0,1]. | Выход включённого канала за ±65504 или неверная альфа отменяют draw. [Тесты](../flashVM/tests/graphics_half_blend.inc). |
 | 2026-12-29 | **0.2823:** Смешанный нативный MRT RGBA8/RGBA16F, 1..4 уровня, шаг 4/8 байт, общая D24S8 4 байта/пиксель. [Контракт](../flashVM/include/flashvm/graphics_render_mrt.h). | Half только REPLACE; конечный диапазон, ближайшее/чётное; отказ сохраняет все уровни и depth. [Регрессия](../flashVM/tests/graphics_texture_half_draw.c). |
 | 2026-12-29 | **0.2822:** RGBA16F 8 байт/тексель, конечный binary16, POT до 2048, 1/6 граней, предел 256 МиБ. [Разметка](../flashVM/src/capi/graphics_texture.c) · [Передача](../flashVM/src/capi/graphics_texture_half.inc). | Только CPU без constrained; при неверном/неконечном upload данные целы; до 8 чтений текселей при linear mip. [Регрессия](../flashVM/tests/graphics_texture_half.c). |

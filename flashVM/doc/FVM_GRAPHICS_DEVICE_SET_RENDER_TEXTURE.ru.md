@@ -9,7 +9,7 @@ FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *device,
 ```
 
 Библиотека flashvm. Заимствует настроенное активное устройство потока владельца
-и токен его живой RGBA8-текстуры. `face`: 0 для 2D, 0..5 для cube.
+и токен его живой RGBA8/RGBA16F-текстуры. `face`: 0 для 2D, 0..5 для cube.
 `with_depth` строго 0/1. Владение не передаётся. Выбирает mip 0 (одна проба; см. [многовыборочный вариант](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE_MULTISAMPLE.ru.md));
 временная D24S8 (четыре байта/пиксель, depth 1, stencil 0) учитывается
 в лимите хранимых байтов устройства. Без callback провайдера и повторного
@@ -25,6 +25,8 @@ FVM_Result fvm_graphics_device_set_render_texture(FVM_GraphicsDevice *device,
 
 Семантика области и пределы: [эталонная цель](GRAPHICS_RENDER_TARGET.ru.md).
 Явный возврат: [fvm_graphics_device_set_render_back](FVM_GRAPHICS_DEVICE_SET_RENDER_BACK.ru.md).
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826) — только CPU. Текстура сохраняет собственный физический формат.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

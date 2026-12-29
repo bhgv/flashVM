@@ -12,6 +12,8 @@ Select COLOR=1, DEPTH=2, STENCIL=4; zero is a validated no-op. Unknown bits, sel
 
 With a selected [native texture scope](GRAPHICS_RENDER_TARGET.md), clear/draw, pipeline and depth/stencil address that target. Readback reads front; successful present and configure end the scope.
 
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU half clear normalizes bytes, copy saturates to RGBA8. Exact half read and D24S8 sizes are independent.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

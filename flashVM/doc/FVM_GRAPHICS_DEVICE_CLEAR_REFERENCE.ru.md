@@ -12,6 +12,8 @@ FVM_Result fvm_graphics_device_clear_reference(FVM_GraphicsDevice *device,
 
 При выбранной [нативной области текстуры](GRAPHICS_RENDER_TARGET.ru.md) операции clear/draw, pipeline и depth/stencil обращаются к этой цели. Readback читает front, успешные present и configure завершают область.
 
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826) — очистка half на CPU нормирует байты, снимок с насыщением до RGBA8. Размеры точного чтения half и D24S8 независимы.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -45,8 +45,8 @@ draw/resolve ограничена этими размерами и вне пос
 - [fvm_graphics_device_read_reference_depth](FVM_GRAPHICS_DEVICE_READ_REFERENCE_DEPTH.ru.md)
 - [fvm_graphics_device_clear_reference](FVM_GRAPHICS_DEVICE_CLEAR_REFERENCE.ru.md)
 
-Текстурная цель независимо допускает 1/2/4/8 проб; дополнительные цвет и
-необязательная D24S8 занимают по 4PN байт при N > 1, сверх уже выделенной
+Текстурная цель независимо допускает 1/2/4/8 проб; дополнительный цвет занимает 4PN (RGBA8) или 8PN (RGBA16F),
+необязательная D24S8 занимает 4PN байт при N > 1, сверх уже выделенной
 однопробной текстуры (N=1 — только необязательные 4P). Новая область
 начинается из разрешённой базовой грани, с depth=1/stencil=0. Clear или
 внешний upload в эту грань инвалидирует кэш цветов; следующий draw учитывает
@@ -63,6 +63,8 @@ draw/resolve ограничена этими размерами и вне пос
 0, 2, 4 и 8; проверка SWF13 из исходников требует ASC и пока не выполнена.
 
 [Реализация](../src/capi/graphics_multisample.c) · [Независимый тест](../tests/graphics_multisample.c).
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826) — очистка half на CPU нормирует байты, снимок с насыщением до RGBA8. Размеры точного чтения half и D24S8 независимы.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

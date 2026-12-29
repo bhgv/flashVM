@@ -204,9 +204,34 @@ static int shaders(FVM_GraphicsDevice *d,FVM_GraphicsHandle t,int argc,char **ar
         CHECK(file && fwrite(source,1,length-1,file)==length-1);
         CHECK(fclose(file)==0);
     }
-    /* EN: Half-target raster submission is not enabled at this checkpoint.
-     * RU: Отрисовка в half-цель в этом этапе ещё не допущена. */
-    CHECK(fvm_graphics_device_set_render_texture(d,t,0,0)==FVM_UNSUPPORTED);
+    /* EN: Feedback must fail in a half scope. Then render into a different
+     * half texture, reading back both exact words and normalized bytes.
+     * RU: Запретить обратную связь. Отрисовать в другую half-текстуру,
+     * сверить слова и нормированные байты. */
+    CHECK(fvm_graphics_device_set_render_texture(d,t,0,0)==FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_INVALID_ARGUMENT);
+    {
+        FVM_GraphicsHandle dst;
+        unsigned char raw[128],depth[64];
+        const float scale[]={1,1,1,.5f};
+        CHECK(fvm_graphics_texture_create_encoded(d,4,4,1,0,FVM_GRAPHICS_TEXTURE_RGBA16F,&dst)==FVM_OK);
+        CHECK(fvm_graphics_device_set_render_texture(d,dst,0,1)==FVM_OK);
+        CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,1,1,scale,4)==FVM_OK);
+        CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_OK);
+        CHECK(fvm_graphics_device_read_reference_depth(d,depth,sizeof(depth))==FVM_OK);
+        CHECK(fvm_graphics_texture_read_half(d,dst,0,0,raw,128)==FVM_OK);
+        CHECK(fvm_graphics_device_copy_render_target(d,pixels,4,4,16,64,1)==FVM_OK);
+        for (i=0;i<16;++i)
+        {
+            CHECK(raw[i*8]==0 && raw[i*8+1]==0x40 && raw[i*8+3]==0xbc && raw[i*8+4]==1 &&
+                raw[i*8+7]==0x38);
+            CHECK(pixels[i*4]==255 && !pixels[i*4+1] && !pixels[i*4+2] && pixels[i*4+3]==255);
+        }
+        CHECK(fvm_graphics_device_set_render_back(d)==FVM_OK);
+        CHECK(fvm_graphics_device_draw_triangles_to_texture(d,dst,0,1,ib,0,1,NULL,NULL,NULL)==FVM_OK);
+        CHECK(fvm_graphics_texture_read_half(d,dst,0,1,raw,32)==FVM_OK && raw[1]==0x40 && raw[3]==0xbc);
+        CHECK(fvm_graphics_texture_dispose(d,dst)==FVM_OK);
+    }
     return 1;
 }
 

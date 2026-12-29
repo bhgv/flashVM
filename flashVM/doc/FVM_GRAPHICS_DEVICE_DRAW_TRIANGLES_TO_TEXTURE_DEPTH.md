@@ -44,6 +44,8 @@ remains unchanged. Zero triangles validates arguments without reading or
 drawing. No implicit clear, present, backbuffer mutation, retained storage
 charge or GPU capability. See [exact C regression](../tests/graphics_render_texture_depth.c).
 
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU half clear normalizes bytes, copy saturates to RGBA8. Exact half read and D24S8 sizes are independent.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

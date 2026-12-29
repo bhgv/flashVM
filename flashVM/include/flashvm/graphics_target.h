@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Scoped reference rendering to an RGBA8 texture's base face.
- * RU: Эталонное рисование в базовую грань RGBA8-текстуры.
+ * EN: Scoped reference rendering to the base face of RGBA8 or CPU RGBA16F.
+ * RU: Эталонное рисование в базовую грань RGBA8 или CPU RGBA16F.
  */
 #ifndef FLASHVM_GRAPHICS_TARGET_H
 #define FLASHVM_GRAPHICS_TARGET_H
@@ -55,13 +55,13 @@ FVM_API FVM_Result fvm_graphics_device_render_size(const FVM_GraphicsDevice *dev
     unsigned int *width, unsigned int *height);
 
 
-/* EN: Copy active reference RGBA8 target into caller-owned top-left rows.
+/* EN: Copy the active target into caller RGBA8 rows, saturating half to [0,1].
  * Width/height are positive destination pixels; stride/capacity in bytes.
  * Clip to overlapping extent without scaling; preserve other bytes/padding.
  * opaque=1 sets copied alpha to 255, 0 retains straight RGBA. Synchronous
  * owner thread; no reentry, no pointer retained, no present or state change.
  * A bounded private snapshot ensures destination is unchanged on failure.
- * RU: Копировать активную цель RGBA8 в строки вызывающего сверху слева.
+ * RU: Копировать цель в строки RGBA8, ограничив half до [0,1].
  * Width/height — положительные размеры назначения, stride/capacity в байтах.
  * Ограничить общей областью без масштаба, сохранить прочие байты и padding.
  * opaque=1 задаёт alpha 255 в копии, 0 сохраняет straight RGBA. Синхронно

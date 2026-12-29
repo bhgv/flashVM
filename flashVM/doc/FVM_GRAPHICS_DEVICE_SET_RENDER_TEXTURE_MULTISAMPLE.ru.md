@@ -14,12 +14,12 @@ FVM_Result fvm_graphics_device_set_render_texture_multisample(
 | Параметр | Значение |
 | --- | --- |
 | device | Заимствованное живое устройство. |
-| texture | Живой RGBA8-токен своего устройства, слабая ссылка. |
+| texture | Живой RGBA8/RGBA16F-токен своего устройства, слабая ссылка. |
 | face | 0 для 2D; 0..5 для cube. Только mip 0. |
 | samples | 1, 2, 4, 8; больше 1 требует встроенного CPU-провайдера. |
 | with_depth | Строго 0 или 1. Необязательная независимая D24S8 на пробу. |
 
-Для грани P пикселей и N проб дополнительные цвета занимают 4PN байт при
+Для грани P пикселей и N проб дополнительные цвета занимают 4PN (RGBA8) / 8PN (RGBA16F) байт при
 N > 1, плюс 4PN для запрошенной depth/stencil, в лимите устройства.
 Выделенная разрешённая текстура не дублируется постоянной однопробной
 поверхностью. При проверке бюджета вычитается память прежней области.
@@ -27,7 +27,7 @@ N > 1, плюс 4PN для запрошенной depth/stencil, в лимите
 наследованным pipeline вне viewport, полным viewport и отключённым scissor.
 Пробы лениво разворачиваются из разрешённой грани при первом draw либо
 после clear/upload в эту грань. Успешный draw сразу делает resolve,
-сохраняет пробы до конца области; чтение текстуры — обычная RGBA8.
+сохраняет пробы до конца области; чтение текстуры — RGBA8/RGBA16F.
 Другие грани/mip и backbuffer независимы.
 
 OK — выбор успешен. INVALID_ARGUMENT — неверное число, флаг, токен или
@@ -43,6 +43,8 @@ OK — выбор успешен. INVALID_ARGUMENT — неверное числ
 Одна проба соответствует старому [fvm_graphics_device_set_render_texture](FVM_GRAPHICS_DEVICE_SET_RENDER_TEXTURE.ru.md).
 Запросить [fvm_graphics_device_reference_samples](FVM_GRAPHICS_DEVICE_REFERENCE_SAMPLES.ru.md)
 до чтения D24S8. Реализация: [graphics_target.c](../src/capi/graphics_target.c).
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.ru.md#half-scope-02826) — только CPU. Текстура сохраняет собственный физический формат.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

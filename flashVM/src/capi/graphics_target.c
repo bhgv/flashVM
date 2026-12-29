@@ -5,6 +5,7 @@
 #include "flashvm/graphics_target.h"
 #include "graphics_target_private.h"
 #include "graphics_depth_private.h"
+#include "graphics_half_private.h"
 #include "graphics_multisample_private.h"
 #include "flashvm/graphics_multisample.h"
 #include "graphics_stencil_private.h"
@@ -123,14 +124,16 @@ FVM_API FVM_Result fvm_graphics_device_set_render_texture_multisample(
     {
         return result;
     }
-    if (encoding != FVM_GRAPHICS_TEXTURE_RGBA || fvm_graphics_device_lookup(device, texture)->streaming_level)
+    next.half_color = encoding == FVM_GRAPHICS_TEXTURE_RGBA16F;
+    if ((encoding != FVM_GRAPHICS_TEXTURE_RGBA && !next.half_color) ||
+        fvm_graphics_device_lookup(device, texture)->streaming_level)
     {
         return FVM_UNSUPPORTED;
     }
     next.texture = texture;
     next.face = face;
     next.sample_count = samples;
-    next.depth_bytes = with_depth ? next.span.bytes * samples : 0U;
+    next.depth_bytes = with_depth ? (size_t)next.span.width * next.span.height * samples * FVM_DRAW_DEPTH_STRIDE : 0U;
     next.color_bytes = samples > FVM_GRAPHICS_REFERENCE_SAMPLE_1 ? next.span.bytes * samples : 0U;
     next.colors_dirty = next.color_bytes != 0U;
     retained = device->info.used_bytes - (unsigned long)device->target.depth_bytes -
@@ -210,7 +213,28 @@ FVM_Result fvm_graphics_target_clear(FVM_GraphicsDevice *device, FVM_RasterColor
     {
         return FVM_OUT_OF_MEMORY;
     }
-    for (i = 0; i < bytes; i += 4U)
+    if (device->target.half_color)
+    {
+        double rgba[4];
+        rgba[0] = color.r / 255.0;
+        rgba[1] = color.g / 255.0;
+        rgba[2] = color.b / 255.0;
+        rgba[3] = color.a / 255.0;
+        memset(pixels, 0, FVM_GRAPHICS_RGBA16F_BYTES);
+        result = fvm_graphics_half_write(pixels, rgba, FVM_GRAPHICS_WRITE_ALL);
+        if (result == FVM_OK)
+        {
+            for (i = FVM_GRAPHICS_RGBA16F_BYTES; i < bytes; i += FVM_GRAPHICS_RGBA16F_BYTES)
+            {
+                memcpy(pixels + i, pixels, FVM_GRAPHICS_RGBA16F_BYTES);
+            }
+            result = fvm_graphics_texture_upload_half(device, device->target.texture,
+                device->target.face, 0, pixels, bytes);
+        }
+        free(pixels);
+        return result;
+    }
+    for (i = 0; i < bytes; i += FVM_REFERENCE_RGBA_BYTES)
     {
         pixels[i] = color.r;
         pixels[i + 1U] = color.g;

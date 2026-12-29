@@ -12,13 +12,15 @@ FVM_Result fvm_graphics_device_draw_triangles_to_texture(
 ```
 
 - device: live owner-thread device, borrowed. A configured backbuffer is not required.
-- texture: live local 2D or cube RGBA8 texture token, not retained by this call.
+- texture: live local 2D or cube RGBA8/RGBA16F texture token, not retained by this call.
 - face, level: zero-based face and mip; both must exist.
 - indices: live INDEX_U16 buffer of this device; first_index is an index offset and count a triangle count (three consecutive indices each).
 - pipeline: null for full target defaults, otherwise exact-size caller state validated for mip width/height; no depth test/write; no stencil.
 - work and work_state: optional synchronous callback and borrowed context. No reentry, changing resources or owner state during draw. Positive units as in [counted draw](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_COUNTED.md).
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) publishes a complete rendered mip or validates zero triangles with no callbacks. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) for invalid inputs, stale/foreign token, range, pipeline or feedback; [FVM_ERROR](../include/flashvm/flashvm.h#L45) lost device; [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) missing program/required binding; [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) absent read, depth or work limits; [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46) for scratch allocation. Callback/provider failures propagate unchanged. No partial upload on error. Back/front, present_id, pipeline, other mips and faces remain unchanged. No implicit present and no persistent render-target state. Caller may subsequently bind target as shader input. GPU/MSAA/RTT depth are unsupported.
+
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU only. The output texture retains its own physical format.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

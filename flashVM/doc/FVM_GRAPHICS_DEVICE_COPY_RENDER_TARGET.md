@@ -17,6 +17,8 @@ Copy from active back color or selected 2D/cube face, mip zero. Clip from the to
 
 [Source regression](../tests/graphics_render_target.c) exercises clipped copies, alpha, padding, invalid capacity and isolation from the published front. Use [active extent](FVM_GRAPHICS_DEVICE_RENDER_SIZE.md) for sizing and [front readback](FVM_GRAPHICS_DEVICE_READBACK.md) for the already presented image. [Implementation](../src/capi/graphics_target_copy.c).
 
+[RGBA16F, 0.2826](GRAPHICS_AGAL2.md#half-scope-02826) — CPU half clear normalizes bytes, copy saturates to RGBA8. Exact half read and D24S8 sizes are independent.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
