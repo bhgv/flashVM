@@ -33,13 +33,14 @@ struct PaneTile
     RasterPlane plane; /* Complete transparent RGBA tile. */
     RasterPlane base;  /* Optional fixed paint below the transient top subtree. */
     RasterMark mark;   /* Paint range and current screen position. */
+    bool bitmap_reused; /* Exact cached paint replaced rasterization in this tile. */
     bool hidden;       /* The owner accepted a local shelf drop. */
     unsigned long stroke; /* Nonzero revision of the incrementally painted stroke. */
 
 
     /* EN: Start a tile without an incremental stroke.
      * RU: Создать плитку без активного штриха. */
-    PaneTile() : stroke(0)
+    PaneTile() : bitmap_reused(false), stroke(0)
     {
     }
 };

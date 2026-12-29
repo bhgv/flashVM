@@ -42,6 +42,7 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
 {
     PaneTile &tile = *job.panes[job.preview_tile - 1];
     const RasterMark &mark = tile.mark;
+    tile.bitmap_reused = false;
     int left = retained ? std::max(0, -mark.x) : 0;
     int top = retained ? std::max(0, -mark.y) : 0;
     int right = retained ? std::min((int)mark.w, (int)surface->width - mark.x) : (int)mark.w;
@@ -58,19 +59,27 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
         tile.plane.retain(job.preview_previous);
         return FVM_OK;
     }
-    tile.plane.allocate(mark.w, mark.h);
     const bool clipped = left || top || right < (int)mark.w || bottom < (int)mark.h;
-    if (clipped)
+    if (!tile.base.surface.pixels && !clipped)
     {
-        copy_desktop_base(job.preview_previous.surface, &tile.plane.surface);
+        const FVM_Result result = draw_complete_pane(job, tile, 0, job.paints.size(), true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
-    FVM_RasterSurface target = tile.plane.surface;
-    target.pixels += (size_t)top * target.stride + (size_t)left * 4;
-    target.width = (unsigned)(right - left);
-    target.height = (unsigned)(bottom - top);
-    const FVM_RasterSurface &fixed = tile.base.surface;
-    if (fixed.pixels || clipped)
+    else
     {
+        tile.plane.allocate(mark.w, mark.h);
+        if (clipped)
+        {
+            copy_desktop_base(job.preview_previous.surface, &tile.plane.surface);
+        }
+        FVM_RasterSurface target = tile.plane.surface;
+        target.pixels += (size_t)top * target.stride + (size_t)left * 4;
+        target.width = (unsigned)(right - left);
+        target.height = (unsigned)(bottom - top);
+        const FVM_RasterSurface &fixed = tile.base.surface;
         for (unsigned row = 0; row < target.height; ++row)
         {
             unsigned char *dst = target.pixels + row * target.stride;
@@ -84,15 +93,13 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
                 std::memset(dst, 0, (size_t)target.width * 4);
             }
         }
-    }
-    const size_t first = !fixed.pixels && !clipped ?
-        seed_pane_prefix(job, 0, job.paints.size(), target, -mark.x, -mark.y) : 0;
-    for (size_t i = first; i < job.paints.size(); ++i)
-    {
-        FVM_Result result = draw(*job.paints[i], &target, -mark.x - left, -mark.y - top);
-        if (result != FVM_OK)
+        for (size_t i = 0; i < job.paints.size(); ++i)
         {
-            return result;
+            FVM_Result result = draw(*job.paints[i], &target, -mark.x - left, -mark.y - top);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
         }
     }
     if (retained)
@@ -107,6 +114,13 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
         compose_desktop_front(job, surface, 0, 0);
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" int fvm_movie_raster_patch_reused_bitmap(const FVM_MovieRaster *job)
+{
+    return job && job->preview_tile && job->panes[job->preview_tile - 1]->bitmap_reused;
 }
 
 
@@ -281,7 +295,11 @@ extern "C" int fvm_movie_raster_overlay_at(FVM_MovieRaster *overlay, const FVM_M
             if (i == selected)
             {
                 overlay->preview_previous.retain(prior.plane);
-                if (!replace)
+                if (replace)
+                {
+                    tile->mark.stamp.retain_pixels = overlay->marks[0].stamp.retain_pixels;
+                }
+                else
                 {
                     const RasterPlane &fixed = prior.base.surface.pixels ? prior.base : prior.plane;
                     tile->base.retain(fixed);

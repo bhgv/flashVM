@@ -70,6 +70,30 @@ void retained_prefix_hit(FVM_Context *context, FVM_Object *pane, FVM_MovieRaster
 }
 
 
+/* EN: Compare each complete patch with fresh composition, including the translucent overlap.
+ * RU: Сравнить каждое полное обновление с новой композицией, включая полупрозрачное перекрытие. */
+void retained_bitmap_step(FVM_Context *context, FVM_Object *root, FVM_Object *pane, FVM_MovieRaster *base,
+    FVM_RasterSurface &actual, FVM_RasterSurface &reference, bool reuse)
+{
+    const FVM_Affine camera = {1, 0, 0, 1, 0, 0};
+    const FVM_RasterColor background = {236, 241, 238, 255};
+    FVM_MovieRaster *overlay = 0;
+    expect(fvm_movie_raster_capture(context, pane, &camera, actual.width, actual.height, background, &overlay) == FVM_OK &&
+        fvm_movie_raster_overlay_backdrop(overlay, base, 1, 1) &&
+        fvm_movie_raster_patch_desktop(overlay, &actual) == FVM_OK &&
+        (fvm_movie_raster_patch_reused_bitmap(overlay) != 0) == reuse, "match the expected complete bitmap hit or miss");
+    const FVM_DesktopCapture fresh = {};
+    number(context, pane, "_retainPanePixels", 0);
+    FVM_MovieRaster *redrawn = capture_desktop_test(context, root, reference, fresh);
+    expect(fvm_movie_raster_draw_desktop(redrawn, &reference) == FVM_OK &&
+        !std::memcmp(actual.pixels, reference.pixels, actual.stride * actual.height),
+        "cached or redrawn pane matches fresh compositing and row padding");
+    fvm_movie_raster_destroy(redrawn);
+    fvm_movie_raster_destroy(overlay);
+    number(context, pane, "_retainPanePixels", 1);
+}
+
+
 /* EN: Verify reuse, overlap, ownership and subpixel fallback through the fixture's VM context.
  * RU: Проверить переиспользование, перекрытие, владение и дробный сдвиг через контекст VM теста. */
 void retained_desktop_test(FVM_Context *context)
@@ -114,7 +138,17 @@ void retained_desktop_test(FVM_Context *context)
     FVM_RasterSurface reference = {expected, width, height, stride};
     const FVM_DesktopCapture fresh = {};
     FVM_MovieRaster *base = capture_desktop_test(context, root, actual, fresh);
+    FVM_RasterCache *pane_cache = fvm_raster_cache_create(0);
+    expect(pane_cache != 0, "allocate shared pane bitmap cache");
+    fvm_movie_raster_pane_cache(base, pane_cache);
+    fvm_raster_cache_release(pane_cache);
     expect(fvm_movie_raster_draw_desktop(base, &actual) == FVM_OK, "build the initial desktop planes");
+    number(context, first.object, "_retainPanePixels", 1);
+    retained_bitmap_step(context, root, first.object, base, actual, reference, false);
+    number(context, inside.object, "_alpha", 65);
+    retained_bitmap_step(context, root, first.object, base, actual, reference, false);
+    number(context, inside.object, "_alpha", 100);
+    retained_bitmap_step(context, root, first.object, base, actual, reference, true);
     retained_drag_test(base, actual, reference);
 
     // Repaint one child window and move two clean ones, keeping overlap and paint order.

@@ -436,6 +436,35 @@ builds. Times are medians of three interleaved runs in milliseconds.
 The string optimization targets text scans. The tab replay shows a much
 smaller change than the [standalone scan benchmark](../../flashVM/doc/AVM2_ROADMAP.md#string-length-and-character-scans).
 
+<a id="complete-source-tab-bitmaps"></a>
+### Complete source tab bitmaps
+
+A source tab group opts into the context's existing bitmap cache. The worker
+compares its copied paint list, clipping, position and viewport dimensions
+to the cached inputs. A hit supplies immutable RGBA pixels for the whole
+pane. The worker composites the affected rectangle in painter order and the
+window owner presents it. A paint change follows the same regional path with
+a new pane raster. Clipped damage retains the pixels outside that damage.
+[Pane cache](../../flashVM/src/render/movie_raster_pane_bitmap.inc) ·
+[Pixel parity test](../../flashVM/tests/raster_desktop_retained_probe.inc)
+
+The [installed replay](../tests/check_as3_source_tabs.py) can use
+`--require-tab-bitmaps` to alternate between two open files for six selections
+and require a bitmap hit after the first pair. It also checks the persistent
+project rows, original draft and saved file through the normal editor path.
+
+The interleaved comparison used one native Linux x86-64 player with SDL dummy
+and DisVM JIT. Each mode had three runs per view. The first pair contains
+six clicks across the three runs. The warm series contains twelve. Time is
+the median in milliseconds from posting the click to observing the chosen
+editor.
+
+| FlashVM mode | First pair, before → after | Warm switches, before → after | Warm bitmap hits |
+| --- | ---: | ---: | ---: |
+| Interpreter | 7.20 → 8.25 | 5.20 → 3.45 | 12 / 12 |
+| Legacy JIT | 8.25 → 8.40 | 5.70 → 4.00 | 12 / 12 |
+| Register JIT | 6.95 → 8.15 | 5.35 → 3.35 | 12 / 12 |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

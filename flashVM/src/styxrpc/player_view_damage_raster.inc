@@ -239,6 +239,10 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
         if (entry->editor_input == PAIRED_PANE_TAB)
         {
             fprintf(stderr, "FVM_PAIRED_TAB_EDITOR %u\n", entry->key);
+            if (fvm_movie_raster_patch_reused_bitmap(frame->recording))
+            {
+                fprintf(stderr, "FVM_PAIRED_TAB_BITMAP %u\n", entry->key);
+            }
         }
         else if (entry->editor_input == PAIRED_PANE_VIEWPORT && entry->bounded)
         {

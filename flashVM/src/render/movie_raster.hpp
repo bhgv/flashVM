@@ -33,6 +33,7 @@ struct FVM_DesktopPaneStamp
     unsigned long identity; /* Stable identity of the native display object. */
     unsigned long revision; /* Fixed widget content revision, or zero for ordinary panes. */
     unsigned quality;       /* Stage raster policy for this capture. */
+    bool retain_pixels;     /* Admit complete bitmaps keyed by their exact detached paints. */
     double multiply[4];    /* Effective inherited RGBA multipliers. */
     double add[4];         /* Effective inherited RGBA offsets. */
 };

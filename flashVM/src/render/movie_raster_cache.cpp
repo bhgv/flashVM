@@ -140,6 +140,13 @@ bool fvm_raster_cache_find(FVM_RasterCache *cache, const fvm_detail::vector<unsi
 
 
 /* EN/RU: See movie_raster_cache.hpp. / См. movie_raster_cache.hpp. */
+bool fvm_raster_cache_fits(const FVM_RasterCache *cache, unsigned width, unsigned height)
+{
+    return cache && width && height && height <= cache->limit / 4 / width;
+}
+
+
+/* EN/RU: See movie_raster_cache.hpp. / См. movie_raster_cache.hpp. */
 void fvm_raster_cache_store(FVM_RasterCache *cache, fvm_detail::vector<unsigned char> &key, const RasterPlane &plane)
 {
     /* EN: The key builder reserves up to twice its occupied size.

@@ -17,7 +17,7 @@
   индекс источника 7.
 - Расширение справа равно двум пикселям. Создать нативное окно 4 × 1
   и красный контур в один пиксель в x = -1…0, полностью за окном.
-- [`fvm_movie_raster_effect`](../../../src/render/movie_raster.hpp#L84) передаёт команду фильтра независимой записи
+- [`fvm_movie_raster_effect`](../../../src/render/movie_raster.hpp#L85) передаёт команду фильтра независимой записи
   родителя и возвращает запись потомка; записать прямоугольник в потомка.
   Сервис [fvm_pbj_filter_render_rgba8](../../../doc/FVM_PBJ_FILTER_RENDER_RGBA8.ru.md)
   получает полностью отрисованный источник и вычисляет знаковую сетку.
@@ -51,6 +51,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:84](../../../src/render/movie_raster.hpp#L84) |
+| `fvm_movie_raster_effect` | function | [src/render/movie_raster.hpp:85](../../../src/render/movie_raster.hpp#L85) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../../../include/flashvm/pbj_filter_render.h#L60) |
 <!-- source-links:end -->

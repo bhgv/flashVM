@@ -15,6 +15,7 @@ static void copy_desktop_base(const FVM_RasterSurface &base, FVM_RasterSurface *
 }
 
 #include "movie_raster_pane_prefix.inc"
+#include "movie_raster_pane_bitmap.inc"
 
 namespace
 {
@@ -40,15 +41,10 @@ PaneTile *raster_pane(const FVM_MovieRaster &job, const RasterMark &mark, bool p
             tile->plane.retain(*job.paints[mark.first]->frozen);
             return tile;
         }
-        tile->plane.allocate(mark.w, mark.h);
-        const size_t first = seed_pane_prefix(job, mark.first, mark.end, tile->plane.surface, -mark.x, -mark.y);
-        for (size_t i = first; i < mark.end; ++i)
+        if (draw_complete_pane(job, *tile, mark.first, mark.end, parallel_text) != FVM_OK)
         {
-            if (draw(*job.paints[i], &tile->plane.surface, -mark.x, -mark.y, 0, false, 0, parallel_text) != FVM_OK)
-            {
-                delete tile;
-                return 0;
-            }
+            delete tile;
+            return 0;
         }
     }
     catch (const std::bad_alloc &)

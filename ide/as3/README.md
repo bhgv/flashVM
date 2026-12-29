@@ -127,6 +127,11 @@ body of the retained window or tab group. The SDL replay checks fractional
 vertical, horizontal and diagonal scrolling, as well as Shift-wheel and
 scrollbar capture, with Dis paused.
 
+Switching between open project tabs keeps their available drafts in the
+editor. A repeated selection can reuse the pane's completed bitmap when its
+detached paint inputs match. Fresh content is rasterized in that pane, and
+the project rows stay visible. [Tab switch measurements](MEASURE.md#complete-source-tab-bitmaps)
+
 The **…** menu at the left of a source tab group offers **Close**,
 **Close Others** and **Reopen Last Closed**. **Close Others** keeps the
 selected tab and asks for confirmation on unsaved tabs. Cancel stops the

@@ -241,6 +241,11 @@ FVM_Result fvm_movie_raster_patch_desktop(FVM_MovieRaster *, FVM_RasterSurface *
  * NULL выбирает видимую панель целиком. Другие пиксели остаются в плитке. */
 FVM_Result fvm_movie_raster_patch_desktop_rect(FVM_MovieRaster *, FVM_RasterSurface *, const int rect[4]);
 
+
+/* EN: Report whether the completed pane replay retained a matching immutable bitmap.
+ * RU: Сообщить, использовала ли завершённая отрисовка панели точный готовый битмап. */
+int fvm_movie_raster_patch_reused_bitmap(const FVM_MovieRaster *job);
+
 #ifdef __cplusplus
 }
 #endif

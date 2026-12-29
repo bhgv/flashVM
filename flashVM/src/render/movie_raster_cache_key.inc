@@ -131,7 +131,9 @@ bool key_bitmap(PaintKey &key, const Paint &paint, int x, int y)
     }
     key.scalar(image.width);
     key.scalar(image.height);
+    key.scalar(image.stride);
     const size_t count = paint.deferred ? image.stride * image.height : paint.pixels.size();
+    key.scalar(count);
     key.append(image.pixels, count);
     return key.complete();
 }
@@ -200,6 +202,9 @@ bool key_paint(PaintKey &key, const Paint &paint, int x, int y)
         const double clip[] = {view.clip_x, view.clip_y, view.clip_width, view.clip_height};
         key.append(clip, sizeof(clip));
         key.scalar(paint.memory_limit);
+        key.scalar(paint.row_cache != 0);
+        key.scalar(paint.row_ends.size());
+        key.append(paint.row_ends.begin(), paint.row_ends.size() * sizeof(size_t));
         break;
     }
     default:
@@ -273,12 +278,12 @@ void key_filter(PaintKey &key, const FVM_DisplayFilter &filter)
  * whose fallback depends on successful allocation.
  * RU: Записать вложенные эффекты и маски в порядке отрисовки. Пропустить
  * необязательные группы с резервным режимом при нехватке памяти. */
-bool key_replay(PaintKey &key, const FVM_MovieRaster &job, int x, int y)
+bool key_replay_range(PaintKey &key, const FVM_MovieRaster &job, size_t first, size_t end, int x, int y)
 {
     key.scalar(job.isolated);
     key.scalar(job.silhouette);
-    key.scalar(job.paints.size());
-    for (size_t i = 0; key.complete() && i < job.paints.size(); ++i)
+    key.scalar(end - first);
+    for (size_t i = first; key.complete() && i < end; ++i)
     {
         const Paint &paint = *job.paints[i];
         if (!paint.group)
@@ -312,17 +317,25 @@ bool key_replay(PaintKey &key, const FVM_MovieRaster &job, int x, int y)
         key.scalar(child.masks.size());
         for (size_t mask = 0; mask < child.masks.size(); ++mask)
         {
-            if (!key.complete() || !key_replay(key, *child.masks[mask], x, y))
+            if (!key.complete() || !key_replay_range(key, *child.masks[mask], 0, child.masks[mask]->paints.size(), x, y))
             {
                 return false;
             }
         }
-        if (!key.complete() || !key_replay(key, *child.content, x, y))
+        if (!key.complete() || !key_replay_range(key, *child.content, 0, child.content->paints.size(), x, y))
         {
             return false;
         }
     }
     return key.complete();
+}
+
+
+/* EN: Record the full command range of one detached layer.
+ * RU: Записать весь диапазон команд независимого слоя. */
+bool key_replay(PaintKey &key, const FVM_MovieRaster &job, int x, int y)
+{
+    return key_replay_range(key, job, 0, job.paints.size(), x, y);
 }
 
 

@@ -66,6 +66,7 @@ static int project_switch(SDL_Renderer *renderer)
 {
     static int phase;
     static Uint64 sent;
+    const int selections = getenv("FVM_REPLAY_PROJECT_SOURCE_WARM") ? 6 : 2;
     const unsigned selected = 0xb7d9e7;
     const unsigned first = pixel(renderer, 250, 50);
     const unsigned second = pixel(renderer, 432, 50);
@@ -76,8 +77,8 @@ static int project_switch(SDL_Renderer *renderer)
         click(432, 50);
         ++phase;
     }
-    else if ((phase == 1 && second == selected && first != selected) ||
-             (phase == 2 && first == selected && second != selected))
+    else if (phase > 0 && ((phase % 2 && second == selected && first != selected) ||
+                          (!(phase % 2) && first == selected && second != selected)))
     {
         const double ms = 1000.0 * (SDL_GetPerformanceCounter() - sent) / SDL_GetPerformanceFrequency();
         if (!listed)
@@ -86,13 +87,13 @@ static int project_switch(SDL_Renderer *renderer)
             exit(2);
         }
         fprintf(stderr, "Project tab selection %d %.1f ms with the same file rows\n", phase, ms);
-        if (phase == 2)
+        if (phase == selections)
         {
             puts("PASS AS3 tab switches kept the indexed project rows visible");
             return 1;
         }
         sent = SDL_GetPerformanceCounter();
-        click(250, 50);
+        click(phase % 2 ? 250 : 432, 50);
         ++phase;
     }
     return 0;

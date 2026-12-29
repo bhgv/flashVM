@@ -16,10 +16,10 @@ from check_as3_library import prepare_model
 
 # EN: Require local selection to present just the editor over unchanged project rows.
 # RU: Проверить локальный показ редактора поверх неизменных строк проекта.
-def check_project_switch_frames(report, mode):
+def check_project_switch_frames(report, mode, warm, require_bitmap):
     observed = {}
     for frame in report.split("FVM_PROJECT_PRESENT\n")[1:]:
-        marker = re.search(r"^Project tab selection ([12]) ([0-9]+\.[0-9]+) ms with the same file rows$",
+        marker = re.search(r"^Project tab selection ([1-6]) ([0-9]+\.[0-9]+) ms with the same file rows$",
                            frame, re.MULTILINE)
         if marker is None:
             continue
@@ -28,16 +28,21 @@ def check_project_switch_frames(report, mode):
         editor = [line for line in lines if line.startswith("FVM_PAIRED_TAB_EDITOR ")]
         if direction in observed or len(editor) != 1 or any(line.startswith("FVM_PAIRED_PHASES ") for line in lines):
             raise RuntimeError(f"{mode} project tab selection {direction} did not present an isolated editor\n{report}")
-        observed[direction] = elapsed
-    if list(observed) != ["1", "2"]:
-        raise RuntimeError(f"{mode} did not record both project tab selection frames in order\n{report}")
-    for direction, elapsed in observed.items():
-        print(f"{mode} project tab selection {direction} in {elapsed} ms using its retained window", flush=True)
+        key = editor[0].split()[-1]
+        observed[direction] = (elapsed, "FVM_PAIRED_TAB_BITMAP " + key in lines)
+    expected = [str(index) for index in range(1, 7 if warm else 3)]
+    if list(observed) != expected:
+        raise RuntimeError(f"{mode} did not record the project tab selection frames in order\n{report}")
+    if require_bitmap and not any(observed[direction][1] for direction in expected[2:]):
+        raise RuntimeError(f"{mode} warm project tabs never reused a complete bitmap\n{report}")
+    for direction, (elapsed, reused) in observed.items():
+        detail = "cached bitmap" if reused else "retained window"
+        print(f"{mode} project tab selection {direction} in {elapsed} ms using its {detail}", flush=True)
 
 
 # EN: Open, switch and close the editors through the installed SDL desktop.
 # RU: Открыть, переключить и закрыть редакторы в установленной IDE SDL.
-def replay(out, native_events, work, mode, timeout, project=False, tab_menu=False):
+def replay(out, native_events, work, mode, timeout, project=False, tab_menu=False, warm_tabs=False, require_bitmap=False):
     work.mkdir()
     original = MIXED_KEYS.encode()
     document = "/Scene.svg"
@@ -68,6 +73,8 @@ def replay(out, native_events, work, mode, timeout, project=False, tab_menu=Fals
         if not tab_menu:
             env["FVM_REPLAY_PROJECT_SOURCE_TIMING"] = "1"
             env["FVM_PAIRED_FRAME_TIMING"] = "1"
+            if warm_tabs or require_bitmap:
+                env["FVM_REPLAY_PROJECT_SOURCE_WARM"] = "1"
     with subprocess.Popen(args, cwd=work, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, start_new_session=True, text=True) as process:
         try:
@@ -103,7 +110,7 @@ def replay(out, native_events, work, mode, timeout, project=False, tab_menu=Fals
     elif project:
         if sibling.read_bytes() != source + b"\n// edited":
             raise RuntimeError(f"{mode}: the saved file differs after discarding its later draft")
-        check_project_switch_frames(report, mode)
+        check_project_switch_frames(report, mode, warm_tabs or require_bitmap, require_bitmap)
         print(f"PASS {mode} project files, search, closed tabs and saved edits after discard", flush=True)
     else:
         if (work / "Scene.svg").read_bytes() != original:
@@ -130,6 +137,7 @@ def main():
     parser.add_argument("--menu-events", type=Path)
     parser.add_argument("--build", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=45)
+    parser.add_argument("--require-tab-bitmaps", action="store_true", help="repeat tab switches and require a cache hit")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="movie-source-tabs-") as directory:
         out = args.out.resolve()
@@ -137,7 +145,7 @@ def main():
         for mode in ("--no-jit", "--jit"):
             replay(out, args.native_events.resolve(), Path(directory) / mode[2:], mode, args.timeout)
             replay(out, args.native_events.resolve(), Path(directory) / (mode[2:] + "-project"), mode, args.timeout,
-                   project=True)
+                   project=True, require_bitmap=args.require_tab_bitmaps)
             if args.menu_events:
                 replay(out, args.menu_events.resolve(), Path(directory) / (mode[2:] + "-menu"),
                        mode, args.timeout, project=True, tab_menu=True)

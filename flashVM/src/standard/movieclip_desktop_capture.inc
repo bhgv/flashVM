@@ -42,6 +42,7 @@ DesktopCaptureTag desktop_capture_tag(FVM_Context *context, FVM_Object *clip, FV
     tag.width = desktop_capture_number(*clip, "_dragRasterWidth");
     tag.height = desktop_capture_number(*clip, "_dragRasterHeight");
     tag.header = desktop_capture_number(*clip, "_dragRasterHeader");
+    tag.stamp.retain_pixels = key > 0 && eligible && desktop_capture_number(*clip, "_retainPanePixels") == 1;
     if (key > 0 && eligible && fvm_movie_raster_tracks_pane(recording))
     {
         tag.stamp.identity = fvm_debug_clip_id(context, clip);

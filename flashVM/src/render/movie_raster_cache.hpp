@@ -31,6 +31,11 @@ void fvm_raster_cache_release(FVM_RasterCache *cache);
 bool fvm_raster_cache_find(FVM_RasterCache *cache, const fvm_detail::vector<unsigned char> &key, RasterPlane &plane);
 
 
+/* EN: Check whether packed pixels alone can fit inside the cache's immutable budget.
+ * RU: Проверить, помещается ли упакованный растр в неизменный бюджет кэша. */
+bool fvm_raster_cache_fits(const FVM_RasterCache *cache, unsigned width, unsigned height);
+
+
 /* EN: Publish complete immutable pixels, taking the key only if admission succeeds.
  * RU: Опубликовать готовые неизменяемые пиксели, приняв ключ лишь при успешном добавлении. */
 void fvm_raster_cache_store(FVM_RasterCache *cache, fvm_detail::vector<unsigned char> &key, const RasterPlane &plane);

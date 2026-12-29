@@ -6,6 +6,7 @@ package desktop {
     import flash.display.Sprite;
     import flash.geom.Point;
     import flash.text.TextField;
+    import flashvm.StyxTerminal;
 
     public final class WorkspaceGroup extends Sprite {
         public var slot:Number = 0; // EN/RU: Selected document slot / номер выбранного документа.
@@ -279,9 +280,14 @@ package desktop {
             var top:Number = 0;
             var left:Number = menu != null && wide >= 160 ? 26 : 0;
             var cell:Number = tabs.length == 0 ? 0 : Math.floor((wide - 16 - left - (picker ? 26 : 0)) / tabs.length);
+            var port:* = StyxTerminal;
             this.wide = wide;
             this.high = high;
-            WorkspaceLayout.mark(this, this.rootKey, wide, high);
+            if (history != null && port != null && port.markCachedCameraPane != null) {
+                port.markCachedCameraPane(this, this.rootKey, wide, high);
+            } else {
+                WorkspaceLayout.mark(this, this.rootKey, wide, high);
+            }
             this.graphics.clear();
             DesktopSkin.pane(this.graphics, wide, high, true);
             DesktopSkin.titleButtons(this.graphics, wide, false, this.sourceClose);
