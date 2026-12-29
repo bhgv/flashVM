@@ -430,6 +430,8 @@
 
 **0.2782:** [Нативный GameInput](GAME_INPUT_HOST.ru.md) — контекстный реестр, копии, поколения, атомарные снимки; AVM2 и OS-адаптеры открыты.
 
+**0.2783:** [Опрос GameInput AVM2](AVM2_GAME_INPUT.ru.md) — FP11.8/SWF21, три класса, идентичность, enabled и выборки; события, кэш и OS-порты открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

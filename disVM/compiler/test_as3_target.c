@@ -200,7 +200,10 @@ static int verify_profile(void)
         {"flash.display3D.Context3DWrapMode", 18, 1106},
         {"flash.display3D.Context3DTextureFilter", 18, 1106},
         {"flash.display3D.Context3DMipFilter", 18, 1106},
-        {"flash.display3D.textures.RectangleTexture", 20, 1108}
+        {"flash.display3D.textures.RectangleTexture", 20, 1108},
+        {"flash.ui.GameInput", 20, 1108},
+        {"flash.ui.GameInputDevice", 20, 1108},
+        {"flash.ui.GameInputControl", 20, 1108}
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
     {

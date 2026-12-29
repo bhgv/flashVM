@@ -3,6 +3,7 @@
  * RU: Разрешать пространства встроенных операций AVM2 и читать константы.
  */
 #include "standard_workers.hpp"
+#include "game_input.hpp"
 #include "amf_contracts.hpp"
 #include "native_library.hpp"
 #include "stage3d_objects.hpp"

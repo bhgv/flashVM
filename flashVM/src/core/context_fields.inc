@@ -221,6 +221,7 @@
     fvm_detail::vector<FVM_Object *> mouse_listeners; /* [GC:] Context-owned primary-pointer observers. */
     FVM_CursorKind cursor_kind; /* EN: Requested shape or custom image. RU: Запрос формы или растра. */
     struct FVM_GameInputRegistry *game_input_registry; /* Native copied devices, no GC edges / Без ссылок GC. */
+    FVM_Object *game_input_devices; /* [GC:] Strong roots of connected guest devices / Корни живых устройств. */
     FVM_CursorRegistry *cursor_registry; /* No GC edges / Без ссылок GC. */
     bool cursor_native; /* Host declaration / Декларация хоста. */
     bool cursor_persistent; /* EN: Host declaration only. RU: Только декларация хоста. */

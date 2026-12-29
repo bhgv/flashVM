@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-29 | **0.2783:** [Опрос GameInput AVM2](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — FP11.8/SWF21, три класса, идентичность, enabled и выборки; события, кэш и OS-порты открыты. Идентичности по живому маркеру, старые значения недоступны; GC удерживает максимум 16 устройств × 64 контрола в реестре. | [ABC](../flashVM/tests/avm2_game_input.cpp) · [C99](../disVM/compiler/test_as3_target.c). |
 | 2026-12-29 | **0.2782:** [Нативный GameInput](../flashVM/doc/GAME_INPUT_HOST.ru.md) — контекстный реестр, копии, поколения, атомарные снимки; AVM2 и OS-адаптеры открыты. 16 устройств × 64 контрола; ID 63 и имя 127 байт; 31-битный маркер без повторного использования; неверный снимок отклоняется целиком. | [C90](../flashVM/tests/game_input.c). |
 | 2026-12-29 | **0.2781:** [Гостевое состояние fs](../flashVM/doc/AVM2_CONTEXT3D_SET_SAMPLER_STATE.ru.md) — FP11.6/SWF19, три класса, метод и AGAL ignoresampler; оси FP13/SWF24, CPU-подмножество, GPU остаётся открытым. | [ABC](../flashVM/tests/avm2_stage3d_sampler_state.cpp) · [C99](../disVM/compiler/test_as3_target.c). |
 | 2026-12-29 | **0.2780:** [Нативное состояние fs](../flashVM/doc/GRAPHICS_PROGRAM_SAMPLER_STATE.ru.md) — bank, ignoresampler, общий preflight и расчёт работы; AS3 допуск ещё открыт. Восемь fs; разрешены wrap, nearest/linear и три mip-режима; проверка до вывода. | [C90](../flashVM/tests/graphics_program_sampler_state.c). |

@@ -103,6 +103,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     objects(context->avm2_loads, visitor);
     object_edge(visitor, context->swf_levels);
     object_edge(visitor, context->drag_clip);
+    object_edge(visitor, context->game_input_devices);
     object_edge(visitor, context->keyboard_focus);
     objects(context->keyboard_listeners, visitor);
     objects(context->selection_listeners, visitor);

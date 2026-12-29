@@ -272,7 +272,10 @@ enum Type
     StandardMessageChannelType, /* MessageChannel / Канал сообщений. */
     StandardMutexType, /* Mutex / Мьютекс. */
     StandardConditionType, /* Condition / Условие. */
-    RectangleTextureType /* Rectangle texture / Прямоугольная текстура. */
+    RectangleTextureType, /* Rectangle texture / Прямоугольная текстура. */
+    GameInputType, /* Controller entry object / Объект входа контроллеров. */
+    GameInputDeviceType, /* Controller device / Устройство. */
+    GameInputControlType /* Controller control / Контрол. */
 };
 
 

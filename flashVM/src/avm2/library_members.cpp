@@ -3,6 +3,7 @@
  * RU: Читать и обновлять проверенные поля нативных значений библиотеки Player 9.
  */
 #include "standard_workers.hpp"
+#include "game_input.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "player9_services.hpp"
 #include "abc_ids.h"
@@ -167,6 +168,11 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if ((game_input_class(id) && game_input_member(id, true, name)) ||
+        (game_input_class(klass) && game_input_member(klass, false, name)))
+    {
+        return read_game_input(context, receiver, game_input_class(id) ? id : klass, game_input_class(id), name, out);
+    }
     if (standard_worker_class(id) || standard_worker_class(klass))
     {
         return read_standard_worker(context, receiver, standard_worker_class(id) ? id : klass, standard_worker_class(id), name, out);
@@ -314,6 +320,11 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if ((game_input_class(id) && game_input_member(id, true, name)) ||
+        (game_input_class(klass) && game_input_member(klass, false, name)))
+    {
+        return write_game_input(context, receiver, game_input_class(id) ? id : klass, game_input_class(id), name, value);
+    }
     if (standard_worker_class(id) || standard_worker_class(klass))
     {
         return raise_error(context, NativeReferenceError, "Worker traits are sealed",

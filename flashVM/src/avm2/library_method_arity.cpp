@@ -3,6 +3,7 @@
  * RU: Метаданные методов нативной библиотеки для прямых и связанных вызовов AS3.
  */
 #include "standard_workers.hpp"
+#include "game_input.hpp"
 #include "native_library.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -30,6 +31,10 @@ namespace fvm_avm2
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (game_input_class(id))
+    {
+        return game_input_arity(context, id, true, name);
+    }
     if (standard_worker_class(id))
     {
         return standard_worker_arity(id, name);
@@ -79,6 +84,10 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
         return core_name(name, "getDefinition") || core_name(name, "hasDefinition") ? 1 : FVM_AVM2_NO_METHOD;
     }
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (game_input_class(klass))
+    {
+        return game_input_arity(context, klass, false, name);
+    }
     if (system_gc_hint_trait(klass, name))
     {
         return system_gc_hint_admitted(context) ? 0 : FVM_AVM2_NO_METHOD;

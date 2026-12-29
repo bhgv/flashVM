@@ -32,7 +32,8 @@ FVM_Result Activation::call_core_member(const FVM_Value &receiver, const FVM_Val
     {
         return raise_error(script_.context, NativeReferenceError, "Sound.extract requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if ((standard_worker_class(receiver_type) || standard_worker_class(builtin_class_id(script_.context, receiver)) || shader_class(receiver_type) || graphics_data_object(receiver_type) || receiver_type == NativeFileReference || receiver_type == NativeSound || receiver_type == NativeStageVideo || stage3d_class(receiver_type) ||
+    if ((game_input_class(receiver_type) || game_input_class(builtin_class_id(script_.context, receiver)) ||
+         standard_worker_class(receiver_type) || standard_worker_class(builtin_class_id(script_.context, receiver)) || shader_class(receiver_type) || graphics_data_object(receiver_type) || receiver_type == NativeFileReference || receiver_type == NativeSound || receiver_type == NativeStageVideo || stage3d_class(receiver_type) ||
          receiver_type == NativeSocket ||
          receiver_type == NativeMicrophone || receiver_type == NativeMicrophoneEnhancedOptions ||
          builtin_class_id(script_.context, receiver) == NativeMicrophone ||

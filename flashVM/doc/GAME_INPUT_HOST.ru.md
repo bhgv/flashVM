@@ -50,6 +50,8 @@ ActionScript или конкретного OS-драйвера. Гостевые
 · [выпуск FP11.8](https://community.adobe.com/questions-638/7-9-2013-flash-player-11-8-release-announcement-691793)
 · [R24](SWF13_3D_ROADMAP.ru.md).
 
+**0.2783:** [Опрос GameInput AVM2](AVM2_GAME_INPUT.ru.md) — FP11.8/SWF21, три класса, идентичность, enabled и выборки; события, кэш и OS-порты открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

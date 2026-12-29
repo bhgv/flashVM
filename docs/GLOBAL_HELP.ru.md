@@ -105,3 +105,5 @@ python3 ide/tests/check_global_help.py out/global-help
 **0.2781:** [Гостевое состояние fs](../flashVM/doc/AVM2_CONTEXT3D_SET_SAMPLER_STATE.ru.md) — FP11.6/SWF19, три класса, метод и AGAL ignoresampler; оси FP13/SWF24, CPU-подмножество, GPU остаётся открытым.
 
 **0.2782:** [Нативный GameInput](../flashVM/doc/GAME_INPUT_HOST.ru.md) — контекстный реестр, копии, поколения, атомарные снимки; AVM2 и OS-адаптеры открыты.
+
+**0.2783:** [Опрос GameInput AVM2](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — FP11.8/SWF21, три класса, идентичность, enabled и выборки; события, кэш и OS-порты открыты.

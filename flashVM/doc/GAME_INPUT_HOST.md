@@ -48,6 +48,8 @@ reconnection and token retirement. No physical device was tested.
 · [FP11.8 announcement](https://community.adobe.com/questions-638/7-9-2013-flash-player-11-8-release-announcement-691793)
 · [R24](SWF13_3D_ROADMAP.md).
 
+**0.2783:** [AVM2 GameInput polling](AVM2_GAME_INPUT.md) — FP11.8/SWF21, three classes, identity, enabled and samples; events, caching and OS ports remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -128,7 +128,10 @@ const LibraryClass LibraryClasses[] = {
     {NativeRectangleTexture, RectangleTextureType, TexturesPackage, "flash.display3D.textures::RectangleTexture"},
     {NativeContext3DWrapMode, AnyType, Display3DPackage, "flash.display3D::Context3DWrapMode"},
     {NativeContext3DTextureFilter, AnyType, Display3DPackage, "flash.display3D::Context3DTextureFilter"},
-    {NativeContext3DMipFilter, AnyType, Display3DPackage, "flash.display3D::Context3DMipFilter"}
+    {NativeContext3DMipFilter, AnyType, Display3DPackage, "flash.display3D::Context3DMipFilter"},
+    {NativeGameInput, GameInputType, UiPackage, "flash.ui::GameInput"},
+    {NativeGameInputDevice, GameInputDeviceType, UiPackage, "flash.ui::GameInputDevice"},
+    {NativeGameInputControl, GameInputControlType, UiPackage, "flash.ui::GameInputControl"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

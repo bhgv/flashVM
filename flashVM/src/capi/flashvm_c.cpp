@@ -290,6 +290,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->cursor_visible = true;
     context->cursor_kind = FVM_CURSOR_AUTO;
     context->game_input_registry = 0;
+    context->game_input_devices = 0;
     context->cursor_registry = 0;
     context->cursor_native = false;
     context->cursor_persistent = false;

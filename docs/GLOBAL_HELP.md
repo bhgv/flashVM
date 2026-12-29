@@ -106,3 +106,5 @@ also browse the original source paths.
 **0.2781:** [Guest fs state](../flashVM/doc/AVM2_CONTEXT3D_SET_SAMPLER_STATE.md) — FP11.6/SWF19, three classes, method and AGAL ignoresampler; FP13/SWF24 axes, CPU subset, GPU remains open.
 
 **0.2782:** [Native GameInput](../flashVM/doc/GAME_INPUT_HOST.md) — context-owned registry, copied descriptors, connection tokens, atomic snapshots; AVM2 and OS adapters remain open.
+
+**0.2783:** [AVM2 GameInput polling](../flashVM/doc/AVM2_GAME_INPUT.md) — FP11.8/SWF21, three classes, identity, enabled and samples; events, caching and OS ports remain open.

@@ -3,6 +3,7 @@
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
 #include "standard_workers.hpp"
+#include "game_input.hpp"
 #include "library_microphone_enhanced.hpp"
 #include "library_connections.hpp"
 #include "library_gc_hint.hpp"
@@ -214,6 +215,12 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = socket_member(*receiver.object, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD ||
             core_name(name, "constructor");
+        return FVM_OK;
+    }
+    if ((game_input_class(library) && game_input_member(library, true, name)) ||
+        (game_input_class(native) && game_input_member(native, false, name)))
+    {
+        present = game_input_admitted(context);
         return FVM_OK;
     }
     if (stage3d_versioned_constant_class(native))

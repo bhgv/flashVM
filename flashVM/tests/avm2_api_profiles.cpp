@@ -129,6 +129,7 @@ static bool catalog_equivalent()
         }
     }
     unsigned int stage3d_cases=0;
+    unsigned int game_cases=0;
     for (unsigned int version=16;version<=24;++version)
     {
         for (size_t i=0;i<sizeof(sync_profiles)/sizeof(sync_profiles[0]);++i)
@@ -149,10 +150,18 @@ static bool catalog_equivalent()
                 return false;
             }
             stage3d_cases+=6;
+            if (native_version_allowed(NativeGameInput,version,cap)!=rectangle ||
+                native_version_allowed(NativeGameInputDevice,version,cap)!=rectangle ||
+                native_version_allowed(NativeGameInputControl,version,cap)!=rectangle)
+            {
+                std::fprintf(stderr,"GameInput appended class gate failed\n");
+                return false;
+            }
+            game_cases+=3;
         }
     }
-    std::printf("PASS shared native class catalogue %u exact historical gates, %u synchronization and %u Stage3D gates\n",
-        cases,synchronization_cases,stage3d_cases);
+    std::printf("PASS shared native class catalogue %u exact historical gates, %u synchronization, %u Stage3D and %u GameInput gates\n",
+        cases,synchronization_cases,stage3d_cases,game_cases);
     return true;
 }
 

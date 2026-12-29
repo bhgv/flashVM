@@ -413,7 +413,10 @@ enum GlobalNative
     NativeRectangleTexture, /* EN: FP11.8 NPOT texture. RU: Текстура NPOT FP11.8. */
     NativeContext3DWrapMode, /* EN: Versioned address constants. RU: Константы адресации. */
     NativeContext3DTextureFilter, /* EN: Texture filter constants. RU: Константы фильтра. */
-    NativeContext3DMipFilter /* EN: Mip filter constants. RU: Константы mip. */
+    NativeContext3DMipFilter, /* EN: Mip filter constants. RU: Константы mip. */
+    NativeGameInput, /* Controller entry class / Входной класс контроллеров. */
+    NativeGameInputDevice, /* Connected device / Устройство. */
+    NativeGameInputControl /* Control descriptor and sample / Контрол и выборка. */
 };
 
 

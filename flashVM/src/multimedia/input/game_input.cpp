@@ -168,6 +168,12 @@ extern "C" FVM_Result fvm_game_input_set_available(FVM_Context *context, int ava
         if (!available)
         {
             context->game_input_registry->count = 0;
+            /* [GC:] EN: Retire cached identities without callbacks.
+             * RU: Удалить корни идентичностей без callback. */
+            if (context->game_input_devices)
+            {
+                context->game_input_devices->indexed.clear();
+            }
         }
     }
     return FVM_OK;
@@ -249,6 +255,12 @@ extern "C" FVM_Result fvm_game_input_detach(FVM_Context *context, FVM_GameInputH
         registry->devices[i - 1] = registry->devices[i];
     }
     --registry->count;
+    /* [GC:] EN: Existing guest references still retain their descriptors.
+     * RU: Существующие гостевые ссылки сохраняют свои описания. */
+    if (context->game_input_devices)
+    {
+        context->game_input_devices->indexed.erase(handle);
+    }
     return FVM_OK;
 }
 
