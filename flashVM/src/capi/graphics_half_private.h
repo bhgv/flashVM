@@ -6,6 +6,7 @@
 #define FLASHVM_GRAPHICS_HALF_PRIVATE_H
 #include "flashvm/graphics_texture_half.h"
 
+#define FVM_HALF_MAX_FINITE 65504.0 /* Finite magnitude limit / Предел конечного модуля. */
 #define FVM_HALF_COMPONENT_BYTES 2U /* One binary16 / Один binary16. */
 #define FVM_HALF_EXP_MASK 0x7c00U /* Five exponent bits / Пять бит экспоненты. */
 #define FVM_HALF_SIGN_MASK 0x8000U /* Sign bit / Знак. */
@@ -34,6 +35,6 @@ FVM_Result fvm_graphics_half_texel(const unsigned char *data,double *out);
  * RU: Заменить включённые каналы конечным binary16, ближайшее/чётное.
  * Отклонить включённый канал вне [-65504,65504] или NaN до изменения
  * dst. Точный вычисленный ноль — +0; маскированные слова неизменны. */
-FVM_Result fvm_graphics_half_write(unsigned char *dst,const float *source,unsigned int mask);
+FVM_Result fvm_graphics_half_write(unsigned char *dst,const double *source,unsigned int mask);
 
 #endif

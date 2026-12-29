@@ -621,6 +621,23 @@ setRenderToTexture, GPU-провайдера и допуска гостевог�
 nearest-even CPU даёт 1.001953125. Не заявляется тождественная точность GL
 или семантика гостя.
 
+<a id="half-blend-02825"></a>
+## v0.2825 — Смешивание RGBA16F
+
+[Отрисовка MRT](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.ru.md) принимает все
+[режимы смешивания](../include/flashvm/graphics_device.h) для конечных half.
+Множители используют исходные компоненты обоих цветов. Учитываются знак,
+значения выше единицы и дополнения множителей. [Общий модуль](../src/capi/graphics_draw_color.inc)
+считает в double и округляет один раз в half. Для байтов сохраняется насыщение.
+
+В режиме прямой альфы обе непрозрачности должны лежать в [0,1]. При нулевой
+альфе источника исходные слова сохраняются. Пустая маска пропускает смешивание.
+Неверная альфа или результат включённого half-канала вне [-65504,65504]
+даёт [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до публикации. Ограничение REPLACE версии 0.2823
+снято. [Тесты CPU](../tests/graphics_half_blend.inc) проверяют знак, все пары,
+маски и позднее переполнение. [Эталон Mesa](../tests/graphics_half_blend_mesa.py)
+проверяет все 100 пар на точно представимых входах и результатах.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -651,4 +668,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:21](../include/flashvm/graphics_program2.h#L21) |
 | `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:45](../include/flashvm/graphics_program.h#L45) |
 | `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:32](../include/flashvm/graphics_program2.h#L32) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 <!-- source-links:end -->

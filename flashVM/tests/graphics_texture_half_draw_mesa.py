@@ -75,6 +75,8 @@ def half_target_pixels(gl, program, library, check):
         check(gl.error() == 0 and tie in (1 + 2**-10, 1 + 2**-9) and
               tuple(pixels) == (65504, .5, tie, 1) * 16, "half FBO midpoint")
         print(f"Mesa midpoint {tie}; CPU nearest-even {1 + 2**-9}")
+        from graphics_half_blend_mesa import blend_pixels
+        blend_pixels(gl, program, library, mask, read_buffer, check)
     finally:
         mask(1, 1, 1, 1)
         frame(0x8D40, 0)

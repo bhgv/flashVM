@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: Смешивание RGBA16F](GRAPHICS_AGAL2.ru.md#half-blend-02825).
+
 [R26: Смешанный нативный MRT RGBA16F](GRAPHICS_AGAL2.ru.md#rgba16f-mrt-02823).
 
 [R26: Нативное хранение и выборка RGBA16F](GRAPHICS_AGAL2.ru.md#rgba16f-storage-02822).

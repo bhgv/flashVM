@@ -15,7 +15,7 @@ Dimensions, faces and levels follow [fvm_graphics_texture_create](FVM_GRAPHICS_T
 
 [ATF](GRAPHICS_ATF.md) · [AGAL](GRAPHICS_AGAL_TEXTURE.md).
 
-Since 0.2822 [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65) (3) selects native storage, not an AGAL wire code. Built-in nonconstrained CPU only; eight bytes/texel, same POT/mip rules and budget. [Layout](FVM_GRAPHICS_TEXTURE_LAYOUT_HALF.md), [upload](FVM_GRAPHICS_TEXTURE_UPLOAD_HALF.md) and [read](FVM_GRAPHICS_TEXTURE_READ_HALF.md). Non-CPU/constrained returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). ATF, ordinary upload/read and scoped RTT not admitted; [native MRT REPLACE](GRAPHICS_AGAL2.md#rgba16f-mrt-02823) since 0.2823.
+Since 0.2822 [FVM_GRAPHICS_TEXTURE_RGBA16F](../include/flashvm/graphics_texture.h#L65) (3) selects native storage, not an AGAL wire code. Built-in nonconstrained CPU only; eight bytes/texel, same POT/mip rules and budget. [Layout](FVM_GRAPHICS_TEXTURE_LAYOUT_HALF.md), [upload](FVM_GRAPHICS_TEXTURE_UPLOAD_HALF.md) and [read](FVM_GRAPHICS_TEXTURE_READ_HALF.md). Non-CPU/constrained returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). ATF, ordinary upload/read and scoped RTT not admitted; [native MRT](GRAPHICS_AGAL2.md#rgba16f-mrt-02823) since 0.2823.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -19,7 +19,7 @@ static const Operand va0={0,0,228}; /* Position / Позиция. */
 static int conversion(void)
 {
     unsigned char wire[8],out[8],saved[8];
-    float src[4];
+    double src[4];
     double decoded[4];
     unsigned int w,i;
     for (w=0;w<65536U;++w)
@@ -36,7 +36,7 @@ static int conversion(void)
         CHECK(fvm_graphics_half_texel(wire,decoded)==FVM_OK);
         for (i=0;i<4U;++i)
         {
-            src[i]=(float)decoded[i];
+            src[i]=decoded[i];
         }
         memset(out,0,sizeof(out));
         CHECK(fvm_graphics_half_write(out,src,15U)==FVM_OK);
@@ -181,6 +181,9 @@ static FVM_Result charge(void *state,size_t units)
 }
 
 
+#include "graphics_half_blend.inc"
+
+
 /* EN: Mixed color/half MRT and shared depth, errors, per-slot stride and sampling.
  * RU: Смешанный MRT с half и общей глубиной, ошибки, шаг цели и выборка. */
 static int run(FVM_GraphicsDevice *d)
@@ -201,6 +204,7 @@ static int run(FVM_GraphicsDevice *d)
     CHECK(fvm_graphics_texture_create_encoded(d,8,8,6,0,FVM_GRAPHICS_TEXTURE_RGBA16F,&a.color[2].texture)==FVM_OK);
     a.color[0].level=a.color[1].level=a.color[2].level=1;
     a.color[2].face=5;
+    CHECK(factor_pairs(d,&a,ib) && blend_edges(d,&a,ib));
     c[2]=-(float)ldexp(1.0,-25);
     c[10]=1.0f+3.0f*(float)ldexp(1.0,-11);
     CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,0,4,c,16)==FVM_OK);
@@ -226,7 +230,8 @@ static int run(FVM_GraphicsDevice *d)
     CHECK(fvm_graphics_device_draw_triangles_mrt2(d,&a,ib,0,1,&state,NULL,depth,128,NULL,NULL)==FVM_INVALID_ARGUMENT &&
         verify(d,&a,depth,0));
     state.blend=FVM_GRAPHICS_BLEND_SOURCE_OVER;
-    CHECK(fvm_graphics_device_draw_triangles_mrt2(d,&a,ib,0,1,&state,NULL,depth,64,NULL,NULL)==FVM_UNSUPPORTED &&
+    /* Both half outputs carry invalid opacity / Недопустимая альфа обоих half. */
+    CHECK(fvm_graphics_device_draw_triangles_mrt2(d,&a,ib,0,1,&state,NULL,depth,64,NULL,NULL)==FVM_INVALID_ARGUMENT &&
         verify(d,&a,depth,0));
     state.blend=FVM_GRAPHICS_BLEND_REPLACE;
     c[10]=65536.0f; /* Overflow in last half slot after writing earlier scratch targets / Поздний отказ. */

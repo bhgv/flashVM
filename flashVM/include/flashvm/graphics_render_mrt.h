@@ -39,8 +39,8 @@ typedef struct FVM_GraphicsMrtAttachments2
  * stencil selects ALWAYS/KEEP. Optional writable initialized D24S8 has
  * exactly width*height*4 bytes; required for depth/stencil tests or writes.
  * Blend and color mask are common across attachments, each blends with
- * its own prior destination. If any target is RGBA16F only REPLACE is
- * admitted; enabled channels round to nearest binary16, ties to even,
+ * its own prior destination. RGBA16F factors use unclamped components.
+ * SOURCE_OVER requires both opacities in [0,1]. Half stores round ties to even,
  * rejecting out-of-range values before publication. Masked words unchanged.
  * No implicit clear, present or retained scratch.
  * No aliasing caller records, callback mutation/re-entry or concurrent access.
@@ -53,8 +53,8 @@ typedef struct FVM_GraphicsMrtAttachments2
  * null stencil — ALWAYS/KEEP. Необязательная D24S8 вызывающего размером
  * ровно width*height*4 нужна для проверок/записей depth/stencil.
  * Blend и маска цвета общие, каждая цель смешивается со своим цветом.
- * При RGBA16F только REPLACE; включённые каналы округляются к ближайшему
- * binary16, при равенстве — к чётному; выход из диапазона — отказ до
+ * Для RGBA16F множители без clamp. SOURCE_OVER требует обе альфы в [0,1].
+ * Округление binary16 к ближайшему/чётному. Выход из диапазона — отказ до
  * публикации. Маскированные слова неизменны.
  * Без неявного clear, present, удержания scratch. Не совмещать записи,
  * не менять их из callback, не вызывать повторно и параллельно.

@@ -165,7 +165,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
     FvmDrawTarget target;
     MrtStorage storage[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS];
     unsigned long tokens[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS];
-    unsigned int mask,i;
+    unsigned int mask;
     FVM_Result status;
     if (!device || !attachments || attachments->struct_size != sizeof(*attachments))
     {
@@ -210,14 +210,6 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_mrt2(FVM_GraphicsDevice *d
         if (status != FVM_OK)
         {
             return status;
-        }
-    }
-    for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++i)
-    {
-        if (storage[i].entry && storage[i].entry->encoding == FVM_GRAPHICS_TEXTURE_RGBA16F &&
-            target.state.blend != FVM_GRAPHICS_BLEND_REPLACE)
-        {
-            return FVM_UNSUPPORTED;
         }
     }
     if (stencil)

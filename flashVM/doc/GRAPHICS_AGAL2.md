@@ -627,6 +627,24 @@ It reports GL's midpoint result independently: on the tested Mesa software
 driver it chose 1.0009765625, whereas the explicitly defined CPU nearest-even
 policy yields 1.001953125. No claim of identical GL rounding or guest semantics.
 
+<a id="half-blend-02825"></a>
+## v0.2825 — RGBA16F blending
+
+[MRT draw](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md) supports the full
+[blend selector](../include/flashvm/graphics_device.h) on finite half levels.
+Each factor uses the original source and destination. Floating channels
+stay signed, including factor complements and values above one. The
+[shared color path](../src/capi/graphics_draw_color.inc) computes in double,
+then rounds once to half. Byte targets retain normalized saturation.
+
+Straight-alpha source-over uses opacities in [0,1]. Zero source alpha
+preserves the original words. A disabled mask skips blending. Invalid
+opacity or an enabled half result outside [-65504,65504] fails the draw
+with [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before publication. This replaces the 0.2823
+REPLACE restriction. [CPU tests](../tests/graphics_half_blend.inc) cover
+signed channels, all pairs, masks and late overflow. The [Mesa oracle](../tests/graphics_half_blend_mesa.py)
+checks all 100 pairs using exactly representable inputs and outputs.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -657,4 +675,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GraphicsShaderInputs2` | struct | [include/flashvm/graphics_program2.h:21](../include/flashvm/graphics_program2.h#L21) |
 | `FVM_GraphicsShaderOutputs` | struct | [include/flashvm/graphics_program.h:45](../include/flashvm/graphics_program.h#L45) |
 | `FVM_GraphicsShaderOutputs2` | struct | [include/flashvm/graphics_program2.h:32](../include/flashvm/graphics_program2.h#L32) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 <!-- source-links:end -->

@@ -103,11 +103,11 @@ static unsigned int half_encode(double value)
 
 
 /* EN/RU: Contract/Договор — graphics_half_private.h. */
-FVM_Result fvm_graphics_half_write(unsigned char *dst,const float *source,unsigned int mask)
+FVM_Result fvm_graphics_half_write(unsigned char *dst,const double *source,unsigned int mask)
 {
     unsigned char result[FVM_GRAPHICS_RGBA16F_BYTES];
     unsigned int lane,word;
-    if (!dst || !source || mask > 15U)
+    if (!dst || !source || mask > FVM_GRAPHICS_WRITE_ALL)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -116,7 +116,7 @@ FVM_Result fvm_graphics_half_write(unsigned char *dst,const float *source,unsign
     {
         if (mask & (1U<<lane))
         {
-            if (!(source[lane] >= -65504.0 && source[lane] <= 65504.0))
+            if (!(source[lane] >= -FVM_HALF_MAX_FINITE && source[lane] <= FVM_HALF_MAX_FINITE))
             {
                 return FVM_INVALID_ARGUMENT;
             }

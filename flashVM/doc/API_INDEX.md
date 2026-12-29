@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: RGBA16F blending](GRAPHICS_AGAL2.md#half-blend-02825).
+
 [R26: Mixed RGBA16F native MRT](GRAPHICS_AGAL2.md#rgba16f-mrt-02823).
 
 [R26: Native RGBA16F storage and sampling](GRAPHICS_AGAL2.md#rgba16f-storage-02822).
