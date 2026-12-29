@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2872:** [Локальный загрузчик нативных C-модулей](../flashVM/doc/AIR_RUNTIME.ru.md#native-module-loader) — Загрузка доверенного модуля с C ABI v3, просмотром экспортов и групповым отзывом перед выгрузкой.
+
 **0.2870:** [Запросы String, Array и Vector AIR 51](../flashVM/doc/AIR_RUNTIME.ru.md#air51-sequences) — Шесть методов используют UTF-16, нестрогое равенство, лимиты работы и допуск вызывающего.
 
 **0.2868:** [Событие AIR PermissionEvent](../flashVM/doc/AIR_RUNTIME.ru.md#permission-event) — Типизированные синтетические события используют прежний механизм данных и доставки; разрешения ОС не выдаются.

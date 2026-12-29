@@ -78,6 +78,8 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 
 [Согласуемая локальная таблица v3](AIR_RUNTIME.ru.md#native-table-v3).
 
+[Локальный загрузчик нативных C-модулей](AIR_RUNTIME.ru.md#native-module-loader).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

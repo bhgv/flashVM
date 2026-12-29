@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2872 — R55 · Local native C module loader
+
+[Local native C module loader](AIR_RUNTIME.md#native-module-loader) — Trusted module loading with C ABI v3, export introspection and group revocation before unload.
+
 ## 0.2870 — R53 · AIR 51 String, Array and Vector queries
 
 [AIR 51 String, Array and Vector queries](AIR_RUNTIME.md#air51-sequences) — Six methods share UTF-16, loose equality, work limits and caller gating.

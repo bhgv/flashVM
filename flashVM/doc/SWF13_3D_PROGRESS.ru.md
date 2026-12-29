@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2872 — R55 · Локальный загрузчик нативных C-модулей
+
+[Локальный загрузчик нативных C-модулей](AIR_RUNTIME.ru.md#native-module-loader) — Загрузка доверенного модуля с C ABI v3, просмотром экспортов и групповым отзывом перед выгрузкой.
+
 ## 0.2870 — R53 · Запросы String, Array и Vector AIR 51
 
 [Запросы String, Array и Vector AIR 51](AIR_RUNTIME.ru.md#air51-sequences) — Шесть методов используют UTF-16, нестрогое равенство, лимиты работы и допуск вызывающего.

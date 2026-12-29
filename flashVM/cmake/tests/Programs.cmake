@@ -373,6 +373,23 @@ if(FVM_BUILD_TESTS)
         add_test(NAME flashvm_tests_native_unload
             COMMAND flashvm_tests_native_unload "$<TARGET_FILE:fvm_native_unload_fixture>")
         set_tests_properties(flashvm_tests_native_unload PROPERTIES TIMEOUT 60)
+        # EN: Check the reusable host loader with independent valid and incompatible DSOs.
+        # RU: Проверить загрузчик хоста с независимыми совместимым и несовместимым DSO.
+        add_library(fvm_native_module_fixture MODULE tests/native_module/module.c)
+        add_library(fvm_native_module_wrong_abi MODULE tests/native_module/module.c)
+        foreach(module fvm_native_module_fixture fvm_native_module_wrong_abi)
+            target_include_directories(${module} PRIVATE "${PROJECT_SOURCE_DIR}/include")
+            set_target_properties(${module} PROPERTIES C_VISIBILITY_PRESET hidden)
+        endforeach()
+        target_compile_definitions(fvm_native_module_wrong_abi PRIVATE FVM_TEST_WRONG_MODULE_ABI=1)
+        add_executable(flashvm_tests_native_module tests/native_module/host.c)
+        target_link_libraries(flashvm_tests_native_module PRIVATE flashvm)
+        add_dependencies(flashvm_tests_native_module fvm_native_module_fixture
+            fvm_native_module_wrong_abi fvm_native_unload_fixture)
+        add_test(NAME flashvm_tests_native_module COMMAND flashvm_tests_native_module
+            "$<TARGET_FILE:fvm_native_module_fixture>" "$<TARGET_FILE:fvm_native_module_wrong_abi>"
+            "$<TARGET_FILE:fvm_native_unload_fixture>")
+        set_tests_properties(flashvm_tests_native_module PROPERTIES TIMEOUT 60)
     endif()
     if(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
        CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)

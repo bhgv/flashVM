@@ -78,6 +78,11 @@ endif()
 target_include_directories(flashvm PUBLIC ${PROJECT_SOURCE_DIR}/include ${FVM_GENERATED_INCLUDE}
     PRIVATE ${PROJECT_SOURCE_DIR}/ports ${PROJECT_SOURCE_DIR}/external/mini_regex)
 target_compile_definitions(flashvm PUBLIC ${FVM_BUILD_KEYS})
+# EN: Trusted local native module loader is independent of the OpenCL probe.
+# RU: Локальный загрузчик нативных модулей не зависит от проверки OpenCL.
+if(UNIX AND CMAKE_DL_LIBS)
+    target_link_libraries(flashvm PUBLIC ${CMAKE_DL_LIBS})
+endif()
 if(FVM_BUILD_MODELIO)
     target_link_libraries(flashvm PUBLIC modelio)
 endif()

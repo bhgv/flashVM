@@ -68,7 +68,7 @@ Audit existing services first, retain independent C89 APIs and use them from bot
 
 ## R55: native extensions, contexts and DisVM
 
-The initial local [function table v1](NATIVE_API.md) reuses existing C API addresses. Loader, safe unload, ANE/FRE and remote contexts are still open. The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registration revocation. [Batch revocation and a Linux unload test](AIR_RUNTIME.md#native-group). [Worker lifetime and cancellation](AIR_RUNTIME.md#native-workers). [0.2866: Negotiated local native table v3](AIR_RUNTIME.md#native-table-v3).
+The initial local [function table v1](NATIVE_API.md) reuses existing C API addresses. [Host-local loader](AIR_RUNTIME.md#native-module-loader) supports tracked registrations in one context; automatic and multi-context unload, ANE/FRE and remote contexts remain open. The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registration revocation. [Batch revocation and a Linux unload test](AIR_RUNTIME.md#native-group). [Worker lifetime and cancellation](AIR_RUNTIME.md#native-workers). [0.2866: Negotiated local native table v3](AIR_RUNTIME.md#native-table-v3).
 
 ### Existing foundation (reuse, not replacement)
 

@@ -277,6 +277,40 @@ trace(v.includes("2"));              // true
 
 Linux x86-64 minimal-JIT, CMake 3.10.3: 15 of 16 selected regressions passed, one skipped, no failures. The new ABC test passed all six SWF44/50/51 and interpreter/JIT combinations without JIT fallback. Independent AIR SDK and other platforms were not tested.
 
+<a id="native-module-loader"></a>
+## v0.2872 — Local native C module loader (R55)
+
+The [C89 host interface](../include/flashvm/native_module.h) reuses the negotiated native v3 table and existing per-registration leases. A trusted DSO exports the immutable C-linkage data symbol `flashvm_native_module_v1` with exact descriptor size, format version 1, core ABI, table version 3 and a counted export array. No ANE, ZIP manifest, generated stub or direct link to FlashVM is required. This is a local pointer ABI, never a remote context encoding.
+
+| Host operation | Contract |
+| --- | --- |
+| [`fvm_native_module_open`](../include/flashvm/native_module.h#L82) | Open an explicitly authorized absolute UTF-8 path. Validate descriptor size/version and core/table ABI before registering anything. |
+| [`fvm_native_module_export_count`](../include/flashvm/native_module.h#L92) / [`fvm_native_module_export_name`](../include/flashvm/native_module.h#L93) | Inspect counted names, by index; borrowed metadata is valid during module lifetime only. |
+| [`fvm_native_module_register`](../include/flashvm/native_module.h#L107) | Register an export by index with optional rooted capture. Reserve the lease ledger slot before the registration. Each replacement has a separate lease. |
+| [`fvm_native_module_close`](../include/flashvm/native_module.h#L123) | Atomically revoke all tracked registrations; only then unload. An active callback prevents the whole close. Saved Functions fail without jumping into module code. If OS close fails, retain the handle for retry, with registrations revoked. |
+
+For a no-link module, callback userdata is a borrowed [`FVM_NativeModuleCallV1`](../include/flashvm/native_module.h#L61) containing the host-owned v3 function table and caller-supplied application userdata. The callback still receives its opaque local `FVM_Context*` in the first argument. See [module source](../tests/native_module/module.c) and [host source](../tests/native_module/host.c), built by CMake 3.10 as independent shared module and linked host. Minimal host sequence (error-handling and context creation omitted):
+
+```c
+FVM_NativeModule *module = NULL;
+size_t count = 0;
+FVM_Result status = fvm_native_module_open(context, absolute_path, app_state, &module);
+if (status == FVM_OK) {
+    status = fvm_native_module_export_count(module, &count);
+    if (status == FVM_OK && count != 0)
+        status = fvm_native_module_register(module, 0, NULL);
+    /* Host quiesces module work before close, then destroys context. */
+    if (fvm_native_module_close(module) == FVM_OK)
+        module = NULL;
+}
+```
+
+This is **host-only** and trusted native code: the OS loader can execute initialization before descriptor validation; neither a descriptor nor opaque pointers sandbox native code. Module-managed threads, non-lease callbacks, foreign contexts and external entry points must be quiesced by the host. A handle belongs to one context; successfully close it before destroying that context. Automatic teardown with context destruction, coordinated multi-context loading, remote session proxies and ANE/FRE adaptation remain open. No guest filesystem path checks or DisVM VFS authority are added or changed. POSIX and Win32 adapters are present; Linux x86-64 tested, Win64/Android/macOS not verified.
+
+[Platform adapter](../src/capi/native_module_platform.cpp) uses local OS loading; [ledger](../src/capi/native_module.cpp) does not duplicate registration/GC. Malformed exports are rejected on inspection or registration. No binary fixture is tracked. The Linux test loads valid and wrong-ABI libraries and a library without the descriptor, checks unchanged outputs, rooted and foreign captures, multiple generations, active-close rollback, actual unloading, saved function invalidation and preservation of an independent replacement. It runs actual AVM1 interpreter/JIT paths; the AVM2 module acceptance remains to be tested.
+
+Linux x86-64 minimal-JIT, CMake 3.10.3: all 10 selected regressions passed, with no failures or skips. New loader: 16 generations, 48 active-close refusals, 16 collected captures; the separate DSO has no unresolved FlashVM imports. Existing v3 fixture: 32 reloads, 64 active workers and 32 cancellations.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -307,9 +341,16 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:36](../include/flashvm/native_lease.h#L36) |
 | `fvm_native_lease_revoke_many` | function | [include/flashvm/native_lease.h:49](../include/flashvm/native_lease.h#L49) |
+| `fvm_native_module_close` | function | [include/flashvm/native_module.h:123](../include/flashvm/native_module.h#L123) |
+| `fvm_native_module_export_count` | function | [include/flashvm/native_module.h:92](../include/flashvm/native_module.h#L92) |
+| `fvm_native_module_export_name` | function | [include/flashvm/native_module.h:93](../include/flashvm/native_module.h#L93) |
+| `fvm_native_module_open` | function | [include/flashvm/native_module.h:82](../include/flashvm/native_module.h#L82) |
+| `fvm_native_module_register` | function | [include/flashvm/native_module.h:107](../include/flashvm/native_module.h#L107) |
 | `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:54](../include/flashvm/native_lease.h#L54) |
 | `FVM_NativeApiV3` | struct | [include/flashvm/native_lease.h:77](../include/flashvm/native_lease.h#L77) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
+| `FVM_NativeModule` | struct | [src/capi/native_module.cpp:11](../src/capi/native_module.cpp#L11) |
+| `FVM_NativeModuleCallV1` | struct | [include/flashvm/native_module.h:61](../include/flashvm/native_module.h#L61) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
