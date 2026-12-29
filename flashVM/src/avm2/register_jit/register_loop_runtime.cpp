@@ -90,9 +90,8 @@ bool RegisterLoopFrame::admit(Invocation &state, const FVM_JitCode &child, const
     const Activation &activation = state.activation;
     const FVM_AVM2Movie &movie = activation.script_.movie;
     if (header.calls && (state.context->avm2_trace_level || fvm_sampler_active(*state.context) ||
-        activation.depth_ + 1 >= FVM_AVM1_MAX_SCRIPT_DEPTH || activation.method_.entry != activation.script_.index ||
-        movie.state_bytes > activation.available_ || sizeof(Activation) > activation.available_ - movie.state_bytes ||
-        header.inline_slots > (activation.available_ - movie.state_bytes - sizeof(Activation)) / sizeof(FVM_Value)))
+        activation.depth_ + header.inline_depth >= FVM_AVM1_MAX_SCRIPT_DEPTH || activation.method_.entry != activation.script_.index ||
+        movie.state_bytes > activation.available_ || header.inline_bytes > activation.available_ - movie.state_bytes))
     {
         return false;
     }
@@ -105,7 +104,8 @@ bool RegisterLoopFrame::admit_text(Invocation &state, const FVM_JitCode &child, 
                                    RegisterTextView *views, unsigned long remaining, unsigned long &work)
 {
     const unsigned char *cursor = child.source.begin() + sizeof(header) + header.homes * sizeof(RegisterHome) +
-        header.fields * sizeof(RegisterField) + header.field_uses * sizeof(RegisterFieldUse) + header.calls * sizeof(RegisterCall);
+        header.fields * sizeof(RegisterField) + header.field_uses * sizeof(RegisterFieldUse) + header.calls * sizeof(RegisterCall) +
+        header.borrows * sizeof(RegisterBorrow);
     unsigned long room = remaining - header.maximum_work;
     for (size_t i = 0; i < header.texts; ++i)
     {
@@ -324,7 +324,7 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
     {
         fvm_detail::vector<RegisterBoundField> expanded_fields(header.fields > RegisterLoopInlineFields ? header.fields : 0);
         RegisterBoundField *fields = expanded_fields.empty() ? inline_fields : expanded_fields.begin();
-        if ((header.fields || header.calls) && !admit(state, child, header, fields))
+        if ((header.fields || header.calls || header.borrows) && !admit(state, child, header, fields))
         {
             return;
         }

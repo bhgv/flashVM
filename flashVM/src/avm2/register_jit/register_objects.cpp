@@ -8,6 +8,7 @@
 #include "../core_members.hpp"
 #include "../instance.hpp"
 #include "../object_properties.hpp"
+#include "../../avm1/encoding_constants.h"
 #include <algorithm>
 
 namespace fvm_avm2
@@ -124,7 +125,7 @@ bool leaf(const Method &callee, const Method &caller, size_t argc, bool discard)
         callee.entry == caller.entry && callee.enclosing == FVM_AVM2_NO_METHOD && !callee.outer_required &&
         !callee.handler_count && !callee.rest && !callee.arguments_object && !callee.sets_dxns &&
         argc == callee.parameter_count && (numeric(callee.result) || callee.result == AnyType ||
-                                          (discard && callee.result == VoidType));
+        callee.result == StringType || callee.result == ClassInstanceType || (discard && callee.result == VoidType));
 }
 }
 
@@ -150,7 +151,7 @@ bool lower_register_field(RegisterLowering &state, const Instruction &ins)
     {
         return false;
     }
-    const size_t lexical = state.inline_method ? state.inline_method->lexical_class : state.method.lexical_class;
+    const size_t lexical = state.frame ? state.frame->method.lexical_class : state.method.lexical_class;
     const size_t slot = field_slot(state, ins, klass, lexical, write);
     if (slot == FVM_AVM2_NO_SLOT)
     {
@@ -200,10 +201,49 @@ bool lower_register_field(RegisterLowering &state, const Instruction &ins)
 }
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool coerce_register_operand(RegisterLowering &state, RegisterOperand &operand, Type type, size_t klass)
+{
+    if (operand.word != NoRegisterValue)
+    {
+        if (!numeric(type) && type != AnyType)
+        {
+            return false;
+        }
+        operand.word = register_coerce(state.loop, operand.word, type);
+        return true;
+    }
+    if (operand.receiver == NoRegisterValue)
+    {
+        return false;
+    }
+    if (type == AnyType)
+    {
+        return true;
+    }
+    if ((type == StringType && !operand.text) || (type == ClassInstanceType && operand.text) ||
+        (type != StringType && type != ClassInstanceType))
+    {
+        return false;
+    }
+    const RegisterBorrow borrow = {operand.receiver, type, klass};
+    fvm_detail::vector<RegisterBorrow> &borrows = state.loop.borrows;
+    for (size_t i = 0; i < borrows.size(); ++i)
+    {
+        if (borrows[i].local == borrow.local && borrows[i].type == type && borrows[i].klass == klass)
+        {
+            return true;
+        }
+    }
+    borrows.push_back(borrow);
+    return true;
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_register_call(RegisterLowering &state, const Instruction &ins)
 {
     const bool discard = ins.opcode == CallPropVoid;
-    if (state.inline_locals || ins.arguments >= state.stack.size() || !register_scalar_operands(state, ins.arguments))
+    if (ins.arguments >= state.stack.size())
     {
         return false;
     }
@@ -214,7 +254,7 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     {
         return false;
     }
-    const size_t lexical = state.method.lexical_class;
+    const size_t lexical = state.frame ? state.frame->method.lexical_class : state.method.lexical_class;
     const ClassMember *member = register_public_member(state.movie, klass, lexical, ins.index, false);
     if (!member || member->binding != MethodBinding)
     {
@@ -222,6 +262,17 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     }
     const Method &callee = state.movie.methods[member->target];
     if (callee.length > state.scan_left || !leaf(callee, state.method, ins.arguments, discard))
+    {
+        return false;
+    }
+    for (const RegisterInlineFrame *frame = state.frame; frame; frame = frame->parent)
+    {
+        if (&frame->method == &callee || frame->depth + 1 >= FVM_AVM1_MAX_SCRIPT_DEPTH)
+        {
+            return false;
+        }
+    }
+    if (&callee == &state.method)
     {
         return false;
     }
@@ -233,23 +284,21 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     {
         return false;
     }
-    fvm_detail::vector<size_t> locals(callee.locals);
-    std::fill(locals.begin(), locals.end(), NoRegisterValue);
+    RegisterInlineFrame frame(callee, state.frame);
+    frame.locals[0] = state.stack[base];
     for (size_t i = 0; i < ins.arguments; ++i)
     {
-        const Type type = state.movie.parameters[callee.parameters + i].type;
-        if (!numeric(type) && type != AnyType)
+        const Parameter &parameter = state.movie.parameters[callee.parameters + i];
+        frame.locals[i + 1] = state.stack[base + 1 + i];
+        if (!coerce_register_operand(state, frame.locals[i + 1], parameter.type, parameter.klass))
         {
             return false;
         }
-        locals[i + 1] = register_coerce(state.loop, state.stack[base + 1 + i].word, type);
     }
     state.stack.resize(base);
     fvm_detail::vector<RegisterOperand> outer;
     outer.swap(state.stack);
-    state.inline_locals = &locals;
-    state.inline_method = &callee;
-    state.inline_receiver = receiver;
+    state.frame = &frame;
     size_t start = 0;
     if (callee.length > 2 && code[0].opcode == GetLocal && !code[0].index && code[1].opcode == PushScope)
     {
@@ -261,19 +310,23 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
         accepted = lower_register_operation(state, code[i]);
     }
     accepted = accepted && (terminal == ReturnVoid ? state.stack.empty() :
-        state.stack.size() == 1 && register_scalar_operands(state, 1));
-    const size_t result = accepted && !discard ?
-        register_coerce(state.loop, state.stack.back().word, callee.result) : NoRegisterValue;
-    state.inline_locals = 0;
-    state.inline_method = 0;
-    state.inline_receiver = NoRegisterValue;
+        state.stack.size() == 1);
+    RegisterOperand result;
+    if (accepted && terminal == ReturnValue)
+    {
+        result = state.stack.back();
+        accepted = (discard && callee.result == VoidType) ||
+            coerce_register_operand(state, result, callee.result, callee.result_class);
+    }
+    state.frame = frame.parent;
     outer.swap(state.stack);
     if (accepted)
     {
         const RegisterCall call = {receiver, klass, member->target, ins.index, lexical};
         state.loop.calls.push_back(call);
         state.loop.inline_work += callee.length;
-        state.loop.inline_slots = std::max(state.loop.inline_slots, callee.locals + callee.stack + callee.scopes);
+        state.loop.inline_bytes = std::max(state.loop.inline_bytes, frame.bytes);
+        state.loop.inline_depth = std::max(state.loop.inline_depth, frame.depth);
         if (!discard)
         {
             state.stack.push_back(result);

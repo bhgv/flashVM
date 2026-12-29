@@ -18,11 +18,35 @@ struct ClassMember;
 struct RegisterOperand
 {
     size_t word;     /* Index in the virtual scalar values, or NoRegisterValue. */
-    size_t receiver; /* Receiver local, or NoRegisterValue. */
+    size_t receiver; /* Rooted reference local, or NoRegisterValue. */
+    bool text;      /* The reference denotes a String, subject to entry checks. */
 
     /* EN: Make a scalar stack operand. / RU: Создать скалярный операнд стека. */
-    RegisterOperand(size_t value = NoRegisterValue) : word(value), receiver(NoRegisterValue) {}
+    RegisterOperand(size_t value = NoRegisterValue) : word(value), receiver(NoRegisterValue), text(false) {}
 };
+
+/* EN: Track an inlined method's symbolic locals and cumulative frame costs.
+ * RU: Хранить символьные слоты встроенного метода и затраты всей цепочки кадров. */
+struct RegisterInlineFrame
+{
+    const Method &method; /* Callee and its lexical owner. */
+    RegisterInlineFrame *parent; /* Borrowed parent during lowering. */
+    fvm_detail::vector<RegisterOperand> locals; /* Values owned by this compile-time frame. */
+    size_t bytes; /* Logical frame memory through this call. */
+    size_t depth; /* Call depth relative to the real activation. */
+
+
+    /* EN: Prepare isolated locals and account for the original frame and its callers.
+     * RU: Подготовить отдельные слоты и учесть оригинальный кадр вместе с вызывающими. */
+    RegisterInlineFrame(const Method &callee, RegisterInlineFrame *caller)
+        : method(callee), parent(caller), locals(callee.locals),
+          bytes((caller ? caller->bytes : 0) + sizeof(Activation) +
+                (callee.locals + callee.stack + callee.scopes) * sizeof(FVM_Value)),
+          depth(caller ? caller->depth + 1 : 1)
+    {
+    }
+};
+
 
 /* EN: Identity of a field in one rooted receiver, independent of its access syntax.
  * RU: Идентичность поля получателя независимо от синтаксиса доступа. */
@@ -62,16 +86,14 @@ struct RegisterLowering
     fvm_detail::map<size_t, size_t> by_text; /* ASCII argument record for each rooted string local. */
     fvm_detail::map<size_t, bool> changed; /* Locals assigned in an indexed loop. */
     size_t store_receiver; /* First instruction of a computed store loop, if any. */
-    fvm_detail::vector<size_t> *inline_locals; /* Optional private SSA frame for an inlined callee. */
-    const Method *inline_method; /* Callee lexical owner during field resolution. */
-    size_t inline_receiver;      /* Rooted caller local acting as the callee's this. */
+    RegisterInlineFrame *frame; /* Innermost inlined frame, or null in the real method. */
 
     /* EN: Start a candidate with reusable local lookup and analysis budget.
      * RU: Начать разбор участка с общим поиском локальных мест и бюджетом анализа. */
     RegisterLowering(const FVM_AVM2Movie &owner, const Method &caller, RegisterLoop &result,
                      fvm_detail::vector<size_t> &locals, size_t &budget)
         : movie(owner), method(caller), loop(result), by_local(locals), scan_left(budget),
-          store_receiver(NoRegisterValue), inline_locals(0), inline_method(0), inline_receiver(NoRegisterValue) {}
+          store_receiver(NoRegisterValue), frame(0) {}
 };
 
 /* EN: Select the declared class of this or a typed formal receiver.
@@ -104,6 +126,16 @@ size_t register_read(RegisterLowering &state, size_t home);
 /* EN: Store a scalar at a local or field home.
  * RU: Записать скаляр в локальную ячейку или поле. */
 void register_write(RegisterLowering &state, size_t home, size_t value);
+
+/* EN: Lower a String operation on an operand borrowed from a real local.
+ * RU: Перевести операцию String над значением из реального локального слота. */
+bool lower_borrowed_text(RegisterLowering &state, const Instruction &ins);
+
+
+/* EN: Apply a source-preserving reference coercion or a numeric coercion.
+ * RU: Выполнить сохраняющее ссылку либо числовое приведение. */
+bool coerce_register_operand(RegisterLowering &state, RegisterOperand &operand, Type type, size_t klass);
+
 
 /* EN: Apply a declared scalar conversion within the graph.
  * RU: Выполнить объявленное скалярное преобразование внутри графа. */

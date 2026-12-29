@@ -494,6 +494,42 @@ with aliased slots, inlined stores, display slots and forward regions.
 Its `--benchmark` mode also runs the prior 30,001-iteration positional,
 named and conditional cases. [SWF fixture and benchmark](../tests/avm2_register_objects.cpp)
 
+<a id="borrowed-call-values"></a>
+#### Strings and object references in inlined calls
+
+The Linux AMD64 compiler can pass and return a rooted String or authored
+object through nested inlining. A callee's local copies refer to the original
+activation slot. The entry guard checks source-preserving coercions and the
+resolved target of each call. The original slot stays live for the region.
+Numeric results go to machine registers. A String can supply its UTF-16
+length or an ASCII character code, and an object can supply its numeric
+fields. A numeric branch in the caller can include a nested call. Recursive
+targets, changed receivers, non-ASCII character access and operations that
+need ordinary coercion use the general handlers. The deepest chain is checked
+against the existing frame and memory budgets. Work includes every original
+callee instruction and the byte charges for character access.
+
+[Argument and result lowering](../src/avm2/register_jit/register_objects.cpp) ·
+[Coercion guards](../src/avm2/register_jit/register_members.cpp) ·
+[Frame accounting](../src/avm2/register_jit/register_loop_runtime.cpp)
+
+Run `flashvm_tests_avm2_register_borrows --benchmark` for the medians below.
+Each sample times eight calls of 1,024 iterations after one warmup, with
+seven samples pinned to one Linux x86-64 CPU on 29 December 2026.
+The conditional case calls the methods on odd iterations.
+Milliseconds, v0.2868 baseline and v0.2869.
+
+| Operation | Interpreter | Legacy JIT | Register JIT |
+|---|---:|---:|---:|
+| String length | 6.6488 → 6.8242 | 6.3496 → 6.6071 | 6.4191 → 0.0267 |
+| ASCII character code | 6.7621 → 6.9418 | 6.0821 → 6.7773 | 6.1481 → 0.0281 |
+| Object field | 14.1471 → 13.6356 | 13.3662 → 14.2110 | 13.6667 → 0.0355 |
+| Object field in a conditional branch | 7.7742 → 7.6332 | 7.8124 → 7.5216 | 7.3993 → 0.0205 |
+
+The fixture also compares every work cutoff and checks UTF-16 lengths,
+null errors and numeric coercion of a string used as a character index.
+[SWF fixture](../tests/avm2_register_borrows.cpp)
+
 #### Branches inside register loops
 
 Numeric `if/else`, `break` and `continue` can run inside the same native loop

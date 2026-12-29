@@ -159,6 +159,18 @@ bool bind_register_members(Script &script, const FVM_Value *locals, const unsign
             return false;
         }
     }
+    for (size_t i = 0; i < header.borrows; ++i)
+    {
+        RegisterBorrow borrow;
+        std::memcpy(&borrow, cursor, sizeof(borrow));
+        cursor += sizeof(borrow);
+        FVM_Value value = locals[borrow.local];
+        if (value.metatable || (borrow.type == StringType ? value.type != FVM_VALUE_STRING :
+            value.type != FVM_VALUE_OBJECT || coerce_linked(script.movie, value, borrow.type, borrow.klass) != FVM_OK))
+        {
+            return false;
+        }
+    }
     return true;
 }
 }

@@ -158,6 +158,16 @@ struct RegisterCall
     size_t lexical;  /* Caller's declaring scope. */
 };
 
+/* EN: A coercion that must preserve a reference borrowed from a real local.
+ * RU: Приведение, которое должно сохранить ссылку из реального локального слота. */
+struct RegisterBorrow
+{
+    size_t local; /* Rooted local providing the reference. */
+    Type type;    /* Supported source-preserving target type. */
+    size_t klass; /* Declaring class for an authored reference type. */
+};
+
+
 /* EN: A register region with dense virtual values and either bounded repetition or one passage.
  * RU: Регистровый участок с плотной нумерацией значений, выполняемый циклически или однократно. */
 struct RegisterLoop
@@ -173,7 +183,9 @@ struct RegisterLoop
     RegisterCondition condition; /* Back edge of the constant-work linear loop. */
     bool binary64;   /* Locals and virtual values use Number; word operations convert explicitly. */
     size_t inline_work;  /* Original callee instructions summed over the IR. */
-    size_t inline_slots; /* Largest logical callee frame. */
+    fvm_detail::vector<RegisterBorrow> borrows; /* Entry checks for borrowed arguments and results. */
+    size_t inline_bytes; /* Largest simultaneous footprint of elided frames. */
+    size_t inline_depth; /* Deepest chain of elided frames. */
     size_t maximum_work; /* Most guest instructions on any complete path through one iteration. */
     bool indexed;        /* Uses guarded numeric indexing inside a linear loop. */
     bool once;           /* A forward fragment without an internal back edge. */
@@ -202,7 +214,9 @@ struct RegisterLoopHeader
     size_t field_uses; /* Count of field access records following the field records. */
     size_t calls;      /* Count of virtual method guards. */
     size_t inline_work;
-    size_t inline_slots;
+    size_t inline_bytes; /* Simultaneous bytes of inlined frames. */
+    size_t inline_depth; /* Number of nested inlined frames on the deepest path. */
+    size_t borrows;      /* Count of coercion guards after the calls. */
     bool branching; /* Native argument is a work budget rather than an iteration count. */
     bool once;      /* Execute only one forward passage. */
     bool math;      /* Validate and consume the Math receiver at the top of the incoming stack. */

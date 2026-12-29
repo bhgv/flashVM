@@ -91,6 +91,10 @@ bool predicate(Opcode opcode, Opcode previous, RegisterCondition &condition, boo
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_register_operation(RegisterLowering &state, const Instruction &ins)
 {
+    if ((ins.opcode == GetProperty || ins.opcode == CallProperty) && lower_borrowed_text(state, ins))
+    {
+        return true;
+    }
     switch (ins.opcode)
     {
     case GetSlot: case SetSlot: case GetProperty: case SetProperty:
@@ -152,6 +156,14 @@ bool stable_register_inputs(const RegisterLowering &state)
         const size_t receiver = i < loop.fields.size() ? loop.fields[i].receiver :
             loop.calls[i - loop.fields.size()].receiver;
         const size_t home = state.by_local[receiver];
+        if (home != NoRegisterValue && loop.homes[home].written)
+        {
+            return false;
+        }
+    }
+    for (size_t i = 0; i < loop.borrows.size(); ++i)
+    {
+        const size_t home = state.by_local[loop.borrows[i].local];
         if (home != NoRegisterValue && loop.homes[home].written)
         {
             return false;
@@ -251,7 +263,8 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
     FVM_JitCode *child = new FVM_JitCode;
     parent.blocks.back().code = child;
     RegisterLoopHeader header = {exit, loop.maximum_work, 0, loop.homes.size(), loop.binary64,
-                                 loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_work, loop.inline_slots,
+                                 loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_work,
+                                 loop.inline_bytes, loop.inline_depth, loop.borrows.size(),
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, loop.texts.size()};
     const bool emitted = loop.binary64 ? emit_number_loop(loop, *child, header.words, code_left) :
         emit_register_loop(loop, *child, header.words, code_left);
@@ -267,8 +280,9 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
     const size_t fields = loop.fields.size() * sizeof(RegisterField);
     const size_t uses = loop.field_uses.size() * sizeof(RegisterFieldUse);
     const size_t calls = loop.calls.size() * sizeof(RegisterCall);
+    const size_t borrows = loop.borrows.size() * sizeof(RegisterBorrow);
     const size_t texts = loop.texts.size() * sizeof(RegisterText);
-    child->source.resize(sizeof(header) + homes + fields + uses + calls + texts);
+    child->source.resize(sizeof(header) + homes + fields + uses + calls + borrows + texts);
     unsigned char *const source = child->source.begin();
     std::memcpy(source, &header, sizeof(header));
     if (homes)
@@ -287,9 +301,13 @@ void emit_register_region(RegisterLoop &loop, FVM_JitCode &parent, RegisterLoopG
     {
         std::memcpy(source + sizeof(header) + homes + fields + uses, loop.calls.begin(), calls);
     }
+    if (borrows)
+    {
+        std::memcpy(source + sizeof(header) + homes + fields + uses + calls, loop.borrows.begin(), borrows);
+    }
     if (texts)
     {
-        std::memcpy(source + sizeof(header) + homes + fields + uses + calls, loop.texts.begin(), texts);
+        std::memcpy(source + sizeof(header) + homes + fields + uses + calls + borrows, loop.texts.begin(), texts);
     }
     gate.exit = header.exit;
     gate.child = child_index;

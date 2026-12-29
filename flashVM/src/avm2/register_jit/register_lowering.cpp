@@ -166,6 +166,15 @@ size_t text_character(RegisterLowering &state, size_t slot, size_t operand)
     return operation(loop, RegisterAsciiChar, operand, NoRegisterValue, index);
 }
 
+/* EN: Identify a real formal declared as String before borrowing its local.
+ * RU: Определить реальный параметр String перед заимствованием его слота. */
+bool string_formal(const RegisterLowering &state, size_t slot)
+{
+    return slot && slot <= state.method.parameter_count &&
+        state.movie.parameters[state.method.parameters + slot - 1].type == StringType;
+}
+
+
 /* EN: Recognize a simple numeric index before mutating the symbolic stack.
  * RU: Распознать простой числовой индекс до изменения символического стека. */
 bool text_index(const RegisterLowering &state, size_t source, const Instruction &ins)
@@ -175,7 +184,8 @@ bool text_index(const RegisterLowering &state, size_t source, const Instruction 
     case PushByte: case PushShort: case PushInt: case PushUInt: case PushDouble:
         return ins.literal.type == FVM_VALUE_NUMBER && !ins.literal.metatable;
     case GetLocal:
-        return ins.index != source && register_receiver_class(state.movie, state.method, ins.index) == FVM_AVM2_NO_CLASS;
+        return ins.index != source && !string_formal(state, ins.index) &&
+            register_receiver_class(state.movie, state.method, ins.index) == FVM_AVM2_NO_CLASS;
     default:
         return false;
     }
@@ -198,9 +208,7 @@ size_t lower_register_text(RegisterLowering &state, const Instruction *operation
          * Array and other length lookups keep their normal dispatch.
          * RU: Определить String по объявленному параметру или чтению символа на участке.
          * Длину Array и других объектов обслуживает обычный путь. */
-        const bool string = (slot && slot <= state.method.parameter_count &&
-            state.movie.parameters[state.method.parameters + slot - 1].type == StringType) ||
-            state.by_text.find(slot) != state.by_text.end();
+        const bool string = string_formal(state, slot) || state.by_text.find(slot) != state.by_text.end();
         if (string && core_name(binding.member, "length") && register_public_binding(state.movie, binding))
         {
             state.loop.binary64 = true;
@@ -227,6 +235,41 @@ size_t lower_register_text(RegisterLowering &state, const Instruction *operation
     return 0;
 }
 
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_borrowed_text(RegisterLowering &state, const Instruction &ins)
+{
+    const bool length = ins.opcode == GetProperty;
+    if (!length && !register_char_call(state.movie, ins))
+    {
+        return false;
+    }
+    const size_t argc = length ? 0 : ins.arguments;
+    if (state.stack.size() <= argc || !register_scalar_operands(state, argc))
+    {
+        return false;
+    }
+    const size_t base = state.stack.size() - argc - 1;
+    const RegisterOperand string = state.stack[base];
+    if (!string.text)
+    {
+        return false;
+    }
+    const Property &binding = state.movie.properties[ins.index];
+    if (length && (!core_name(binding.member, "length") || !register_public_binding(state.movie, binding)))
+    {
+        return false;
+    }
+    RegisterLoop &loop = state.loop;
+    loop.binary64 = true;
+    const size_t index = argc ? state.stack.back().word :
+        (length ? NoRegisterValue : operation(loop, RegisterLiteral));
+    const size_t result = length ? text_length(state, string.receiver) : text_character(state, string.receiver, index);
+    state.stack.resize(base);
+    state.stack.push_back(result);
+    return true;
+}
+
+
 namespace
 {
 
@@ -234,16 +277,16 @@ namespace
  * RU: Прочитать локальное значение из текущего реального или встроенного кадра. */
 size_t local_value(RegisterLowering &state, size_t slot)
 {
-    return state.inline_locals ? (*state.inline_locals)[slot] : register_read(state, find_home(state, slot));
+    return state.frame ? state.frame->locals[slot].word : register_read(state, find_home(state, slot));
 }
 
 /* EN: Write a local in the current real or inlined frame.
  * RU: Записать локальное значение в текущий реальный или встроенный кадр. */
 void assign_local(RegisterLowering &state, size_t slot, size_t word)
 {
-    if (state.inline_locals)
+    if (state.frame)
     {
-        (*state.inline_locals)[slot] = word;
+        state.frame->locals[slot] = RegisterOperand(word);
     }
     else
     {
@@ -295,13 +338,18 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
     case GetLocal:
     {
         RegisterOperand operand;
-        if (state.inline_locals && !ins.index)
+        if (state.frame)
         {
-            operand.receiver = state.inline_receiver;
+            operand = state.frame->locals[ins.index];
+            if (operand.receiver == NoRegisterValue && operand.word == NoRegisterValue)
+            {
+                return false;
+            }
         }
-        else if (!state.inline_locals && register_receiver_class(state.movie, state.method, ins.index) != FVM_AVM2_NO_CLASS)
+        else if (string_formal(state, ins.index) || register_receiver_class(state.movie, state.method, ins.index) != FVM_AVM2_NO_CLASS)
         {
             operand.receiver = ins.index;
+            operand.text = string_formal(state, ins.index);
         }
         else
         {
@@ -315,7 +363,13 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
         return true;
     }
     case SetLocal:
-        if ((state.inline_locals && !ins.index) || !register_scalar_operands(state, 1))
+        if (state.frame && depth && ins.index)
+        {
+            state.frame->locals[ins.index] = state.stack.back();
+            state.stack.pop_back();
+            return true;
+        }
+        if (state.frame || !register_scalar_operands(state, 1))
         {
             return false;
         }
@@ -372,13 +426,7 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
         }
         return false;
     case Coerce:
-        if (!register_scalar_operands(state, 1) ||
-            (ins.index != IntType && ins.index != UIntType && ins.index != NumberType))
-        {
-            return false;
-        }
-        state.stack.back().word = register_coerce(loop, state.stack.back().word, static_cast<Type>(ins.index));
-        return true;
+        return depth && coerce_register_operand(state, state.stack.back(), static_cast<Type>(ins.index), ins.arguments);
     case Dup:
         if (depth)
         {
