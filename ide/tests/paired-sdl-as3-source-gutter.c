@@ -129,13 +129,32 @@ static int code_origin(SDL_Renderer *renderer, int left)
 }
 
 
-/* EN: Use native presses to test whole-line selection and move/copy before editing the fixture.
- * RU: Проверить штатными событиями выделение строки, перенос и копирование перед правкой файла. */
+/* EN: Test field drag selection, then whole-line selection and move/copy.
+ * RU: Проверить выделение в поле мышью, затем выделение строки, перенос и копирование. */
 static int selection_step(SDL_Renderer *renderer, int left, int phase)
 {
     const int code = code_origin(renderer, left);
     switch (phase)
     {
+    case -9:
+        if (!numbered(renderer, left))
+        {
+            return 0;
+        }
+        SDL_SetClipboardText("");
+        pointer(SDL_MOUSEBUTTONDOWN, code, 40);
+        pointer(SDL_MOUSEMOTION, code + 150, 40);
+        pointer(SDL_MOUSEBUTTONUP, code + 150, 40);
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+        control_key(0);
+        break;
+    case -8:
+        if (!copied("implement Probe;"))
+        {
+            return 0;
+        }
+        puts("PASS AS3 selected source text by dragging inside the native field");
+        break;
     case -7:
         if (!numbered(renderer, left))
         {
@@ -200,7 +219,7 @@ static int selection_step(SDL_Renderer *renderer, int left, int phase)
  * RU: Проверять видимый растр после ввода, записи и подтверждения отладчика. */
 static void advance(SDL_Renderer *renderer)
 {
-    static int phase = -7;  /* EN/RU: Last transition / последний переход. */
+    static int phase = -9;  /* EN/RU: Last transition / последний переход. */
     static int origin; /* EN/RU: Initial divider position / исходное положение разделителя. */
     static int row;    /* EN/RU: First bookmarked row pixel / пиксель первой закладки. */
     static int step;   /* EN/RU: Logical line spacing / высота строки. */

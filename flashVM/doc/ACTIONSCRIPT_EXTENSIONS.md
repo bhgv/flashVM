@@ -165,6 +165,18 @@ runtime validation remain outstanding.
 
 Shared mutex/channel transfer and debugger: [English](MUTEX_CHANNEL_DEBUG.md) / [Русский](MUTEX_CHANNEL_DEBUG.ru.md).
 
+## Pointer delivery in a paired AS3 client
+
+`flashvm.StyxTerminal.enableStagePointer()` lets an authored desktop use
+AS3 Stage listeners for mouse delivery. The host resolves the display target
+once per transition. For an editable TextField it uses that target to place
+the caret on press or extend the active selection on drag. Release, pointer
+cancellation and detachment retire the text capture.
+
+The opt-in belongs to the active Stage. It bypasses the legacy mouse
+ClipActions broadcast for that Stage. Keyboard ClipActions and the input
+route of an isolated movie preview keep their ordinary delivery.
+
 ## Test Movie in a paired AS3 client
 
 The graphical paired player binds preview methods to the host-owned

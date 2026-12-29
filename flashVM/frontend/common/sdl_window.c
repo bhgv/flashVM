@@ -5,6 +5,7 @@
 #include "flashvm/stage.h"
 #include "flashvm/cursor_image.h"
 #include "flashvm/stage_fullscreen.h"
+#include "../../src/avm2/stage_pointer_input.h"
 #include "keyboard_sdl.h"
 #include <SDL.h>
 #if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
@@ -1467,8 +1468,12 @@ FVM_Result fvm_desktop_window_pump_clip_input(
             result = fvm_input_dispatch_mouse(context, event.mouse_type, world_x, world_y);
             view->clipboard_key = 0;
         }
-        /* Wheel has no ClipActions mouse-up/move analogue. */
-        if (result == FVM_OK && root && event.kind != FVM_DESKTOP_EVENT_WHEEL && epoch == view->event_epoch)
+        /* EN: An opted-in Stage already delivered the mouse event and updated
+         * native text selection. Keyboard input still uses ClipActions.
+         * RU: Подключённая Stage уже доставила событие мыши и обработала
+         * выделение текста. Ввод с клавиатуры сохраняет ClipActions. */
+        if (result == FVM_OK && root && event.kind != FVM_DESKTOP_EVENT_WHEEL && epoch == view->event_epoch &&
+            (event.kind != FVM_DESKTOP_EVENT_MOUSE || !fvm_stage_pointer_input_enabled(context, root)))
         {
             unsigned long clip_event = event.kind == FVM_DESKTOP_EVENT_KEY
                                            ? (event.pressed ? FVM_CLIP_EVENT_KEY_DOWN : FVM_CLIP_EVENT_KEY_UP)

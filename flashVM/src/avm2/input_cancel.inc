@@ -21,6 +21,7 @@ FVM_Result cancel_primary_pointer(FVM_Context *context, FVM_ExecutionWorkScope &
     FVM_ObjectRootScope press_root(context, press);
     stage->properties.erase(PressKey);
     stage->properties.erase(ButtonKey);
+    stage->properties.erase(TextPressKey);
     discard_pointer_click(*stage, false);
     FVM_StageUpdateEventScope redraw(context, true);
     if (fvm_movieclip_is_as3_button(press) && attached_to_stage(press))

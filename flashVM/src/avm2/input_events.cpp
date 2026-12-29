@@ -6,6 +6,7 @@
 #include "input_delivery.hpp"
 #include "input_event_fields.hpp"
 #include "input_target.hpp"
+#include "stage_pointer_input.h"
 #include "domain_resource.hpp"
 #include "builtin_version.hpp"
 #include "stage.hpp"
@@ -20,7 +21,9 @@
 #include "../standard/stage_update.hpp"
 #include "../standard/text_edit.hpp"
 #include "../standard/movieclip_button.hpp"
+#include "../standard/movieclip_control_input.hpp"
 #include "../swf/button_constants.h"
+#include <new>
 
 namespace fvm_avm2
 {
@@ -31,6 +34,8 @@ using namespace fvm_movieclip_storage;
 const fvm_detail::string HoverKey("avm2_mouse_hover"); /* [GC:] Last attached target receiving mouseOver. */
 const fvm_detail::string PressKey("avm2_mouse_press"); /* [GC:] Press origin until release or scene removal. */
 const fvm_detail::string ButtonKey("avm2_button_down"); /* Physical button state, independent of the press origin. */
+const fvm_detail::string StagePointerKey("avm2_stage_pointer_input"); /* Owner opt-in for this Stage. */
+const fvm_detail::string TextPressKey("avm2_text_pointer_press"); /* Field whose caret was set by this press. */
 
 
 /* EN: Snapshot pointer fields for a single host transition.
@@ -252,6 +257,52 @@ FVM_Result mouse_focus(FVM_Object &stage, FVM_Object *target, FVM_ExecutionWorkS
     }
     return fvm_selection_focus_clip(context, next);
 }
+
+
+/* [GC:] EN: Set or extend the caret using the delivered Stage target. Recheck
+ * focus and geometry after the guest's mouse handler, which can move the field.
+ * RU: Поставить или расширить выделение на цели Stage. После обработчика
+ * мыши проверить фокус и геометрию: гостевой код мог переместить поле. */
+FVM_Result stage_text_pointer(FVM_Object &stage, FVM_Object *target, double x, double y, bool down)
+{
+    if (down)
+    {
+        stage.properties.erase(TextPressKey);
+    }
+    else
+    {
+        const Properties::const_iterator press = stage.properties.find(TextPressKey);
+        if (press == stage.properties.end() || press->second.object != target)
+        {
+            return FVM_OK;
+        }
+    }
+    FVM_Context *context = stage.owner;
+    FVM_Object *field = fvm_movieclip_text_field(target);
+    if (!fvm_textfield_is_input(field) || !attached_to_stage(target))
+    {
+        return FVM_OK;
+    }
+    FVM_Object *focus = 0;
+    FVM_Result result = fvm_input_get_keyboard_focus(context, &focus);
+    if (result != FVM_OK || focus != target)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained(context, field);
+    long scalar = -1;
+    result = fvm_movieclip_text_pointer_scalar(context, target, field, x, y, scalar);
+    if (result == FVM_OK && scalar >= 0)
+    {
+        result = fvm_textfield_select_scalar(context, field, static_cast<size_t>(scalar),
+            !down || context->keyboard.down[FVM_KEY_SHIFT]);
+        if (result == FVM_OK && down && attached_to_stage(target))
+        {
+            stage.properties[TextPressKey] = object(target);
+        }
+    }
+    return result;
+}
 }
 
 
@@ -366,6 +417,17 @@ FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, doub
     {
         result = scroll_text_wheel(*target, delta);
     }
+    if (result == FVM_OK && !wheel && stage->properties.find(StagePointerKey) != stage->properties.end())
+    {
+        if (up)
+        {
+            stage->properties.erase(TextPressKey);
+        }
+        else if (down || was_down)
+        {
+            result = stage_text_pointer(*stage, target, x, y, down);
+        }
+    }
     if (up)
     {
         if (result == FVM_OK && click && (target == stage || attached_to_stage(target)))
@@ -464,7 +526,7 @@ void discard_detached_pointer(FVM_Context *context)
     {
         return;
     }
-    const fvm_detail::string *const keys[] = {&HoverKey, &PressKey};
+    const fvm_detail::string *const keys[] = {&HoverKey, &PressKey, &TextPressKey};
     for (size_t i = 0; i < sizeof(keys) / sizeof(*keys); ++i)
     {
         const Properties::const_iterator stored = stage->properties.find(*keys[i]);
@@ -478,4 +540,40 @@ void discard_detached_pointer(FVM_Context *context)
 }
 
 #include "input_cancel.inc"
+}
+
+
+/* [GC:] EN/RU: See stage_pointer_input.h. / См. stage_pointer_input.h. */
+extern "C" FVM_Result fvm_enable_stage_pointer_input(FVM_Context *context)
+try
+{
+    if (!context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *stage = 0;
+    const FVM_Result result = fvm_avm2::find_input_stage(context, stage);
+    if (result != FVM_OK || !stage)
+    {
+        return result == FVM_OK ? FVM_NOT_FOUND : result;
+    }
+    fvm_value_boolean(&stage->properties[fvm_avm2::StagePointerKey], true);
+    return FVM_OK;
+}
+catch (const std::bad_alloc &)
+{
+    return FVM_OUT_OF_MEMORY;
+}
+
+
+/* EN/RU: See stage_pointer_input.h. / См. stage_pointer_input.h. */
+extern "C" int fvm_stage_pointer_input_enabled(FVM_Context *context, FVM_Object *root)
+{
+    if (!context || !root)
+    {
+        return 0;
+    }
+    FVM_Object *stage = fvm_avm2::presented_scene(context, root);
+    return stage && stage->resource_kind == FVM_RESOURCE_AVM2_STAGE &&
+        stage->properties.find(fvm_avm2::StagePointerKey) != stage->properties.end();
 }

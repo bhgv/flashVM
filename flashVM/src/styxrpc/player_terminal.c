@@ -3,6 +3,7 @@
  * RU: Передача копий строк терминала AVM1 через один узел UniBus.
  */
 #include "player_terminal.h"
+#include "../avm2/stage_pointer_input.h"
 #include "../capi/channel_options.h"
 #include "flashvm/gc_roots.h"
 #include <string.h>
@@ -154,6 +155,28 @@ static FVM_Result enable_window_close(FVM_Context *context, FVM_Object *object, 
 }
 
 
+/* EN: The authored view handles mouse events on its AS3 Stage.
+ * RU: Авторское представление обрабатывает события мыши на Stage AS3. */
+static FVM_Result enable_stage_pointer(FVM_Context *context, FVM_Object *object, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_Result result;
+    (void)object;
+    (void)args;
+    (void)state;
+    if (argc != 0)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = fvm_enable_stage_pointer_input(context);
+    if (result == FVM_OK)
+    {
+        fvm_value_boolean(out, 1);
+    }
+    return result;
+}
+
+
 /* EN/RU: See player_terminal.h. / См. player_terminal.h. */
 int fvm_styxrpc_player_terminal_enabled(FVM_Context *context)
 {
@@ -218,6 +241,11 @@ FVM_Result fvm_styxrpc_player_terminal(FVM_Context *context, StyxRpcTerminal *te
     if (status == FVM_OK)
     {
         status = fvm_object_define_method_rooted(context, object.object, "enableWindowClose", enable_window_close,
+            NULL, NULL);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_object_define_method_rooted(context, object.object, "enableStagePointer", enable_stage_pointer,
             NULL, NULL);
     }
     if (status == FVM_OK)

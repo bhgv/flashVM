@@ -11,6 +11,13 @@
  * RU: Проверить видимость, принадлежность сцене и маски под защитой топологии. */
 FVM_Result fvm_movieclip_pointer_visible(FVM_Context *context, FVM_Object *clip, double &x, double &y, bool &visible);
 
+/* [GC:] EN: Get the insertion position in one rooted editable field. Return
+ * -1 for a miss, including a detached, masked, or unselectable field.
+ * RU: Получить позицию вставки в одном удерживаемом поле ввода. Промах,
+ * включая отсоединённое, замаскированное или невыделяемое поле, даёт -1. */
+FVM_Result fvm_movieclip_text_pointer_scalar(FVM_Context *, FVM_Object *clip, FVM_Object *field,
+    double x, double y, long &scalar);
+
 
 /* [GC:] EN: Test the masks applied directly to clip at world point x,y.
  * RU: Проверить маски непосредственно на clip в мировой точке x,y. */

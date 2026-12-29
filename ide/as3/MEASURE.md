@@ -250,6 +250,25 @@ posting to the first visible editor update.
 | Legacy JIT | 18.7 → 16.0 | 14.3 → 12.7 |
 | Register JIT | 19.4 → 14.7 | 19.3 → 12.1 |
 
+### One AS3 pointer route for the IDE
+
+Before opting the desktop into Stage-owned mouse delivery, SDL followed each
+AS3 press and release with a compatibility broadcast. Across two profiled
+project-tab runs that pass visited 435–454 nodes and captured 226–231
+potential recipients per event. Its capture, control and delivery work took
+0.8–2.0 ms per event. With the opt-in the same two-click replay made zero
+compatibility broadcasts, down from four. The native caret and selection
+use the Stage target.
+
+The table gives medians of three interleaved SDL dummy runs per view, with
+the same native Linux x86-64 player and DisVM JIT.
+
+| FlashVM mode | First switch, before → after (ms) | Immediate return, before → after (ms) |
+| --- | ---: | ---: |
+| Interpreter | 14.9 → 11.2 | 11.5 → 10.3 |
+| Legacy JIT | 14.3 → 11.3 | 12.6 → 9.3 |
+| Register JIT | 13.6 → 10.8 | 11.9 → 9.0 |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

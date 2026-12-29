@@ -317,7 +317,8 @@ def replay(out, work, mode, scenario, filename="Scene.svg", timeout=35, view="AS
         expected = ["PASS AS3 source shelf opened the installed API and extension catalogs",
                     "PASS AS3 outline paged, filtered and followed the live draft with Dis paused", expected[-1]]
     if scenario == "source-gutter":
-        expected = ["PASS AS3 selected a full source line including its newline",
+        expected = ["PASS AS3 selected source text by dragging inside the native field",
+                    "PASS AS3 selected a full source line including its newline",
                     "PASS AS3 moved the selected line through a drag",
                     "PASS AS3 copied the selected line with Ctrl pressed only at release",
                     "PASS AS3 gutter numbers, bookmark relocation and unsaved change",

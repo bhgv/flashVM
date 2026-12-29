@@ -135,6 +135,9 @@ package {
                     inputStage.addEventListener("resize", this.resizeWindow);
                 }
                 port.enableNotifications(this.terminalEvent, true);
+                if (port.enableStagePointer != null) {
+                    port.enableStagePointer();
+                }
             }
             var guest:* = this.movie;
             menu.helpExamples(guest, this.requestTool);

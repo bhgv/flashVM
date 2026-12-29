@@ -94,6 +94,22 @@ FVM_Result field_point(FVM_Context *context, FVM_Object *clip, FVM_Object *field
 }
 
 
+/* [GC:] EN: Test the field at coordinates already admitted by its clip.
+ * RU: Проверить поле в координатах, уже допущенных его клипом. */
+FVM_Result selectable_scalar(FVM_Context *context, FVM_Object *clip, FVM_Object *field,
+    double x, double y, long &scalar)
+{
+    bool hit = false;
+    scalar = -1;
+    FVM_Result result = flag(context, field, "selectable", hit);
+    if (result == FVM_OK && hit)
+    {
+        result = flag(context, field, "_visible", hit);
+    }
+    return result == FVM_OK && hit ? field_point(context, clip, field, x, y, scalar) : result;
+}
+
+
 /* [GC:] EN: Scan the captured painter order backwards, ignoring disabled buttons.
  * RU: Обойти снимок от передних элементов, пропуская отключённые кнопки. */
 FVM_Result pick(FVM_Context *context, const fvm_detail::vector<FVM_Object *> &controls, double x, double y,
@@ -114,16 +130,8 @@ FVM_Result pick(FVM_Context *context, const fvm_detail::vector<FVM_Object *> &co
         FVM_Object *field = fvm_movieclip_text_field(clip);
         if (result == FVM_OK && hit && field)
         {
-            result = flag(context, field, "selectable", hit);
-            if (result == FVM_OK && hit)
-            {
-                result = flag(context, field, "_visible", hit);
-            }
-            if (result == FVM_OK && hit)
-            {
-                result = field_point(context, clip, field, candidate_x, candidate_y, scalar);
-                hit = scalar >= 0;
-            }
+            result = selectable_scalar(context, clip, field, candidate_x, candidate_y, scalar);
+            hit = scalar >= 0;
         }
         else if (result == FVM_OK && hit)
         {
@@ -236,6 +244,16 @@ FVM_Result menu_move(FVM_Context *context, FVM_Object *data, FVM_Object *pressed
 
 
 #include "movieclip_control_hit.inc"
+
+/* [GC:] EN/RU: See movieclip_control_input.hpp. / См. movieclip_control_input.hpp. */
+FVM_Result fvm_movieclip_text_pointer_scalar(FVM_Context *context, FVM_Object *clip, FVM_Object *field,
+    double x, double y, long &scalar)
+{
+    bool visible = false;
+    scalar = -1;
+    const FVM_Result result = fvm_movieclip_pointer_visible(context, clip, x, y, visible);
+    return result == FVM_OK && visible ? selectable_scalar(context, clip, field, x, y, scalar) : result;
+}
 
 /* [GC:] EN/RU: See movieclip_control_input.hpp. / См. movieclip_control_input.hpp. */
 FVM_Result fvm_movieclip_pointer(FVM_Context *context, FVM_Object *root, unsigned long event,
