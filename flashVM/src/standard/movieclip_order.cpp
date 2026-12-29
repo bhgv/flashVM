@@ -31,21 +31,16 @@ Properties::const_iterator stored_order(const FVM_Object &table)
     }
     return table.properties.end();
 }
-}
 
 
-/* EN/RU: See movieclip_order.hpp. / См. movieclip_order.hpp. */
-FVM_Result sort(const FVM_Object &table, const Slots &slots, Order &order, FVM_ExecutionWorkScope &work, bool *changed)
+/* EN: Apply an optional authored permutation to an ascending snapshot of slot keys.
+ * RU: Применить записанную перестановку к снимку ключей в порядке возрастания. */
+FVM_Result apply_order(const FVM_Object &table, const Slots &slots, Order &order, FVM_ExecutionWorkScope &work, bool *changed)
 {
-    if (changed)
-    {
-        *changed = false;
-    }
-    FVM_Result status = fvm_depth_order::sort(order, work);
     const Properties::const_iterator field = stored_order(table);
-    if (status != FVM_OK || field == table.properties.end())
+    if (field == table.properties.end())
     {
-        return status;
+        return FVM_OK;
     }
     FVM_Object *record = field->second.type == FVM_VALUE_OBJECT ? field->second.object : 0;
     if (!record || record->owner != table.owner || record->indexed.size() > FVM_MOVIECLIP_RENDER_MAX_CHILDREN)
@@ -54,6 +49,7 @@ FVM_Result sort(const FVM_Object &table, const Slots &slots, Order &order, FVM_E
     }
     Order survivors;
     fvm_detail::map<unsigned long, bool> present;
+    FVM_Result status = FVM_OK;
     for (unsigned long i = 0; i < record->indexed.size(); ++i)
     {
         status = work.step();
@@ -99,6 +95,19 @@ FVM_Result sort(const FVM_Object &table, const Slots &slots, Order &order, FVM_E
     }
     return FVM_OK;
 }
+}
+
+
+/* EN/RU: See movieclip_order.hpp. / См. movieclip_order.hpp. */
+FVM_Result sort(const FVM_Object &table, const Slots &slots, Order &order, FVM_ExecutionWorkScope &work, bool *changed)
+{
+    if (changed)
+    {
+        *changed = false;
+    }
+    const FVM_Result result = fvm_depth_order::sort(order, work);
+    return result == FVM_OK ? apply_order(table, slots, order, work, changed) : result;
+}
 
 
 /* EN/RU: See movieclip_order.hpp. / См. movieclip_order.hpp. */
@@ -109,6 +118,7 @@ FVM_Result read(const FVM_Object &table, Order &order, FVM_ExecutionWorkScope &w
         return FVM_INVALID_ARGUMENT;
     }
     order.reserve(table.indexed.size());
+    bool ascending = true;
     for (Slots::const_iterator item = table.indexed.begin(); item != table.indexed.end(); ++item)
     {
         const FVM_Result status = work.step();
@@ -116,9 +126,10 @@ FVM_Result read(const FVM_Object &table, Order &order, FVM_ExecutionWorkScope &w
         {
             return status;
         }
+        ascending = ascending && (order.empty() || order.back() <= item->first);
         order.push_back(item->first);
     }
-    return sort(table, table.indexed, order, work);
+    return ascending ? apply_order(table, table.indexed, order, work, 0) : sort(table, table.indexed, order, work);
 }
 
 

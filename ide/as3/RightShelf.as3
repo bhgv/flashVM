@@ -15,6 +15,7 @@ package desktop {
         private var rows:*;                  // EN/RU: Menu tree for current focus / дерево меню текущего фокуса.
         private var controls:*;              // EN/RU: Stable top-level controls / контролы верхнего уровня.
         private var panel:*;                 // EN/RU: Popup display owner / владелец раскрытого меню.
+        private var popupEdges:* = null;     // EN/RU: Open popup bounds in rail coordinates / границы открытого меню в координатах полки.
         private var panelRows:*;             // EN/RU: Current submenu before navigation / подменю без навигации.
         private var panelCells:*;            // EN/RU: Positioned popup controls / размещённые контролы меню.
         private var panelControls:*;         // EN/RU: Actual popup display objects / объекты отображения меню.
@@ -73,6 +74,7 @@ package desktop {
             this.addChild(panel);
             this.panel = panel;
             this.theme(0);
+            this.refreshPointerBounds();
         }
 
 
@@ -90,6 +92,7 @@ package desktop {
             this.span = 88;
             this.x = 852;
             this.theme(0);
+            WorkspaceLayout.boundPointer(this, 0, 0, false);
         }
 
 
@@ -113,6 +116,7 @@ package desktop {
         public function bindProject(state:*, registry:*, russian:Boolean):void {
             var source:* = state[0];
             var project:* = this.project;
+            var wasVisible:Boolean = project != null && project.visible;
             if (project == null && source != null && source.documentPath != "") {
                 project = new ProjectShelf();
                 this.project = project;
@@ -120,7 +124,29 @@ package desktop {
             }
             if (project != null) {
                 project.bind(source, state[1], state[2], registry, russian);
+                if (project.visible != wasVisible) {
+                    this.refreshPointerBounds();
+                }
             }
+        }
+
+
+        // EN: Bound the ordinary rail with its project panel and open submenu. The inspector
+        // owns additional controls outside the ordinary rail's layout.
+        // RU: Ограничить обычную полку вместе с проектом и открытым меню. У инспектора
+        // есть дополнительные кнопки за пределами обычной раскладки.
+        private function refreshPointerBounds():void {
+            if (this.span != 60) {
+                return;
+            }
+            var project:* = this.project;
+            var shown:Boolean = project != null && project.visible;
+            var edges:* = this.popupEdges;
+            var left:Number = shown ? project.x - 2 : -2;
+            var bottom:Number = shown ? project.y + 409 : 298;
+            WorkspaceLayout.boundPointerEdges(this, edges == null ? left : Math.min(left, edges[0]),
+                edges == null ? -2 : Math.min(-2, edges[1]), edges == null ? this.span + 2 : Math.max(this.span + 2, edges[2]),
+                edges == null ? bottom : Math.max(bottom, edges[3]));
         }
 
 
@@ -288,7 +314,11 @@ package desktop {
             }
             this.selected = -1;
             this.parents = [];
-            panel.visible = false;
+            if (panel.visible) {
+                panel.visible = false;
+                this.popupEdges = null;
+                this.refreshPointerBounds();
+            }
         }
 
         // EN: Present a submenu using the current root anchor and the available stage height.
@@ -316,10 +346,16 @@ package desktop {
             var anchor:Number = controls[this.selected].y;
             panel.x = -6 - size[0];
             panel.y = Math.max(-this.y, Math.min(this.clientHeight - 8 - this.y - size[1], anchor - 8));
-            DesktopSkin.popup(panel.graphics, size[0], size[1], anchor + 13 - panel.y);
+            var arrow:Number = anchor + 13 - panel.y;
+            DesktopSkin.popup(panel.graphics, size[0], size[1], arrow);
             this.reconcile(panel, this.panelCells, cells, this.panelControls, false, size[0]);
             this.panelCells = cells;
+            var top:Number = Math.min(-2, arrow - 10);
+            var bottom:Number = Math.max(size[1] + 2, arrow + 10);
+            WorkspaceLayout.boundPointerEdges(panel, -2, top, size[0] + 13, bottom);
+            this.popupEdges = [panel.x - 2, panel.y + top, panel.x + size[0] + 13, panel.y + bottom];
             panel.visible = true;
+            this.refreshPointerBounds();
         }
 
         // EN: Copy the visible controls and their actual pixel bounds for the illustrated guide.

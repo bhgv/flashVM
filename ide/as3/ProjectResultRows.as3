@@ -33,6 +33,7 @@ package desktop {
                 buttons.push(button);
             }
             WorkspaceLayout.mark(this, 64, 224, 280);
+            WorkspaceLayout.boundPointer(this, 224, 280, true);
             this.changed();
         }
 

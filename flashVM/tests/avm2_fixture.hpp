@@ -124,10 +124,11 @@ inline void string(Bytes &abc, const char *text)
 
 /* EN: Append a checked method body and its empty exception and activation lists.
  * RU: Добавить тело метода и пустые списки исключений и членов активации. */
-inline void body(Bytes &abc, unsigned char method, unsigned char max_stack, unsigned char locals,
+inline void body(Bytes &abc, unsigned long method, unsigned char max_stack, unsigned char locals,
                  unsigned char outer, unsigned char scopes, const unsigned char *code, size_t size)
 {
-    const unsigned char header[] = {method, max_stack, locals, outer, scopes};
+    u30(abc, method);
+    const unsigned char header[] = {max_stack, locals, outer, scopes};
     abc.insert(abc.end(), header, header + sizeof(header));
     u30(abc, static_cast<unsigned long>(size));
     abc.insert(abc.end(), code, code + size);

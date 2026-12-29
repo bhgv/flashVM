@@ -102,6 +102,7 @@ package desktop {
                 fields.push(cell);
             }
             this.frameFields = fields;
+            WorkspaceLayout.boundPointer(this, 375, 86, true);
         }
 
 

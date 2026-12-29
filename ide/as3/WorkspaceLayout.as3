@@ -74,6 +74,17 @@ package desktop {
             cards.y = -offset;
             var extras:* = this.paletteCards;
             extras.y = cards.y + cards.numChildren * 72;
+            this.refreshCardInput();
+        }
+
+
+        // EN: Publish the complete card strip in shelf coordinates after a move or a membership change.
+        // RU: Передать границы всей полосы карточек в координатах полки после сдвига или изменения состава.
+        private function refreshCardInput():void {
+            var cards:* = this.cards;
+            var extras:* = this.paletteCards;
+            WorkspaceLayout.boundPointerEdges(this.cardLayer, -2, Math.min(cards.y, extras.y) - 2,
+                82, Math.max(cards.y + cards.numChildren * 72, extras.y + extras.numChildren * 72) + 2);
         }
 
 
@@ -416,6 +427,16 @@ package desktop {
                 port.setPointerBounds(pane, -2, -2, width + 2, height + 2);
             } else {
                 port.setPointerBounds(pane, null, 0, 0, 0);
+            }
+        }
+
+
+        // EN: Publish inclusive local input edges for a scrolled or offset branch.
+        // RU: Передать включительные локальные границы ввода прокрученной или смещённой ветви.
+        public static function boundPointerEdges(branch:*, left:Number, top:Number, right:Number, bottom:Number):void {
+            var port:* = StyxTerminal;
+            if (port != null && port.setPointerBounds != null) {
+                port.setPointerBounds(branch, left, top, right, bottom);
             }
         }
 
@@ -893,6 +914,7 @@ package desktop {
             button.showSelection(active);
             shelf.addChild(button);
             WorkspaceLayout.boundPointer(shelf, 80, shelf.numChildren * 72, true);
+            this.refreshCardInput();
             buttons[slot] = button;
         }
 

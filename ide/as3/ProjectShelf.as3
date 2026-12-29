@@ -90,6 +90,15 @@ package desktop {
             surface.addChild(status);
             this.status = status;
             surface.addEventListener("mouseWheel", this.scroll);
+            this.refreshPointerBounds();
+        }
+
+
+        // EN: Include the tabs while the result body is closed and the entire body while open.
+        // RU: Учитывать вкладки при закрытом списке, а при открытии учитывать всё тело панели.
+        private function refreshPointerBounds():void {
+            var surface:* = this.surface;
+            WorkspaceLayout.boundPointer(this, 232, surface.visible ? 407 : 62, true);
         }
 
 
@@ -146,8 +155,9 @@ package desktop {
                 this.files = {};
                 this.schedule();
             }
-            if (!this.visible) {
+            if (!this.visible && surface.visible) {
                 surface.visible = false;
+                this.refreshPointerBounds();
             }
             this.jump();
         }
@@ -163,6 +173,7 @@ package desktop {
             }
             if (target == this.trigger) {
                 surface.visible = !surface.visible;
+                this.refreshPointerBounds();
                 this.schedule();
                 return "handled";
             }
@@ -174,7 +185,10 @@ package desktop {
             var source:* = this.source;
             var index:Number = tabs.indexOf(target);
             if (index >= 0) {
-                surface.visible = true;
+                if (!surface.visible) {
+                    surface.visible = true;
+                    this.refreshPointerBounds();
+                }
                 this.mode = index;
                 query.text = "";
                 this.schedule();

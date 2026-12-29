@@ -124,6 +124,44 @@ bool outside_pointer_bounds(FVM_Object &clip, FVM_Object &data, double x, double
 }
 
 
+/* [GC:] EN: Snapshot child identities in painter order while the caller's guard keeps
+ * the managed graph alive. Capture whether this parent has a ClipDepth mask.
+ * RU: Снять снимок потомков в порядке рисования под барьером, удерживающим граф.
+ * Отметить наличие у родителя маски ClipDepth. */
+FVM_Result pointer_children(FVM_Object &table, FVM_ExecutionWorkScope &work,
+                            fvm_detail::vector<FVM_Object *> &snapshot, bool &masks)
+{
+    fvm_scene_order::Order order;
+    FVM_Result result = fvm_scene_order::read(table, order, work);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const Slots &entries = table.indexed;
+    for (Slots::const_iterator i = entries.begin(); !masks && i != entries.end(); ++i)
+    {
+        FVM_Object *data = 0;
+        result = i->second.type == FVM_VALUE_OBJECT ? state(i->second.object, data) : FVM_INVALID_ARGUMENT;
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        masks = data->properties.find("clip_depth") != data->properties.end();
+    }
+    snapshot.reserve(order.size());
+    for (size_t i = 0; i < order.size(); ++i)
+    {
+        const Slots::const_iterator entry = entries.find(order[i]);
+        if (entry == entries.end() || entry->second.type != FVM_VALUE_OBJECT || !entry->second.object)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        snapshot.push_back(entry->second.object);
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Search painter order front to back. fallback receives noninteractive art.
  * When targets is false, all matching art goes to fallback. Work and level bound traversal.
  * RU: Искать от передних объектов к задним. fallback получает неинтерактивную графику.
@@ -187,22 +225,15 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
     {
         double child_x = x, child_y = y;
         result = fvm_movieclip_grid_point(clip.owner, &clip, child_x, child_y, true);
-        fvm_scene_order::Order order;
-        const Slots entries = children->indexed;
+        fvm_detail::vector<FVM_Object *> entries;
+        bool masks = false;
         if (result == FVM_OK)
         {
-            result = fvm_scene_order::read(*children, order, work);
+            result = pointer_children(*children, work, entries, masks);
         }
-        bool masks = false;
-        for (Slots::const_iterator i = entries.begin(); result == FVM_OK && !masks && i != entries.end(); ++i)
+        for (size_t i = entries.size(); result == FVM_OK && !out && i; --i)
         {
-            FVM_Object *child_data = 0;
-            result = state(i->second.object, child_data);
-            masks = result == FVM_OK && child_data->properties.find("clip_depth") != child_data->properties.end();
-        }
-        for (size_t i = order.size(); result == FVM_OK && !out && i; --i)
-        {
-            FVM_Object *child = entries.find(order[i - 1])->second.object;
+            FVM_Object *child = entries[i - 1];
             if (parent(child) == &clip)
             {
                 result = pick(*child, fallback, child_x, child_y, targets, masks, level + 1, work, out, excluded);

@@ -164,6 +164,7 @@ package desktop {
                 label = labels[i];
                 label.visible = false;
             }
+            WorkspaceLayout.boundPointer(panel, 408, high, true);
             return [high, this.gridY, this.hits];
         }
 

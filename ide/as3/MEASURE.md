@@ -359,6 +359,50 @@ update. The interpreter's immediate return was slower in this sample.
 | Legacy JIT | 12.9 → 10.8 | 11.2 → 7.9 |
 | Register JIT | 12.6 → 9.7 | 9.6 → 8.0 |
 
+### Register JIT and project tab selection
+
+On native Linux x86-64 with SDL dummy, the project tabs replay posts each
+click and observes the selected editor. DisVM used JIT for all samples.
+An instrumented build measured four runs per mode on each side of the change.
+The register JIT made zero attempts to enter a register loop during these
+switches, even after it started compiling more than 256 methods. General
+AVM2 methods use the original machine-code call plan. The optimized loop
+bodies only run when control reaches an admitted backward branch's loop header.
+
+| Register JIT phase | First switch, before → after | Return, before → after |
+| --- | ---: | ---: |
+| Native picker, press and release combined, ms | 0.87 → 0.43 | 0.52 → 0.26 |
+| Display nodes visited per pick | 84 → 38 | 86 → 40 |
+| AS3 selection and focus, ms | 1.67 → 2.13 | 0.72 → 0.85 |
+| Capture, worker raster and SDL update, ms | 4.89 → 4.84 | 4.92 → 4.93 |
+
+Both JITs had reached the former 256-method ceiling before the first
+timed click. After removing the count limit, each attempted 648 compilations
+by the first pick and 651 by presentation. The three compilations during
+the first register-JIT switch took a median 0.10 ms. The return used the
+cached code. The paint interval above includes queueing and the delay before
+the owner resumes. The published rectangle is 392 × 324 pixels.
+
+With instrumentation removed, three interleaved runs per build gave these
+end-to-end medians from `0c146079` to the new picker and admission policy.
+
+| FlashVM mode | First switch, ms | Return, ms |
+| --- | ---: | ---: |
+| Interpreter | 8.1 → 8.8 | 8.1 → 6.9 |
+| Legacy JIT | 8.8 → 10.6 | 8.9 → 6.7 |
+| Register JIT | 9.5 → 12.4 | 7.3 → 11.4 |
+
+A second comparison held the new picker and IDE constant and used a
+diagnostic 256-compilation guard per context. In four interleaved runs,
+removing the guard changed legacy JIT from 9.35/7.40 to 8.60/7.05 ms
+and register JIT from 9.25/6.75 to 8.65/7.90 ms. The two small series
+show different first-switch results. Both show a slower register JIT
+return with the unrestricted method count.
+
+On the same host, the `avm2_register_flow --benchmark` mixed Number/Int32
+loop took 7.212 ms in the interpreter, 8.234 ms in the legacy JIT and
+0.061 ms in the register JIT. Each mode executed 532,481 guest instructions.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

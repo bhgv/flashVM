@@ -409,7 +409,6 @@ struct FVM_AVM2Movie
     size_t class_bytes;                                    /* Retained instance trait and slot table storage. */
     unsigned int registered_frame;                         /* Highest frame whose ABC has been registered. */
     size_t native_bytes;                                  /* Bytes of mapped native method code. */
-    size_t native_methods;                                /* Count of cached native method mappings. */
     size_t visible;                                       /* First entry whose ABC has not yet been registered. */
     size_t state_bytes;                                   /* Logical bytes charged for live script states. */
     size_t next;                                          /* First initializer not yet attempted. */
@@ -430,7 +429,7 @@ struct FVM_AVM2Movie
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */
     FVM_AVM2Movie() : document_class(FVM_AVM2_NO_CLASS), amf_output_namespace(0),
         amf_writer_namespace(0), amf_external_namespace(0), proxy_namespace(0), public_namespace(0), class_bytes(0), registered_frame(0),
-        native_bytes(0), native_methods(0),
+        native_bytes(0),
         visible(0), state_bytes(0), next(0), fault(FVM_OK), swf_version(0), api_profile(FVM_AVM2_API_AUTO), enabled(false), constructed(false), unloaded(false), external_bases(false),
         external_interface_edges(0), transfer_id(0), owner(0), resource(0), library(0)
     {
