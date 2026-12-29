@@ -88,6 +88,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
     float temps[FVM_DERIVATIVE_SAMPLES][AGAL_TEMPS][4];
     FVM_GraphicsShaderOutputs2 results[FVM_DERIVATIVE_SAMPLES];
     unsigned int i, lane;
+    unsigned int next[FVM_DERIVATIVE_SAMPLES] = {0U, 0U, 0U, 0U};
     const unsigned int limit = AGAL_PLAN_FRAGMENT_CONSTANTS(plan);
     FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
     FVM_Result ready = fvm_agal_sampler_preflight(device, plan, 1, states);
@@ -112,6 +113,16 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
         }
         if (ins->opcode == AGAL_DDX || ins->opcode == AGAL_DDY)
         {
+            /* EN: Decoder admits derivatives only after reconvergence.
+             * RU: Декодер допускает производные только после слияния ветвей. */
+            for (lane = 0; lane < FVM_DERIVATIVE_SAMPLES; ++lane)
+            {
+                if (next[lane] != i)
+                {
+                    return FVM_ERROR;
+                }
+                ++next[lane];
+            }
             status = derivative(ins, inputs, temps, results, limit);
             if (status != FVM_OK)
             {
@@ -122,7 +133,19 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
         {
             for (lane = 0; lane < FVM_DERIVATIVE_SAMPLES; ++lane)
             {
-                status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lods[lane], results + lane);
+                if (next[lane] != i)
+                {
+                    continue;
+                }
+                if (ins->opcode >= AGAL_IFE && ins->opcode <= AGAL_EIF)
+                {
+                    status = flow_next(ins, inputs + lane, temps[lane], limit, next + lane);
+                }
+                else
+                {
+                    status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lods[lane], results + lane);
+                }
+                ++next[lane];
                 if (status != FVM_OK)
                 {
                     return status;

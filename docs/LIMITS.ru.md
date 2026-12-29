@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-29 | **0.2813:** Четыре счётчика квадрата сливаются на ddx/ddy вне условий. [Декодер](../flashVM/src/capi/agal_decode.c) · [Вычисление](../flashVM/src/capi/agal_eval_derivative.inc). | Производные внутри условий, mip с ветвями, KIL/MSAA вне подмножества; консервативный учёт четырёх проб. [Регрессия](../flashVM/tests/graphics_program_agal2_derivatives.c). |
 | 2026-12-29 | **0.2812:** Неявный mip квадрата производных: собственные соседи x/y каждой пробы. [Вычисление](../flashVM/src/capi/agal_eval_derivative.inc). | 4/16 чтений nearest/bilinear, 8/32 с линейным mip; ошибка соседа/ресурса откатывает draw. Ветвления с mip не допускаются. [Регрессия](../flashVM/tests/graphics_program_agal2_derivatives.c). |
 | 2026-12-29 | **0.2811:** Квадраты производных допускают TEX без mip. [Вычисление](../flashVM/src/capi/agal_eval_derivative.inc) · [Проверка состояния](../flashVM/src/capi/agal_sample.c). | Четыре чтения nearest или 16 bilinear на TEX/покрытую пробу; объявленный/эффективный mip UNSUPPORTED. [Регрессия](../flashVM/tests/graphics_program_agal2_derivatives.c). |
 | 2026-12-29 | **0.2810:** AGAL2 ddx/ddy, выровненный квадрат, четыре визита команд. [Вычисление](../flashVM/src/capi/agal_eval_derivative.inc) · [Растр](../flashVM/src/capi/graphics_draw_quad.inc). | Одна проба, без TEX/KIL и ветвлений; отдельный вызов UNSUPPORTED. Ошибка соседа/исчерпание бюджета откатывает draw. [Регрессия](../flashVM/tests/graphics_program_agal2_derivatives.c). |

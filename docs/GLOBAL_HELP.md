@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2813:** [Derivatives after reconverged AGAL2 flow](../flashVM/doc/GRAPHICS_AGAL2.md#derivative-reconvergence-02813) — Four independently advancing fragment lanes reconverge for ddx/ddy outside structured conditions; non-mip TEX in branches; exact CPU/Mesa comparison.
+
 **0.2812:** [Aligned implicit mip in derivative quads](../flashVM/doc/GRAPHICS_AGAL2.md#derivative-mip-02812) — Each AGAL2 quad lane computes mip from its own adjacent x/y coordinates; nearest/linear mip, dependent inputs, conservative four-lane accounting; CPU/Mesa comparison.
 
 **0.2811:** [Non-mip texture derivatives](../flashVM/doc/GRAPHICS_AGAL2.md#derivative-textures-02811) — AGAL2 derivative quads admit TEX before and after derivatives with declared/effective mip=none, and charge every helper read; CPU/Mesa comparison.

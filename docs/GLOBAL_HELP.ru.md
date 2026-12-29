@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2813:** [Производные после слияния ветвей AGAL2](../flashVM/doc/GRAPHICS_AGAL2.ru.md#derivative-reconvergence-02813) — Четыре независимо исполняемые пробы сливаются для ddx/ddy вне условий; TEX без mip в ветвях; точное сравнение CPU/Mesa.
+
 **0.2812:** [Выровненный неявный mip в квадратах производных](../flashVM/doc/GRAPHICS_AGAL2.ru.md#derivative-mip-02812) — Каждая проба AGAL2 вычисляет mip по собственным соседям x/y; nearest/linear mip, зависимые координаты, учёт четырёх проб; сравнение CPU/Mesa.
 
 **0.2811:** [Производные текстур без mip](../flashVM/doc/GRAPHICS_AGAL2.ru.md#derivative-textures-02811) — Квадраты AGAL2 допускают TEX до и после производных при объявленном/эффективном mip=none; учёт чтений всех соседей; сравнение CPU/Mesa.

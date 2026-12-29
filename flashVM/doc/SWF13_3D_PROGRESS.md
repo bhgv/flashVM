@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2813 — R26 · Derivatives after reconverged AGAL2 flow
+
+[Derivatives after reconverged AGAL2 flow](GRAPHICS_AGAL2.md#derivative-reconvergence-02813) — Four independently advancing fragment lanes reconverge for ddx/ddy outside structured conditions; non-mip TEX in branches; exact CPU/Mesa comparison.
+
 ## 0.2812 — R26 · Aligned implicit mip in derivative quads
 
 [Aligned implicit mip in derivative quads](GRAPHICS_AGAL2.md#derivative-mip-02812) — Each AGAL2 quad lane computes mip from its own adjacent x/y coordinates; nearest/linear mip, dependent inputs, conservative four-lane accounting; CPU/Mesa comparison.

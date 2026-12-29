@@ -455,6 +455,11 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     for (i = 0; i < plan->count; ++i, p += AGAL_RECORD_BYTES)
     {
         result = instruction(p, plan, plan->code + i, temps, &output, flags);
+        if (result == FVM_OK && flow.depth &&
+            (plan->code[i].opcode == AGAL_DDX || plan->code[i].opcode == AGAL_DDY))
+        {
+            return FVM_UNSUPPORTED;
+        }
         if (result == FVM_OK)
         {
             result = fvm_agal_flow_step(&flow, plan, i, temps, &output);
@@ -468,7 +473,7 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     {
         for (i = 0; i < plan->count; ++i)
         {
-            if (plan->flow || plan->code[i].opcode == AGAL_KIL)
+            if (plan->code[i].opcode == AGAL_KIL)
             {
                 return FVM_UNSUPPORTED;
             }

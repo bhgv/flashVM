@@ -386,6 +386,28 @@ different LODs in one quad and helper overflow with unchanged output.
 Independent Mesa GLSL120/ESSL100 match CPU on 48 ALU/TEX/mip pixels.
 This is not device or guest Standard certification.
 
+## Derivatives after structured reconvergence (v0.2813)
+
+<a id="derivative-reconvergence-02813"></a>
+
+A derivative quad may now contain scalar if/else blocks, including
+nested divergent branches and non-mip TEX within branches. Every lane
+has its own forward program counter and reads only its selected path.
+The decoder admits ddx/ddy outside all condition blocks, not within
+them; all four lanes must meet at the derivative operation. Snapshots
+then differentiate the reconverged register values. A derivative before
+a branch can also feed a condition. Existing definite-write intersection,
+static texture binding checks, maximum nesting and conservative per-draw
+record and texture budgets are unchanged. Any declared/effective mip in
+a flow plan remains unsupported, even outside branches; KIL and MSAA
+remain outside derivative plans. No guest Standard certification.
+
+[Regression](../tests/graphics_program_agal2_derivatives.c): nested
+divergence within each quad, branch-only temp and division, non-mip
+texture result across reconvergence, dynamic mip reject, derivative
+inside a condition rejected, full draw and exact budget rollback.
+Mesa GLSL120/ESSL100 agree on all 64 ALU/TEX/mip/flow pixels.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

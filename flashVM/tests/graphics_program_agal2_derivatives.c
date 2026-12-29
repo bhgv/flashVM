@@ -7,6 +7,12 @@
 #include <stdlib.h>
 #include <float.h>
 
+static const Operand uvx={4,8,0}; /* Varying x / X varying. */
+static const Operand c0x={1,0,0}; /* Positive threshold / Положительный порог. */
+static const Operand c1x={1,1,0}; /* Negative threshold / Отрицательный порог. */
+static const Operand one={1,0,255}; /* One / Единица. */
+static const Operand nil={1,0,170}; /* Zero / Ноль. */
+static const Operand t2x={2,2,0}; /* Branch-only temp / Temp ветви. */
 static const Operand zero={0,0,0}; /* Empty operand / Пустой операнд. */
 static const Operand va={0,0,228}; /* Position / Позиция. */
 static const Operand uv={4,8,228}; /* Varying / Межстадийный. */
@@ -27,7 +33,24 @@ static void pair(Movie *v,Movie *f,int textured,unsigned int mip)
     f->data[1]=2;
     emit(v,0,3,0,15,va,zero);
     emit(v,0,4,8,15,va,zero);
-    if (textured)
+    if (textured==3)
+    {
+        /* Nested, divergent within both horizontal pairs; ft2 is defined
+         * only on the first path, so wrongly executing its div fails.
+         * Вложенные расходящиеся ветви; ft2 определён только на первом пути. */
+        emit(f,31,0,0,0,uvx,c1x);
+        emit(f,0,2,2,1,one,zero);
+        emit(f,4,2,0,1,t2x,t2x);
+        emit(f,32,0,0,0,zero,zero);
+        emit(f,30,0,0,0,uvx,c0x);
+        emit(f,0,2,0,1,one,zero);
+        emit(f,32,0,0,0,zero,zero);
+        emit(f,0,2,0,1,nil,zero);
+        emit(f,33,0,0,0,zero,zero);
+        emit(f,33,0,0,0,zero,zero);
+        emit(f,3,2,0,2,uv,uv);
+    }
+    else if (textured)
     {
         emit(f,3,2,1,3,uv,fc);
         emit(f,1,2,1,3,coord,fc);
@@ -89,6 +112,7 @@ static int guards(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
     bad=f;
     emit(&bad,28,0,0,0,tx,tx);
+    emit(&bad,26,2,0,1,tx,zero);
     emit(&bad,33,0,0,0,zero,zero);
     CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
     memset(&in,0,sizeof(in));
@@ -126,7 +150,7 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
     const unsigned long words[]={0xbf800000UL,0xbf800000UL,0,0x3f800000UL,
         0x40400000UL,0xbf800000UL,0,0x3f800000UL,0xbf800000UL,0x40400000UL,0,0x3f800000UL};
     const unsigned char indices[]={0,0,1,0,2,0};
-    const float constants[]={0.5f,0.5f,0,1};
+    const float constants[]={0.5f,0.5f,0,1,-0.5f,0,0,0};
     unsigned char wire[48],pixels[64],saved[64],base[256],small[16]={0};
     FVM_GraphicsHandle vb,ib,texture,empty={NULL,0};
     Movie v,f;
@@ -135,6 +159,7 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
     FVM_RasterColor black={0,0,0,0};
     unsigned int i,b;
     size_t budget=10000,used;
+    const int sampled=textured==1 || textured==2;
     for (i=0;i<12;++i)
     {
         for (b=0;b<4;++b)
@@ -143,7 +168,7 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
         }
     }
     CHECK(fvm_graphics_device_configure(d,4,4)==FVM_OK);
-    if (textured)
+    if (sampled)
     {
         for (i=0;i<16;++i)
         {
@@ -173,10 +198,17 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc
     CHECK(fvm_graphics_buffer_create_typed(d,FVM_GRAPHICS_BUFFER_INDEX_U16,3,1,&ib)==FVM_OK);
     CHECK(fvm_graphics_buffer_upload_elements(d,vb,0,3,wire,sizeof(wire))==FVM_OK);
     CHECK(fvm_graphics_buffer_upload_elements(d,ib,0,3,indices,sizeof(indices))==FVM_OK);
+    if (textured==3)
+    {
+        pair(&v,&f,3,0);
+        CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK);
+        CHECK(reads==0 && helpers==45);
+    }
     CHECK(fvm_graphics_vertex_bind(d,0,vb,0,FVM_GRAPHICS_VERTEX_FLOAT_4)==FVM_OK);
-    CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,0,1,constants,4)==FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,0,2,constants,8)==FVM_OK);
     CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
-    if (textured)
+    if (sampled)
     {
         CHECK(fvm_graphics_device_copy_render_target(d,saved,4,4,16,64,0)==FVM_OK);
         CHECK(fvm_graphics_sampler_init(&state)==FVM_OK);
@@ -266,7 +298,9 @@ static int footprint(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     FvmRasterInput input[FVM_DERIVATIVE_SAMPLES];
     FVM_GraphicsShaderOutputs2 out,saved;
     Movie v,f;
-    unsigned int i;
+    unsigned int i,reads,helpers;
+    FVM_GraphicsSamplerState state;
+    const float constants[]={0.5f,0.5f,0,1};
     memset(base,0,sizeof(base));
     memset(middle,0,sizeof(middle));
     memset(small,0,sizeof(small));
@@ -313,6 +347,39 @@ static int footprint(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     input[1].varyings[8][0]=FLT_MAX;
     CHECK(fvm_graphics_program_run_quad(d,input,3,&out)==FVM_INVALID_ARGUMENT);
     CHECK(!memcmp(&out,&saved,sizeof(out)));
+    /* EN: A non-mip texture inside a divergent branch may feed a derivative
+     * only after reconvergence. No unselected TEX coordinate is read.
+     * RU: TEX без mip в расходящейся ветви может питать производную
+     * только после слияния. Координаты невыбранной ветви не читаются. */
+    begin(&f,1);
+    f.data[1]=2;
+    emit(&f,31,0,0,0,uvx,c0x);
+    emit_tex(&f,2,0,1,uv,15,0,0,0,0,0);
+    emit(&f,32,0,0,0,zero,zero);
+    emit(&f,0,2,0,1,fc,zero);
+    emit(&f,33,0,0,0,zero,zero);
+    emit(&f,26,3,0,1,tx,zero);
+    emit(&f,27,3,0,2,tx,zero);
+    emit(&f,0,3,0,12,fc,zero);
+    CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,0,1,constants,4)==FVM_OK);
+    CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK && reads==4 && helpers==24);
+    for (i=0;i<FVM_DERIVATIVE_SAMPLES;++i)
+    {
+        input[i].varyings[8][0]=x[i];
+    }
+    for (i=0;i<FVM_DERIVATIVE_SAMPLES;++i)
+    {
+        CHECK(fvm_graphics_program_run_quad(d,input,i,&out)==FVM_OK);
+        CHECK(out.output[0]==(i<2?0:-0.5f) && out.output[1]==(i%2? -0.5f:0));
+        CHECK(out.output[2]==0 && out.output[3]==1);
+    }
+    saved=out;
+    CHECK(fvm_graphics_sampler_init(&state)==FVM_OK);
+    state.mip=FVM_GRAPHICS_MIP_NEAREST;
+    CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
+    CHECK(fvm_graphics_program_run_quad(d,input,3,&out)==FVM_UNSUPPORTED);
+    CHECK(!memcmp(&out,&saved,sizeof(out)));
     return 1;
 }
 
@@ -329,10 +396,11 @@ static int test(int argc,char **argv)
     CHECK(fvm_graphics_program_create(d,&h)==FVM_OK);
     CHECK(guards(d,h) && draw(d,h,0,argc>=5?5:1,argv));
     CHECK(draw(d,h,1,argc>=9?5:1,argc>=9?argv+4:argv));
-    CHECK(draw(d,h,2,argc==13?5:1,argc==13?argv+8:argv));
+    CHECK(draw(d,h,2,argc>=13?5:1,argc>=13?argv+8:argv));
+    CHECK(draw(d,h,3,argc==17?5:1,argc==17?argv+12:argv));
     CHECK(footprint(d,h));
     fvm_graphics_device_destroy(d);
-    puts("PASS AGAL2 arithmetic/texture/mip derivatives, 48 pixels, nearest/linear mip, state guards and exact work rollback");
+    puts("PASS AGAL2 arithmetic/texture/mip/reconverged derivatives, 64 pixels, state guards and exact work rollback");
     return 1;
 }
 
@@ -341,5 +409,5 @@ static int test(int argc,char **argv)
  * RU: По желанию вывести две пары GLSL/ESSL. */
 int main(int argc,char **argv)
 {
-    return (argc==1 || argc==5 || argc==9 || argc==13) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
+    return (argc==1 || argc==5 || argc==9 || argc==13 || argc==17) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
