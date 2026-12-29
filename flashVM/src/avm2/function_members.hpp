@@ -24,6 +24,13 @@ enum FunctionMember
 FunctionMember function_member(const FVM_AVM2Movie &movie, const FVM_Value &receiver, const Property &binding);
 
 
+/* EN: Recognize one counted public key on an explicitly passed owner-local
+ * lease Function, without lookup or invoking code. Return NoFunctionMember
+ * for other receivers/keys. RU: Распознать открытый ключ с длиной у явно
+ * переданной Function lease своего владельца; без поиска или вызова. */
+FunctionMember lease_function_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key);
+
+
 /* EN: Read function's formal arity into out using its own verified domain.
  * RU: Записать число формальных параметров function в out по её домену. */
 FVM_Result function_length(const FVM_Object *function, FVM_Value &out);

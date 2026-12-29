@@ -1,8 +1,8 @@
-/* Copyright (c) 2026 bhgv
- * [GC:] EN: Adapt event callbacks to the same AVM2 invocation used by bytecode calls.
+/* Copyright (c) 2026 bhgv. [GC:] EN: Adapt event callbacks to the same AVM2 invocation used by bytecode calls.
  * RU: Вызывать обработчики событий через тот же вход AVM2, что и вызовы байткода.
  */
 #include "bound_method.hpp"
+#include "native_lease_call.hpp"
 #include "with_scope.hpp"
 #include "domain_resource.hpp"
 #include "instance.hpp"
@@ -407,6 +407,10 @@ FVM_Result invoke_function(FVM_Context *context, FVM_Object *function, const FVM
                            size_t count, const FVM_Value *args, size_t available, unsigned int depth,
                            FVM_ExecutionWorkScope &work, FVM_Value &out)
 {
+    if (function && function->owner == context && fvm_native_lease_function(function))
+    {
+        return invoke_native_lease(context, function, receiver, count, args, available, depth, work, out);
+    }
     if (!function || function->owner != context || function->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
     {
         return FVM_ERROR;

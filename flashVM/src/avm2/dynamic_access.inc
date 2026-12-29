@@ -15,6 +15,10 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
     }
     const FVM_AVM2Movie &movie = script_.movie;
     FVM_Context *context = script_.context;
+    if (!assigned && lease_function_member(context, receiver, key) == FunctionLength)
+    {
+        return function_length(receiver.object, out);
+    }
     if (key.type == FVM_VALUE_NUMBER && !key.metatable &&
         (!assigned || (assigned->type == FVM_VALUE_NUMBER && !assigned->metatable)) &&
         numeric_sequence(context, receiver))

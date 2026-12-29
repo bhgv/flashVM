@@ -9,6 +9,7 @@
 #include "vector_types.hpp"
 #include "host_bindings.hpp"
 #include "../core/runtime.hpp"
+#include "../core/native_lease_internal.hpp"
 
 namespace fvm_avm2
 {
@@ -223,7 +224,8 @@ const char *value_type_name(const FVM_Value &value)
     case FVM_VALUE_STRING:
         return "string";
     case FVM_VALUE_OBJECT:
-        return value.object && value.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ? "function" : "object";
+        return value.object && (value.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ||
+            fvm_native_lease_function(value.object)) ? "function" : "object";
     default:
         return "object";
     }

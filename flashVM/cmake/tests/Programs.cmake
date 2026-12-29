@@ -390,6 +390,14 @@ if(FVM_BUILD_TESTS)
             "$<TARGET_FILE:fvm_native_module_fixture>" "$<TARGET_FILE:fvm_native_module_wrong_abi>"
             "$<TARGET_FILE:fvm_native_unload_fixture>")
         set_tests_properties(flashvm_tests_native_module PROPERTIES TIMEOUT 60)
+        # EN: The same no-link library is callable through explicit AVM2 values.
+        # RU: Та же независимая библиотека вызывается через явные значения AVM2.
+        add_executable(flashvm_tests_native_module_avm2 tests/native_module/avm2.cpp)
+        target_link_libraries(flashvm_tests_native_module_avm2 PRIVATE flashvm)
+        add_dependencies(flashvm_tests_native_module_avm2 fvm_native_module_fixture)
+        add_test(NAME flashvm_tests_native_module_avm2 COMMAND flashvm_tests_native_module_avm2
+            "$<TARGET_FILE:fvm_native_module_fixture>")
+        set_tests_properties(flashvm_tests_native_module_avm2 PROPERTIES TIMEOUT 60)
     endif()
     if(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
        CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)

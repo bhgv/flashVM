@@ -1,0 +1,17 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Recognize the core-owned gate of a revocable native Function.
+ * RU: Распознавать принадлежащий ядру шлюз отзываемой нативной Function.
+ */
+#ifndef FVM_NATIVE_LEASE_INTERNAL_HPP
+#define FVM_NATIVE_LEASE_INTERNAL_HPP
+struct FVM_Object;
+
+
+/* [GC:] EN: Check the borrowed Function and its traced anchor by identity.
+ * True even after revocation, while the saved Function is rooted. Does not
+ * consult global names or call module code. Owner thread only.
+ * RU: Проверить идентичность заимствованной Function и удерживаемого anchor.
+ * Истина и после отзыва, пока Function удерживается. Без поиска глобального
+ * имени и исполнения модуля; только поток владельца. */
+bool fvm_native_lease_function(const FVM_Object *function);
+#endif

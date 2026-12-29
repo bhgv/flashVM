@@ -86,6 +86,11 @@ FVM_Result Activation::call_late_property(const FVM_Value &receiver, const FVM_V
         result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);
         return result == FVM_OK ? XmlOperation(*this).call_member(*receiver.object, name, count, args, out) : result;
     }
+    const FunctionMember leased = lease_function_member(script_.context, receiver, name);
+    if (leased == FunctionCall || leased == FunctionApply)
+    {
+        return call_function_member(receiver, leased, count, args, out);
+    }
     if (intrinsic_receiver(script_.context, receiver))
     {
         result = coerce_operand(name, StringType, FVM_AVM2_NO_CLASS, true);

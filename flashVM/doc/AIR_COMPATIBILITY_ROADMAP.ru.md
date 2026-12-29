@@ -70,6 +70,8 @@ R53 · [C89](BINARY_TEXT.ru.md) · [AIR 51 ByteArray](AIR_RUNTIME.ru.md#binary-t
 
 Начальная локальная [таблица функций v1](NATIVE_API.ru.md) повторно использует существующие указатели C API. [Хостовый локальный загрузчик](AIR_RUNTIME.ru.md#native-module-loader) поддерживает учтённые регистрации одного контекста. 0.2874: [Уничтожение владельца нативного модуля](AIR_RUNTIME.ru.md#native-module-owner-teardown); явное close после завершения владельца, независимые загрузки одной библиотеки. ANE/FRE и удалённые контексты не закрыты. [Таблица v2](AIR_RUNTIME.ru.md#native-leases) сохраняет v1 и добавляет отзыв отдельной регистрации. [Групповой отзыв и тест выгрузки в Linux](AIR_RUNTIME.ru.md#native-group). [Рабочие потоки и отмена](AIR_RUNTIME.ru.md#native-workers). [0.2866: Согласуемая локальная таблица v3](AIR_RUNTIME.ru.md#native-table-v3).
 
+0.2877: [Вызов явно переданных нативных функций из AVM2](AIR_RUNTIME.ru.md#native-module-avm2).
+
 ### Существующая основа (повторное использование, не замена)
 
 - [C API callback](EXTENDING_API.ru.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.ru.md): [FVM_NativeFunction](../include/flashvm/value.h#L41), [FVM_Context](../src/core/runtime.hpp#L380), [FVM_Value](../include/flashvm/value.h#L26), [fvm_register_function](../include/flashvm/value.h#L153), регистрация с корнями и [fvm_call](../include/flashvm/value.h#L204). Проверять актуальный код/тесты, не считать старое описание прототипа исчерпывающим.

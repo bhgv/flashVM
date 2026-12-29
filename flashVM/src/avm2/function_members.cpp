@@ -8,6 +8,7 @@
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "../core/numeric_constants.h"
+#include "../core/native_lease_internal.hpp"
 #include "flashvm/table.h"
 #include <cstring>
 
@@ -15,21 +16,10 @@ namespace fvm_avm2
 {
 
 
-/* EN/RU: See function_members.hpp. / См. function_members.hpp. */
-FunctionMember function_member(const FVM_AVM2Movie &movie, const FVM_Value &receiver, const Property &binding)
+/* EN: Recognize names by bytes and length, not zero termination.
+ * RU: Сопоставлять имя по байтам и длине, а не терминатору. */
+static FunctionMember counted_member(const char *name, size_t size, bool public_name)
 {
-    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object ||
-        receiver.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
-    {
-        return NoFunctionMember;
-    }
-    const bool public_name = binding.member.type == FVM_VALUE_STRING;
-    if (!public_name && !binding.as3_member)
-    {
-        return NoFunctionMember;
-    }
-    const char *name = public_name ? binding.member.string : movie.member_names[binding.names].text;
-    const size_t size = public_name ? fvm_value_string_size(&binding.member) : movie.member_names[binding.names].length;
     if (size == 4 && !std::memcmp(name, "call", size))
     {
         return FunctionCall;
@@ -43,8 +33,46 @@ FunctionMember function_member(const FVM_AVM2Movie &movie, const FVM_Value &rece
 
 
 /* EN/RU: See function_members.hpp. / См. function_members.hpp. */
+FunctionMember lease_function_member(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context ||
+        !fvm_native_lease_function(receiver.object) || key.type != FVM_VALUE_STRING)
+    {
+        return NoFunctionMember;
+    }
+    return counted_member(key.string, fvm_value_string_size(&key), true);
+}
+
+
+/* EN/RU: See function_members.hpp. / См. function_members.hpp. */
+FunctionMember function_member(const FVM_AVM2Movie &movie, const FVM_Value &receiver, const Property &binding)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object ||
+        (receiver.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION &&
+         !fvm_native_lease_function(receiver.object)))
+    {
+        return NoFunctionMember;
+    }
+    const bool public_name = binding.member.type == FVM_VALUE_STRING;
+    if (!public_name && !binding.as3_member)
+    {
+        return NoFunctionMember;
+    }
+    const char *name = public_name ? binding.member.string : movie.member_names[binding.names].text;
+    const size_t size = public_name ? fvm_value_string_size(&binding.member) : movie.member_names[binding.names].length;
+    return counted_member(name, size, public_name);
+}
+
+
+/* EN/RU: See function_members.hpp. / См. function_members.hpp. */
 FVM_Result function_length(const FVM_Object *function, FVM_Value &out)
 {
+    if (fvm_native_lease_function(function))
+    {
+        /* EN: Native variadic ABI has no declared arity. RU: ABI без объявленной арности. */
+        fvm_value_number(&out, 0);
+        return FVM_OK;
+    }
     const size_t arity = core_function_arity(function);
     if (arity != FVM_AVM2_NO_METHOD)
     {

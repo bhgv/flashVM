@@ -13,6 +13,7 @@
 #include "stage.hpp"
 #include "url_variables.hpp"
 #include "../standard/date_calendar.hpp"
+#include "../core/native_lease_internal.hpp"
 
 namespace fvm_avm2
 {
@@ -34,7 +35,7 @@ bool loader_instance(FVM_Context *context, Type type, const FVM_Value &value)
     switch (type)
     {
     case FunctionType:
-        return kind == FVM_RESOURCE_AVM2_FUNCTION;
+        return kind == FVM_RESOURCE_AVM2_FUNCTION || fvm_native_lease_function(object);
     case DateType:
         return fvm_date_calendar::native(context, value) != 0;
     case RegExpType:

@@ -307,7 +307,7 @@ if (status == FVM_OK) {
 
 This is **host-only** and trusted native code: the OS loader can execute initialization before descriptor validation; neither a descriptor nor opaque pointers sandbox native code. Module-managed threads, non-lease callbacks, foreign contexts and external entry points must be quiesced by the host. In v0.2872 a handle had to be closed before its context; see the revised [v0.2874 contract](#native-module-owner-teardown). Remote session proxies and ANE/FRE adaptation remain open. No guest filesystem path checks or DisVM VFS authority are added or changed. POSIX and Win32 adapters are present; Linux x86-64 tested, Win64/Android/macOS not verified.
 
-[Platform adapter](../src/capi/native_module_platform.cpp) uses local OS loading; [ledger](../src/capi/native_module.cpp) does not duplicate registration/GC. Malformed exports are rejected on inspection or registration. No binary fixture is tracked. The Linux test loads valid and wrong-ABI libraries and a library without the descriptor, checks unchanged outputs, rooted and foreign captures, multiple generations, active-close rollback, actual unloading, saved function invalidation and preservation of an independent replacement. It runs actual AVM1 interpreter/JIT paths; the AVM2 module acceptance remains to be tested.
+[Platform adapter](../src/capi/native_module_platform.cpp) uses local OS loading; [ledger](../src/capi/native_module.cpp) does not duplicate registration/GC. Malformed exports are rejected on inspection or registration. No binary fixture is tracked. The Linux test loads valid and wrong-ABI libraries and a library without the descriptor, checks unchanged outputs, rooted and foreign captures, multiple generations, active-close rollback, actual unloading, saved function invalidation and preservation of an independent replacement. It runs actual AVM1 interpreter/JIT paths; AVM2 acceptance was still open at that checkpoint; see [0.2877](#native-module-avm2).
 
 Linux x86-64 minimal-JIT, CMake 3.10.3: all 10 selected regressions passed, with no failures or skips. New loader: 16 generations, 48 active-close refusals, 16 collected captures; the separate DSO has no unresolved FlashVM imports. Existing v3 fixture: 32 reloads, 64 active workers and 32 cancellations.
 
@@ -324,6 +324,21 @@ The [public C ABI](../include/flashvm/native_module.h) is unchanged. The owner t
 The [C89 regression](../tests/native_module/host.c) covers owner-first teardown, removal from the middle of the list, an empty handle, a capture finalizer attempting nested close, unchanged error outputs, execution by the independent owner and actual unloading after the last close on Linux. Context destruction deliberately does not automatically unload native code because the host may have external users of the library. ANE/FRE, independent target-platform testing, remote contexts and G8 remain open.
 
 Linux x86-64 minimal-JIT, CMake 3.10.3: all 10 selected regressions passed, including owner teardown, all AIR SWF44/50/51 interpreter/JIT combinations. The new fixture observed one finalizer and four independent-owner callback entries. Windows/Android/macOS libraries remain untested.
+
+<a id="native-module-avm2"></a>
+## v0.2877 — Calling explicitly passed native module functions from AVM2 (R55)
+
+The host may obtain a registered leased function with `fvm_get_global(context, "moduleAdd", &value)` and pass that value explicitly to a guest function. Retain the value according to the existing C API rooting contract across allocations or reentry. This uses the same revocable gate and traced anchor as AVM1; no new public ABI or implicit AS3 native-global lookup is introduced.
+
+| AVM2 operation | Supported locally |
+| --- | --- |
+| Direct call, fixed or computed `Function.call` and `Function.apply` | Existing native C call receives the same-context arguments and object receiver. Null/undefined use the C API global-receiver convention. Primitive receivers raise TypeError. |
+| `typeof`, `is Function`, `length` | Function identity is preserved even after revocation; length is 0 because the C ABI declares no formal arity. |
+| Saved call after close | The gate returns [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49); no unloaded code is called. Active invocation refuses nested module close. |
+
+The bridge verifies the registered gate, resource kind, owner and traced anchor, not arbitrary host function objects. It uses the common [`fvm_function_invoke`](../include/flashvm/function.h#L79) path to retain args, receiver and return values across GC and validates the count and work/depth budget before callback entry. The existing script depth cap is 64; the logical snapshot preflight requires room for count+1 [FVM_Value](../include/flashvm/value.h#L26) slots and an unsigned-int count. These checks do not constrain native library internal allocation. Constructors, additional collection/event/worker callback registrations, remote proxies, ANE/FRE adaptation and G8 remain open. No sandbox or new permissions are implied.
+
+[Bridge](../src/avm2/native_lease_call.cpp) · [Gate](../src/capi/native_lease.cpp) · [Real dynamic library regression](../tests/native_module/avm2.cpp). Original ABC tests SWF9 and explicit AIR SWF51, interpreter and JIT, embedded NUL data, GC-rooted arguments and unload/revocation. Linux x86-64 minimal-JIT, CMake 3.10.3: 15 selected regressions passed after integration with the newer register JIT, including its nested callee-bound test.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -346,6 +361,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
 | `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |
+| `fvm_get_global` | function | [include/flashvm/value.h:125](../include/flashvm/value.h#L125) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
 | `fvm_native_api_query_v2` | function | [include/flashvm/native_lease.h:69](../include/flashvm/native_lease.h#L69) |
@@ -375,4 +392,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_root` | function | [include/flashvm/swf.h:146](../include/flashvm/swf.h#L146) |
 | `FVM_SWFInfo` | struct | [include/flashvm/swf.h:19](../include/flashvm/swf.h#L19) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 <!-- source-links:end -->

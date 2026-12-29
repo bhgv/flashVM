@@ -21,6 +21,7 @@
 #include "display_transform.hpp"
 #include "activation_slots.hpp"
 #include "bound_method.hpp"
+#include "../core/native_lease_internal.hpp"
 #include "function_constructor.hpp"
 #include "core_members.hpp"
 #include "abc_ids.h"
@@ -132,7 +133,8 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
         return cast_class(*domain, function, count, args, out);
     }
     if (function.type != FVM_VALUE_OBJECT || !function.object ||
-        function.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
+        (function.object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION &&
+         !fvm_native_lease_function(function.object)))
     {
         return raise_error(script_.context, NativeTypeError, "Value is not a function", FVM_AVM2_NONCALLABLE_ERROR);
     }

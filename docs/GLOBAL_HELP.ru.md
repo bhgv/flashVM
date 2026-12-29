@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2877:** [Вызов явно переданных нативных функций из AVM2](../flashVM/doc/AIR_RUNTIME.ru.md#native-module-avm2).
+
 **0.2875:** [Камеры GLB и матрицы проекции](../common/modelio/doc/modelio_gltf_decode_camera.ru.md) — Чтение параметров камер C99, конечная/бесконечная перспектива, ортопроекция и проверяемые матрицы независимо от рендерера; пример и регрессия без бинарных ресурсов. [modelio_gltf_camera_projection](../common/modelio/doc/modelio_gltf_camera_projection.ru.md) · [Пример C99](../common/modelio/examples/gltf_camera/README.ru.md).
 
 **0.2874:** [Уничтожение владельца нативного модуля](../flashVM/doc/AIR_RUNTIME.ru.md#native-module-owner-teardown) — Handle отсоединяется после освобождения контекста; независимые владельцы общей библиотеки продолжают работу, хост закрывает отсоединённые handles явно.

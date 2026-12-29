@@ -70,6 +70,9 @@ Audit existing services first, retain independent C89 APIs and use them from bot
 
 The initial local [function table v1](NATIVE_API.md) reuses existing C API addresses. [Host-local loader](AIR_RUNTIME.md#native-module-loader) supports tracked registrations in one context. 0.2874: [Native module owner teardown](AIR_RUNTIME.md#native-module-owner-teardown); explicit close after owner teardown and independent loads of one library. ANE/FRE and remote contexts remain open. The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registration revocation. [Batch revocation and a Linux unload test](AIR_RUNTIME.md#native-group). [Worker lifetime and cancellation](AIR_RUNTIME.md#native-workers). [0.2866: Negotiated local native table v3](AIR_RUNTIME.md#native-table-v3).
 
+
+0.2877: [Calling explicitly passed native module functions from AVM2](AIR_RUNTIME.md#native-module-avm2).
+
 ### Existing foundation (reuse, not replacement)
 
 - [C callback API](EXTENDING_API.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.md): [FVM_NativeFunction](../include/flashvm/value.h#L41), [FVM_Context](../src/core/runtime.hpp#L380), [FVM_Value](../include/flashvm/value.h#L26), [fvm_register_function](../include/flashvm/value.h#L153), rooted registration and [fvm_call](../include/flashvm/value.h#L204). Audit current code/tests rather than treating older prototype prose as the entire implementation.

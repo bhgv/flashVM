@@ -5,6 +5,7 @@
 #include "flashvm/native_lease.h"
 #include "flashvm/userdata.h"
 #include "../core/runtime.hpp"
+#include "../core/native_lease_internal.hpp"
 #include "../core/object_root_scope.hpp"
 #include <new>
 
@@ -101,6 +102,20 @@ bool available(FVM_Context *context)
 {
     return context && !context->destroying && !context->gc_releasing && !context->gc_collecting;
 }
+}
+
+
+/* EN/RU: See native_lease_internal.hpp. / См. native_lease_internal.hpp. */
+bool fvm_native_lease_function(const FVM_Object *function)
+{
+    if (!function || !function->owner || function->resource_kind != FVM_RESOURCE_NATIVE_FUNCTION)
+    {
+        return false;
+    }
+    const FVM_NativeEntry &entry = function->invocable;
+    const FVM_Object *anchor = entry.root;
+    return entry.callback == forward && anchor && entry.userdata == anchor &&
+        anchor->owner == function->owner && anchor->release_resource == release && anchor->resource;
 }
 
 
