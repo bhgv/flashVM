@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Finite scalar CPU reference for validated direct AGAL1 instructions.
- * RU: Скалярный конечный эталон CPU для проверенных прямых команд AGAL1.
+ * EN: Finite scalar CPU reference for validated AGAL instructions.
+ * RU: Скалярный конечный эталон CPU для проверенных команд AGAL.
  */
 #include "agal_private.h"
 #include <float.h>

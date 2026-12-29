@@ -110,7 +110,7 @@ static FVM_Result relative_source(const unsigned char *p, AgalSource *out,
     }
     else if (p[5] == AGAL_TEMP)
     {
-        if (reg >= AGAL_TEMPS || !(temps[reg] & (1U << p[6])))
+        if (reg >= AGAL_PLAN_TEMPS(plan) || !(temps[reg] & (1U << p[6])))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -164,7 +164,7 @@ static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan
         }
         break;
     case AGAL_TEMP:
-        if (reg >= AGAL_TEMPS || (temps[reg] & lanes) != lanes)
+        if (reg >= AGAL_PLAN_TEMPS(plan) || (temps[reg] & lanes) != lanes)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -188,15 +188,15 @@ static FVM_Result source(const unsigned char *p, AgalSource *out, AgalPlan *plan
 
 /* EN: Validate destination without making its lanes readable early.
  * RU: Проверить назначение, не делая его компоненты читаемыми раньше времени. */
-static int destination(const unsigned char *p, AgalInstruction *ins, unsigned int stage)
+static int destination(const unsigned char *p, AgalInstruction *ins, const AgalPlan *plan)
 {
     unsigned int type = p[3];
     unsigned int reg = p[0];
     unsigned int mask = p[2];
     if (p[1] || !mask || mask > AGAL_ALL ||
-        !((type == AGAL_TEMP && reg < AGAL_TEMPS) ||
+        !((type == AGAL_TEMP && reg < AGAL_PLAN_TEMPS(plan)) ||
           (type == AGAL_OUTPUT && !reg) ||
-          (type == AGAL_VARYING && !stage && reg < FVM_GRAPHICS_AGAL_VARYINGS)))
+          (type == AGAL_VARYING && !plan->stage && reg < FVM_GRAPHICS_AGAL_VARYINGS)))
     {
         return 0;
     }
@@ -279,7 +279,7 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
             return FVM_INVALID_ARGUMENT;
         }
     }
-    else if (!destination(p + 4, ins, plan->stage))
+    else if (!destination(p + 4, ins, plan))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -360,13 +360,16 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     unsigned int output = 0;
     unsigned int i;
     size_t count;
+    unsigned long version;
     FVM_Result result;
     if (!p || !plan || stage > 1U || bytes < AGAL_HEADER_BYTES ||
         p[0] != AGAL_MAGIC || p[5] != AGAL_STAGE_MARKER || p[6] != stage)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (word(p + 1) != AGAL_VERSION)
+    version = word(p + 1);
+    if (version != AGAL_VERSION &&
+        (version != AGAL2_VERSION || !(flags & FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET)))
     {
         return FVM_UNSUPPORTED;
     }
@@ -378,6 +381,7 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
     }
     memset(plan, 0, sizeof(*plan));
     memset(temps, 0, sizeof(temps));
+    plan->version = (unsigned int)version;
     plan->stage = stage;
     plan->count = (unsigned int)count;
     p += AGAL_HEADER_BYTES;

@@ -71,7 +71,8 @@ FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *devic
     GraphicsProgram *scratch;
     FVM_Result result;
     unsigned int i;
-    if (!entry || !vertex || !fragment || (flags & ~(FVM_GRAPHICS_PROGRAM_FP13_WRAP | FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE)))
+    if (!entry || !vertex || !fragment || (flags & ~(FVM_GRAPHICS_PROGRAM_FP13_WRAP |
+        FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE | FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET)))
     {
         return FVM_INVALID_ARGUMENT;
     }

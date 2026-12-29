@@ -10,8 +10,8 @@ ignoresampler (бит 2 особого ниббла) при явном
 Успешная замена уже привязанной программы также применяет её значения,
 кроме ignoresampler (явный контракт эталонной реализации).
 
-[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L171) читает **заявленное** состояние программы,
-[`fvm_graphics_program_get_sampler_state`](../include/flashvm/graphics_program.h#L101) — **действующее** в контексте.
+[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L178) читает **заявленное** состояние программы,
+[`fvm_graphics_program_get_sampler_state`](../include/flashvm/graphics_program.h#L108) — **действующее** в контексте.
 Вызов непривязанной программы сохраняет старое поведение (заявленное
 состояние, для ignoresampler — банк). Привязка null снимает программу,
 но не сбрасывает банк. Потеря устройства делает API недоступным.
@@ -43,6 +43,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:78](../include/flashvm/graphics_program.h#L78) |
-| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:101](../include/flashvm/graphics_program.h#L101) |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:171](../include/flashvm/graphics_program.h#L171) |
+| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:108](../include/flashvm/graphics_program.h#L108) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:178](../include/flashvm/graphics_program.h#L178) |
 <!-- source-links:end -->

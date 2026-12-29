@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded AGAL1 register intermediate form used by shared C code.
- * RU: Ограниченная форма AGAL1 с регистрами для общего C-кода.
+ * EN: Bounded AGAL register intermediate form used by shared C code.
+ * RU: Ограниченная форма AGAL с регистрами для общего C-кода.
  */
 #ifndef FLASHVM_AGAL_PRIVATE_H
 #define FLASHVM_AGAL_PRIVATE_H
@@ -8,7 +8,8 @@
 
 #define AGAL_MAGIC 0xa0U           /* Version marker / Маркер версии. */
 #define AGAL_STAGE_MARKER 0xa1U    /* Shader stage marker / Маркер стадии. */
-#define AGAL_VERSION 1UL           /* Accepted wire version / Версия формата. */
+#define AGAL_VERSION 1UL           /* Legacy wire version / Версия формата. */
+#define AGAL2_VERSION 2UL          /* Opt-in wire version / Явная версия формата. */
 #define AGAL_INDIRECT_FLAG 128U    /* Indirect register bit / Бит косвенного регистра. */
 #define AGAL_INDEX_LANE_COUNT 4U   /* Scalar index components / Компоненты индекса. */
 #define AGAL_OFFSET_SIGN 128U      /* Sign threshold for wire displacement / Знак смещения. */
@@ -16,7 +17,9 @@
 #define AGAL_MAX_INSTRUCTIONS 200U /* AGAL1 straight-line cap / Предел AGAL1. */
 #define AGAL_HEADER_BYTES 7U       /* Version and stage / Версия и стадия. */
 #define AGAL_RECORD_BYTES 24U      /* Instruction width / Ширина команды. */
-#define AGAL_TEMPS 8U              /* Temporary registers / Временные. */
+#define AGAL1_TEMPS 8U             /* Legacy temporary registers / Временные AGAL1. */
+#define AGAL_TEMPS 26U             /* Largest temporary bank / Максимум временных. */
+#define AGAL_PLAN_TEMPS(plan) ((plan)->version == AGAL2_VERSION ? AGAL_TEMPS : AGAL1_TEMPS)
 #define AGAL_FRAGMENT_CONSTANTS FVM_GRAPHICS_AGAL_FRAGMENT_CONSTANTS
 #define AGAL_XY 3U                 /* Two texture coordinates / Две координаты. */
 #define AGAL_SAMPLER_TYPE 5U        /* Wire register type / Тип fs. */
@@ -121,6 +124,7 @@ typedef struct AgalSampler
  * RU: Фиксированный локальный план, неизменный после декодирования. */
 typedef struct AgalPlan
 {
+    unsigned int version;  /* Exact admitted wire version / Версия формата. */
     unsigned int count;    /* Accepted instruction count / Число команд. */
     unsigned int stage;    /* 0 vertex or 1 fragment / Стадия. */
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */

@@ -173,7 +173,7 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
         }
     }
     append(sink, "void main() {\n");
-    for (i = 0; i < AGAL_TEMPS; ++i)
+    for (i = 0; i < AGAL_PLAN_TEMPS(plan); ++i)
     {
         declaration(sink, "    ", "fvm_t", i, 1);
     }

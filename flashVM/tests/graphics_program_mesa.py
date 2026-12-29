@@ -180,15 +180,18 @@ def render(es, vertex, fragment, all_ops, relative=False):
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100]")
+    if len(sys.argv) not in (7, 9, 13):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
     render(True, *sys.argv[4:7])
-    if len(sys.argv) == 9:
+    if len(sys.argv) >= 9:
         render(False, sys.argv[7], sys.argv[2], sys.argv[3], relative=True)
         render(True, sys.argv[8], sys.argv[5], sys.argv[6], relative=True)
+    if len(sys.argv) == 13:
+        render(False, sys.argv[9], sys.argv[10], sys.argv[3], relative=True)
+        render(True, sys.argv[11], sys.argv[12], sys.argv[6], relative=True)
 
 
 if __name__ == "__main__":

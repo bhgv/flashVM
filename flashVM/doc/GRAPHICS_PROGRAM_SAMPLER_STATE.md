@@ -10,8 +10,8 @@ A failed upload/bind leaves the bank unchanged. Successful reupload of the
 currently bound pair also applies its non-ignore state (explicit reference
 implementation contract).
 
-[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L171) returns the **declared** program state;
-[`fvm_graphics_program_get_sampler_state`](../include/flashvm/graphics_program.h#L101) returns the **effective** context
+[`fvm_graphics_program_sampler`](../include/flashvm/graphics_program.h#L178) returns the **declared** program state;
+[`fvm_graphics_program_get_sampler_state`](../include/flashvm/graphics_program.h#L108) returns the **effective** context
 state. An explicit invocation of an unbound program uses its declared state
 (or the bank for ignoresampler). Null program binding does not reset the bank.
 Lost devices reject the API.
@@ -41,6 +41,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE` | macro / define | [include/flashvm/graphics_program.h:78](../include/flashvm/graphics_program.h#L78) |
-| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:101](../include/flashvm/graphics_program.h#L101) |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:171](../include/flashvm/graphics_program.h#L171) |
+| `fvm_graphics_program_get_sampler_state` | function | [include/flashvm/graphics_program.h:108](../include/flashvm/graphics_program.h#L108) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:178](../include/flashvm/graphics_program.h#L178) |
 <!-- source-links:end -->

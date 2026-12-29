@@ -39,8 +39,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:171](../include/flashvm/graphics_program.h#L171) |
-| `fvm_graphics_program_sampler_encoding` | function | [include/flashvm/graphics_program.h:180](../include/flashvm/graphics_program.h#L180) |
+| `fvm_graphics_program_sampler` | function | [include/flashvm/graphics_program.h:178](../include/flashvm/graphics_program.h#L178) |
+| `fvm_graphics_program_sampler_encoding` | function | [include/flashvm/graphics_program.h:187](../include/flashvm/graphics_program.h#L187) |
 | `fvm_graphics_texture_bind` | function | [include/flashvm/graphics_sampler.h:107](../include/flashvm/graphics_sampler.h#L107) |
 | `fvm_graphics_texture_get_bound` | function | [include/flashvm/graphics_sampler.h:113](../include/flashvm/graphics_sampler.h#L113) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

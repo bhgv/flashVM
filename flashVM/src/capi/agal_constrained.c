@@ -38,6 +38,10 @@ FVM_Result fvm_agal_constrained_plan(const AgalPlan *plan)
     unsigned int alu = 0;
     unsigned int reads = 0;
     unsigned int i;
+    if (plan->version != AGAL_VERSION)
+    {
+        return FVM_UNSUPPORTED;
+    }
     for (i = 0; i < plan->count; ++i)
     {
         const AgalInstruction *ins = &plan->code[i];

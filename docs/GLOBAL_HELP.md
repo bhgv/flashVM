@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2796:** [Native AGAL2 admission](../flashVM/doc/GRAPHICS_AGAL2.md) — Explicit native API flag, 26 temporaries, CPU and GLSL/ESSL; 162 version/index cases, 52 uninitialized-lane refusals, Mesa pixel oracle. Other limits and Standard unchanged.
+
 **0.2795:** [SWF25 version admission](../flashVM/doc/SWF25_SUBSET.md) — FWS/CWS/ZWS and exact C99 compiler/linker target, shared FP14 ceiling, independent plans; fix Dis IDE Exact decoding. 10,982 container cases and 312 Coco/R movie executions; Dis execution, AGAL2 and Standard remain open.
 
 **0.2794:** [Masked ranges and underline](../flashVM/doc/TEXT_COLOR_RANGES.md#masked-unicode-ranges-02794) — translate retained logical source spans to display-mask offsets in one scan, without changing text or style; compare detached contours and invalid boundaries.

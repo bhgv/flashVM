@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Native, provider-independent AGAL1 program storage and CPU invocation.
- * RU: Независимое нативное хранение программ AGAL1 и выполнение на CPU.
+ * EN: Native, provider-independent AGAL program storage and CPU invocation.
+ * RU: Независимое нативное хранение программ AGAL и выполнение на CPU.
  */
 #ifndef FLASHVM_GRAPHICS_PROGRAM_H
 #define FLASHVM_GRAPHICS_PROGRAM_H
@@ -70,18 +70,25 @@ FVM_API FVM_Result fvm_graphics_program_upload(FVM_GraphicsDevice *device,
     const void *fragment, size_t fragment_bytes);
 
 
-/* EN: Explicit historical AGAL1 feature admission; no AGAL2 support.
- * RU: Явный допуск исторического расширения AGAL1; без AGAL2. */
+/* EN: Explicit historical AGAL1 feature admission.
+ * RU: Явный допуск исторического расширения AGAL1. */
 #define FVM_GRAPHICS_PROGRAM_FP13_WRAP 1U /* Independent U/V wrapping / Независимый U/V. */
 
 
 #define FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE 2U /* AGAL ignoresampler / AGAL ignoresampler. */
 
 
-/* EN: Same transactional upload, flags zero or the defined FP13_WRAP / FP11_6_IGNORE bits.
+/* EN: Explicit native AGAL2 subset: 26 temporaries, legacy instruction and other bank limits.
+ * Not a Standard profile capability. Refused on constrained devices.
+ * RU: Явное нативное подмножество AGAL2: 26 временных, остальные пределы прежние.
+ * Не возможность профиля Standard. На constrained отклоняется. */
+#define FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET 4U
+
+
+/* EN: Same transactional upload, flags zero or the defined bits above.
  * With flag, 2D sampler wrap nibbles 2 and 3 select independent axes.
  * Other reserved bits and cube wrapping remain rejected.
- * RU: Та же транзакционная загрузка, flags ноль либо биты FP13_WRAP / FP11_6_IGNORE. С флагом
+ * RU: Та же транзакционная загрузка, flags ноль либо биты выше. С флагом
  * нибблы 2 и 3 2D-семплера выбирают независимые оси. Остальные резервные
  * биты и wrap cube по-прежнему отклоняются. */
 FVM_API FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,

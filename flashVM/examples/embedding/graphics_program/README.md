@@ -77,5 +77,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:202](../../../include/flashvm/graphics_program.h#L202) |
+| `fvm_graphics_program_glsl` | function | [include/flashvm/graphics_program.h:209](../../../include/flashvm/graphics_program.h#L209) |
 <!-- source-links:end -->

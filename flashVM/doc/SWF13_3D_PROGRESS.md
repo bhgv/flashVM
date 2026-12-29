@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2796 — R26 · Native AGAL2 admission
+
+[Native AGAL2 admission](GRAPHICS_AGAL2.md) — Explicit native API flag, 26 temporaries, CPU and GLSL/ESSL; 162 version/index cases, 52 uninitialized-lane refusals, Mesa pixel oracle. Other limits and Standard unchanged.
+
 ## 0.2795 — R26 · SWF25 version admission
 
 [SWF25 version admission](SWF25_SUBSET.md) — FWS/CWS/ZWS and exact C99 compiler/linker target, shared FP14 ceiling, independent plans; fix Dis IDE Exact decoding. 10,982 container cases and 312 Coco/R movie executions; Dis execution, AGAL2 and Standard remain open.
