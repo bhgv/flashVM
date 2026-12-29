@@ -72,6 +72,12 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
         return raise_error(script_.context, NativeReferenceError, "LZMA requires FP11.4",
             FVM_AVM2_SEALED_READ_ERROR);
     }
+    if (builtin_class_id(script_.context, receiver) == NativePermissionStatus &&
+        permission_status_constant(key))
+    {
+        return raise_error(script_.context, NativeReferenceError, "PermissionStatus requires AIR",
+            FVM_AVM2_SEALED_READ_ERROR);
+    }
     const bool texture_format = builtin_class_id(script_.context, receiver) == NativeContext3DTextureFormat;
     const bool stage_profile = stage3d_versioned_constant_class(builtin_class_id(script_.context, receiver));
     if (texture_format && (core_name(key, "COMPRESSED_ALPHA") || core_name(key, "RGBA_HALF_FLOAT")))
@@ -84,7 +90,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
     {
         return raise_error(script_.context, NativeReferenceError, "FontType.EMBEDDED_CFF requires SWF 10", FVM_AVM2_SEALED_READ_ERROR);
     }
-    if (factory || audio_output_class(library_value_id(script_.context, receiver)) ||
+    if (factory || builtin_class_id(script_.context, receiver) == NativePermissionStatus ||
+        builtin_class_id(script_.context, receiver) == NativeCamera || audio_output_class(library_value_id(script_.context, receiver)) ||
         audio_output_class(builtin_class_id(script_.context, receiver)) ||
         builtin_class_id(script_.context, receiver) == NativeEvent ||
         game_input_class(library_value_id(script_.context, receiver)) || game_input_class(builtin_class_id(script_.context, receiver)) ||

@@ -15,6 +15,7 @@
 #include "date.hpp"
 #include "display_list.hpp"
 #include "display_options.hpp"
+#include "../swf/air_profile.hpp"
 #include "domain_resource.hpp"
 #include "events.hpp"
 #include "graphics.hpp"

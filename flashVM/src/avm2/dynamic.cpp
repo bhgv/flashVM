@@ -48,6 +48,7 @@
 #include "transform_spatial.hpp"
 #include "core_members.hpp"
 #include "builtin_version.hpp"
+#include "air_permissions.hpp"
 #include "domain_resource.hpp"
 #include "host_bindings.hpp"
 #include "instance.hpp"
@@ -199,6 +200,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     const GlobalNative library = library_value_id(context, receiver);
     /* EN: Recognize the same StageVideo traits used by runtime dispatch.
      * RU: Распознавать те же трейты StageVideo, что и при исполнении. */
+    if (air_permission_trait(native, name))
+    {
+        present = air_permissions_admitted(context);
+        return FVM_OK;
+    }
     if (native == NativeByteArray && binary_text_member(name, true))
     {
         present = binary_text_arity(context, name, true) != FVM_AVM2_NO_METHOD;

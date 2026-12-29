@@ -60,6 +60,10 @@ inline FVM_AVM2ApiProfile native_api_level(unsigned int version, FVM_AVM2ApiProf
  * RU: Единый допуск статического и динамического разрешения нативных имён. */
 inline bool native_version_allowed(GlobalNative id, unsigned int version, FVM_AVM2ApiProfile profile)
 {
+    if (id == NativePermissionStatus)
+    {
+        return fvm_air::retained(version);
+    }
     const FVM_AVM2ApiProfile level = native_api_level(version, profile);
     switch (id)
     {

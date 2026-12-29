@@ -32,13 +32,9 @@ struct Member
  * RU: Найти разрешённый член без обращения к свойствам кода гостя. */
 const Member *find_member(FVM_Context *context, GlobalNative id, bool static_member, const FVM_Value &name)
 {
-    if ((id == NativeCamera || id == NativeMicrophone) && static_member && core_name(name, "permissionStatus"))
+    if (static_member && capture_permission_trait(id, name) && !air_permissions_admitted(context))
     {
-        const FVM_AVM2Movie *caller = fvm_avm2_domain_plan(context->avm2_calling_movie);
-        if (!caller || !fvm_air::retained(caller->swf_version))
-        {
-            return 0;
-        }
+        return 0;
     }
     if (id == NativeMicrophone && static_member && core_name(name, "getEnhancedMicrophone") &&
         !enhanced_microphone_admitted(context))

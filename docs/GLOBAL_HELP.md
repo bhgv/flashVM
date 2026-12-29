@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2865:** [AIR permission constants and trait visibility](../flashVM/doc/AIR_RUNTIME.md#permission-traits) — Four AIR-only status constants and consistent reflection for capture permissions.
+
 **0.2862:** [Module lifetime across worker contexts](../flashVM/doc/AIR_RUNTIME.md#native-workers) — The host joins two independent callers and a cancelled worker before unloading each generation. UniBus queue tests now build with CMake 3.10.3.
 
 **0.2860:** [Portable STEPcode complex names](../external/stepcode/README.md#portable-names) — The build adapter emits short array initializers for the four STEP profiles. All eight structural/full tables match the raw generator byte for byte on Linux.

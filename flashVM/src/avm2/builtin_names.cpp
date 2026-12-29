@@ -110,6 +110,10 @@ unsigned int package_flags(unsigned int kind, const FVM_Value &uri)
         {
             return FiltersPackage;
         }
+        if (matches(uri, "flash.permissions", sizeof("flash.permissions") - 1))
+        {
+            return PermissionsPackage;
+        }
         if (matches(uri, "flash.concurrent", sizeof("flash.concurrent") - 1))
         {
             return ConcurrentPackage;

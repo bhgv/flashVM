@@ -166,6 +166,33 @@ SWF13 и SWF43 проверены в FWS, CWS и ZWS со сценой и без
 
 [Парный пример](../../lib/styxrpc/examples/disvm/LIVE_STAGE.ru.md) проверяет мост AVM1. [Тесты ячеек AVM2](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.ru.md#generated-cells) проверяют запись в обе стороны, устаревшие ревизии и время жизни ссылок на обоих транспортах. В Linux x86-64 прошли все 303 активных теста StyxRPC. Четыре независимые проверки интерфейсов Flex отключены из-за отсутствия SDK. Отдельная серия для генератора добавляет 13 тестов. В DisVM прошли 96 нативных сценариев и 42 проверки хоста. В отдельном прогоне 35 заголовков Player прошли 140 двусторонних обменов ячейками (два движка и два транспорта на версию). Все процессы выполнялись на одной машине.
 
+<a id="permission-traits"></a>
+## v0.2865 — Константы разрешений AIR и видимость свойств
+
+Класс [flash.permissions.PermissionStatus](https://airsdk.dev/reference/actionscript/3.0/flash/permissions/PermissionStatus.html) доступен в явно допущенных доменах SWF44, 50 и 51 независимо от общего предела API Player. Четыре статические константы String доступны только для чтения и не перечисляются. В справочнике AIR константы DENIED, GRANTED и UNKNOWN относятся к AIR 24, ONLY_WHEN_IN_USE — к AIR 29. В [справочнике PermissionManager](https://airsdk.dev/reference/actionscript/3.0/flash/permissions/PermissionManager.html) указана строка неизвестного состояния.
+
+| Константа | Значение | Смысл |
+| --- | --- | --- |
+| DENIED | denied | Доступ отклонён или отсутствует. |
+| GRANTED | granted | Доступ разрешён. |
+| ONLY_WHEN_IN_USE | onlyWhenInUse | ОС разрешает доступ во время использования. |
+| UNKNOWN | unknown | Решение о разрешении ещё не принято. |
+
+```actionscript
+import flash.permissions.PermissionStatus;
+import flash.media.Camera;
+
+if (Camera.permissionStatus == PermissionStatus.GRANTED) {
+    trace(Camera.names);
+}
+```
+
+[Общий допуск вызывающего](../src/avm2/air_permissions.hpp) применяется к статическому и рефлективному поиску класса, свойствам захвата и проверкам принадлежности. Фильм Player не может получить класс AIR по имени или прочитать его константы через заимствованный объект класса. Доступный трейт даёт true для hasOwnProperty и in, false для propertyIsEnumerable. Скрытый трейт даёт false во всех трёх проверках без исключения и обращения к устройству. Чтение скрытого трейта даёт ReferenceError 1069, запись — 1056; запись доступной константы или статуса захвата — 1074.
+
+Два свойства захвата по-прежнему возвращают только granted или denied согласно существующему решению хоста. Остальные константы — значения для будущих API, а не свидетельство запроса к ОС, отслеживания активности приложения или доступа к устройству. PermissionEvent, PermissionManager, requestPermission, физические устройства, каталог AIR для компиляторов и независимое сравнение с AIR SDK остаются открытыми.
+
+В каталоге тестовой сборки FlashVM выполнить `ctest -R '^flashvm_tests_avm2_air_permissions$' --output-on-failure`. [Авторский тест ABC](../tests/avm2_air_permissions.cpp) проверяет поиск класса, доступ через заимствованный класс, наличие свойств, ошибки, GC и независимую выдачу/отзыв источников с тремя заголовками AIR в обоих движках.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

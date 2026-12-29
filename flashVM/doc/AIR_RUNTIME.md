@@ -166,6 +166,33 @@ In the FlashVM test build run `ctest -R '^flashvm_tests_avm2_worker_values' --ou
 
 The [paired example](../../lib/styxrpc/examples/disvm/LIVE_STAGE.md) exercises the AVM1 bridge. The [AVM2 live-cell tests](../../lib/styxrpc/tests/flashvm/fixtures/avm2/README.md#generated-cells) check bidirectional writes, stale revisions and lease lifetime through both transports. On Linux x86-64 all 303 enabled StyxRPC tests passed. Four independent Flex interface tests were disabled without the SDK. The separate generator suite adds 13 tests. DisVM passed 96 native workloads and 42 host checks. A separate run of all 35 Player headers passed 140 bidirectional cell exchanges (two engines and two transports per version). All processes ran on one machine.
 
+<a id="permission-traits"></a>
+## v0.2865 — AIR permission constants and trait visibility
+
+The class [flash.permissions.PermissionStatus](https://airsdk.dev/reference/actionscript/3.0/flash/permissions/PermissionStatus.html) is available in explicitly admitted SWF44, 50 and 51 domains, independently of the common Player API ceiling. Its four static String constants are read-only and non-enumerable. The AIR reference introduces DENIED, GRANTED and UNKNOWN in AIR 24 and ONLY_WHEN_IN_USE in AIR 29. The corresponding [PermissionManager reference](https://airsdk.dev/reference/actionscript/3.0/flash/permissions/PermissionManager.html) identifies the unknown status string.
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| DENIED | denied | Access refused or unavailable. |
+| GRANTED | granted | Access allowed. |
+| ONLY_WHEN_IN_USE | onlyWhenInUse | OS grants access during use. |
+| UNKNOWN | unknown | No permission decision yet. |
+
+```actionscript
+import flash.permissions.PermissionStatus;
+import flash.media.Camera;
+
+if (Camera.permissionStatus == PermissionStatus.GRANTED) {
+    trace(Camera.names);
+}
+```
+
+The [shared caller check](../src/avm2/air_permissions.hpp) drives static and reflective class lookup, capture member lookup and own-property/membership probes. A Player movie cannot obtain the AIR class by name or read its constants through a borrowed class object. A present permission trait reports true for hasOwnProperty and in, false for propertyIsEnumerable. A hidden trait reports false for all three probes, without raising an exception or touching hardware. Reads of hidden traits give ReferenceError 1069 and assignment 1056; assigning a present constant or capture status gives 1074.
+
+The two capture properties continue to report only granted or denied from the existing host decision. The other constants are values for future APIs, not evidence of an OS permission request, foreground tracking or device access. PermissionEvent, PermissionManager, requestPermission, physical devices, compiler AIR-target catalogue and independent AIR SDK comparison remain open.
+
+Run `ctest -R '^flashvm_tests_avm2_air_permissions$' --output-on-failure` in the FlashVM test build. The [original ABC fixture](../tests/avm2_air_permissions.cpp) checks class lookup, borrowed-class access, trait probes, errors, GC, and independent source grant/revocation with all three AIR headers in both engines.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

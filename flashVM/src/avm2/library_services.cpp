@@ -5,7 +5,7 @@
 #include "library_microphone_enhanced.hpp"
 #include "domain_resource.hpp"
 #include "../standard/capture_origin.hpp"
-#include "../swf/air_profile.hpp"
+#include "air_permissions.hpp"
 #include "socket.hpp"
 #include "amf_contracts.hpp"
 #include "activation.hpp"

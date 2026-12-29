@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2865 — R54 · AIR permission constants and trait visibility
+
+[Permission constants and trait visibility](AIR_RUNTIME.md#permission-traits) — The four AIR-only constants share the caller gate with camera and microphone permission reflection.
+
 ## 0.2862 — R55 · Module lifetime across worker contexts
 
 [Module lifetime across worker contexts](AIR_RUNTIME.md#native-workers) — The host joins two independent callers and a cancelled worker before unloading each generation. UniBus queue tests now build with CMake 3.10.3.

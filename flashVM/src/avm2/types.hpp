@@ -279,7 +279,8 @@ enum Type
     GameInputEventType, /* Controller device event / Событие контроллера. */
     AudioDeviceManagerType,
     AudioOutputChangeReasonType,
-    AudioOutputChangeEventType /* FP27 audio output / Аудиовыход FP27. */
+    AudioOutputChangeEventType, /* FP27 audio output / Аудиовыход FP27. */
+    PermissionStatusType /* AIR permission status / Состояние разрешения AIR. */
 };
 
 

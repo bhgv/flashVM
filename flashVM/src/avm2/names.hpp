@@ -420,7 +420,8 @@ enum GlobalNative
     NativeGameInputEvent, /* Controller device event / Событие контроллера. */
     NativeAudioDeviceManager,
     NativeAudioOutputChangeReason,
-    NativeAudioOutputChangeEvent /* FP27 audio output / Аудиовыход FP27. */
+    NativeAudioOutputChangeEvent, /* FP27 audio output / Аудиовыход FP27. */
+    NativePermissionStatus /* AIR status constants / Константы состояния AIR. */
 };
 
 

@@ -43,7 +43,8 @@ enum PackageFlag
     TextEnginePackage = 67108864U, /* flash.text.engine. */
     Display3DPackage = 134217728U, /* flash.display3D. */
     TexturesPackage = 268435456U, /* flash.display3D.textures. */
-    ConcurrentPackage = 536870912U /* flash.concurrent. */
+    ConcurrentPackage = 536870912U, /* flash.concurrent. */
+    PermissionsPackage = 1073741824U /* flash.permissions. */
 };
 
 

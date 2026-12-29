@@ -98,6 +98,11 @@ FVM_Result Activation::construct(const FVM_Value &value, size_t count, const FVM
         {
             return LibraryOperation(*this).construct_graphics_data(value, builtin, count, args, out);
         }
+        if (builtin == NativePermissionStatus && !fvm_air::retained(script_.movie.swf_version))
+        {
+            return raise_error(script_.context, NativeReferenceError, "PermissionStatus requires AIR",
+                FVM_AVM2_SEALED_READ_ERROR);
+        }
         if (option_constructor_class(builtin))
         {
             return construct_option(script_, value, builtin, count, out);

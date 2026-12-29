@@ -30,6 +30,7 @@
 #include "utils3d.hpp"
 #include "core_members.hpp"
 #include "caller_api_level.hpp"
+#include "air_permissions.hpp"
 #include "object_properties.hpp"
 #include "library_files.hpp"
 #include "library_sound_extract.hpp"
@@ -181,7 +182,7 @@ static FVM_Result read_gesture_phase(const FVM_Value &key, FVM_Value &out)
 bool intrinsic_receiver(FVM_Context *context, const FVM_Value &receiver)
 {
     const GlobalNative id = builtin_class_id(context, receiver);
-    return id == NativeByteArray || id == NativeEvent || id == NativeGesturePhase || id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
+    return id == NativePermissionStatus || id == NativeByteArray || id == NativeEvent || id == NativeGesturePhase || id == NativeTextLine || swf10_option_class(id) || id == NativeFontType || id == NativeFont || id == NativeXml || id == NativeRef || id == NativeError || library_class(id) ||
         library_value_id(context, receiver) != NoNative ||
         record_value_id(context, receiver) != NoNative || url_variables(context, receiver) ||
         receiver.type == FVM_VALUE_STRING || receiver.type == FVM_VALUE_NUMBER || receiver.type == FVM_VALUE_BOOLEAN ||
@@ -263,6 +264,11 @@ FVM_Result protect_core_constant(FVM_Context *context, const FVM_Value &receiver
 {
     const GlobalNative id = builtin_class_id(context, receiver);
     FVM_Value constant;
+    if (id == NativePermissionStatus && permission_status_constant(key))
+    {
+        return raise_error(context, NativeReferenceError, "PermissionStatus constant is sealed",
+            air_permissions_admitted(context) ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
+    }
     if ((id == NativeTextLine && core_name(key, "MAX_LINE_WIDTH")) ||
         (url_variables(context, receiver) && url_variables_arity(key) != FVM_AVM2_NO_METHOD) ||
         (id == NativeMatrix3D && matrix3d_arity(key, true) != FVM_AVM2_NO_METHOD) ||
@@ -381,6 +387,11 @@ FVM_Result read_core_member(FVM_Context *context, const FVM_Value &receiver, con
     if (filter_option_class(id))
     {
         return read_filter_constant(id, key, out);
+    }
+    if (id == NativePermissionStatus)
+    {
+        const char *value = permission_status_constant(key);
+        return value && fvm_air::retained(version) ? fvm_value_string(&out, value) : FVM_NOT_FOUND;
     }
     if (option_class_name(id))
     {

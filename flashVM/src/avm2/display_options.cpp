@@ -292,6 +292,10 @@ const OptionConstant EngineConstants[] = {
 /* EN/RU: See display_options.hpp. / См. display_options.hpp. */
 GlobalNative option_class_id(const FVM_Value &name, unsigned int packages)
 {
+    if ((packages & PermissionsPackage) && core_name(name, "PermissionStatus"))
+    {
+        return NativePermissionStatus;
+    }
     if ((packages & UtilsPackage) && core_name(name, "CompressionAlgorithm"))
     {
         return NativeCompressionAlgorithm;
@@ -354,6 +358,8 @@ const char *option_class_name(GlobalNative id)
     }
     switch (id)
     {
+    case NativePermissionStatus:
+        return "flash.permissions::PermissionStatus";
     case NativeCompressionAlgorithm:
         return "flash.utils::CompressionAlgorithm";
     case NativeStageVideoAvailability:
@@ -392,6 +398,8 @@ Type option_reference_type(GlobalNative id)
     }
     switch (id)
     {
+    case NativePermissionStatus:
+        return PermissionStatusType;
     case NativeStageVideoAvailability:
         return StageVideoAvailabilityType;
     case NativeGradientType:
