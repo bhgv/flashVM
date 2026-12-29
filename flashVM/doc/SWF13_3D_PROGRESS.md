@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2884 — ModelIO / CAD · GLB texture and sampler metadata
+
+[GLB texture and sampler metadata](../../common/modelio/doc/modelio_gltf_decode_texture.md) — Image and sampler indices, exact filters and U/V wrapping, without resource loading.
+
 ## 0.2883 — R55 · AS3 timers with native lease Functions
 
 [AS3 timers with native lease Functions](AIR_RUNTIME.md#native-module-timers).

@@ -20,6 +20,8 @@ scene import or tessellator. [Format architecture](doc/ARCHITECTURE.md).
 
 [Core GLB PBR material metadata](doc/modelio_gltf_decode_material.md) — Core defaults, five texture references, strict preflight and caller-owned output; no image loading or rendering.
 
+[GLB texture and sampler metadata](doc/modelio_gltf_decode_texture.md) — Image and sampler indices, exact filters and U/V wrapping, without resource loading.
+
 ## Build and exercise
 
 Standalone C-only ModelIO (STL, OBJ, MTL, PLY, GLB container/primitive and STEP probe) needs CMake 3.10, C99 and the

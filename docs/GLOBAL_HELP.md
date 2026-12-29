@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2884:** [GLB texture and sampler metadata](../common/modelio/doc/modelio_gltf_decode_texture.md) — Image and sampler indices, exact filters and U/V wrapping, without resource loading.
+
 **0.2883:** [AS3 timers with native lease Functions](../flashVM/doc/AIR_RUNTIME.md#native-module-timers).
 
 **0.2882:** [AVM2 event delivery to native lease Functions](../flashVM/doc/AIR_RUNTIME.md#native-module-events).

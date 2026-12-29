@@ -182,6 +182,48 @@ typedef struct modelio_gltf_material {
 modelio_glb_status modelio_gltf_decode_material(const void *data, size_t size,
     size_t material_index, size_t max_bytes, modelio_gltf_material *out);
 
+
+/* EN: Core glTF filters; AUTO preserves an unspecified filter.
+ * RU: Фильтры ядра glTF; AUTO сохраняет неопределённый выбор. */
+typedef enum modelio_gltf_filter {
+    MODELIO_GLTF_FILTER_AUTO = 0,
+    MODELIO_GLTF_FILTER_NEAREST = 9728,
+    MODELIO_GLTF_FILTER_LINEAR = 9729,
+    MODELIO_GLTF_FILTER_NEAREST_MIPMAP_NEAREST = 9984,
+    MODELIO_GLTF_FILTER_LINEAR_MIPMAP_NEAREST = 9985,
+    MODELIO_GLTF_FILTER_NEAREST_MIPMAP_LINEAR = 9986,
+    MODELIO_GLTF_FILTER_LINEAR_MIPMAP_LINEAR = 9987
+} modelio_gltf_filter;
+
+/* EN: Core texture wrapping modes. RU: Режимы повторения текстуры. */
+typedef enum modelio_gltf_wrap {
+    MODELIO_GLTF_WRAP_REPEAT = 10497,
+    MODELIO_GLTF_WRAP_CLAMP_TO_EDGE = 33071,
+    MODELIO_GLTF_WRAP_MIRRORED_REPEAT = 33648
+} modelio_gltf_wrap;
+
+typedef struct modelio_gltf_texture {
+    size_t image_index; /* Image or NO_INDEX / Изображение либо NO_INDEX. */
+    size_t sampler_index; /* Sampler or NO_INDEX / Sampler либо NO_INDEX. */
+    modelio_gltf_filter mag_filter; /* AUTO, NEAREST or LINEAR / Фильтр увеличения. */
+    modelio_gltf_filter min_filter; /* AUTO or a supported filter / Фильтр уменьшения. */
+    modelio_gltf_wrap wrap_s; /* Horizontal wrapping / Повтор по горизонтали. */
+    modelio_gltf_wrap wrap_t; /* Vertical wrapping / Повтор по вертикали. */
+} modelio_gltf_texture;
+
+/* EN: Decode the selected static 2D core texture's image and sampler indices
+ * and sampling metadata without loading any image or URI. NO_INDEX preserves
+ * missing references; unspecified filtering remains AUTO and wrapping defaults
+ * to REPEAT. Trusted GLB data, strict core sampler values, max_bytes bounds
+ * peak parser allocation, caller-owned out unchanged on failure.
+ * RU: Декодировать индексы изображения и sampler и параметры статической
+ * 2D-текстуры ядра без загрузки изображения или URI. NO_INDEX сохраняет
+ * отсутствие ссылки; фильтр AUTO и повтор REPEAT по умолчанию. Доверенный
+ * GLB, строгие значения sampler, max_bytes — пик памяти парсера;
+ * выход владельца не меняется при отказе. */
+modelio_glb_status modelio_gltf_decode_texture(const void *data, size_t size,
+    size_t texture_index, size_t max_bytes, modelio_gltf_texture *out);
+
 #ifdef __cplusplus
 }
 #endif

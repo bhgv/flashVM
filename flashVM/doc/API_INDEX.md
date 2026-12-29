@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[GLB texture and sampler metadata](../../common/modelio/doc/modelio_gltf_decode_texture.md).
+
 [AS3 timers with native lease Functions](AIR_RUNTIME.md#native-module-timers).
 
 [AVM2 event delivery to native lease Functions](AIR_RUNTIME.md#native-module-events).

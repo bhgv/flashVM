@@ -59,10 +59,11 @@ typedef struct GltfBudget {
 #define MODELIO_GLTF_CHECK_SCENE 1
 #define MODELIO_GLTF_CHECK_CAMERA 2
 #define MODELIO_GLTF_CHECK_MATERIAL 3
+#define MODELIO_GLTF_CHECK_TEXTURE 4 /* Strict material, texture and sampler metadata / Строгие метаданные. */
 
 /* EN/RU: Parse checked JSON with allocation budget / Разбор проверенного JSON с бюджетом.
  * budget: shared call budget / общий бюджет; json,size: GLB JSON / JSON GLB;
- * scene_checks: strict scene, camera or material tokens / строгие токены сцены, камер или материалов;
+ * scene_checks: strict scene, camera, material or texture tokens / строгие токены сцены, камер, материалов или текстур;
  * out: owned cgltf metadata / владеющие метаданные.
  */
 modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,

@@ -185,11 +185,69 @@ static modelio_glb_status material_texture_objects(const char *json, const jsmnt
     return MODELIO_GLB_OK;
 }
 
+/* EN: Strict numeric enum in a sampler field, without cgltf coercion.
+ * RU: Строгий числовой enum поля sampler без преобразования cgltf. */
+static int sampler_value(const char *json, const jsmntok_t *value, unsigned field)
+{
+    unsigned v = 0;
+    ptrdiff_t i;
+    if (!integer_token(json,value,MODELIO_GLTF_WRAP_MIRRORED_REPEAT)) {
+        return 0;
+    }
+    for (i = value->start; i < value->end; ++i) {
+        v = v * 10u + (unsigned)(json[i]-'0');
+    }
+    if (field == 0) { /* Magnification / Увеличение. */
+        return v == MODELIO_GLTF_FILTER_NEAREST || v == MODELIO_GLTF_FILTER_LINEAR;
+    }
+    if (field == 1) { /* Minification / Уменьшение. */
+        return v == MODELIO_GLTF_FILTER_NEAREST || v == MODELIO_GLTF_FILTER_LINEAR ||
+            (v >= MODELIO_GLTF_FILTER_NEAREST_MIPMAP_NEAREST &&
+             v <= MODELIO_GLTF_FILTER_LINEAR_MIPMAP_LINEAR);
+    }
+    return v == MODELIO_GLTF_WRAP_REPEAT || v == MODELIO_GLTF_WRAP_CLAMP_TO_EDGE ||
+        v == MODELIO_GLTF_WRAP_MIRRORED_REPEAT;
+}
+
+/* EN: Check actual sampler objects, unique fields, integer types and enums.
+ * RU: Проверить реальные sampler, уникальность полей, целые виды и enum. */
+static modelio_glb_status sampler_objects(const char *json, const jsmntok_t *tokens, int array)
+{
+    static const char *const names[] = {"magFilter","minFilter","wrapS","wrapT"};
+    int i, object = array + 1;
+    for (i = 0; i < tokens[array].size; ++i) {
+        unsigned seen = 0;
+        int j, key = object + 1;
+        if (tokens[object].type != JSMN_OBJECT) {
+            return MODELIO_GLB_MALFORMED;
+        }
+        for (j = 0; j < tokens[object].size; ++j) {
+            const jsmntok_t *name = tokens+key;
+            unsigned field = material_key(json,name,names,4);
+            if (memchr(json+name->start,'\\',(size_t)(name->end-name->start))) {
+                return MODELIO_GLB_UNSUPPORTED;
+            }
+            if (field < 4) {
+                if ((seen & (1u << field)) || !sampler_value(json,name+1,field)) {
+                    return MODELIO_GLB_MALFORMED;
+                }
+                seen |= 1u << field;
+            }
+            key = cgltf_skip_json(tokens,key+1);
+            if (key < 0) {
+                return MODELIO_GLB_MALFORMED;
+            }
+        }
+        object = key;
+    }
+    return MODELIO_GLB_OK;
+}
+
 /* EN: Validate all actual material records (not extras) and unique root
- * arrays. Texture images and samplers are not decoded by this API.
+ * arrays. The texture query additionally validates sampler enums; no image reads.
  * RU: Проверить реальные материалы (не extras) и уникальность корневых
- * массивов. Изображения и sampler этим API не декодируются. */
-static modelio_glb_status material_preflight(const char *json, const jsmntok_t *tokens)
+ * массивов. Для запроса текстур проверить enum sampler; без чтения изображений. */
+static modelio_glb_status material_preflight(const char *json, const jsmntok_t *tokens, int sampler_checks)
 {
     static const char *const names[] = {"materials","textures","asset","images","samplers"};
     unsigned seen = 0;
@@ -208,6 +266,11 @@ static modelio_glb_status material_preflight(const char *json, const jsmntok_t *
             seen |= 1u << field;
             if (field == 1) {
                 modelio_glb_status status = material_texture_objects(json,tokens,key+1);
+                if (status != MODELIO_GLB_OK) {
+                    return status;
+                }
+            } else if (field == 4 && sampler_checks) {
+                modelio_glb_status status = sampler_objects(json,tokens,key+1);
                 if (status != MODELIO_GLB_OK) {
                     return status;
                 }

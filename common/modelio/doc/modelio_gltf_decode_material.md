@@ -57,3 +57,5 @@ material defaults, all five references, exact budget boundary, malformed
 unselected records and extraction by a selected triangle's material index.
 
 The two material test/example executables also passed ASan/UBSan with leak checking disabled (executor ptrace). No target GPU, Windows/Android or native STEPcode validation in this C-only build.
+
+[GLB texture and sampler metadata](modelio_gltf_decode_texture.md) — Image and sampler indices, exact filters and U/V wrapping, without resource loading.

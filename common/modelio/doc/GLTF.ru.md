@@ -31,3 +31,7 @@ ModelIO умеет независимо от графики извлекать �
 ## Метаданные PBR-материала GLB
 
 [Метаданные PBR-материала GLB](modelio_gltf_decode_material.ru.md) — Значения по умолчанию, пять ссылок на текстуры, строгая проверка и выход вызывающего; без загрузки изображений и рендеринга. [Example / Пример](../examples/gltf_material/README.ru.md).
+
+## Метаданные текстур и sampler GLB
+
+[Метаданные текстур и sampler GLB](modelio_gltf_decode_texture.ru.md) — Индексы изображения и sampler, точные фильтры и повтор U/V, без загрузки ресурсов. [Example / Пример](../examples/gltf_texture/README.ru.md).

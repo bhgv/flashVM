@@ -31,3 +31,7 @@ The [single-mesh writer](modelio_gltf_encode_mesh.md) creates one scene, identit
 ## Core GLB PBR material metadata
 
 [Core GLB PBR material metadata](modelio_gltf_decode_material.md) — Core defaults, five texture references, strict preflight and caller-owned output; no image loading or rendering. [Example / Пример](../examples/gltf_material/README.md).
+
+## GLB texture and sampler metadata
+
+[GLB texture and sampler metadata](modelio_gltf_decode_texture.md) — Image and sampler indices, exact filters and U/V wrapping, without resource loading. [Example / Пример](../examples/gltf_texture/README.md).
