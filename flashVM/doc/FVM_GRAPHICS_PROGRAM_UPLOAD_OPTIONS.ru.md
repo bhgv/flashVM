@@ -18,6 +18,8 @@ FVM_Result fvm_graphics_program_upload_options(FVM_GraphicsDevice *device,
 
 0.2802: AGAL2 допускает 1024 команды на стадию (AGAL1 — 200). Успешная загрузка учитывает точный объём массивов; нехватка бюджета даёт OUT_OF_MEMORY с сохранением прежней пары. [Подробнее](GRAPHICS_AGAL2.ru.md#tokens-02802).
 
+0.2808: [TEX без mip в структурных ветвлениях AGAL2](GRAPHICS_AGAL2.ru.md#flow-tex-02808). Объявленный mip в стадии с ветвлением не поддерживается, эффективный mip отклоняется до исполнения.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

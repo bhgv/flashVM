@@ -49,6 +49,14 @@ FVM_Result fvm_agal_sampler_preflight(FVM_GraphicsDevice *device, const AgalPlan
             /* EN: Reject incompatible rectangle sampling before any shader work.
              * RU: Отклонить несовместимый семплер до выполнения шейдера. */
             fvm_agal_effective_sampler_state(device, plan, slot, bound, states + slot);
+            /* EN: A bound/ignored sampler can change after upload. Never
+             * run a flow plan with derivative-dependent mip state.
+             * RU: Привязанное/ignored состояние может измениться после upload.
+             * Не исполнять ветвление с mip, зависящим от производных. */
+            if (plan->flow && states[slot].mip != FVM_GRAPHICS_MIP_NONE)
+            {
+                return FVM_UNSUPPORTED;
+            }
             entry = fvm_graphics_device_lookup(device, handle);
             if (!entry || ((entry->rectangle || info.faces == FVM_GRAPHICS_TEXTURE_CUBE) &&
                 (states[slot].address_u != FVM_GRAPHICS_TEXTURE_CLAMP ||

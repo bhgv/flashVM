@@ -141,9 +141,44 @@ def sampler_pixels(gl, program, es):
     print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 16 active samplers, 16 pixels: PASS")
 
 
+# EN: Two non-mip textures in divergent control flow, exact CPU split.
+# RU: Две текстуры без mip в расходящихся ветвях, точное сравнение с CPU.
+def flow_texture_pixels(gl, program, es):
+    attr = gl.attrib(program, b"fvm_va0")
+    uniform = gl.uniform(program, b"fvm_fc0")
+    check(attr >= 0 and uniform >= 0, "flow texture registers")
+    textures = (C.c_uint * 2)()
+    gl.gen_textures(2, textures)
+    for unit, (slot, color) in enumerate(((8,(255,0,0,255)), (15,(0,255,0,255)))):
+        location = gl.uniform(program, f"fvm_fs{slot}".encode())
+        check(location >= 0, f"flow sampler {slot}")
+        gl.active_texture(0x84C0 + unit)
+        gl.bind_texture(0x0DE1, textures[unit])
+        for parameter, value in ((0x2800,0x2600),(0x2801,0x2600),
+                                 (0x2802,0x812F),(0x2803,0x812F)):
+            gl.tex_parameter(0x0DE1, parameter, value)
+        texel = (C.c_ubyte * 4)(*color)
+        gl.tex_image(0x0DE1,0,0x1908,1,1,0,0x1908,0x1401,texel)
+        gl.uniform1i(location,unit)
+    gl.uniform4f(uniform,0,0,0,0)
+    vertices = (C.c_float * 12)(-1,-1,0,1,3,-1,0,1,-1,3,0,1)
+    gl.viewport(0,0,4,4)
+    gl.disable(0x0BD0)
+    gl.enable_attrib(attr)
+    gl.attrib_pointer(attr,4,0x1406,0,0,C.cast(vertices,C.c_void_p))
+    gl.draw(0x0004,0,3)
+    gl.finish()
+    pixels = (C.c_ubyte * 64)()
+    gl.read(0,0,4,4,0x1908,0x1401,pixels)
+    expected = ((255,0,0,255)*2 + (0,255,0,255)*2)*4
+    check(gl.error() == 0 and tuple(pixels)==expected, f"divergent tex pixels {tuple(pixels)}")
+    gl.delete_textures(2,textures)
+    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 divergent TEX 16 pixels: PASS")
+
+
 # EN: Create one surfaceless pbuffer and test an independently compiled pair.
 # RU: Создать один surfaceless pbuffer и проверить независимо скомпилированную пару.
-def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False):
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -196,11 +231,13 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
             gl.program_log(program, len(log), None, log)
             raise RuntimeError(log.value.decode(errors="replace"))
         gl.use(program)
-        if flow or samplers:
+        if flow or samplers or flow_texture:
             if flow:
                 flow_pixels(gl, program, es)
-            else:
+            elif samplers:
                 sampler_pixels(gl, program, es)
+            else:
+                flow_texture_pixels(gl, program, es)
             gl.delete_program(program)
             for shader in (vs, fs, corpus):
                 gl.delete_shader(shader)
@@ -274,8 +311,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13, 17, 21, 25):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100]]]]]")
+    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100]]]]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -292,9 +329,12 @@ def main():
     if len(sys.argv) >= 21:
         render(False, sys.argv[17], sys.argv[18], sys.argv[3], flow=True)
         render(True, sys.argv[19], sys.argv[20], sys.argv[6], flow=True)
-    if len(sys.argv) == 25:
+    if len(sys.argv) >= 25:
         render(False, sys.argv[21], sys.argv[22], sys.argv[3], samplers=True)
         render(True, sys.argv[23], sys.argv[24], sys.argv[6], samplers=True)
+    if len(sys.argv) == 29:
+        render(False, sys.argv[25], sys.argv[26], sys.argv[3], flow_texture=True)
+        render(True, sys.argv[27], sys.argv[28], sys.argv[6], flow_texture=True)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2808 — R26 · Non-mip TEX in AGAL2 structured flow
+
+[Non-mip TEX in AGAL2 structured flow](GRAPHICS_AGAL2.md#flow-tex-02808) — Native non-mip sampling on divergent paths; static and effective mip states still rejected before execution.
+
 ## 0.2807 — R26 · AGAL2 bounded CPU shader visits
 
 [AGAL2 bounded CPU shader visits](GRAPHICS_AGAL2.md#draw-work-02807) — Count vertex, fragment and mip helper record visits, preserve AGAL1-only callback semantics and atomically reject exhausted draws.

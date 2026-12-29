@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Non-mip TEX in AGAL2 structured flow](GRAPHICS_AGAL2.md#flow-tex-02808).
+
 [R26: AGAL2 bounded CPU shader visits](GRAPHICS_AGAL2.md#draw-work-02807).
 
 [fvm_graphics_texture_bind2](FVM_GRAPHICS_TEXTURE_BIND2.md) · [fvm_graphics_texture_get_bound2](FVM_GRAPHICS_TEXTURE_GET_BOUND2.md) · [fvm_graphics_program_sampler2](FVM_GRAPHICS_PROGRAM_SAMPLER2.md) · [fvm_graphics_program_sampler_encoding2](FVM_GRAPHICS_PROGRAM_SAMPLER_ENCODING2.md) · [fvm_graphics_program_set_sampler_state2](FVM_GRAPHICS_PROGRAM_SET_SAMPLER_STATE2.md) · [fvm_graphics_program_get_sampler_state2](FVM_GRAPHICS_PROGRAM_GET_SAMPLER_STATE2.md).

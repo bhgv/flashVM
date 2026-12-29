@@ -392,8 +392,10 @@ FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan 
     {
         limit = bank_count;
     }
-    /* Flow plans contain no texture reads; helper lanes are unobservable.
-     * В планах с ветвлением нет выборок; результаты соседей не наблюдаемы. */
+    /* EN: Flow plans admit only non-mip texture state after preflight;
+     * helper lanes are unobservable and must not follow the center branch.
+     * RU: Для ветвления preflight допускает только выборку без mip;
+     * соседи не наблюдаемы и не должны повторять ветвь центра. */
     if (plan->flow)
     {
         valid = FVM_FRAGMENT_CENTER;

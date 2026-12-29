@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2808:** [Non-mip TEX in AGAL2 structured flow](../flashVM/doc/GRAPHICS_AGAL2.md#flow-tex-02808) — Native non-mip sampling on divergent paths; static and effective mip states still rejected before execution.
+
 **0.2807:** [AGAL2 bounded CPU shader visits](../flashVM/doc/GRAPHICS_AGAL2.md#draw-work-02807) — Count vertex, fragment and mip helper record visits, preserve AGAL1-only callback semantics and atomically reject exhausted draws.
 
 **0.2806:** [AGAL2 sixteen fragment samplers](../flashVM/doc/GRAPHICS_AGAL2.md#samplers-02806) — Full native fs bank, additive API, transactional feedback and context lifecycle; legacy and guest limits retained.

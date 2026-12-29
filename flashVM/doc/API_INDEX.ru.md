@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: Выборка TEX без mip в ветвлениях AGAL2](GRAPHICS_AGAL2.ru.md#flow-tex-02808).
+
 [R26: Ограничение работы CPU-шейдеров AGAL2](GRAPHICS_AGAL2.ru.md#draw-work-02807).
 
 [fvm_graphics_texture_bind2](FVM_GRAPHICS_TEXTURE_BIND2.ru.md) · [fvm_graphics_texture_get_bound2](FVM_GRAPHICS_TEXTURE_GET_BOUND2.ru.md) · [fvm_graphics_program_sampler2](FVM_GRAPHICS_PROGRAM_SAMPLER2.ru.md) · [fvm_graphics_program_sampler_encoding2](FVM_GRAPHICS_PROGRAM_SAMPLER_ENCODING2.ru.md) · [fvm_graphics_program_set_sampler_state2](FVM_GRAPHICS_PROGRAM_SET_SAMPLER_STATE2.ru.md) · [fvm_graphics_program_get_sampler_state2](FVM_GRAPHICS_PROGRAM_GET_SAMPLER_STATE2.ru.md).

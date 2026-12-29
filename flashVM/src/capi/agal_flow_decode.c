@@ -37,14 +37,20 @@ FVM_Result fvm_agal_flow_step(AgalFlowCheck *check, AgalPlan *plan,
     unsigned int op = plan->code[index].opcode;
     if (op == AGAL_TEX)
     {
-        check->texture = 1;
-        return plan->flow ? FVM_UNSUPPORTED : FVM_OK;
+        /* EN: Non-mip samples have no derivative-dependent level.
+         * RU: Выборка без mip не зависит от производных для уровня. */
+        if (plan->samplers[plan->code[index].b.reg].mip != FVM_GRAPHICS_MIP_NONE)
+        {
+            check->mip_texture = 1;
+            return plan->flow ? FVM_UNSUPPORTED : FVM_OK;
+        }
+        return FVM_OK;
     }
     if (op < AGAL_IFE || op > AGAL_EIF)
     {
         return FVM_OK;
     }
-    if (check->texture)
+    if (check->mip_texture)
     {
         return FVM_UNSUPPORTED;
     }

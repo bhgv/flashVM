@@ -279,6 +279,38 @@ and successful scissored draw. A future GPU backend must independently
 define its submission cost and limits. Derivatives, depth output,
 texture/flow mixing, float resources and actual Standard remain open.
 
+<a id="flow-tex-02808"></a>
+## 0.2808 — non-mip TEX inside structured flow
+
+The native AGAL2 subset now admits texture sampling before, inside and
+after scalar if/else blocks in a fragment stage if every declared sampler
+uses mip=none. Unlike mip selection, the level-zero sample needs no
+cross-lane coordinate derivative. Each invocation follows its own path;
+an unselected path never evaluates its arithmetic or TEX coordinates.
+Definite-assignment validation and sampler descriptor conflicts still apply
+across both paths. All statically referenced textures must still be bound
+and compatible, even for an untaken branch; feedback remains forbidden
+for all referenced slots.
+
+Declared mip modes other than none are rejected on upload in either
+instruction order (including ignoresampler). At execution and counted
+draw preflight, a bound sampler override or ignoresampler selecting
+nearest/linear mip returns UNSUPPORTED before shader execution or output.
+An unbound ordinary shader still uses its declared state. The conservative
+draw estimate counts reads from both branches without helper visits.
+GLSL/ESSL emit the actual control flow and sampling expressions; consumer
+must configure non-mip filtering and matching min/mag filters. No physical
+GPU/provider or guest Standard claim. Nonuniform mipmapped flow and explicit
+ddx/ddy require a divergent helper-lane implementation and remain open,
+as do depth output, float resources and R25 acceptance.
+
+[Regression](../tests/graphics_program_agal2_flow_texture.c): both branches
+write a temp, rejection of missing lane, high fs8/fs15 and v8, invalid
+declared mip in both orders (existing flow test), unbound/ignored overrides,
+missing skipped-slot resource, dynamic mip rejection with output and target
+unchanged, and full indexed draw. Mesa GLSL120/ESSL100 independently
+produced the exact red/green split at all 16 pixels.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -18,6 +18,8 @@ Since v0.2780 also [FVM_GRAPHICS_PROGRAM_FP11_6_IGNORE](../include/flashvm/graph
 
 0.2802: AGAL2 permits 1024 records per stage (AGAL1 stays at 200). Successful upload charges exact retained arrays; insufficient budget returns OUT_OF_MEMORY and preserves the previous pair. [Details](GRAPHICS_AGAL2.md#tokens-02802).
 
+0.2808: [non-mip TEX in structured AGAL2 flow](GRAPHICS_AGAL2.md#flow-tex-02808). Declared mip sampling in a flow stage is unsupported, and effective mip changes are rejected before execution.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
