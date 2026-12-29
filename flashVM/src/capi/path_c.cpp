@@ -150,8 +150,8 @@ extern "C" FVM_Result fvm_path_set_point(FVM_Path *p, size_t i, unsigned int n, 
 }
 
 
-/* Compute and return transform command. */
-static bool transform_command(FVM_PathCommand &c, const FVM_Affine *m)
+/* EN/RU: See path_internal.hpp. / См. path_internal.hpp. */
+bool fvm_path_transform_command(FVM_PathCommand &c, const FVM_Affine *m)
 {
     if (!m)
     {
@@ -172,8 +172,8 @@ static bool transform_command(FVM_PathCommand &c, const FVM_Affine *m)
 }
 
 
-/* Compute and return valid matrix. */
-static bool valid_matrix(const FVM_Affine *m)
+/* EN/RU: See path_internal.hpp. / См. path_internal.hpp. */
+bool fvm_path_affine_valid(const FVM_Affine *m)
 {
     return m && coordinate(m->xx) && coordinate(m->xy) && coordinate(m->yx) && coordinate(m->yy) && coordinate(m->x0) &&
            coordinate(m->y0);
@@ -183,7 +183,7 @@ static bool valid_matrix(const FVM_Affine *m)
 /* Compute and return path transform. */
 extern "C" FVM_Result fvm_path_transform(FVM_Path *p, const FVM_Affine *m)
 {
-    if (!p || !valid_matrix(m))
+    if (!p || !fvm_path_affine_valid(m))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -192,7 +192,7 @@ extern "C" FVM_Result fvm_path_transform(FVM_Path *p, const FVM_Affine *m)
         fvm_detail::vector<FVM_PathCommand> copy = p->commands;
         for (size_t i = 0; i < copy.size(); ++i)
         {
-            if (!transform_command(copy[i], m))
+            if (!fvm_path_transform_command(copy[i], m))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -212,7 +212,7 @@ extern "C" FVM_Result fvm_path_transform(FVM_Path *p, const FVM_Affine *m)
  * Supports source==destination; failure preserves commands/open state. No VM/GC/device callbacks. */
 extern "C" FVM_Result fvm_path_append(FVM_Path *p, const FVM_Path *source, const FVM_Affine *m)
 {
-    if (!p || !source || (m && !valid_matrix(m)) || p->commands.size() > FVM_PATH_GEOMETRY_MAX_COMMANDS ||
+    if (!p || !source || (m && !fvm_path_affine_valid(m)) || p->commands.size() > FVM_PATH_GEOMETRY_MAX_COMMANDS ||
         source->commands.size() > FVM_PATH_GEOMETRY_MAX_COMMANDS - p->commands.size())
     {
         return FVM_INVALID_ARGUMENT;
@@ -226,7 +226,7 @@ extern "C" FVM_Result fvm_path_append(FVM_Path *p, const FVM_Path *source, const
         for (size_t i = 0; i < source->commands.size(); ++i)
         {
             FVM_PathCommand command = source->commands[i];
-            if (!transform_command(command, m))
+            if (!fvm_path_transform_command(command, m))
             {
                 return FVM_INVALID_ARGUMENT;
             }

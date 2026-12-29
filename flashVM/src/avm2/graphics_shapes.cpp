@@ -6,6 +6,7 @@
 #include "core_members.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "../standard/movieclip_path_hull.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -222,12 +223,18 @@ FVM_Result append_plan(FVM_Object &clip, const Plan &plan, FVM_Value &out)
     }
     const size_t path_count = paths->indexed.size();
     const size_t command_count = commands ? commands->indexed.size() : 0;
+    const fvm_movieclip_path::Hull *saved = commands ? fvm_movieclip_path::retained_hull(*commands) : 0;
+    const fvm_movieclip_path::Hull old_hull = saved ? *saved : fvm_movieclip_path::Hull();
     const FVM_Result status = plan.apply(clip, out);
     if (status != FVM_OK)
     {
         while (commands && commands->indexed.size() > command_count)
         {
             commands->indexed.erase(static_cast<unsigned long>(commands->indexed.size() - 1));
+        }
+        if (saved)
+        {
+            fvm_movieclip_path::restore_hull(*commands, old_hull);
         }
         while (paths->indexed.size() > path_count)
         {

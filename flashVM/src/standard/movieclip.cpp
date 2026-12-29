@@ -14,6 +14,8 @@
 #include "stage_update.hpp"
 #include "../avm2/stage.hpp"
 #include "../render/quality_internal.hpp"
+#include "../capi/path_geometry_constants.h"
+#include "../capi/path_internal.hpp"
 #include "../render/movie_raster.hpp"
 #include "../render/movie_raster_cache.hpp"
 #include "../render/movie_raster_debug.hpp"
@@ -44,6 +46,7 @@
 #include "video_class.hpp"
 #include "movieclip_morph.hpp"
 #include "movieclip_storage.hpp"
+#include "movieclip_path_hull.hpp"
 #include "movieclip_levels.hpp"
 #include "movieclip_path_constants.h"
 #include "../avm1/display_property_ids.h"
@@ -2176,10 +2179,29 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
     // EN: Insert one slot after validation. The map leaves its old state on allocation failure.
     // RU: Вставить одну позицию после проверки. При ошибке выделения таблица сохраняет состояние.
     commands->indexed[(unsigned long)commands->indexed.size()] = object(command);
+    FVM_PathCommand geometry = {};
+    geometry.verb = static_cast<FVM_PathVerb>(verb);
+    for (unsigned i = 0; i < count / 2; ++i)
+    {
+        geometry.x[i] = values[2 * i];
+        geometry.y[i] = values[2 * i + 1];
+    }
     if (!continuing)
     {
         paths->indexed[(unsigned long)paths->indexed.size()] = object(part);
         active->second = object(part);
+        fvm_movieclip_path::Hull hull;
+        if (verb != FVM_PATH_MOVE && cursor_x->second.type == FVM_VALUE_NUMBER && cursor_y->second.type == FVM_VALUE_NUMBER)
+        {
+            const FVM_PathCommand start = {FVM_PATH_MOVE, {cursor_x->second.number}, {cursor_y->second.number}};
+            hull.add(start);
+        }
+        hull.add(geometry);
+        fvm_movieclip_path::keep_hull(*commands, hull);
+    }
+    else
+    {
+        fvm_movieclip_path::extend_hull(*commands, geometry);
     }
 
     /* Computation / Вычисление и обновление состояния. */
@@ -2263,113 +2285,7 @@ FVM_Result clear(FVM_Context *, FVM_Object *o, unsigned int, const FVM_Value *, 
 }
 
 
-/* Compute and return path. */
-FVM_Result path(FVM_Context *c, FVM_Object *part, const FVM_Affine &matrix, FVM_Path **out)
-{
-
-    /* Initialization / Инициализация локального состояния. */
-    FVM_Object *commands = 0;
-    FVM_Result r = private_object(part, "commands", commands);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    r = fvm_path_create(out);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-
-
-    /* Define Guard struct and its representation. */
-    struct Guard
-    {
-        FVM_Path **path;
-        bool active;
-
-
-        /* Initialize Guard and its owned state. */
-        explicit Guard(FVM_Path **p) : path(p), active(true)
-        {
-        }
-
-
-        /* Release the resources owned by this Guard instance. */
-        ~Guard()
-        {
-            if (active && *path)
-            {
-                fvm_path_destroy(*path);
-                *path = 0;
-            }
-        }
-    } guard(out);
-
-    for (unsigned long i = 0; i < commands->indexed.size(); ++i)
-    {
-        Slots::iterator entry = commands->indexed.find(i);
-        if (entry == commands->indexed.end() || entry->second.type != FVM_VALUE_OBJECT)
-        {
-            fvm_path_destroy(*out);
-            *out = 0;
-            return FVM_INVALID_ARGUMENT;
-        }
-        FVM_Object *data = entry->second.object;
-        unsigned long verb = 0;
-        r = integer_field(data, "verb", FVM_PATH_CLOSE, verb);
-        if (r != FVM_OK)
-        {
-            fvm_path_destroy(*out);
-            *out = 0;
-            return FVM_INVALID_ARGUMENT;
-        }
-        FVM_PathCommand cmd;
-        std::memset(&cmd, 0, sizeof(cmd));
-        cmd.verb = (FVM_PathVerb)verb;
-        r = numeric(c, data, "x0", cmd.x[0]);
-        if (r == FVM_OK)
-        {
-            r = numeric(c, data, "y0", cmd.y[0]);
-        }
-        if (r == FVM_OK && (verb == FVM_PATH_QUADRATIC || verb == FVM_PATH_CUBIC))
-        {
-            r = numeric(c, data, "x1", cmd.x[1]);
-            if (r == FVM_OK)
-            {
-                r = numeric(c, data, "y1", cmd.y[1]);
-            }
-        }
-        if (r == FVM_OK && verb == FVM_PATH_CUBIC)
-        {
-            r = numeric(c, data, "x2", cmd.x[2]);
-            if (r == FVM_OK)
-            {
-                r = numeric(c, data, "y2", cmd.y[2]);
-            }
-        }
-        if (r == FVM_OK)
-        {
-            r = fvm_path_add(*out, &cmd);
-        }
-        if (r != FVM_OK)
-        {
-            fvm_path_destroy(*out);
-            *out = 0;
-            return r;
-        }
-    }
-    r = fvm_path_transform(*out, &matrix);
-    if (r != FVM_OK)
-    {
-        fvm_path_destroy(*out);
-        *out = 0;
-    }
-    if (r == FVM_OK)
-    {
-        guard.active = false;
-    }
-    return r;
-}
+#include "movieclip_path_decode.inc"
 
 
 /* EN: Restore own stroke scalars from part. Missing end cap inherits the start.
@@ -2926,6 +2842,7 @@ FVM_Result rect_method(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_
 
 
 #include "movieclip_spatial_hit.inc"
+#include "movieclip_path_admission.inc"
 
 
 /* [GC:] EN: Test paint at a world point under the caller's barrier. own_only clips
@@ -3057,6 +2974,10 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
             return r;
         }
         if (!fill && !stroke)
+        {
+            continue;
+        }
+        if (point_visible && paint_hull_misses(*paint, world, px, py, fill != 0, stroke && !silhouette, projected))
         {
             continue;
         }

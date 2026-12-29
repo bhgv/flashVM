@@ -16,7 +16,7 @@ pixel hinting и non-scaling-флаги пока не поддержаны.
 и старые версии SWF возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47). Ошибка декодирования
 сохраняет прежний результат; ошибка загрузки не публикует root.
 
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L222) связывает изображение обводки через lineBitmap, заливки —
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L223) связывает изображение обводки через lineBitmap, заливки —
 через bitmap, сохраняя BitmapData из словаря. Дескриптор содержит собственные
 скалярные матрицу/флаги и отслеживаемое ребро на источник, без указателя бэкенда.
 Сериализация и каналы сохраняют bitmap-ресурсы и общую идентичность ссылок.
@@ -83,6 +83,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:407](../src/capi/bitmap_paint_c.cpp#L407) |
 | `fvm_path_draw_bitmap` | function | [include/flashvm/bitmap_paint.h:30](../include/flashvm/bitmap_paint.h#L30) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:327](../src/swf/shape.cpp#L327) |
-| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:222](../src/swf/shape_graph.cpp#L222) |
+| `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:223](../src/swf/shape_graph.cpp#L223) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

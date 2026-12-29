@@ -156,9 +156,12 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             fvm_movieclip_has_video_decoder(src);
         dst.kind = authored_instance && src->resource_kind == FVM_RESOURCE_AVM2_INSTANCE ?
             FVM_RESOURCE_PLAIN_OBJECT : (unsigned long)src->resource_kind;
+        /* EN: A native command table transfers its stored commands. The derived hull is owner-local.
+         * RU: Нативная таблица передаёт команды. Производные границы остаются у владельца. */
         require(src->resource_kind >= 0 && known_kind(dst.kind) &&
                     ((!src->resource && !src->release_resource) || transferable_resource ||
-                     (authored_instance && src->resource_kind == FVM_RESOURCE_ARRAY)) &&
+                     (authored_instance && src->resource_kind == FVM_RESOURCE_ARRAY) ||
+                     fvm_movieclip_path::retained_hull(*src)) &&
                     !src->callable.callback,
                 FVM_UNSUPPORTED);
         dst.invocable =

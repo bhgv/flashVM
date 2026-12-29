@@ -7,25 +7,7 @@
 namespace
 { /* Ray-crossing and distance state for one query across all path contours. */
 
-const double FillEdgeTolerance = 0.000001; /* Distance that counts as a fill boundary hit. */
-
-
-/* EN: Bound the reach from any centerline point, including square caps and clipped miters.
- * RU: Ограничить вылет от оси обводки, включая квадратные торцы и обрезанные углы. */
-double stroke_reach(double radius, bool styled, FVM_StrokeCaps cap, unsigned join, double miter_limit)
-{
-    if (styled && join == FVM_STROKE_JOIN_MITER)
-    {
-        /* EN: Allow the full miter cut distance plus one perpendicular half width.
-         * RU: Учесть расстояние до среза и ещё половину ширины по перпендикуляру. */
-        return radius * (miter_limit + 1);
-    }
-    if (styled && (cap.start == FVM_STROKE_CAP_SQUARE || cap.end == FVM_STROKE_CAP_SQUARE))
-    {
-        return 2 * radius;
-    }
-    return radius;
-}
+const double FillEdgeTolerance = FVM_PATH_HIT_FILL_EDGE_TOLERANCE; /* Native filled boundary allowance. */
 
 
 struct Query
@@ -59,7 +41,7 @@ struct Query
           bool measure = false,
           double selected_limit = FVM_STROKE_MITER_DEFAULT_LIMIT)
         : x(px), y(py), radius(width / 2),
-          stroke_pad(stroke_reach(radius, selected, selected_cap, selected_join, selected_limit)),
+          stroke_pad(selected ? fvm_stroke::max_reach(radius, selected_cap, selected_join, selected_limit) : radius),
           styled(selected), cap(selected_cap), join(selected_join),
           miter_limit(selected_limit), segment(false), first_near(false), last_near(false),
           first_x(0), first_y(0), first_dx(0), first_dy(0), last_x(0), last_y(0), last_dx(0), last_dy(0),

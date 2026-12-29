@@ -13,6 +13,8 @@
 #define FVM_PATH_GEOMETRY_MAX_STROKE_WIDTH 1000000.0
 /* Absolute path coordinate bound, shared with public path admission. */
 #define FVM_PATH_GEOMETRY_MAX_COORDINATE 1000000.0
+/* Distance counted as an edge hit by the filled-path query. */
+#define FVM_PATH_HIT_FILL_EDGE_TOLERANCE 0.000001
 /* Relative vectors scale to fewer than 25 magnitude bits; products stay below 2^50. */
 #define FVM_PATH_GEOMETRY_LINEAR_VECTOR_BITS 25
 /* Binary radix is required for exact multiplication by the dyadic lattice scale. */

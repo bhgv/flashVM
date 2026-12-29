@@ -3,6 +3,7 @@
 #include "format_constants.h"
 #include "../core/native_call_guard.hpp"
 #include "../standard/static_text_metrics.h"
+#include "../standard/movieclip_path_hull.hpp"
 #include "flashvm/standard.h"
 
 namespace
@@ -338,6 +339,7 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
         part->properties["commands"] = object(commands);
         /* [GC:] Publish the new paint before creating any of its command records. */
         paths->indexed[(unsigned long)i] = object(part);
+        fvm_movieclip_path::Hull hull;
         for (size_t j = 0; j < paint.commands.size(); ++j)
         { /* [GC:] Hold the new record until the command table retains it. */
             FVM_Object *record = 0;
@@ -358,7 +360,13 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
             }
             /* [GC:] Keep this command reachable from its paint before constructing the next. */
             commands->indexed[(unsigned long)j] = object(record);
+            if (command.verb == FVM_PATH_CUBIC)
+            {
+                hull.valid = false;
+            }
+            hull.add(command);
         }
+        fvm_movieclip_path::keep_hull(*commands, hull);
     }
     /* [GC:] Transfer the complete graph edge to the caller's dictionary construction. */
     *out = definition;

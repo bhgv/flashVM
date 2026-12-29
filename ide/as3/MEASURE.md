@@ -257,6 +257,41 @@ to the visible editor update, across three interleaved runs with DisVM in JIT.
 | Legacy JIT | 9.3 → 8.9 | 8.4 → 7.5 |
 | Register JIT | 10.0 → 9.0 | 8.3 → 7.7 |
 
+### Rejecting paint before decoding its commands
+
+Native pen commands, `drawPath` and decoded SWF shapes retain a local
+control-point rectangle with each command table. The pointer query projects
+that rectangle by the current affine and expands it for the selected stroke.
+Only relevant contours are decoded. Decoding native records reads numeric
+fields in order and applies that same affine as it copies the commands.
+Pixel-hinted and projected screen-width strokes keep their exact admission
+paths. A drawing restored from a graph keeps ordinary decoding until it
+creates native paths of its own.
+
+In three paired Linux x86-64 runs, each batch made 4,000 native queries
+against one painted clip with a fixed affine. The mixed batch hit 2,181
+points in both variants. A separate native regression matched hits at all
+1,024 probe coordinates and compared the pixels with a restored drawing.
+
+| Paint and query placement | Before → after, CPU ms |
+| --- | ---: |
+| 5 commands, outside the paint bounds | 6.40 → 2.73 |
+| 200 commands, outside the paint bounds | 135.15 → 2.63 |
+| 200 commands, mixed hits and misses | 138.36 → 48.83 |
+
+The installed SDL dummy replay measured event posting to visible tab update
+with DisVM in JIT. Each row gives the medians of three interleaved runs.
+
+| FlashVM mode | First switch, before → after (ms) | Immediate return, before → after (ms) |
+| --- | ---: | ---: |
+| Interpreter | 9.6 → 9.4 | 9.2 → 6.8 |
+| Legacy JIT | 9.4 → 9.2 | 8.4 → 6.9 |
+| Register JIT | 9.4 → 9.6 | 8.0 → 11.0 |
+
+Five further interleaved register-JIT runs with native presentation timestamps
+gave 11.4 → 8.6 ms for the first switch and 7.7 → 7.3 ms for the return. In that
+replay, median return capture-through-presentation time was 4.85 → 4.94 ms.
+
 ### Bounds for pointer targeting
 
 The view supplies local pointer bounds for source panes, tab groups with

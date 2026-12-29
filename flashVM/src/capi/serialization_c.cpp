@@ -53,6 +53,7 @@
 #include "../standard/shared/shared_object.hpp"
 #include "../standard/connection/connections.hpp"
 #include "../standard/linked_sound.hpp"
+#include "../standard/movieclip_path_hull.hpp"
 #include "zlib.h"
 #include <algorithm>
 #include <cstring>

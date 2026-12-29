@@ -6,6 +6,7 @@
 #include "../standard/shader_paint.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_storage.hpp"
+#include "../standard/movieclip_path_hull.hpp"
 #include <new>
 
 using namespace fvm_movieclip_storage;
@@ -214,6 +215,7 @@ try
     part->properties["even_odd"] = number(winding);
     double current_x = x->second.number, current_y = y->second.number;
     double start_x = current_x, start_y = current_y;
+    fvm_movieclip_path::Hull hull;
     for (size_t i = 0; i < count; ++i)
     {
         FVM_PathCommand command;
@@ -243,7 +245,9 @@ try
             return result;
         }
         commands->indexed[static_cast<unsigned long>(i)] = object(stored);
+        hull.add(command);
     }
+    fvm_movieclip_path::keep_hull(*commands, hull);
     /* [GC:] EN: Publication is the last allocation; final assignments
      * cannot allocate. RU: Публикация — последнее выделение; оставшиеся
      * присваивания память не выделяют. */

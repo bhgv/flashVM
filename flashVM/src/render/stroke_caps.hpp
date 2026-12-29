@@ -36,4 +36,26 @@ struct FVM_StrokeCaps
         return start <= FVM_STROKE_CAP_SQUARE && end <= FVM_STROKE_CAP_SQUARE;
     }
 };
+
+namespace fvm_stroke
+{
+
+
+/* EN: Bound stroke reach from the centerline, including both caps and the outer joins.
+ * RU: Ограничить вылет от оси обводки с учётом обоих торцов и внешних стыков. */
+inline double max_reach(double radius, FVM_StrokeCaps caps, unsigned join, double miter_limit)
+{
+    if (join == FVM_STROKE_JOIN_MITER)
+    {
+        /* EN: Add one perpendicular half width to the clipped tip's distance.
+         * RU: Добавить к расстоянию до среза половину ширины по перпендикуляру. */
+        return radius * (miter_limit + 1);
+    }
+    if (caps.start == FVM_STROKE_CAP_SQUARE || caps.end == FVM_STROKE_CAP_SQUARE)
+    {
+        return 2 * radius;
+    }
+    return radius;
+}
+}
 #endif
