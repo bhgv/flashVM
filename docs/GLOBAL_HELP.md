@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2840:** [SWF29 and raw ATF v3](../flashVM/doc/SWF29_SUBSET.md#targets) — FP18 caller gating, synchronous and queued ETC2/EAC uploads, exact compiler and linker targets.
+
 **0.2838:** [SWF28, FP17 and historical SDK comparison](../flashVM/doc/SWF28_SUBSET.md#targets) — SWF9–28 exact targets, 17,600 independent plan checks, FP13–20 public member deltas and explicit refusal of unsupported Standard Extended devices.
 
 **0.2837:** [Standard Constrained on the CPU](../flashVM/doc/SWF27_SUBSET.md#limited) — FP16 profile negotiation, eight samplers and varyings, single output, no fragment depth. Both Standard profiles now admit 4096-wide RGBA8 textures.

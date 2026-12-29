@@ -1,4 +1,4 @@
-# Stage3D versioned ATF v2 (FP11.8 / SWF21)
+# Stage3D versioned ATF v2 / v3 (SWF21 / SWF29)
 
 [Русский](AVM2_STAGE3D_ATF_V2.ru.md) · [Upload API](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) ·
 [Native ATF](GRAPHICS_ATF.md) · [Mip residency](AVM2_STAGE3D_STREAMING.md) · [Roadmap](SWF13_3D_ROADMAP.md)
@@ -13,7 +13,8 @@ requires SWF21 for ATF v2 and SWF29 for ATF v3.
 | --- | --- | --- | --- |
 | SWF13–16 / FP11.0–11.3 | COMPRESSED | Rejected | Rejected |
 | SWF17–20 / FP11.4–11.7 | COMPRESSED and COMPRESSED_ALPHA | Rejected | Rejected |
-| SWF21–24 / FP11.8–13 | Both formats | Both formats | Rejected |
+| SWF21–28 / FP11.8–17 | Both formats | Both formats | Rejected |
+| [SWF29 / FP18](SWF29_SUBSET.md#targets) | Both formats | Both formats | Both formats since 0.2840 |
 
 The effective profile of the invoking movie, not the Stage owner or texture
 origin, determines admission. Explicitly selecting FP11.7 for SWF21+ still
@@ -26,7 +27,7 @@ The adapter checks the extended marker/version under the same scoped
 ByteArray read access used for probing and copying the exact encoded span,
 including shared backing. The native parser validates BE32 lengths,
 reserved bytes, power-of-two dimensions 1..2048, at most 12 levels,
-and a complete DXT1/DXT5, ETC1 (including dual alpha) or PVRTC1 representation.
+and a complete DXT1/DXT5, ETC1 (including dual alpha), PVRTC1 or v3 ETC2/EAC representation.
 An explicit mip prefix is allowed only with an all-zero omitted tail.
 Guest upload starts at base mip zero; existing finer/coarser untouched
 destination mips are retained. The format and guest profile must agree.
@@ -43,16 +44,16 @@ range, never the omitted tail.
 
 This is CPU RGBA8 decoding and logical mip residency. No physical compressed
 GPU allocation/transfer, JPEG XR/LZMA, versioned cubes, guest nonzero destination
-mip, v3 guest admission or complete historical hardware/error behavior is
+mip or complete historical hardware/error behavior is
 claimed. The prior asynchronous policy preserves old published bytes until
 replacement; exact draw behavior while an upload is outstanding remains open.
 
 ## Verification
 
 [Guest ABC fixture](../tests/avm2_stage3d_atf_v2.cpp) independently authors
-SWF20/21/24, both root orders, AUTO/FP11.7/FP11.8/FP13 and both engines.
+SWF20/21/24/28/29, both root orders, AUTO/FP11.7/FP11.8/FP13/FP17/FP18 and both engines.
 It exercises DXT1 and DXT5, a counted prefix at nonzero ByteArray offset,
-old/capped callers, valid native v3 denied to guests, unknown version,
+old/capped callers, ETC2/EAC v3 pixels, unknown version,
 cube flag, bad length and truncated marker; tests mip-tail retention,
 local and shared snapshots mutated after enqueue, GC and fresh streamed
 readiness in both sync and async forms. Native tests cover raw codec,

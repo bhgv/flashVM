@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R30: SWF29 и raw ATF v3](SWF29_SUBSET.ru.md#targets).
+
 [R29: SWF28, FP17 и сравнение исторических SDK](SWF28_SUBSET.ru.md#targets).
 
 [R28: Standard Constrained на CPU](SWF27_SUBSET.ru.md#limited).

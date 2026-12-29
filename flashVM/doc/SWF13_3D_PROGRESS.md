@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2840 — R30 · SWF29 and raw ATF v3
+
+[SWF29 and raw ATF v3](SWF29_SUBSET.md#targets) — FP18 caller gating, synchronous and queued ETC2/EAC uploads, exact compiler and linker targets.
+
 ## 0.2838 — R29 · SWF28, FP17 and historical SDK comparison
 
 [SWF28, FP17 and historical SDK comparison](SWF28_SUBSET.md#targets) — SWF9–28 exact targets, 17,600 independent plan checks, FP13–20 public member deltas and explicit refusal of unsupported Standard Extended devices.

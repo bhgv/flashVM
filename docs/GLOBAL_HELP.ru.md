@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2840:** [SWF29 и raw ATF v3](../flashVM/doc/SWF29_SUBSET.ru.md#targets) — Проверка профиля FP18, синхронная и отложенная загрузка ETC2/EAC, точные цели компилятора и линкера.
+
 **0.2838:** [SWF28, FP17 и сравнение исторических SDK](../flashVM/doc/SWF28_SUBSET.ru.md#targets) — Точные цели SWF9–28, 17 600 проверок независимых планов, изменения публичных членов FP13–20 и явный отказ при запросе недоступного Standard Extended.
 
 **0.2837:** [Standard Constrained на CPU](../flashVM/doc/SWF27_SUBSET.ru.md#limited) — Согласование FP16, восемь сэмплеров и varying, один цветовой выход, без записи глубины из шейдера. Оба профиля Standard допускают RGBA8 шириной 4096.

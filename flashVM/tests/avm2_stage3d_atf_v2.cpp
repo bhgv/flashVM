@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Original SWF20/21/24 mixed-domain ATF v2 upload regression.
- * RU: Авторская проверка ATF v2 в смешанных доменах SWF20/21/24.
+ * [GC:] EN: Original SWF20/21/24/28/29 mixed-domain ATF v2/v3 upload regression.
+ * RU: Авторская проверка ATF v2/v3 в смешанных доменах SWF20/21/24/28/29.
  */
 #include "avm2_fixture.hpp"
 #include "avm2_shared_native_fixture.hpp"
@@ -22,7 +22,7 @@
 #include "thread_port.h"
 #include <cstdio>
 
-#define CHECK(x) do { if (!(x)) { std::fprintf(stderr,"Stage3D ATF v2:%d: %s\n",__LINE__,#x); return false; } } while (0)
+#define CHECK(x) do { if (!(x)) { std::fprintf(stderr,"Stage3D ATF v2/v3:%d: %s\n",__LINE__,#x); return false; } } while (0)
 
 namespace
 {
@@ -118,7 +118,7 @@ void length(Bytes &out, size_t at, unsigned int width, size_t value)
  * v2/v3 have base only, with an explicit empty tail and independent DXT data.
  * RU: Создать raw ATF с тремя mip. Старый — полная цепочка, v2/v3 —
  * только база с явным пустым хвостом и независимыми DXT-данными. */
-Bytes wire(unsigned int version, bool alpha, unsigned int rgb565)
+Bytes wire(unsigned int version, bool alpha, unsigned int rgb565, bool etc2 = false)
 {
     Bytes result(Offset,91);
     const unsigned int prefix = version ? 12U : 6U;
@@ -143,11 +143,18 @@ Bytes wire(unsigned int version, bool alpha, unsigned int rgb565)
     const unsigned int color = alpha ? 8U : 0U;
     block[color] = static_cast<unsigned char>(rgb565);
     block[color+1] = static_cast<unsigned char>(rgb565 >> 8U);
+    if (etc2)
+    {
+        // Individual ETC2 mode, +2 modifier, constant EAC alpha with multiplier 0.
+        // Режим ETC2 individual, поправка +2, постоянная альфа EAC с множителем 0.
+        block[color] = block[color+1] = 0;
+        block[color+2] = 255;
+    }
     for (unsigned int mip = 0; mip < 3; ++mip)
     {
         for (unsigned int platform = 0; platform < slots; ++platform)
         {
-            const unsigned int bytes = platform == 0 && (!version || !mip) ? (alpha ? 16U : 8U) : 0;
+            const unsigned int bytes = platform == (etc2 ? 3U : 0U) && (!version || !mip) ? (alpha ? 16U : 8U) : 0;
             const size_t at = result.size();
             result.resize(at+field);
             length(result,at,field,bytes);
@@ -197,11 +204,11 @@ bool rejected(FVM_Context *context, FVM_Result result)
 
 
 /* [GC:] EN: Exercise both compressed logical formats on a streamed texture.
- * Reject v2 for an old/capped caller even with a newer root, preserve mips on
+ * Reject extended data for an old/capped caller even with a newer root, preserve mips on
  * invalid input and async submission, then publish the captured range.
  * RU: Проверить оба формата на потоковой текстуре. Отказать старому/ограниченному
  * вызывающему; сохранить mip при ошибке и очереди; опубликовать снимок. */
-bool transfer(FVM_Object *modern,FVM_Object *old,FVM_Object *owner,bool alpha,bool allowed)
+bool transfer(FVM_Object *modern,FVM_Object *old,FVM_Object *owner,bool alpha,bool allowed,unsigned int version)
 {
     FVM_Context *context = owner->owner;
     FVM_Value args[3],texture,source,out;
@@ -220,12 +227,14 @@ bool transfer(FVM_Object *modern,FVM_Object *old,FVM_Object *owner,bool alpha,bo
     bytes->position = 1;
     bytes->little = true;
     const unsigned char a = alpha ? 137 : 255;
-    const Bytes legacy = wire(0,alpha,0xf800U), green = wire(2,alpha,0x07e0U);
-    const Bytes blue = wire(2,alpha,0x001fU), future = wire(3,alpha,0x001fU);
+    const Bytes legacy = wire(0,alpha,0xf800U), green = wire(version,alpha,0x07e0U);
+    const bool etc2 = version == 3;
+    const unsigned char low = etc2 ? 2 : 0;
+    const Bytes blue = wire(version,alpha,0x001fU,etc2);
     FVM_GraphicsAtfInfo info;
     info.struct_size = sizeof(info);
     CHECK(fvm_graphics_atf_probe(&green[Offset],green.size()-Offset,&info) == FVM_OK && info.levels == 1);
-    CHECK(fvm_graphics_atf_probe(&future[Offset],future.size()-Offset,&info) == FVM_OK && info.levels == 1);
+    CHECK(fvm_graphics_atf_probe(&blue[Offset],blue.size()-Offset,&info) == FVM_OK && info.levels == 1);
     args[0] = texture;
     args[1] = source;
     fvm_value_boolean(&args[2],false);
@@ -241,8 +250,6 @@ bool transfer(FVM_Object *modern,FVM_Object *old,FVM_Object *owner,bool alpha,bo
     fvm_value_boolean(&args[2],true);
     CHECK(rejected(context,call(old,Upload,args,out)) && !stage3d_atf_pending(*lease,token));
     fvm_value_boolean(&args[2],false);
-    replace(*bytes,future);
-    CHECK(rejected(context,call(modern,Upload,args,out)));
     replace(*bytes,green);
     bytes->data[Offset+7] = 4;  // Unknown version / Неизвестная версия.
     CHECK(rejected(context,call(modern,Upload,args,out)));
@@ -260,6 +267,10 @@ bool transfer(FVM_Object *modern,FVM_Object *old,FVM_Object *owner,bool alpha,bo
     if (!allowed)
     {
         CHECK(rejected(context,call(modern,Upload,args,out)) && pixels(*lease,token,0,255,0,0,a));
+        replace(*bytes,blue);
+        fvm_value_boolean(&args[2],true);
+        CHECK(rejected(context,call(modern,Upload,args,out)) && !stage3d_atf_pending(*lease,token) &&
+            pixels(*lease,token,0,255,0,0,a));
         return true;
     }
     CHECK(call(modern,Upload,args,out) == FVM_OK && pixels(*lease,token,0,0,255,0,a) &&
@@ -283,12 +294,12 @@ bool transfer(FVM_Object *modern,FVM_Object *old,FVM_Object *owner,bool alpha,bo
         CHECK(fvm_stage_prepare_render(context) == FVM_OK);
         fvm_port_thread_sleep_us(1000);
     }
-    CHECK(!stage3d_atf_pending(*lease,token) && pixels(*lease,token,0,0,0,255,a) &&
+    CHECK(!stage3d_atf_pending(*lease,token) && pixels(*lease,token,0,low,low,255,a) &&
         pixels(*lease,token,1,255,0,0,a) && pixels(*lease,token,2,255,0,0,a));
     CHECK(bytes->position == 1 && bytes->little);
     CHECK(fvm_graphics_texture_sample_face(lease->device,token,0,0.5,0.5,0,&sampler,sampled) == FVM_OK && sampled[2] == 1);
-    // Fresh streamed target: only v2 publication makes it ready.
-    // Новая потоковая цель: только публикация v2 делает её готовой.
+    // Fresh streamed target: only publication makes it ready.
+    // Новая потоковая цель: только публикация делает её готовой.
     FVM_Value fresh;
     args[0] = fvm_movieclip_storage::object(owner);
     fvm_value_string(&args[1],alpha ? "compressedAlpha" : "compressed");
@@ -317,7 +328,7 @@ bool transfer(FVM_Object *modern,FVM_Object *old,FVM_Object *owner,bool alpha,bo
     }
     CHECK(!stage3d_atf_pending(*lease,token) &&
         fvm_graphics_texture_sample_face(lease->device,token,0,0.5,0.5,0,&sampler,sampled) == FVM_OK &&
-        sampled[2] == 1 && pixels(*lease,token,0,0,0,255,a) &&
+        sampled[2] == 1 && pixels(*lease,token,0,low,low,255,a) &&
         pixels(*lease,token,1,0,0,0,0) && pixels(*lease,token,2,0,0,0,0));
     return true;
 }
@@ -348,17 +359,19 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     FVM_Object *modern = modern_root ? root : child;
     FVM_Object *old = modern_root ? child : root;
     const bool allowed = selection != FVM_AVM2_API_FP11_7;
-    return transfer(modern,old,owner,false,allowed) && transfer(modern,old,owner,true,allowed);
+    const bool v3 = recent >= 29 && (selection == FVM_AVM2_API_AUTO || selection >= FVM_AVM2_API_FP18);
+    return transfer(modern,old,owner,false,allowed,2) && transfer(modern,old,owner,true,allowed,2) &&
+        transfer(modern,old,owner,false,v3,3) && transfer(modern,old,owner,true,v3,3);
 }
 
 
-/* EN: Cross SWF21 boundary and later SWF24, both orders and modes.
- * RU: Проверить границу SWF21 и более поздний SWF24, оба порядка и режима. */
+/* EN: Cross SWF21 and SWF29 boundaries, both orders and modes.
+ * RU: Проверить границы SWF21 и SWF29, оба порядка и режима. */
 bool engine(FVM_Runtime *runtime,FVM_ExecutionMode mode)
 {
     const FVM_AVM2ApiProfile selections[] = {FVM_AVM2_API_AUTO,FVM_AVM2_API_FP11_7,
-        FVM_AVM2_API_FP11_8,FVM_AVM2_API_FP13};
-    const unsigned char versions[] = {21,24};
+        FVM_AVM2_API_FP11_8,FVM_AVM2_API_FP13,FVM_AVM2_API_FP17,FVM_AVM2_API_FP18};
+    const unsigned char versions[] = {21,24,28,29};
     for (size_t v = 0; v < sizeof(versions); ++v)
     {
         for (size_t i = 0; i < sizeof(selections)/sizeof(selections[0]); ++i)
@@ -378,7 +391,7 @@ bool engine(FVM_Runtime *runtime,FVM_ExecutionMode mode)
                 fvm_context_destroy(context);
                 if (!ok)
                 {
-                    std::fprintf(stderr,"ATF v2 SWF%u order=%u profile=%d mode=%d\n",
+                    std::fprintf(stderr,"ATF v2/v3 SWF%u order=%u profile=%d mode=%d\n",
                         unsigned(versions[v]),order,selections[i],mode);
                     return false;
                 }
@@ -401,7 +414,7 @@ int main()
     fvm_runtime_destroy(runtime);
     if (ok)
     {
-        std::printf("ATF v2 SWF20/21/24: sync/async, shared snapshot, tail and caller gates PASS (JIT %d)\n",fvm_jit_available());
+        std::printf("ATF v2/v3 SWF20/21/24/28/29: sync/async, shared snapshot, tail and caller gates PASS (JIT %d)\n",fvm_jit_available());
     }
     return ok ? 0 : 1;
 }

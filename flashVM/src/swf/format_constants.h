@@ -142,6 +142,7 @@
 #define FVM_SWF_VERSION_26 26U /* Player 15 container / Контейнер 15. */
 #define FVM_SWF_VERSION_27 27U /* Player 16 container / Контейнер 16. */
 #define FVM_SWF_VERSION_28 28U /* Player 17 container / Контейнер 17. */
+#define FVM_SWF_VERSION_29 29U /* Player 18 container / Контейнер 18. */
 /* Solid fill style discriminator. */
 #define FVM_SWF_FILL_SOLID 0x00U
 /* Linear gradient fill style. */
@@ -205,8 +206,8 @@
 #define FVM_SWF_TAG_DO_ABC 82U /* Flags and terminated name followed by ABC. */
 #define FVM_SWF_ABC_MIN_VERSION FVM_SWF_VERSION_9 /* Earliest SWF with AVM2 scripts. */
 #define FVM_SWF_AVM1_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_9 /* AVM1 library and connection profile. */
-#define FVM_SWF_AVM2_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_28 /* Verified ABC/tag subset / Проверенное подмножество. */
-#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_28 /* Timeline and retained scene metadata. */
+#define FVM_SWF_AVM2_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_29 /* Verified ABC/tag subset / Проверенное подмножество. */
+#define FVM_SWF_SCENE_PLAYBACK_MAX_VERSION FVM_SWF_VERSION_29 /* Timeline and retained scene metadata. */
 /* Flags represented in the root document without enabling new host operations. */
 #define FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS (FVM_SWF_FILE_ATTRIBUTES_METADATA | FVM_SWF_FILE_ATTRIBUTES_NETWORK)
 #endif

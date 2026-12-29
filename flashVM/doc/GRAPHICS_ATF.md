@@ -34,7 +34,7 @@ target is marked dirty for lazy color expansion.
 - [fvm_graphics_texture_upload_atf](FVM_GRAPHICS_TEXTURE_UPLOAD_ATF.md): transactional decode/upload.
 - [Native test](../tests/graphics_atf.c): independent block bytes, alpha modes, mip tail, cube order, malformed inputs and limits.
 
-Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous and bounded asynchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) admits raw ATF tag 5 in SWF17/FP11.4 synchronously and asynchronously. Versioned cubes and guest ATF v3, JPEG XR/LZMA, sparse streaming, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
+Logical DXT1/DXT5 textures require matching ATF; ordinary RGBA can import either as converted RGBA. [AS3 COMPRESSED](AVM2_TEXTURE_UPLOAD_COMPRESSED_TEXTURE_FROM_BYTE_ARRAY.md) accepts synchronous and bounded asynchronous raw ATF tag 3 (DXT1, complete ETC1 or complete PVRTC1). [COMPRESSED_ALPHA](AVM2_CONTEXT3D_TEXTURE_FORMAT.md) admits raw ATF tag 5 in SWF17/FP11.4 synchronously and asynchronously. Versioned cubes, JPEG XR/LZMA, sparse streaming, historical validation and GPU compressed storage remain open. [Adobe API reference](https://help.adobe.com/en_US/FlashPlatform/reference/actionscript/3/flash/display3D/Context3DTextureFormat.html#COMPRESSED_ALPHA) places COMPRESSED_ALPHA at FP11.4/AIR 3.4 (R23), not FP11.0/SWF13; keep the baseline guest gate unchanged.
 
 [ETC1 test](../tests/graphics_atf_etc_fixture.inc): exact colors for all tables, split modes, cube, 1×1, whole-representation selection and rollback on invalid late mip. [Independent Mesa test](../tests/graphics_atf_etc_mesa.py) compares 32 opaque and 32 dual-plane pixels with GL_OES_compressed_ETC1_RGB8_texture. On Linux with Python 3 and Mesa EGL/GLES2 run:
 
@@ -60,7 +60,7 @@ g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_ora
 
 ## Versioned raw ATF v2/v3 (native 2D, 0.2743)
 
-[ATF v2 for SWF21+](AVM2_STAGE3D_ATF_V2.md) is wired to the guest in 0.2773. v3 remains native-only; the existing native contract follows.
+[ATF v2 for SWF21+](AVM2_STAGE3D_ATF_V2.md) is wired to the guest in 0.2773. [Guest v3](SWF29_SUBSET.md#targets) requires effective FP18 since 0.2840.
 
 The native importer also admits raw tags 3 and 5 in v2/v3: marker 255 at
 byte 6, version at 7, a 32-bit BE declared body length at 8 (excluding

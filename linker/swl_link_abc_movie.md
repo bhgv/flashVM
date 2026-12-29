@@ -39,4 +39,4 @@ linkage and SWC inputs remain open.
 [Executable C test](tests/abc_movie.c) checks two borrowed blocks and both
 encodings, followed by invalid input and a failing writer.
 
-For an explicit SWF9–28 target and FWS/CWS/ZWS encoding, use the [extended API](swl_link_abc_movie_ex.md). The original API still authors SWF9.
+For an explicit SWF9–29 target and FWS/CWS/ZWS encoding, use the [extended API](swl_link_abc_movie_ex.md). The original API still authors SWF9.

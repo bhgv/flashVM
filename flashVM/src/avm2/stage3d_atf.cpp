@@ -46,22 +46,20 @@ FVM_Result stage3d_upload_atf(FVM_Object &wrapper, FVM_Object &owner,
         bad_offset = offset >= end;
         if (!bad_offset)
         {
-            /* EN: Allow only v2 at FP11.8/SWF21 or later in the current
-             * guest subset. The native parser additionally accepts v3, which
-             * must stay behind the future SWF29 gate. Check under the same
-             * read lock used to inspect and snapshot the declared prefix.
-             * RU: В текущем гостевом подмножестве допустить v2 с FP11.8/SWF21.
-             * Нативный парсер принимает также v3, который остаётся за будущим
-             * допуском SWF29. Проверка под тем же lock, что разбор и снимок. */
+            /* EN: Gate the version under the same read lock as the probe and snapshot.
+             * RU: Сверить версию под той же блокировкой, что и разбор со снимком. */
             if (end - offset > FVM_ATF_MARKER_OFFSET &&
-                data[offset + FVM_ATF_MARKER_OFFSET] == FVM_GRAPHICS_ATF_VERSION_MARKER &&
-                (!caller_api_at_least(context, FVM_AVM2_API_FP11_8) ||
-                    end - offset <= FVM_ATF_VERSION_OFFSET ||
-                    data[offset + FVM_ATF_VERSION_OFFSET] != FVM_ATF_VERSION_2))
+                data[offset + FVM_ATF_MARKER_OFFSET] == FVM_GRAPHICS_ATF_VERSION_MARKER)
             {
-                captured = FVM_UNSUPPORTED;
+                const unsigned int version = end - offset > FVM_ATF_VERSION_OFFSET ?
+                    data[offset + FVM_ATF_VERSION_OFFSET] : 0U;
+                if (!((version == FVM_ATF_VERSION_2 && caller_api_at_least(context, FVM_AVM2_API_FP11_8)) ||
+                    (version == FVM_ATF_VERSION_3 && caller_api_at_least(context, FVM_AVM2_API_FP18))))
+                {
+                    captured = FVM_UNSUPPORTED;
+                }
             }
-            else
+            if (captured == FVM_OK)
             {
                 captured = fvm_graphics_atf_probe(data.begin() + offset, end - offset, &info);
                 if (captured == FVM_OK)

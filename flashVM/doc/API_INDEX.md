@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R30: SWF29 and raw ATF v3](SWF29_SUBSET.md#targets).
+
 [R29: SWF28, FP17 and historical SDK comparison](SWF28_SUBSET.md#targets).
 
 [R28: Standard Constrained on the CPU](SWF27_SUBSET.md#limited).
