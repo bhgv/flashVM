@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R27: SWF26 targets and FP15 caller profiles](SWF26_SUBSET.md#targets).
+
 [R26: SWF25 Standard multiple render targets](GRAPHICS_AGAL2.md#guest-mrt-02831).
 
 [R26: Guest RGBA16F textures and SWF25 draw](GRAPHICS_AGAL2.md#guest-half-02829).

@@ -118,6 +118,8 @@ python3 ide/tests/check_global_help.py out/global-help
 
 **0.2788:** [Выборки GameInput](../flashVM/doc/AVM2_GAME_INPUT.ru.md) — sampleInterval int, ограниченные сырые предложения с монотонным временем, последняя выборка кадра при нуле и ограничение частоты при положительном интервале, прежняя прямая публикация; кэш и OS-порты открыты.
 
+**0.2832:** [Цели SWF26 и профили вызывающего кода FP15](../flashVM/doc/SWF26_SUBSET.ru.md#targets) — Точный вывод SWF9–26 FWS/CWS и SWF13–26 ZWS. Проверены 168 фильмов компилятора в обоих движках и 12 960 сочетаний планов.
+
 **0.2831:** [Несколько целей рендеринга SWF25 Standard](../flashVM/doc/GRAPHICS_AGAL2.ru.md#guest-mrt-02831) — Пятый аргумент setRenderToTexture выбирает oc0–oc3. Общая глубина, разреженные выходы, смешанные форматы и сохранение проб MSAA проверены через гостевой ABC.
 
 **0.2829:** [Гостевые текстуры RGBA16F и отрисовка SWF25](../flashVM/doc/GRAPHICS_AGAL2.ru.md#guest-half-02829) — Stage3D загружает RGBA32F little-endian и BitmapData в конечные half-текстуры 2D и куба. ABC рисует через fs15 и v9 в цели с 4× MSAA.

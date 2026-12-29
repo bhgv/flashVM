@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R27: Цели SWF26 и профили вызывающего кода FP15](SWF26_SUBSET.ru.md#targets).
+
 [R26: Несколько целей рендеринга SWF25 Standard](GRAPHICS_AGAL2.ru.md#guest-mrt-02831).
 
 [R26: Гостевые текстуры RGBA16F и отрисовка SWF25](GRAPHICS_AGAL2.ru.md#guest-half-02829).

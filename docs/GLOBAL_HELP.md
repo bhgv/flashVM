@@ -119,6 +119,8 @@ also browse the original source paths.
 
 **0.2788:** [GameInput sampling](../flashVM/doc/AVM2_GAME_INPUT.md) — enabled sampleInterval int, bounded monotonic raw offers, latest frame sample at zero and rate-limited positive offers, unchanged direct publication; caching and OS ports remain open.
 
+**0.2832:** [SWF26 targets and FP15 caller profiles](../flashVM/doc/SWF26_SUBSET.md#targets) — Exact SWF9–26 FWS/CWS and SWF13–26 ZWS. Both engines ran 168 compiler movies and 12,960 independent plan checks.
+
 **0.2831:** [SWF25 Standard multiple render targets](../flashVM/doc/GRAPHICS_AGAL2.md#guest-mrt-02831) — The fifth setRenderToTexture argument selects oc0–oc3. Shared depth, sparse outputs, mixed formats and retained MSAA are tested through guest ABC.
 
 **0.2829:** [Guest RGBA16F textures and SWF25 draw](../flashVM/doc/GRAPHICS_AGAL2.md#guest-half-02829) — Stage3D uploads little-endian RGBA32F and BitmapData into finite 2D and cube half storage. ABC draws through fs15 and v9 into 4× MSAA targets.

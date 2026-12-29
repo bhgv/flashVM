@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2832 — R27 · SWF26 targets and FP15 caller profiles
+
+[SWF26 targets and FP15 caller profiles](SWF26_SUBSET.md#targets) — Exact SWF9–26 FWS/CWS and SWF13–26 ZWS. Both engines ran 168 compiler movies and 12,960 independent plan checks.
+
 ## 0.2831 — R26 · SWF25 Standard multiple render targets
 
 [SWF25 Standard multiple render targets](GRAPHICS_AGAL2.md#guest-mrt-02831) — The fifth setRenderToTexture argument selects oc0–oc3. Shared depth, sparse outputs, mixed formats and retained MSAA are tested through guest ABC.

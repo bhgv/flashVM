@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2832:** SWF26 (FP15, 1500) is the highest ABC 46.16 target in the VM, compiler and SWL. ZWS starts at 13. Reject later versions before publishing a movie. |
 | 2026-12-29 | **0.2831:** SWF25 [guest MRT](../flashVM/doc/AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md#mrt) | Opted-in CPU Standard. Up to four distinct mip-zero textures, same dimensions, depth choice and sample count. Slot 0 first. No automatic mip generation. |
 | 2026-12-29 | **0.2829:** SWF25 [half textures](../flashVM/doc/AVM2_CONTEXT3D_TEXTURE_FORMAT.md#half) | CPU Standard only. POT 1–2048, 8 bytes/texel stored, 16 input, finite ±65504. No half rectangle, ATF or streaming. |
 | 2026-12-29 | **0.2828:** SWF25 Standard CPU subset | [Host opt-in](../flashVM/doc/FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md), 96–256 MiB per device within the VM limit. Default off. Direct requests only, no hardware matching. |

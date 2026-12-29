@@ -88,7 +88,7 @@ project(native: Fircompiler, optimize, debug: int, source: array of byte, path: 
 ExactBase: con 100; # EN: First exact request / RU: Первый точный запрос.
 ExactStride: con 12; # EN: Three encodings times four debug modes / RU: Три формата по четыре режима.
 ExactMinVersion: con 9; # EN: First ABC container / RU: Первый ABC-контейнер.
-ExactMaxVersion: con 25; # EN: Last admitted ABC container / RU: Последний допущенный.
+ExactMaxVersion: con 26; # EN: Last admitted ABC container / RU: Последний допущенный.
 ExactEnd: con ExactBase + (ExactMaxVersion-ExactMinVersion+1)*ExactStride; # EN: Exclusive end / RU: Исключающая граница.
 
 # EN: Encode a validated version/encoding/debug tuple in an existing Request cell.
