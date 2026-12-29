@@ -151,10 +151,10 @@ Both endpoints must be finite nonnegative integers within `length`; reversed,
 fractional or out-of-bounds ranges return INVALID_ARGUMENT. Indices use UTF-16
 code units, not UTF-8 byte offsets. A boundary inside a supplementary character's
 surrogate pair returns UNSUPPORTED: isolated surrogates cannot currently be
-stored in the scalar-only UTF-8 value model. This restriction also applies to
+stored in the scalar-only UTF-8 TextField storage (the general VM String can retain them). This restriction also applies to
 format reads. No clamping, fractional truncation or complete AS coercion is claimed.
 
-Replacement strings must be valid UTF-8. Result limits remain 4096 Unicode
+Replacement strings must represent complete Unicode scalars. Adjacent high/low WTF-8 units are normalized as described below. Result limits remain 4096 Unicode
 scalars / 16384 bytes. Resource-limit failures return UNSUPPORTED. Allocation
 and validation finish before committing text/style changes; failed edits retain
 text and cached layout. Successful edits invalidate cached measurement/contours;
@@ -223,6 +223,27 @@ Flash Player 13 supplementary-character parity. In particular, scalar-only
 editing boundaries inside a surrogate pair remain unsupported.
 [Regression source](../tests/textfield_password_unicode.cpp) ·
 [R24](SWF24_SUBSET.md).
+### Adjacent UTF-16 units (0.2793)
+
+The internal VM String may retain UTF-16 surrogate units as WTF-8 bytes.
+A TextField accepts a valid adjacent high/low pair and converts it to one
+strict UTF-8 supplementary scalar at the common native boundary for
+`text`, `htmlText`, `replaceText` and `restrict`. The HTML parser sees
+normalized bytes before computing format ranges. Embedded NUL is retained;
+isolated or reversed surrogates remain an invalid argument. Pair-splitting
+edit endpoints still return UNSUPPORTED. Canonical output, not its temporary
+six-byte representation, counts towards the 16 KiB field / 64 KiB HTML byte
+limits; raw input is bounded at 1.5 times the applicable limit before conversion.
+Failure leaves the old field or restriction unchanged.
+
+[Native regression](../tests/textfield_surrogate_pairs.cpp) checks these
+conditions and the full 4096 supplementary-scalar limit;
+[guest regression](../tests/avm2_text_surrogate_pairs.cpp) assembles ABC using
+String.fromCharCode, assignment and replacement in SWF23/24 with actual
+interpreter/JIT entries and traced-string collection. FP13's
+[historical announcement](https://community.adobe.com/questions-638/4-8-2014-release-flash-player-13-700183)
+identifies supplementary TextField support; exact Player rendering, format and
+editing parity still requires historical and platform acceptance.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

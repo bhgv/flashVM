@@ -1593,137 +1593,8 @@ static FVM_Result text_range(FVM_Context *c,
 }
 
 
-/* [GC:] EN: Replace a UTF-16 range and stage its geometry, text and optional formatted insertion together.
- * RU: Заменить диапазон UTF-16, одновременно подготовив раскладку, текст и оформление вставки. */
-static FVM_Result replace_field_text(FVM_Context *c, FVM_Object *self, unsigned int n,
-    const FVM_Value *args, FVM_Value *out, const fvm_detail::vector<FVM_TextHTMLRun> *insert_runs)
-{
-    if (!self || self->resource_kind != TEXT_FIELD || !self->resource)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (n != 3 || args[2].type != FVM_VALUE_STRING)
-    {
-        return FVM_UNSUPPORTED;
-    }
-
-    /* Initialization / Инициализация локального состояния. */
-    Field *field = (Field *)self->resource;
-    size_t begin, end, length;
-    FVM_Result result = text_range(c, field->text, field->text_size, 2, args, begin, end, length);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-
-    /* Initialization / Инициализация локального состояния. */
-    const char *replacement = args[2].string;
-    size_t bytes = field->text_size, inserted = fvm_string_size(args[2]), count;
-    if (inserted > FVM_TEXT_FIELD_MAX_BYTES)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    if (fvm_utf8_validate(replacement, inserted, &count) != FVM_UTF8_OK)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    size_t total = bytes - (end - begin) + inserted;
-    if (total > FVM_TEXT_FIELD_MAX_BYTES)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    if (begin == end && !inserted)
-    {
-        fvm_value_undefined(out);
-        return FVM_OK;
-    }
-    try
-    {
-        fvm_detail::vector<char> joined;
-        joined.resize(total + 1);
-        std::memcpy(joined.begin(), field->text, begin);
-        std::memcpy(joined.begin() + begin, replacement, inserted);
-        std::memcpy(joined.begin() + begin + inserted, field->text + end, bytes - end);
-        joined[total] = 0;
-        if (fvm_utf8_validate(joined.begin(), total, &count) != FVM_UTF8_OK)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (count > FVM_TEXT_FIELD_MAX_SCALARS)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        /* Preserve the base current format, using the future format for an empty field.
-         * The managed HTML edit below handles formatting at the insertion boundary. */
-        Style next = length ? field->current : field->future;
-
-
-        PreparedGeometry geometry(*field);
-        result = fvm_text_html_replace(c, self, bytes, begin, end, inserted, geometry.html, insert_runs);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        result = prepare_field_geometry(c, next, joined.begin(), total, geometry);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-
-
-        GeometryNotification notification(c, self);
-        result = notification.prepare(geometry, next, joined.begin(), total);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        char *owned = new (std::nothrow) char[total + 1];
-        if (!owned)
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        std::memcpy(owned, joined.begin(), total + 1);
-        try
-        {
-            /* [GC:] Register owned bytes and their counted length together; failed insertion leaves
-             * caller cleanup active. */
-            fvm_context_adopt_string(c, owned, total);
-        }
-        catch (...)
-        {
-            delete[] owned;
-            return FVM_OUT_OF_MEMORY;
-        }
-        if (geometry.html)
-        {
-            FVM_Value value;
-            fvm_value_undefined(&value);
-            value.type = FVM_VALUE_OBJECT;
-            value.object = geometry.html;
-            self->properties[FVM_TEXT_HTML_STATE] = value;
-        }
-        /* All validation/allocation completes before changing the field. Old
-         * context-owned text snapshots and aliased replacement strings survive. */
-        field->text = owned;
-        field->text_size = total;
-        field->current.swap(next);
-        fvm_value_undefined(out);
-        result = notification.commit(geometry);
-        return result == FVM_OK ? fvm_textfield_push(c, self) : result;
-    }
-    catch (...)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
-
-
-/* [GC:] EN: Apply a plain native replaceText call. / RU: Выполнить нативный replaceText без оформления. */
-static FVM_Result replace_text(FVM_Context *context, FVM_Object *field,
-    unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
-{
-    return replace_field_text(context, field, count, args, out, 0);
-}
+#include "text_scalar_string.inc"
+#include "text_replace_field.inc"
 
 
 /* [GC:] EN: Read the attached field's depth, or detach a script-created
@@ -2249,12 +2120,11 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
         {
             return result;
         }
-        if (fvm_string_size(rule) > FVM_TEXT_FIELD_MAX_BYTES ||
-            fvm_utf8_validate(rule.string, fvm_string_size(rule), 0) != FVM_UTF8_OK)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        return fvm_object_set(c, self, FVM_TEXT_FIELD_RESTRICTION_KEY, &rule);
+        FVM_Value scalar;
+        const FVM_Result normalized = text_scalar_string(c, rule, FVM_TEXT_FIELD_MAX_BYTES,
+            FVM_INVALID_ARGUMENT, scalar);
+        return normalized == FVM_OK ? fvm_object_set(c, self, FVM_TEXT_FIELD_RESTRICTION_KEY, &scalar) :
+            normalized;
     }
     if (!std::strcmp(name, "scroll") || !std::strcmp(name, "hscroll"))
     {
@@ -2304,7 +2174,14 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
         {
             return FVM_UNSUPPORTED;
         }
-        FVM_Value contents = args[0];
+        FVM_Value source;
+        const size_t max_bytes = !std::strcmp(name, "htmlText") ? FVM_TEXT_HTML_MAX_BYTES : FVM_TEXT_FIELD_MAX_BYTES;
+        const FVM_Result normalized = text_scalar_string(c, args[0], max_bytes, FVM_INVALID_ARGUMENT, source);
+        if (normalized != FVM_OK)
+        {
+            return normalized;
+        }
+        FVM_Value contents = source;
         FVM_Object *html = 0;
         bool kerning = field->future.kerning;
         double markup_size = field->future.size;
@@ -2325,7 +2202,7 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
                 {
                     fvm_movieclip_storage::private_object(self, FVM_TEXT_HTML_STYLESHEET, sheet);
                 }
-                parsed = fvm_text_html_prepare(c, args[0], contents, html, kerning, mode,
+                parsed = fvm_text_html_prepare(c, source, contents, html, kerning, mode,
                     static_cast<unsigned long>(markup_size), breaks, sheet);
             }
             if (parsed != FVM_OK)
