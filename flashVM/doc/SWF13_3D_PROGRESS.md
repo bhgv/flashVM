@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2811 — R26 · Non-mip texture derivatives
+
+[Non-mip texture derivatives](GRAPHICS_AGAL2.md#derivative-textures-02811) — AGAL2 derivative quads admit TEX before and after derivatives with declared/effective mip=none, and charge every helper read; CPU/Mesa comparison.
+
 ## 0.2810 — R26 · Aligned fragment derivatives
 
 [Aligned fragment derivatives](GRAPHICS_AGAL2.md#derivatives-02810) — Native AGAL2 ddx/ddy on complete aligned 2x2 CPU quads; GLSL120/ESSL100 independently tested; straight-line only, without TEX/KIL/MSAA.

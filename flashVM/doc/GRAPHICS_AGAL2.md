@@ -340,6 +340,28 @@ and operand validation, preserved pair/output, nonlinear high-varying
 quad split at all 16 pixels, exact budget and MSAA rollback. Independent
 Mesa GLSL120/ESSL100 produced the same 16 pixel colors.
 
+## Texture samples in derivative quads (v0.2811)
+
+<a id="derivative-textures-02811"></a>
+
+Straight-line AGAL2 derivative plans now admit TEX before or after ddx
+and ddy for mip=none. Every lane samples its own coordinates; register
+snapshots then differentiate the actual sampled values. Both declared
+and effective sampler state must disable mip selection. The effective
+state is rechecked at draw preflight and execution, including ignored
+high slots. Four lanes are charged for each nearest/bilinear sample
+(4/16 texel reads per instruction per covered invocation) in addition
+to four sets of shader visits. Resource/coordinate/provider failure in
+any lane rolls back the full draw. Ordinary explicit invocation still
+requires raster context for derivatives.
+
+[CPU regression](../tests/graphics_program_agal2_derivatives.c) now also
+differentiates fs15 samples from an asymmetric 4x4 RGBA8 texture,
+checks both wire and effective mip rejects, exact budget and MSAA
+rollback. Independent GLSL120/ESSL100 Mesa comparisons agree at all
+32 ALU/TEX pixels. Implicit mip in derivative plans, KIL, flow and
+MSAA remain deferred; guest Standard is not enabled.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

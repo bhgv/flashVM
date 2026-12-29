@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: Производные текстур без mip](GRAPHICS_AGAL2.ru.md#derivative-textures-02811).
+
 [R26: Выровненные производные фрагментов](GRAPHICS_AGAL2.ru.md#derivatives-02810).
 
 [R26: Выборка TEX без mip в ветвлениях AGAL2](GRAPHICS_AGAL2.ru.md#flow-tex-02808).

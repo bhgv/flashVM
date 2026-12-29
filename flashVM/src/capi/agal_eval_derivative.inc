@@ -46,6 +46,12 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
     FVM_GraphicsShaderOutputs2 results[FVM_DERIVATIVE_SAMPLES];
     unsigned int i, lane;
     const unsigned int limit = AGAL_PLAN_FRAGMENT_CONSTANTS(plan);
+    FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
+    FVM_Result ready = fvm_agal_sampler_preflight(device, plan, 1, states);
+    if (ready != FVM_OK)
+    {
+        return ready;
+    }
     memset(temps, 0, sizeof(temps));
     memset(results, 0, sizeof(results));
     for (i = 0; i < plan->count; ++i)
@@ -64,7 +70,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
         {
             for (lane = 0; lane < FVM_DERIVATIVE_SAMPLES; ++lane)
             {
-                status = execute(device, plan, ins, inputs + lane, limit, NULL, temps[lane], 0.0, results + lane);
+                status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], 0.0, results + lane);
                 if (status != FVM_OK)
                 {
                     return status;

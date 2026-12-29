@@ -186,6 +186,19 @@ def derivative_pixels(gl, program, es):
     check(attr >= 0 and uniform >= 0, "derivative registers")
     vertices = (C.c_float * 12)(-1, -1, 0, 1, 3, -1, 0, 1, -1, 3, 0, 1)
     gl.uniform4f(uniform, 0.5, 0.5, 0.0, 1.0)
+    sampler = gl.uniform(program, b"fvm_fs15")
+    texture = C.c_uint()
+    if sampler >= 0:
+        gl.gen_textures(1, C.byref(texture))
+        gl.bind_texture(0x0DE1, texture)
+        for parameter, setting in ((0x2800,0x2600), (0x2801,0x2600),
+                                   (0x2802,0x812F), (0x2803,0x812F)):
+            gl.tex_parameter(0x0DE1, parameter, setting)
+        raw = [value for y in range(4) for x in range(4)
+               for value in (255 if x in (0,3) else 0, 255 if y in (0,3) else 0, 0, 255)]
+        pixels = (C.c_ubyte * 64)(*raw)
+        gl.tex_image(0x0DE1, 0, 0x1908, 4, 4, 0, 0x1908, 0x1401, pixels)
+        gl.uniform1i(sampler, 0)
     gl.viewport(0, 0, 4, 4)
     gl.disable(0x0BD0)
     gl.enable_attrib(attr)
@@ -200,7 +213,9 @@ def derivative_pixels(gl, program, es):
             expected = (0 if x < 2 else 255, 0 if y < 2 else 255, 0, 255)
             check(tuple(pixels[i:i+4]) == expected, f"derivative {x},{y}: {tuple(pixels[i:i+4])}")
     check(gl.error() == 0, "derivative GL error")
-    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 derivatives all 16 pixels: PASS")
+    if sampler >= 0:
+        gl.delete_textures(1, C.byref(texture))
+    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 {'TEX' if sampler >= 0 else 'ALU'} derivatives all 16 pixels: PASS")
 
 
 def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False):
@@ -338,8 +353,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100]]]]]]]")
+    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33, 37):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100 [derivtexv120 derivtexf120 derivtexv100 derivtexf100]]]]]]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -363,9 +378,13 @@ def main():
         render(False, sys.argv[25], sys.argv[26], sys.argv[3], flow_texture=True)
         render(True, sys.argv[27], sys.argv[28], sys.argv[6], flow_texture=True)
 
-    if len(sys.argv) == 33:
+    if len(sys.argv) >= 33:
         render(False, sys.argv[29], sys.argv[30], sys.argv[3], derivatives=True)
         render(True, sys.argv[31], sys.argv[32], sys.argv[6], derivatives=True)
+
+    if len(sys.argv) == 37:
+        render(False, sys.argv[33], sys.argv[34], sys.argv[3], derivatives=True)
+        render(True, sys.argv[35], sys.argv[36], sys.argv[6], derivatives=True)
 
 
 if __name__ == "__main__":

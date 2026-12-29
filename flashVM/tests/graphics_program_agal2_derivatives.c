@@ -11,6 +11,7 @@ static const Operand zero={0,0,0}; /* Empty operand / Пустой операн�
 static const Operand va={0,0,228}; /* Position / Позиция. */
 static const Operand uv={4,8,228}; /* Varying / Межстадийный. */
 static const Operand t={2,0,228}; /* Temp / Временный. */
+static const Operand coord={2,1,228}; /* Texture coordinate / Координаты tex. */
 static const Operand tx={2,0,0}; /* X broadcast / X во всех компонентах. */
 static const Operand ty={2,0,85}; /* Y broadcast / Y во всех компонентах. */
 static const Operand fc={1,0,228}; /* Bias/color / Смещение/цвет. */
@@ -18,7 +19,7 @@ static const Operand fc={1,0,228}; /* Bias/color / Смещение/цвет. */
 
 /* EN: Make a nonlinear coordinate shader with in-place derivative writes.
  * RU: Нелинейные координаты с производными в том же регистре. */
-static void pair(Movie *v,Movie *f)
+static void pair(Movie *v,Movie *f,int textured,unsigned int mip)
 {
     begin(v,0);
     begin(f,1);
@@ -26,7 +27,16 @@ static void pair(Movie *v,Movie *f)
     f->data[1]=2;
     emit(v,0,3,0,15,va,zero);
     emit(v,0,4,8,15,va,zero);
-    emit(f,3,2,0,3,uv,uv);
+    if (textured)
+    {
+        emit(f,3,2,1,3,uv,fc);
+        emit(f,1,2,1,3,coord,fc);
+        emit_tex(f,2,0,3,coord,15,0,0,0,mip,0);
+    }
+    else
+    {
+        emit(f,3,2,0,3,uv,uv);
+    }
     emit(f,26,2,0,1,tx,zero);
     emit(f,27,2,0,2,ty,zero);
     emit(f,1,3,0,3,t,fc);
@@ -53,7 +63,7 @@ static int guards(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     unsigned int reads,helpers;
     FVM_GraphicsShaderInputs2 in;
     FVM_GraphicsShaderOutputs2 out,saved;
-    pair(&v,&f);
+    pair(&v,&f,0,0);
     CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
     CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK);
     CHECK(reads==0 && helpers==15);
@@ -72,7 +82,7 @@ static int guards(FVM_GraphicsDevice *d,FVM_GraphicsHandle h)
     bad.data[AGAL_HEADER_BYTES+AGAL_RECORD_BYTES+11]=255;
     CHECK(admit(d,h,&v,&bad)==FVM_INVALID_ARGUMENT);
     bad=f;
-    emit_tex(&bad,2,1,15,uv,0,0,0,0,0,0);
+    emit_tex(&bad,2,1,15,uv,0,0,0,0,1,0);
     CHECK(admit(d,h,&v,&bad)==FVM_UNSUPPORTED);
     bad=f;
     emit(&bad,39,0,0,0,fc,zero);
@@ -111,14 +121,17 @@ static FVM_Result charge(void *state,size_t units)
  * distinguish an aligned quad from a forward difference at every odd pixel.
  * RU: Большой отсечённый треугольник на цели 4x4. Квадраты координат
  * отличают выровненные группы от разности вперёд на нечётных пикселях. */
-static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int argc,char **argv)
+static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int textured,int argc,char **argv)
 {
     const unsigned long words[]={0xbf800000UL,0xbf800000UL,0,0x3f800000UL,
         0x40400000UL,0xbf800000UL,0,0x3f800000UL,0xbf800000UL,0x40400000UL,0,0x3f800000UL};
     const unsigned char indices[]={0,0,1,0,2,0};
     const float constants[]={0.5f,0.5f,0,1};
     unsigned char wire[48],pixels[64],saved[64];
-    FVM_GraphicsHandle vb,ib;
+    FVM_GraphicsHandle vb,ib,texture;
+    Movie v,f;
+    FVM_GraphicsSamplerState state;
+    unsigned int reads,helpers;
     FVM_RasterColor black={0,0,0,0};
     unsigned int i,b;
     size_t budget=10000,used;
@@ -130,6 +143,25 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int argc,char **argv)
         }
     }
     CHECK(fvm_graphics_device_configure(d,4,4)==FVM_OK);
+    if (textured)
+    {
+        for (i=0;i<16;++i)
+        {
+            pixels[4*i]=(i%4==0 || i%4==3)?255:0;
+            pixels[4*i+1]=(i/4==0 || i/4==3)?255:0;
+            pixels[4*i+2]=0;
+            pixels[4*i+3]=255;
+        }
+        CHECK(fvm_graphics_texture_create(d,4,4,1,1,&texture)==FVM_OK);
+        CHECK(fvm_graphics_texture_upload(d,texture,0,0,pixels,sizeof(pixels))==FVM_OK);
+        CHECK(fvm_graphics_texture_bind2(d,15,texture)==FVM_OK);
+        pair(&v,&f,1,1);
+        CHECK(admit(d,h,&v,&f)==FVM_UNSUPPORTED);
+        pair(&v,&f,1,0);
+        CHECK(admit(d,h,&v,&f)==FVM_OK && fvm_graphics_program_bind(d,h)==FVM_OK);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK);
+        CHECK(reads==4 && helpers==21);
+    }
     CHECK(fvm_graphics_buffer_create_typed(d,FVM_GRAPHICS_BUFFER_VERTEX_F32,3,4,&vb)==FVM_OK);
     CHECK(fvm_graphics_buffer_create_typed(d,FVM_GRAPHICS_BUFFER_INDEX_U16,3,1,&ib)==FVM_OK);
     CHECK(fvm_graphics_buffer_upload_elements(d,vb,0,3,wire,sizeof(wire))==FVM_OK);
@@ -137,9 +169,25 @@ static int draw(FVM_GraphicsDevice *d,FVM_GraphicsHandle h,int argc,char **argv)
     CHECK(fvm_graphics_vertex_bind(d,0,vb,0,FVM_GRAPHICS_VERTEX_FLOAT_4)==FVM_OK);
     CHECK(fvm_graphics_program_set_constants(d,FVM_GRAPHICS_SHADER_FRAGMENT,0,1,constants,4)==FVM_OK);
     CHECK(fvm_graphics_device_clear(d,black)==FVM_OK);
+    if (textured)
+    {
+        CHECK(fvm_graphics_device_copy_render_target(d,saved,4,4,16,64,0)==FVM_OK);
+        CHECK(fvm_graphics_sampler_init(&state)==FVM_OK);
+        state.mip=FVM_GRAPHICS_MIP_LINEAR;
+        CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
+        CHECK(fvm_graphics_device_draw_triangles(d,ib,0,1)==FVM_UNSUPPORTED);
+        CHECK(fvm_graphics_device_copy_render_target(d,pixels,4,4,16,64,0)==FVM_OK);
+        CHECK(!memcmp(saved,pixels,64));
+        CHECK(fvm_graphics_program_bind(d,h)==FVM_OK);
+        state.mip=FVM_GRAPHICS_MIP_NONE;
+        state.filter=FVM_GRAPHICS_TEXTURE_LINEAR;
+        CHECK(fvm_graphics_program_set_sampler_state2(d,15,&state)==FVM_OK);
+        CHECK(fvm_graphics_program_preflight_textures(d,h,0,&reads,&helpers)==FVM_OK && reads==16 && helpers==21);
+        CHECK(fvm_graphics_program_bind(d,h)==FVM_OK);
+    }
     CHECK(fvm_graphics_device_draw_triangles_counted(d,ib,0,1,charge,&budget)==FVM_OK);
     used=10000-budget;
-    CHECK(used>=16U*20U);
+    CHECK(used>=16U*(textured?32U:20U));
     CHECK(fvm_graphics_device_present(d)==FVM_OK);
     CHECK(fvm_graphics_device_readback(d,pixels,sizeof(pixels))==FVM_OK);
     for (i=0;i<16;++i)
@@ -192,9 +240,10 @@ static int test(int argc,char **argv)
     CHECK(fvm_graphics_device_config_init(&config)==FVM_OK);
     CHECK(fvm_graphics_device_create_cpu(&config,&d)==FVM_OK);
     CHECK(fvm_graphics_program_create(d,&h)==FVM_OK);
-    CHECK(guards(d,h) && draw(d,h,argc,argv));
+    CHECK(guards(d,h) && draw(d,h,0,argc==9?5:argc,argv));
+    CHECK(draw(d,h,1,argc==9?5:1,argc==9?argv+4:argv));
     fvm_graphics_device_destroy(d);
-    puts("PASS AGAL2 aligned derivatives, 16 pixels, stage guards, exact work rollback and MSAA refusal");
+    puts("PASS AGAL2 arithmetic/texture derivatives, 32 pixels, state guards and exact work rollback");
     return 1;
 }
 
@@ -203,5 +252,5 @@ static int test(int argc,char **argv)
  * RU: По желанию вывести две пары GLSL/ESSL. */
 int main(int argc,char **argv)
 {
-    return (argc==1 || argc==5) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
+    return (argc==1 || argc==5 || argc==9) && test(argc,argv) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Non-mip texture derivatives](GRAPHICS_AGAL2.md#derivative-textures-02811).
+
 [R26: Aligned fragment derivatives](GRAPHICS_AGAL2.md#derivatives-02810).
 
 [R26: Non-mip TEX in AGAL2 structured flow](GRAPHICS_AGAL2.md#flow-tex-02808).
