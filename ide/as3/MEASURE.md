@@ -227,6 +227,36 @@ scheduling fix alone to the combined changes as follows, in milliseconds.
 A separate differential test matched all 57,600 results across both fill
 rules, including open contours, endpoint probes and translated curves.
 
+### Bézier crossings and stroke rejection
+
+The hit test evaluates each curve's control-point box before subdividing.
+For a fill it also tests the band parallel to the endpoint chord. This
+bounds the X coordinates at the query Y. A curve wholly ahead of the ray
+origin contributes the signed half-open endpoint crossing. For strokes,
+the test expands the box and band by the reach of the caps and joins.
+Subdivision is needed only for unresolved branches. The native tests
+include remote curves adjoining visible square and butt caps.
+
+Three paired Linux x86-64 runs tested 75 paths with quadratic and cubic
+curves, open and closed contours, and endpoint and near-edge queries.
+Results matched for all 57,600 comparisons. The table gives median CPU
+milliseconds for each batch of geometry queries.
+
+| Geometry | Queries | Before → after (ms) |
+| --- | ---: | ---: |
+| Fill, both winding rules | 28,800 | 6.70 → 5.83 |
+| Round-distance stroke | 14,400 | 1,285.27 → 5.44 |
+| Stroke with selected caps and joins | 14,400 | 1,730.05 → 163.02 |
+
+The installed SDL dummy replay gives the following medians from event posting
+to the visible editor update, across three interleaved runs with DisVM in JIT.
+
+| FlashVM mode | First switch, before → after (ms) | Immediate return, before → after (ms) |
+| --- | ---: | ---: |
+| Interpreter | 11.8 → 9.3 | 8.7 → 8.1 |
+| Legacy JIT | 9.3 → 8.9 | 8.4 → 7.5 |
+| Register JIT | 10.0 → 9.0 | 8.3 → 7.7 |
+
 ### Bounds for pointer targeting
 
 The view supplies local pointer bounds for source panes, tab groups with

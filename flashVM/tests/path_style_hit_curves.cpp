@@ -3,8 +3,34 @@
 #include "path_style_hit_fixture.hpp"
 
 
+/* EN: An irrelevant curve at either end must preserve the real cap at the other end.
+ * RU: Отсечение далёкой кривой не должно убирать настоящий торец на другом конце. */
+static void check_remote_curve(bool first)
+{
+    FVM_Path *path = 0;
+    if (fvm_path_create(&path) != FVM_OK ||
+        hit_add(path, FVM_PATH_MOVE, first ? 1030 : 0, 0) != FVM_OK ||
+        (first && hit_add(path, FVM_PATH_CUBIC, 1060, -30, 1060, 30, 1000, 0) != FVM_OK) ||
+        hit_add(path, FVM_PATH_LINE, first ? 0 : 1000, 0) != FVM_OK ||
+        (!first && hit_add(path, FVM_PATH_CUBIC, 1060, 30, 1060, -30, 1030, 0) != FVM_OK))
+    {
+        fprintf(stderr, "Could not build the remote-curve cap fixture\n");
+        exit(EXIT_FAILURE);
+    }
+    if (!selected_hit(path, -1.5, 1, FVM_STROKE_CAP_SQUARE, FVM_STROKE_JOIN_MITER) ||
+        selected_hit(path, -1.5, 1, FVM_STROKE_CAP_BUTT, FVM_STROKE_JOIN_MITER))
+    {
+        fprintf(stderr, "A remote curve changed the selected cap at the other endpoint\n");
+        exit(EXIT_FAILURE);
+    }
+    fvm_path_destroy(path);
+}
+
+
 int main()
 {
+    check_remote_curve(false);
+    check_remote_curve(true);
     for (unsigned degree = 2; degree <= 3; ++degree)
     {
         for (unsigned cap = 0; cap < 3; ++cap)

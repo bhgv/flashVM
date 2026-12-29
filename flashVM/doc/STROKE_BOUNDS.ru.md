@@ -29,7 +29,7 @@ shape используют обновлённые границы. getRect по-�
 
 ## Контракт внутренней геометрии
 
-[fvm_path_stroke_bounds_style](../src/capi/path_hit_c.cpp#L317) заимствует неизменяемый путь, положительную конечную
+[fvm_path_stroke_bounds_style](../src/capi/path_hit_c.cpp#L323) заимствует неизменяемый путь, положительную конечную
 ширину до 1 000 000 единиц назначения, поддержанные selectors и два обязательных
 указателя на результат вызывающей стороны. Сохраняются ограничения координат
 пути. Временная геометрия не выделяется, контекст и графический backend не нужны;
@@ -39,7 +39,7 @@ shape используют обновлённые границы. getRect по-�
 Пустой путь или только нулевые рёбра успешно дают нулевые bounds и отсутствие
 отрезков.
 
-Обработка контуров и касательных общая с [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L216). Объединяются
+Обработка контуров и касательных общая с [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L222). Объединяются
 конечные прямоугольники отрезков, экстремумы открытых торцов и внешние round-сектора.
 Только направления осей внутри сектора могут добавить экстремум помимо его концов.
 Вершины bevel уже принадлежат телам соседних отрезков. Замкнутый контур соединяет
@@ -122,7 +122,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_bounds` | function | [include/flashvm/path.h:97](../include/flashvm/path.h#L97) |
-| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:216](../src/capi/path_hit_c.cpp#L216) |
-| `fvm_path_stroke_bounds_style` | function | [src/capi/path_hit_c.cpp:317](../src/capi/path_hit_c.cpp#L317) |
+| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:222](../src/capi/path_hit_c.cpp#L222) |
+| `fvm_path_stroke_bounds_style` | function | [src/capi/path_hit_c.cpp:323](../src/capi/path_hit_c.cpp#L323) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

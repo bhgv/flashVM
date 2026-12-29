@@ -29,7 +29,7 @@ hairlines and multiple children. Steep miter tip quantization remains open.
 
 ## Private geometry contract
 
-[fvm_path_stroke_bounds_style](../src/capi/path_hit_c.cpp#L317) borrows an immutable path, a positive finite width
+[fvm_path_stroke_bounds_style](../src/capi/path_hit_c.cpp#L323) borrows an immutable path, a positive finite width
 up to 1,000,000 destination units, supported cap/join selectors and two required
 caller-owned output pointers. The path's existing coordinate limits still apply.
 It allocates no temporary geometry, needs no context or graphics backend and
@@ -38,7 +38,7 @@ only after a successful walk. Invalid arguments return [FVM_INVALID_ARGUMENT](..
 quadratic or cubic commands return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) and leave both outputs intact.
 An empty path or only zero-length edges succeeds with zero bounds and no segments.
 
-The walker shares contour/tangent handling with [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L216). It
+The walker shares contour/tangent handling with [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L222). It
 unions finite rectangular bodies, open-end cap extrema and outer round sectors.
 Only cardinal directions inside a round sector can add an axis extremum beyond
 its endpoints. Bevel vertices already belong to the adjacent bodies. Closed
@@ -124,7 +124,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_bounds` | function | [include/flashvm/path.h:97](../include/flashvm/path.h#L97) |
-| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:216](../src/capi/path_hit_c.cpp#L216) |
-| `fvm_path_stroke_bounds_style` | function | [src/capi/path_hit_c.cpp:317](../src/capi/path_hit_c.cpp#L317) |
+| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:222](../src/capi/path_hit_c.cpp#L222) |
+| `fvm_path_stroke_bounds_style` | function | [src/capi/path_hit_c.cpp:323](../src/capi/path_hit_c.cpp#L323) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

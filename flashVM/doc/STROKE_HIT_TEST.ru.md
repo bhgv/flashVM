@@ -11,7 +11,7 @@ LINESTYLE2 тега DefineShape4 SWF 8. Проверяется геометри�
 
 ## Геометрический контракт
 
-Внутренняя [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L216) принимает координаты назначения и
+Внутренняя [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L222) принимает координаты назначения и
 положительную ширину. Ненулевой прямой отрезок даёт конечный прямоугольник.
 Butt не продлевает отрезок, square продлевает его на половину ширины, round
 добавляет круглый торец. Соединение добавляет только внешний треугольник bevel
@@ -105,5 +105,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_hit_test` | function | [include/flashvm/path.h:103](../include/flashvm/path.h#L103) |
-| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:216](../src/capi/path_hit_c.cpp#L216) |
+| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:222](../src/capi/path_hit_c.cpp#L222) |
 <!-- source-links:end -->

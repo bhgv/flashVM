@@ -10,15 +10,36 @@ namespace
 const double FillEdgeTolerance = 0.000001; /* Distance that counts as a fill boundary hit. */
 
 
+/* EN: Bound the reach from any centerline point, including square caps and clipped miters.
+ * RU: Ограничить вылет от оси обводки, включая квадратные торцы и обрезанные углы. */
+double stroke_reach(double radius, bool styled, FVM_StrokeCaps cap, unsigned join, double miter_limit)
+{
+    if (styled && join == FVM_STROKE_JOIN_MITER)
+    {
+        /* EN: Allow the full miter cut distance plus one perpendicular half width.
+         * RU: Учесть расстояние до среза и ещё половину ширины по перпендикуляру. */
+        return radius * (miter_limit + 1);
+    }
+    if (styled && (cap.start == FVM_STROKE_CAP_SQUARE || cap.end == FVM_STROKE_CAP_SQUARE))
+    {
+        return 2 * radius;
+    }
+    return radius;
+}
+
+
 struct Query
 {
     double x, y;        /* Query coordinates in the same space as path commands. */
     double radius;      /* Half the requested stroke width; zero selects filled contours. */
+    double stroke_pad;  /* Conservative reach of bodies, caps and clipped joins. */
     bool styled;        /* Explicit private cap/join policy; public queries retain legacy distances. */
     FVM_StrokeCaps cap;  /* Styles of the first and last endpoints. */
     unsigned join;      /* Form of the turns between segments. */
     double miter_limit; /* Maximum distance of the outer corner in half stroke widths. */
-    bool segment;       /* Whether this contour has a nonzero tangent. */
+    bool segment;       /* Whether this contour has a tangent or a culled portion. */
+    bool first_near;    /* Whether a first-cap or closing-join test needs the first tangent. */
+    bool last_near;     /* Whether an end-cap or next-join test needs the latest tangent. */
     double first_x, first_y, first_dx, first_dy; /* Initial point and unit tangent. */
     double last_x, last_y, last_dx, last_dy;     /* Last endpoint and unit tangent. */
     bool tracking;                               /* Whether this walk also measures exact straight-stroke extents. */
@@ -37,8 +58,10 @@ struct Query
           unsigned selected_join = FVM_STROKE_JOIN_ROUND,
           bool measure = false,
           double selected_limit = FVM_STROKE_MITER_DEFAULT_LIMIT)
-        : x(px), y(py), radius(width / 2), styled(selected), cap(selected_cap), join(selected_join),
-          miter_limit(selected_limit), segment(false),
+        : x(px), y(py), radius(width / 2),
+          stroke_pad(stroke_reach(radius, selected, selected_cap, selected_join, selected_limit)),
+          styled(selected), cap(selected_cap), join(selected_join),
+          miter_limit(selected_limit), segment(false), first_near(false), last_near(false),
           first_x(0), first_y(0), first_dx(0), first_dy(0), last_x(0), last_y(0), last_dx(0), last_dy(0),
           tracking(measure), have_extent(false), winding(0), edge(false)
     {
@@ -248,17 +271,34 @@ struct Query
     {
         if (styled && radius && segment)
         {
-            if (closed)
+            if (closed && first_near && last_near)
             {
                 turn(first_x, first_y, last_dx, last_dy, first_dx, first_dy);
             }
-            else
+            if (!closed && first_near)
             {
                 endpoint(first_x, first_y, -first_dx, -first_dy, cap.start);
+            }
+            if (!closed && last_near)
+            {
                 endpoint(last_x, last_y, last_dx, last_dy, cap.end);
             }
         }
         segment = false;
+        first_near = false;
+        last_near = false;
+    }
+
+
+    /* EN: Skip a remote stroke portion, retaining a possible first cap and dropping its far end tangent.
+     * RU: Пропустить далёкую часть обводки, сохранив возможный первый торец и отбросив далёкую касательную конца. */
+    void skip_stroke()
+    {
+        if (styled)
+        {
+            segment = true;
+            last_near = false;
+        }
     }
 
 
@@ -337,18 +377,20 @@ struct Query
             {
                 edge = true;
             }
-            if (segment)
+            if (last_near)
             {
                 turn(ax, ay, last_dx, last_dy, ux, uy);
             }
-            else
+            if (!segment)
             {
                 first_x = ax;
                 first_y = ay;
                 first_dx = ux;
                 first_dy = uy;
+                first_near = true;
                 segment = true;
             }
+            last_near = true;
             last_x = bx;
             last_y = by;
             last_dx = ux;
@@ -391,95 +433,4 @@ struct Query
         }
     }
 };
-
-
-/* Measure control-point distance from the finite endpoint segment, including cusps. */
-double distance(double x, double y, double ax, double ay, double bx, double by)
-{
-    double dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
-    double t = length ? ((x - ax) * dx + (y - ay) * dy) / length : 0;
-    if (t < 0)
-    {
-        t = 0;
-    }
-    if (t > 1)
-    {
-        t = 1;
-    }
-    dx = x - ax - t * dx;
-    dy = y - ay - t * dy;
-    return dx * dx + dy * dy;
-}
-
-
-/* Subdivide quadratic/cubic Beziers until their chord error is bounded or depth reaches 20. */
-void curve(Query &query, const double *x, const double *y, unsigned degree, unsigned depth)
-{
-    if (!query.radius && !query.tracking)
-    {
-        double left = x[0], right = x[0], top = y[0], bottom = y[0];
-        for (unsigned i = 1; i <= degree; ++i)
-        {
-            left = std::min(left, x[i]);
-            right = std::max(right, x[i]);
-            top = std::min(top, y[i]);
-            bottom = std::max(bottom, y[i]);
-        }
-        /* EN: The control hull contains every chord used by the fill test.
-         * Keep the boundary tolerance, and reject hulls clear of the rightward ray.
-         * RU: Выпуклая оболочка контрольных точек содержит все хорды заливки.
-         * Учесть допуск границы и отсеять оболочки вне луча вправо. */
-        if (query.y < top - FillEdgeTolerance || query.y > bottom + FillEdgeTolerance ||
-            query.x > right + FillEdgeTolerance)
-        {
-            return;
-        }
-        if (query.x < left - FillEdgeTolerance)
-        {
-            /* EN: Every crossing lies on the ray. Opposite crossings cancel
-             * under both fill rules, leaving the half-open crossing of the endpoints.
-             * RU: Все пересечения лежат на луче. В обоих правилах заливки
-             * встречные пересечения сокращаются до полуоткрытого пересечения концов. */
-            query.winding += (y[degree] > query.y ? 1 : 0) - (y[0] > query.y ? 1 : 0);
-            return;
-        }
-    }
-    bool flat = true;
-    for (unsigned i = 1; i < degree; ++i)
-    {
-        if (distance(x[i], y[i], x[0], y[0], x[degree], y[degree]) > 0.00000001)
-        {
-            flat = false;
-        }
-    }
-    if (flat || depth == 20)
-    {
-        query.line(x[0], y[0], x[degree], y[degree]);
-        return;
-    }
-    double tx[4], ty[4], lx[4], ly[4], rx[4], ry[4];
-    for (unsigned i = 0; i <= degree; ++i)
-    {
-        tx[i] = x[i];
-        ty[i] = y[i];
-    }
-    lx[0] = tx[0];
-    ly[0] = ty[0];
-    rx[degree] = tx[degree];
-    ry[degree] = ty[degree];
-    for (unsigned level = 1; level <= degree; ++level)
-    {
-        for (unsigned i = 0; i <= degree - level; ++i)
-        {
-            tx[i] = (tx[i] + tx[i + 1]) / 2;
-            ty[i] = (ty[i] + ty[i + 1]) / 2;
-        }
-        lx[level] = tx[0];
-        ly[level] = ty[0];
-        rx[degree - level] = tx[degree - level];
-        ry[degree - level] = ty[degree - level];
-    }
-    curve(query, lx, ly, degree, depth + 1);
-    curve(query, rx, ry, degree, depth + 1);
-}
 } // namespace

@@ -11,7 +11,7 @@ query. Bounds/object hit testing is unchanged.
 
 ## Geometry contract
 
-The private [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L216) uses destination-space coordinates and a
+The private [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L222) uses destination-space coordinates and a
 positive stroke width. Each nonzero straight segment contributes its finite
 rectangular body. Butt caps add no extension, square caps extend by half the
 width, and round caps add circular endpoints. Joins add only the outside bevel
@@ -105,5 +105,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_hit_test` | function | [include/flashvm/path.h:103](../include/flashvm/path.h#L103) |
-| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:216](../src/capi/path_hit_c.cpp#L216) |
+| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:222](../src/capi/path_hit_c.cpp#L222) |
 <!-- source-links:end -->

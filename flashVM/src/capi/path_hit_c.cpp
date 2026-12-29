@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "path_hit_query.inc"
+#include "path_hit_curve.inc"
 
 
 /* Two-Diff residual: force each intermediate to double storage, including on
@@ -188,6 +189,11 @@ static FVM_Result hit_test(const FVM_Path *path,
             curve(query, cx, cy, degree, 0);
             current_x = cx[degree];
             current_y = cy[degree];
+        }
+        if (query.edge && !extent)
+        {
+            *out = 1;
+            return FVM_OK;
         }
     }
     if (open && !width)
