@@ -23,6 +23,16 @@ FVM_Result permission(FVM_Context *context, FVM_Object *movie, fvm_detail::strin
  * RU: Сверить текущую активацию ABC в context с разрешённым url. Пустой url
  * означает весь контекст. Неизвестный вызывающий не получает адресный доступ. */
 bool allowed(FVM_Context *context, const fvm_detail::string &url);
+
+
+/* [GC:] EN: Is a camera visible to this activation? Never opens a device.
+ * RU: Доступна ли камера текущему вызову? Устройство не открывается. */
+bool camera_allowed(FVM_Context *context);
+
+
+/* [GC:] EN: Is a microphone visible to this activation? Never starts capture.
+ * RU: Доступен ли микрофон текущему вызову? Запись не запускается. */
+bool microphone_allowed(FVM_Context *context);
 }
 
 #endif

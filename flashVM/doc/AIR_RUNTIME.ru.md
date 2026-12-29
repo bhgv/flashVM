@@ -89,6 +89,27 @@ FVM_Result install(FVM_Context *owner, FVM_NativeFunction callback,
 
 Храните модуль и данные хоста до успешного отзыва или полного уничтожения контекста. Отдельно завершите остальные вызовы, включая обработчики v1, финализаторы и асинхронную работу. Локальный номер не даёт прав удалённого доступа. Динамическая загрузка, выгрузка модуля целиком и FRE остаются открыты. См. [сценарии C89](../tests/native_lease.c) и [отказы выделения памяти](../tests/global_native_replacement_allocation.cpp).
 
+<a id="capture-access"></a>
+## v0.2857 — Разрешения захвата в AIR
+
+Прочитайте статическое свойство permissionStatus у flash.media.Camera или flash.media.Microphone в корне SWF44, 50 или 51. Эти свойства AIR 24 доступны независимо от предела общего API Player. FlashVM показывает два результата решения хоста. Доступный вызывающему источник даёт "granted". Отсутствие источника, отзыв или разрешение другому URL дают "denied". Чтение не открывает устройство, не вызывает геттер гостя, не запрашивает согласие ОС и не меняет права.
+
+```actionscript
+import flash.media.Camera;
+import flash.media.Microphone;
+
+if (Camera.permissionStatus == "granted") {
+    trace(Camera.names);
+}
+trace(Microphone.permissionStatus);
+```
+
+Сначала хост получает разрешение платформы. В безопасной точке потока владельца вызовите [fvm_avm2_set_camera_source_for_movie](../include/flashvm/avm1_camera.h#L50) или [fvm_avm2_set_microphone_source_for_movie](../include/flashvm/avm1_microphone.h#L43) для доверенного фильма с URL HTTP(S). При каждом чтении проверяется точный URL. Его изменение сразу влияет на доступ. Прежние [fvm_avm1_set_camera_source](../include/flashvm/avm1_camera.h#L34) и [fvm_avm1_set_microphone_source](../include/flashvm/avm1_microphone.h#L27) с ненулевым именем дают доступ всему контексту, с NULL отзывают соответствующий источник. Наличие устройства само по себе не означает согласия пользователя.
+
+Запись даёт ReferenceError 1074. Обычный Player, включая дочерние фильмы, получает 1069 при чтении и 1056 при записи. [36 сценариев со смешанными доменами](../tests/avm2_capture_origin.cpp) проверяют оба движка, смену URL, замену, отзыв, GC и согласованность со списком имён и выдачей устройства. Остаются класс PermissionStatus, другие состояния, requestPermission, события разрешений и диалоги платформы. Сравнение с бинарной сборкой SDK и проверка на устройствах ещё не выполнены.
+
+[Camera](https://airsdk.dev/reference/actionscript/3.0/flash/media/Camera.html#permissionStatus) · [Microphone](https://airsdk.dev/reference/actionscript/3.0/flash/media/Microphone.html#permissionStatus) · [PermissionStatus](https://airsdk.dev/reference/actionscript/3.0/flash/permissions/PermissionStatus.html)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -105,6 +126,10 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_air_inspect` | function | [include/flashvm/air.h:33](../include/flashvm/air.h#L33) |
 | `fvm_air_load_memory` | function | [include/flashvm/air.h:45](../include/flashvm/air.h#L45) |
 | `FVM_AIRProfile` | enum | [include/flashvm/air.h:17](../include/flashvm/air.h#L17) |
+| `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:34](../include/flashvm/avm1_camera.h#L34) |
+| `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:27](../include/flashvm/avm1_microphone.h#L27) |
+| `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
+| `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |

@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2857 — R54 · AIR capture permissions
+
+[AIR capture permissions](AIR_RUNTIME.md#capture-access) — Camera and Microphone report effective access independently, using the same caller and URL checks as acquisition.
+
 ## 0.2856 — R55 · Revoking a native callback
 
 [Revoking a native callback](AIR_RUNTIME.md#native-leases) — V2 retains the v1 table and can revoke a single registration, including saved function objects.

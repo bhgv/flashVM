@@ -108,8 +108,7 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned int count, const FVM
         fvm_exec_to_number(context, 1, args, &index) : FVM_OK;
     if (result == FVM_OK && index.number == 0)
     {
-        State *source = state(context, context->avm1_camera);
-        if (source && fvm_capture::allowed(context, source->url))
+        if (fvm_capture::camera_allowed(context))
         {
             *out = object(context->avm1_camera);
         }
@@ -122,11 +121,7 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned int count, const FVM
  * RU: Вернуть новый Array с именем камеры, предоставленной хостом. */
 FVM_Result names(FVM_Context *context, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *out, void *)
 {
-    State *camera = state(context, context->avm1_camera);
-    if (camera && !fvm_capture::allowed(context, camera->url))
-    {
-        camera = 0;
-    }
+    State *camera = fvm_capture::camera_allowed(context) ? state(context, context->avm1_camera) : 0;
     FVM_Object *array = 0;
     FVM_Result result = fvm_array_create_like(context, 0, camera ? 1UL : 0UL, &array, true);
     if (result == FVM_OK && camera)
@@ -363,3 +358,11 @@ FVM_NativeFunction callback_from_id(unsigned long id)
 
 
 #include "camera_host.inc"
+
+
+/* [GC:] EN/RU: See capture_origin.hpp. / См. capture_origin.hpp. */
+bool fvm_capture::camera_allowed(FVM_Context *context)
+{
+    const fvm_camera::State *source = context ? fvm_camera::state(context, context->avm1_camera) : 0;
+    return source && allowed(context, source->url);
+}

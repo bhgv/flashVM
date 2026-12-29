@@ -49,6 +49,8 @@ R53 · [C89](BINARY_TEXT.ru.md) · [AIR 51 ByteArray](AIR_RUNTIME.ru.md#binary-t
 
 ## R54: системные и мультимедийные адаптеры
 
+[Фактический доступ к камере и микрофону](AIR_RUNTIME.ru.md#capture-access).
+
 | Область | Повторное использование / планируемая совместимость |
 | --- | --- |
 | Приложение и файловая система | Имеющиеся embedding/host и DisVM VFS; AIR NativeApplication/NativeWindow, File/FileStream, выбор файлов, дескриптор/профиль, разрешения хранилища; NativeProcess только при доступности и авторизации. |

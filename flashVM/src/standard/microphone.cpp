@@ -171,8 +171,7 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned int count, const FVM
         fvm_exec_to_number(context, 1, args, &index) : FVM_OK;
     if (result == FVM_OK && index.number == 0)
     {
-        State *source = state(context, context->avm1_microphone);
-        if (source && fvm_capture::allowed(context, source->url))
+        if (fvm_capture::microphone_allowed(context))
         {
             *out = object(context->avm1_microphone);
         }
@@ -185,8 +184,7 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned int count, const FVM
  * RU: Вернуть новый Array с именами источников, разрешённых этому контексту. */
 FVM_Result names(FVM_Context *context, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *out, void *)
 {
-    State *source = state(context, context->avm1_microphone);
-    FVM_Object *microphone = source && fvm_capture::allowed(context, source->url) ? context->avm1_microphone : 0;
+    FVM_Object *microphone = fvm_capture::microphone_allowed(context) ? context->avm1_microphone : 0;
     FVM_Object *array = 0;
     FVM_Result result = fvm_array_create_like(context, 0, microphone ? 1UL : 0UL, &array, true);
     if (result == FVM_OK && microphone)
@@ -488,3 +486,11 @@ FVM_Result stage(FVM_Context *context, Properties &globals)
 
 #include "microphone_enhanced.inc"
 #include "microphone_pcm.inc"
+
+
+/* [GC:] EN/RU: See capture_origin.hpp. / См. capture_origin.hpp. */
+bool fvm_capture::microphone_allowed(FVM_Context *context)
+{
+    const State *source = context ? state(context, context->avm1_microphone) : 0;
+    return source && allowed(context, source->url);
+}

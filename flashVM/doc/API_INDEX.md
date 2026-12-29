@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R54: AIR capture permissions](AIR_RUNTIME.md#capture-access).
+
 [R55: Revoking a native callback](AIR_RUNTIME.md#native-leases).
 
 [R53: AIR 51 ByteArray Base64 and hex](AIR_RUNTIME.md#binary-text).

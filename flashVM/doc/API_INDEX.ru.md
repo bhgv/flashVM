@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R54: Разрешения захвата в AIR](AIR_RUNTIME.ru.md#capture-access).
+
 [R55: Отзыв нативной функции](AIR_RUNTIME.ru.md#native-leases).
 
 [R53: Base64 и hex для ByteArray AIR 51](AIR_RUNTIME.ru.md#binary-text).

@@ -44,7 +44,6 @@ namespace
 using namespace fvm_movieclip_storage;
 const char MenuKey[] = "__avm2_context_menu"; /* Managed display edge outside the public slot set. */
 
-
 /* EN: Return a sample field, resolving the optional object only while it is alive.
  * RU: Вернуть поле выборки, получая объект только пока он жив. */
 FVM_Result read_sample(const FVM_Value &receiver, GlobalNative id, const FVM_Value &name, FVM_Value &out)
@@ -432,7 +431,8 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
     {
         return write_xml_setting(context, name, value);
     }
-    if (service_class(id) || klass == NativeIME || klass == NativeSoundMixer || klass == NativeSharedObject ||
+    if (((klass == NativeCamera || klass == NativeMicrophone) && core_name(name, "permissionStatus")) ||
+        service_class(id) || klass == NativeIME || klass == NativeSoundMixer || klass == NativeSharedObject ||
         klass == NativeNetConnection || klass == NativeExternalInterface || klass == NativeSecurity)
     {
         return write_service_member(context, receiver, id == NoNative ? klass : id, name, value);

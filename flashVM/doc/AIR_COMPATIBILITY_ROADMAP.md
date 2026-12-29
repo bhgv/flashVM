@@ -49,6 +49,8 @@ For every feature record introduced/deprecated/removed status and source, exact 
 
 ## R54: system and multimedia adapters
 
+[Effective camera and microphone access](AIR_RUNTIME.md#capture-access).
+
 | Area | Reuse / planned compatibility |
 | --- | --- |
 | Application and filesystem | Existing embedding/host and DisVM VFS; AIR NativeApplication/NativeWindow, File/FileStream, file selection, descriptor/profile and storage permissions; NativeProcess only where supported and authorized. |

@@ -13,6 +13,10 @@
 #include "../src/core/object_root_scope.hpp"
 #include "../src/core/execution_work_scope.hpp"
 #include "flashvm/avm1_camera.h"
+#include "flashvm/air.h"
+#include "flashvm/property.h"
+#include "../src/avm2/host_bindings.hpp"
+#include "flashvm/exception.h"
 #include "flashvm/avm1_microphone.h"
 #include "flashvm/avm2_api_profile.h"
 #include "flashvm/execution_mode.h"
@@ -37,25 +41,30 @@ enum Closure
     MicNames,        /* Audio enumeration / Список микрофонов. */
     CameraGet,       /* Camera acquisition / Выдача камеры. */
     MicGet,          /* Microphone acquisition / Выдача микрофона. */
+    CameraStatus,    /* AIR camera access / Доступ к камере в AIR. */
+    MicStatus,       /* AIR microphone access / Доступ к микрофону в AIR. */
+    CameraWrite,     /* Attempt a write / Попытка записи. */
+    MicWrite,        /* Attempt a write / Попытка записи. */
     End              /* Slot count / Число слотов. */
 };
 
 
-/* EN: Build a SWF of the requested version with four public ABC closures.
- * RU: Создать SWF версии version с четырьмя открытыми замыканиями ABC. */
+/* EN: Build a SWF of the requested version with eight public ABC closures.
+ * RU: Создать SWF версии version с восемью открытыми замыканиями ABC. */
 Bytes film(unsigned char version)
 {
     const char *names[] = {"Camera","Microphone","names","getCamera","getMicrophone",
-        "flash.media","scanVideo","scanAudio","tryVideo","tryAudio"};
-    const unsigned char prefix[] = {16,0,46,0,0,0,0,11};
+        "flash.media","scanVideo","scanAudio","tryVideo","tryAudio",
+        "readVideo","readAudio","setVideo","setAudio","permissionStatus"};
+    const unsigned char prefix[] = {16,0,46,0,0,0,0,16};
     Bytes abc(prefix, prefix + sizeof(prefix));
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         string(abc, names[i]);
     }
-    const unsigned char ns[] = {3,0x16,0,0x16,6,0,11};
+    const unsigned char ns[] = {3,0x16,0,0x16,6,0,16};
     abc.insert(abc.end(), ns, ns + sizeof(ns));
-    for (unsigned char i = 1; i < 11; ++i)
+    for (unsigned char i = 1; i < 16; ++i)
     {
         abc.push_back(7);
         abc.push_back(i < 3 ? 2 : 1);
@@ -86,6 +95,14 @@ Bytes film(unsigned char version)
     body(abc, MicNames, 1, 1, 1, 1, microphones, sizeof(microphones));
     body(abc, CameraGet, 1, 1, 1, 1, camera, sizeof(camera));
     body(abc, MicGet, 1, 1, 1, 1, microphone, sizeof(microphone));
+    const unsigned char cameraStatus[] = {0x60,1,0x66,15,0x48};
+    const unsigned char micStatus[] = {0x60,2,0x66,15,0x48};
+    const unsigned char cameraWrite[] = {0x60,1,0x20,0x61,15,0x47};
+    const unsigned char micWrite[] = {0x60,2,0x20,0x61,15,0x47};
+    body(abc, CameraStatus, 1, 1, 1, 1, cameraStatus, sizeof(cameraStatus));
+    body(abc, MicStatus, 1, 1, 1, 1, micStatus, sizeof(micStatus));
+    body(abc, CameraWrite, 2, 1, 1, 1, cameraWrite, sizeof(cameraWrite));
+    body(abc, MicWrite, 2, 1, 1, 1, micWrite, sizeof(micWrite));
     return movie(abc, 0, false, version);
 }
 
@@ -107,14 +124,41 @@ FVM_Result read(FVM_Object *clip, Closure method, FVM_Value &out)
 }
 
 
+/* [GC:] EN: Match the guest ReferenceError and its numeric code before clearing it.
+ * RU: Проверить класс и номер ReferenceError гостя перед снятием исключения. */
+bool fault(FVM_Context *context, FVM_Result status, unsigned int code)
+{
+    FVM_Value error, id;
+    CHECK(status == FVM_EXCEPTION && fvm_exception_get(context, &error) == FVM_OK);
+    CHECK(error.type == FVM_VALUE_OBJECT && error_value_id(*error.object) == NativeReferenceError);
+    CHECK(fvm_object_get(context, error.object, "errorID", &id) == FVM_OK);
+    CHECK(id.type == FVM_VALUE_NUMBER && id.number == code);
+    return fvm_exception_clear(context) == FVM_OK;
+}
+
+
 /* [GC:] EN: Check both names and the actual source objects for clip.
  * RU: Проверить имена и сами объекты camera и mic для clip. */
 bool inspect(FVM_Object *clip, const char *camera, const char *mic)
 {
+    FVM_AVM2Movie *plan = fvm_avm2_domain_plan(fvm_avm2_bound_domain(clip->resource_result.object));
+    CHECK(plan);
+    const bool air = plan->swf_version > 43;
     const char *labels[] = {camera, mic};
     for (unsigned i = 0; i < 2; ++i)
     {
         FVM_Value names, value;
+        CHECK(fault(clip->owner, read(clip, i ? MicWrite : CameraWrite, value), air ? 1074 : 1056));
+        const FVM_Result status = read(clip, i ? MicStatus : CameraStatus, value);
+        if (air)
+        {
+            CHECK(status == FVM_OK && value.type == FVM_VALUE_STRING);
+            CHECK(!std::strcmp(value.string, labels[i] ? "granted" : "denied"));
+        }
+        else
+        {
+            CHECK(fault(clip->owner, status, 1069));
+        }
         CHECK(read(clip, i ? MicNames : CameraNames, names) == FVM_OK);
         CHECK(names.type == FVM_VALUE_OBJECT && names.object->resource_kind == FVM_RESOURCE_ARRAY);
         CHECK(names.object->indexed.size() == (labels[i] ? 1U : 0U));
@@ -199,7 +243,9 @@ bool run(FVM_Context *context, unsigned char version, FVM_AVM2ApiProfile profile
     FVM_Object *root = 0, *child = 0;
     CHECK(fvm_context_set_avm2_api_profile(context, profile) == FVM_OK);
     CHECK(fvm_execution_set_mode(context, engine, 0) == FVM_OK);
-    CHECK(fvm_load_memory(context, &main[0], main.size()) == FVM_OK);
+    const FVM_AIRProfile air = version == 44 ? FVM_AIR_33_1 : version == 50 ? FVM_AIR_50 : FVM_AIR_51;
+    CHECK((version > 43 ? fvm_air_load_memory(context, air, &main[0], main.size()) :
+        fvm_load_memory(context, &main[0], main.size())) == FVM_OK);
     CHECK(fvm_standard_install(context) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK);
     CHECK(fvm_movieclip_set_source(context, root, http, sizeof(http)-1) == FVM_OK);
     CHECK(fvm_movieclip_advance(context, root, 1) == FVM_OK);
@@ -255,8 +301,8 @@ bool run(FVM_Context *context, unsigned char version, FVM_AVM2ApiProfile profile
 }
 
 
-/* EN: Compare both SWF versions and three caps on both engines.
- * RU: Сравнить обе версии SWF и три профиля в обоих движках. */
+/* EN: Compare Player and AIR roots at three caps on both engines.
+ * RU: Сравнить корни Player и AIR с тремя пределами в обоих движках. */
 int main()
 {
     FVM_Config config;
@@ -266,16 +312,17 @@ int main()
         return 1;
     }
     const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO, FVM_AVM2_API_FP23, FVM_AVM2_API_FP25};
+    const unsigned char versions[] = {35, 36, 43, 44, 50, 51};
     bool ok = true;
-    for (unsigned i = 0; i < 12 && ok; ++i)
+    for (unsigned i = 0; i < 36 && ok; ++i)
     {
         FVM_Context *context = 0;
         ok = fvm_context_create(runtime, &context) == FVM_OK &&
-            run(context, static_cast<unsigned char>(35 + i % 2), profiles[(i / 2) % 3],
-                i < 6 ? FVM_EXECUTION_INTERPRETER : FVM_EXECUTION_JIT);
+            run(context, versions[i % 6], profiles[(i / 6) % 3],
+                i < 18 ? FVM_EXECUTION_INTERPRETER : FVM_EXECUTION_JIT);
         fvm_context_destroy(context);
     }
     fvm_runtime_destroy(runtime);
-    std::printf("Capture URL 12 domain pairs %s (JIT %d)\n", ok ? "PASS" : "FAIL", fvm_jit_available());
+    std::printf("Capture URL and AIR permissions, 36 domain pairs %s (JIT %d)\n", ok ? "PASS" : "FAIL", fvm_jit_available());
     return ok ? 0 : 1;
 }
