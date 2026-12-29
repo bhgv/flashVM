@@ -72,6 +72,8 @@ R53 · [C89](BINARY_TEXT.ru.md) · [AIR 51 ByteArray](AIR_RUNTIME.ru.md#binary-t
 
 0.2877: [Вызов явно переданных нативных функций из AVM2](AIR_RUNTIME.ru.md#native-module-avm2).
 
+0.2880: [Нативные lease-callbacks Array и Vector](AIR_RUNTIME.ru.md#native-module-collections).
+
 ### Существующая основа (повторное использование, не замена)
 
 - [C API callback](EXTENDING_API.ru.md), [value.h](../include/flashvm/value.h), [embedding API](EMBEDDING_API.ru.md): [FVM_NativeFunction](../include/flashvm/value.h#L41), [FVM_Context](../src/core/runtime.hpp#L380), [FVM_Value](../include/flashvm/value.h#L26), [fvm_register_function](../include/flashvm/value.h#L153), регистрация с корнями и [fvm_call](../include/flashvm/value.h#L204). Проверять актуальный код/тесты, не считать старое описание прототипа исчерпывающим.

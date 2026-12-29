@@ -4,6 +4,10 @@
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)
 
+## 0.2880 — R55 · Нативные lease-callbacks Array и Vector
+
+[Нативные lease-callbacks Array и Vector](AIR_RUNTIME.ru.md#native-module-collections).
+
 ## 0.2878 — ModelIO / CAD · Метаданные PBR-материала GLB
 
 [Метаданные PBR-материала GLB](../../common/modelio/doc/modelio_gltf_decode_material.ru.md) — Значения по умолчанию, пять ссылок на текстуры, строгая проверка и выход вызывающего; без загрузки изображений и рендеринга.

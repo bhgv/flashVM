@@ -13,15 +13,18 @@ static FVM_Result add(FVM_Context *context, FVM_Object *receiver, unsigned int a
     const FVM_NativeModuleCallV1 *call = (const FVM_NativeModuleCallV1 *)userdata;
     State *state = (State *)call->userdata;
     (void)context;
-    (void)receiver;
-    if (!call->api || call->api->version != FVM_NATIVE_API_VERSION_3 || argc != 1 ||
-        argv[0].type != FVM_VALUE_NUMBER || state->close(state->module) != FVM_INVALID_ARGUMENT)
+    if (!call->api || call->api->version != FVM_NATIVE_API_VERSION_3 ||
+        (argc != 1 && argc != 2 && argc != 3) || argv[0].type != FVM_VALUE_NUMBER ||
+        (argc == 2 && (receiver != state->collection || argv[1].type != FVM_VALUE_NUMBER)) ||
+        (argc == 3 && (receiver != state->receiver || argv[1].type != FVM_VALUE_NUMBER ||
+            argv[2].type != FVM_VALUE_OBJECT || argv[2].object != state->collection)) ||
+        state->close(state->module) != FVM_INVALID_ARGUMENT)
     {
         return FVM_ERROR;
     }
     ++state->calls;
     ++state->blocked;
-    call->api->v2.v1.value_number(out, argv[0].number + 40);
+    call->api->v2.v1.value_number(out, argc == 2 ? argv[0].number - argv[1].number : argv[0].number + 40);
     return FVM_OK;
 }
 
@@ -34,8 +37,15 @@ static FVM_Result second(FVM_Context *context, FVM_Object *receiver, unsigned in
     const FVM_NativeModuleCallV1 *call = (const FVM_NativeModuleCallV1 *)userdata;
     State *state = (State *)call->userdata;
     (void)context;
-    (void)receiver;
-    (void)argv;
+    if (argc == 3 && receiver == state->receiver && argv[0].type == FVM_VALUE_NUMBER &&
+        argv[1].type == FVM_VALUE_NUMBER && argv[2].type == FVM_VALUE_OBJECT &&
+        argv[2].object == state->collection && state->close(state->module) == FVM_INVALID_ARGUMENT)
+    {
+        ++state->calls;
+        ++state->blocked;
+        call->api->v2.v1.value_boolean(out, argv[0].number > 2);
+        return FVM_OK;
+    }
     if (argc)
     {
         return FVM_INVALID_ARGUMENT;

@@ -7,6 +7,7 @@
 #include "array_sort_flags.h"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "native_lease_call.hpp"
 #include "../core/numeric_words.hpp"
 #include "../standard/string_order.hpp"
 #include "../standard/string_state.hpp"
@@ -51,7 +52,8 @@ FVM_Result ArrayOrder::read_options(size_t count, const FVM_Value *args)
         return option_mask(args[0], flags_);
     }
     if (args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
-        args[0].object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION)
+        args[0].object->owner != context || (args[0].object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION &&
+        !fvm_native_lease_function(args[0].object)))
     {
         return raise_error(context, NativeTypeError, "Array.sort expects a Function or Number",
             FVM_AVM2_COERCION_ERROR);

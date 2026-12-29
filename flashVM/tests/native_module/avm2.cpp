@@ -11,6 +11,7 @@
 #include "../../src/avm2/domain_resource.hpp"
 #include "../../src/avm2/host_bindings.hpp"
 #include "../../src/avm2/native_lease_call.hpp"
+#include "../../src/avm2/vector_value.hpp"
 #include "../../src/avm1/encoding_constants.h"
 #include "../../src/core/object_root_scope.hpp"
 #include "../../src/core/execution_work_scope.hpp"
@@ -21,6 +22,7 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
 #include "flashvm/gc.h"
+#include "flashvm/table.h"
 #include <cstdio>
 #include <cstring>
 #include <dlfcn.h>
@@ -189,6 +191,102 @@ FVM_Result probe(FVM_Context *context,FVM_Object *receiver,unsigned int argc,
 }
 
 
+/* EN: Check a collection result's length, specialization and contents.
+ * RU: Проверить длину, специализацию и содержимое результата. */
+bool collection_values(FVM_Context *context, const FVM_Value &value, bool vector,
+    const double *expected, size_t count)
+{
+    CHECK(value.type==FVM_VALUE_OBJECT && value.object);
+    FVM_ObjectRootScope keep(context,value.object);
+    VectorValue *typed=vector_value(context,value);
+    CHECK(vector?(typed && typed->type==VectorIntType && typed->elements.size()==count):
+        (value.object->resource_kind==FVM_RESOURCE_ARRAY && value.object->resource_result.number==count));
+    for (size_t i=0;i<count;++i)
+    {
+        FVM_Value item;
+        if (vector)
+        {
+            item=typed->elements[i];
+        }
+        else
+        {
+            CHECK(fvm_table_get_index(context,value.object,static_cast<unsigned long>(i),&item)==FVM_OK);
+        }
+        CHECK(item.type==FVM_VALUE_NUMBER && item.number==expected[i]);
+    }
+    return true;
+}
+
+
+/* [GC:] EN: Call real module functions from all existing collection visitor
+ * methods using the same computed call property ABC. Keep receiver/source
+ * rooted and compare exact early termination, coercion and sort results.
+ * RU: Вызвать реальные функции модуля во всех существующих методах обхода
+ * через вычисляемый callproperty ABC. Удерживать получателя/источник;
+ * проверить ранний выход, преобразования и сортировку. */
+bool collections(FVM_Object *root, State &state, FVM_Object *receiver,
+    const FVM_Value &map, const FVM_Value &predicate, bool vector)
+{
+    FVM_Context *context=root->owner;
+    FVM_Value source,out;
+    const double initial[]={1,3,2}, mapped[]={41,43,42}, filtered[]={3}, ordered[]={1,2,3};
+    if (vector)
+    {
+        CHECK(new_vector(context,VectorIntType,3,false,source)==FVM_OK);
+    }
+    else
+    {
+        FVM_Object *array=0;
+        CHECK(fvm_array_create_like(context,0,3,&array,true)==FVM_OK);
+        source=object(array);
+    }
+    FVM_ObjectRootScope keep(context,source.object);
+    for (size_t i=0;i<3;++i)
+    {
+        if (vector)
+        {
+            vector_value(context,source)->elements[i]=number(initial[i]);
+        }
+        else
+        {
+            CHECK(fvm_array_store_own(context,source.object,static_cast<unsigned long>(i),number(initial[i]))==FVM_OK);
+        }
+    }
+    state.collection=source.object;
+    state.receiver=receiver;
+    FVM_Value args[]={source,text("map"),map,object(receiver)};
+    const unsigned int before=state.calls;
+    args[3]=number(1);
+    CHECK(type_error(context,guest(root,LateCall,args,out)) && state.calls==before);
+    args[3]=object(receiver);
+    CHECK(guest(root,LateCall,args,out)==FVM_OK && collection_values(context,out,vector,mapped,3));
+    CHECK(state.calls==before+3);
+    args[1]=text("forEach");
+    CHECK(guest(root,LateCall,args,out)==FVM_OK && out.type==FVM_VALUE_UNDEFINED && state.calls==before+6);
+    args[2]=predicate;
+    args[1]=text("filter");
+    CHECK(guest(root,LateCall,args,out)==FVM_OK && collection_values(context,out,vector,filtered,1));
+    CHECK(state.calls==before+9);
+    args[1]=text("some");
+    CHECK(guest(root,LateCall,args,out)==FVM_OK && out.type==FVM_VALUE_BOOLEAN && out.boolean && state.calls==before+11);
+    args[1]=text("every");
+    CHECK(guest(root,LateCall,args,out)==FVM_OK && out.type==FVM_VALUE_BOOLEAN && !out.boolean && state.calls==before+12);
+    CHECK(collection_values(context,source,vector,initial,3));
+    if (!vector)
+    {
+        args[1]=text("sort");
+        args[2]=map;
+        args[3]=number(0);
+        CHECK(guest(root,LateCall,args,out)==FVM_OK && out.type==FVM_VALUE_OBJECT && out.object==source.object &&
+            collection_values(context,source,false,ordered,3) && state.calls>before+12);
+    }
+    CHECK(state.blocked==state.calls);
+    state.receiver=0;
+    state.collection=0;
+    return true;
+}
+
+
 /* [GC:] EN: Verify real DSO invocation, no implicit arbitrary native callback,
  * primitive receiver rejection, type/arity, budgets and saved revocation.
  * RU: Проверить DSO, отсутствие неявного допуска обычных callbacks, отказ
@@ -262,6 +360,18 @@ bool run(FVM_Context *context, const char *path, unsigned char version, State &s
         fvm_value_string_size(&out)==3 && !std::memcmp(out.string,"x\0y",3) && p.calls==1);
     CHECK(fvm_native_lease_revoke(context,lease)==FVM_OK);
     CHECK(guest(root,Direct,admitted,out)==FVM_NOT_FOUND && p.calls==1);
+    const FVM_Value unleased_map[]={object(array),text("map"),ordinary,object(receiver)};
+    CHECK(type_error(context,guest(root,LateCall,unleased_map,out)) && p.calls==1);
+    CHECK(fvm_native_module_register(state.module,0,0)==FVM_OK);
+    FVM_Value predicate;
+    CHECK(fvm_get_global(context,"moduleSecond",&predicate)==FVM_OK && predicate.type==FVM_VALUE_OBJECT);
+    FVM_ObjectRootScope keep_predicate(context,predicate.object);
+    CHECK(collections(root,state,receiver,function,predicate,false));
+    if (version>=10)
+    {
+        CHECK(collections(root,state,receiver,function,predicate,true));
+    }
+    const unsigned int completed=state.calls;
     CHECK(fvm_native_module_close(state.module)==FVM_OK);
     state.module=0;
     CHECK(fvm_gc_collect(context,0)==FVM_OK);
@@ -269,8 +379,10 @@ bool run(FVM_Context *context, const char *path, unsigned char version, State &s
     CHECK(!dlopen(path,RTLD_NOLOAD | RTLD_NOW));
 #endif
     CHECK(guest(root,IsFunction,&function,out)==FVM_OK && out.type==FVM_VALUE_BOOLEAN && out.boolean);
-    CHECK(guest(root,Direct,direct,out)==FVM_NOT_FOUND && state.calls==5);
-    CHECK(guest(root,StaticApply,applied,out)==FVM_NOT_FOUND && state.calls==5);
+    CHECK(guest(root,Direct,direct,out)==FVM_NOT_FOUND && state.calls==completed);
+    CHECK(guest(root,StaticApply,applied,out)==FVM_NOT_FOUND && state.calls==completed);
+    const FVM_Value revoked_map[]={object(array),text("map"),function,object(receiver)};
+    CHECK(guest(root,LateCall,revoked_map,out)==FVM_NOT_FOUND && state.calls==completed);
     return true;
 }
 }
@@ -289,7 +401,7 @@ int main(int argc,char **argv)
         return 1;
     }
     bool ok=true;
-    for (unsigned int i=0;i<4 && ok;++i)
+    for (unsigned int i=0;i<6 && ok;++i)
     {
         const FVM_ExecutionMode mode=i%2?FVM_EXECUTION_JIT:FVM_EXECUTION_INTERPRETER;
         if (mode==FVM_EXECUTION_JIT && !fvm_jit_available())
@@ -303,7 +415,7 @@ int main(int argc,char **argv)
         FVM_Context *context=0;
         FVM_ExecutionStats stats;
         stats.struct_size=sizeof(stats);
-        const unsigned char version=i<2?9:51;
+        const unsigned char version=i<2?9:i<4?10:51;
         ok=fvm_context_create(runtime,&context)==FVM_OK &&
             fvm_execution_set_mode(context,mode,0)==FVM_OK &&
             fvm_gc_string_mode(context,FVM_GC_STRINGS_TRACED)==FVM_OK &&

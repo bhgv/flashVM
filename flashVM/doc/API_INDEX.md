@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[Native lease callbacks for Array and Vector](AIR_RUNTIME.md#native-module-collections).
+
 [Core GLB PBR material metadata](../../common/modelio/doc/modelio_gltf_decode_material.md).
 
 [Calling explicitly passed native module functions from AVM2](AIR_RUNTIME.md#native-module-avm2).

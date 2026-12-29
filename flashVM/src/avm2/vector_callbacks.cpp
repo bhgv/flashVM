@@ -9,6 +9,7 @@
 #include "byte_array.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "native_lease_call.hpp"
 #include "loader.hpp"
 
 namespace fvm_avm2
@@ -72,7 +73,8 @@ FVM_Result VectorOperation::callbacks(const FVM_Value &receiver, VectorValue &ve
     }
     const FVM_Value &callback = args[0];
     const bool callable = callback.type == FVM_VALUE_OBJECT && callback.object &&
-        callback.object->owner == context && callback.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
+        callback.object->owner == context && (callback.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ||
+        fvm_native_lease_function(callback.object));
     if (!callable && callback.type != FVM_VALUE_NULL && callback.type != FVM_VALUE_UNDEFINED)
     {
         return raise_error(context, NativeTypeError, "Vector callback must be a Function", FVM_AVM2_COERCION_ERROR);
@@ -86,7 +88,8 @@ FVM_Result VectorOperation::callbacks(const FVM_Value &receiver, VectorValue &ve
     const bool produces_vector = method == MapValues || method == FilterValues;
     /* EN: Only the shared Array predicates/visitor reject a bound callback with thisObject.
      * RU: Только общие с Array предикаты и обход запрещают привязанный метод с thisObject. */
-    if (!produces_vector && callable && target.type != FVM_VALUE_NULL && function_is_bound(callback.object))
+    if (!produces_vector && callable && target.type != FVM_VALUE_NULL &&
+        callback.object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION && function_is_bound(callback.object))
     {
         return raise_error(context, NativeTypeError, "A bound Vector callback requires a null thisObject",
                            FVM_AVM2_ARRAY_BOUND_CALLBACK_ERROR);

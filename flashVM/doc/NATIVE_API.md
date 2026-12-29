@@ -82,6 +82,8 @@ The [v2 table](AIR_RUNTIME.md#native-leases) preserves v1 and adds per-registrat
 
 0.2877: [Calling explicitly passed native module functions from AVM2](AIR_RUNTIME.md#native-module-avm2).
 
+0.2880: [Native lease callbacks for Array and Vector](AIR_RUNTIME.md#native-module-collections).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -10,6 +10,7 @@
 #include "core_members.hpp"
 #include "builtin_version.hpp"
 #include "host_bindings.hpp"
+#include "native_lease_call.hpp"
 #include "../core/numeric_words.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/object_root_scope.hpp"
@@ -305,7 +306,8 @@ FVM_Result Activation::visit_array(const FVM_Value &receiver, const FVM_Value &k
         return search_array(receiver, member == ArrayLastIndexOf, count, args, out);
     }
     const bool callable = args[0].type == FVM_VALUE_OBJECT && args[0].object &&
-        args[0].object->owner == context && args[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION;
+        args[0].object->owner == context && (args[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION ||
+        fvm_native_lease_function(args[0].object));
     if (!callable && args[0].type != FVM_VALUE_NULL && args[0].type != FVM_VALUE_UNDEFINED)
     {
         return raise_error(context, NativeTypeError, "Array callback must be a Function", FVM_AVM2_COERCION_ERROR);
@@ -316,7 +318,8 @@ FVM_Result Activation::visit_array(const FVM_Value &receiver, const FVM_Value &k
     {
         callback_this = args[1];
     }
-    if (callable && member != ArrayMap && callback_this.type != FVM_VALUE_NULL && function_is_bound(args[0].object))
+    if (callable && member != ArrayMap && callback_this.type != FVM_VALUE_NULL &&
+        args[0].object->resource_kind == FVM_RESOURCE_AVM2_FUNCTION && function_is_bound(args[0].object))
     {
         return raise_error(context, NativeTypeError, "A bound Array callback requires a null thisObject",
                            FVM_AVM2_ARRAY_BOUND_CALLBACK_ERROR);

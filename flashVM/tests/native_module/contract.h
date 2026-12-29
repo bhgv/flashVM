@@ -12,6 +12,8 @@ typedef struct State
     FVM_Result (*close)(FVM_NativeModule *); /* Host-only operation / Операция хоста. */
     unsigned int calls;     /* Number of module entries / Число входов. */
     unsigned int blocked;   /* Refused active closes / Запрещённые активные close. */
+    FVM_Object *collection; /* Expected collection argument / Ожидаемая коллекция. */
+    FVM_Object *receiver;   /* Expected callback self / Ожидаемый self. */
     unsigned int released;  /* Collected captures / Собранные capture. */
 } State;
 #endif

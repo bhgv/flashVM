@@ -336,9 +336,42 @@ The host may obtain a registered leased function with `fvm_get_global(context, "
 | `typeof`, `is Function`, `length` | Function identity is preserved even after revocation; length is 0 because the C ABI declares no formal arity. |
 | Saved call after close | The gate returns [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49); no unloaded code is called. Active invocation refuses nested module close. |
 
-The bridge verifies the registered gate, resource kind, owner and traced anchor, not arbitrary host function objects. It uses the common [`fvm_function_invoke`](../include/flashvm/function.h#L79) path to retain args, receiver and return values across GC and validates the count and work/depth budget before callback entry. The existing script depth cap is 64; the logical snapshot preflight requires room for count+1 [FVM_Value](../include/flashvm/value.h#L26) slots and an unsigned-int count. These checks do not constrain native library internal allocation. Constructors, additional collection/event/worker callback registrations, remote proxies, ANE/FRE adaptation and G8 remain open. No sandbox or new permissions are implied.
+The bridge verifies the registered gate, resource kind, owner and traced anchor, not arbitrary host function objects. It uses the common [`fvm_function_invoke`](../include/flashvm/function.h#L79) path to retain args, receiver and return values across GC and validates the count and work/depth budget before callback entry. The existing script depth cap is 64; the logical snapshot preflight requires room for count+1 [FVM_Value](../include/flashvm/value.h#L26) slots and an unsigned-int count. These checks do not constrain native library internal allocation. Constructors, additional collection/event/worker callback registrations (the collection subset is addressed in [0.2880](#native-module-collections)), remote proxies, ANE/FRE adaptation and G8 remain open. No sandbox or new permissions are implied.
 
 [Bridge](../src/avm2/native_lease_call.cpp) · [Gate](../src/capi/native_lease.cpp) · [Real dynamic library regression](../tests/native_module/avm2.cpp). Original ABC tests SWF9 and explicit AIR SWF51, interpreter and JIT, embedded NUL data, GC-rooted arguments and unload/revocation. Linux x86-64 minimal-JIT, CMake 3.10.3: 15 selected regressions passed after integration with the newer register JIT, including its nested callee-bound test.
+
+<a id="native-module-collections"></a>
+## v0.2880 — Native lease callbacks for Array and Vector (R55)
+
+Explicitly passed owner-local leased functions now work with existing Array
+and Vector map, filter, some, every and forEach, and Array.sort's comparator.
+The same call gate used by [0.2877](#native-module-avm2) is used for each
+invocation, without a new registration path, public ABI or implicit global lookup.
+Visits receive (element, index, collection) and the existing thisObject;
+Array.sort receives a numeric comparator pair and the source array as receiver
+in the current FlashVM implementation. Only existing AVM2 bound methods
+apply the special bound-thisObject restrictions. Other unleased C callbacks
+remain rejected, and primitive receivers are not admitted by the lease gate.
+
+The existing visitors keep their roots, snapshot/short-circuit rules, work
+budget, result construction and typed Vector coercion. Each native entry also
+checks lease admission, depth and argument budget. No new limits or collection
+semantics are introduced. A saved revoked callback fails on its next attempted
+invocation; an empty iteration need not call it. Host external-entry quiescence
+remains required before close. Vector.sort, native event/worker callback
+registration, remote contexts, ANE/FRE adaptation and G8 are not claimed here.
+
+[Array visits](../src/avm2/array_members.cpp) · [Vector visits](../src/avm2/vector_callbacks.cpp) ·
+[Array comparator](../src/avm2/array_sort_keys.cpp) ·
+[Original ABC and independent DSO](../tests/native_module/avm2.cpp).
+The test checks map output, typed Vector results, original elements selected by
+filter, exact short-circuit counts, forEach, numeric sort, rejected unleased
+and primitive-receiver calls, active-close refusal per entry and rejection
+after module unload.
+
+The module regression ran SWF9, SWF10 and explicit AIR SWF51, each in interpreter and actual JIT: 168 callback entries and 168 active-close refusals across six runs.
+
+Linux x86-64 minimal-JIT, CMake 3.10.3: all 12 selected regressions passed, including original guest closures, collection visitors, AIR sequences, register JIT containers and native module lifecycle.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Нативные lease-callbacks Array и Vector](AIR_RUNTIME.ru.md#native-module-collections).
+
 [Метаданные PBR-материала GLB](../../common/modelio/doc/modelio_gltf_decode_material.ru.md).
 
 [Вызов явно переданных нативных функций из AVM2](AIR_RUNTIME.ru.md#native-module-avm2).
