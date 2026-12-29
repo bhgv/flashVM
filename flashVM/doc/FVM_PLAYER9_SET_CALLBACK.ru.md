@@ -69,6 +69,8 @@ SecurityError #2176, а null даёт TypeError #2007.
 [Реализация](../src/avm2/player9_host.cpp) · [Жизненный цикл PrintJob](../src/avm2/player9_print.cpp) ·
 [Исполняемая проверка](../tests/avm2_player9_host.cpp) · [Команды сборки проверки](../tests/fixtures/avm2/README.md#player-9-optional-services-and-character-sets)
 
+См. [fvm_print_page_capture / replay / destroy](SWF37_SUBSET.ru.md#targets).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -107,6 +109,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_PLAYER9_XMLUI_SET` | enum constant | [include/flashvm/player9.h:31](../include/flashvm/player9.h#L31) |
 | `FVM_Player9Callback` | callback typedef | [include/flashvm/player9.h:47](../include/flashvm/player9.h#L47) |
 | `FVM_Player9Operation` | enum | [include/flashvm/player9.h:17](../include/flashvm/player9.h#L17) |
+| `fvm_print_page_capture` | function | [include/flashvm/print_page.h:45](../include/flashvm/print_page.h#L45) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

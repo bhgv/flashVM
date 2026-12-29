@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2851 — R38 · SWF37 and portable vector print pages
+
+[SWF37 and portable vector print pages](SWF37_SUBSET.md#targets) — FP26 admission across the compiler, linker and runtime. A host can retain vector pages independently of the VM.
+
 ## 0.2850 — R37 · SWF36 and capture by movie URL
 
 [SWF36 and capture by movie URL](SWF36_SUBSET.md#targets) — Independent camera and microphone grants bound to the exact HTTP or HTTPS source of the calling AVM2 movie.

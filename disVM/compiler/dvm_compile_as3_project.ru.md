@@ -35,4 +35,4 @@
 
 [Приёмочная программа Dis](../../ide/dis/examples/as3-inheritance/README.ru.md)
 
-[Точный выходной SWF9–36 и FWS/CWS/ZWS](dvm_compile_as3_project_ex.ru.md).
+[Точный выходной SWF9–37 и FWS/CWS/ZWS](dvm_compile_as3_project_ex.ru.md).
