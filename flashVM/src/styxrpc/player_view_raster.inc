@@ -8,6 +8,8 @@ typedef struct PairedRasterFrame
 {
     double capture_ms;                  /* Monotonic capture start, zero if timing is disabled. */
     double walk_ms;                     /* Elapsed owner-side display traversal and recording. */
+    double pane_started;                /* Worker start after receiving a detached patch. */
+    double pane_finished;               /* Worker completion before notifying the owner. */
     FVM_DesktopRasterStats raster_stats; /* Worker-side raster and composition timings. */
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
@@ -89,7 +91,17 @@ static FVM_Result execute_raster(void *job)
     }
     if (frame->pane_slot)
     {
-        return fvm_movie_raster_patch_desktop_rect(frame->recording, &frame->surface, frame->pane_edges);
+        FVM_Result result;
+        if (frame->capture_ms > 0)
+        {
+            (void)fvm_port_monotonic_ms(&frame->pane_started);
+        }
+        result = fvm_movie_raster_patch_desktop_rect(frame->recording, &frame->surface, frame->pane_edges);
+        if (frame->pane_started > 0)
+        {
+            (void)fvm_port_monotonic_ms(&frame->pane_finished);
+        }
+        return result;
     }
     return fvm_movie_raster_draw_desktop_profiled(frame->recording, &frame->surface,
         frame->capture_ms > 0 ? &frame->raster_stats : NULL);
@@ -180,6 +192,38 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     return 1;
 }
 
+/* EN: Move the owner's spare buffer into one detached patch. Only its dirty rectangle
+ * will be presented. Concurrent jobs acquire distinct storage.
+ * RU: Передать свободный буфер заданию. Показать только изменённый участок.
+ * Одновременные задания получают раздельную память. */
+static void acquire_patch_pixels(FVM_PairedView *view, PairedRasterFrame *frame)
+{
+    const size_t bytes = frame->surface.stride * frame->surface.height;
+    if (view->patch_bytes != bytes)
+    {
+        free(view->patch_pixels);
+        view->patch_pixels = NULL;
+    }
+    frame->surface.pixels = view->patch_pixels ? view->patch_pixels : malloc(bytes);
+    view->patch_pixels = NULL;
+}
+
+
+/* EN: Keep at most one scratch surface after the owner's final read. A second
+ * completion or an obsolete size is released by release_raster.
+ * RU: После последнего чтения оставить у владельца один рабочий буфер.
+ * Второй результат или устаревший размер освободит release_raster. */
+static void recycle_patch_pixels(FVM_PairedView *view, PairedRasterFrame *frame)
+{
+    const size_t bytes = frame->surface.stride * frame->surface.height;
+    if (!view->patch_pixels && bytes == view->surface.stride * view->surface.height)
+    {
+        view->patch_pixels = frame->surface.pixels;
+        view->patch_bytes = bytes;
+        frame->surface.pixels = NULL;
+    }
+}
+
 #include "player_view_camera.inc"
 #include "player_view_damage_raster.inc"
 
@@ -188,7 +232,6 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
 static int submit_drag(FVM_PairedView *view)
 {
     PairedRasterFrame *frame = calloc(1, sizeof(*frame));
-    size_t bytes = view->surface.stride * view->surface.height;
     if (!frame)
     {
         return 0;
@@ -208,13 +251,7 @@ static int submit_drag(FVM_PairedView *view)
     frame->previous_drag.resize = view->drag_shown && view->drag_painted_resize;
     frame->drag_layers = view->drag_layers_epoch == view->drag_epoch ? view->drag_layers : NULL;
     frame->surface = view->surface;
-    if (view->drag_bytes != bytes)
-    {
-        free(view->drag_pixels);
-        view->drag_pixels = NULL;
-    }
-    frame->surface.pixels = view->drag_pixels ? view->drag_pixels : malloc(bytes);
-    view->drag_pixels = NULL;
+    acquire_patch_pixels(view, frame);
     if (!frame->surface.pixels || fvm_render_queue_submit(view->drag_queue, frame) != FVM_OK)
     {
         release_raster(frame);
@@ -304,9 +341,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
                 }
             }
         }
-        view->drag_pixels = frame->surface.pixels;
-        view->drag_bytes = frame->surface.stride * frame->surface.height;
-        frame->surface.pixels = NULL;
+        recycle_patch_pixels(view, frame);
         release_raster(frame);
         return success;
     }
@@ -319,6 +354,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
     if (frame->pane_slot)
     {
         success = take_damage(view, context, frame, rendered, scene);
+        recycle_patch_pixels(view, frame);
         release_raster(frame);
         return success;
     }

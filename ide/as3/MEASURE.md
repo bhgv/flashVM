@@ -499,6 +499,30 @@ The register JIT capture shortened on the 151-line tab. Time from the
 click to capture and time from capture to presentation both grew in
 that run. The new reuse path is scoped to the gutter.
 
+### Extended tab switching series
+
+Use `--measure-tabs` in the [installed replay](../tests/check_as3_source_tabs.py).
+DisVM stays in JIT mode while FlashVM runs in each of three modes. A session
+selects 1-line and 151-line files 34 times, excluding the first two clicks.
+These Linux x86-64 SDL dummy medians in ms pool two sessions per mode and
+variant. Run order was baseline, changed, changed, baseline. The v0.2888
+baseline had the same phase instrumentation. The changed build retains
+tab and card backgrounds, appends paths into reserved storage and composites
+uniform RGBA blocks.
+
+| FlashVM | Short tab | 151 lines | Worker, 151 lines | p95, 151 lines |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 2.797 → 2.550 | 3.084 → 3.026 | 0.453 → 0.338 | 16.595 → 22.518 |
+| Legacy JIT | 3.341 → 2.752 | 3.915 → 3.101 | 0.532 → 0.369 | 10.441 → 5.654 |
+| Register JIT | 3.569 → 2.251 | 4.139 → 2.987 | 0.532 → 0.354 | 8.091 → 4.168 |
+
+Each cell compares 32 samples per side. All 384 warm selections reused
+the pane bitmap. The pixel probe runs inside SDL presentation. `outside_ms`
+includes input, work before capture and time inside SDL up to the probe.
+Adding `sdl_ms` would count part of the interval twice. Outliers remain.
+Interpreter p95 rose and one legacy JIT selection took 60.238 ms. This
+local run excludes physical display latency.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

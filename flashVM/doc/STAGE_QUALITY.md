@@ -120,8 +120,8 @@ callback сохраняет его назначение, но качество �
 
 ## Renderer integration and limits
 
-[`fvm_path_draw_quality`](../src/capi/path_c.cpp#L346) applies AGG's half-coverage threshold for LOW and Cairo's
-ANTIALIAS_NONE. [`fvm_path_mask_quality`](../src/capi/path_c.cpp#L387) carries the same choice into gradient
+[`fvm_path_draw_quality`](../src/capi/path_c.cpp#L347) applies AGG's half-coverage threshold for LOW and Cairo's
+ANTIALIAS_NONE. [`fvm_path_mask_quality`](../src/capi/path_c.cpp#L388) carries the same choice into gradient
 and bitmap paint. Solid fills, strokes and optional geometry-coverage surfaces
 use the same context selection. Bitmap paint's own smoothing option is retained;
 edge antialiasing is a separate decision.
@@ -194,8 +194,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_toggle_quality` | function | [src/jit/display.cpp:9](../src/jit/display.cpp#L9) |
 | `fvm_movieclip_quality_read` | function | [src/standard/movieclip_quality.cpp:36](../src/standard/movieclip_quality.cpp#L36) |
 | `fvm_movieclip_quality_write` | function | [src/standard/movieclip_quality.cpp:64](../src/standard/movieclip_quality.cpp#L64) |
-| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:346](../src/capi/path_c.cpp#L346) |
-| `fvm_path_mask_quality` | function | [src/capi/path_c.cpp:387](../src/capi/path_c.cpp#L387) |
+| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:347](../src/capi/path_c.cpp#L347) |
+| `fvm_path_mask_quality` | function | [src/capi/path_c.cpp:388](../src/capi/path_c.cpp#L388) |
 | `fvm_stage_get_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
 | `FVM_STAGE_QUALITY_HIGH` | enum constant | [include/flashvm/stage.h:15](../include/flashvm/stage.h#L15) |
 | `fvm_stage_set_quality` | function | [include/flashvm/stage.h:77](../include/flashvm/stage.h#L77) |

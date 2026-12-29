@@ -91,6 +91,20 @@ re-presents cached pixels without asking Dis to rebuild the desktop. Full-image
 copies still occur when establishing/transferring a baseline; this checkpoint
 reduces rasterization and texture upload, not all memory traffic or owner layout.
 
+### Scratch storage and RGBA blocks
+
+The owner lends one spare pixel buffer to a drag or pane update. Concurrent
+jobs have distinct storage. Only the prepared rectangle is read and the
+owner recycles storage after presentation. An obsolete size or an extra
+completion releases its storage.
+
+For unscaled composition the [block adapter](../ports/raster_over_blocks.h)
+skips sixteen transparent pixels or copies sixteen opaque ones. Mixed blocks,
+tails and close overlaps retain the scalar blending order. Target features
+select SSE2 or AArch64 NEON at build time. The [pixel oracle](../tests/raster_over_blocks.c)
+compares all bytes including padding. Linux x86-64 exercised SSE2 and portable
+C. NEON still needs device coverage.
+
 ## Input and cadence
 
 Native text and key events use the last complete acknowledged Dis state and do

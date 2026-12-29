@@ -66,7 +66,8 @@ static int project_switch(SDL_Renderer *renderer)
 {
     static int phase;
     static Uint64 sent;
-    const int selections = getenv("FVM_REPLAY_PROJECT_SOURCE_WARM") ? 6 : 2;
+    const int selections = getenv("FVM_REPLAY_PROJECT_LONG_ENTRY") ? 34 :
+        getenv("FVM_REPLAY_PROJECT_SOURCE_WARM") ? 6 : 2;
     const unsigned selected = 0xb7d9e7;
     const unsigned first = pixel(renderer, 250, 50);
     const unsigned second = pixel(renderer, 432, 50);
@@ -86,7 +87,7 @@ static int project_switch(SDL_Renderer *renderer)
             fprintf(stderr, "Project rows disappeared on acknowledged tab selection after %.1f ms\n", ms);
             exit(2);
         }
-        fprintf(stderr, "Project tab selection %d %.1f ms with the same file rows\n", phase, ms);
+        fprintf(stderr, "Project tab selection %d %.3f ms with the same file rows\n", phase, ms);
         if (phase == selections)
         {
             puts("PASS AS3 tab switches kept the indexed project rows visible");

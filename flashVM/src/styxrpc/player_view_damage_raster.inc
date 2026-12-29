@@ -71,7 +71,7 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
     frame->pane_coverage[3] = rect[3] - entry->bounds.y;
     frame->pane_complete = complete;
     frame->surface = view->surface;
-    frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
+    acquire_patch_pixels(view, frame);
     replace = fvm_object_get(context, clip.object, "_dragRasterKey", &mark) == FVM_OK &&
         mark.type == FVM_VALUE_NUMBER && mark.number == entry->key;
     if (!frame->surface.pixels || fvm_movie_raster_capture(context, clip.object, viewport,
@@ -209,6 +209,7 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
     FVM_Value host;
     PairedDamage *entry;
     unsigned at = 0;
+    double present_start, presented;
     while (at < view->damage_count && view->damage[at].slot + 1U != frame->pane_slot)
     {
         ++at;
@@ -235,10 +236,12 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
         view->painted_revision = 0;
         return 1;
     }
+    present_start = paired_frame_start(view);
     if (!fvm_desktop_window_present_region(view->window, &frame->surface, frame->pane_edges))
     {
         return 0;
     }
+    presented = paired_frame_start(view);
     paired_frame_finish(frame->capture_ms);
     if (view->trace_frames)
     {
@@ -247,6 +250,14 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
         {
             fprintf(stderr, "FVM_PAIRED_TAB_EDITOR %u\n", entry->key);
             fprintf(stderr, "FVM_PAIRED_TAB_CAPTURE %.3f\n", frame->walk_ms);
+            if (frame->capture_ms > 0 && frame->pane_started >= frame->capture_ms + frame->walk_ms &&
+                frame->pane_finished >= frame->pane_started && present_start >= frame->pane_finished &&
+                presented >= present_start)
+            {
+                fprintf(stderr, "FVM_PAIRED_TAB_PHASES submit=%.3f worker=%.3f ready=%.3f sdl=%.3f\n",
+                    frame->pane_started - frame->capture_ms - frame->walk_ms, frame->pane_finished - frame->pane_started,
+                    present_start - frame->pane_finished, presented - present_start);
+            }
             if (fvm_movie_raster_patch_reused_bitmap(frame->recording))
             {
                 fprintf(stderr, "FVM_PAIRED_TAB_BITMAP %u\n", entry->key);

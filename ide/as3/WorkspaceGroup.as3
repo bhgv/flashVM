@@ -136,7 +136,7 @@ package desktop {
                     label = record[1];
                     label.textColor = selected ? 0x202936 : 0xf6f6f6;
                     if (repaint) {
-                        this.paintTab(record[0], record[7], record[3], selected);
+                        this.showTabFace(record, record[7]);
                     }
                 }
             }
@@ -303,8 +303,7 @@ package desktop {
                 label = record[1];
                 button.x = 8 + left + record[2] * cell;
                 label.width = Math.max(0, cell - 12);
-                record[7] = cell - 2;
-                this.paintTab(button, record[7], record[3], record[4]);
+                this.showTabFace(record, cell - 2);
             }
             if (history != null) {
                 button = tabs.length == 0 ? null : tabs[0][0];
@@ -331,6 +330,38 @@ package desktop {
         }
 
 
+        // EN: Retain both faces behind the same caption and hit target. A width
+        // change invalidates both drawings, including the hidden one.
+        // RU: Сохранить оба фона под общей подписью и целью ввода. Смена ширины
+        // сбрасывает оба рисунка, включая скрытый.
+        private function showTabFace(record:*, wide:Number):void {
+            var button:* = record[0];
+            var selected:Boolean = record[4];
+            var face:* = selected ? record[9] : record[8];
+            var other:* = selected ? record[8] : record[9];
+            var resized:Boolean = record[7] != wide;
+            if (other != null) {
+                if (resized) {
+                    button.removeChild(other);
+                    record[selected ? 8 : 9] = null;
+                } else {
+                    other.visible = false;
+                }
+            }
+            if (face == null) {
+                face = new Sprite();
+                record[selected ? 9 : 8] = face;
+                button.addChildAt(face, 0);
+                resized = true;
+            }
+            if (resized) {
+                record[7] = wide;
+                this.paintTab(face, wide, record[3], selected);
+            }
+            face.visible = true;
+        }
+
+
         // EN: Paint one fixed-height tab background for its current width and selection.
         // RU: Нарисовать фон вкладки заданной ширины и высоты с учётом выделения.
         private function paintTab(button:*, wide:Number, high:Number, selected:Boolean):void {
@@ -349,7 +380,6 @@ package desktop {
             button.y = top;
             button.mouseChildren = false;
             button.tabEnabled = true;
-            this.paintTab(button, wide, high, selected);
             var label:* = new TextField();
             label.text = caption;
             label.textColor = selected ? 0x202936 : 0xf6f6f6;
@@ -361,7 +391,9 @@ package desktop {
             button.addChild(label);
             this.addChildAt(button, this.numChildren - 1);
             var tabs:* = this.tabs;
-            tabs.push([button, label, Math.round((left - 8) / (wide + 2)), high, selected, slot, "", wide]);
+            var record:* = [button, label, Math.round((left - 8) / (wide + 2)), high, selected, slot, "", wide, null, null];
+            this.showTabFace(record, wide);
+            tabs.push(record);
             return button;
         }
     }

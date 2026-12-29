@@ -18,6 +18,7 @@ package desktop {
         private var textLabel:*; // EN/RU: Retained text label / сохранённая подпись.
         private var hovered:Boolean = false; // EN/RU: Pointer over the button / указатель над кнопкой.
         private var preview:* = null; // EN/RU: Borrowed shelf image / эскиз для полки.
+        private var cardFaces:* = null; // EN/RU: Fixed shelf backgrounds / постоянные фоны полки.
         private var paintObserver:* = null; // EN/RU: Optional owner notification before repaint / уведомление владельца перед отрисовкой.
 
 
@@ -195,12 +196,54 @@ package desktop {
         }
 
 
+        // EN: Build each fixed-size shelf face once below the label and thumbnail.
+        // RU: Один раз построить каждый фон карточки под подписью и эскизом.
+        private function showCardFace(active:Boolean):void {
+            var faces:* = this.cardFaces;
+            if (faces == null) {
+                faces = [null, null];
+                this.cardFaces = faces;
+            }
+            var face:* = faces[active ? 1 : 0];
+            var other:* = faces[active ? 0 : 1];
+            if (face == null) {
+                face = new Sprite();
+                DesktopSkin.pane(face.graphics, 68, 65, active);
+                this.addChildAt(face, 0);
+                faces[active ? 1 : 0] = face;
+            }
+            if (other != null) {
+                other.visible = false;
+            }
+            face.visible = true;
+        }
+
+
         // EN: Repaint the full button hit area from its current visual state.
         // RU: Перерисовать область кнопки согласно текущему состоянию.
         private function paint():void {
             var notify:* = this.paintObserver;
             if (notify != null) {
                 notify();
+            }
+            var label:* = this.textLabel;
+            var faces:* = this.cardFaces;
+            if (this.role == 2) {
+                if (faces == null) {
+                    this.graphics.clear();
+                    label.textColor = 0xffffff;
+                }
+                this.showCardFace(this.selected || this.hovered);
+                return;
+            }
+            if (faces != null) {
+                if (faces[0] != null) {
+                    this.removeChild(faces[0]);
+                }
+                if (faces[1] != null) {
+                    this.removeChild(faces[1]);
+                }
+                this.cardFaces = null;
             }
             var color:Number = 0x30445b;
             if (this.selected) {
@@ -209,15 +252,9 @@ package desktop {
                 color = 0x405e78;
             }
             this.graphics.clear();
-            var label:* = this.textLabel;
             if (this.role == 1) {
                 DesktopSkin.tool(this.graphics, 0, 0, this.widthPixels, 27, this.selected, this.hovered);
                 label.textColor = this.selected ? 2107702 : 16185078;
-                return;
-            }
-            if (this.role == 2) {
-                DesktopSkin.pane(this.graphics, 68, 65, this.selected || this.hovered);
-                label.textColor = 0xffffff;
                 return;
             }
             if (this.role == 3) {

@@ -8,20 +8,20 @@ glyph/fragment. Building a long TextField path therefore repeatedly allocated
 and copied the same prefix. The clipboard boundary test exposed this with a
 64 KiB long line: the old path builder exceeded the existing editor deadline.
 
-The operation now stages only transformed source commands, including when
-source==destination. Every transform and potentially failing allocation occurs
-before destination command writes. A geometric destination reservation prevents
-reallocation on every small append. [FVM_PathCommand](../include/flashvm/path.h#L30) contains scalar POD only;
-reserved pushes cannot allocate or throw. Final contour-open state is published
-only after all commands are appended. Empty sources preserve the previous state.
+The operation snapshots the source length and reserves the destination
+tail geometrically. A self-append reads only the original prefix, even if
+the reservation moves it. [FVM_PathCommand](../include/flashvm/path.h#L30) has
+only scalar data. Reserved writes need no staging allocation. A rejected
+transform rolls back the new tail. Only a successful nonempty append
+publishes the new contour state.
 
 The public command/coordinate limits, geometry, C89 API, C++98 implementation,
 self-alias behavior and failure atomicity are unchanged. Capacity is private;
 no pointer, container ABI, callback or managed-GC contract is added.
 
-The regression injects staging/reservation allocation failures, rejects a late
+The regression injects reservation failures, rejects a late
 transformed point outside bounds, verifies original commands/open state and
-checks transformed self-append. A 1024-fragment oracle bounds cumulative
+checks transformed self-append with allocations disabled after reservation. A 1024-fragment oracle bounds cumulative
 allocation bytes linearly relative to output, without a wall-clock assertion.
 The old implementation fails that budget; the new implementation passes.
 125 selected backend-independent path/raster checks pass. Real graphical editor

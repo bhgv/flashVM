@@ -89,8 +89,8 @@ struct FVM_PairedView
     void *notify_state;        /* Borrowed until the session detaches. */
     FVM_RenderQueue *raster_queue; /* Latest scene or dependent patch; two workers for detached scenes. */
     FVM_RenderQueue *drag_queue; /* Independent worker for compositing the displayed scene. */
-    unsigned char *drag_pixels; /* Owner's spare output buffer between preview jobs. */
-    size_t drag_bytes;          /* Exact byte capacity of the spare buffer. */
+    unsigned char *patch_pixels; /* One spare output buffer for pane and drag jobs. */
+    size_t patch_bytes;          /* Exact byte capacity of the spare buffer. */
     FVM_RasterSurface retained_pixels; /* Last complete raster, moved to the next job. */
     int raster_pending; /* The latest scene, camera or pane job has yet to be collected. */
     unsigned long detached_scene; /* Pending replacement-safe scene ticket, or zero for dependent work. */
@@ -478,7 +478,7 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
         fvm_render_queue_destroy(view->shelf_queue);
         fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);
-        free(view->drag_pixels);
+        free(view->patch_pixels);
         free(view->retained_pixels.pixels);
         fvm_movie_camera_destroy(view->camera);
         fvm_movie_raster_destroy(view->camera_source);

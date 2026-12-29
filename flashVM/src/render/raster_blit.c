@@ -3,6 +3,8 @@
  * RU: Нативная композиция пикселей замороженных слоёв FlashVM.
  */
 #include "raster_blit.h"
+#include "../../ports/raster_over_blocks.h"
+#include <stdint.h>
 #include <string.h>
 
 #define FVM_BLIT_SCALE_BITS 16U /* Fraction bits for the screen-bounded sampling step. */
@@ -46,7 +48,28 @@ void fvm_raster_over(FVM_RasterSurface *dst, const FVM_RasterSurface *src, int x
     {
         unsigned char *d = dst->pixels + row * dst->stride + left * 4;
         const unsigned char *p = src->pixels + (row - y) * src->stride + (left - x) * 4;
-        for (column = left; column < right; ++column, d += 4, p += 4)
+        column = left;
+        /* EN: Retain left-to-right semantics for overlapping spans in the same row.
+         * RU: При пересечении участков строки сохранить порядок обработки слева направо. */
+        if ((uintptr_t)d - (uintptr_t)p >= FVM_OVER_BLOCK_PIXELS * 4 &&
+            (uintptr_t)p - (uintptr_t)d >= FVM_OVER_BLOCK_PIXELS * 4)
+        {
+            while ((unsigned)(right - column) >= FVM_OVER_BLOCK_PIXELS)
+            {
+                if (!fvm_port_over_block(d, p))
+                {
+                    unsigned i;
+                    for (i = 0; i < FVM_OVER_BLOCK_PIXELS; ++i)
+                    {
+                        fvm_raster_over_pixel(d + i * 4, p + i * 4);
+                    }
+                }
+                column += FVM_OVER_BLOCK_PIXELS;
+                d += FVM_OVER_BLOCK_PIXELS * 4;
+                p += FVM_OVER_BLOCK_PIXELS * 4;
+            }
+        }
+        for (; column < right; ++column, d += 4, p += 4)
         {
             fvm_raster_over_pixel(d, p);
         }

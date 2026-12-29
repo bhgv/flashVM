@@ -138,7 +138,7 @@ static void unchanged(FVM_Path *path)
 }
 
 
-/* Exercise every staging/reservation failure, self-append, late transform rejection and memory-work bounds. */
+/* Exercise reservation failure, self-append, late transform rejection and memory-work bounds. */
 int main()
 {
     FVM_Path *source = 0;
@@ -185,6 +185,13 @@ int main()
     }
     fvm_path_destroy(path);
     require(fvm_path_create(&path) == FVM_OK, "create fragment destination");
+    require(fvm_path_append(path, source, 0) == FVM_OK, "reserve a short path");
+    allowance = 0;
+    require(fvm_path_append(path, path, &matrix) == FVM_OK && fvm_path_count(path) == 6,
+            "reserved self-append allocated a staging path");
+    allowance = -1;
+    fvm_path_destroy(path);
+    require(fvm_path_create(&path) == FVM_OK, "create repeated fragment destination");
     requested = 0;
     counting = true;
     for (unsigned int index = 0; index < 1024; ++index)

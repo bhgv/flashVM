@@ -224,7 +224,8 @@ static void project(SDL_Renderer *renderer)
     static int result_focus;
 
     const int dialog = pixel(renderer, 660, 283) == 0x293d53;
-    const char *entry = "package { import flash.display.Sprite; import tools.scale; public class Entry "
+    const char *fixture = getenv("FVM_REPLAY_PROJECT_LONG_ENTRY");
+    const char *entry = fixture ? fixture : "package { import flash.display.Sprite; import tools.scale; public class Entry "
                         "extends Sprite { public function Entry() { super(); trace(scale(21)); } } }";
     const char *scale = "package tools { public function scale(x:Number):Number { return x * 2; } }";
     const char *saved = "package tools { public function scale(x:Number):Number { return x * 2; } }\n// edited";

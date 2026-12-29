@@ -208,7 +208,7 @@ extern "C" FVM_Result fvm_path_transform(FVM_Path *p, const FVM_Affine *m)
 
 
 /* Append a borrowed source with optional borrowed affine transform to an exclusive destination.
- * Returns INVALID_ARGUMENT for bounds/transform errors and OUT_OF_MEMORY on staging/reservation.
+ * Returns INVALID_ARGUMENT for bounds/transform errors and OUT_OF_MEMORY on reservation.
  * Supports source==destination; failure preserves commands/open state. No VM/GC/device callbacks. */
 extern "C" FVM_Result fvm_path_append(FVM_Path *p, const FVM_Path *source, const FVM_Affine *m)
 {
@@ -219,38 +219,39 @@ extern "C" FVM_Result fvm_path_append(FVM_Path *p, const FVM_Path *source, const
     }
     try
     {
-        /* Stage only the new commands, including self-append, before touching the destination.
-         * A failed transform/allocation preserves its entire command stream and open state. */
-        fvm_detail::vector<FVM_PathCommand> appended;
-        appended.reserve(source->commands.size());
-        for (size_t i = 0; i < source->commands.size(); ++i)
+        /* EN: Freeze the source length before reserving. Self-appends read only
+         * the original prefix, including after relocation.
+         * RU: Сохранить длину до выделения. При добавлении к себе читать только
+         * исходное начало даже после перемещения памяти. */
+        const size_t first = p->commands.size();
+        const size_t count = source->commands.size();
+        if (!count)
         {
-            FVM_PathCommand command = source->commands[i];
-            if (!fvm_path_transform_command(command, m))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            appended.push_back(command);
+            return FVM_OK;
         }
-        const bool open = source->commands.empty() ? p->open : source->open;
-        const size_t total = p->commands.size() + appended.size();
+        const size_t total = first + count;
         size_t capacity = FVM_PATH_GEOMETRY_INITIAL_APPEND_CAPACITY;
         while (capacity < total)
         {
             capacity = capacity > FVM_PATH_GEOMETRY_MAX_COMMANDS / 2
                 ? FVM_PATH_GEOMETRY_MAX_COMMANDS : capacity * 2;
         }
-        if (total)
+        p->commands.reserve(capacity);
+        /* EN: Reserved POD writes cannot throw. Rewind just the appended tail
+         * on a bad coordinate, leaving the previous contour state intact.
+         * RU: Запись простых команд в резерв не бросает исключений. При неверной
+         * координате удалить только новый хвост, сохранив состояние контура. */
+        for (size_t i = 0; i < count; ++i)
         {
-            p->commands.reserve(capacity);
+            FVM_PathCommand command = source->commands[i];
+            if (m && !fvm_path_transform_command(command, m))
+            {
+                p->commands.resize(first);
+                return FVM_INVALID_ARGUMENT;
+            }
+            p->commands.push_back(command);
         }
-        /* FVM_PathCommand is scalar POD. Reserved pushes cannot allocate or throw:
-         * all possible failures precede these writes, retaining public append atomicity. */
-        for (size_t i = 0; i < appended.size(); ++i)
-        {
-            p->commands.push_back(appended[i]);
-        }
-        p->open = open;
+        p->open = source->open;
         return FVM_OK;
     }
     catch (...)

@@ -27,8 +27,8 @@ PixelHintingFlag включает [ту же привязку к пикселя�
 внешние значения возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до записи пикселей этой
 обводки. Сцена в целом не является транзакцией.
 
-Внутренние селекторы вызова [fvm_path_draw_quality](../src/capi/path_c.cpp#L346),
-[fvm_path_mask_width_quality](../src/capi/path_c.cpp#L395), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L411) и
+Внутренние селекторы вызова [fvm_path_draw_quality](../src/capi/path_c.cpp#L347),
+[fvm_path_mask_width_quality](../src/capi/path_c.cpp#L396), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L411) и
 [fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L407) передают одну геометрию в сплошной цвет, маски
 градиента/bitmap и покрытие BitmapData.draw. Аргументы заимствуются на время
 синхронного вызова, callbacks не вызываются, глобальный стиль/кеш не сохраняется.
@@ -84,9 +84,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:407](../src/capi/bitmap_paint_c.cpp#L407) |
-| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:346](../src/capi/path_c.cpp#L346) |
+| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:347](../src/capi/path_c.cpp#L347) |
 | `fvm_path_gradient_focal_quality` | function | [src/capi/gradient_c.cpp:411](../src/capi/gradient_c.cpp#L411) |
-| `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:395](../src/capi/path_c.cpp#L395) |
+| `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:396](../src/capi/path_c.cpp#L396) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:327](../src/swf/shape.cpp#L327) |
 | `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:223](../src/swf/shape_graph.cpp#L223) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
