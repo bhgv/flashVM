@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2834 — R27 · Stage zoom and device coordinates
+
+[Stage zoom and device coordinates](SWF26_SUBSET.md#zoom) — Shared host transform for SDL output and input, tested against fractional viewport scales and MovieClip hitTest.
+
 ## 0.2833 — R27 · FP15 texture clear and D24S8 reuse
 
 [FP15 texture clear and D24S8 reuse](SWF26_SUBSET.md#preserve) — Guest draws and capture may skip the first clear. Compatible texture switches reuse depth and stencil across RGBA8/16F at 1/2/4/8 samples.

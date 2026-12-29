@@ -91,13 +91,13 @@ return/ownership and links to the detailed contract and real declarations.
 | [fvm_runtime_create](../../include/flashvm/flashvm.h#L74) | `config`: initialized borrowed settings; `out`: writable runtime owner; allocates outer VM; release only after its contexts. [Embedding](../../doc/EMBEDDING_API.md). |
 | [fvm_context_create](../../include/flashvm/flashvm.h#L82) | `runtime`: live owner; `out`: writable context pointer; allocates independent pointer/script state, borrows runtime lifetime. [Embedding](../../doc/EMBEDDING_API.md). |
 | [fvm_input_set_pointer](../../include/flashvm/input.h#L91) | `context`, finite world `x,y`: silently publish initial center, no callback/OS query; invalid input preserves state. [Input](../../include/flashvm/input.h). |
-| [fvm_host_pointer_to_world](../../include/flashvm/host.h#L33) | borrowed world→event affine, finite event `x,y`, distinct writable world outputs: inverse conversion, no allocation; invalid/singular input preserves outputs. [Host coordinates](../../doc/HOST_BACKENDS.md#event-coordinates). |
+| [fvm_host_pointer_to_world](../../include/flashvm/host.h#L49) | borrowed world→event affine, finite event `x,y`, distinct writable world outputs: inverse conversion, no allocation; invalid/singular input preserves outputs. [Host coordinates](../../doc/HOST_BACKENDS.md#event-coordinates). |
 | [fvm_input_dispatch_mouse](../../include/flashvm/mouse.h#L37) | live `context`, DOWN/MOVE/UP `type`, finite world `x,y`: publish coordinates and synchronously deliver existing Mouse listeners/drag; returns real VM status. No listener is needed to publish position. [Mouse](../../doc/MOUSE.md#delivery). |
 | [`fvm_input_dispatch_mouse_wheel`](../../include/flashvm/mouse.h#L46) | Live owner-thread context, finite signed scroll-line delta and world x/y: snapshot/GC-safe onMouseWheel(delta), pointer/drag publication; invalid input or preparation OOM preserves state, callback errors retain committed effects. [Wheel contract](../../doc/MOUSE.md#wheel-events). |
 | [fvm_input_get_pointer](../../include/flashvm/input.h#L96) | `context`, distinct writable `x,y`: copy latest world pixels without OS call/allocation. [Input](../../include/flashvm/input.h). |
 | [fvm_raster_fill_polygon](../../include/flashvm/raster.h#L46) | borrowed writable `surface`, finite `points`, vertex `count`, straight-alpha `color`: synchronous nonzero fill clipped to image; retains nothing, unsupported without graphics. [Raster](../../include/flashvm/raster.h). |
-| [fvm_host_present](../../include/flashvm/host.h#L23) | borrowed `surface`, actual available `byte_count`, synchronous `callback`, borrowed `userdata`: validate span/stride then call once; return real consumer status; no retained frame. [Frame contract](../../doc/HOST_BACKENDS.md#frame-delivery). |
-| [FVM_HostPresentCallback](../../include/flashvm/host.h#L14) | receives copied descriptor and borrowed pixels plus unchanged userdata; upload/copy before return, report [FVM_Result](../../include/flashvm/flashvm.h#L42); do not retain source or destroy its owner. [Frame contract](../../doc/HOST_BACKENDS.md#frame-delivery). |
+| [fvm_host_present](../../include/flashvm/host.h#L24) | borrowed `surface`, actual available `byte_count`, synchronous `callback`, borrowed `userdata`: validate span/stride then call once; return real consumer status; no retained frame. [Frame contract](../../doc/HOST_BACKENDS.md#frame-delivery). |
+| [FVM_HostPresentCallback](../../include/flashvm/host.h#L15) | receives copied descriptor and borrowed pixels plus unchanged userdata; upload/copy before return, report [FVM_Result](../../include/flashvm/flashvm.h#L42); do not retain source or destroy its owner. [Frame contract](../../doc/HOST_BACKENDS.md#frame-delivery). |
 | [fvm_context_destroy](../../include/flashvm/flashvm.h#L86) | live acquired `context`: release VM state after callbacks stop; pointer invalid afterward. [Embedding](../../doc/EMBEDDING_API.md). |
 | [fvm_runtime_destroy](../../include/flashvm/flashvm.h#L78) | acquired `runtime`: release outer owner after context destruction; pointer invalid afterward. [Embedding](../../doc/EMBEDDING_API.md). |
 
@@ -202,9 +202,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../include/flashvm/flashvm.h#L86) |
-| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:33](../../include/flashvm/host.h#L33) |
-| `fvm_host_present` | function | [include/flashvm/host.h:23](../../include/flashvm/host.h#L23) |
-| `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:14](../../include/flashvm/host.h#L14) |
+| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:49](../../include/flashvm/host.h#L49) |
+| `fvm_host_present` | function | [include/flashvm/host.h:24](../../include/flashvm/host.h#L24) |
+| `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:15](../../include/flashvm/host.h#L15) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../../include/flashvm/mouse.h#L37) |
 | `fvm_input_dispatch_mouse_wheel` | function | [include/flashvm/mouse.h:46](../../include/flashvm/mouse.h#L46) |
 | `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:68](../../include/flashvm/mouse.h#L68) |

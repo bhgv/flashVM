@@ -60,9 +60,10 @@ IME, audio or SWF scene; no native-device acceptance is claimed.
 | API | Purpose, ownership and blocking contract |
 | --- | --- |
 | [`fvm_raster_fill_polygon`](../../../include/flashvm/raster.h#L46) | Synchronously fill the borrowed pixel surface; no retained corners. [Raster API](../../../include/flashvm/raster.h). |
-| [`fvm_host_present`](../../../include/flashvm/host.h#L23) | Validate the actual byte span then call the borrowed synchronous consumer; no buffer transfer. [Contract](../../../doc/HOST_BACKENDS.md#frame-delivery). |
-| [`FVM_HostPresentCallback`](../../../include/flashvm/host.h#L14) | Read/copy/upload borrowed pixels before return on the caller thread. [Contract](../../../doc/HOST_BACKENDS.md#frame-delivery). |
-| [`fvm_host_pointer_to_world`](../../../include/flashvm/host.h#L33) | Convert one finite event using inverse affine; preserve outputs on error, no allocation. [Contract](../../../doc/HOST_BACKENDS.md#event-coordinates). |
+| [`fvm_host_present`](../../../include/flashvm/host.h#L24) | Validate the actual byte span then call the borrowed synchronous consumer; no buffer transfer. [Contract](../../../doc/HOST_BACKENDS.md#frame-delivery). |
+| [`FVM_HostPresentCallback`](../../../include/flashvm/host.h#L15) | Read/copy/upload borrowed pixels before return on the caller thread. [Contract](../../../doc/HOST_BACKENDS.md#frame-delivery). |
+| [`fvm_host_stage_transform`](../../../doc/FVM_HOST_STAGE_TRANSFORM.md) | Compose a 1.6× layout with 125% output zoom. The host owns the matrix. [Масштаб хоста](../../../doc/FVM_HOST_STAGE_TRANSFORM.ru.md). |
+| [`fvm_host_pointer_to_world`](../../../include/flashvm/host.h#L49) | Convert one finite event using inverse affine; preserve outputs on error, no allocation. [Contract](../../../doc/HOST_BACKENDS.md#event-coordinates). |
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Initialize caller-owned configuration without acquiring a VM. [Embedding](../../../doc/EMBEDDING_API.md). |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | Acquire a runtime, returned through caller storage; release after contexts. [Embedding](../../../doc/EMBEDDING_API.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Acquire isolated context input state owned by the runtime. [Embedding](../../../doc/EMBEDDING_API.md). |
@@ -83,9 +84,10 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:33](../../../include/flashvm/host.h#L33) |
-| `fvm_host_present` | function | [include/flashvm/host.h:23](../../../include/flashvm/host.h#L23) |
-| `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:14](../../../include/flashvm/host.h#L14) |
+| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:49](../../../include/flashvm/host.h#L49) |
+| `fvm_host_present` | function | [include/flashvm/host.h:24](../../../include/flashvm/host.h#L24) |
+| `fvm_host_stage_transform` | function | [include/flashvm/host.h:38](../../../include/flashvm/host.h#L38) |
+| `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:15](../../../include/flashvm/host.h#L15) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../../../include/flashvm/mouse.h#L37) |
 | `fvm_input_get_pointer` | function | [include/flashvm/input.h:96](../../../include/flashvm/input.h#L96) |
 | `fvm_raster_fill_polygon` | function | [include/flashvm/raster.h:46](../../../include/flashvm/raster.h#L46) |

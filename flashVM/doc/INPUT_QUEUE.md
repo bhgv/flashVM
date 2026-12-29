@@ -33,7 +33,7 @@ payloads. Script recipients/GC roots remain the normal dispatchers' responsibili
 No capture call runs a handler or changes polling/pointer state. Producer
 storage may be reused immediately after return. Coordinates must already be
 world pixels, converted **once** using the backend's actual event transform;
-use [`fvm_host_pointer_to_world`](../include/flashvm/host.h#L33) where appropriate. For a keyboard transition
+use [`fvm_host_pointer_to_world`](../include/flashvm/host.h#L49) where appropriate. For a keyboard transition
 capture the host's pointer position at that event, not a later final-frame state.
 Snapshots retain no managed roots and cannot turn into a dangling SDK pointer.
 
@@ -206,7 +206,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:33](../include/flashvm/host.h#L33) |
+| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:49](../include/flashvm/host.h#L49) |
 | `fvm_input_clear_queue` | function | [include/flashvm/input_queue.h:69](../include/flashvm/input_queue.h#L69) |
 | `fvm_input_dispatch_mouse_wheel` | function | [include/flashvm/mouse.h:46](../include/flashvm/mouse.h#L46) |
 | `fvm_input_enqueue` | function | [include/flashvm/input_queue.h:26](../include/flashvm/input_queue.h#L26) |

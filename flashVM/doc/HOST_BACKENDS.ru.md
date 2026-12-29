@@ -14,11 +14,11 @@ Clutter, Cogl, GLES и оконной системы. VM рисует в при�
 и доступный объём до вызова адаптера. Хозяин буфера передаёт реальное число
 доступных байтов от pixels: произвольный указатель функция проверить не может.
 Межстрочный padding допустим; padding после последней строки необязателен.
-[`FVM_HOST_RGBA_BYTES`](../include/flashvm/host.h#L9) равен четырём. Порядок каналов RGBA, alpha прямая,
+[`FVM_HOST_RGBA_BYTES`](../include/flashvm/host.h#L10) равен четырём. Порядок каналов RGBA, alpha прямая,
 начало сверху слева, stride в байтах. BGRA, premultiplied alpha и переворот
 строк при необходимости преобразует адаптер.
 
-[`FVM_HostPresentCallback`](../include/flashvm/host.h#L14) получает копию описателя и заимствованные пиксели
+[`FVM_HostPresentCallback`](../include/flashvm/host.h#L15) получает копию описателя и заимствованные пиксели
 синхронно в вызывающем потоке. До возврата нужно загрузить/скопировать кадр;
 для асинхронной отправки нужна собственная копия. Вызывающий сохраняет буфер
 и описатель живыми и неизменными до возврата. Владение не передаётся, API
@@ -91,9 +91,11 @@ flashvm_tests_host проверяет padding/последнюю строку, �
 [Хост C89 без SDL](../examples/frontends/headless/README.md) реально рисует
 квадрат, проверяет/передаёт RGBA-кадр, обращает масштаб и перенос события,
 доставляет down/up в context. Смешанная SDL-очередь теперь тоже применяет
-[fvm_host_pointer_to_world](../include/flashvm/host.h#L33) к каждому сохранённому событию; после уже выполненной
+[fvm_host_pointer_to_world](../include/flashvm/host.h#L49) к каждому сохранённому событию; после уже выполненной
 SDL-нормализации остаётся только восстановить начало сцены. Порядок, ошибки
 и сброс фокуса сохраняются. При отсутствии графики пример явно пропускается.
+
+[fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.ru.md) переводит логическое размещение Stage в пиксели устройства или единицы событий окна.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -106,10 +108,11 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_Affine` | struct | [include/flashvm/path.h:39](../include/flashvm/path.h#L39) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:33](../include/flashvm/host.h#L33) |
-| `fvm_host_present` | function | [include/flashvm/host.h:23](../include/flashvm/host.h#L23) |
-| `FVM_HOST_RGBA_BYTES` | macro / define | [include/flashvm/host.h:9](../include/flashvm/host.h#L9) |
-| `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:14](../include/flashvm/host.h#L14) |
+| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:49](../include/flashvm/host.h#L49) |
+| `fvm_host_present` | function | [include/flashvm/host.h:24](../include/flashvm/host.h#L24) |
+| `FVM_HOST_RGBA_BYTES` | macro / define | [include/flashvm/host.h:10](../include/flashvm/host.h#L10) |
+| `fvm_host_stage_transform` | function | [include/flashvm/host.h:38](../include/flashvm/host.h#L38) |
+| `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:15](../include/flashvm/host.h#L15) |
 | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../include/flashvm/mouse.h#L37) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

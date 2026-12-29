@@ -3229,7 +3229,7 @@ BTN_LEFT/BTN_TOUCH; [контракты и тесты](frontends/linux_fb/README
 
 **Тип:** исполняемый C89. **README:** [frontends/headless/README.md](frontends/headless/README.md).
 
-Рисует реальный квадрат, передаёт RGBA-кадр синхронному consumer и проверяет мировые координаты down/up в VM. Не требует оконного SDK; при NO_GRAPHICS явно пропускается.
+Проверяет [масштаб 125%](../doc/FVM_HOST_STAGE_TRANSFORM.ru.md), рисует квадрат, передаёт RGBA-кадр синхронному consumer и проверяет мировые координаты down/up в VM. Не требует оконного SDK; при NO_GRAPHICS явно пропускается.
 
 **Файлы:** [main.c](frontends/headless/main.c).
 

@@ -1367,20 +1367,28 @@ FVM_Result fvm_desktop_window_pump_clip_input(
             return result;
         }
     }
-    if (view->classic_stage)
-    {
-        world_to_event.xx = view->stage_layout.scale_x;
-        world_to_event.yy = view->stage_layout.scale_y;
-        world_to_event.x0 = view->stage_layout.x;
-        world_to_event.y0 = view->stage_layout.y;
-    }
     if (view->stage_fullscreen.cropped)
     {
         origin_x += view->stage_fullscreen.x;
         origin_y += view->stage_fullscreen.y;
     }
-    world_to_event.x0 -= origin_x * world_to_event.xx;
-    world_to_event.y0 -= origin_y * world_to_event.yy;
+    if (view->classic_stage)
+    {
+        /* EN: SDL window events already use logical units.
+         * RU: События окна SDL уже заданы в логических единицах. */
+        result = fvm_host_stage_transform(&view->stage_layout, origin_x, origin_y,
+            view->stage_window_width, view->stage_window_height,
+            view->stage_window_width, view->stage_window_height, &world_to_event);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    else
+    {
+        world_to_event.x0 = -origin_x;
+        world_to_event.y0 = -origin_y;
+    }
     view->pumping_events = 1;
     remaining = view->event_count;
     epoch = view->event_epoch;

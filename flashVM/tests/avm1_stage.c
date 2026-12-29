@@ -4,6 +4,8 @@
  */
 #include "flashvm/flashvm.h"
 #include "flashvm/gc.h"
+#include "flashvm/host.h"
+#include <math.h>
 #include "flashvm/stage.h"
 #include "flashvm/standard.h"
 #include "flashvm/value.h"
@@ -70,6 +72,27 @@ static FVM_Result on_resize(FVM_Context *context, FVM_Object *self, unsigned int
 }
 
 
+/* EN: Check logical events and rounded, independently scaled device pixels.
+ * RU: Сверить события окна и независимо округлённые пиксели устройства. */
+static int zoom(const FVM_StageLayout *layout)
+{
+    const unsigned int sizes[][2] = {{200, 200}, {250, 250}, {300, 300}, {351, 349}};
+    const double u = layout->x + 71.25 * layout->scale_x;
+    const double v = layout->y + 22.75 * layout->scale_y;
+    unsigned int i;
+    for (i = 0; i < sizeof(sizes) / sizeof(sizes[0]); ++i)
+    {
+        FVM_Affine transform;
+        double x, y;
+        CHECK(fvm_host_stage_transform(layout, -10.5, 6.25, 200, 200, sizes[i][0], sizes[i][1],
+            &transform) == FVM_OK);
+        CHECK(fvm_host_pointer_to_world(&transform, u * sizes[i][0] / 200, v * sizes[i][1] / 200,
+            &x, &y) == FVM_OK && fabs(x - 60.75) < 1e-10 && fabs(y - 29) < 1e-10);
+    }
+    return 1;
+}
+
+
 /* EN: Check member visibility and the resize and rendering contract for an authored 100×50 frame.
  * RU: Проверить видимость членов, изменение размеров и вывод кадра 100×50. */
 static int check_stage(FVM_Context *context, unsigned char version)
@@ -105,14 +128,17 @@ static int check_stage(FVM_Context *context, unsigned char version)
         value.type == FVM_VALUE_STRING && strcmp(value.string, "showAll") == 0);
     CHECK(fvm_stage_get_layout(context, 100, 50, 200, 200, &layout) == FVM_OK &&
         layout.scale_x == 2 && layout.scale_y == 2 && layout.x == 0 && layout.y == 50 && layout.show_menu);
+    CHECK(zoom(&layout));
     CHECK(set_text(context, stage, "scaleMode", "noBorder") == FVM_OK);
     CHECK(set_text(context, stage, "align", "BR") == FVM_OK);
     CHECK(fvm_stage_get_layout(context, 100, 50, 200, 200, &layout) == FVM_OK &&
         layout.scale_x == 4 && layout.scale_y == 4 && layout.x == -200 && layout.y == 0);
+    CHECK(zoom(&layout));
     CHECK(set_text(context, stage, "scaleMode", "exactFit") == FVM_OK);
     CHECK(set_text(context, stage, "scaleMode", "unknown") == FVM_OK);
     CHECK(fvm_stage_get_layout(context, 100, 50, 200, 200, &layout) == FVM_OK &&
         layout.scale_x == 2 && layout.scale_y == 4 && layout.x == 0 && layout.y == 0);
+    CHECK(zoom(&layout));
     CHECK(fvm_stage_set_viewport(context, 200, 200) == FVM_OK && number_is(context, stage, "width", 100));
     CHECK(set_text(context, stage, "scaleMode", "noScale") == FVM_OK);
     CHECK(set_text(context, stage, "align", "TL") == FVM_OK);
@@ -121,6 +147,7 @@ static int check_stage(FVM_Context *context, unsigned char version)
     CHECK(fvm_object_set(context, stage, "showMenu", &value) == FVM_OK);
     CHECK(fvm_stage_get_layout(context, 100, 50, 200, 200, &layout) == FVM_OK &&
         layout.scale_x == 1 && layout.scale_y == 1 && layout.x == 0 && layout.y == 0 && !layout.show_menu);
+    CHECK(zoom(&layout));
     state.stage = stage;
     state.calls = 0;
     state.width = 300;

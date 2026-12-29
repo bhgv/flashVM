@@ -16,11 +16,11 @@ arithmetic and available bytes before entering the backend. `byte_count` is the
 actual accessible allocation span from `surface->pixels`, supplied by the owner;
 the function cannot discover whether an arbitrary pointer is valid. Padding
 between rows is accepted; final-row trailing padding is not required.
-[`FVM_HOST_RGBA_BYTES`](../include/flashvm/host.h#L9) is four. Channel order is RGBA, alpha is straight,
+[`FVM_HOST_RGBA_BYTES`](../include/flashvm/host.h#L10) is four. Channel order is RGBA, alpha is straight,
 coordinates start at the top-left, and stride is in bytes. Conversion to
 premultiplied alpha, BGRA or another row orientation belongs to the backend.
 
-The [`FVM_HostPresentCallback`](../include/flashvm/host.h#L14) receives a copied descriptor and borrowed pixels,
+The [`FVM_HostPresentCallback`](../include/flashvm/host.h#L15) receives a copied descriptor and borrowed pixels,
 synchronously on the caller's thread. It must copy/upload the bytes before
 returning, or make its own owned copy for asynchronous submission. The caller
 keeps descriptor/storage alive and stable during the call. No buffer ownership
@@ -100,10 +100,12 @@ the implementation is C++98. See the current stage report for executed runs.
 [Headless C89 host](../examples/frontends/headless/README.md) renders a
 real raster square, validates/consumes its borrowed RGBA frame, converts a
 scaled/translated event, and dispatches down/up into a context without SDL.
-The SDL FIFO now uses [fvm_host_pointer_to_world](../include/flashvm/host.h#L33) for each saved event as well;
+The SDL FIFO now uses [fvm_host_pointer_to_world](../include/flashvm/host.h#L49) for each saved event as well;
 SDL has already normalized its coordinates, so its remaining matrix restores
 only the authored stage origin. Event batching/error/focus-reset rules stay
 the same. The example needs a raster backend and explicitly skips without one.
+
+[fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.md) converts a logical Stage layout to device pixels or window event units.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -116,10 +118,11 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_Affine` | struct | [include/flashvm/path.h:39](../include/flashvm/path.h#L39) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:33](../include/flashvm/host.h#L33) |
-| `fvm_host_present` | function | [include/flashvm/host.h:23](../include/flashvm/host.h#L23) |
-| `FVM_HOST_RGBA_BYTES` | macro / define | [include/flashvm/host.h:9](../include/flashvm/host.h#L9) |
-| `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:14](../include/flashvm/host.h#L14) |
+| `fvm_host_pointer_to_world` | function | [include/flashvm/host.h:49](../include/flashvm/host.h#L49) |
+| `fvm_host_present` | function | [include/flashvm/host.h:24](../include/flashvm/host.h#L24) |
+| `FVM_HOST_RGBA_BYTES` | macro / define | [include/flashvm/host.h:10](../include/flashvm/host.h#L10) |
+| `fvm_host_stage_transform` | function | [include/flashvm/host.h:38](../include/flashvm/host.h#L38) |
+| `FVM_HostPresentCallback` | callback typedef | [include/flashvm/host.h:15](../include/flashvm/host.h#L15) |
 | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../include/flashvm/mouse.h#L37) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

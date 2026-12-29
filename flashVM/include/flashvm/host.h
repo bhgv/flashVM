@@ -2,6 +2,7 @@
 #ifndef FLASHVM_HOST_H
 #define FLASHVM_HOST_H
 #include "path.h"
+#include "stage.h"
 #ifdef __cplusplus
 extern "C"
 {
@@ -22,6 +23,21 @@ typedef FVM_Result (*FVM_HostPresentCallback)(const FVM_RasterSurface *surface, 
  * Calls are synchronous on the caller's thread; backend thread rules still apply. */
 FVM_API FVM_Result fvm_host_present(const FVM_RasterSurface *surface, size_t byte_count,
                                     FVM_HostPresentCallback callback, void *userdata);
+
+
+/* EN: Compose Stage layout, authored origin and the actual output/logical
+ * ratios once. Use equal extents for events already in logical pixels.
+ * All extents and scales must be positive. Nonfinite coordinates, overflow
+ * and degenerate transforms return INVALID_ARGUMENT without touching out.
+ * No VM, callback or allocation. Inputs are borrowed for this call.
+ * RU: Составить размещение Stage, начало в авторских координатах и отношения
+ * размеров вывода к логическим. Для логических событий указать равные размеры.
+ * Размеры и масштабы положительны. Нечисловые или бесконечные координаты,
+ * переполнение и вырождение дают INVALID_ARGUMENT без изменения out.
+ * Без VM, callback и выделения памяти. Входные данные заимствованы на вызов. */
+FVM_API FVM_Result fvm_host_stage_transform(const FVM_StageLayout *layout,
+    double origin_x, double origin_y, unsigned int logical_width, unsigned int logical_height,
+    unsigned int output_width, unsigned int output_height, FVM_Affine *out);
 
 
 /* Invert the host's world-to-event-space affine transform for one event.

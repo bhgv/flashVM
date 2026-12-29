@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R27: Масштаб Stage и координаты устройства](SWF26_SUBSET.ru.md#zoom).
+
 [R27: Очистка целей FP15 и перенос D24S8](SWF26_SUBSET.ru.md#preserve).
 
 [R27: Цели SWF26 и профили вызывающего кода FP15](SWF26_SUBSET.ru.md#targets).
@@ -264,6 +266,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 - [fvm_graphics_program_set_sampler_state](FVM_GRAPHICS_PROGRAM_SET_SAMPLER_STATE.md) / [RU](FVM_GRAPHICS_PROGRAM_SET_SAMPLER_STATE.ru.md).
 - [fvm_graphics_program_get_sampler_state](FVM_GRAPHICS_PROGRAM_GET_SAMPLER_STATE.md) / [RU](FVM_GRAPHICS_PROGRAM_GET_SAMPLER_STATE.ru.md).
 
+[fvm_host_stage_transform](FVM_HOST_STAGE_TRANSFORM.ru.md) · [Stage](SWF26_SUBSET.ru.md#zoom).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -309,6 +313,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_graphics_texture_layout_rectangle` | function | [include/flashvm/graphics_texture.h:169](../include/flashvm/graphics_texture.h#L169) |
 | `fvm_graphics_texture_read_half` | function | [include/flashvm/graphics_texture_half.h:48](../include/flashvm/graphics_texture_half.h#L48) |
 | `fvm_graphics_texture_upload_half` | function | [include/flashvm/graphics_texture_half.h:37](../include/flashvm/graphics_texture_half.h#L37) |
+| `fvm_host_stage_transform` | function | [include/flashvm/host.h:38](../include/flashvm/host.h#L38) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_clip_key_code` | function | [include/flashvm/keyboard.h:68](../include/flashvm/keyboard.h#L68) |
 | `fvm_input_dispatch_gesture_event` | function | [include/flashvm/gesture_event.h:62](../include/flashvm/gesture_event.h#L62) |

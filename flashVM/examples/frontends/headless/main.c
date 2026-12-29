@@ -31,7 +31,8 @@ int main(void)                                                                  
                                HOST_DEMO_SIZE * FVM_HOST_RGBA_BYTES};            /* Tightly packed stride. */
     FVM_RasterPoint corners[4] = {{2, 2}, {14, 2}, {14, 14}, {2, 14}};           /* Interior red square. */
     FVM_RasterColor red = {255, 0, 0, 255};                                      /* Straight-alpha opaque fill. */
-    FVM_Affine world_to_host = {2, 0, 0, 2, 100, 50};                            /* Device scale and actor offset, once. */
+    FVM_StageLayout layout = {80, 40, 1.6, 1.6, FVM_STAGE_SHOW_ALL, 1};          /* Logical content placement. */
+    FVM_Affine world_to_host;                                                    /* Output in physical device pixels. */
     FVM_Config config;                                                           /* Own initialized configuration storage. */
     FVM_Runtime *runtime = 0;                                                    /* Destroy after the context. */
     FVM_Context *context = 0;                                                    /* Own pointer state without any platform types. */
@@ -62,6 +63,10 @@ int main(void)                                                                  
     {                                                   /* Begin conditional branch: Establish a single-thread VM input owner. */
         status = fvm_context_create(runtime, &context); /* No script listeners are needed for pointer publication. */
     } /* End conditional branch: Establish a single-thread VM input owner. */
+    if (status == FVM_OK)                                                       /* Convert 320×200 logical to 400×250 physical pixels. */
+    {                                                                           /* Compose device zoom exactly once. */
+        status = fvm_host_stage_transform(&layout, 0, 0, 320, 200, 400, 250, &world_to_host); /* Effective scale 2, offset 100,50. */
+    }                                                                           /* Preserve transform failures for the final status. */
     if (status == FVM_OK)                                                                /* Convert a host event using exactly the presentation transform. */
     {                                                                                    /* Begin conditional branch: Convert a host event using exactly the presentation transform. */
         status = fvm_host_pointer_to_world(&world_to_host, 120, 90, &world_x, &world_y); /* Expect 10,20. */

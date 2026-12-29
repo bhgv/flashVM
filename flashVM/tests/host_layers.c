@@ -60,6 +60,36 @@ static FVM_Object *add(FVM_Context *context, FVM_Object *root, const char *name,
 }
 
 
+/* EN: Hit a real vector shape using physical and logical event coordinates.
+ * RU: Проверить попадание в реальный контур из физических и логических координат. */
+static void zoom_hit(FVM_Context *context, FVM_Object *clip)
+{
+    const FVM_StageLayout layout = {8, 12, 1.5, 1.25, FVM_STAGE_EXACT_FIT, 1};
+    const unsigned int widths[] = {320, 400, 480, 560};
+    unsigned int i;
+    for (i = 0; i < sizeof(widths) / sizeof(widths[0]); ++i)
+    {
+        const double ratio = widths[i] / 320.0;
+        FVM_Affine transform;
+        FVM_Value input[3], hit;
+        unsigned int outside;
+        CHECK(fvm_host_stage_transform(&layout, -2, 3, 320, 200, widths[i], widths[i]*5/8,
+            &transform) == FVM_OK);
+        for (outside = 0; outside < 2; ++outside)
+        {
+            double x, y;
+            CHECK(fvm_host_pointer_to_world(&transform, (outside ? 59.0 : 26.0)*ratio, 20.75*ratio,
+                &x, &y) == FVM_OK);
+            fvm_value_number(input, x);
+            fvm_value_number(input+1, y);
+            fvm_value_boolean(input+2, 1);
+            CHECK(fvm_object_call(context, clip, "hitTest", 3, input, &hit) == FVM_OK &&
+                hit.type == FVM_VALUE_BOOLEAN && !!hit.boolean == !outside);
+        }
+    }
+}
+
+
 /* EN: Exercise the owner-thread update path; the context owns all VM objects.
  * RU: Проверить обновление в потоке владельца. Контекст владеет объектами VM. */
 int main(void)
@@ -84,6 +114,7 @@ int main(void)
     CHECK(fvm_host_layers_create(&layers) == FVM_OK);
     CHECK(fvm_host_layers_get(layers, 0, &desktop) == FVM_NOT_FOUND);
     window = add(context, root, "window", 30, 30, 20, 0xff0000UL);
+    zoom_hit(context, window);
     add(context, root, "background", 0, STAGE_WIDTH, STAGE_HEIGHT, 0x0000ffUL);
     add(context, root, "left", 10, 12, STAGE_HEIGHT, 0x00ff00UL);
     shelf = add(context, root, "right", 20, 12, STAGE_HEIGHT, 0x00ff00UL);

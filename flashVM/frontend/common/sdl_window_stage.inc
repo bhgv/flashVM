@@ -9,28 +9,37 @@
 static int draw_classic_stage(FVM_DesktopWindow *view)
 {
     int output_width, output_height;
-    double device_x, device_y;
+    FVM_Affine transform;
     SDL_FRect destination;
     if (SDL_GetRendererOutputSize(view->renderer, &output_width, &output_height) != 0)
     {
         return -1;
     }
-    device_x = (double)output_width / view->stage_window_width;
-    device_y = (double)output_height / view->stage_window_height;
+    if (output_width <= 0 || output_height <= 0)
+    {
+        /* EN: A minimized window has no drawable area.
+         * RU: У свёрнутого окна нет области вывода. */
+        return 0;
+    }
     if (view->stage_raster_viewport)
     {
         destination.x = 0;
         destination.y = 0;
-        destination.w = (float)(view->logical_width * device_x);
-        destination.h = (float)(view->logical_height * device_y);
+        destination.w = (float)((double)view->logical_width * output_width / view->stage_window_width);
+        destination.h = (float)((double)view->logical_height * output_height / view->stage_window_height);
         return SDL_RenderCopyF(view->renderer, view->texture, NULL, &destination);
     }
-    destination.x = (float)(view->stage_layout.x * device_x);
-    destination.y = (float)(view->stage_layout.y * device_y);
+    if (fvm_host_stage_transform(&view->stage_layout, 0, 0,
+            view->stage_window_width, view->stage_window_height, output_width, output_height, &transform) != FVM_OK)
+    {
+        return -1;
+    }
+    destination.x = (float)transform.x0;
+    destination.y = (float)transform.y0;
     destination.w = (float)((view->stage_fullscreen.cropped ? view->stage_fullscreen.width : view->logical_width) *
-                            view->stage_layout.scale_x * device_x);
+                            transform.xx);
     destination.h = (float)((view->stage_fullscreen.cropped ? view->stage_fullscreen.height : view->logical_height) *
-                            view->stage_layout.scale_y * device_y);
+                            transform.yy);
     return SDL_RenderCopyF(view->renderer, view->texture, NULL, &destination);
 }
 

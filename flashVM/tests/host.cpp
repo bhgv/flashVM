@@ -157,5 +157,29 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
+    FVM_StageLayout layout = {3, 4, 1, 1, FVM_STAGE_NO_SCALE, 1};
+    const double bad[] = {0, -1, std::numeric_limits<double>::quiet_NaN(),
+        std::numeric_limits<double>::infinity(), std::numeric_limits<double>::max()};
+    m.xx = 8;
+    m.x0 = 11;
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+    {
+        layout.scale_x = bad[i];
+        if (fvm_host_stage_transform(&layout, 0, 0, 10, 10, 20, 20, &m) != FVM_INVALID_ARGUMENT ||
+            m.xx != 8 || m.x0 != 11)
+        {
+            return EXIT_FAILURE;
+        }
+    }
+    layout.scale_x = 1;
+    if (fvm_host_stage_transform(&layout, 0, 0, 0, 10, 20, 20, &m) != FVM_INVALID_ARGUMENT ||
+        fvm_host_stage_transform(&layout, 0, 0, 10, 10, 20, 0, &m) != FVM_INVALID_ARGUMENT ||
+        fvm_host_stage_transform(&layout, bad[2], 0, 10, 10, 20, 20, &m) != FVM_INVALID_ARGUMENT ||
+        fvm_host_stage_transform(&layout, 0, 0, 10, 10, 20, 20, 0) != FVM_INVALID_ARGUMENT ||
+        fvm_host_stage_transform(0, 0, 0, 10, 10, 20, 20, &m) != FVM_INVALID_ARGUMENT ||
+        m.xx != 8 || m.x0 != 11)
+    {
+        return EXIT_FAILURE;
+    }
     return 0;
 }

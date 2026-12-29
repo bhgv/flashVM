@@ -52,6 +52,36 @@ fvm_host_present(const FVM_RasterSurface *surface, size_t byte_count, FVM_HostPr
 }
 
 
+/* EN/RU: Contract/Договор — flashvm/host.h. */
+extern "C" FVM_Result fvm_host_stage_transform(const FVM_StageLayout *layout,
+    double origin_x, double origin_y, unsigned int logical_width, unsigned int logical_height,
+    unsigned int output_width, unsigned int output_height, FVM_Affine *out)
+{
+    if (!layout || !out || !logical_width || !logical_height || !output_width || !output_height ||
+        !host_finite(origin_x) || !host_finite(origin_y) || !host_finite(layout->x) || !host_finite(layout->y) ||
+        !host_finite(layout->scale_x) || !host_finite(layout->scale_y) ||
+        layout->scale_x <= 0 || layout->scale_y <= 0)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const double dx = static_cast<double>(output_width) / logical_width;
+    const double dy = static_cast<double>(output_height) / logical_height;
+    FVM_Affine next;
+    next.xx = layout->scale_x * dx;
+    next.yy = layout->scale_y * dy;
+    next.xy = next.yx = 0;
+    next.x0 = (layout->x - origin_x * layout->scale_x) * dx;
+    next.y0 = (layout->y - origin_y * layout->scale_y) * dy;
+    if (!host_finite(next.xx) || !host_finite(next.yy) || !host_finite(next.x0) || !host_finite(next.y0) ||
+        next.xx <= 0 || next.yy <= 0 || (next.xx < next.yy ? next.xx / next.yy : next.yy / next.xx) == 0)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = next;
+    return FVM_OK;
+}
+
+
 /* Normalize linear coefficients before inversion to avoid determinant overflow. */
 extern "C" FVM_Result
 fvm_host_pointer_to_world(const FVM_Affine *matrix, double host_x, double host_y, double *world_x, double *world_y)
