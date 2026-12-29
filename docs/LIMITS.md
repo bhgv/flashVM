@@ -14,6 +14,7 @@ chunk and viewport sizes.
 | Date | Change | Basis and verification |
 | --- | --- | --- |
 | 2026-12-29 | AVM2 forward register regions use the existing compilation and emitted-code budgets. A region admits enough guest work for one complete passage. | With less work available, the ordinary dispatcher reaches the exact instruction boundary. The regression checks every budget from one instruction through full execution. [Entry](../flashVM/src/avm2/register_jit/register_loop_runtime.cpp) · [Test](../flashVM/tests/avm2_register_regions.cpp) |
+| 2026-12-29 | **0.2853:** SWF39–43 share the tested Player subset. Historical FP31/32 SDK comparison, TVSDK deltas, hardware, six-ABI validation and R48 release sign-off remain open. |
 | 2026-12-29 | **0.2852:** SWF38 supports a host-approved playback selector and hotplug notifications. The reference tests use a mock switch. Real device migration, scheduling and OS backends remain open. |
 | 2026-12-29 | **0.2851:** SWF37 includes a portable current-frame solid path spool. Host clipping and submission required. Direct2D, printer drivers and full FP26 parity remain open. |
 | 2026-12-29 | **0.2850:** One active grant per device, exact trusted HTTP(S) URL ≤4096 bytes. Filters enumeration and new acquisition. Revoke before navigation. Legacy registrations still cover the whole context. |

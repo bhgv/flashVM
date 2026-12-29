@@ -45,7 +45,7 @@ int main(void)
     }
     CHECK(swl_encode_zws(fws, sizeof(fws), write_movie, &state, error, sizeof(error)));
     CHECK(state.calls == 1 && !memcmp(fws, original, sizeof(fws)));
-    for (unsigned version = 14; version <= 38; ++version)
+    for (unsigned version = 14; version <= 43; ++version)
     {
         fws[3] = (unsigned char)version;
         state.version = version;

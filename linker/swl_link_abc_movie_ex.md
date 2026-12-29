@@ -16,8 +16,8 @@ int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, 
 | Parameter | Contract |
 | --- | --- |
 | options, blocks/count, document_class | Original API rules. Borrowed during the call. |
-| swf_version | Integer 9–38, never automatically promoted. |
-| encoding | SWL_ABC_FWS (0), SWL_ABC_CWS (1), SWL_ABC_ZWS (2). The last requires SWF13–38 and the enabled LZMA SDK. |
+| swf_version | Integer 9–43, never automatically promoted. |
+| encoding | SWL_ABC_FWS (0), SWL_ABC_CWS (1), SWL_ABC_ZWS (2). The last requires SWF13–43 and the enabled LZMA SDK. |
 | writer/user | One call with the complete result; bytes are valid only during the callback. |
 | error/capacity | Optional caller diagnostic buffer. |
 

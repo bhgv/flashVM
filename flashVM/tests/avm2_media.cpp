@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Verify SWF 9 authored PCM events and a ScreenVideo packet with AVM2 enabled.
- * RU: Проверить авторские события PCM и пакет ScreenVideo в SWF 9 с AVM2.
+ * EN: Verify SWF 9–43 authored PCM events and a ScreenVideo packet with AVM2 enabled.
+ * RU: Проверить авторские события PCM и пакет ScreenVideo в SWF 9–43 с AVM2.
  */
 #include "avm2_fixture.hpp"
 #include "flashvm/execution_mode.h"
@@ -45,9 +45,9 @@ bool screen(Bytes &packet)
 
 /* EN: Assemble two frames with one ABC script, authored sound start/stop and optional video.
  * RU: Собрать два кадра с одним скриптом ABC, запуском и остановкой звука и необязательным видео. */
-Bytes media_movie(bool video)
+Bytes media_movie(bool video, unsigned char version)
 {
-    const unsigned char header[] = {'F', 'W', 'S', 9, 0, 0, 0, 0, 8, 0, 0, 12, 2, 0};
+    const unsigned char header[] = {'F', 'W', 'S', version, 0, 0, 0, 0, 8, 0, 0, 12, 2, 0};
     const unsigned char attributes[] = {8, 0, 0, 0};
     const unsigned char abc[] = {16, 0, 46, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1};
     const unsigned char code[] = {0xd0, 0x30, 0x47};
@@ -125,10 +125,10 @@ bool pixels(FVM_Context *context, FVM_Object *root)
 
 /* EN: Check the real AVM2 root path, frame playback and machine-code entries.
  * RU: Проверить штатный корень AVM2, проигрывание кадров и машинные входы. */
-bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, bool video)
+bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, bool video, unsigned char version)
 {
     FVM_Context *context = 0;
-    const Bytes image = media_movie(video);
+    const Bytes image = media_movie(video, version);
     if (image.empty() || fvm_context_create(runtime, &context) != FVM_OK)
     {
         return false;
@@ -156,8 +156,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, bool video)
         fvm_execution_get_stats(context, &stats) == FVM_OK &&
         (native ? stats.native_entries && !stats.interpreter_entries && !stats.fallbacks :
                   !stats.native_entries && stats.interpreter_entries);
-    std::fprintf(passed ? stdout : stderr, "AVM2 media mode %d on %s, video %d, status %d, events %u\n",
-        mode, fvm_jit_backend_name(), video, result, events);
+    std::fprintf(passed ? stdout : stderr, "AVM2 media SWF%u mode %d on %s, video %d, status %d, events %u\n",
+        unsigned(version), mode, fvm_jit_backend_name(), video, result, events);
     fvm_context_destroy(context);
     return passed;
 }
@@ -178,7 +178,12 @@ int main()
 #if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
     video = fvm_video_decoder_has(FVM_VIDEO_SCREEN) != 0;
 #endif
-    const bool passed = verify(runtime, FVM_EXECUTION_INTERPRETER, video) && verify(runtime, FVM_EXECUTION_JIT, video);
+    bool passed = true;
+    for (unsigned char version = 9; version <= 43 && passed; ++version)
+    {
+        passed = verify(runtime, FVM_EXECUTION_INTERPRETER, video, version) &&
+            verify(runtime, FVM_EXECUTION_JIT, video, version);
+    }
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

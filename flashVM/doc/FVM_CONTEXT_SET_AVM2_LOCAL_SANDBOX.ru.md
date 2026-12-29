@@ -17,10 +17,10 @@ FVM_Result fvm_context_set_avm2_local_sandbox(FVM_Context *context, FVM_AVM2Loca
 
 | mode | Действие для локального AVM2 |
 | --- | --- |
-| [`FVM_AVM2_LOCAL_AUTO`](../include/flashvm/avm2_api_profile.h#L55) | По умолчанию. Сетевой режим для корня или вызывающего SWF34+ либо явного профиля FP23+. В остальных случаях сохраняется прежняя маршрутизация. Снижение предела API не открывает файлы для SWF34+. |
-| [`FVM_AVM2_LOCAL_FILE`](../include/flashvm/avm2_api_profile.h#L56) | localWithFile. Разрешено чтение смонтированных файлов. Заблокированы соединения сокетов, обращения к контейнеру и загрузка политики. |
-| [`FVM_AVM2_LOCAL_NETWORK`](../include/flashvm/avm2_api_profile.h#L57) | localWithNetwork. Запрещены локальные загрузки VFS. Для сетевых мостов сохраняются правила хоста. |
-| [`FVM_AVM2_LOCAL_TRUSTED`](../include/flashvm/avm2_api_profile.h#L58) | localTrusted. Разрешены оба пути с проверками провайдеров. Используйте лишь для контекста с доверенным локальным содержимым. |
+| [`FVM_AVM2_LOCAL_AUTO`](../include/flashvm/avm2_api_profile.h#L60) | По умолчанию. Сетевой режим для корня или вызывающего SWF34+ либо явного профиля FP23+. В остальных случаях сохраняется прежняя маршрутизация. Снижение предела API не открывает файлы для SWF34+. |
+| [`FVM_AVM2_LOCAL_FILE`](../include/flashvm/avm2_api_profile.h#L61) | localWithFile. Разрешено чтение смонтированных файлов. Заблокированы соединения сокетов, обращения к контейнеру и загрузка политики. |
+| [`FVM_AVM2_LOCAL_NETWORK`](../include/flashvm/avm2_api_profile.h#L62) | localWithNetwork. Запрещены локальные загрузки VFS. Для сетевых мостов сохраняются правила хоста. |
+| [`FVM_AVM2_LOCAL_TRUSTED`](../include/flashvm/avm2_api_profile.h#L63) | localTrusted. Разрешены оба пути с проверками провайдеров. Используйте лишь для контекста с доверенным локальным содержимым. |
 
 Задавайте источники фильмов до исполнения. При новой политике корень
 или потомок с адресом HTTP(S) получает режим remote без доступа к VFS.
@@ -59,13 +59,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_AVM2_LOCAL_AUTO` | enum constant | [include/flashvm/avm2_api_profile.h:55](../include/flashvm/avm2_api_profile.h#L55) |
-| `FVM_AVM2_LOCAL_FILE` | enum constant | [include/flashvm/avm2_api_profile.h:56](../include/flashvm/avm2_api_profile.h#L56) |
-| `FVM_AVM2_LOCAL_NETWORK` | enum constant | [include/flashvm/avm2_api_profile.h:57](../include/flashvm/avm2_api_profile.h#L57) |
-| `FVM_AVM2_LOCAL_TRUSTED` | enum constant | [include/flashvm/avm2_api_profile.h:58](../include/flashvm/avm2_api_profile.h#L58) |
-| `FVM_AVM2LocalSandbox` | enum | [include/flashvm/avm2_api_profile.h:53](../include/flashvm/avm2_api_profile.h#L53) |
+| `FVM_AVM2_LOCAL_AUTO` | enum constant | [include/flashvm/avm2_api_profile.h:60](../include/flashvm/avm2_api_profile.h#L60) |
+| `FVM_AVM2_LOCAL_FILE` | enum constant | [include/flashvm/avm2_api_profile.h:61](../include/flashvm/avm2_api_profile.h#L61) |
+| `FVM_AVM2_LOCAL_NETWORK` | enum constant | [include/flashvm/avm2_api_profile.h:62](../include/flashvm/avm2_api_profile.h#L62) |
+| `FVM_AVM2_LOCAL_TRUSTED` | enum constant | [include/flashvm/avm2_api_profile.h:63](../include/flashvm/avm2_api_profile.h#L63) |
+| `FVM_AVM2LocalSandbox` | enum | [include/flashvm/avm2_api_profile.h:58](../include/flashvm/avm2_api_profile.h#L58) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
-| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:66](../include/flashvm/avm2_api_profile.h#L66) |
+| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:71](../include/flashvm/avm2_api_profile.h#L71) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

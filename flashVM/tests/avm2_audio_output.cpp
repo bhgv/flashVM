@@ -388,8 +388,8 @@ int main()
     {
         return 1;
     }
-    const unsigned char versions[]={37,38};
-    const FVM_AVM2ApiProfile profiles[]={FVM_AVM2_API_AUTO,FVM_AVM2_API_FP26,FVM_AVM2_API_FP27};
+    const unsigned char versions[]={37,38,39,40,41,42,43};
+    const FVM_AVM2ApiProfile profiles[]={FVM_AVM2_API_AUTO,FVM_AVM2_API_FP26,FVM_AVM2_API_FP27,FVM_AVM2_API_FP32};
     const FVM_ExecutionMode modes[]={FVM_EXECUTION_INTERPRETER,FVM_EXECUTION_JIT};
     bool ok=true;
     for(size_t v=0;v<sizeof(versions)/sizeof(*versions);++v)

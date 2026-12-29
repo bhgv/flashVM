@@ -11,8 +11,8 @@ SWC и найденные через resolver снимки исходников.
 | Аргумент | Назначение |
 | --- | --- |
 | sources/count, optimize/debug | Те же снимки, оптимизация и индекс отладчика. |
-| swf_version | 9–38 включительно. Ноль недопустим. |
-| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (только SWF13–38 с кодировщиком). |
+| swf_version | 9–43 включительно. Ноль недопустим. |
+| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (только SWF13–43 с кодировщиком). |
 | resolve/user | В sources_ex: прежний договор поставщика исходников. |
 | output | Собственные байты фильма/индекса, освобождаются dvm_compile_dispose. |
 

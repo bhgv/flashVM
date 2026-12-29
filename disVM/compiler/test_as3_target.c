@@ -116,7 +116,7 @@ static int verify(const DvmAs3Input *sources, int scene, int optimize, const cha
     }
     const DvmAs3Input missing[] = {sources[0], sources[2]};
     int ok = 1;
-    for (unsigned version = 9; ok && version <= 38; ++version)
+    for (unsigned version = 9; ok && version <= 43; ++version)
     {
         for (int format = DVM_AS3_FWS; ok && format <= DVM_AS3_ZWS; ++format)
         {
@@ -270,10 +270,10 @@ int main(int argc, char **argv)
     dvm_compile_as3_project_sources_ex(sources, 1, 0, 0, 0, DVM_AS3_CWS, resolve, &provider, &result);
     int ok = failure(&result, DVM_COMPILE_INVALID) && !provider.requests &&
         !dvm_as3_target_available(0, DVM_AS3_CWS) &&
-        !dvm_as3_target_available(39, DVM_AS3_FWS) &&
+        !dvm_as3_target_available(44, DVM_AS3_FWS) &&
         !dvm_as3_target_available(13, (DvmAs3Encoding)3);
     dvm_compile_dispose(&result);
-    dvm_compile_as3_project_sources_ex(sources, 1, 0, 0, 39, DVM_AS3_ZWS, resolve, &provider, &result);
+    dvm_compile_as3_project_sources_ex(sources, 1, 0, 0, 44, DVM_AS3_ZWS, resolve, &provider, &result);
     ok = ok && failure(&result, DVM_COMPILE_INVALID) && !provider.requests;
     dvm_compile_dispose(&result);
     for (int optimize = 0; ok && optimize <= 1; ++optimize)

@@ -224,11 +224,14 @@ int main()
         return 1;
     }
     bool ok = true;
-    for (unsigned int i = 0; ok && i < 8; ++i)
+    for (unsigned char version = 9; version <= 43 && ok; ++version)
     {
-        ok = run(runtime, i % 2 ? 37 : 9, i < 4 ? FVM_EXECUTION_INTERPRETER : FVM_EXECUTION_JIT, i % 4 < 2);
+        for (unsigned int i = 0; i < 4 && ok; ++i)
+        {
+            ok = run(runtime, version, i < 2 ? FVM_EXECUTION_INTERPRETER : FVM_EXECUTION_JIT, i % 2 == 0);
+        }
     }
     fvm_runtime_destroy(runtime);
-    std::printf("PrintJob 8 guest cases %s (JIT %d)\n", ok ? "PASS" : "FAIL", fvm_jit_available());
+    std::printf("PrintJob 140 guest cases %s (JIT %d)\n", ok ? "PASS" : "FAIL", fvm_jit_available());
     return ok ? 0 : 1;
 }
