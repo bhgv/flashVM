@@ -29,6 +29,7 @@ namespace fvm_camera
  * RU: Владеть последним скопированным кадром и трассируемым списком получателей. */
 struct State
 {
+    fvm_detail::string url; /* Empty for legacy grants / Пустой для прежних разрешений. */
     FVM_Object *targets; /* [GC:] Borrowed through the camera's resource_result edge. */
     fvm_detail::vector<unsigned char> pixels; /* Owned tightly packed RGBA8 pixels. */
     unsigned int width; /* Width of the most recently accepted frame. */

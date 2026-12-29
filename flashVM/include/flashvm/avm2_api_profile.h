@@ -41,7 +41,8 @@ typedef enum FVM_AVM2ApiProfile
     FVM_AVM2_API_FP21 = 2100,    /* SWF32 ceiling / Предел SWF32. */
     FVM_AVM2_API_FP22 = 2200,    /* SWF33 ceiling / Предел SWF33. */
     FVM_AVM2_API_FP23 = 2300,    /* SWF34 ceiling / Предел SWF34. */
-    FVM_AVM2_API_FP24 = 2400     /* SWF35 ceiling / Предел SWF35. */
+    FVM_AVM2_API_FP24 = 2400,    /* SWF35 ceiling / Предел SWF35. */
+    FVM_AVM2_API_FP25 = 2500     /* SWF36 ceiling / Предел SWF36. */
 } FVM_AVM2ApiProfile;
 
 

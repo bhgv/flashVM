@@ -4,8 +4,11 @@
  */
 
 
-/* [GC:] EN/RU: See flashvm/avm1_microphone.h. / См. flashvm/avm1_microphone.h. */
-extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const char *label)
+/* [GC:] EN: Stage the name and optional movie permission before publishing the
+ * new device in context. Old-source callbacks see the replacement's final scope.
+ * RU: До публикации в context подготовить имя и разрешение movie. Обработчики
+ * прежнего источника уже видят окончательные ограничения нового. */
+static FVM_Result register_microphone(FVM_Context *context, FVM_Object *movie, const char *label)
 {
     if (!available(context))
     {
@@ -14,6 +17,12 @@ extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const
     try
     {
         FVM_NativeCallGuard guard(context);
+        fvm_detail::string url;
+        const FVM_Result permission = fvm_capture::permission(context, movie, url);
+        if (permission != FVM_OK)
+        {
+            return permission;
+        }
         FVM_Object *next = 0;
         if (label)
         {
@@ -38,6 +47,7 @@ extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const
             {
                 return result;
             }
+            state(context, next)->url.swap(url);
         }
         FVM_Object *previous = context->avm1_microphone;
         FVM_ObjectRootScope root(context, previous);
@@ -61,6 +71,21 @@ extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_microphone.h. / См. flashvm/avm1_microphone.h. */
+extern "C" FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const char *label)
+{
+    return register_microphone(context, 0, label);
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_microphone.h. / См. flashvm/avm1_microphone.h. */
+extern "C" FVM_Result fvm_avm2_set_microphone_source_for_movie(FVM_Context *context,
+    FVM_Object *movie, const char *name)
+{
+    return movie && name ? register_microphone(context, movie, name) : FVM_INVALID_ARGUMENT;
 }
 
 

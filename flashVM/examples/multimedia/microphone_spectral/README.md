@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../../../include/flashvm/avm1_microphone.h#L47) |
+| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:64](../../../include/flashvm/avm1_microphone.h#L64) |
 | `fvm_avm1_microphone_get_spectral_mode` | function | [include/flashvm/microphone_spectral.h:38](../../../include/flashvm/microphone_spectral.h#L38) |
 | `fvm_avm1_microphone_set_spectral_mode` | function | [include/flashvm/microphone_spectral.h:29](../../../include/flashvm/microphone_spectral.h#L29) |
 <!-- source-links:end -->

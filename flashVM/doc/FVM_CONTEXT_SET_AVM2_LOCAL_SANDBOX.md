@@ -17,10 +17,10 @@ including across movie replacement.
 
 | mode | Effect on local AVM2 content |
 | --- | --- |
-| [`FVM_AVM2_LOCAL_AUTO`](../include/flashvm/avm2_api_profile.h#L52) | Default. Use network mode for a SWF34+ root or caller, or an explicit FP23+ profile. Otherwise preserve earlier provider routing. Lowering the API ceiling does not restore file access to SWF34+. |
-| [`FVM_AVM2_LOCAL_FILE`](../include/flashvm/avm2_api_profile.h#L53) | Report localWithFile. Allow mounted reads. Block socket connections, external calls and policy-file dispatch. |
-| [`FVM_AVM2_LOCAL_NETWORK`](../include/flashvm/avm2_api_profile.h#L54) | Report localWithNetwork. Block local VFS loads. Network bridges still require their host policies. |
-| [`FVM_AVM2_LOCAL_TRUSTED`](../include/flashvm/avm2_api_profile.h#L55) | Report localTrusted. Permit both paths subject to existing providers. Reserve this setting for a context containing only local content you trust. |
+| [`FVM_AVM2_LOCAL_AUTO`](../include/flashvm/avm2_api_profile.h#L53) | Default. Use network mode for a SWF34+ root or caller, or an explicit FP23+ profile. Otherwise preserve earlier provider routing. Lowering the API ceiling does not restore file access to SWF34+. |
+| [`FVM_AVM2_LOCAL_FILE`](../include/flashvm/avm2_api_profile.h#L54) | Report localWithFile. Allow mounted reads. Block socket connections, external calls and policy-file dispatch. |
+| [`FVM_AVM2_LOCAL_NETWORK`](../include/flashvm/avm2_api_profile.h#L55) | Report localWithNetwork. Block local VFS loads. Network bridges still require their host policies. |
+| [`FVM_AVM2_LOCAL_TRUSTED`](../include/flashvm/avm2_api_profile.h#L56) | Report localTrusted. Permit both paths subject to existing providers. Reserve this setting for a context containing only local content you trust. |
 
 Set movie sources before executing code. An HTTP(S) child or root reports
 remote under the new policy and gets no local VFS access. An unrecognized
@@ -58,13 +58,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_AVM2_LOCAL_AUTO` | enum constant | [include/flashvm/avm2_api_profile.h:52](../include/flashvm/avm2_api_profile.h#L52) |
-| `FVM_AVM2_LOCAL_FILE` | enum constant | [include/flashvm/avm2_api_profile.h:53](../include/flashvm/avm2_api_profile.h#L53) |
-| `FVM_AVM2_LOCAL_NETWORK` | enum constant | [include/flashvm/avm2_api_profile.h:54](../include/flashvm/avm2_api_profile.h#L54) |
-| `FVM_AVM2_LOCAL_TRUSTED` | enum constant | [include/flashvm/avm2_api_profile.h:55](../include/flashvm/avm2_api_profile.h#L55) |
-| `FVM_AVM2LocalSandbox` | enum | [include/flashvm/avm2_api_profile.h:50](../include/flashvm/avm2_api_profile.h#L50) |
+| `FVM_AVM2_LOCAL_AUTO` | enum constant | [include/flashvm/avm2_api_profile.h:53](../include/flashvm/avm2_api_profile.h#L53) |
+| `FVM_AVM2_LOCAL_FILE` | enum constant | [include/flashvm/avm2_api_profile.h:54](../include/flashvm/avm2_api_profile.h#L54) |
+| `FVM_AVM2_LOCAL_NETWORK` | enum constant | [include/flashvm/avm2_api_profile.h:55](../include/flashvm/avm2_api_profile.h#L55) |
+| `FVM_AVM2_LOCAL_TRUSTED` | enum constant | [include/flashvm/avm2_api_profile.h:56](../include/flashvm/avm2_api_profile.h#L56) |
+| `FVM_AVM2LocalSandbox` | enum | [include/flashvm/avm2_api_profile.h:51](../include/flashvm/avm2_api_profile.h#L51) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
-| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:63](../include/flashvm/avm2_api_profile.h#L63) |
+| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:64](../include/flashvm/avm2_api_profile.h#L64) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

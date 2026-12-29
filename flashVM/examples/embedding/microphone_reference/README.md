@@ -37,9 +37,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_microphone_echo_requested` | function | [include/flashvm/avm1_microphone.h:56](../../../include/flashvm/avm1_microphone.h#L56) |
-| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../../../include/flashvm/avm1_microphone.h#L47) |
-| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:72](../../../include/flashvm/avm1_microphone.h#L72) |
-| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:34](../../../include/flashvm/avm1_microphone.h#L34) |
+| `fvm_avm1_microphone_echo_requested` | function | [include/flashvm/avm1_microphone.h:73](../../../include/flashvm/avm1_microphone.h#L73) |
+| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:64](../../../include/flashvm/avm1_microphone.h#L64) |
+| `fvm_avm1_microphone_frame_with_reference` | function | [include/flashvm/avm1_microphone.h:89](../../../include/flashvm/avm1_microphone.h#L89) |
+| `fvm_avm1_microphone_rate` | function | [include/flashvm/avm1_microphone.h:51](../../../include/flashvm/avm1_microphone.h#L51) |
 | `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:27](../../../include/flashvm/avm1_microphone.h#L27) |
 <!-- source-links:end -->

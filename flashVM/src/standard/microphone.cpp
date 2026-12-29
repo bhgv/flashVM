@@ -3,6 +3,7 @@
  * RU: Предоставить один разрешённый хостом Microphone и передавать PCM у владельца VM.
  */
 #include "microphone.hpp"
+#include "capture_origin.hpp"
 #include "microphone_echo.h"
 #include "microphone_spectral.hpp"
 #include "linked_sound_completion.hpp"
@@ -45,6 +46,7 @@ const double milliseconds = 1000;   /* Milliseconds per second. */
  * RU: Владеть параметрами устройства и состоянием активности в потоке VM. */
 struct State
 {
+    fvm_detail::string url; /* Empty for legacy grants / Пустой для прежних разрешений. */
     unsigned int hz; /* Requested PCM sample rate, in Hz. */
     double gain;    /* Script gain between 0 and 100. */
     double level;   /* Most recent adjusted input peak, or -1 before capture. */
@@ -169,7 +171,11 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned int count, const FVM
         fvm_exec_to_number(context, 1, args, &index) : FVM_OK;
     if (result == FVM_OK && index.number == 0)
     {
-        *out = object(context->avm1_microphone);
+        State *source = state(context, context->avm1_microphone);
+        if (source && fvm_capture::allowed(context, source->url))
+        {
+            *out = object(context->avm1_microphone);
+        }
     }
     return result;
 }
@@ -179,7 +185,9 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned int count, const FVM
  * RU: Вернуть новый Array с именами источников, разрешённых этому контексту. */
 FVM_Result names(FVM_Context *context, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *out, void *)
 {
-    FVM_Object *microphone = context->avm1_microphone, *array = 0;
+    State *source = state(context, context->avm1_microphone);
+    FVM_Object *microphone = source && fvm_capture::allowed(context, source->url) ? context->avm1_microphone : 0;
+    FVM_Object *array = 0;
     FVM_Result result = fvm_array_create_like(context, 0, microphone ? 1UL : 0UL, &array, true);
     if (result == FVM_OK && microphone)
     {

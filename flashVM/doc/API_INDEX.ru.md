@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R37: SWF36 и выдача устройств по URL фильма](SWF36_SUBSET.ru.md#targets).
+
 [R36: SWF35 и метаданные сферического видео](SWF35_SUBSET.ru.md#targets).
 
 [R35: SWF34, FP23 и локальные разрешения AVM2](SWF34_SUBSET.ru.md#targets).
@@ -300,6 +302,8 @@ Resource dispatcher / Диспетчер: [EN](RESOURCE_DISPATCH.md) / [RU](RESO
 
 Метаданные исходного MP4 — [fvm_avm2_net_stream_set_mp4_metadata](FVM_AVM2_NET_STREAM_SET_MP4_METADATA.ru.md).
 
+Ограничение выдачи по URL фильма — [fvm_avm2_set_camera_source_for_movie](AVM2_CAPTURE_GRANTS.ru.md) · [fvm_avm2_set_microphone_source_for_movie](AVM2_CAPTURE_GRANTS.ru.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -309,18 +313,20 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_microphone_enhanced_adapter` | function | [include/flashvm/avm1_microphone.h:123](../include/flashvm/avm1_microphone.h#L123) |
-| `fvm_avm1_microphone_enhanced_complete` | function | [include/flashvm/avm1_microphone.h:163](../include/flashvm/avm1_microphone.h#L163) |
-| `fvm_avm1_microphone_enhanced_init` | function | [include/flashvm/avm1_microphone.h:111](../include/flashvm/avm1_microphone.h#L111) |
-| `fvm_avm1_microphone_enhanced_read` | function | [include/flashvm/avm1_microphone.h:133](../include/flashvm/avm1_microphone.h#L133) |
-| `fvm_avm1_microphone_enhanced_report_voice` | function | [include/flashvm/avm1_microphone.h:170](../include/flashvm/avm1_microphone.h#L170) |
-| `fvm_avm1_microphone_enhanced_request` | function | [include/flashvm/avm1_microphone.h:143](../include/flashvm/avm1_microphone.h#L143) |
-| `fvm_avm1_microphone_enhanced_take` | function | [include/flashvm/avm1_microphone.h:153](../include/flashvm/avm1_microphone.h#L153) |
+| `fvm_avm1_microphone_enhanced_adapter` | function | [include/flashvm/avm1_microphone.h:140](../include/flashvm/avm1_microphone.h#L140) |
+| `fvm_avm1_microphone_enhanced_complete` | function | [include/flashvm/avm1_microphone.h:180](../include/flashvm/avm1_microphone.h#L180) |
+| `fvm_avm1_microphone_enhanced_init` | function | [include/flashvm/avm1_microphone.h:128](../include/flashvm/avm1_microphone.h#L128) |
+| `fvm_avm1_microphone_enhanced_read` | function | [include/flashvm/avm1_microphone.h:150](../include/flashvm/avm1_microphone.h#L150) |
+| `fvm_avm1_microphone_enhanced_report_voice` | function | [include/flashvm/avm1_microphone.h:187](../include/flashvm/avm1_microphone.h#L187) |
+| `fvm_avm1_microphone_enhanced_request` | function | [include/flashvm/avm1_microphone.h:160](../include/flashvm/avm1_microphone.h#L160) |
+| `fvm_avm1_microphone_enhanced_take` | function | [include/flashvm/avm1_microphone.h:170](../include/flashvm/avm1_microphone.h#L170) |
 | `fvm_avm1_set_file_host_ex` | function | [include/flashvm/avm1_file_reference.h:107](../include/flashvm/avm1_file_reference.h#L107) |
 | `fvm_avm2_file_load_complete` | function | [include/flashvm/avm1_file_reference.h:136](../include/flashvm/avm1_file_reference.h#L136) |
 | `fvm_avm2_net_stream_set_mp4_metadata` | function | [include/flashvm/avm2_net_stream.h:44](../include/flashvm/avm2_net_stream.h#L44) |
+| `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
+| `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
-| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:63](../include/flashvm/avm2_api_profile.h#L63) |
+| `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:64](../include/flashvm/avm2_api_profile.h#L64) |
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |

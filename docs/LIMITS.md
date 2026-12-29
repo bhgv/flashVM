@@ -14,6 +14,7 @@ chunk and viewport sizes.
 | Date | Change | Basis and verification |
 | --- | --- | --- |
 | 2026-12-29 | AVM2 forward register regions use the existing compilation and emitted-code budgets. A region admits enough guest work for one complete passage. | With less work available, the ordinary dispatcher reaches the exact instruction boundary. The regression checks every budget from one instruction through full execution. [Entry](../flashVM/src/avm2/register_jit/register_loop_runtime.cpp) · [Test](../flashVM/tests/avm2_register_regions.cpp) |
+| 2026-12-29 | **0.2850:** One active grant per device, exact trusted HTTP(S) URL ≤4096 bytes. Filters enumeration and new acquisition. Revoke before navigation. Legacy registrations still cover the whole context. |
 | 2026-12-29 | **0.2848:** Source moov via host only, ≤1 MiB, 4096 box visits, one video track and ≤16 UTF-8 payloads. Quarter turns only. Matrix Array layout provisional. No MP4 demux, spherical projection or XML parsing. |
 | 2026-12-29 | **0.2847:** FP23 local policy applies to specific AVM2 bridges. Host grants remain required. Browser and projector parity, redirection and broad AVM1 coverage are pending. |
 | 2026-12-29 | **0.2846:** Software totalGPUMemory is zero. CPU payload is measured separately. Driver deletion, VRAM and streaming SDK semantics remain open. |

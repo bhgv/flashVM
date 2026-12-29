@@ -2,8 +2,11 @@
  * EN: Camera owner-thread C entry points; included by camera.cpp.
  * RU: Функции C потока-владельца камеры; включаются из camera.cpp.
  */
-/* [GC:] EN/RU: See flashvm/avm1_camera.h. / См. flashvm/avm1_camera.h. */
-extern "C" FVM_Result fvm_avm1_set_camera_source(FVM_Context *context, const char *name)
+/* [GC:] EN: Stage the name and optional movie permission before publishing the
+ * new device in context. Old-source callbacks see the replacement's final scope.
+ * RU: До публикации в context подготовить имя и разрешение movie. Обработчики
+ * прежнего источника уже видят окончательные ограничения нового. */
+static FVM_Result register_camera(FVM_Context *context, FVM_Object *movie, const char *name)
 {
     if (!available(context))
     {
@@ -12,6 +15,12 @@ extern "C" FVM_Result fvm_avm1_set_camera_source(FVM_Context *context, const cha
     try
     {
         FVM_NativeCallGuard guard(context);
+        fvm_detail::string url;
+        const FVM_Result permission = fvm_capture::permission(context, movie, url);
+        if (permission != FVM_OK)
+        {
+            return permission;
+        }
         FVM_Object *next = 0;
         if (name)
         {
@@ -37,6 +46,7 @@ extern "C" FVM_Result fvm_avm1_set_camera_source(FVM_Context *context, const cha
             {
                 return result;
             }
+            state(context, next)->url.swap(url);
         }
         FVM_Object *previous = context->avm1_camera;
         context->avm1_camera = next;
@@ -46,6 +56,21 @@ extern "C" FVM_Result fvm_avm1_set_camera_source(FVM_Context *context, const cha
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_camera.h. / См. flashvm/avm1_camera.h. */
+extern "C" FVM_Result fvm_avm1_set_camera_source(FVM_Context *context, const char *name)
+{
+    return register_camera(context, 0, name);
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_camera.h. / См. flashvm/avm1_camera.h. */
+extern "C" FVM_Result fvm_avm2_set_camera_source_for_movie(FVM_Context *context,
+    FVM_Object *movie, const char *name)
+{
+    return movie && name ? register_camera(context, movie, name) : FVM_INVALID_ARGUMENT;
 }
 
 

@@ -21,8 +21,8 @@ The `plan/size`, `blocks/count`, `document_class`, `writer/user`,
 `error/capacity` arguments follow the [original contract](swl_link_abc_scene.md).
 SWC uses `options` and the existing `SwlAbcProject` instead of the
 plan and blocks, as in [SWC linking](swl_link_swc_project.md).
-The added arguments are version 9–35 and encoding `SWL_ABC_FWS`,
-`SWL_ABC_CWS` or `SWL_ABC_ZWS` (SWF13–35 with the encoder only).
+The added arguments are version 9–36 and encoding `SWL_ABC_FWS`,
+`SWL_ABC_CWS` or `SWL_ABC_ZWS` (SWF13–36 with the encoder only).
 Version zero is invalid. If a W record requires SWF10, SWF9 fails
 before writer rather than being silently promoted. On success writer
 receives exactly one complete movie; on invalid input/encoding failure

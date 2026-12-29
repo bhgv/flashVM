@@ -27,6 +27,23 @@ extern "C" {
 FVM_API FVM_Result fvm_avm1_set_microphone_source(FVM_Context *context, const char *name);
 
 
+/* [GC:] EN: Replace the host microphone source on the idle owner of context. Copy
+ * nonempty UTF-8 name and the exact trusted HTTP(S) URL of retained AVM2 root
+ * movie after initialization. Limit enumeration and acquisition to that URL.
+ * Bad arguments return INVALID_ARGUMENT, absent source NOT_FOUND, unsupported
+ * URL UNSUPPORTED, allocation failure OUT_OF_MEMORY. Replacement can notify the
+ * old device after commit. Revoke with fvm_avm1_set_microphone_source(context, 0).
+ * RU: Между вызовами скрипта у владельца context заменить источник микрофона.
+ * Копируются непустое имя name в UTF-8 и точный доверенный URL HTTP(S)
+ * удерживаемого инициализированного корня AVM2 movie. Перечисление и выдача
+ * доступны по этому URL. Ошибки аргументов дают INVALID_ARGUMENT, отсутствие
+ * адреса — NOT_FOUND, неподдерживаемый URL — UNSUPPORTED, нехватка памяти —
+ * OUT_OF_MEMORY. После замены возможно уведомление прежнего устройства.
+ * Для отзыва вызвать fvm_avm1_set_microphone_source(context, 0). */
+FVM_API FVM_Result fvm_avm2_set_microphone_source_for_movie(FVM_Context *context,
+    FVM_Object *movie, const char *name);
+
+
 /* EN: Report the requested mono sample rate in Hz on the owner thread.
  * Zero means neither a publication nor local monitoring needs capture.
  * RU: Вернуть запрошенную частоту моно в Гц в потоке-владельце.

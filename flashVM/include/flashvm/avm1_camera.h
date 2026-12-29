@@ -34,6 +34,23 @@ typedef struct FVM_AVM1CameraMode
 FVM_API FVM_Result fvm_avm1_set_camera_source(FVM_Context *, const char *name);
 
 
+/* [GC:] EN: Replace the host camera source on the idle owner of context. Copy
+ * nonempty UTF-8 name and the exact trusted HTTP(S) URL of retained AVM2 root
+ * movie after initialization. Limit enumeration and acquisition to that URL.
+ * Bad arguments return INVALID_ARGUMENT, absent source NOT_FOUND, unsupported
+ * URL UNSUPPORTED, allocation failure OUT_OF_MEMORY. Replacement can notify the
+ * old device after commit. Revoke with fvm_avm1_set_camera_source(context, 0).
+ * RU: Между вызовами скрипта у владельца context заменить источник камеры.
+ * Копируются непустое имя name в UTF-8 и точный доверенный URL HTTP(S)
+ * удерживаемого инициализированного корня AVM2 movie. Перечисление и выдача
+ * доступны по этому URL. Ошибки аргументов дают INVALID_ARGUMENT, отсутствие
+ * адреса — NOT_FOUND, неподдерживаемый URL — UNSUPPORTED, нехватка памяти —
+ * OUT_OF_MEMORY. После замены возможно уведомление прежнего устройства.
+ * Для отзыва вызвать fvm_avm1_set_camera_source(context, 0). */
+FVM_API FVM_Result fvm_avm2_set_camera_source_for_movie(FVM_Context *context,
+    FVM_Object *movie, const char *name);
+
+
 /* [GC:] EN: Copy one borrowed FVM_MEDIA_VIDEO RGBA frame at an owner-thread safe point.
  * A null frame mutes the current source and clears its pictures. The binding is retained.
  * Mute state changes can invoke an optional Camera.onStatus callback.

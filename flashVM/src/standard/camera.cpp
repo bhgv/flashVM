@@ -3,6 +3,7 @@
  * RU: Предоставить одну разрешённую камеру и показывать кадры RGBA из потока-владельца.
  */
 #include "camera.hpp"
+#include "capture_origin.hpp"
 #include "base_state.hpp"
 #include "connection/net_stream.hpp"
 #include "connection/rtmp_session.hpp"
@@ -107,7 +108,11 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned int count, const FVM
         fvm_exec_to_number(context, 1, args, &index) : FVM_OK;
     if (result == FVM_OK && index.number == 0)
     {
-        *out = object(context->avm1_camera);
+        State *source = state(context, context->avm1_camera);
+        if (source && fvm_capture::allowed(context, source->url))
+        {
+            *out = object(context->avm1_camera);
+        }
     }
     return result;
 }
@@ -118,6 +123,10 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned int count, const FVM
 FVM_Result names(FVM_Context *context, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *out, void *)
 {
     State *camera = state(context, context->avm1_camera);
+    if (camera && !fvm_capture::allowed(context, camera->url))
+    {
+        camera = 0;
+    }
     FVM_Object *array = 0;
     FVM_Result result = fvm_array_create_like(context, 0, camera ? 1UL : 0UL, &array, true);
     if (result == FVM_OK && camera)

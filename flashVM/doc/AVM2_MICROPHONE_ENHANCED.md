@@ -64,6 +64,8 @@ No concrete hardware/OS AEC implementation is claimed by this interface.
 
 Historical reference: [AIR SDK AS3 MicrophoneEnhancedOptions](https://airsdk.dev/reference/actionscript/3.0/flash/media/MicrophoneEnhancedOptions.html).
 
+Scope acquisition by movie URL — [fvm_avm2_set_camera_source_for_movie](AVM2_CAPTURE_GRANTS.md) · [fvm_avm2_set_microphone_source_for_movie](AVM2_CAPTURE_GRANTS.md).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -73,12 +75,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_microphone_enhanced_adapter` | function | [include/flashvm/avm1_microphone.h:123](../include/flashvm/avm1_microphone.h#L123) |
-| `fvm_avm1_microphone_enhanced_complete` | function | [include/flashvm/avm1_microphone.h:163](../include/flashvm/avm1_microphone.h#L163) |
-| `fvm_avm1_microphone_enhanced_read` | function | [include/flashvm/avm1_microphone.h:133](../include/flashvm/avm1_microphone.h#L133) |
-| `fvm_avm1_microphone_enhanced_report_voice` | function | [include/flashvm/avm1_microphone.h:170](../include/flashvm/avm1_microphone.h#L170) |
-| `fvm_avm1_microphone_enhanced_request` | function | [include/flashvm/avm1_microphone.h:143](../include/flashvm/avm1_microphone.h#L143) |
-| `fvm_avm1_microphone_enhanced_take` | function | [include/flashvm/avm1_microphone.h:153](../include/flashvm/avm1_microphone.h#L153) |
-| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:47](../include/flashvm/avm1_microphone.h#L47) |
+| `fvm_avm1_microphone_enhanced_adapter` | function | [include/flashvm/avm1_microphone.h:140](../include/flashvm/avm1_microphone.h#L140) |
+| `fvm_avm1_microphone_enhanced_complete` | function | [include/flashvm/avm1_microphone.h:180](../include/flashvm/avm1_microphone.h#L180) |
+| `fvm_avm1_microphone_enhanced_read` | function | [include/flashvm/avm1_microphone.h:150](../include/flashvm/avm1_microphone.h#L150) |
+| `fvm_avm1_microphone_enhanced_report_voice` | function | [include/flashvm/avm1_microphone.h:187](../include/flashvm/avm1_microphone.h#L187) |
+| `fvm_avm1_microphone_enhanced_request` | function | [include/flashvm/avm1_microphone.h:160](../include/flashvm/avm1_microphone.h#L160) |
+| `fvm_avm1_microphone_enhanced_take` | function | [include/flashvm/avm1_microphone.h:170](../include/flashvm/avm1_microphone.h#L170) |
+| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:64](../include/flashvm/avm1_microphone.h#L64) |
 | `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:27](../include/flashvm/avm1_microphone.h#L27) |
+| `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
+| `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 <!-- source-links:end -->

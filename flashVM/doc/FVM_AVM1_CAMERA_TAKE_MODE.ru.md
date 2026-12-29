@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_camera_take_mode` | function | [include/flashvm/avm1_camera.h:52](../include/flashvm/avm1_camera.h#L52) |
+| `fvm_avm1_camera_take_mode` | function | [include/flashvm/avm1_camera.h:69](../include/flashvm/avm1_camera.h#L69) |
 | `FVM_AVM1CameraMode` | struct | [include/flashvm/avm1_camera.h:18](../include/flashvm/avm1_camera.h#L18) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:379](../src/core/runtime.hpp#L379) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

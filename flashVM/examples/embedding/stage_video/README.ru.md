@@ -52,7 +52,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_camera_frame` | function | [include/flashvm/avm1_camera.h:43](../../../include/flashvm/avm1_camera.h#L43) |
+| `fvm_avm1_camera_frame` | function | [include/flashvm/avm1_camera.h:60](../../../include/flashvm/avm1_camera.h#L60) |
 | `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:34](../../../include/flashvm/avm1_camera.h#L34) |
 | `fvm_stage_video_attach` | function | [include/flashvm/stage_video.h:82](../../../include/flashvm/stage_video.h#L82) |
 | `fvm_stage_video_attach_camera` | function | [include/flashvm/stage_video.h:93](../../../include/flashvm/stage_video.h#L93) |
