@@ -80,7 +80,7 @@ FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, s
     {
         return result;
     }
-    result = fvm_graphics_program_draw_steps(device, program, &target->vertex_steps, &target->fragment_steps, &target->derivative_quad);
+    result = fvm_graphics_program_draw_steps(device, program, &target->vertex_steps, &target->fragment_steps, &target->derivative_quad, &target->shader_depth);
     if (result != FVM_OK)
     {
         return result;

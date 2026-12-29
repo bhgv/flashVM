@@ -227,12 +227,13 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device,
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle,
-    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad)
+    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad, unsigned int *depth)
 {
     const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
     const GraphicsProgram *program;
     int extended;
-    if (!entry || !vertex_steps || !fragment_steps || !quad || vertex_steps == fragment_steps || quad == vertex_steps || quad == fragment_steps)
+    if (!entry || !vertex_steps || !fragment_steps || !quad || !depth || vertex_steps == fragment_steps ||
+        quad == vertex_steps || quad == fragment_steps || depth == quad || depth == vertex_steps || depth == fragment_steps)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -245,6 +246,7 @@ FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_Graph
     *vertex_steps = extended ? program->vertex.count : 0U;
     *fragment_steps = extended ? program->fragment.count : 0U;
     *quad = program->fragment.derivatives;
+    *depth = program->fragment.writes_depth;
     return FVM_OK;
 }
 

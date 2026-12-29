@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R26: Программируемая глубина фрагмента AGAL2](GRAPHICS_AGAL2.ru.md#fragment-depth-02815).
+
 [R26: Отбрасывание после зависимостей квадрата](GRAPHICS_AGAL2.ru.md#derivative-kill-02814).
 
 [R26: Производные после слияния ветвей AGAL2](GRAPHICS_AGAL2.ru.md#derivative-reconvergence-02813).

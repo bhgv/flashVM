@@ -440,6 +440,40 @@ not closed. The [cross-stage deferred list](SWF13_3D_ROADMAP.md#cross-stage-defe
 and [AIR R49–R55](AIR_COMPATIBILITY_ROADMAP.md) remain in force:
 this checkpoint changes neither their scope nor their acceptance gates.
 
+## Programmable fragment depth (v0.2815)
+
+<a id="fragment-depth-02815"></a>
+
+Native AGAL2 admits fragment output register type 6, index 0,
+explicit scalar x mask (od.x). This wire type is documented by Adobe's
+AGALMiniAssembler register map. No AGAL1 or vertex admission, depth
+source reads, other depth indices or other masks. The decoder tracks
+a separate definite depth bit across both branches: a shader writing
+depth must write full color and depth on every static path. Conditional
+depth writes with no definite value are rejected. The existing
+invocation output records and their sizes are unchanged; standalone
+legacy/full invocations that cannot return depth reject such a plan.
+Raster scratch carries a separate scalar, with the last od write
+winning. Finite values are converted to the existing clamped D24
+range, not interpolated vertex z. Depth compare and stencil choice
+for a depth-writing plan run after the shader and discard, preserving
+the existing depth-before-stencil ordering. A disabled depth write
+does not bypass depth compare. On failure no color, depth or stencil
+scratch is published. With no depth attachment depth is ignored.
+Derivative quads publish only the actual selected lane's depth;
+other existing helper and shader-work bounds remain.
+
+GLSL120 emits scalar gl_FragDepth, ESSL100 requires GL_EXT_frag_depth
+and emits gl_FragDepthEXT. This is native source translation, not
+physical GPU or guest Standard certification. Only explicit x mask
+is admitted here; the remaining wire/profile forms need separate evidence.
+
+[Regression](../tests/graphics_program_agal2_depth.c): malformed stage,
+mask, source and conditional assignment, old invocation rollback,
+opposite interpolated/programmed depth decisions, exact RGBA/D24/S8,
+disabled depth writes, derivative/discard and failed arithmetic.
+Independent Mesa GLSL120/ESSL100 passed 32 pixels each.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

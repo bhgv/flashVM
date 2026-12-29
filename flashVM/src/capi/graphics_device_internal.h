@@ -135,11 +135,11 @@ FVM_Result fvm_graphics_program_preflight_textures(FVM_GraphicsDevice *device, F
 
 
 /* EN: Report static stage counts for a ready pair containing AGAL2,
- * or zero/zero for AGAL1-only; outputs unchanged on error.
+ * or zero/zero for AGAL1-only, plus quad and depth-writing flags; outputs unchanged on error.
  * RU: Выдать числа команд готовой пары с AGAL2 или нули для чистой AGAL1;
- * при ошибке выходы неизменны. */
+ * также флаги quad и записи глубины; при ошибке выходы неизменны. */
 FVM_Result fvm_graphics_program_draw_steps(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
-    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad);
+    unsigned int *vertex_steps, unsigned int *fragment_steps, unsigned int *quad, unsigned int *depth);
 
 
 /* EN: Validate a pipeline snapshot against explicit target dimensions.
@@ -168,14 +168,18 @@ typedef struct FvmRasterInput
 /* EN: Run the bound fragment plan over center and optional helper inputs with
  * shared device constants. Only the center result is published; valid is a
  * bit mask for the initialized input records, including center bit zero.
+ * Optional depth_out receives raw od or zero; required for a depth plan.
  * RU: Выполнить fragment-план центра и соседей с константами устройства.
- * Публикуется только центр; valid — маска заполненных входов, включая бит 0. */
+ * Публикуется только центр; valid — маска заполненных входов, включая бит 0.
+ * depth_out получает od или ноль; для плана с od обязателен. */
 FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
-    const FvmRasterInput *inputs, unsigned int valid, FVM_GraphicsShaderOutputs2 *out);
+    const FvmRasterInput *inputs, unsigned int valid, FVM_GraphicsShaderOutputs2 *out, float *depth_out);
 
-/* EN: Evaluate an aligned 2x2 raster quad with shared fragment constants.
- * RU: Вычислить выровненный квадрат 2x2 с общими константами фрагментов. */
+/* EN: Evaluate an aligned 2x2 raster quad with shared fragment constants;
+ * depth_out follows run_raster.
+ * RU: Вычислить выровненный квадрат 2x2 с общими константами фрагментов;
+ * depth_out — как в run_raster. */
 FVM_Result fvm_graphics_program_run_quad(FVM_GraphicsDevice *device,
-    const FvmRasterInput *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out);
+    const FvmRasterInput *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out);
 
 #endif

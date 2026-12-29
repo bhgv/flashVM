@@ -235,6 +235,9 @@ static unsigned int fragment_inputs(const FvmDrawTarget *target, const ScreenVer
 #include "graphics_draw_quad.inc"
 
 
+#include "graphics_draw_depth_test.inc"
+
+
 /* EN: Interpolate varying registers with reciprocal W, invoke the bound
  * fragment plan, honor discard. Scratch output only, error propagated.
  * RU: Интерполировать varying через обратное W, вызвать фрагментный план,
@@ -243,6 +246,7 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     const double *edges, size_t sample_index, const FVM_GraphicsStencilFaceState *face)
 {
     unsigned long depth = 0UL;
+    float shader_depth = 0.0f;
     unsigned char *depth_pixel = NULL;
     FVM_GraphicsStencilAction stencil_action = FVM_GRAPHICS_STENCIL_KEEP;
     int pass = 1;
@@ -269,25 +273,9 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
         }
         depth = fvm_draw_depth_value(z / area);
         depth_pixel = target->depth + sample_index * FVM_DRAW_DEPTH_STRIDE;
-        /* EN: Stage3D evaluates depth first. Do not compare stencil on depth
-         * failure. Only update S8 after a non-discarded fragment.
-         * RU: Stage3D сначала проверяет глубину. При отказе не сравнивать S8.
-         * Обновить S8 только после фрагмента без discard. */
-        if (target->state.depth_test &&
-            !fvm_draw_depth_compare(target->state.compare, depth, fvm_draw_depth_read(depth_pixel)))
+        if (!target->shader_depth)
         {
-            pass = 0;
-            stencil_action = face->depth_fail;
-        }
-        else if (face->compare != FVM_GRAPHICS_COMPARE_ALWAYS &&
-            !fvm_draw_stencil_compare(&target->stencil, face->compare, depth_pixel[FVM_DRAW_STENCIL_OFFSET]))
-        {
-            pass = 0;
-            stencil_action = face->stencil_fail;
-        }
-        else
-        {
-            stencil_action = face->both_pass;
+            pass = test_fragment_depth(target, face, depth_pixel, depth, &stencil_action);
         }
         if (!pass && stencil_action == FVM_GRAPHICS_STENCIL_KEEP)
         {
@@ -311,10 +299,15 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     {
         return result;
     }
-    result = target->derivative_quad ? fvm_graphics_program_run_quad(target->device, inputs, center, &output) :
-        fvm_graphics_program_run_raster(target->device, inputs, valid, &output);
+    result = target->derivative_quad ? fvm_graphics_program_run_quad(target->device, inputs, center, &output, &shader_depth) :
+        fvm_graphics_program_run_raster(target->device, inputs, valid, &output, &shader_depth);
     if (result == FVM_OK && !output.discarded)
     {
+        if (depth_pixel && target->shader_depth)
+        {
+            depth = fvm_draw_depth_value(shader_depth);
+            pass = test_fragment_depth(target, face, depth_pixel, depth, &stencil_action);
+        }
         if (depth_pixel && stencil_action != FVM_GRAPHICS_STENCIL_KEEP)
         {
             fvm_draw_stencil_update(&target->stencil, stencil_action, depth_pixel + FVM_DRAW_STENCIL_OFFSET);

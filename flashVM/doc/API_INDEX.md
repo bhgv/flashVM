@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R26: Programmable AGAL2 fragment depth](GRAPHICS_AGAL2.md#fragment-depth-02815).
+
 [R26: Discard after quad dependencies](GRAPHICS_AGAL2.md#derivative-kill-02814).
 
 [R26: Derivatives after reconverged AGAL2 flow](GRAPHICS_AGAL2.md#derivative-reconvergence-02813).

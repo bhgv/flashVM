@@ -132,6 +132,10 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
         {
             append(sink, "#extension GL_OES_standard_derivatives : require\n");
         }
+        if (plan->writes_depth)
+        {
+            append(sink, "#extension GL_EXT_frag_depth : require\n");
+        }
         append(sink, plan->stage ?
             "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n" :
             "precision highp float;\n");
@@ -283,7 +287,7 @@ static void flow_text(ShaderText *sink, const AgalInstruction *ins, const AgalPl
 
 /* EN: Emit one exact write mask after a temporary expression, or fragment kill.
  * RU: Выдать точную маску записи после временного выражения либо kill. */
-static void instruction(ShaderText *sink, const AgalInstruction *ins, const AgalPlan *plan)
+static void instruction(ShaderText *sink, const AgalInstruction *ins, const AgalPlan *plan, FVM_GraphicsShaderDialect dialect)
 {
     char a[GLSL_NAME_BYTES];
     char b[GLSL_NAME_BYTES];
@@ -335,6 +339,12 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, const Agal
         expression(sink, ins->opcode, a, b);
     }
     append(sink, ";\n    ");
+    if (ins->type == AGAL_DEPTH)
+    {
+        append(sink, dialect == FVM_GRAPHICS_ESSL_100 ? "gl_FragDepthEXT" : "gl_FragDepth");
+        append(sink, " = clamp(fvm_value.x, 0.0, 1.0);\n");
+        return;
+    }
     if (ins->type == AGAL_OUTPUT)
     {
         append(sink, stage ? "gl_FragColor" : "gl_Position");
@@ -370,7 +380,7 @@ size_t fvm_agal_glsl(const AgalPlan *plan, FVM_GraphicsShaderDialect dialect, ch
     declarations(&sink, plan, dialect);
     for (i = 0; i < plan->count; ++i)
     {
-        instruction(&sink, plan->code + i, plan);
+        instruction(&sink, plan->code + i, plan, dialect);
     }
     append(&sink, "}\n");
     if (text)

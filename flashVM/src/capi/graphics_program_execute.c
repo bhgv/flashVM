@@ -87,7 +87,7 @@ static FVM_Result run_legacy(FVM_GraphicsDevice *device,
     view.constants = bank ? bank : inputs->constants;
     view.varyings = inputs->varyings;
     result = fvm_agal_evaluate_samples(device, plan, &view, bank_count, FVM_FRAGMENT_CENTER,
-        device->bound_program == handle.token, &full);
+        device->bound_program == handle.token, &full, NULL);
     if (result == FVM_OK)
     {
         legacy_result(&full, out);
@@ -186,7 +186,7 @@ static FVM_Result run_full(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle
     view.varyings = inputs->varyings;
     view.constants = use_bound_bank ? bound_constants(device, stage, &count) : inputs->constants;
     return fvm_agal_evaluate_samples(device, plan, &view, count, FVM_FRAGMENT_CENTER,
-        device->bound_program == handle.token, out);
+        device->bound_program == handle.token, out, NULL);
 }
 
 
@@ -218,7 +218,7 @@ FVM_API FVM_Result fvm_graphics_program_run_bound2(FVM_GraphicsDevice *device,
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
-    const FvmRasterInput *inputs, unsigned int valid, FVM_GraphicsShaderOutputs2 *out)
+    const FvmRasterInput *inputs, unsigned int valid, FVM_GraphicsShaderOutputs2 *out, float *depth_out)
 {
     FVM_GraphicsHandle handle;
     const AgalPlan *plan;
@@ -245,13 +245,13 @@ FVM_Result fvm_graphics_program_run_raster(FVM_GraphicsDevice *device,
         views[i].constants = (const float (*)[4])device->fragment_constants;
         views[i].varyings = inputs[i].varyings;
     }
-    return fvm_agal_evaluate_samples(device, plan, views, FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS, valid, 1, out);
+    return fvm_agal_evaluate_samples(device, plan, views, FVM_GRAPHICS_AGAL2_FRAGMENT_CONSTANTS, valid, 1, out, depth_out);
 }
 
 
 /* EN/RU: Contract/Договор — graphics_device_internal.h. */
 FVM_Result fvm_graphics_program_run_quad(FVM_GraphicsDevice *device,
-    const FvmRasterInput *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out)
+    const FvmRasterInput *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out)
 {
     FVM_GraphicsHandle handle;
     const AgalPlan *plan;
@@ -276,7 +276,7 @@ FVM_Result fvm_graphics_program_run_quad(FVM_GraphicsDevice *device,
         views[i].constants = (const float (*)[4])device->fragment_constants;
         views[i].varyings = inputs[i].varyings;
     }
-    return fvm_agal_evaluate_quad(device, plan, views, center, out);
+    return fvm_agal_evaluate_quad(device, plan, views, center, out, depth_out);
 }
 
 
@@ -321,7 +321,7 @@ static FVM_Result run_vertex(FVM_GraphicsDevice *device, const AgalPlan *plan,
     view.constants = (const float (*)[4])device->vertex_constants;
     view.varyings = NULL;
     return fvm_agal_evaluate_samples(device, plan, &view, FVM_GRAPHICS_AGAL2_VERTEX_CONSTANTS,
-        FVM_FRAGMENT_CENTER, 1, out);
+        FVM_FRAGMENT_CENTER, 1, out, NULL);
 }
 
 

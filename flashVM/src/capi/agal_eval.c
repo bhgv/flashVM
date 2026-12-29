@@ -220,12 +220,13 @@ static int scalar(unsigned int op, double a, double b, double *out)
 /* EN: Validate all written lanes before updating register scratch.
  * RU: Проверить все записываемые компоненты до записи регистра. */
 static FVM_Result store_value(const AgalInstruction *ins, float temps[AGAL_TEMPS][4],
-    FVM_GraphicsShaderOutputs2 *result, const double *value)
+    FVM_GraphicsShaderOutputs2 *result, float *depth, const double *value)
 {
     unsigned int i;
     float *dest;
     dest = ins->type == AGAL_TEMP ? temps[ins->reg] :
-        (ins->type == AGAL_VARYING ? result->varyings[ins->reg] : result->output);
+        (ins->type == AGAL_VARYING ? result->varyings[ins->reg] :
+         (ins->type == AGAL_DEPTH ? depth : result->output));
     for (i = 0; i < 4U; ++i)
     {
         if ((ins->mask & (1U << i)) && !finite_float(value[i]))
@@ -251,7 +252,7 @@ static FVM_Result store_value(const AgalInstruction *ins, float temps[AGAL_TEMPS
 static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInstruction *ins, const AgalInvocation *inputs,
     unsigned int limit,
-    const FVM_GraphicsSamplerState *states, float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs2 *result)
+    const FVM_GraphicsSamplerState *states, float temps[AGAL_TEMPS][4], double lod, FVM_GraphicsShaderOutputs2 *result, float *depth)
 {
     unsigned int op = ins->opcode;
     unsigned int mask = fvm_agal_read_mask(op, ins->mask);
@@ -344,7 +345,7 @@ static FVM_Result execute(FVM_GraphicsDevice *device, const AgalPlan *plan,
             break;
         }
     }
-    return store_value(ins, temps, result, value);
+    return store_value(ins, temps, result, depth, value);
 }
 
 
@@ -388,16 +389,17 @@ static FVM_Result texture_lod(FVM_GraphicsDevice *device, const AgalPlan *plan,
 /* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInvocation *inputs, unsigned int bank_count,
-    unsigned int valid, int bound, FVM_GraphicsShaderOutputs2 *out)
+    unsigned int valid, int bound, FVM_GraphicsShaderOutputs2 *out, float *depth_out)
 {
     FVM_GraphicsShaderOutputs2 results[FVM_FRAGMENT_SAMPLES];
+    float depths[FVM_FRAGMENT_SAMPLES] = {0.0f, 0.0f, 0.0f};
     float temps[FVM_FRAGMENT_SAMPLES][AGAL_TEMPS][4];
     unsigned int i;
     unsigned int lane;
     unsigned int limit = plan->stage ? AGAL_PLAN_FRAGMENT_CONSTANTS(plan) : AGAL_PLAN_VERTEX_CONSTANTS(plan);
     FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
     FVM_Result status;
-    if (plan->derivatives)
+    if (plan->derivatives || (plan->writes_depth && !depth_out))
     {
         return FVM_UNSUPPORTED;
     }
@@ -442,7 +444,7 @@ FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan 
                 return status;
             }
         }
-        status = execute(device, plan, ins, inputs, limit, states, temps[0], lod, results);
+        status = execute(device, plan, ins, inputs, limit, states, temps[0], lod, results, depths);
         if (status != FVM_OK)
         {
             return status;
@@ -464,7 +466,7 @@ FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan 
         {
             if (valid & (1U << lane))
             {
-                status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lod, results + lane);
+                status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lod, results + lane, depths + lane);
                 if (status != FVM_OK)
                 {
                     /* All sample coordinates were validated; TEX errors can
@@ -480,5 +482,9 @@ FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan 
         }
     }
     *out = results[0];
+    if (depth_out)
+    {
+        *depth_out = results[0].discarded ? 0.0f : depths[0];
+    }
     return FVM_OK;
 }

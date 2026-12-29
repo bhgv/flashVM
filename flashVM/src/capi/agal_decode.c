@@ -197,6 +197,7 @@ static int destination(const unsigned char *p, AgalInstruction *ins, const AgalP
     if (p[1] || !mask || mask > AGAL_ALL ||
         !((type == AGAL_TEMP && reg < AGAL_PLAN_TEMPS(plan)) ||
           (type == AGAL_OUTPUT && !reg) ||
+          (type == AGAL_DEPTH && plan->stage && plan->version == AGAL2_VERSION && !reg && mask == 1U) ||
           (type == AGAL_VARYING && !plan->stage && reg < AGAL_PLAN_VARYINGS(plan))))
     {
         return 0;
@@ -387,6 +388,11 @@ static FVM_Result instruction(const unsigned char *p, AgalPlan *plan,
             plan->writes[ins->reg] |= ins->mask;
             plan->may_write[ins->reg] |= ins->mask;
         }
+        else if (ins->type == AGAL_DEPTH)
+        {
+            plan->writes_depth = 1U;
+            *output |= AGAL_DEPTH_WRITTEN;
+        }
         else
         {
             *output |= ins->mask;
@@ -423,6 +429,9 @@ FVM_Result fvm_agal_record_count(const void *data, size_t bytes, unsigned int st
     *out = (unsigned int)count;
     return FVM_OK;
 }
+
+
+#include "agal_decode_finish.inc"
 
 
 /* EN/RU: Contract/Договор — agal_private.h. */
@@ -469,23 +478,5 @@ FVM_Result fvm_agal_decode(const void *data, size_t bytes, unsigned int stage, u
             return result;
         }
     }
-    if (plan->derivatives)
-    {
-        int killed = 0;
-        for (i = 0; i < plan->count; ++i)
-        {
-            const unsigned int op = plan->code[i].opcode;
-            /* EN: A killed helper must not be required by later TEX or derivative.
-             * RU: Отброшенный сосед не должен требоваться последующим TEX/производной. */
-            if (op == AGAL_KIL)
-            {
-                killed = 1;
-            }
-            else if (killed && (op == AGAL_TEX || op == AGAL_DDX || op == AGAL_DDY))
-            {
-                return FVM_UNSUPPORTED;
-            }
-        }
-    }
-    return !flow.depth && output == AGAL_ALL ? FVM_OK : FVM_INVALID_ARGUMENT;
+    return finish_plan(plan, flow.depth, output);
 }

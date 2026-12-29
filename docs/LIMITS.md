@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-29 | **0.2815:** AGAL2 od.x: type 6, index 0, scalar x, separate definite output. [Decode](../flashVM/src/capi/agal_decode.c) · [Late D24/S8](../flashVM/src/capi/graphics_draw_raster.c). | Old explicit outputs refuse od; finite depth clamps to D24, after shader/discard. [Regression](../flashVM/tests/graphics_program_agal2_depth.c). |
 | 2026-12-29 | **0.2814:** KIL in derivative plans after final TEX/ddx/ddy. [Decoder](../flashVM/src/capi/agal_decode.c) · [Evaluator](../flashVM/src/capi/agal_eval_derivative.inc). | Later TEX/derivative UNSUPPORTED; killed lane terminates, only center discard can publish; color/D24/S8 unchanged for killed center. [Regression](../flashVM/tests/graphics_program_agal2_derivatives.c). |
 | 2026-12-29 | **0.2813:** Four derivative-quad PCs reconverge at ddx/ddy outside conditions. [Decoder](../flashVM/src/capi/agal_decode.c) · [Evaluator](../flashVM/src/capi/agal_eval_derivative.inc). | Derivatives inside conditions, mip with flow, KIL/MSAA remain UNSUPPORTED; four-lane work charged conservatively. [Regression](../flashVM/tests/graphics_program_agal2_derivatives.c). |
 | 2026-12-29 | **0.2812:** Derivative quad implicit mip: each lane uses its aligned x/y partners. [Evaluator](../flashVM/src/capi/agal_eval_derivative.inc). | 4/16 read units nearest/bilinear, 8/32 with linear mip; invalid helper/resource rolls back draw. Flow+mip remains unsupported. [Regression](../flashVM/tests/graphics_program_agal2_derivatives.c). |

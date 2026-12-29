@@ -4,6 +4,10 @@ Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)
 
+## 0.2815 — R26 · Programmable AGAL2 fragment depth
+
+[Programmable AGAL2 fragment depth](GRAPHICS_AGAL2.md#fragment-depth-02815) — Native scalar od.x, separate definite depth output, late D24/S8 after shader/discard; CPU and GLSL/ESSL comparisons without changing public output record sizes.
+
 ## 0.2814 — R26 · Discard after quad dependencies
 
 [Discard after quad dependencies](GRAPHICS_AGAL2.md#derivative-kill-02814) — AGAL2 KIL after the final derivative/TEX; each killed lane terminates independently, only center discard is published; RGBA/D24S8 and CPU/Mesa tests.

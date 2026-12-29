@@ -74,7 +74,9 @@ class GL:
         self.enable_attrib = bind(library, "glEnableVertexAttribArray", None, u)
         self.attrib_pointer = bind(library, "glVertexAttribPointer", None, u, i, u, C.c_ubyte, i, p)
         self.viewport = bind(library, "glViewport", None, i, i, i, i)
+        self.enable = bind(library, "glEnable", None, u)
         self.disable = bind(library, "glDisable", None, u)
+        self.depth_func = bind(library, "glDepthFunc", None, u)
         self.clear_color = bind(library, "glClearColor", None, f, f, f, f)
         self.clear = bind(library, "glClear", None, u)
         self.draw = bind(library, "glDrawArrays", None, u, i, i)
@@ -229,7 +231,42 @@ def derivative_pixels(gl, program, es, mip=False, kill=False):
     print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 {'mip TEX' if mip else 'TEX' if sampler >= 0 else 'KIL' if kill else 'flow' if threshold >= 0 else 'ALU'} derivatives all 16 pixels: PASS")
 
 
-def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False, derivative_mip=False, derivative_kill=False):
+# EN: Actual depth test must use od, not the interpolated position z.
+# RU: Проверка глубины использует od, а не интерполированную z.
+def fragment_depth_pixels(gl, program, es, library):
+    attr = gl.attrib(program, b"fvm_va0")
+    c0 = gl.uniform(program, b"fvm_fc0")
+    c1 = gl.uniform(program, b"fvm_fc1")
+    check(attr >= 0 and c0 >= 0 and c1 >= 0, "depth registers")
+    vertices = (C.c_float * 12)(-1, -1, .75, 1, 3, -1, .75, 1, -1, 3, .75, 1)
+    gl.uniform4f(c0, 1, 0, 0, 1)
+    gl.uniform4f(c1, .25, .9, 0, 0)
+    gl.viewport(0, 0, 4, 4)
+    gl.disable(0x0BD0)
+    gl.enable(0x0B71)
+    gl.depth_func(0x0201)
+    gl.clear_color(0, 0, 1, 1)
+    clear_depth = bind(library, "glClearDepthf" if es else "glClearDepth", None,
+                       C.c_float if es else C.c_double)
+    gl.enable_attrib(attr)
+    gl.attrib_pointer(attr, 4, 0x1406, 0, 0, C.cast(vertices, C.c_void_p))
+    for value in (0.5, 0.8):
+        clear_depth(value)
+        gl.clear(0x4100)
+        gl.draw(0x0004, 0, 3)
+        gl.finish()
+        pixels = (C.c_ubyte * 64)()
+        gl.read(0, 0, 4, 4, 0x1908, 0x1401, pixels)
+        for y in range(4):
+            for x in range(4):
+                i = 4*(4*y+x)
+                expected = (255,0,0,255) if x < 2 else (0,0,255,255)
+                check(tuple(pixels[i:i+4]) == expected, f"od {x},{y}: {tuple(pixels[i:i+4])}")
+    check(gl.error() == 0, "fragment depth GL error")
+    print(f"{'ESSL100' if es else 'GLSL120'} AGAL2 fragment depth 32 pixels: PASS")
+
+
+def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flow=False, samplers=False, flow_texture=False, derivatives=False, derivative_mip=False, derivative_kill=False, fragment_depth=False):
     p, i, u = C.c_void_p, C.c_int, C.c_uint
     pi = C.POINTER(i)
     egl = C.CDLL("libEGL.so.1")
@@ -250,8 +287,12 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
     try:
         # EN: RGBA8 pbuffer and desktop OpenGL or ES2 renderable config.
         # RU: RGBA8 pbuffer с конфигурацией OpenGL или ES2.
-        fields = (i * 13)(0x3033, 1, 0x3040, 4 if es else 8, 0x3024, 8,
-                          0x3023, 8, 0x3022, 8, 0x3021, 8, 0x3038)
+        values = [0x3033, 1, 0x3040, 4 if es else 8, 0x3024, 8,
+                  0x3023, 8, 0x3022, 8, 0x3021, 8]
+        if fragment_depth:
+            values.extend((0x3025, 24))  # EGL_DEPTH_SIZE
+        values.append(0x3038)
+        fields = (i * len(values))(*values)
         config, count = p(), i()
         check(choose(display, fields, C.byref(config), 1, C.byref(count)) and count.value, "eglChooseConfig")
         check(bind_api(0x30A0 if es else 0x30A2), "eglBindAPI")
@@ -260,7 +301,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
         attrib = (i * 3)(0x3098, 2, 0x3038) if es else (i * 1)(0x3038)
         context = context_new(display, config, None, attrib)
         check(context and make_current(display, surface, surface, context), "eglMakeCurrent")
-        gl = GL(C.CDLL("libGLESv2.so.2" if es else "libGL.so.1"))
+        library = C.CDLL("libGLESv2.so.2" if es else "libGL.so.1")
+        gl = GL(library)
         if samplers:
             units = i()
             gl.integer(0x8872, C.byref(units))
@@ -282,13 +324,15 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
             gl.program_log(program, len(log), None, log)
             raise RuntimeError(log.value.decode(errors="replace"))
         gl.use(program)
-        if flow or samplers or flow_texture or derivatives:
+        if flow or samplers or flow_texture or derivatives or fragment_depth:
             if flow:
                 flow_pixels(gl, program, es)
             elif samplers:
                 sampler_pixels(gl, program, es)
             elif flow_texture:
                 flow_texture_pixels(gl, program, es)
+            elif fragment_depth:
+                fragment_depth_pixels(gl, program, es, library)
             else:
                 derivative_pixels(gl, program, es, derivative_mip, derivative_kill)
             gl.delete_program(program)
@@ -364,8 +408,8 @@ def render(es, vertex, fragment, all_ops, relative=False, extended_fc=False, flo
 # EN: Require explicit fixture paths; force Mesa software/surfaceless only here.
 # RU: Требовать пути тестовых шейдеров; программная Mesa только для этого теста.
 def main():
-    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49):
-        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100 [derivtexv120 derivtexf120 derivtexv100 derivtexf100 [derivmipv120 derivmipf120 derivmipv100 derivmipf100 [derivflowv120 derivflowf120 derivflowv100 derivflowf100 [derivkillv120 derivkillf120 derivkillv100 derivkillf100]]]]]]]]]]]")
+    if len(sys.argv) not in (7, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53):
+        raise SystemExit("usage: graphics_program_mesa.py v120 f120 all120 v100 f100 all100 [rel120 rel100 [agal2v120 agal2f120 agal2v100 agal2f100 [flowv120 flowf120 flowv100 flowf100 [varyv120 varyf120 varyv100 varyf100 [samplerv120 samplerf120 samplerv100 samplerf100 [flowtexv120 flowtexf120 flowtexv100 flowtexf100 [derivv120 derivf120 derivv100 derivf100 [derivtexv120 derivtexf120 derivtexv100 derivtexf100 [derivmipv120 derivmipf120 derivmipv100 derivmipf100 [derivflowv120 derivflowf120 derivflowv100 derivflowf100 [derivkillv120 derivkillf120 derivkillv100 derivkillf100 [depthv120 depthf120 depthv100 depthf100]]]]]]]]]]]]")
     os.environ["EGL_PLATFORM"] = "surfaceless"
     os.environ["LIBGL_ALWAYS_SOFTWARE"] = "1"
     render(False, *sys.argv[1:4])
@@ -405,9 +449,13 @@ def main():
         render(False, sys.argv[41], sys.argv[42], sys.argv[3], derivatives=True)
         render(True, sys.argv[43], sys.argv[44], sys.argv[6], derivatives=True)
 
-    if len(sys.argv) == 49:
+    if len(sys.argv) >= 49:
         render(False, sys.argv[45], sys.argv[46], sys.argv[3], derivatives=True, derivative_kill=True)
         render(True, sys.argv[47], sys.argv[48], sys.argv[6], derivatives=True, derivative_kill=True)
+
+    if len(sys.argv) == 53:
+        render(False, sys.argv[49], sys.argv[50], sys.argv[3], fragment_depth=True)
+        render(True, sys.argv[51], sys.argv[52], sys.argv[6], fragment_depth=True)
 
 
 if __name__ == "__main__":

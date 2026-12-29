@@ -8,7 +8,7 @@
  * RU: Снять все операнды до записи, в том числе при совпадении регистров. */
 static FVM_Result derivative(const AgalInstruction *ins, const AgalInvocation *inputs,
     float temps[FVM_DERIVATIVE_SAMPLES][AGAL_TEMPS][4], FVM_GraphicsShaderOutputs2 *results,
-    unsigned int limit)
+    float *depths, unsigned int limit)
 {
     double values[FVM_DERIVATIVE_SAMPLES][4];
     unsigned int axis = ins->opcode == AGAL_DDX ? 1U : 2U;
@@ -28,7 +28,7 @@ static FVM_Result derivative(const AgalInstruction *ins, const AgalInvocation *i
         {
             value[i] = values[lane | axis][i] - values[lane & ~axis][i];
         }
-        status = store_value(ins, temps[lane], results + lane, value);
+        status = store_value(ins, temps[lane], results + lane, depths + lane, value);
         if (status != FVM_OK)
         {
             return status;
@@ -83,15 +83,21 @@ static FVM_Result quad_lods(FVM_GraphicsDevice *device, const AgalPlan *plan,
 
 /* EN/RU: Contract/Договор — agal_private.h. */
 FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out)
+    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out)
 {
     float temps[FVM_DERIVATIVE_SAMPLES][AGAL_TEMPS][4];
     FVM_GraphicsShaderOutputs2 results[FVM_DERIVATIVE_SAMPLES];
+    float depths[FVM_DERIVATIVE_SAMPLES] = {0.0f, 0.0f, 0.0f, 0.0f};
     unsigned int i, lane;
     unsigned int next[FVM_DERIVATIVE_SAMPLES] = {0U, 0U, 0U, 0U};
     const unsigned int limit = AGAL_PLAN_FRAGMENT_CONSTANTS(plan);
     FVM_GraphicsSamplerState states[FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS];
-    FVM_Result ready = fvm_agal_sampler_preflight(device, plan, 1, states);
+    FVM_Result ready;
+    if (plan->writes_depth && !depth_out)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    ready = fvm_agal_sampler_preflight(device, plan, 1, states);
     if (ready != FVM_OK)
     {
         return ready;
@@ -123,7 +129,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
                 }
                 ++next[lane];
             }
-            status = derivative(ins, inputs, temps, results, limit);
+            status = derivative(ins, inputs, temps, results, depths, limit);
             if (status != FVM_OK)
             {
                 return status;
@@ -143,7 +149,7 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
                 }
                 else
                 {
-                    status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lods[lane], results + lane);
+                    status = execute(device, plan, ins, inputs + lane, limit, states, temps[lane], lods[lane], results + lane, depths + lane);
                 }
                 ++next[lane];
                 if (status != FVM_OK)
@@ -163,6 +169,10 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
                         results[center].discarded = 1;
                         results[center].struct_size = sizeof(results[center]);
                         *out = results[center];
+                        if (depth_out)
+                        {
+                            *depth_out = 0.0f;
+                        }
                         return FVM_OK;
                     }
                 }
@@ -171,5 +181,9 @@ FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *pl
     }
     results[center].struct_size = sizeof(results[center]);
     *out = results[center];
+    if (depth_out)
+    {
+        *depth_out = depths[center];
+    }
     return FVM_OK;
 }

@@ -35,6 +35,7 @@
 #define AGAL_NIBBLE 15U             /* Four-bit sampler field / Ниббл. */
 #define AGAL_BIAS_SCALE 8.0         /* Eight wire units per LOD / Единиц на LOD. */
 #define AGAL_XYZ 7U                /* Three spatial lanes / Три компоненты. */
+#define AGAL_DEPTH_WRITTEN 16U     /* Definite depth output / Запись глубины. */
 #define AGAL_ALL 15U               /* Four lanes / Четыре компоненты. */
 
 typedef enum AgalRegister
@@ -43,7 +44,8 @@ typedef enum AgalRegister
     AGAL_CONSTANT = 1,  /* vc/fc / Константа. */
     AGAL_TEMP = 2,      /* vt/ft / Временный. */
     AGAL_OUTPUT = 3,    /* op/oc / Выход. */
-    AGAL_VARYING = 4    /* v / Межстадийный. */
+    AGAL_VARYING = 4,   /* v / Межстадийный. */
+    AGAL_DEPTH = 6      /* od / Глубина фрагмента. */
 } AgalRegister;
 
 
@@ -147,6 +149,7 @@ typedef struct AgalPlan
     unsigned int attributes; /* Used va slot mask / Маска используемых va. */
     unsigned int relative_constants; /* Full vertex bank needed / Нужен весь банк vc. */
     unsigned int derivatives; /* Needs a raster quad / Нужен квадрат проб. */
+    unsigned int writes_depth; /* Fragment od is present / Есть выход od. */
     unsigned int flow; /* Structured flow present / Есть ветвление. */
     unsigned char may_write[FVM_GRAPHICS_AGAL2_VARYINGS]; /* Any vertex write / Любая запись. */
     unsigned char reads[FVM_GRAPHICS_AGAL2_VARYINGS];  /* Fragment read lanes / Чтение. */
@@ -218,21 +221,26 @@ typedef struct AgalInvocation
 
 /* EN: Execute a complete aligned fragment quad, ordered bottom-left,
  * bottom-right, top-left, top-right. Publish only the selected real lane.
+ * depth_out, when supplied, gets raw od.x or zero if absent/discarded.
+ * A plan writing od requires it. Both outputs stay unchanged on failure.
  * RU: Исполнить выровненный квадрат фрагментов: нижний левый, нижний
- * правый, верхний левый, верхний правый. Публикуется выбранная проба. */
+ * правый, верхний левый, верхний правый. Публикуется выбранная проба.
+ * depth_out получает od.x или ноль при отсутствии/отбрасывании; для od
+ * обязателен. При ошибке оба выхода неизменны. */
 FVM_Result fvm_agal_evaluate_quad(FVM_GraphicsDevice *device, const AgalPlan *plan,
-    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out);
+    const AgalInvocation *inputs, unsigned int center, FVM_GraphicsShaderOutputs2 *out, float *depth_out);
 
 
 /* EN: Execute center and optional helper fragments in instruction order.
  * Valid bits select initialized views with bank_count available rows each.
  * Publish full center result only on success; helpers never publish.
+ * depth_out follows the same contract as evaluate_quad.
  * RU: Исполнить центр и соседей синхронно; биты valid выбирают заполненные
  * представления, bank_count — доступные строки констант. Публикуется только
- * полный результат центра и только при успехе. */
+ * полный результат центра и только при успехе. depth_out — как в evaluate_quad. */
 FVM_Result fvm_agal_evaluate_samples(FVM_GraphicsDevice *device, const AgalPlan *plan,
     const AgalInvocation *inputs, unsigned int bank_count, unsigned int valid,
-    int bound, FVM_GraphicsShaderOutputs2 *out);
+    int bound, FVM_GraphicsShaderOutputs2 *out, float *depth_out);
 
 
 /* EN: Verify all referenced fs tokens and dimensions before invocation/draw.

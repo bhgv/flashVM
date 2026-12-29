@@ -31,6 +31,7 @@ typedef struct FvmDrawTarget
     FVM_GraphicsStencilState stencil; /* Fixed S8 state / Состояние S8. */
     FVM_GraphicsPipelineState state; /* Fixed draw state / Состояние вызова. */
     unsigned int height; /* Full target height / Высота цели. */
+    unsigned int shader_depth; /* Late depth test for od / Поздняя проверка od. */
     unsigned int derivative_quad; /* True for screen derivatives / Экранные производные. */
     unsigned int width;              /* Full backbuffer width / Ширина back. */
     unsigned int sample_count;       /* Color/depth samples per pixel / Пробы пикселя. */
