@@ -3,6 +3,11 @@ model 164 290 true
 rig true 17 497 1491
 pose true true
 restore true
+inverse true
+hand true true true true true
+foot true true true
+reach true true
+ik reset true true
 viewer true false
 vertices true false
 CR true

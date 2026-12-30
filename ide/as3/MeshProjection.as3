@@ -37,6 +37,21 @@ package desktop {
         }
 
 
+        // EN: Turn a screen-space target at a retained camera depth back into model coordinates.
+        // RU: Вернуть экранную цель с сохранённой глубиной камеры в координаты модели.
+        public static function unproject(x:Number,y:Number,depth:Number,yaw:Number,pitch:Number,size:Number):* {
+            var cy:Number = Math.cos(yaw*Math.PI/180);
+            var sy:Number = Math.sin(yaw*Math.PI/180);
+            var cp:Number = Math.cos(pitch*Math.PI/180);
+            var sp:Number = Math.sin(pitch*Math.PI/180);
+            var scale:Number = 4*size/(4-depth);
+            var vx:Number = (x-310)/scale;
+            var vy:Number = (213-y)/scale;
+            var z:Number = depth*cp-vy*sp;
+            return [vx*cy-z*sy,vy*cp+depth*sp,vx*sy+z*cy];
+        }
+
+
         // EN: Derive a two-sided diffuse term from view-space edges. Thin sails have no back wall.
         // RU: Получить двустороннее рассеянное освещение по рёбрам. У паруса нет задней стенки.
         private static function shade(a:*, b:*, c:*, color:Number):Number {

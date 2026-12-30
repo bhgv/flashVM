@@ -1,5 +1,7 @@
 # SWF 10–43 progress
 
+**0.2919** · [Limb IK](../../ide/tutorials/viewer-3d.md). Analytic two-link hand and foot IK, preserved lengths, reachable target clamp and one skin update. Inverse projection, independent limbs and reset verified in both FlashVM engines.
+
 **0.2918** · [Runtime renderer selection](STAGE3D_RUNTIME_RENDERERS.md). Explicit hardware GLES, CPU and AUTO start policies; probe before loading SWF and live switch with retained buffers. The IDE file viewer imports separate OBJ/SMD assets with mouse camera and FK posing. Physical-adapter and installed SDL acceptance remain open.
 
 **0.2916** · [S8 stencil and driver verification](STAGE3D_GLES.md). GLES supports per-face updates with masks and portable S8 transfers. CPU fallback preserves depth-first comparisons. Device classification recognizes Mesa's software device flag. AGAL overflow risk and zero cube directions are checked even on shader cache hits.

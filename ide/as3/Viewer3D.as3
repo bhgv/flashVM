@@ -366,19 +366,24 @@ package desktop {
                 for (i=2;i<screen.length;i=i+1) {
                     q=screen[i];
                     distance=(p.x-q[0]-this.panX)*(p.x-q[0]-this.panX)+(p.y-q[1]-this.panY)*(p.y-q[1]-this.panY);
-                    if (distance<best) { best=distance; bone=joints[i][1]; }
+                    if (distance<best) { best=distance; bone=i; }
                 }
                 if (bone>=1) { mode=3; }
             }
-            this.drag=[stage,mode,p.x,p.y,bone];
+            if (mode == 3) {
+                q = screen[bone];
+                this.drag=[stage,mode,p.x,p.y,bone,q[0]+this.panX-p.x,q[1]+this.panY-p.y,q[2]];
+            } else {
+                this.drag=[stage,mode,p.x,p.y,bone];
+            }
             stage.addEventListener("mouseMove",this.movePointer);
             stage.addEventListener(mode==2 ? "middleMouseUp" : "mouseUp",this.endPointer);
             stage.addEventListener("cancel",this.endPointer);
             event.stopPropagation();
         }
 
-        // EN: Left rotates, middle pans; selected bone drag edits FK parameters.
-        // RU: ЛКМ вращает, СКМ сдвигает; выбранная кость меняет углы FK.
+        // EN: Left rotates, middle pans; selected joint drag solves IK at its original depth.
+        // RU: ЛКМ вращает, СКМ сдвигает; выбранный сустав следует за IK-целью на исходной глубине.
         private function movePointer(event:*):void {
             var drag:* = this.drag;
             var mesh:* = this.mesh;
@@ -392,7 +397,8 @@ package desktop {
                 this.panX=Math.max(-500,Math.min(500,this.panX+dx));
                 this.panY=Math.max(-300,Math.min(300,this.panY+dy));
             } else if (drag[1]==3) {
-                mesh.turnBone(drag[4],dx*0.025,dy*0.025);
+                mesh.placeJoint(drag[4],MeshProjection.unproject(p.x+drag[5]-this.panX,
+                    p.y+drag[6]-this.panY,drag[7],this.yaw,this.pitch,this.size));
             } else {
                 this.yaw=(this.yaw+dx*0.65)%360;
                 this.pitch=Math.max(-90,Math.min(90,this.pitch-dy*0.65));

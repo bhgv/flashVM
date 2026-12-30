@@ -16,9 +16,9 @@ Drag with the left mouse button in the free viewport to orbit. Roll the wheel to
 
 ## 3. Pose the figure
 
-Open `woman.smd`, an original stylized adult female character in Valve SMD version 1 (reference pose, 17 bones, 497 triangles). With Skeleton enabled, drag a gold joint endpoint to rotate its parent bone; descendants and weighted vertices follow. Dragging elsewhere rotates the view. Reset pose restores the initial reference pose independently of the camera.
+Open `woman.smd`, an original stylized adult female character in Valve SMD version 1 (reference pose, 17 bones, 497 triangles). With Skeleton enabled, drag a gold joint endpoint to pull the hand or foot toward the pointer at its original view depth. The elbow or knee bends automatically and the limb lengths stay fixed. Other joints aim their parent bone at the target. Dragging elsewhere rotates the view. Reset pose restores the initial reference pose independently of the camera.
 
-This is forward kinematics, not inverse-kinematics hand/foot targets. The sample uses one full-weight bone per vertex; the SMD reader also accepts up to four explicit influences. The viewer accepts a single zero-rest-rotation SMD reference pose and one-token bone names. Animation tracks, arbitrary bind rotations, textures, general glTF/GLB/STEP and high-resolution meshes are not imported by this SWF viewer yet.
+Two-link inverse kinematics (IK) clamps the target to reachable distance. SMD hand and foot joint names must begin with hand_ or foot_. Anatomical angle limits, collision and pose export are not implemented yet. The sample uses one full-weight bone per vertex; the SMD reader also accepts up to four explicit influences. The viewer accepts a single zero-rest-rotation SMD reference pose and one-token bone names. Animation tracks, arbitrary bind rotations, textures, general glTF/GLB/STEP and high-resolution meshes are not imported by this SWF viewer yet.
 
 ## 4. Runtime graphics
 

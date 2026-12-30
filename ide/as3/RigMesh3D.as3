@@ -1,15 +1,16 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded Valve SMD reference mesh: topological joints, skin weights and FK.
- * RU: Ограниченная эталонная сетка Valve SMD: кости, веса и прямая кинематика.
+ * EN: Bounded Valve SMD reference mesh: topological joints, skin weights, FK and IK.
+ * RU: Ограниченная эталонная сетка Valve SMD: кости, веса, прямая и обратная кинематика.
  */
 package desktop {
     public final class RigMesh3D {
         public var points:* = [];
         public var faces:* = [];
-        public var joints:* = [];   // EN/RU: [name,parent,bind position,angle Z,angle Y].
+        public var joints:* = [];   // EN/RU: [name,parent,bind position,angle Z,angle Y,IK matrix].
         public var posedJoints:* = [];
         public var line:Number = 0;
         private var rest:* = [];     // EN/RU: Original normalized vertices / исходные вершины.
+        private var matrices:* = []; // EN/RU: World rotations at current pose / мировые вращения.
         private var weights:* = [];  // EN/RU: [bone,weight,...] / кости и веса.
 
         // EN: Strict finite coordinates; SMD Z-up becomes the viewer's Y-up.
@@ -34,7 +35,7 @@ package desktop {
                 name.length < 3 || name.charCodeAt(0) != 34 || name.charCodeAt(name.length-1) != 34) {
                 return false;
             }
-            joints.push([name.substring(1,name.length-1),parent,null,0,0]);
+            joints.push([name.substring(1,name.length-1),parent,null,0,0,null]);
             return true;
         }
 
@@ -205,56 +206,227 @@ package desktop {
                     m[6]*p[0]+m[7]*p[1]+m[8]*p[2]];
         }
 
-        // EN: Compose parent rotation and local Z/Y rotation; bind origins translate with parents.
-        // RU: Составить вращения родителя и локальные Z/Y; исходные начала перемещаются с родителем.
-        public function pose():void {
+        // EN: Multiply two rotation matrices without translation.
+        // RU: Перемножить две матрицы вращения без переноса.
+        private function multiply(a:*, b:*):* {
+            var out:* = [];
+            var col:Number = 0;
+            for (var row:Number = 0; row < 3; row = row + 1) {
+                for (col = 0; col < 3; col = col + 1) {
+                    out.push(a[row*3]*b[col]+a[row*3+1]*b[3+col]+a[row*3+2]*b[6+col]);
+                }
+            }
+            return out;
+        }
+
+
+        // EN: Return the local FK rotation, optionally following a previously solved IK rotation.
+        // RU: Вернуть локальное FK-вращение после ранее найденного IK-вращения.
+        private function localRotation(j:*):* {
+            var cz:Number = Math.cos(j[3]);
+            var sz:Number = Math.sin(j[3]);
+            var cy:Number = Math.cos(j[4]);
+            var sy:Number = Math.sin(j[4]);
+            var m:* = [cz*cy,-sz,cz*sy,sz*cy,cz,sz*sy,-sy,0,cy];
+            return j[5] == null ? m : this.multiply(j[5],m);
+        }
+
+
+        // EN: Recompute world rotations and joint origins without skinning the vertices.
+        // RU: Пересчитать мировые вращения и начала костей без деформации вершин.
+        private function kinematics():void {
             var joints:* = this.joints;
-            var rest:* = this.rest;
-            var weights:* = this.weights;
             var matrices:* = [];
             var origins:* = [];
-            var points:* = [];
             var j:* = null;
             var parent:* = null;
             var p:* = null;
             var b:* = null;
-            var m:* = null;
             var local:* = null;
+            var origin:* = null;
+            var q:* = null;
+            var k:Number = 0;
+            for (var i:Number = 0; i < joints.length; i = i + 1) {
+                j = joints[i];
+                p = j[2];
+                local = this.localRotation(j);
+                origin = [p[0],p[1],p[2]];
+                if (j[1] >= 0) {
+                    parent = matrices[j[1]];
+                    b = joints[j[1]][2];
+                    q = origins[j[1]];
+                    origin = this.rotate(parent,[p[0]-b[0],p[1]-b[1],p[2]-b[2]]);
+                    for (k = 0; k < 3; k = k + 1) {
+                        origin[k] = origin[k] + q[k];
+                    }
+                    local = this.multiply(parent,local);
+                }
+                origins.push(origin);
+                matrices.push(local);
+            }
+            this.posedJoints = origins;
+            this.matrices = matrices;
+        }
+
+
+        // EN: Update the skin exactly once using the current computed skeleton.
+        // RU: Обновить сетку один раз по вычисленному скелету.
+        public function pose():void {
+            this.kinematics();
+            var joints:* = this.joints;
+            var rest:* = this.rest;
+            var weights:* = this.weights;
+            var matrices:* = this.matrices;
+            var origins:* = this.posedJoints;
+            var points:* = [];
+            var p:* = null;
+            var b:* = null;
             var origin:* = null;
             var q:* = null;
             var links:* = null;
             var dest:* = null;
-            var cz:Number=0; var sz:Number=0; var cy:Number=0; var sy:Number=0;
-            var i:Number=0; var k:Number=0; var row:Number=0; var col:Number=0;
-            for (i=0;i<joints.length;i=i+1) {
-                j=joints[i]; p=j[2];
-                cz=Math.cos(j[3]); sz=Math.sin(j[3]); cy=Math.cos(j[4]); sy=Math.sin(j[4]);
-                local=[cz*cy,-sz,cz*sy,sz*cy,cz,sz*sy,-sy,0,cy];
-                origin=[p[0],p[1],p[2]];
-                if (j[1]>=0) {
-                    parent=matrices[j[1]]; b=joints[j[1]][2]; q=origins[j[1]];
-                    origin=this.rotate(parent,[p[0]-b[0],p[1]-b[1],p[2]-b[2]]);
-                    for(k=0;k<3;k=k+1) { origin[k]=origin[k]+q[k]; }
-                    m=[];
-                    for (row=0;row<3;row=row+1) {
-                        for (col=0;col<3;col=col+1) {
-                            m.push(parent[row*3]*local[col]+parent[row*3+1]*local[3+col]+parent[row*3+2]*local[6+col]);
-                        }
+            var k:Number = 0;
+            var row:Number = 0;
+            for (var i:Number = 0; i < rest.length; i = i + 1) {
+                p = rest[i];
+                links = weights[i];
+                dest = [0,0,0];
+                for (k = 0; k < links.length; k = k + 2) {
+                    b = joints[links[k]][2];
+                    q = origins[links[k]];
+                    origin = this.rotate(matrices[links[k]],[p[0]-b[0],p[1]-b[1],p[2]-b[2]]);
+                    for (row = 0; row < 3; row = row + 1) {
+                        dest[row] = dest[row]+(origin[row]+q[row])*links[k+1];
                     }
-                    local=m;
-                }
-                origins.push(origin); matrices.push(local);
-            }
-            for (i=0;i<rest.length;i=i+1) {
-                p=rest[i]; links=weights[i]; dest=[0,0,0];
-                for(k=0;k<links.length;k=k+2) {
-                    b=joints[links[k]][2]; q=origins[links[k]];
-                    origin=this.rotate(matrices[links[k]],[p[0]-b[0],p[1]-b[1],p[2]-b[2]]);
-                    for (row=0;row<3;row=row+1) { dest[row]=dest[row]+(origin[row]+q[row])*links[k+1]; }
                 }
                 points.push(dest);
             }
-            this.points=points; this.posedJoints=origins;
+            this.points = points;
+        }
+
+
+        // EN: Difference, dot and length of normalized model-space vectors.
+        // RU: Разность, скалярное произведение и длина векторов пространства модели.
+        private function subtract(a:*, b:*):* {
+            return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+        }
+
+
+        // EN: Scalar product of two vectors a and b. / RU: Скалярное произведение a и b.
+        private function dot(a:*, b:*):Number {
+            return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+        }
+
+
+        // EN: Euclidean magnitude of vector p. / RU: Евклидова длина вектора p.
+        private function magnitude(p:*):Number {
+            return Math.sqrt(this.dot(p,p));
+        }
+
+
+        // EN: The cross product supplies a right-handed rotation axis.
+        // RU: Векторное произведение задаёт правую ось вращения.
+        private function cross(a:*, b:*):* {
+            return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+        }
+
+
+        // EN: Align a child to target by rotating only its parent, keeping segment length.
+        // RU: Направить потомка к цели вращением только его родителя, сохранив длину.
+        private function aim(bone:Number, child:Number, target:*):void {
+            var joints:* = this.joints;
+            var origins:* = this.posedJoints;
+            var matrices:* = this.matrices;
+            var j:* = joints[bone];
+            var parent:* = null;
+            var a:* = this.subtract(origins[child],origins[bone]);
+            var b:* = this.subtract(target,origins[bone]);
+            var la:Number = this.magnitude(a);
+            var lb:Number = this.magnitude(b);
+            if (la < 0.000001 || lb < 0.000001) {
+                return;
+            }
+            var cosine:Number = Math.max(-1,Math.min(1,this.dot(a,b)/(la*lb)));
+            if (cosine > 0.999999999) {
+                return;
+            }
+            var axis:* = this.cross(a,b);
+            var n:Number = this.magnitude(axis);
+            if (n < 0.0000001) {
+                axis = this.cross(a,Math.abs(a[0]) < la*0.8 ? [1,0,0] : [0,1,0]);
+                n = this.magnitude(axis);
+            }
+            var x:Number = axis[0]/n;
+            var y:Number = axis[1]/n;
+            var z:Number = axis[2]/n;
+            if (j[1] >= 0) {
+                parent = matrices[j[1]];
+                axis = [parent[0]*x+parent[3]*y+parent[6]*z,
+                        parent[1]*x+parent[4]*y+parent[7]*z,
+                        parent[2]*x+parent[5]*y+parent[8]*z];
+                x = axis[0];
+                y = axis[1];
+                z = axis[2];
+            }
+            var sine:Number = Math.sqrt(Math.max(0,1-cosine*cosine));
+            var h:Number = 1-cosine;
+            var delta:* = [cosine+x*x*h,x*y*h-z*sine,x*z*h+y*sine,
+                           y*x*h+z*sine,cosine+y*y*h,y*z*h-x*sine,
+                           z*x*h-y*sine,z*y*h+x*sine,cosine+z*z*h];
+            j[5] = this.multiply(delta,this.localRotation(j));
+            j[3] = 0;
+            j[4] = 0;
+            this.kinematics();
+        }
+
+
+        // EN: Two-link IK in the current bend plane; preserve both lengths and clamp excess reach.
+        // RU: IK двух звеньев в текущей плоскости сгиба; сохранять длины и ограничивать дальность.
+        public function placeJoint(index:Number,target:*):Boolean {
+            var joints:* = this.joints;
+            var origins:* = this.posedJoints;
+            if (index < 2 || index >= joints.length || Math.floor(index) != index || target == null || !(this.magnitude(target) <= 100)) {
+                return false;
+            }
+            var end:* = joints[index];
+            var middle:Number = end[1];
+            var base:Number = joints[middle][1];
+            var name:String = end[0];
+            if (base < 1 || (name.indexOf("hand_") != 0 && name.indexOf("foot_") != 0)) {
+                this.aim(middle,index,target);
+                this.pose();
+                return true;
+            }
+            var start:* = origins[base];
+            var first:* = this.subtract(origins[middle],start);
+            var l1:Number = this.magnitude(first);
+            var l2:Number = this.magnitude(this.subtract(origins[index],origins[middle]));
+            var direction:* = this.subtract(target,start);
+            var d:Number = this.magnitude(direction);
+            if (l1 < 0.00001 || l2 < 0.00001 || d < 0.00001) {
+                return false;
+            }
+            direction = [direction[0]/d,direction[1]/d,direction[2]/d];
+            d = Math.max(Math.abs(l1-l2)+0.000001,Math.min(l1+l2-0.000001,d));
+            var along:Number = (l1*l1-l2*l2+d*d)/(2*d);
+            var height:Number = Math.sqrt(Math.max(0,l1*l1-along*along));
+            var offset:Number = this.dot(first,direction);
+            var bend:* = [first[0]-offset*direction[0],first[1]-offset*direction[1],first[2]-offset*direction[2]];
+            var n:Number = this.magnitude(bend);
+            if (n < 0.000001) {
+                bend = this.cross(direction,Math.abs(direction[2]) < 0.8 ? [0,0,1] : [1,0,0]);
+                n = this.magnitude(bend);
+            }
+            var elbow:* = [];
+            var tip:* = [];
+            for (var k:Number = 0; k < 3; k = k + 1) {
+                elbow.push(start[k]+direction[k]*along+bend[k]*height/n);
+                tip.push(start[k]+direction[k]*d);
+            }
+            this.aim(base,middle,elbow);
+            this.aim(middle,index,tip);
+            this.pose();
+            return true;
         }
 
         // EN: Forward kinematics on a selected bone; descendants follow.
@@ -267,10 +439,12 @@ package desktop {
             this.pose();
         }
 
+        // EN: Clear both FK and IK rotations and restore weighted reference geometry.
+        // RU: Сбросить FK и IK, восстановив исходную сетку с весами.
         public function resetPose():void {
             var joints:* = this.joints;
             var j:* = null;
-            for(var i:Number=0;i<joints.length;i=i+1) { j=joints[i]; j[3]=0; j[4]=0; }
+            for(var i:Number=0;i<joints.length;i=i+1) { j=joints[i]; j[3]=0; j[4]=0; j[5]=null; }
             this.pose();
         }
     }

@@ -70,11 +70,51 @@ package {
             mesh.resetPose();
             posed = mesh.posedJoints;
             trace("restore " + (Math.abs(posed[7][0]-left)<0.00001));
+            var shoulder:* = posed[5];
+            var elbow:* = posed[6];
+            hand = posed[7];
+            var arm:Number = this.distance(shoulder,elbow);
+            var forearm:Number = this.distance(elbow,hand);
+            var goal:* = [(shoulder[0]+hand[0])*0.5,(shoulder[1]+hand[1])*0.5,hand[2]+0.12];
+            var screen:* = MeshProjection.project([goal],-28,14,135);
+            var point:* = screen[0];
+            var target:* = MeshProjection.unproject(point[0],point[1],point[2],-28,14,135);
+            trace("inverse " + (this.distance(goal,target)<0.000001));
+            ok = mesh.placeJoint(7,target);
+            posed = mesh.posedJoints;
+            trace("hand " + ok + " " + (this.distance(posed[7],target)<0.001) + " " +
+                (Math.abs(this.distance(posed[5],posed[6])-arm)<0.00001) + " " +
+                (Math.abs(this.distance(posed[6],posed[7])-forearm)<0.00001) + " " +
+                (this.distance(posed[10],original[10])<0.00001));
+            var hip:* = posed[11];
+            var foot:* = posed[13];
+            goal = [(hip[0]+foot[0])*0.5+0.07,(hip[1]+foot[1])*0.5,foot[2]+0.1];
+            ok = mesh.placeJoint(13,goal);
+            posed = mesh.posedJoints;
+            trace("foot " + ok + " " + (this.distance(posed[13],goal)<0.001) + " " +
+                (this.distance(posed[16],original[16])<0.00001));
+            ok = mesh.placeJoint(7,[5,0,0]);
+            posed = mesh.posedJoints;
+            trace("reach " + ok + " " + (Math.abs(this.distance(posed[5],posed[7])-arm-forearm)<0.001));
+            mesh.resetPose();
+            posed = mesh.posedJoints;
+            trace("ik reset " + (this.distance(posed[7],original[7])<0.00001) + " " +
+                (this.distance(posed[13],original[13])<0.00001));
             this.addChild(preview);
             preview.open(false,null);
             trace("viewer " + preview.loadFile("/models/woman.smd",text) + " " +
                 preview.loadFile("/models/invalid.smd","version 1"));
             preview.close();
+        }
+
+
+        // EN: Euclidean distance of two world-space joint snapshots.
+        // RU: Евклидово расстояние двух снимков координат суставов.
+        private function distance(a:*,b:*):Number {
+            var x:Number = a[0]-b[0];
+            var y:Number = a[1]-b[1];
+            var z:Number = a[2]-b[2];
+            return Math.sqrt(x*x+y*y+z*z);
         }
 
 
