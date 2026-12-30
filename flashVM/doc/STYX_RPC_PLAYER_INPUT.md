@@ -33,4 +33,4 @@ The older paired terminal event path without `--input` remains for IDE compatibi
 
 ## Check
 
-Use the [source-authored AVM1 paired test](../tests/styxrpc/player-input-wire.cpp) and the [mounted DisVM example](../../disVM/native/media/tests/mounted_input.b). Native device routing, complete AVM2 touch/IME/gesture acceptance and migration of legacy terminal mode remain open.
+Use the [source-authored AVM1 paired test](../tests/styxrpc/player-input-wire.cpp) and the [mounted DisVM example](../../disVM/native/media/tests/mounted_input.b). [Linux evdev provider](../../disVM/native/media/EVDEV.md) can publish keyboard and relative pointer to a DisVM mount; pass its authorized paths and contact count 0. [End-to-end AVM1 test](../tests/styxrpc/player-evdev-wire.cpp) uses native-record pipes, not physical hardware. Physical-device acceptance, other platforms, complete AVM2 touch/IME/gesture acceptance and migration of legacy terminal mode remain open.

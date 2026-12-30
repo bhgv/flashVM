@@ -34,4 +34,4 @@ The provider must normalize coordinates to stage pixels before publication. For 
 
 ## Availability and limits
 
-The tree and wire codec are portable C. The tested host service uses the existing pthread/POSIX Styx transport. Native Windows, macOS, Android and Linux terminal device integrations are not provided by this tree alone. Device access and delivery authority remain with DisVM. [Player owner tests](../../../flashVM/tests/styxrpc/player-input-wire.cpp) use deterministic events, not hardware acceptance tests.
+The tree and wire codec are portable C. The tested host service uses the existing pthread/POSIX Styx transport. [Linux evdev](EVDEV.md) now provides an opt-in relative mouse/key adapter with explicit device paths. Physical-device acceptance, Windows, macOS, Android, focused terminals, absolute/touch and IME remain open. Device access and delivery authority remain with DisVM. [Player owner tests](../../../flashVM/tests/styxrpc/player-input-wire.cpp) use deterministic events, not hardware acceptance tests.

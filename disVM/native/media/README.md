@@ -142,3 +142,5 @@ dummy capture, playback and bounded-overflow test also passed (6 tests total, in
 Windows, macOS, Android builds and all physical devices remain unverified.
 
 - [DVI1 input through VFS](INPUT.md)
+
+- [Linux evdev input provider](EVDEV.md) — explicit physical keyboard/relative pointer paths, no scanning.

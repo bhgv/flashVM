@@ -9,6 +9,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(oss_default ON)
 endif()
 option(DVM_MEDIA_OSS "Build Linux OSS device" ${oss_default})
+option(DVM_MEDIA_EVDEV "Build explicitly selected Linux evdev input provider" ${oss_default})
 option(DVM_MEDIA_SDL2 "Build bundled SDL2 PCM device" OFF)
 option(DVM_MEDIA_HOSTED "Build hosted StyxRPC PCM publication" OFF)
 set(camera_default OFF)
@@ -53,6 +54,22 @@ if(DVM_MEDIA_HOSTED)
     target_include_directories(disvm_input_tree PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(disvm_input_tree PUBLIC StyxRpc::serve)
     set_target_properties(disvm_input_tree PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+    if(DVM_MEDIA_EVDEV)
+        if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+            message(FATAL_ERROR "DVM_MEDIA_EVDEV requires Linux")
+        endif()
+        include(CheckIncludeFile)
+        check_include_file(linux/input.h DVM_MEDIA_HAVE_EVDEV)
+        if(NOT DVM_MEDIA_HAVE_EVDEV)
+            message(FATAL_ERROR "Linux evdev headers absent; disable DVM_MEDIA_EVDEV")
+        endif()
+        add_library(disvm_input_evdev STATIC input_evdev.c input_evdev_map.c input_evdev_keys.c)
+        target_link_libraries(disvm_input_evdev PUBLIC disvm_input_tree)
+        set_target_properties(disvm_input_evdev PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+        add_executable(disvm-input-device input_device.c)
+        target_link_libraries(disvm-input-device PRIVATE disvm_input_evdev StyxRpc::launch)
+        set_target_properties(disvm-input-device PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+    endif()
     add_library(disvm_camera_tree STATIC camera_tree.c)
     target_include_directories(disvm_camera_tree PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(disvm_camera_tree PUBLIC StyxRpc::serve)
@@ -108,6 +125,13 @@ if(BUILD_TESTING)
         set_target_properties(disvm-input-wire-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
         add_test(NAME disvm-input-wire COMMAND disvm-input-wire-test)
         set_tests_properties(disvm-input-wire PROPERTIES TIMEOUT 20)
+        if(DVM_MEDIA_EVDEV)
+            add_executable(disvm-input-evdev-test tests/input_evdev.c tests/input_evdev_fixture.c)
+            target_link_libraries(disvm-input-evdev-test PRIVATE disvm_input_evdev StyxRpc::launch)
+            set_target_properties(disvm-input-evdev-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+            add_test(NAME disvm-input-evdev COMMAND disvm-input-evdev-test)
+            set_tests_properties(disvm-input-evdev PROPERTIES TIMEOUT 20)
+        endif()
         add_executable(disvm-camera-wire-test tests/camera_wire.c tests/camera_fixture.c)
         target_link_libraries(disvm-camera-wire-test PRIVATE disvm_camera_tree StyxRpc::launch)
         set_target_properties(disvm-camera-wire-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
@@ -186,6 +210,23 @@ if(BUILD_TESTING)
                     --source "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted_input.b"
                     --marker "PASS mounted DVI1 input" ${mode_args})
                 set_tests_properties("disvm-input-mounted-${mode}" PROPERTIES TIMEOUT 35)
+                if(DVM_MEDIA_EVDEV)
+                    add_test(NAME "disvm-input-evdev-mounted-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
+                        "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"
+                        --provider "$<TARGET_FILE:disvm-input-evdev-test>" --runtime "${DVM_MEDIA_DISVM}"
+                        --limbo "${DVM_MEDIA_LIMBO}" --module "${CMAKE_CURRENT_SOURCE_DIR}/../../upstream/module"
+                        --source "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted_evdev.b"
+                        --marker "PASS mounted evdev DVI1" ${mode_args})
+                    add_test(NAME "disvm-input-evdev-refusal-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
+                        "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"
+                        --provider "$<TARGET_FILE:disvm-input-device>" --runtime "${DVM_MEDIA_DISVM}"
+                        --limbo "${DVM_MEDIA_LIMBO}" --module "${CMAKE_CURRENT_SOURCE_DIR}/../../upstream/module"
+                        --source "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted_evdev_refusal.b"
+                        --marker "PASS absent native evdev refusal"
+                        --provider-arg=101 --provider-arg=81 --provider-arg=/dev/input/event4294967295 ${mode_args})
+                    set_tests_properties("disvm-input-evdev-mounted-${mode}" "disvm-input-evdev-refusal-${mode}"
+                        PROPERTIES TIMEOUT 35)
+                endif()
                 add_test(NAME "disvm-camera-mounted-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"
                     --provider "$<TARGET_FILE:disvm-camera-wire-test>" --runtime "${DVM_MEDIA_DISVM}"

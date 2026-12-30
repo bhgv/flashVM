@@ -199,3 +199,5 @@ include their enforcement sites.
 - [Paired player sound](../flashVM/doc/STYX_RPC_PLAYER_AUDIO.md): 64 voices, 32 MiB mixer retained storage including progressive PCM, up to 50 ms FIFO target, 4096 bytes unacknowledged PCM, 10 ms active poll interval, 64 Sound tickets, up to 64 pinned root/child timeline streams, frame clock up to 2^53−1.
 
 - [DQP1 worker](../flashVM/doc/STYX_RPC_PCM_QUEUE_WORKER.md): one operation, up to 4096 PCM bytes; next operation after take, snapshot may be stale.
+
+- [Linux evdev](../disVM/native/media/EVDEV.md): 1–4 explicit devices, stage extent 1–8388608 px per axis, two pending normalized records, 10 ms idle cancellation check. Fixed relative pointer, no touch; aggregate stream retires on loss of one device or SYN_DROPPED.

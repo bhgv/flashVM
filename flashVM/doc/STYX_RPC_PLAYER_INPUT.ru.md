@@ -33,4 +33,4 @@ Mouse.addListener(listener);
 
 ## Проверка
 
-Используйте [исходный AVM1-тест парного режима](../tests/styxrpc/player-input-wire.cpp) и [пример DisVM с mount](../../disVM/native/media/tests/mounted_input.b). Маршрутизация физических устройств, полная приёмка AVM2 touch/IME/жестов и миграция старого терминала открыты.
+Используйте [исходный AVM1-тест парного режима](../tests/styxrpc/player-input-wire.cpp) и [пример DisVM с mount](../../disVM/native/media/tests/mounted_input.b). [Провайдер Linux evdev](../../disVM/native/media/EVDEV.ru.md) публикует клавиатуру и относительный указатель в mount DisVM: передайте разрешённые пути и число касаний 0. [Сквозной AVM1-тест](../tests/styxrpc/player-evdev-wire.cpp) использует pipe нативных записей, не физические устройства. Физическая приёмка, другие платформы, полная приёмка AVM2 touch/IME/жестов и миграция старого терминала открыты.

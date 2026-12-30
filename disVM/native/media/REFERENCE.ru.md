@@ -21,3 +21,5 @@
 - [dvm_camera_tree_destroy](reference/dvm_camera_tree_destroy.ru.md)
 
 - [Ввод DVI1 через VFS](INPUT.ru.md) · [dvm_input_tree_create](reference/dvm_input_tree_create.ru.md) · [dvm_input_tree_serve](reference/dvm_input_tree_serve.ru.md) · [dvm_input_tree_destroy](reference/dvm_input_tree_destroy.ru.md)
+
+- [Linux evdev](EVDEV.ru.md) · [dvm_evdev_config_valid](reference/dvm_evdev_config_valid.ru.md) · [disvm-input-device](reference/disvm-input-device.ru.md)
