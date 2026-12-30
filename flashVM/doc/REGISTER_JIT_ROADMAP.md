@@ -502,6 +502,69 @@ that workload. All 40 targeted checks passed.
 
 [Tabs in three modes](../../ide/as3/MEASURE.md#stored-boolean-predicates-in-the-x64-register-jit)
 
+### v0.2953. Direct continuation checks in the x64 call plan
+
+A register region with multiple continuations records the next ABC
+instruction in the shared invocation. The enclosing x64 call plan
+compares that field and jumps to its native label. Normal completion,
+a taken materialized predicate and a partial indexed exit use the same
+test within these regions. A successful edge can reach another register
+gate directly.
+
+An admission miss falls through to the original instruction. A partial
+exit continues from its recorded bytecode position after publishing the
+completed locals and accounting for executed work. A nonzero VM status
+uses the native status epilogue ahead of continuation checks.
+
+[Parent x64 emission](../src/jit/x64.cpp) ·
+[Call-plan construction](../src/avm2/native.cpp) ·
+[Published continuation](../src/avm2/register_jit/register_loop_runtime.cpp)
+
+#### Release timings on the v0.2951 base
+
+Alternating Release builds of v0.2951 and the same base with the v0.2953
+JIT changes ran on Linux x86‑64 on an AMD EPYC 9V74.
+Each container scenario used 41 batches of seven samples of 2,048 warm
+calls. The native AS3 workload times a complete call containing one
+staged Array update and the surrounding comparison and instructions.
+Scalar and materialized branches used 41 batches of nine samples of
+12,000 calls each. Timings are medians of batch medians in ms.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Array from the native AS3 compiler | 6.9829 | 6.1733 | 5.2801 → 5.3645 | 1.30× | 1.15× |
+| Stored Boolean, taken path | 8.982 | 8.593 | 7.733 → 7.903 | 1.14× | 1.09× |
+| Stored Boolean, fallthrough | 8.895 | 8.404 | 7.676 → 7.820 | 1.14× | 1.07× |
+| Stored Boolean, inverted NaN comparison | 9.097 | 8.871 | 8.042 → 8.143 | 1.12× | 1.09× |
+| Vector update through locals | 2.7534 | 2.6683 | 1.0477 → 1.1306 | 2.44× | 2.36× |
+| Array update through locals | 3.1910 | 2.9702 | 1.3039 → 1.3819 | 2.31× | 2.15× |
+| Computed Vector update | 25.5471 | 23.6215 | 1.6596 → 1.5309 | 16.69× | 15.43× |
+| Computed Array update | 25.3612 | 24.5406 | 2.1999 → 2.1991 | 11.53× | 11.16× |
+| Computed Array update with a read miss | 10.5939 | 10.4521 | 9.7220 → 9.1759 | 1.15× | 1.14× |
+| Moving Vector store | 9.2877 | 9.3154 | 1.4622 → 1.6569 | 5.61× | 5.62× |
+| Moving Array store | 12.0298 | 10.6719 | 1.6373 → 1.7046 | 7.06× | 6.26× |
+| Array read miss after a store | 10.9470 | 9.0312 | 8.6334 → 8.6847 | 1.26× | 1.04× |
+| Moving Vector index | 12.2841 | 11.5645 | 1.4650 → 1.5238 | 8.06× | 7.59× |
+| Moving Array index | 13.8581 | 15.1337 | 2.7097 → 2.8533 | 4.86× | 5.30× |
+| Moving Array index with a miss | 8.7787 | 9.8749 | 8.2756 → 8.7867 | 1.00× | 1.12× |
+| Invariant Array index | 1.3141 | 1.4516 | 0.9218 → 0.8791 | 1.49× | 1.65× |
+| Invariant Vector index | 1.2939 | 1.3865 | 0.8597 → 0.8932 | 1.45× | 1.55× |
+| Scalar forward branch taken | 4.535 | 4.511 | 3.872 → 3.745 | 1.21× | 1.20× |
+| Scalar forward branch fallthrough | 4.743 | 4.563 | 3.873 → 3.754 | 1.26× | 1.22× |
+
+The full AS3 workload entered 8,196 register regions in both builds
+and performed 280,800 guest instructions in every execution mode. In
+its update method the parent code shrank from 3,028 to 2,932 bytes. The
+number of call instructions was 107 → 101, with four direct continuation
+checks. A skipped update and an index miss preserved traces and guest
+work across modes. The initial prototype used direct checks at all
+register gates and copied the continuation to a separate field. A
+21-batch follow-up still showed slower short branches. The final
+comparison uses the shared continuation field and direct checks at
+multi-exit regions. All 42 targeted checks passed.
+
+[Tabs in three modes](../../ide/as3/MEASURE.md#direct-continuation-checks-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions

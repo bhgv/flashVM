@@ -107,6 +107,10 @@ FVM_Result fvm_jit_encode(FVM_JitTarget target,
     {
         labels[i] = b.size();
         const FVM_JitAction &action = code.actions[i];
+        if (action.branch == FVM_JIT_REGISTER_ROUTE)
+        {
+            return FVM_UNSUPPORTED;
+        }
         if (action.branch != FVM_JIT_FALLTHROUGH && action.branch != FVM_JIT_EXIT &&
             action.target >= code.actions.size())
         {

@@ -1,5 +1,6 @@
 /* FlashVM: System V x86-64 call-block emitter with native jumps and a shared status epilogue. */
 #include "internal.hpp"
+#include <cstddef>
 #include <cstring>
 
 namespace
@@ -62,6 +63,27 @@ void conditional(fvm_detail::vector<unsigned char> &bytes, fvm_detail::vector<Fi
     fixups.push_back(Fixup(bytes.size(), label));
     word(bytes, 0);
 }
+
+
+/* EN: Compare the continuation published by the register gate, with r12
+ * holding the rooted invocation. A mismatch falls through to the next route.
+ * RU: Сравнить продолжение, опубликованное регистровым входом. В r12
+ * находится кадр с корнями. При несовпадении проверить следующий маршрут. */
+void register_route(fvm_detail::vector<unsigned char> &bytes, fvm_detail::vector<Fixup> &fixups,
+                    const FVM_JitAction &action)
+{
+    const unsigned char compare[] = {0x49, 0x81, 0xbc, 0x24}; /* cmp qword [r12+disp32],imm32 */
+    for (size_t i = 0; i < sizeof(compare); ++i)
+    {
+        bytes.push_back(compare[i]);
+    }
+    word(bytes, offsetof(FVM_JitInvocation, next));
+    word(bytes, action.register_pc);
+    bytes.push_back(0x0f);
+    bytes.push_back(0x84); /* je rel32 */
+    fixups.push_back(Fixup(bytes.size(), action.target));
+    word(bytes, 0);
+}
 } // namespace
 
 
@@ -97,6 +119,10 @@ FVM_Result fvm_jit_emit_x64(FVM_JitCode &code)
         {
             call(bytes, fvm_jit_truth, 0);
             conditional(bytes, fixups, action.target);
+        }
+        else if (action.branch == FVM_JIT_REGISTER_ROUTE)
+        {
+            register_route(bytes, fixups, action);
         }
         else if (action.branch != FVM_JIT_FALLTHROUGH)
         {

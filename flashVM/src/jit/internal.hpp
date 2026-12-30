@@ -33,12 +33,13 @@ struct FVM_JitAction
 {
     size_t offset;                         /* Source location reported to the shared debugger. */
     fvm_detail::vector<FVM_JitCall> calls; /* Compile-time unrolled operations. */
-    int branch;                            /* Zero fallthrough, one unconditional, two conditional, three exit. */
+    int branch;                            /* Fallthrough, jump, condition, exit or register continuation. */
     size_t target;                         /* Validated source byte offset for control-flow relocation. */
+    unsigned int register_pc;              /* Verified ABC instruction tested by a register continuation. */
 
 
     /* Initialize a source block before lowering its instructions. */
-    FVM_JitAction() : offset(0), branch(FVM_JIT_FALLTHROUGH), target(0)
+    FVM_JitAction() : offset(0), branch(FVM_JIT_FALLTHROUGH), target(0), register_pc(0)
     {
     }
 };
@@ -126,6 +127,7 @@ struct FVM_JitInvocation
     bool condition;                                     /* Latest popped branch truth value. */
     bool returned;             /* Return exits all containing structured blocks in this function. */
     unsigned long source_base; /* Enclosing structured-body byte offset for debugger checkpoints. */
+    size_t next;               /* Next verified AVM2 instruction or native continuation. */
 };
 
 

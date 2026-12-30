@@ -120,6 +120,16 @@ int main(int argc, char **argv)
             exit(EXIT_FAILURE);
         }
         code.actions[1].target = 3;
+        /* EN: A register-only route must never silently become fallthrough on another ABI.
+         * RU: Регистровый маршрут не должен стать проходом по умолчанию в другом ABI. */
+        code.actions[1].branch = FVM_JIT_REGISTER_ROUTE;
+        if (fvm_jit_encode((FVM_JitTarget)t, code, bytes, resolve, 0) != FVM_UNSUPPORTED ||
+            bytes.size() != prior || bytes[0] != first)
+        {
+            std::fprintf(stderr, "backend %d accepted an x64 register route\n", t);
+            return EXIT_FAILURE;
+        }
+        code.actions[1].branch = FVM_JIT_CONDITIONAL;
         FVM_JitCode far;
         far.actions = code.actions;
         far.actions.resize(22004);

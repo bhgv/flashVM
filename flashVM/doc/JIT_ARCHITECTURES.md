@@ -146,7 +146,7 @@ Automatic code caches, execution modes, breakpoint tables, logs and counters
 belong to each context. There is no global mutable JIT compiler or global mode.
 The encoders use invocation-local buffers. Keep each context on one owning
 thread; do not concurrently invoke it or mutate its policy/debugger tables.
-Manual [FVM_JitCode](../src/jit/internal.hpp#L84) handles have unsynchronized active counts: compile/own one per
+Manual [FVM_JitCode](../src/jit/internal.hpp#L85) handles have unsynchronized active counts: compile/own one per
 VM/thread and never share a handle across concurrent threads. Automatic caches
 already follow this rule. Managed objects and function pointers must not be
 passed directly to a different context; use graph transport where supported.
@@ -230,7 +230,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../include/flashvm/jit.h#L15) |
 | `fvm_jit_backend_name` | function | [include/flashvm/jit.h:19](../include/flashvm/jit.h#L19) |
 | `fvm_jit_body` | function | [include/flashvm/jit.h:32](../include/flashvm/jit.h#L32) |
-| `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
+| `FVM_JitCode` | struct | [src/jit/internal.hpp:85](../src/jit/internal.hpp#L85) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `INTERPRETER` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../cmake/BuildDefinitions.cmake#L13) |
 | `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../cmake/BuildDefinitions.cmake#L13) |

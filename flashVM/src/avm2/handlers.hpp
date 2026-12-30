@@ -19,7 +19,6 @@ struct Invocation : FVM_JitInvocation
     Activation &activation;       /* Borrowed frame for the synchronous invocation. */
     const Instruction *operations;/* Start of the verified method. */
     DebugFrame *diagnostic;         /* Optional linked source and register frame. */
-    size_t next;                   /* Next verified instruction or native continuation. */
 
 
     /* EN: Prepare one invocation over frame and verified operations owned by owner.

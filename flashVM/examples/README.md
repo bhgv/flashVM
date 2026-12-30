@@ -2785,7 +2785,7 @@ Darwin ARM64 encoder и включаемый MAP_JIT callback-пул описа�
 Руководство также описывает macOS Intel backend, RW→RX, цепочку RBP и необязательную подготовку подписи через entitlement plist.
 Руководство описывает Windows x64 backend, W^X/unwind и Linux ms_abi evidence, отдельно отмечая ещё не выполненную нативную Windows приёмку.
 
-Явно компилирует тело x*2+2 и подключает его к обычной AVM1-функции. Сравнивает результат вызова и размер кода, показывает отдельное владение [FVM_JitCode](../src/jit/internal.hpp#L84) и interpreter fallback.
+Явно компилирует тело x*2+2 и подключает его к обычной AVM1-функции. Сравнивает результат вызова и размер кода, показывает отдельное владение [FVM_JitCode](../src/jit/internal.hpp#L85) и interpreter fallback.
 
 **Файлы:** [main.c](embedding/jit/main.c), [ARM64 entitlements](embedding/jit/macos-arm64.entitlements), [Intel entitlements](embedding/jit/macos-intel.entitlements).
 
@@ -3924,7 +3924,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DeviceBridge` | struct | [include/flashvm/multimedia.h:132](../include/flashvm/multimedia.h#L132) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
-| `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
+| `FVM_JitCode` | struct | [src/jit/internal.hpp:85](../src/jit/internal.hpp#L85) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `fvm_pbj_filter_render_rgba8` | function | [include/flashvm/pbj_filter_render.h:60](../include/flashvm/pbj_filter_render.h#L60) |

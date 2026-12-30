@@ -39,6 +39,7 @@
 #define FVM_JIT_JUMP 1
 #define FVM_JIT_CONDITIONAL 2
 #define FVM_JIT_EXIT 3
+#define FVM_JIT_REGISTER_ROUTE 4 /* Linux x64: branch to an exact AVM2 continuation. */
 /* Rooted operand stack operations. */
 #define FVM_JIT_POP 0U
 #define FVM_JIT_DUPLICATE 1U

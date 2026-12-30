@@ -133,8 +133,9 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
             FVM_JitAction &gate = code.actions[index];
             gate.offset = index++;
             gate.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_loop>, static_cast<unsigned int>(gates[i].child)));
-            gate.branch = FVM_JIT_CONDITIONAL;
+            gate.branch = gates[i].resumes ? FVM_JIT_REGISTER_ROUTE : FVM_JIT_CONDITIONAL;
             gate.target = labels[gates[i].exit];
+            gate.register_pc = static_cast<unsigned int>(gates[i].exit);
             if (gates[i].resumes)
             {
                 const FVM_JitCode &child = *code.blocks[gates[i].child].code;
@@ -145,9 +146,9 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
                     std::memcpy(&target, targets + resume * sizeof(target), sizeof(target));
                     FVM_JitAction &route = code.actions[index];
                     route.offset = index++;
-                    route.calls.push_back(FVM_JitCall(fvm_abc_resume, target));
-                    route.branch = FVM_JIT_CONDITIONAL;
+                    route.branch = FVM_JIT_REGISTER_ROUTE;
                     route.target = labels[target];
+                    route.register_pc = target;
                 }
             }
         }

@@ -147,7 +147,7 @@ DEFS [`INTERPRETER`](../cmake/BuildDefinitions.cmake#L13) включает би�
 статистикой и logger. Глобального изменяемого JIT-кеша или режима нет.
 Два worker могут одновременно компилировать и выполнять код, если каждый
 владеет отдельной VM. Один контекст нельзя одновременно вызывать из двух
-потоков. Ручные [FVM_JitCode](../src/jit/internal.hpp#L84) имеют несинхронизированный счётчик активности:
+потоков. Ручные [FVM_JitCode](../src/jit/internal.hpp#L85) имеют несинхронизированный счётчик активности:
 не разделяйте один дескриптор между параллельными потоками, компилируйте отдельно.
 Автоматический кеш уже разделён по контекстам.
 
@@ -203,7 +203,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../include/flashvm/jit.h#L15) |
 | `fvm_jit_backend_name` | function | [include/flashvm/jit.h:19](../include/flashvm/jit.h#L19) |
 | `fvm_jit_body` | function | [include/flashvm/jit.h:32](../include/flashvm/jit.h#L32) |
-| `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
+| `FVM_JitCode` | struct | [src/jit/internal.hpp:85](../src/jit/internal.hpp#L85) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `INTERPRETER` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../cmake/BuildDefinitions.cmake#L13) |
 | `JIT` | DEFS switch | [cmake/BuildDefinitions.cmake:13](../cmake/BuildDefinitions.cmake#L13) |

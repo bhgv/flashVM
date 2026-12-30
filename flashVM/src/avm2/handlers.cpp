@@ -14,7 +14,7 @@ namespace fvm_avm2
 
 /* EN/RU: See handlers.hpp. / См. handlers.hpp. */
 Invocation::Invocation(Activation &frame, FVM_Context *owner, const Instruction *instructions)
-    : FVM_JitInvocation(), activation(frame), operations(instructions), diagnostic(0), next(0)
+    : FVM_JitInvocation(), activation(frame), operations(instructions), diagnostic(0)
 {
     context = owner;
     fvm_value_undefined(&result);

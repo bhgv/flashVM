@@ -1,6 +1,6 @@
 # embedding/jit
 
-Явно компилирует тело x*2+2 и подключает его к обычной AVM1-функции. Сравнивает результат вызова и размер кода, показывает отдельное владение [FVM_JitCode](../../../src/jit/internal.hpp#L84) и interpreter fallback.
+Явно компилирует тело x*2+2 и подключает его к обычной AVM1-функции. Сравнивает результат вызова и размер кода, показывает отдельное владение [FVM_JitCode](../../../src/jit/internal.hpp#L85) и interpreter fallback.
 
 ## Реализация и запуск
 
@@ -130,7 +130,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_code_size` | function | [include/flashvm/jit.h:51](../../../include/flashvm/jit.h#L51) |
 | `fvm_jit_compile` | function | [include/flashvm/jit.h:27](../../../include/flashvm/jit.h#L27) |
 | `fvm_jit_destroy` | function | [include/flashvm/jit.h:38](../../../include/flashvm/jit.h#L38) |
-| `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../../../src/jit/internal.hpp#L84) |
+| `FVM_JitCode` | struct | [src/jit/internal.hpp:85](../../../src/jit/internal.hpp#L85) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:23](../../../include/flashvm/standard.h#L23) |

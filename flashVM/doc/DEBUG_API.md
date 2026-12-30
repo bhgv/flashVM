@@ -760,7 +760,7 @@ Borrow the immutable original AVM1 source for one native handle.
 
 Declaration / декларация: [`flashvm/jit.h`](../include/flashvm/jit.h).
 
-**Parameters / параметры.** `code`: valid unreleased [FVM_JitCode](../src/jit/internal.hpp#L84). `out`: required const void **. `size`: required byte-count output.
+**Parameters / параметры.** `code`: valid unreleased [FVM_JitCode](../src/jit/internal.hpp#L85). `out`: required const void **. `size`: required byte-count output.
 
 **Results / результаты.** `OK`; `INVALID_ARGUMENT` for null handle/outputs. An invalid freed handle is a host ownership violation, not safely detectable input.
 
@@ -775,7 +775,7 @@ Borrow the immutable RX mapping payload for one native handle.
 
 Declaration / декларация: [`flashvm/jit.h`](../include/flashvm/jit.h).
 
-**Parameters / параметры.** `code`: valid unreleased [FVM_JitCode](../src/jit/internal.hpp#L84). `out`: required const void **. `size`: required byte-count output.
+**Parameters / параметры.** `code`: valid unreleased [FVM_JitCode](../src/jit/internal.hpp#L85). `out`: required const void **. `size`: required byte-count output.
 
 **Results / результаты.** `OK`; `INVALID_ARGUMENT` for null handle/outputs. An invalid freed handle is a host ownership violation, not safely detectable input.
 
@@ -1056,7 +1056,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_destroy` | function | [include/flashvm/jit.h:38](../include/flashvm/jit.h#L38) |
 | `fvm_jit_machine_code` | function | [include/flashvm/jit.h:47](../include/flashvm/jit.h#L47) |
 | `fvm_jit_source` | function | [include/flashvm/jit.h:43](../include/flashvm/jit.h#L43) |
-| `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
+| `FVM_JitCode` | struct | [src/jit/internal.hpp:85](../src/jit/internal.hpp#L85) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

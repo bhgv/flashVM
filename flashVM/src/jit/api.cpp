@@ -170,6 +170,7 @@ extern "C" FVM_Result fvm_jit_body(FVM_Context *c, const FVM_ScriptFrame *frame,
         state.condition = false;
         state.returned = false;
         state.source_base = 0;
+        state.next = 0;
         fvm_value_undefined(&state.result);
 
 
