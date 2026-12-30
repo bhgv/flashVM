@@ -29,6 +29,12 @@ function(fvm_add_program source)
     if(relative STREQUAL "tests/avm2_styx_channels.cpp" AND NOT FVM_HAS_LOCAL_STYX_CHANNELS)
         return() # The AVM2 channel fixture uses the existing local StyxRPC service.
     endif()
+    if(relative STREQUAL "tests/avm2_stage3d_models.cpp")
+        set(ide_models "${PROJECT_SOURCE_DIR}/../ide/as3/models")
+        if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT IS_DIRECTORY "${ide_models}")
+            return() # Standalone FlashVM sources can be built without the desktop tree.
+        endif()
+    endif()
     if(relative STREQUAL "tests/windows_sapi_mask.cpp" AND NOT WIN32)
         return() # This contract requires actual target Windows SDK declarations.
     endif()
@@ -320,6 +326,9 @@ function(fvm_add_program source)
             add_test(NAME ${target} COMMAND ${target}
                 ${FVM_DOCUMENT_FIXTURES}/Main.swf
                 ${FVM_DOCUMENT_FIXTURES}/Fails.swf)
+        elseif(target STREQUAL "flashvm_tests_avm2_stage3d_models")
+            add_test(NAME ${target} COMMAND ${target}
+                "${ide_models}/boat.obj.txt" "${ide_models}/beacon.obj.txt")
         elseif(target STREQUAL "flashvm_tests_avm2_movie_domains")
             add_test(NAME ${target} COMMAND ${target}
                 ${FVM_DOCUMENT_FIXTURES}/DomainMain.swf

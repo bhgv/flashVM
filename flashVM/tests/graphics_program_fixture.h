@@ -81,6 +81,9 @@ static void emit(Movie *movie, unsigned int opcode, unsigned int type,
 
 /* EN: Upload a generated pair, retaining neither test buffer.
  * RU: Загрузить сгенерированную пару без удержания тестовых буферов. */
+#ifdef __cplusplus
+inline /* EN: Guest-only tests emit the pair without calling the C uploader. */
+#endif
 static FVM_Result upload(FVM_GraphicsDevice *device, FVM_GraphicsHandle program,
     const Movie *vertex, const Movie *fragment)
 {
