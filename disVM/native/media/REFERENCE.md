@@ -23,3 +23,13 @@
 - [DVI1 input through VFS](INPUT.md) · [dvm_input_tree_create](reference/dvm_input_tree_create.md) · [dvm_input_tree_serve](reference/dvm_input_tree_serve.md) · [dvm_input_tree_destroy](reference/dvm_input_tree_destroy.md)
 
 - [Linux evdev](EVDEV.md) · [dvm_evdev_config_valid](reference/dvm_evdev_config_valid.md) · [disvm-input-device](reference/disvm-input-device.md)
+
+## Focused SDL2 input
+
+- [SDL2 tutorial](SDL_INPUT.md)
+- [dvm_sdl_input_create](reference/dvm_sdl_input_create.md) — Allocate one focused input source.
+- [dvm_sdl_input_tree_create](reference/dvm_sdl_input_tree_create.md) — Publish the existing DVI1 files.
+- [dvm_sdl_input_feed](reference/dvm_sdl_input_feed.md) — Normalize one borrowed host event.
+- [dvm_sdl_input_admitted](reference/dvm_sdl_input_admitted.md) — Observe live data admission.
+- [dvm_sdl_input_retire](reference/dvm_sdl_input_retire.md) — Withdraw publication permanently.
+- [dvm_sdl_input_destroy](reference/dvm_sdl_input_destroy.md) — Free an owned source.

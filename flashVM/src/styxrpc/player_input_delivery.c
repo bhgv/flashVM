@@ -111,7 +111,10 @@ static FVM_Result pointer(FVM_Context *context, FVM_Object *root, FVM_PairedInpu
         state->middle = down;
         return fvm_input_dispatch_middle_pointer(context, (FVM_MouseEventType)event->phase, x, y);
     }
-    return primary(context, root, state, (FVM_MouseEventType)event->phase, x, y);
+    /* EN: A physical transition must not release a touch-owned press.
+     * RU: Физическое событие не должно отпускать нажатие касания. */
+    return state->emulated_primary ? FVM_OK :
+        primary(context, root, state, (FVM_MouseEventType)event->phase, x, y);
 }
 
 
@@ -188,6 +191,7 @@ static FVM_Result touch(FVM_Context *context, FVM_Object *root, FVM_PairedInputD
         contact->id = event->code;
         contact->primary = event->flags == STYXRPC_INPUT_PRIMARY;
         contact->touch_mode = mode == FVM_MULTITOUCH_MODE_TOUCH_POINT;
+        contact->emulated = 0;
     }
     if (!contact || contact->primary != (event->flags == STYXRPC_INPUT_PRIMARY))
     {
@@ -214,9 +218,30 @@ static FVM_Result touch(FVM_Context *context, FVM_Object *root, FVM_PairedInputD
         }
         contact->touch_mode = 0;
     }
-    return contact->primary ? primary(context, root, state,
+    /* EN: Bind emulation to the observed begin, never promote a contact
+     * later or release a primary press owned by a different device.
+     * RU: Привязать эмуляцию к begin, не повышать контакт позже и не
+     * отпускать нажатие, принадлежащее другому устройству. */
+    if (event->phase == FVM_TOUCH_EVENT_BEGIN)
+    {
+        contact->emulated = contact->primary && !state->primary;
+        if (contact->emulated)
+        {
+            state->emulated_primary = 1;
+        }
+    }
+    if (!contact->emulated)
+    {
+        return FVM_OK;
+    }
+    if (event->phase == FVM_TOUCH_EVENT_END)
+    {
+        state->emulated_primary = 0;
+        contact->emulated = 0;
+    }
+    return primary(context, root, state,
         event->phase == FVM_TOUCH_EVENT_BEGIN ? FVM_MOUSE_EVENT_DOWN :
-        event->phase == FVM_TOUCH_EVENT_MOVE ? FVM_MOUSE_EVENT_MOVE : FVM_MOUSE_EVENT_UP, x, y) : FVM_OK;
+        event->phase == FVM_TOUCH_EVENT_MOVE ? FVM_MOUSE_EVENT_MOVE : FVM_MOUSE_EVENT_UP, x, y);
 }
 
 

@@ -23,3 +23,13 @@
 - [Ввод DVI1 через VFS](INPUT.ru.md) · [dvm_input_tree_create](reference/dvm_input_tree_create.ru.md) · [dvm_input_tree_serve](reference/dvm_input_tree_serve.ru.md) · [dvm_input_tree_destroy](reference/dvm_input_tree_destroy.ru.md)
 
 - [Linux evdev](EVDEV.ru.md) · [dvm_evdev_config_valid](reference/dvm_evdev_config_valid.ru.md) · [disvm-input-device](reference/disvm-input-device.ru.md)
+
+## Ввод SDL2 с фокусом
+
+- [Урок SDL2](SDL_INPUT.ru.md)
+- [dvm_sdl_input_create](reference/dvm_sdl_input_create.ru.md) — Создать один источник ввода.
+- [dvm_sdl_input_tree_create](reference/dvm_sdl_input_tree_create.ru.md) — Опубликовать существующие файлы DVI1.
+- [dvm_sdl_input_feed](reference/dvm_sdl_input_feed.ru.md) — Нормализовать одно заимствованное событие.
+- [dvm_sdl_input_admitted](reference/dvm_sdl_input_admitted.ru.md) — Наблюдать допуск данных.
+- [dvm_sdl_input_retire](reference/dvm_sdl_input_retire.ru.md) — Окончательно отозвать публикацию.
+- [dvm_sdl_input_destroy](reference/dvm_sdl_input_destroy.ru.md) — Освободить собственный источник.

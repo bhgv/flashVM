@@ -36,6 +36,7 @@ typedef struct FVM_PairedInputContact
     int active; /* Begin observed, end not yet seen. */
     int primary; /* Stable primary flag for this contact. */
     int touch_mode; /* Raw touch events instead of mouse emulation. */
+    int emulated; /* This contact actually acquired the primary mouse lane. */
 } FVM_PairedInputContact;
 
 
@@ -47,6 +48,7 @@ typedef struct FVM_PairedInputDelivery
     FVM_PairedInputContact touches[STYXRPC_INPUT_MAX_CONTACTS]; /* Bounded active contacts. */
     unsigned contacts; /* Verified provider contact bound. */
     int primary; /* A primary down has been delivered. */
+    int emulated_primary; /* A touch owns that primary press. */
     int middle; /* A middle down has been delivered. */
 } FVM_PairedInputDelivery;
 

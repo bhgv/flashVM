@@ -201,3 +201,5 @@ include their enforcement sites.
 - [DQP1 worker](../flashVM/doc/STYX_RPC_PCM_QUEUE_WORKER.md): one operation, up to 4096 PCM bytes; next operation after take, snapshot may be stale.
 
 - [Linux evdev](../disVM/native/media/EVDEV.md): 1–4 explicit devices, stage extent 1–8388608 px per axis, two pending normalized records, 10 ms idle cancellation check. Fixed relative pointer, no touch; aggregate stream retires on loss of one device or SYN_DROPPED.
+
+- [SDL2 input](../disVM/native/media/SDL_INPUT.md): one selected window, one live data fid, FIFO of 128 complete records, 1–8388608 stage pixels per axis, 0–16 contacts, 10 ms idle cancellation; overflow retires current stream. [Enforcement](../disVM/native/media/input_sdl.c) · [Boundary test](../disVM/native/media/tests/input_sdl.c).

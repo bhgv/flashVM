@@ -249,10 +249,64 @@ static void run(FVM_ExecutionMode mode, bool refusal)
 }
 
 
+/* EN: A misbehaving DVI1 producer must not cross-release the primary
+ * mouse lane. No late promotion of a contact rejected at begin.
+ * RU: Ошибочный источник DVI1 не должен отпускать чужое основное
+ * нажатие. Не повышаем контакт, не получивший мышь при begin. */
+static void overlap()
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    FVM_PairedInputDelivery state = {};
+    state.contacts = 2;
+    CHECK(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
+    CHECK(fvm_context_create(runtime, &context) == FVM_OK);
+    CHECK(fvm_standard_install(context) == FVM_OK);
+    CHECK(fvm_input_set_multitouch_mode(context, FVM_MULTITOUCH_MODE_NONE) == FVM_OK);
+    StyxRpcInputEvent mouse = {}, touch = {};
+    mouse.kind = STYXRPC_INPUT_POINTER;
+    mouse.code = STYXRPC_INPUT_PRIMARY;
+    mouse.phase = FVM_MOUSE_EVENT_DOWN;
+    touch.kind = STYXRPC_INPUT_TOUCH;
+    touch.code = 1;
+    touch.flags = STYXRPC_INPUT_PRIMARY;
+    touch.phase = FVM_TOUCH_EVENT_BEGIN;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &mouse) == FVM_OK && state.primary);
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &touch) == FVM_OK && !state.emulated_primary);
+    touch.phase = FVM_TOUCH_EVENT_END;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &touch) == FVM_OK && state.primary);
+    mouse.phase = FVM_MOUSE_EVENT_UP;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &mouse) == FVM_OK && !state.primary);
+    mouse.phase = FVM_MOUSE_EVENT_DOWN;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &mouse) == FVM_OK && state.primary);
+    touch.phase = FVM_TOUCH_EVENT_BEGIN;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &touch) == FVM_OK && !state.emulated_primary);
+    mouse.phase = FVM_MOUSE_EVENT_UP;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &mouse) == FVM_OK && !state.primary);
+    touch.phase = FVM_TOUCH_EVENT_MOVE;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &touch) == FVM_OK && !state.primary && !state.emulated_primary);
+    touch.phase = FVM_TOUCH_EVENT_END;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &touch) == FVM_OK && !state.primary);
+    touch.phase = FVM_TOUCH_EVENT_BEGIN;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &touch) == FVM_OK && state.primary && state.emulated_primary);
+    mouse.phase = FVM_MOUSE_EVENT_DOWN;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &mouse) == FVM_OK && state.primary);
+    mouse.phase = FVM_MOUSE_EVENT_UP;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &mouse) == FVM_OK && state.primary && state.emulated_primary);
+    touch.phase = FVM_TOUCH_EVENT_END;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &touch) == FVM_OK && !state.primary && !state.emulated_primary);
+    CHECK(fvm_paired_input_reset(context, &state) == FVM_OK);
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+}
+
+
 /* EN: Exercise both execution modes and refused contact declaration.
  * RU: Проверить оба режима исполнения и отказ при неверном числе касаний. */
 int main()
 {
+    overlap();
     run(FVM_EXECUTION_INTERPRETER, false);
     if (fvm_jit_available())
     {

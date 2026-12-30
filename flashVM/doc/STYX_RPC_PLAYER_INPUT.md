@@ -34,3 +34,7 @@ The older paired terminal event path without `--input` remains for IDE compatibi
 ## Check
 
 Use the [source-authored AVM1 paired test](../tests/styxrpc/player-input-wire.cpp) and the [mounted DisVM example](../../disVM/native/media/tests/mounted_input.b). [Linux evdev provider](../../disVM/native/media/EVDEV.md) can publish keyboard and relative pointer to a DisVM mount; pass its authorized paths and contact count 0. [End-to-end AVM1 test](../tests/styxrpc/player-evdev-wire.cpp) uses native-record pipes, not physical hardware. Physical-device acceptance, other platforms, complete AVM2 touch/IME/gesture acceptance and migration of legacy terminal mode remain open.
+
+[The embeddable SDL2 provider](../../disVM/native/media/SDL_INPUT.md) publishes a selected window through the same files; the example uses dummy SDL and a separate server. Not automatically wired into the old terminal/IDE.
+
+In mouse emulation mode, a contact that did not acquire the primary mouse lane at begin is never promoted later; physical release does not end a touch-owned press and vice versa. Raw TOUCH_POINT mode remains independent.
