@@ -2,6 +2,13 @@
 
 [Русский](AIR_RUNTIME.ru.md) · [Roadmap](AIR_COMPATIBILITY_ROADMAP.md) · [Player](SWF43_SUBSET.md)
 
+<a id="ane-library"></a>
+## v0.2899 · R55 · Read the selected ANE libraries
+
+[R55 · Read the selected ANE libraries](FVM_ANE_READ_LIBRARY.md)
+
+The host matches an ID and platform against the descriptor in the same archive, then obtains the ActionScript library or native image. SWF inspection checks the AVM2 profile and ABC. ELF64 and PE checks cover header structure and target architecture. Success does not establish trust, exports or FRE compatibility.
+
 <a id="ane-metadata"></a>
 ## v0.2898 — Select ANE platform metadata
 

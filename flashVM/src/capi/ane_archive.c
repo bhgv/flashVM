@@ -1,10 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * EN: Validate ZIP directory and copy the one canonical ANE descriptor; the
+ * EN: Validate ZIP directory and locate exact ANE members; the
  * archive itself is never installed, unpacked or executed.
- * RU: Проверить каталог ZIP и скопировать единственный канонический дескриптор
+ * RU: Проверить каталог ZIP и найти точные записи
  * ANE; архив не устанавливается, не распаковывается на диск и не исполняется.
  */
-#include "flashvm/ane.h"
+#include "ane_archive_private.h"
+#include <limits.h>
 #include "zlib.h"
 #include <stdlib.h>
 #include <string.h>
@@ -18,6 +19,14 @@
 #define ZIP_LOCAL_SIZE 30U /* Fixed local record bytes / Размер локальной записи. */
 #define ZIP_COMMENT_LIMIT 65535U /* ZIP32 16-bit comment limit / Предел комментария ZIP32. */
 #define ZIP_U32_MAX 0xffffffffUL /* ZIP64 sentinel / Маркер ZIP64. */
+
+#define ZIP_STREAMED 8UL       /* Trailing CRC and lengths / CRC и размеры в хвосте. */
+#define ZIP_DEFLATE 8UL        /* Raw DEFLATE / Поток DEFLATE. */
+#define ZIP_ALLOWED 0x080eUL   /* UTF-8, stream and DEFLATE options / Поддержанные флаги. */
+#define ZIP_OPTIONS 6UL        /* DEFLATE compression hints / Режимы сжатия. */
+#define ZIP_ENTRY_MAX 65535U   /* ZIP64 count marker / Маркер числа записей ZIP64. */
+#define ZIP_TRAILER 12U        /* CRC and two sizes / CRC и два размера. */
+#define ZIP_SIGNED_TRAILER 16U /* Trailer with signature / Хвост с сигнатурой. */
 
 static const char descriptor_name[] = "META-INF/ANE/extension.xml"; /* Exact ANE path / Точный путь ANE. */
 
@@ -88,21 +97,12 @@ static int find_end(const unsigned char *data, size_t size, size_t *out)
 }
 
 
-/* EN: Match the fixed case-sensitive descriptor name at a checked byte range.
- * RU: Сравнить регистрозависимый путь дескриптора в проверенном диапазоне. */
-static int descriptor(const unsigned char *name, size_t length)
-{
-    return length == sizeof(descriptor_name) - 1 &&
-        memcmp(name, descriptor_name, length) == 0;
-}
-
-
 /* EN: Read central records within [directory,end), requiring one exact path
  * and exact directory framing. Does not verify payloads of other entries.
  * RU: Прочитать записи в [directory,end), требуя один точный путь и точные
  * границы каталога. Содержимое прочих записей не проверяется. */
-static FVM_Result find_descriptor(const unsigned char *data, size_t directory,
-    size_t end, unsigned long entries, const unsigned char **out)
+static FVM_Result find_member(const unsigned char *data, size_t directory,
+    size_t end, unsigned long entries, FVM_ANESpan path, const unsigned char **out)
 {
     size_t at = directory;
     const unsigned char *found = NULL;
@@ -131,7 +131,7 @@ static FVM_Result find_descriptor(const unsigned char *data, size_t directory,
         {
             return FVM_ERROR;
         }
-        if (descriptor(record + ZIP_CENTRAL_SIZE, name))
+        if (name == path.size && !memcmp(record + ZIP_CENTRAL_SIZE, path.data, name))
         {
             if (found)
             {
@@ -158,29 +158,29 @@ static FVM_Result find_descriptor(const unsigned char *data, size_t directory,
  * against central values. Signature is optional. No reads beyond directory.
  * RU: Для потоковой записи ZIP с битом 3 проверить последние 12/16 байтов
  * по центральным значениям. Сигнатура необязательна. Не читать за каталогом. */
-static int stream_descriptor(const unsigned char *data, size_t at,
+static size_t stream_descriptor(const unsigned char *data, size_t at,
     size_t directory, const unsigned char *central)
 {
-    if (fits(at, 16, directory) && zip32(data + at) == ZIP_DATA &&
+    if (fits(at, ZIP_SIGNED_TRAILER, directory) && zip32(data + at) == ZIP_DATA &&
         zip32(data + at + 4) == zip32(central + 16) &&
         zip32(data + at + 8) == zip32(central + 20) &&
         zip32(data + at + 12) == zip32(central + 24))
     {
-        return 1;
+        return ZIP_SIGNED_TRAILER;
     }
-    return fits(at, 12, directory) &&
+    return fits(at, ZIP_TRAILER, directory) &&
         zip32(data + at) == zip32(central + 16) &&
         zip32(data + at + 4) == zip32(central + 20) &&
-        zip32(data + at + 8) == zip32(central + 24);
+        zip32(data + at + 8) == zip32(central + 24) ? ZIP_TRAILER : 0;
 }
 
 
-/* EN: Locate the exact descriptor payload. Validate selected ZIP32 headers,
+/* EN: Locate the selected payload and its local extent. Validate selected ZIP32 headers,
  * sizes, flags, name, optional stream trailer and bounded payload extent.
- * RU: Найти точные данных дескриптора. Проверить заголовки ZIP32, размеры,
+ * RU: Найти данные и границы выбранной записи. Проверить заголовки ZIP32, размеры,
  * флаги, имя, необязательный потоковый хвост и границы данных. */
 static FVM_Result payload(const unsigned char *data, size_t directory,
-    const unsigned char *central, const unsigned char **out)
+    const unsigned char *central, int descriptor, ANE_Member *member)
 {
     unsigned long flags = zip16(central + 8);
     unsigned long method = zip16(central + 10);
@@ -196,13 +196,14 @@ static FVM_Result payload(const unsigned char *data, size_t directory,
     {
         return FVM_UNSUPPORTED;
     }
-    if ((flags & ~0x080eUL) || (method != 0 && method != 8) ||
-        (method == 0 && (flags & 6UL)))
+    if ((flags & ~ZIP_ALLOWED) || (method != 0 && method != ZIP_DEFLATE) ||
+        (method == 0 && (flags & ZIP_OPTIONS)))
     {
         return FVM_UNSUPPORTED;
     }
-    if (!plain || plain > FVM_ANE_DESCRIPTOR_LIMIT ||
-        compressed > FVM_ANE_DESCRIPTOR_ENCODED_LIMIT)
+    if (!plain || plain > (descriptor ? FVM_ANE_DESCRIPTOR_LIMIT : FVM_ANE_LIBRARY_LIMIT) ||
+        compressed > (descriptor ? FVM_ANE_DESCRIPTOR_ENCODED_LIMIT : FVM_ANE_PACKED_LIMIT) ||
+        plain >= UINT_MAX || compressed > UINT_MAX)
     {
         return FVM_ERROR;
     }
@@ -220,7 +221,7 @@ static FVM_Result payload(const unsigned char *data, size_t directory,
     {
         return FVM_ERROR;
     }
-    if (flags & 8UL)
+    if (flags & ZIP_STREAMED)
     {
         if ((zip32(local + 14) && zip32(local + 14) != zip32(central + 16)) ||
             (zip32(local + 18) && zip32(local + 18) != compressed) ||
@@ -238,18 +239,28 @@ static FVM_Result payload(const unsigned char *data, size_t directory,
     extra = (size_t)zip16(local + 28);
     start = (size_t)offset + ZIP_LOCAL_SIZE;
     if (!fits(start, name + extra, directory) ||
-        !descriptor(data + start, name))
+        name != zip16(central + 28) || memcmp(data + start, central + ZIP_CENTRAL_SIZE, name))
     {
         return FVM_ERROR;
     }
     start += name + extra;
-    if (!fits(start, (size_t)compressed, directory) ||
-        ((flags & 8UL) && !stream_descriptor(data, start + (size_t)compressed,
-            directory, central)))
+    if (!fits(start, (size_t)compressed, directory))
     {
         return FVM_ERROR;
     }
-    *out = data + start;
+    member->begin = (size_t)offset;
+    member->end = start + (size_t)compressed;
+    if (flags & ZIP_STREAMED)
+    {
+        size_t trailer = stream_descriptor(data, member->end, directory, central);
+        if (!trailer)
+        {
+            return FVM_ERROR;
+        }
+        member->end += trailer;
+    }
+    member->data = data + start;
+    member->size = (size_t)plain;
     return FVM_OK;
 }
 
@@ -285,28 +296,25 @@ static FVM_Result decode(const unsigned char *input, size_t compressed,
 }
 
 
-/* EN: Validate bounded directory framing and read descriptor bytes atomically.
- * Archive and output arguments follow the public ane.h contract.
- * RU: Проверить границы каталога и атомарно прочитать дескриптор. Аргументы
- * архива и выхода соответствуют публичному контракту ane.h. */
-FVM_Result fvm_ane_read_descriptor(const void *archive, size_t archive_size,
-    void *output, size_t capacity, size_t *written)
+/* EN: Validate one exact path (NULL selects the descriptor) within archive_size
+ * bytes. Publish up to capacity bytes as an owned or borrowed member after CRC.
+ * RU: Проверить точный путь (NULL выбирает дескриптор) в archive_size байтах.
+ * После CRC вернуть до capacity байтов с владением или заимствованием. */
+FVM_Result fvm_ane_member(const void *archive, size_t archive_size,
+    const char *name, size_t capacity, ANE_Member *out)
 {
+    ANE_Member member;
+    FVM_ANESpan path;
     const unsigned char *data = (const unsigned char *)archive;
     const unsigned char *central = NULL;
-    const unsigned char *input = NULL;
     const unsigned char *end;
-    unsigned char *scratch;
     size_t end_at;
     unsigned long directory;
     unsigned long directory_size;
     unsigned long entries;
-    size_t plain;
     FVM_Result result;
-    if (!data || !output || !written)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
+    path.data = name ? name : descriptor_name;
+    path.size = strlen(path.data);
     if (!find_end(data, archive_size, &end_at))
     {
         return FVM_ERROR;
@@ -316,7 +324,7 @@ FVM_Result fvm_ane_read_descriptor(const void *archive, size_t archive_size,
     directory_size = zip32(end + 12);
     directory = zip32(end + 16);
     if (zip16(end + 4) || zip16(end + 6) || zip16(end + 8) != entries ||
-        entries == ZIP_COMMENT_LIMIT || directory == ZIP_U32_MAX ||
+        entries == ZIP_ENTRY_MAX || directory == ZIP_U32_MAX ||
         directory_size == ZIP_U32_MAX)
     {
         return FVM_UNSUPPORTED;
@@ -325,42 +333,65 @@ FVM_Result fvm_ane_read_descriptor(const void *archive, size_t archive_size,
     {
         return FVM_ERROR;
     }
-    result = find_descriptor(data, (size_t)directory, end_at, entries, &central);
+    result = find_member(data, (size_t)directory, end_at, entries, path, &central);
     if (result != FVM_OK)
     {
         return result;
     }
-    result = payload(data, (size_t)directory, central, &input);
+    result = payload(data, (size_t)directory, central, !name, &member);
     if (result != FVM_OK)
     {
         return result;
     }
-    plain = (size_t)zip32(central + 24);
-    if (capacity < plain)
+    if (capacity < member.size)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    scratch = NULL;
-    if (zip16(central + 10) == 8)
+    member.scratch = NULL;
+    if (zip16(central + 10) == ZIP_DEFLATE)
     {
-        scratch = (unsigned char *)malloc(plain + 1);
-        if (!scratch)
+        member.scratch = (unsigned char *)malloc(member.size + 1);
+        if (!member.scratch)
         {
             return FVM_OUT_OF_MEMORY;
         }
-        result = decode(input, (size_t)zip32(central + 20), scratch, plain);
-        input = scratch;
+        result = decode(member.data, (size_t)zip32(central + 20), member.scratch, member.size);
+        member.data = member.scratch;
     }
     if (result == FVM_OK &&
-        crc32(crc32(0L, Z_NULL, 0), input, (uInt)plain) != zip32(central + 16))
+        crc32(crc32(0L, Z_NULL, 0), member.data, (uInt)member.size) != zip32(central + 16))
     {
         result = FVM_ERROR;
     }
+    if (result != FVM_OK)
+    {
+        free(member.scratch);
+        return result;
+    }
+    *out = member;
+    return FVM_OK;
+}
+
+
+/* EN: Copy the descriptor to output only after full validation. See ane.h
+ * for the borrowed archive, capacity and separate byte count.
+ * RU: Скопировать дескриптор в output только после проверки. Заимствование
+ * архива, ёмкость и отдельный счётчик описаны в ane.h. */
+FVM_Result fvm_ane_read_descriptor(const void *archive, size_t archive_size,
+    void *output, size_t capacity, size_t *written)
+{
+    ANE_Member member;
+    FVM_Result result;
+    if (!archive || !output || !written)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = fvm_ane_member(archive, archive_size, NULL, capacity, &member);
     if (result == FVM_OK)
     {
-        memmove(output, input, plain);
-        *written = plain;
+        memmove(output, member.data, member.size);
+        *written = member.size;
+        free(member.scratch);
     }
-    free(scratch);
     return result;
 }

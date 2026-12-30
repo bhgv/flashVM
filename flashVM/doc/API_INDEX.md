@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R55 · Read the selected ANE libraries](FVM_ANE_READ_LIBRARY.md).
+
 [R55: Select ANE platform metadata](FVM_ANE_SELECT_PLATFORM.md).
 
 [R55: Read the ANE XML descriptor](FVM_ANE_READ_DESCRIPTOR.md).

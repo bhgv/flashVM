@@ -386,6 +386,18 @@ if(FVM_BUILD_TESTS)
             set_target_properties(${module} PROPERTIES C_VISIBILITY_PRESET hidden)
         endforeach()
         target_compile_definitions(fvm_native_module_wrong_abi PRIVATE FVM_TEST_WRONG_MODULE_ABI=1)
+        # EN: Inspect only a DSO compiled for a known Linux target.
+        # RU: Проверить DSO, собранную для известной платформы Linux.
+        if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64|aarch64|arm64)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+            if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+                set(ane_target Linux-ARM64)
+            else()
+                set(ane_target Linux-x86-64)
+            endif()
+            add_dependencies(flashvm_tests_ane_library fvm_native_module_fixture)
+            add_test(NAME flashvm_tests_ane_library_dso COMMAND flashvm_tests_ane_library
+                "$<TARGET_FILE:fvm_native_module_fixture>" "${ane_target}")
+        endif()
         add_executable(flashvm_tests_native_module tests/native_module/host.c)
         target_link_libraries(flashvm_tests_native_module PRIVATE flashvm)
         add_dependencies(flashvm_tests_native_module fvm_native_module_fixture

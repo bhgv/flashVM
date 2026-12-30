@@ -2,6 +2,8 @@
 
 [Русский](FVM_ANE_SELECT_PLATFORM.ru.md) · [Read ANE descriptor](FVM_ANE_READ_DESCRIPTOR.md) · [AIR runtime](AIR_RUNTIME.md#ane-metadata)
 
+[R55 · Read the selected ANE libraries](FVM_ANE_READ_LIBRARY.md).
+
 Inspect AIR native-extension metadata without introducing dependence on the
 managed ActionScript XML object model. The adapter can read the original
 descriptor before a runtime exists. This limited reader is not a general XML

@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[R55 · Библиотеки ANE для выбранной платформы](../flashVM/doc/FVM_ANE_READ_LIBRARY.ru.md).
+
 [R55: Выбор метаданных платформы ANE](../flashVM/doc/FVM_ANE_SELECT_PLATFORM.ru.md).
 
 [R55: Чтение XML-дескриптора ANE](../flashVM/doc/FVM_ANE_READ_DESCRIPTOR.ru.md).

@@ -2,6 +2,8 @@
 
 [English](FVM_ANE_SELECT_PLATFORM.md) · [Чтение дескриптора ANE](FVM_ANE_READ_DESCRIPTOR.ru.md) · [Среда AIR](AIR_RUNTIME.ru.md#ane-metadata)
 
+[R55 · Библиотеки ANE для выбранной платформы](FVM_ANE_READ_LIBRARY.ru.md).
+
 Проверить метаданные нативного расширения AIR без зависимости от управляемых
 XML-объектов ActionScript. Адаптер может читать исходный дескриптор ещё до
 создания VM. Этот ограниченный читатель не является общим XML-парсером

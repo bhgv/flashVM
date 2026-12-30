@@ -82,6 +82,35 @@ typedef struct FVM_ANEInfo
 FVM_API FVM_Result fvm_ane_select_platform(const char *xml, size_t size,
     const char *platform, size_t platform_size, FVM_ANEInfo *info);
 
+#define FVM_ANE_LIBRARY_LIMIT (64UL * 1024UL * 1024UL) /* Decoded member / Размер после распаковки. */
+#define FVM_ANE_PACKED_LIMIT (65UL * 1024UL * 1024UL)  /* ZIP data plus DEFLATE overhead / Сжатые данные. */
+
+
+/* EN: Select exactly one file kind, independent of host loading policy.
+ * RU: Выбор одного вида файла независимо от политики загрузки хоста. */
+typedef enum FVM_ANELibraryKind
+{
+    FVM_ANE_ACTIONSCRIPT = 1, /* Verified AVM2 library.swf / Проверенная библиотека AVM2. */
+    FVM_ANE_NATIVE = 2       /* Native image header check / Проверка заголовка нативного файла. */
+} FVM_ANELibraryKind;
+
+
+/* EN: Inspect a single ZIP32 ANE of archive_size bytes. Verify the descriptor
+ * against counted extension_id and platform, then validate the selected kind
+ * before copying up to capacity bytes into output. No automatic fallback,
+ * filesystem access, execution, trust or FRE symbol resolution. written is a
+ * separate size_t. Both outputs are unchanged on failure. Inputs are borrowed
+ * for this synchronous call. Independent buffers may be used on any thread.
+ * RU: Проверить ZIP32 ANE длиной archive_size, сверить дескриптор со срезами
+ * extension_id и platform, проверить выбранную библиотеку kind и скопировать
+ * до capacity байтов в output. Без подмены платформы, файлов, исполнения,
+ * проверки доверия или поиска символов FRE. written — отдельный size_t.
+ * Оба выхода неизменны при отказе. Входы заимствуются на время синхронного
+ * вызова. Независимые буферы можно использовать из разных потоков. */
+FVM_API FVM_Result fvm_ane_read_library(const void *archive, size_t archive_size,
+    FVM_ANESpan extension_id, FVM_ANESpan platform, FVM_ANELibraryKind kind,
+    void *output, size_t capacity, size_t *written);
+
 #ifdef __cplusplus
 }
 #endif
