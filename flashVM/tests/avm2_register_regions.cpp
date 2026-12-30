@@ -12,7 +12,9 @@
 namespace
 {
 using namespace avm2_test;
-enum Scenario { Scalar, Convert, Sqrt, Pow, SignedZero, WrongArity, OtherReceiver };
+enum Scenario { Scalar, Convert, Sqrt, Pow, SignedZero, WrongArity, OtherReceiver,
+    BranchTaken, BranchFallthrough, BranchSkipStore, BranchString, BranchWithoutElse,
+    BranchSharedArm, BranchSignedZero };
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 
 template <size_t Size>
@@ -23,6 +25,7 @@ void append(Bytes &bytes, const unsigned char (&op)[Size])
 
 Bytes program(Scenario scenario, unsigned long rounds = 0)
 {
+    const bool signed_zero = scenario == SignedZero || scenario == BranchSignedZero;
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 128};
     Bytes abc(pools, pools + sizeof(pools)); /* double #1 is -0. */
     const char *names[] = {"trace", "Math", "sqrt", "pow", "10", "start"};
@@ -49,15 +52,18 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
         const unsigned char trace[] = {0x5d, 1};
         append(entry, trace);
     }
-    if (scenario == SignedZero)
+    if (signed_zero)
     {
         const unsigned char one[] = {0x24, 1};
         append(entry, one);
     }
     const unsigned char argument[] = {
         0xd0,
-        static_cast<unsigned char>(scenario == SignedZero ? 0x2f : scenario == Convert ? 0x2c : 0x24),
-        static_cast<unsigned char>(scenario == SignedZero ? 1 : scenario == Convert ? 5 : scenario == Sqrt ? 18 : scenario == Pow ? 2 : 10),
+        static_cast<unsigned char>(signed_zero ? 0x2f :
+            scenario == Convert || scenario == BranchString ? 0x2c : 0x24),
+        static_cast<unsigned char>(signed_zero ? 1 : scenario == Convert || scenario == BranchString ? 5 :
+            scenario == Sqrt ? 18 : scenario == Pow ? 2 :
+            scenario == BranchFallthrough || scenario == BranchSharedArm ? 11 : 10),
         0x44, 1, 1 /* callstatic method #1 with the one argument */
     };
     if (rounds)
@@ -83,7 +89,7 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
         const unsigned char trace[] = {0x5d, 1, 0xd2};
         append(entry, trace);
     }
-    if (scenario == SignedZero)
+    if (signed_zero)
     {
         entry.push_back(0xa3); /* reciprocal preserves the sign of the kernel result */
     }
@@ -105,6 +111,30 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
             }
         }
         code.push_back(0x48);
+    }
+    else if (scenario == BranchWithoutElse || scenario == BranchSignedZero)
+    {
+        const unsigned char change = scenario == BranchSignedZero ? 0x92 : 0xc2;
+        const unsigned char branch[] = {0xd1, 0x24, 10, 0x16, 2, 0, 0, change, 1, 0xd1, 0x48};
+        append(code, branch);
+    }
+    else if (scenario == BranchTaken || scenario == BranchFallthrough ||
+             scenario == BranchSkipStore || scenario == BranchString || scenario == BranchSharedArm)
+    {
+        if (scenario == BranchSharedArm)
+        {
+            const unsigned char external[] = {0xd1, 0x24, 10, 0x16, 13, 0, 0};
+            append(code, external);
+        }
+        /* EN: Force one native leaf to cover both arms. Each arm alone is too short
+         * for a straight-line leaf. The taken arm can also skip the store.
+         * RU: Обе ветви должны попасть в один машинный участок. По отдельности
+         * ветви слишком короткие. Вторая ветвь может пропустить запись. */
+        const unsigned char branch[] = {0xd1, 0x24, 10, 0x16, 6, 0, 0,
+            0xc2, 1, 0x10, 2, 0, 0,
+            static_cast<unsigned char>(scenario == BranchSkipStore ? 0x02 : 0xc3),
+            static_cast<unsigned char>(scenario == BranchSkipStore ? 0x02 : 1), 0xd1, 0x48};
+        append(code, branch);
     }
     else
     {
@@ -240,7 +270,7 @@ bool check(Scenario scenario, const char *expected, bool require)
         {
             const Outcome out = play(swf, Modes[mode], limit);
             const unsigned long native = mode == 2 && scenario != Convert && scenario != WrongArity &&
-                scenario != OtherReceiver ? 3 : 2;
+                scenario != OtherReceiver && scenario != BranchString && scenario != BranchSharedArm ? 3 : 2;
             if (out.status != interpreted.status || out.work != interpreted.work || out.lines != interpreted.lines ||
                 (!limit && require && out.native != native))
             {
@@ -279,8 +309,10 @@ bool benchmark(Scenario scenario, const char *expected)
             times.push_back(out.milliseconds);
         }
         std::sort(times.begin(), times.end());
-        std::printf("%s %s %.3f ms, %lu calls, %lu native entries\n",
-            scenario == Scalar ? "arithmetic" : "Math.pow", names[mode], times[samples / 2], rounds, native);
+        const char *label = scenario == Scalar ? "arithmetic" : scenario == Pow ? "Math.pow" :
+            scenario == BranchTaken ? "branch-taken" : "branch-fallthrough";
+        std::printf("%s %s %.3f ms, %lu calls, work=%lu native=%lu\n",
+            label, names[mode], times[samples / 2], rounds, work, native);
     }
     return true;
 }
@@ -292,11 +324,18 @@ int main(int argc, char **argv)
     {
         return benchmark(Scalar, "13") && benchmark(Pow, "64") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-branches") == 0)
+    {
+        return benchmark(BranchTaken, "9") && benchmark(BranchFallthrough, "12") ? 0 : 1;
+    }
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-regions") == 0;
     const bool passed = check(Scalar, "13", require) && check(Convert, "13", require) &&
         check(Sqrt, "6", require) && check(Pow, "64", require) &&
         check(SignedZero, "-Infinity", require) && check(WrongArity, 0, require) &&
-        check(OtherReceiver, 0, require);
+        check(OtherReceiver, 0, require) && check(BranchTaken, "9", require) &&
+        check(BranchFallthrough, "12", require) && check(BranchSkipStore, "10", require) &&
+        check(BranchString, "9", require) && check(BranchWithoutElse, "10", require) &&
+        check(BranchSharedArm, "12", require) && check(BranchSignedZero, "-Infinity", require);
     if (passed)
     {
         std::puts("PASS AVM2 forward register regions, typed Math, exact work and fallback");

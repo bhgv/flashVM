@@ -57,6 +57,54 @@ compare all three modes on the same SWFs and rerun the long series. New coverage
 requires native execution and matching VM state at exit. Check reproducible
 slowdowns on hot workloads separately from benchmark variance.
 
+### v0.2931. Forward scalar branches on x64
+
+The selector can emit a conditional branch and its one or two scalar arms as
+one native region. The branch and the join keep a neutral operand stack, and
+both arms share the same local homes. An arm may leave a local unchanged.
+The entry checks the guest budget for the longest path before running any of
+it. The leaf charges only the blocks actually executed. Incompatible numeric
+inputs, alternate entries into either arm, nested branches and unsupported
+operations use the existing dispatch path. This series extends scalar coverage
+within a method. Field access and calls in the same graph are the next step.
+
+[Region selection](../src/avm2/register_jit/register_regions.cpp) ·
+[Basic blocks](../src/avm2/register_jit/register_flow.cpp) ·
+[Path tests](../tests/avm2_register_regions.cpp)
+
+#### Long series on Linux x86‑64
+
+Release builds v0.2930 and v0.2931 alternated on an AMD EPYC 9V74.
+Each loop used 41 batches of 23 warm calls per build and mode. Each forward
+branch used 21 batches of nine warm measurements of 12,000 calls per
+build and mode. Each number below is the median of the batch medians
+in milliseconds. The speedup columns compare modes in v0.2931.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Linear Int32 loop | 10.484 | 9.124 | 0.040 → 0.022 | 476.55× | 414.73× |
+| Int32 loop with branches | 16.481 | 14.317 | 0.077 → 0.069 | 238.86× | 207.49× |
+| Mixed Int32/Number loop | 21.103 | 19.647 | 0.133 → 0.133 | 158.67× | 147.72× |
+| Linear Number loop | 7.831 | 8.761 | 0.067 → 0.067 | 116.88× | 130.76× |
+| Number loop with spills | 34.047 | 33.369 | 0.433 → 0.440 | 77.38× | 75.84× |
+| Forward branch taken | 10.429 | 9.538 | 9.955 → 8.859 | 1.18× | 1.08× |
+| Forward branch fallthrough | 10.649 | 10.293 | 9.958 → 8.759 | 1.22× | 1.18× |
+
+The same-binary control used 31 alternating batches of 23 warm calls on
+each side. The two sides gave equal Int32 medians of 0.022 ms for the
+linear loop and 0.043 ms for the branching loop. The slowest batch median
+for the branching loop was 0.077 ms. The two release builds produced
+byte-identical native leaves for all five loop scenarios, at 98, 162, 295,
+130 and 365 bytes in table order. Differences in loop timing did not
+require changes to those machine instructions.
+
+The forward test produced a 93-byte native leaf that compares in GPRs
+and charges the three possible blocks separately. The warm fixture logged
+12,001 additional native entries per run including the warm-up call.
+Against the v0.2930 register mode, the two forward paths improved by 1.12×
+and 1.14×. The selected JIT, debugger and GC suite passed 36 tests.
+[Tab timings in three modes](../../ide/as3/MEASURE.md#forward-branches-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions
@@ -125,17 +173,17 @@ directory configured with JIT, tests and [`FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS`
 enabled.
 
 ```sh
-cmake --build build --target flashvm_tests_avm2_register_flow flashvm_tests_avm2_register_number
-ctest --test-dir build --output-on-failure --no-tests=error -R 'flashvm_tests_avm2_register_(flow|number)_native$'
+cmake --build build --target flashvm_tests_avm2_register_flow flashvm_tests_avm2_register_number flashvm_tests_avm2_register_regions
+ctest --test-dir build --output-on-failure --no-tests=error -R 'flashvm_tests_avm2_register_(flow|number|regions)_native$'
 ./build/flashvm_tests_avm2_register_flow --benchmark
 ./build/flashvm_tests_avm2_register_number --benchmark
+./build/flashvm_tests_avm2_register_regions --benchmark-branches
 ```
 
 The small fixtures compare results and check budget boundaries. The `--benchmark`
 commands print times and native entry counts for the three modes. Alternate
-builds using identical inputs. The current reference series uses 21 batches of
-23 warm calls per scenario and mode for loops, and 6 batches of 32 warm tab
-switches per build and mode. The `--measure-tabs` test uses a built Desktop IDE
+builds using identical inputs. The v0.2931 comparison uses 41 batches of 23 warm calls
+per scenario and mode for loops and 12 batches of 32 warm tab switches per build and mode. The `--measure-tabs` test uses a built Desktop IDE
 package and an SDL probe. Swap only the player binary between compared builds.
 Report platform, builds, sample counts, median,
 tab p95 and register JIT speedups over both other modes. Include regressions,

@@ -93,6 +93,10 @@ private:
      * RU: Провести обратный переход через проверку бюджета команд. */
     void connect(size_t at, size_t target);
 
+    /* EN: Emit the budget test for another iteration and return its suspend jump.
+     * RU: Выпустить проверку бюджета следующей итерации и вернуть переход при остановке. */
+    size_t repeat();
+
     Bytes &bytes_;                    /* Current leaf machine code. */
     const RegisterLoop &loop_;        /* Basic blocks and their guest-work counts. */
     fvm_detail::vector<size_t> labels_; /* Native offset of each destination. */

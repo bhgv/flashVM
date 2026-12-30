@@ -128,17 +128,15 @@ void Flow::edge(size_t index, const PredicateJumps &jumps)
         connect(jumps.taken, block.taken);
     }
     const size_t fallthrough = jumps.taken != NoRegisterValue ? block.next : block.taken;
-    if (fallthrough != next_in_code || next_in_code == loop_.blocks.size())
+    if (fallthrough != next_in_code || (!loop_.once && next_in_code == loop_.blocks.size()))
     {
         connect(jump(bytes_), fallthrough);
     }
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-void Flow::finish()
+size_t Flow::repeat()
 {
-    const size_t count = loop_.blocks.size();
-    labels_[count + 1] = bytes_.size();
     const bool counted_calls = inline_offset_ != NoRegisterValue;
     if (counted_calls)
     {
@@ -183,10 +181,22 @@ void Flow::finish()
         bytes_.push_back(counted_calls ? 0xd0 : 0xd6);
     }
     relocate(bytes_, conditional(bytes_, 0x83), labels_[0]); /* jae header */
-    const size_t suspend = jump(bytes_);
+    return jump(bytes_);
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void Flow::finish()
+{
+    const size_t count = loop_.blocks.size();
+    labels_[count + 1] = bytes_.size();
+    const size_t suspend = loop_.once ? NoRegisterValue : repeat();
     labels_[count] = bytes_.size();
     complete(bytes_);
-    relocate(bytes_, suspend, bytes_.size());
+    if (suspend != NoRegisterValue)
+    {
+        relocate(bytes_, suspend, bytes_.size());
+    }
     for (size_t i = 0; i < links_.size(); ++i)
     {
         relocate(bytes_, links_[i].at, labels_[links_[i].target]);

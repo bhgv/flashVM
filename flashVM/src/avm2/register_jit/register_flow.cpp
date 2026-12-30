@@ -11,9 +11,9 @@ namespace fvm_avm2
 {
 namespace
 {
-/* EN: Identify block boundaries and reject edges that cannot resume at the common loop exit.
- * RU: Найти границы блоков и отклонить переходы вне общего выхода цикла. */
-bool find_leaders(const Instruction *operations, size_t first, size_t limit,
+/* EN: Identify block boundaries inside [first, limit], allowing a back edge to first only in a loop.
+ * RU: Найти границы блоков в [first, limit], разрешая обратный переход на first только в цикле. */
+bool find_leaders(const Instruction *operations, size_t first, size_t limit, bool once,
                   fvm_detail::vector<size_t> &labels, fvm_detail::vector<size_t> &leaders)
 {
     labels[0] = 0;
@@ -23,7 +23,7 @@ bool find_leaders(const Instruction *operations, size_t first, size_t limit,
         const Instruction &ins = operations[i];
         if (is_relative_branch(ins.opcode))
         {
-            if (ins.index < first || ins.index > limit || (ins.index != first && ins.index <= i))
+            if (ins.index < first || ins.index > limit || (ins.index <= i && (once || ins.index != first)))
             {
                 return false;
             }
@@ -73,7 +73,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     fvm_detail::vector<size_t> labels(limit - first + 1);
     std::fill(labels.begin(), labels.end(), NoRegisterValue);
     fvm_detail::vector<size_t> leaders;
-    if (!find_leaders(operations, first, limit, labels, leaders))
+    if (!find_leaders(operations, first, limit, state.loop.once, labels, leaders))
     {
         return false;
     }

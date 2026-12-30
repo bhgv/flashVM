@@ -788,6 +788,33 @@ the visible scroll patch is presented or discarded. The host then wakes the
 owner. The replay verifies both changed pixels and the bounds recorded by
 the player in both modes.
 
+### Forward branches in the x64 register JIT
+
+Players v0.2930 and v0.2931 used the same SWFs, DisVM, SDL probe and SDL
+dummy driver on Linux x86‑64. Twelve alternating batches of 32 warm
+switches per build and mode yielded 2,304 timings. Two groups used different
+CPU sets and overlapped with numeric and regression tests. The speedup column
+compares the two medians in each row.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 6.584 → 6.806 | 10.199 → 9.421 | 175.924 → 18.782 | 0.97× |
+| Legacy stack JIT | 6.677 → 6.774 | 11.012 → 9.649 | 180.023 → 93.433 | 0.99× |
+| x64 register JIT | 6.920 → 7.111 | 10.041 → 10.467 | 19.402 → 101.811 | 0.97× |
+
+The register JIT tab median gives 0.96× speedup over the interpreter
+and 0.95× over the stack JIT. The warm interval recorded zero owner GC
+captures or acceptances. The frame took 15.754 ms in the slowest
+register-mode switch at 101.811 ms. At least 86.057 ms elapsed before
+the measured frame began.
+
+The owner GC peak was 392.341 ms after the interpreter test window closed,
+with 382.138 ms of thread CPU time. The validation phase that checks
+current roots and candidate references took 381.623 ms.
+[Owner validation](../../flashVM/src/gc/mark_sweep/collect.cpp#L143)
+
+[Numeric runs and emitted code](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

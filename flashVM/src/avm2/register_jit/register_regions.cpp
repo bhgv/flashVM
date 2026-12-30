@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Select straight-line native regions between alternate entries in one AVM2 method.
- * RU: Выбирать прямые машинные участки между альтернативными входами метода AVM2.
+ * EN: Select straight-line and single-entry branch regions inside an AVM2 method.
+ * RU: Выбирать прямые участки и ветвления с одним входом внутри метода AVM2.
  */
 #include "register_lowering.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
@@ -13,14 +13,25 @@ namespace
 {
 
 
-/* EN: Mark every alternate entry. The register leaf owns only the fallthrough between entries.
- * RU: Пометить все альтернативные входы. Регистровый участок выполняет только последовательный путь. */
+/* EN: Count alternate entries up to two, including handlers and switch edges.
+ * RU: Считать альтернативные входы до двух, включая обработчики и ветви switch. */
+void record_entry(unsigned char &count)
+{
+    if (count < 2)
+    {
+        ++count;
+    }
+}
+
+
+/* EN: Record all control entries indexed by PC in the verified method.
+ * RU: Записать все точки входа по номеру команды проверенного метода. */
 void control_entries(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
                      fvm_detail::vector<unsigned char> &entries)
 {
     for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
     {
-        entries[movie.handlers[i].target] = 1;
+        record_entry(entries[movie.handlers[i].target]);
     }
     for (size_t i = 0; i < method.length; ++i)
     {
@@ -29,12 +40,12 @@ void control_entries(const FVM_AVM2Movie &movie, const Method &method, const Ins
         {
             for (size_t j = ins.index; j < ins.index + ins.arguments; ++j)
             {
-                entries[movie.switch_targets[j]] = 1;
+                record_entry(entries[movie.switch_targets[j]]);
             }
         }
         else if (is_relative_branch(ins.opcode))
         {
-            entries[ins.index] = 1;
+            record_entry(entries[ins.index]);
         }
     }
 }
@@ -90,6 +101,69 @@ size_t text_window(size_t first, size_t end, size_t budget,
         }
     }
     return count;
+}
+
+
+/* EN: Recognize one forward branch with one or two arms. Reject alternate
+ * entries into either arm, existing native gates, and nested branches.
+ * RU: Распознать прямое ветвление с одной или двумя ветвями. Отклонить внешние входы
+ * в обе ветви, уже выбранные машинные участки и вложенные переходы. */
+size_t branch_join(const Instruction *operations, size_t branch, size_t length, size_t scan_left,
+                   const fvm_detail::vector<unsigned char> &entries,
+                   const fvm_detail::vector<RegisterLoopGate> &gates)
+{
+    const Instruction &ins = operations[branch];
+    if (!is_relative_branch(ins.opcode) || ins.opcode == Jump || ins.index <= branch + 1 ||
+        ins.index >= length)
+    {
+        return 0;
+    }
+    const size_t tail = ins.index - 1;
+    const bool two_arms = operations[tail].opcode == Jump;
+    const size_t join = two_arms ? operations[tail].index : ins.index;
+    if ((two_arms && join <= ins.index) || join >= length || join - branch > scan_left)
+    {
+        return 0;
+    }
+    for (size_t pc = branch + 1; pc < join; ++pc)
+    {
+        const Opcode opcode = operations[pc].opcode;
+        if (entries[pc] != (pc == ins.index ? 1 : 0) || gates[pc].exit ||
+            (!(two_arms && pc == tail) && (is_relative_branch(opcode) || opcode == LookUpSwitch)))
+        {
+            return 0;
+        }
+    }
+    return join;
+}
+
+
+/* EN: Emit a scalar branch region with a neutral operand stack at the join.
+ * Keep the original dispatch on a rejected candidate or insufficient budget.
+ * RU: Выпустить скалярное ветвление с пустым стеком в месте слияния.
+ * При отказе проверок или нехватке бюджета сохранить штатное исполнение. */
+bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
+                        FVM_JitCode &parent, RegisterLoopGate &gate, fvm_detail::vector<size_t> &by_local,
+                        size_t first, size_t join, size_t &scan_left, size_t &available_actions, size_t &code_left)
+{
+    if (join - first > scan_left)
+    {
+        return false;
+    }
+    scan_left -= join - first;
+    RegisterLoop loop = RegisterLoop();
+    loop.once = true;
+    RegisterLowering state(movie, method, loop, by_local, scan_left);
+    const bool lowered = lower_register_flow(state, operations, first, join);
+    const bool scalar = loop.fields.empty() && loop.calls.empty() && loop.borrows.empty() &&
+        loop.texts.empty() && !loop.indexed && !loop.inline_labels &&
+        !loop.unary && !loop.binary && !loop.maximum_work.expression;
+    if (lowered && scalar && useful_region(loop) && stable_register_inputs(state))
+    {
+        emit_register_region(state, parent, gate, first, join, available_actions, code_left);
+    }
+    reset_register_locals(loop, by_local);
+    return gate.exit != 0;
 }
 }
 
@@ -150,6 +224,14 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
         reset_register_locals(loop, by_local);
         const bool useful = math ? loop.unary || loop.binary :
             !loop.texts.empty() || (end - first >= 3 && (!loop.fields.empty() || useful_region(loop)));
+        const size_t join = !math && end + 1 < method.length && (end == first || (!entries[end] && !gates[end].exit)) ?
+            branch_join(operations, end, method.length, scan_left, entries, gates) : 0;
+        if (join && emit_branch_region(movie, method, operations, parent, gates[first], by_local,
+            first, join, scan_left, available_actions, code_left))
+        {
+            first = join;
+            continue;
+        }
         if (stable && exit_stack && useful)
         {
             if (!state.stack.empty())

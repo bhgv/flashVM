@@ -357,7 +357,7 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         }
         const unsigned long iteration = header.branching ? required : header.maximum_work.fixed + text_work;
         const unsigned long slice = observed ? std::min(remaining, std::max(quantum, iteration)) : remaining;
-        const unsigned long budget = header.once ? 1 : header.branching ? slice : slice / iteration;
+        const unsigned long budget = header.branching ? slice : header.once ? 1 : slice / iteration;
         if (header.words <= sizeof(words) / sizeof(*words))
         {
             execute(state, child, header, words, fields, texts, budget, text_work, required);
