@@ -13,7 +13,8 @@ enum Action { Read, Update, Constant, Hole, Text, Alias, Append, Convert, AfterW
     BranchMovingChain, BranchMovingMiss, BranchMovingBounds,
     BranchStoreChain, BranchStoreReadMiss, BranchStoreWriteMiss, BranchStoreBounds, BranchStoreSkipped,
     BranchComputed, BranchComputedReadMiss, BranchComputedWriteMiss, BranchComputedEffect,
-    LinearUpdate, LinearReadMiss, LinearWriteMiss };
+    LinearUpdate, LinearReadMiss, LinearWriteMiss,
+    StoredBranch, StoredBranchReadMiss, StoredBranchNaN, StoredBranchReuse };
 
 
 /* EN: These methods take a scalar selector as their third argument.
@@ -61,7 +62,7 @@ void initialize(Bytes &entry, Kind kind, Action action, unsigned long count)
     if (action == Hole || action == BranchHole || action == BranchMovingMiss ||
         action == BranchStoreReadMiss || action == BranchStoreWriteMiss ||
         action == BranchComputedReadMiss || action == BranchComputedWriteMiss ||
-        action == LinearReadMiss || action == LinearWriteMiss)
+        action == LinearReadMiss || action == LinearWriteMiss || action == StoredBranchReadMiss)
     {
         const unsigned char index = action == Hole ? 2 : action == BranchHole ? 1 : 4;
         const unsigned char erase[] = {0xd1, 0x24, index, 0x6a, 3, 0x29};
@@ -300,6 +301,45 @@ Bytes staged_update(Action action)
 }
 
 
+/* EN: Keep the Boolean live after a staged increment through an aliased Array.
+ * RU: Сохранить Boolean после индексного инкремента через псевдоним Array. */
+Bytes stored_branch(Action action)
+{
+    const bool trampoline = action == StoredBranchReuse || action == StoredBranchNaN;
+    const unsigned char prefix[] = {0x24, 0, 0x63, 4, 0xd3, 0x24, 0, 0xaf, 0x63, 5, 0x62, 5,
+        static_cast<unsigned char>(trampoline ? 0x11 : 0x12)};
+    Bytes code(prefix, prefix + sizeof(prefix));
+    if (trampoline)
+    {
+        const unsigned char to_body[] = {4, 0, 0, 0x10}; /* iftrue body; jump join */
+        append(code, to_body);
+    }
+    const size_t skip = code.size();
+    code.insert(code.end(), 3, 0);
+    const unsigned char increment[] = {0xd2, 0x24, 1, 0x66, 3, 0x63, 4,
+        0x62, 4, 0x24, 1, 0xa0, 0x63, 4, 0xd1, 0x24, 1, 0x62, 4, 0x61, 3};
+    append(code, increment);
+    if (action == StoredBranchReadMiss)
+    {
+        const unsigned char miss[] = {0xd2, 0x24, 4, 0x66, 3, 0x73, 0x63, 4};
+        append(code, miss); /* A hole after the first store must resume without redoing it. */
+    }
+    if (trampoline)
+    {
+        const unsigned char overwrite[] = {0x24, 2, 0x63, 5};
+        append(code, overwrite); /* A scalar write to the Boolean local prevents fusion. */
+    }
+    const size_t distance = code.size() - (skip + 3);
+    for (size_t byte = 0; byte < 3; ++byte)
+    {
+        code[skip + byte] = static_cast<unsigned char>(distance >> (8 * byte));
+    }
+    const unsigned char result[] = {0x62, 5, 0x2c, 5, 0xa0, 0xd2, 0x24, 1, 0x66, 3, 0xa0, 0x48};
+    append(code, result);
+    return code;
+}
+
+
 /* EN: Run a warmup, then time rounds calls when requested. Observe the last result via trace.
  * RU: При необходимости прогреть и измерить rounds вызовов. Получить итог через trace. */
 Bytes program(Kind kind, Action action, unsigned long count, unsigned long rounds)
@@ -335,7 +375,14 @@ Bytes program(Kind kind, Action action, unsigned long count, unsigned long round
         const unsigned char selector[] = {0x24,
             static_cast<unsigned char>(action == BranchReadFallthrough || action == BranchSkippedBounds ||
                 moving_branch(action) || (action >= BranchStoreChain && action != BranchStoreSkipped))};
-        append(call, selector);
+        if (action == StoredBranchNaN)
+        {
+            call.push_back(0x28); /* pushnan */
+        }
+        else
+        {
+            append(call, selector);
+        }
     }
     const unsigned char callstatic[] = {0x44, 1, static_cast<unsigned char>(branched ? 3 : 2)};
     append(call, callstatic);
@@ -356,9 +403,10 @@ Bytes program(Kind kind, Action action, unsigned long count, unsigned long round
     entry.insert(entry.end(), call.begin(), call.end());
     append(entry, done);
     body(abc, 0, branched ? 5 : 4, 4, 0, 1, &entry[0], entry.size());
-    const Bytes code = action >= LinearUpdate ? staged_update(action) :
+    const Bytes code = action >= StoredBranch ? stored_branch(action) :
+        action >= LinearUpdate ? staged_update(action) :
         branched ? indexed_branch(action) : method(action, count);
-    body(abc, 1, 4, 5, 0, 0, &code[0], code.size());
+    body(abc, 1, 4, action >= StoredBranch ? 6 : 5, 0, 0, &code[0], code.size());
     return movie(abc, 0, false, 10);
 }
 
@@ -370,7 +418,7 @@ bool check(Kind kind, Action action, const char *expected, bool require)
     const unsigned long count = action == BranchMovingChain || action == BranchStoreChain || action == BranchComputed ? 64 :
         action == BranchMovingMiss || action == BranchStoreReadMiss || action == BranchStoreWriteMiss ||
         action == BranchComputedReadMiss || action == BranchComputedWriteMiss ||
-        action == LinearReadMiss || action == LinearWriteMiss ? 6 :
+        action == LinearReadMiss || action == LinearWriteMiss || action == StoredBranchReadMiss ? 6 :
         action == BranchMovingBounds || action == BranchStoreBounds ? 4 : 3;
     const Bytes swf = program(kind, action, count, 0);
     const Outcome base = play(swf, Modes[0], 0);
@@ -391,7 +439,8 @@ bool check(Kind kind, Action action, const char *expected, bool require)
         {
             const Outcome out = play(swf, Modes[i], limit);
             const unsigned long loops = i == 2 && action != AfterWrite && !branch_action(action) ? 1 : 0;
-            const unsigned long regions = i == 2 && (action == BranchReadTaken || action == BranchReadFallthrough ||
+            const unsigned long regions = i == 2 && action == StoredBranchReuse ? 2 :
+                i == 2 && (action == BranchReadTaken || action == BranchReadFallthrough ||
                 moving_branch(action) || (action >= BranchStoreChain &&
                     action != BranchComputedEffect && action != LinearReadMiss)) ? 1 : 0;
             if (out.status != ref.status || out.error != ref.error || out.work != ref.work || out.lines != ref.lines ||
@@ -414,6 +463,14 @@ bool check(Kind kind, Action action, const char *expected, bool require)
  * RU: Проверить оба хранилища и по запросу измерить прогретые методы. */
 int main(int argc, char **argv)
 {
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-stored-branches") == 0)
+    {
+        const unsigned long calls = 2048;
+        return measure(program(Typed, StoredBranch, 3, calls), "stored-vector-branch", "truekey2050", "2048 calls") &&
+            measure(program(Array, StoredBranch, 3, calls), "stored-array-branch", "truekey2050", "2048 calls") &&
+            measure(program(Array, StoredBranchReadMiss, 6, calls), "stored-array-miss", "truekey2050", "2048 calls") &&
+            measure(program(Array, StoredBranchNaN, 3, calls), "stored-array-skip", "falsekey1", "2048 calls") ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-index-branches") == 0)
     {
         const unsigned long calls = 2048;
@@ -469,7 +526,11 @@ int main(int argc, char **argv)
         !check(Array, BranchComputedReadMiss, "5", require) || !check(Array, BranchComputedWriteMiss, "8", require) ||
         !check(Typed, BranchComputedEffect, "3", require) || !check(Typed, LinearUpdate, "9", require) ||
         !check(Array, LinearUpdate, "9", require) || !check(Array, LinearReadMiss, "NaN", require) ||
-        !check(Array, LinearWriteMiss, "9", require))
+        !check(Array, LinearWriteMiss, "9", require) ||
+        !check(Typed, StoredBranch, "truekey2", require) || !check(Array, StoredBranch, "truekey2", require) ||
+        !check(Array, StoredBranchReadMiss, "truekey2", require) ||
+        !check(Array, StoredBranchNaN, "falsekey1", require) ||
+        !check(Array, StoredBranchReuse, "2key2", require))
     {
         return 1;
     }

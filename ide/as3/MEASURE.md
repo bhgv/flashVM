@@ -1086,6 +1086,48 @@ for liveness validation.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
 
+### Stored Boolean branches in the x64 register JIT
+
+Both v0.2953 and v0.2954 used the same SWFs, DisVM, probe and SDL dummy driver.
+Each build and mode used 16 batches of 32 warm switches for 3,072 timings.
+The build order alternated. Two sets of batches ran in parallel on separate
+CPU sets and overlapped with numeric checks.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 5.955 → 5.880 | 9.067 → 8.649 | 64.141 → 19.108 | 1.01× |
+| Legacy stack JIT | 6.295 → 6.048 | 11.784 → 10.048 | 134.963 → 60.156 | 1.04× |
+| x64 register JIT | 5.802 → 6.210 | 8.293 → 9.905 | 66.956 → 86.343 | 0.93× |
+
+The interpreter median divided by the x64 median was 0.95×. The
+corresponding legacy stack JIT ratio was 0.97×. The warm switches
+recorded 0 GC captures and 0 GC acceptances.
+The slowest x64 switch took 86.343 ms, including a 79.669 ms frame.
+The render worker spent 25.634 ms elapsed and 19.248 ms of CPU
+time. The ready frame waited 33.599 ms before presentation, and SDL
+presentation took 16.888 ms. The base stack JIT peak was
+134.963 ms, including a 13.207 ms frame. At least
+121.756 ms elapsed before the frame began.
+
+#### Recheck on a separate CPU set
+
+Four additional paired batches provided 768 switch timings.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 4.518 → 4.942 | 6.841 → 8.112 | 10.531 → 111.430 | 0.91× |
+| Legacy stack JIT | 5.041 → 5.558 | 7.935 → 7.728 | 10.500 → 28.047 | 0.91× |
+| x64 register JIT | 5.604 → 4.991 | 8.691 → 7.825 | 17.097 → 8.188 | 1.12× |
+
+In a separate replay with owner GC phase timing enabled, the peak owner
+acceptance outside the warm switches took 162.806 ms on v0.2953
+and 15.851 ms on v0.2954. Liveness checks took
+152.403 and 14.499 ms respectively. The whole
+owner pass used 69.469 and 8.439 ms of CPU
+time respectively.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02954-branch-bodies-after-stored-booleans-on-x64)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

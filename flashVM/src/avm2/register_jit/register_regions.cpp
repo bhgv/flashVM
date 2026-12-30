@@ -188,7 +188,8 @@ size_t adjacent_branches(const FVM_AVM2Movie &movie, const Method &method, const
  * точные точки возврата на границах ABC с нейтральным стеком. */
 bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
                         FVM_JitCode &parent, RegisterLoopGate &gate, fvm_detail::vector<size_t> &by_local,
-                        size_t first, size_t join, size_t &scan_left, size_t &available_actions, size_t &code_left)
+                        size_t first, size_t join, size_t &scan_left, size_t &available_actions, size_t &code_left,
+                        bool stored_predicate = false)
 {
     if (join - first > scan_left)
     {
@@ -199,11 +200,11 @@ bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const 
     loop.once = true;
     RegisterLowering state(movie, method, loop, by_local, scan_left);
     register_index_inputs(state, operations, first, join);
-    const bool lowered = lower_register_flow(state, operations, first, join);
+    const bool lowered = lower_register_flow(state, operations, first, join, stored_predicate);
     const bool guarded = loop.calls.empty() && loop.borrows.empty() &&
         loop.texts.empty() && !loop.inline_labels &&
         !loop.unary && !loop.binary && !loop.maximum_work.expression;
-    if (lowered && guarded && (!loop.fields.empty() || useful_region(loop)) && stable_register_inputs(state))
+    if (lowered && guarded && (stored_predicate || !loop.fields.empty() || useful_region(loop)) && stable_register_inputs(state))
     {
         emit_register_region(state, parent, gate, first, join, available_actions, code_left);
     }
@@ -297,10 +298,12 @@ bool materialized_branch(const Instruction *code, size_t first, size_t limit)
 }
 
 
-/* EN: Compile a six-command predicate ending at either successor.
- * Preserve the Boolean local and charge the original six commands.
- * RU: Перевести шесть команд условия с выходом к одному из преемников.
- * Сохранить булеву локальную и списать шесть исходных команд. */
+/* EN: Compile a stored predicate and absorb an untargeted fallthrough jump
+ * when the taken ABC successor is immediately after it. Charge the jump
+ * only on the edge that executes it.
+ * RU: Перевести сохранённое условие и следующий за ним Jump без внешних
+ * входов, если цель условного перехода стоит сразу после Jump. Списать
+ * Jump только на пути, который его выполняет. */
 bool emit_materialized_branch(RegisterLowering &state, const Instruction *code, FVM_JitCode &parent,
                              fvm_detail::vector<RegisterLoopGate> &gates,
                              const fvm_detail::vector<unsigned char> &entries,
@@ -316,26 +319,22 @@ bool emit_materialized_branch(RegisterLowering &state, const Instruction *code, 
     }
     RegisterBlock block = RegisterBlock();
     const Instruction &branch = code[end - 1];
-    bool fused;
-    if (!prepare_register_predicate(branch.opcode, code[first + 2].opcode, block.condition, fused) ||
-        !fused || !lower_register_scalar(state, code[first]) || !lower_register_scalar(state, code[first + 1]) ||
-        !take_register_branch(state, block.condition))
+    const bool bypass_jump = branch.index == end + 1 && code[end].opcode == Jump && code[end].index > end + 1 &&
+        !entries[end] && !gates[end].exit;
+    const Opcode opcode = bypass_jump ? (branch.opcode == IfTrue ? IfFalse : IfTrue) : branch.opcode;
+    if (!lower_stored_predicate(state, code + first, opcode, block))
     {
         return false;
     }
     RegisterLoop &loop = state.loop;
-    const RegisterHome output = {code[first + 3].index, false, true, false, BooleanSource};
-    loop.homes.push_back(output);
-    block.boolean_cell = loop.homes.size();
     block.end = loop.instructions.size();
     block.next = block.taken = 1;
     block.work = end - first;
-    block.resume_pc = static_cast<unsigned int>(branch.index);
-    block.inverted = branch.opcode == IfFalse;
-    loop.maximum_work.fixed = block.work;
+    block.resume_pc = static_cast<unsigned int>(bypass_jump ? code[end].index : branch.index);
+    block.resume_jump = bypass_jump;
+    loop.maximum_work.fixed = block.work + bypass_jump;
     loop.blocks.push_back(block);
-    loop.binary64 = true;
-    emit_register_region(state, parent, gates[first], first, end, available_actions, code_left);
+    emit_register_region(state, parent, gates[first], first, end + bypass_jump, available_actions, code_left);
     return gates[first].exit != 0;
 }
 }
@@ -360,6 +359,26 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
         }
         if (scan_left >= 6 && materialized_branch(operations, first, method.length - 1))
         {
+            const size_t branch = first + 5;
+            const size_t join = branch_join(operations, branch, method.length, scan_left, entries, gates);
+            if (join && join - first <= FVM_AVM2_REGISTER_POLL_WORK && join - first <= scan_left - 6)
+            {
+                bool single_entry = true;
+                for (size_t pc = first + 1; pc <= branch; ++pc)
+                {
+                    if (entries[pc] || gates[pc].exit)
+                    {
+                        single_entry = false;
+                        break;
+                    }
+                }
+                if (single_entry && emit_branch_region(movie, method, operations, parent, gates[first], by_local,
+                        first, join, scan_left, available_actions, code_left, true))
+                {
+                    first = join;
+                    continue;
+                }
+            }
             scan_left -= 6;
             RegisterLoop predicate = RegisterLoop();
             predicate.once = true;
@@ -369,7 +388,7 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
             reset_register_locals(predicate, by_local);
             if (emitted)
             {
-                first += 6;
+                first = gates[first].exit;
                 continue;
             }
         }

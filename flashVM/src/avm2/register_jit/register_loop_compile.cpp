@@ -321,7 +321,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
             resume_pcs.push_back(pc);
         }
     }
-    if (loop.blocks.size() == 1 && loop.blocks[0].boolean_cell)
+    if (!loop.blocks.empty() && loop.blocks[0].resume_pc)
     {
         resume_pcs.push_back(loop.blocks[0].resume_pc);
     }

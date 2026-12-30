@@ -140,6 +140,15 @@ void Flow::materialize(const RegisterBlock &block, const PredicateJumps &jumps)
         relocate(bytes_, jumps.unordered, block.condition.unordered ? taken : untaken);
     }
     store_predicate(bytes_, offset, !block.inverted);
+    if (!block.resume_pc)
+    {
+        connect(jump(bytes_), block.taken);
+        return;
+    }
+    if (block.resume_jump)
+    {
+        debit_iteration(bytes_);
+    }
     const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi],pc+2 */
     append(bytes_, marker);
     word(bytes_, block.resume_pc + 2);

@@ -565,6 +565,72 @@ multi-exit regions. All 42 targeted checks passed.
 
 [Tabs in three modes](../../ide/as3/MEASURE.md#direct-continuation-checks-in-the-x64-register-jit)
 
+### v0.2954. Branch bodies after stored Booleans on x64
+
+A comparison that stores a Boolean and the numeric body of its branch can
+run in one register region. The region requires a single entry, a common
+join, and no reuse of the Boolean local inside the body. The exit publishes
+the Boolean to its original slot on normal completion and on an index
+miss after a store. The miss resumes at the exact ABC instruction with
+the completed writes, locals and guest work preserved.
+
+When the AS3 compiler puts a Jump between a condition and its nearby taken
+target, the machine comparison can choose between the final destinations.
+The Jump must have no other entry. Guest work includes the Jump on the
+path that executes it. A breakpoint on the Jump falls within the region's
+checked instruction range.
+
+[Region selection](../src/avm2/register_jit/register_regions.cpp#L343) · [Graph lowering](../src/avm2/register_jit/register_flow.cpp#L107) · [Machine branch emission](../src/avm2/register_jit/register_flow_x64.cpp#L130) · [Container fixtures](../tests/avm2_register_containers.cpp#L306)
+
+#### Long Release series
+
+On AMD EPYC 9V74 with Linux x86‑64, each row used 61 alternating paired
+batches of v0.2953 and v0.2954. Container and native AS3 compiler fixtures
+used seven warm measurements of 2,048 calls. Scalar branches used nine warm
+measurements of 12,000 calls. Loop controls used 23 warm calls per batch.
+The table shows medians of batch medians in
+milliseconds. The final column compares the interpreter and legacy stack
+JIT against the final x64 build, respectively.
+
+| Scenario | Interpreter | Legacy stack JIT | x64 before → after | x64 speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Boolean and Vector store | 6.3399 | 6.0292 | 5.1215 → 4.9331 | 1.29× / 1.22× |
+| Boolean and Array store | 6.5117 | 6.3815 | 5.3467 → 5.1014 | 1.28× / 1.25× |
+| Array read miss after a store | 15.7496 | 15.8382 | 15.2505 → 14.9444 | 1.05× / 1.06× |
+| NaN skips the branch body | 4.8605 | 4.8223 | 4.7443 → 4.6337 | 1.05× / 1.04× |
+| Full AS3 call, body executed | 10.6197 | 9.9123 | 8.3487 → 8.8489 | 1.20× / 1.12× |
+| Full AS3 call recheck | 11.4522 | 10.2000 | 8.8278 → 8.7917 | 1.30× / 1.16× |
+| Full AS3 call, body skipped | 6.7582 | 6.0102 | 5.1480 → 5.2768 | 1.28× / 1.14× |
+| Scalar taken branch control | 7.7590 | 7.3020 | 5.7050 → 6.4270 | 1.21× / 1.14× |
+| Scalar taken branch recheck | 8.0180 | 7.6170 | 6.6600 → 6.7440 | 1.19× / 1.13× |
+| Stored Boolean branch control | 14.8260 | 13.2350 | 11.5670 → 13.3810 | 1.11× / 0.99× |
+| Stored Boolean branch recheck | 14.8160 | 14.1450 | 12.2570 → 13.5160 | 1.10× / 1.05× |
+| Int32 loop with a branch | 12.6140 | 11.0580 | 0.0580 → 0.0570 | 221.30× / 194.00× |
+| Mixed Int32/Number loop | 16.9410 | 15.1420 | 0.0930 → 0.0980 | 172.87× / 154.51× |
+| Computed Vector store control | 29.2886 | 29.2671 | 1.9843 → 2.1059 | 13.91× / 13.90× |
+| Computed Array store control | 33.4183 | 31.7986 | 3.1298 → 3.1790 | 10.51× / 10.00× |
+| Computed Array read miss control | 14.0377 | 13.8599 | 12.8896 → 12.9462 | 1.08× / 1.07× |
+
+The indexed Array and Vector branches made 2,049 x64 register entries
+instead of 4,098 with the same guest work. The counts include warmup.
+The fixtures cover exact resumption after a side effect, NaN, both sides
+of the Jump, and reuse of the Boolean local. Instruction budgets are
+checked at every guest instruction boundary.
+
+The full AS3 method still has 2,932 bytes and 101 call instructions in the
+outer code. Its two direct continuation checks now compare ABC positions
+31 and 89, previously 30 and 31. The median paired change in x64 runtime
+for the full AS3 call with the body executed was +0.83% in the first
+series and +0.32% on recheck. Skipping the body gave −2.40%.
+The scalar branch controls emitted byte-identical register pages.
+The stored Boolean taken-branch control still recorded median paired
+runtime increases of 2.62% in the first run and 2.77% on recheck.
+On the source SWF the debugger stopped at the Jump at byte offset 59,
+reported Boolean false, and stepped to byte offset 175. The true path
+skipped that breakpoint in all three modes. All 43 selected checks passed.
+
+[The same tab replay](../../ide/as3/MEASURE.md#stored-boolean-branches-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions
@@ -640,6 +706,7 @@ ctest --test-dir build --output-on-failure --no-tests=error -R 'flashvm_tests_av
 ./build/flashvm_tests_avm2_register_regions --benchmark-branches
 ./build/flashvm_tests_avm2_register_objects --benchmark-field-branches
 ./build/flashvm_tests_avm2_register_containers --benchmark-index-branches
+./build/flashvm_tests_avm2_register_containers --benchmark-stored-branches
 ```
 
 The small fixtures compare results and check budget boundaries. The `--benchmark`

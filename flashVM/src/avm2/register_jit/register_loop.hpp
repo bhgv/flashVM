@@ -65,7 +65,8 @@ struct RegisterBlock
     RegisterWork extra_work;        /* Maximum additional work along embedded branches. */
     size_t inline_work;       /* The call instructions charged to callee frames. */
     size_t boolean_cell;      /* Transfer cell for a materialized predicate, or zero. */
-    unsigned int resume_pc;   /* ABC destination of a materialized branch when taken. */
+    unsigned int resume_pc;   /* Taken ABC destination of a split predicate, zero for an internal edge. */
+    bool resume_jump;         /* The resume edge also executes the adjacent ABC jump. */
     bool inverted;            /* Taken means the stored Boolean is false. */
 };
 

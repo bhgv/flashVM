@@ -65,10 +65,47 @@ bool maximum_work(RegisterLoop &loop)
     loop.maximum_work = remaining[0];
     return true;
 }
+
+
+/* EN: Detect a supported opcode that references the local at slot directly.
+ * Receivers and keys of lowered fields, calls and indices are loaded by GetLocal.
+ * RU: Найти поддерживаемую команду, которая обращается к локальной slot напрямую.
+ * Получатели полей и вызовов, а также индексы загружаются через GetLocal. */
+bool uses_local(const Instruction &ins, size_t slot)
+{
+    switch (ins.opcode)
+    {
+    case GetLocal: case SetLocal: case IncLocal: case DecLocal: case IncLocalInt: case DecLocalInt:
+        return ins.index == slot;
+    default:
+        return false;
+    }
+}
 }
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
-bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit)
+bool lower_stored_predicate(RegisterLowering &state, const Instruction *code, Opcode opcode, RegisterBlock &block)
+{
+    bool fused;
+    if (!prepare_register_predicate(opcode, code[2].opcode, block.condition, fused) || !fused ||
+        !lower_register_scalar(state, code[0]) || !lower_register_scalar(state, code[1]) ||
+        !take_register_branch(state, block.condition))
+    {
+        return false;
+    }
+    RegisterLoop &loop = state.loop;
+    const RegisterHome output = {code[3].index, false, true, false, BooleanSource};
+    loop.homes.push_back(output);
+    block.boolean_cell = loop.homes.size();
+    block.inverted = opcode == IfFalse;
+    loop.binary64 = true;
+    return true;
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit,
+                         bool stored_predicate)
 {
     fvm_detail::vector<size_t> labels(limit - first + 1);
     std::fill(labels.begin(), labels.end(), NoRegisterValue);
@@ -78,6 +115,21 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         return false;
     }
     RegisterLoop &loop = state.loop;
+    if (stored_predicate)
+    {
+        if (!loop.once || leaders[1] != first + 6)
+        {
+            return false;
+        }
+        const size_t slot = operations[first + 3].index;
+        for (size_t pc = first; pc < limit; ++pc)
+        {
+            if (pc != first + 3 && pc != first + 4 && uses_local(operations[pc], slot))
+            {
+                return false;
+            }
+        }
+    }
     const size_t count = leaders.size() - 1;
     bool exits = false;
     for (size_t i = 0; i < count; ++i)
@@ -90,8 +142,9 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const size_t before_calls = loop.inline_work;
         const size_t before_exits = loop.index_exits.size();
         loop.routed_work = RegisterWork();
-        if (!lower_register_block(state, operations, leaders[i], end + (branches ? 0 : 1),
-                                  conditional, block.condition))
+        const bool lowered = stored_predicate && !i ? lower_stored_predicate(state, operations + first, last.opcode, block) :
+            lower_register_block(state, operations, leaders[i], end + (branches ? 0 : 1), conditional, block.condition);
+        if (!lowered)
         {
             return false;
         }
@@ -120,7 +173,10 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     {
         for (size_t i = 0; i < loop.homes.size(); ++i)
         {
-            loop.homes[i].read_before_write = true;
+            if (loop.homes[i].source != BooleanSource)
+            {
+                loop.homes[i].read_before_write = true;
+            }
         }
     }
     return true;

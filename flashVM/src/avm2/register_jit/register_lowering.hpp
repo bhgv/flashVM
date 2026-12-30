@@ -250,9 +250,21 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                           size_t first, size_t exit, size_t &available_actions, size_t &code_left);
 
 
-/* EN: Build a graph of forward blocks. All back edges return to the same loop header.
- * RU: Собрать граф прямых переходов с возвратами к общему заголовку цикла. */
-bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit);
+/* EN: Lower the scalar inputs of the verified stored predicate at code.
+ * The supplied opcode selects which Boolean value takes the machine branch.
+ * RU: Перевести операнды проверенного условия в code. opcode задаёт булево
+ * значение, при котором выполняется машинный переход. */
+bool lower_stored_predicate(RegisterLowering &state, const Instruction *code, Opcode opcode, RegisterBlock &block);
+
+
+/* EN: Build a graph over [first, limit). Back edges return to first. If
+ * stored_predicate is set, the first block ends with the verified six-command
+ * comparison, store, reload and branch. Its local cannot be reused in the graph.
+ * RU: Построить граф на [first, limit) с обратными переходами к first.
+ * При stored_predicate первый блок завершает проверенное условие из шести
+ * команд. Локальную переменную условия нельзя повторно использовать в графе. */
+bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit,
+                         bool stored_predicate = false);
 }
 #endif
 #endif
