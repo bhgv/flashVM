@@ -130,29 +130,31 @@ Outcome play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit,
 }
 
 
-/* EN: Time eight calls of 1024 iterations after warmup and require exact output and work.
- * RU: Измерить восемь вызовов по 1024 итерации после прогрева и сверить результат и работу. */
-bool measure(const Bytes &swf, const char *label, const char *expected)
+/* EN: Time the warm workload described by label and workload, checking result and work.
+ * RU: Измерить прогретый сценарий label с нагрузкой workload, сверяя результат и работу. */
+bool measure(const Bytes &swf, const char *label, const char *expected, const char *workload = "8 x 1024 iterations")
 {
     const char *names[] = {"interpreter", "legacy", "register"};
     unsigned long work = 0;
     for (size_t i = 0; i < sizeof(Modes) / sizeof(*Modes); ++i)
     {
         std::vector<double> times;
+        unsigned long regions = 0;
         for (size_t sample = 0; sample < 7; ++sample)
         {
             const Outcome out = play(swf, Modes[i], 0);
             if (out.status != FVM_OK || out.lines.size() != 2 || out.lines[0] != "start" || out.lines[1] != expected ||
-                (work && work != out.work) || !(out.end > out.start))
+                (work && work != out.work) || (sample && regions != out.regions) || !(out.end > out.start))
             {
                 return false;
             }
             work = out.work;
+            regions = out.regions;
             times.push_back(out.end - out.start);
         }
         std::sort(times.begin(), times.end());
-        std::printf("%s %s %.4f ms, 8 x 1024 iterations, %lu work\n",
-            label, names[i], times[times.size() / 2], work);
+        std::printf("%s %s %.4f ms, %s, work=%lu regions=%lu\n",
+            label, names[i], times[times.size() / 2], workload, work, regions);
     }
     return true;
 }

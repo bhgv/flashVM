@@ -3,6 +3,7 @@
  * RU: Проверить типизированные поля и смену виртуального метода в одном сеансе AVM2.
  */
 #include "avm2_register_object_fixture.hpp"
+#include "../src/avm2/register_jit/register_checkpoint.hpp"
 
 namespace
 {
@@ -26,7 +27,11 @@ bool verify(Access access, bool require, unsigned long limit, bool branching = f
         const char *single[] = {"3", "-2", "4294967295", "3", "-2", "4294967295", "3", "-2", "4294967295",
             "3", "-2", "4294967295", "3", "-2", "4294967295"};
         const char *display[] = {"4", "-6", "3", "4", "-6", "3", "4", "-6", "3", "4", "-6", "3", "4", "-6", "3"};
+        const char *total = access == FieldBranchKeep ? "1.5" : "5.5";
+        const char *fields[] = {total, "-1", "4294967294", total, "-1", "4294967294", total, "-1", "4294967294",
+            total, "-1", "4294967294", total, "-1", "4294967294"};
         bool correct = limit ? observed.lines.empty() && observed.active && work == limit :
+            field_branch(access) ? observed.lines == std::vector<std::string>(fields, fields + 15) :
             access == Forward ? observed.lines == std::vector<std::string>(single, single + 15) :
             access == DisplaySlots ? observed.lines == std::vector<std::string>(display, display + 15) :
             access == Aliased ? observed.lines == std::vector<std::string>(aliased, aliased + 4) :
@@ -37,7 +42,7 @@ bool verify(Access access, bool require, unsigned long limit, bool branching = f
         {
             const unsigned long fallback = branching ? 3 : 5;
             const unsigned long legacy_iteration_fallback[] = {1, fallback, 1, 1, fallback};
-            correct = correct && (access == Forward ? observed.entries == std::vector<unsigned long>(5, 0) &&
+            correct = correct && (access == Forward || field_branch(access) ? observed.entries == std::vector<unsigned long>(5, 0) &&
                 observed.regions == std::vector<unsigned long>(5, 1) :
                 access == DisplaySlots ? observed.entries == std::vector<unsigned long>(5, 1) :
                 two_receivers(access) ? observed.entries == std::vector<unsigned long>(1, 1) :
@@ -99,6 +104,35 @@ bool verify_work(Access access, bool branching)
     return true;
 }
 
+
+/* EN: Require one field region within the work quantum and a split above it.
+ * RU: Потребовать один участок с полями до границы кванта и разбиение после неё. */
+bool verify_field_quantum(size_t branches, unsigned long regions, bool require)
+{
+    const Bytes swf = image(FieldBranchKeep, false, false, false, branches);
+    Observation baseline = Observation();
+    unsigned long baseline_work = 0;
+    if (playback(swf, Modes[0], 0, baseline, baseline_work) != FVM_OK)
+    {
+        return false;
+    }
+    for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
+    {
+        Observation observed = Observation();
+        unsigned long work = 0;
+        if (playback(swf, Modes[mode], 0, observed, work) != FVM_OK || observed.lines != baseline.lines ||
+            observed.work != baseline.work || work != baseline_work ||
+            (require && mode == 2 && observed.regions != std::vector<unsigned long>(5, regions)))
+        {
+            std::fprintf(stderr, "field branch quantum: %lu branches mode %d, expected %lu regions\n",
+                static_cast<unsigned long>(branches), Modes[mode], regions);
+            return false;
+        }
+    }
+    return true;
+}
+
+
 bool benchmark(Access access, bool branching = false)
 {
     const Bytes swf = image(access, true, branching);
@@ -142,20 +176,21 @@ bool benchmark(Access access, bool branching = false)
 
 /* EN: Sample live methods on a fixed workload after one full warmup.
  * RU: Замерить методы на одинаковой нагрузке после одного полного прогрева. */
-bool benchmark_members(Access access, const char *label, unsigned long iterations)
+bool benchmark_members(Access access, const char *label, unsigned long iterations, const char *answer = 0)
 {
     const Bytes swf = image(access, true, false, true);
     const char *const modes[] = {"interpreter", "legacy", "register"};
     const size_t values = access == Aliased ? 4 : 3;
     Observation baseline;
     unsigned long baseline_work = 0;
+    const char *expected = answer ? answer : access == Aliased ? "6147" : "2050";
     for (size_t mode = 0; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
     {
         Observation observed = Observation();
         unsigned long work = 0;
         if (playback(swf, Modes[mode], 0, observed, work) != FVM_OK ||
             observed.samples.size() != MemberCalls || observed.lines.size() != MemberCalls * values ||
-            observed.lines.empty() || observed.lines.front() != (access == Aliased ? "6147" : "2050") ||
+            observed.lines.empty() || observed.lines.front() != expected ||
             (mode && (baseline.lines != observed.lines || baseline.work != observed.work || baseline_work != work)))
         {
             std::fprintf(stderr, "benchmark %s %s parity failure, first=%s work=%lu\n", label, modes[mode],
@@ -168,9 +203,9 @@ bool benchmark_members(Access access, const char *label, unsigned long iteration
             baseline_work = work;
         }
         std::sort(observed.samples.begin() + 1, observed.samples.end());
-        std::printf("%s %s %.4f ms, %lu iterations, %lu work, %lu native entries\n",
+        std::printf("%s %s %.4f ms, %lu iterations, work=%lu native=%lu regions=%lu\n",
             label, modes[mode], observed.samples[1 + (MemberCalls - 1) / 2], iterations,
-            observed.work.back(), observed.entries.back());
+            observed.work.back(), observed.entries.back(), observed.regions.back());
     }
     return true;
 }
@@ -179,8 +214,14 @@ bool benchmark_members(Access access, const char *label, unsigned long iteration
 
 int main(int argc, char **argv)
 {
+    const size_t branches_per_quantum = FVM_AVM2_REGISTER_POLL_WORK / 10; /* Four predicate and six store-arm instructions. */
     const bool measure = argc == 2 && std::strcmp(argv[1], "--benchmark") == 0;
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-objects") == 0;
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-field-branches") == 0)
+    {
+        return benchmark_members(FieldBranchKeep, "field-skip-store", FieldBranches, "1.5") &&
+            benchmark_members(FieldBranchWrite, "field-store", FieldBranches, "129.5") ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-members") == 0)
     {
         return benchmark_members(Named, "Inherited", MemberIterations) &&
@@ -193,7 +234,7 @@ int main(int argc, char **argv)
     {
         return fvm_jit_available() && benchmark(Positional) && benchmark(Named) && benchmark(Named, true) ? 0 : 1;
     }
-    for (int access = Named; access <= DisplaySlots; ++access)
+    for (int access = Named; access <= FieldBranchWrite; ++access)
     {
         if (!verify(static_cast<Access>(access), require, 0))
         {
@@ -206,7 +247,9 @@ int main(int argc, char **argv)
     }
     if (!verify(VoidCall, require, 0, true) || !verify(FieldCall, require, 0, true) ||
         !verify_work(Aliased, false) || !verify_work(FieldCall, true) || !verify_work(VoidCall, false) ||
-        !verify_work(DisplaySlots, false) || !verify_work(Forward, false))
+        !verify_work(DisplaySlots, false) || !verify_work(Forward, false) ||
+        !verify_work(FieldBranchKeep, false) || !verify_work(FieldBranchWrite, false) ||
+        !verify_field_quantum(branches_per_quantum, 1, require) || !verify_field_quantum(branches_per_quantum + 1, 2, require))
     {
         return 1;
     }

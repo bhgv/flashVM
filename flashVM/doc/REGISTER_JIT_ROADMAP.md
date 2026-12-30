@@ -105,6 +105,64 @@ Against the v0.2930 register mode, the two forward paths improved by 1.12×
 and 1.14×. The selected JIT, debugger and GC suite passed 36 tests.
 [Tab timings in three modes](../../ide/as3/MEASURE.md#forward-branches-in-the-x64-register-jit)
 
+### v0.2936. Guarded fields and indexed reads in x64 branches
+
+An x64 forward region can read and write a verified numeric instance field.
+If the predicate reads a field, adjacent branches with a single entry can
+share one region and one set of field checks. A second entry at the join ends
+the region. The selector bounds the combined span by the existing polling
+quantum of 4,096 guest instructions. As before, admission checks the longest
+path and execution charges the blocks that ran.
+
+A numeric indexed read can reuse an entry value when its receiver and key
+are invariant throughout the region. Selection now tracks locals assigned
+anywhere in the candidate. This fixes an incorrect result when the branch
+increments a key before indexing a Vector. Index writes and moving keys use
+ordinary dispatch in these forward regions. An invalid preflight, including
+an out-of-bounds index in an unexecuted arm, also returns to ordinary dispatch
+before the leaf changes state.
+
+[Selection and lookahead](../src/avm2/register_jit/register_regions.cpp) ·
+[Field binding](../src/avm2/register_jit/register_members.cpp) ·
+[Index lowering](../src/avm2/register_jit/register_dictionary.cpp)
+
+#### Release timings on the v0.2934 base
+
+The Release runs alternated v0.2934 and that base with the v0.2936 JIT
+changes on an AMD EPYC 9V74 under Linux x86‑64.
+Field and index scenarios used 31 batches per build and mode. A field batch
+timed eight warm calls of a method with 64 forward branches. An index batch
+timed seven samples of 2,048 warm calls. The loop controls used 41 batches
+of 23 warm calls. The scalar branch controls used 41 batches of nine samples
+of 12,000 calls. Timings are medians of batch medians in milliseconds.
+The speedup columns compare modes in the build with the v0.2936 JIT changes.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fields, skipped stores | 0.0139 | 0.0109 | 0.0078 → 0.0040 | 3.47× | 2.73× |
+| Fields, executed stores | 0.0355 | 0.0367 | 0.0393 → 0.0037 | 9.59× | 9.92× |
+| Branch with Array read | 1.7245 | 2.0113 | 0.9840 → 1.3055 | 1.32× | 1.54× |
+| Branch with Vector read | 1.4948 | 1.6160 | 1.0745 → 1.0810 | 1.38× | 1.49× |
+| Linear Int32 loop | 5.716 | 5.197 | 0.017 → 0.017 | 336.24× | 305.71× |
+| Int32 loop with branches | 9.332 | 8.363 | 0.029 → 0.030 | 311.07× | 278.77× |
+| Mixed Int32/Number loop | 11.893 | 11.518 | 0.054 → 0.054 | 220.24× | 213.30× |
+| Linear Number loop | 5.285 | 4.692 | 0.053 → 0.052 | 101.63× | 90.23× |
+| Number loop with spills | 20.913 | 19.431 | 0.227 → 0.298 | 70.18× | 65.20× |
+| Scalar forward branch taken | 5.258 | 4.809 | 4.135 → 4.233 | 1.24× | 1.14× |
+| Scalar forward branch fallthrough | 4.906 | 4.874 | 4.131 → 4.413 | 1.11× | 1.10× |
+
+Both field cases executed one native region per timed call. v0.2934
+used 64 native regions for the store path and zero for the skipped path.
+The v0.2934 register mode returned 2 instead of 3 in the moving-key
+regression. Both versions emitted byte-identical native code for the
+invariant index reads, the scalar forward branch and all five numeric loops.
+Observed timing differences on those controls therefore include effects
+outside their emitted leaves. The field, index and debugger regressions passed in the integrated build.
+The background GC test missed a worker completion during the parallel run
+and passed on retry. Six alternating repeats passed on both builds.
+
+[Tab timings in three modes](../../ide/as3/MEASURE.md#shared-field-checks-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions
@@ -173,11 +231,13 @@ directory configured with JIT, tests and [`FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS`
 enabled.
 
 ```sh
-cmake --build build --target flashvm_tests_avm2_register_flow flashvm_tests_avm2_register_number flashvm_tests_avm2_register_regions
-ctest --test-dir build --output-on-failure --no-tests=error -R 'flashvm_tests_avm2_register_(flow|number|regions)_native$'
+cmake --build build --target flashvm_tests_avm2_register_flow flashvm_tests_avm2_register_number flashvm_tests_avm2_register_regions flashvm_tests_avm2_register_objects flashvm_tests_avm2_register_containers
+ctest --test-dir build --output-on-failure --no-tests=error -R 'flashvm_tests_avm2_register_(flow|number|regions|objects|containers)_native$'
 ./build/flashvm_tests_avm2_register_flow --benchmark
 ./build/flashvm_tests_avm2_register_number --benchmark
 ./build/flashvm_tests_avm2_register_regions --benchmark-branches
+./build/flashvm_tests_avm2_register_objects --benchmark-field-branches
+./build/flashvm_tests_avm2_register_containers --benchmark-index-branches
 ```
 
 The small fixtures compare results and check budget boundaries. The `--benchmark`

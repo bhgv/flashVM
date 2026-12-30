@@ -815,6 +815,56 @@ current roots and candidate references took 381.623 ms.
 
 [Numeric runs and emitted code](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
 
+### Shared field checks in the x64 register JIT
+
+The first run compared v0.2933 with the v0.2936 JIT changes on the same
+base, before microphone integration. Both players used the same SWFs, the DisVM build from
+v0.2933, the SDL probe and the SDL dummy driver on Linux x86‑64. Twelve
+alternating batches of 32 warm switches per build and mode yielded 2,304
+timings. Two groups used different CPU sets and overlapped with numeric and
+regression checks. The speedup column compares the two medians in each row.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 5.816 → 4.798 | 13.466 → 9.003 | 157.953 → 73.299 | 1.21× |
+| Legacy stack JIT | 5.437 → 4.724 | 12.228 → 7.495 | 68.000 → 185.368 | 1.15× |
+| x64 register JIT | 4.767 → 5.106 | 7.930 → 7.867 | 169.272 → 107.135 | 0.93× |
+
+The interpreter median divided by the register-mode median was 0.94×.
+The stack JIT median divided by the register-mode median was 0.93×.
+The warm interval recorded 0 GC captures and 0 acceptances.
+The slowest register-mode switch took 107.135 ms, with a 98.739 ms
+frame. Capturing the editor pane took 79.969 ms elapsed and 73.436 ms of
+owner CPU within that frame. At least 8.396 ms elapsed before the frame began.
+
+Outside the warm switches, owner GC acceptance peaked at 119.261 ms.
+The collection itself took 118.695 ms elapsed and 118.107 ms of owner CPU.
+Checking current roots and candidate references took 115.728 ms.
+[Owner validation](../../flashVM/src/gc/mark_sweep/collect.cpp#L143)
+
+[Numeric runs and emitted code](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
+
+#### Replay on the published v0.2934 base
+
+After microphone integration, we compared v0.2934 with that base
+plus the v0.2936 JIT changes in eight alternating batches of 32 warm switches per build and mode. It
+yielded 1,536 timings with the same SWFs, DisVM and SDL dummy driver.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 4.812 → 4.629 | 7.043 → 6.793 | 10.547 → 53.992 | 1.04× |
+| Legacy stack JIT | 4.977 → 4.338 | 7.289 → 6.159 | 10.352 → 13.003 | 1.15× |
+| x64 register JIT | 4.902 → 4.725 | 6.780 → 6.771 | 56.456 → 16.486 | 1.04× |
+
+The interpreter median divided by the register-mode median was 0.98×.
+The stack JIT median divided by the register-mode median was 0.92×.
+The warm interval recorded 0 GC captures and 0 acceptances.
+The slowest register-mode switch took 16.486 ms. Its frame took
+8.239 ms, with 6.137 ms of pane capture. Outside the warm
+switches, owner acceptance peaked at 223.000 ms. GC work on the owner
+took 221.499 ms elapsed and 149.513 ms CPU. The liveness phase took
+219.065 ms elapsed.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

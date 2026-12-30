@@ -17,9 +17,11 @@ namespace
 {
 using namespace avm2_test;
 
-enum Access { Named, Positional, Mixed, Aliased, Distinct, FieldCall, VoidCall, Forward, DisplaySlots };
+enum Access { Named, Positional, Mixed, Aliased, Distinct, FieldCall, VoidCall, Forward, DisplaySlots,
+    FieldBranchKeep, FieldBranchWrite };
 const size_t MemberCalls = 9;
 const unsigned long MemberIterations = 4097;
+const unsigned long FieldBranches = 64;         /* Distinct forward branches in each warm method call. */
 const unsigned long BenchmarkIterations = 30001;
 const size_t BenchmarkCalls = 24;
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
@@ -68,9 +70,17 @@ bool two_receivers(Access access)
 }
 
 
+/* EN: Identify a forward field branch in a method without a back edge.
+ * RU: Определить прямое ветвление с полями в методе без обратного перехода. */
+bool field_branch(Access access)
+{
+    return access == FieldBranchKeep || access == FieldBranchWrite;
+}
+
+
 /* EN: Update the three numeric fields, optionally reading the same fields by slot number.
  * RU: Обновить три числовых поля, при необходимости читая их также по номеру слота. */
-Bytes loop(Access access, bool branching)
+Bytes loop(Access access, bool branching, size_t field_branches)
 {
     const bool positional = access == Positional || access == DisplaySlots;
     const bool mixed = access == Mixed;
@@ -91,12 +101,13 @@ Bytes loop(Access access, bool branching)
         const unsigned char other[] = {0xd2, 0x24, 0, 0x61, Total};
         append(code, other); /* Materialize the separate receiver's slot before the measured loop. */
     }
-    if (access != Forward)
+    const bool forward = access == Forward || field_branch(access);
+    if (!forward)
     {
         append(code, marker);
     }
     append(code, init);
-    if (access == Forward)
+    if (forward)
     {
         append(code, marker);
     }
@@ -109,7 +120,21 @@ Bytes loop(Access access, bool branching)
         append(code, even);
     }
     const size_t start = code.size();
-    if (access == FieldCall)
+    if (field_branch(access))
+    {
+        /* EN: The skipped arm must not change the Number field. The other test
+         * reads by slot and writes through the same public name.
+         * RU: Пропущенная ветвь не меняет поле Number. Другой тест читает
+         * значение по номеру слота и пишет в него по открытому имени. */
+        const unsigned char branch[] = {0xd0, 0x6c, 1, 0x24,
+            static_cast<unsigned char>(access == FieldBranchKeep ? 2 : 0), 0x16, 9, 0, 0,
+            0xd0, 0x2a, 0x6c, 1, 0x24, 2, 0xa0, 0x61, Total};
+        for (size_t i = 0; i < field_branches; ++i)
+        {
+            append(code, branch);
+        }
+    }
+    else if (access == FieldCall)
     {
         const unsigned char value[] = {0xd0, 0xd0, 0x24, 1, 0x46, Scale, 1, 0x61, Total};
         append(code, value); /* this.total = this.scale(1), which updated this.total. */
@@ -149,7 +174,10 @@ Bytes loop(Access access, bool branching)
         static_cast<unsigned char>(mixed ? 0x6d : set),
         static_cast<unsigned char>(mixed ? 3 : wrapped),
     };
-    append(code, step);
+    if (!field_branch(access))
+    {
+        append(code, step);
+    }
     if (two_receivers(access))
     {
         const unsigned char alias[] = {0xd2, 0xd0, 0x66, Total, 0x24, 1, 0xa0, 0x61, Total};
@@ -157,7 +185,7 @@ Bytes loop(Access access, bool branching)
     }
     const unsigned char counter[] = {0xc3, 1, 0xd1};
     append(code, counter);
-    if (access == Forward)
+    if (forward)
     {
         code.resize(code.size() - sizeof(counter));
     }
@@ -183,7 +211,7 @@ Bytes loop(Access access, bool branching)
 
 /* EN: Emit an eager script with one base class, one override and one unchanged inherited method.
  * RU: Собрать сценарий с базовым классом, переопределением и обычным наследником. */
-Bytes image(Access access, bool measure, bool branching, bool member_benchmark = false)
+Bytes image(Access access, bool measure, bool branching, bool member_benchmark = false, size_t field_branches = 0)
 {
     const unsigned char header[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(header, header + sizeof(header));
@@ -316,7 +344,8 @@ Bytes image(Access access, bool measure, bool branching, bool member_benchmark =
     {
         body(abc, OverrideScale, 2, 2, 4, 4, override, sizeof(override));
     }
-    const Bytes code = loop(access, branching);
+    const size_t branches = field_branches ? field_branches : measure ? FieldBranches : 2;
+    const Bytes code = loop(access, branching, branches);
     body(abc, CounterRun, 4, two_receivers(access) ? 3 : 2, 3, 3, &code[0], code.size());
     return movie(abc, 0);
 }

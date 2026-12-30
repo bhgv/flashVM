@@ -5,6 +5,7 @@
 #include "register_lowering.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "../core_members.hpp"
+#include "register_checkpoint.hpp"
 #include <algorithm>
 
 namespace fvm_avm2
@@ -138,10 +139,55 @@ size_t branch_join(const Instruction *operations, size_t branch, size_t length, 
 }
 
 
-/* EN: Emit a scalar branch region with a neutral operand stack at the join.
- * Keep the original dispatch on a rejected candidate or insufficient budget.
- * RU: Выпустить скалярное ветвление с пустым стеком в месте слияния.
- * При отказе проверок или нехватке бюджета сохранить штатное исполнение. */
+/* EN: Extend an admitted field-branch shape through adjacent single-entry
+ * branches so their field checks can be shared. Charge lookahead to scan_left
+ * and bound the whole passage by the observed-work quantum.
+ * RU: Продлить участок с полями через соседние ветвления с одним входом,
+ * чтобы переиспользовать проверки. Учесть просмотр в scan_left и ограничить
+ * весь участок квантом работы между контрольными точками. */
+size_t adjacent_branches(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
+                         size_t first, size_t join, size_t &scan_left, fvm_detail::vector<size_t> &by_local,
+                         const fvm_detail::vector<unsigned char> &entries,
+                         const fvm_detail::vector<RegisterLoopGate> &gates)
+{
+    while (join + 1 < method.length && entries[join] == 1 && !gates[join].exit && scan_left)
+    {
+        RegisterLoop prefix = RegisterLoop();
+        RegisterLowering probe(movie, method, prefix, by_local, scan_left);
+        size_t branch = join;
+        for (; branch + 1 < method.length && scan_left && branch - first < FVM_AVM2_REGISTER_POLL_WORK &&
+             (branch == join || (!entries[branch] && !gates[branch].exit)); ++branch)
+        {
+            --scan_left;
+            if (!region_operation(probe, operations[branch]))
+            {
+                break;
+            }
+        }
+        reset_register_locals(prefix, by_local);
+        if (branch == join || branch + 1 >= method.length || entries[branch] || gates[branch].exit ||
+            branch - first >= FVM_AVM2_REGISTER_POLL_WORK)
+        {
+            break;
+        }
+        const size_t next = branch_join(operations, branch, method.length, scan_left, entries, gates);
+        if (!next || next - first > FVM_AVM2_REGISTER_POLL_WORK)
+        {
+            break;
+        }
+        scan_left -= next - branch;
+        join = next;
+    }
+    return join;
+}
+
+
+/* EN: Emit one branch region ending at join. Bind numeric fields and invariant
+ * indexed reads before entering either arm. A moving index or indexed write
+ * would need an exact exit from inside a basic block.
+ * RU: Выпустить ветвление до join. Проверить числовые поля и чтения по
+ * неизменным ключам до входа в любую ветвь. Меняющемуся индексу и записи
+ * по индексу нужен точный выход из базового блока. */
 bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
                         FVM_JitCode &parent, RegisterLoopGate &gate, fvm_detail::vector<size_t> &by_local,
                         size_t first, size_t join, size_t &scan_left, size_t &available_actions, size_t &code_left)
@@ -154,11 +200,12 @@ bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const 
     RegisterLoop loop = RegisterLoop();
     loop.once = true;
     RegisterLowering state(movie, method, loop, by_local, scan_left);
+    register_index_inputs(state, operations, first, join);
     const bool lowered = lower_register_flow(state, operations, first, join);
-    const bool scalar = loop.fields.empty() && loop.calls.empty() && loop.borrows.empty() &&
+    const bool guarded = loop.calls.empty() && loop.borrows.empty() &&
         loop.texts.empty() && !loop.indexed && !loop.inline_labels &&
         !loop.unary && !loop.binary && !loop.maximum_work.expression;
-    if (lowered && scalar && useful_region(loop) && stable_register_inputs(state))
+    if (lowered && guarded && (!loop.fields.empty() || useful_region(loop)) && stable_register_inputs(state))
     {
         emit_register_region(state, parent, gate, first, join, available_actions, code_left);
     }
@@ -226,6 +273,17 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
             !loop.texts.empty() || (end - first >= 3 && (!loop.fields.empty() || useful_region(loop)));
         const size_t join = !math && end + 1 < method.length && (end == first || (!entries[end] && !gates[end].exit)) ?
             branch_join(operations, end, method.length, scan_left, entries, gates) : 0;
+        if (join && !loop.fields.empty())
+        {
+            const size_t extended = adjacent_branches(movie, method, operations, first, join, scan_left, by_local, entries, gates);
+            if (extended > join && extended - first + (join - first) <= scan_left &&
+                emit_branch_region(movie, method, operations, parent, gates[first], by_local,
+                    first, extended, scan_left, available_actions, code_left))
+            {
+                first = extended;
+                continue;
+            }
+        }
         if (join && emit_branch_region(movie, method, operations, parent, gates[first], by_local,
             first, join, scan_left, available_actions, code_left))
         {
