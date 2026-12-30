@@ -46,7 +46,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2929**. [Русская версия](README.ru.md).
+Development version **0.2930**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 On the IDE right shelf open **Help** → [Native C](ide/tutorials/native-c-start.md) · [AIR ANE and FRE in C](ide/tutorials/fre-c-start.md) · [Flash 3D](ide/tutorials/flash-3d-start.md). Each course has a [separate API reference](ide/as3/README.md).
@@ -90,7 +90,7 @@ Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 
 [SWF 1–43 and Flash Player 1–32 history](flashVM/doc/SWF_HISTORY.md)
 
-[SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md) · [SWF 9 and AVM2 roadmap](flashVM/doc/AVM2_ROADMAP.md) · [Load SWF from AS3](flashVM/doc/AVM2_SWF_LOADER.md) · [AS3 inheritance](flashVM/doc/AVM2_INHERITANCE.md)
+[SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md) · [SWF 9 and AVM2 roadmap](flashVM/doc/AVM2_ROADMAP.md) · [Register JIT roadmap](flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Load SWF from AS3](flashVM/doc/AVM2_SWF_LOADER.md) · [AS3 inheritance](flashVM/doc/AVM2_INHERITANCE.md)
 
 [Shared SWF libraries](flashVM/doc/SWF_IMPORT_ASSETS.md)
 

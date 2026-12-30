@@ -417,6 +417,9 @@ guest mailbox for source stops. [ABC debugger](AVM2_SOURCE_DEBUG.md)
 
 ### Numeric loops in the register JIT
 
+[Register JIT roadmap](REGISTER_JIT_ROADMAP.md) covers the remaining x64 work,
+porting order and method compilation.
+
 On Linux x86-64, FlashVM's default JIT compiles verified stack-neutral
 numeric loops to native code. The compiler substitutes explicit virtual
 registers for the ABC operand stack. The Int32 path keeps up to four local

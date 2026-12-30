@@ -50,7 +50,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2929**. [English](README.md).
+Версия разработки **0.2930**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 На правой полке IDE откройте **Справ.** → [Свои расширения C](ide/tutorials/native-c-start.ru.md) · [AIR ANE и FRE на C](ide/tutorials/fre-c-start.ru.md) · [3D во Flash](ide/tutorials/flash-3d-start.ru.md). У каждого курса есть [отдельный справочник API](ide/as3/README.ru.md).
@@ -90,7 +90,7 @@
 
 [История SWF 1–43 и Flash Player 1–32](flashVM/doc/SWF_HISTORY.ru.md)
 
-[Совместимость SWF 1–8](flashVM/doc/SWF8_ROADMAP.ru.md) · [Кнопки и Scale9](flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Текст и ввод](flashVM/doc/SWF_AUTHORED_TEXT.ru.md) · [Роадмап SWF 9 и AVM2](flashVM/doc/AVM2_ROADMAP.ru.md) · [Загрузка SWF из AS3](flashVM/doc/AVM2_SWF_LOADER.ru.md) · [Наследование AS3](flashVM/doc/AVM2_INHERITANCE.ru.md)
+[Совместимость SWF 1–8](flashVM/doc/SWF8_ROADMAP.ru.md) · [Кнопки и Scale9](flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Текст и ввод](flashVM/doc/SWF_AUTHORED_TEXT.ru.md) · [Роадмап SWF 9 и AVM2](flashVM/doc/AVM2_ROADMAP.ru.md) · [Дорожная карта регистрового JIT](flashVM/doc/REGISTER_JIT_ROADMAP.ru.md) · [Загрузка SWF из AS3](flashVM/doc/AVM2_SWF_LOADER.ru.md) · [Наследование AS3](flashVM/doc/AVM2_INHERITANCE.ru.md)
 
 [Общие библиотеки SWF](flashVM/doc/SWF_IMPORT_ASSETS.ru.md)
 
