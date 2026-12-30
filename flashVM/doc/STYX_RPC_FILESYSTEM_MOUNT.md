@@ -11,6 +11,8 @@ FVM_Result fvm_styxrpc_filesystem_mount(FVM_Context *context, const char *path,
 Link `flashvm_styxrpc`. On the context owner, bind the already attached `session` to a path such as `/dis`. The context copies the path and borrows the client until unmount or destruction. Each opened fid independently retains the attached client. The host can shut down the transport explicitly. Use the generic mount rules for path spelling, duplicate paths and allocation errors. No additional session is opened.
 Use `/` in a fresh context to select the attached Dis filesystem for every ordinary path and file channel. The root remains active until context teardown.
 
+This public call is synchronous. Paired playback gives its [detached tasks](R54_DISVM_WORKER_FILES.md) an internal version of the same root adapter with cooperative cancellation.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

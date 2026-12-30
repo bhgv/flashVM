@@ -131,6 +131,19 @@ instructions in component files. Preserve bhgv authorship, expected-head checks,
 source provenance and tested trees. GitHub connector publication may use the
 connected bhgv identity when local HTTPS credentials are unavailable.
 
+# Paired I/O authority (2026-12-30)
+
+- When DisVM is connected, all guest filesystem operations, microphone capture,
+  sound output, camera capture, keyboard and mouse/touch use DisVM VFS/StyxRPC.
+  DisVM authorizes and routes resources, whether terminal-local or remote.
+  Local terminal devices are providers, not an implicit fallback. Keep
+  standalone backends distinct, reuse existing services and map AIR/AVM APIs
+  to them. Do not invent a second permission or device transport infrastructure.
+- RU: При подключённой DisVM файлы, микрофон, вывод звука, камера, клавиатура,
+  мышь/касания идут через DisVM VFS/StyxRPC. Локальные и удалённые ресурсы
+  выбирает и разрешает DisVM; при отказе или разрыве не переходить молча на
+  локальный backend. Автономные backend сохраняются. См. R54.
+
 # UI composition and modularity
 
 - Current user direction (2026-12-28): implement application and IDE widgets,

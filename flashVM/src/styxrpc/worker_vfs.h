@@ -27,9 +27,9 @@ typedef struct FVM_StyxRpcWorkerScopes
 } FVM_StyxRpcWorkerScopes;
 
 
-/* [GC:] EN: Install vfs and its os alias in worker. state is the borrowed
+/* [GC:] EN: Install exclusive fs root, vfs and os alias in worker. state is the borrowed
  * playback record. Borrow immutable clients and reserve one synchronized caller scope.
- * RU: Установить vfs и зеркало os в worker. state — заимствованная запись
+ * RU: Установить исключительный корень fs, vfs и зеркало os в worker. state — заимствованная запись
  * плеера. Заимствовать постоянные клиенты и занять один синхронизированный контекст вызова. */
 FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state);
 

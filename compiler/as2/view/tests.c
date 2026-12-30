@@ -189,6 +189,21 @@ int main(void)
         fprintf(stderr, "captured block lost executable metadata\n");
         return 1;
     }
+    /* EN/RU: Rebind host fs in the worker, not a copied native object /
+     * использовать fs рабочего потока, а не копию нативного объекта. */
+    const char *mounted = "var path = \"/value\"; asinc function read() { return fs.stat(path); }";
+    if (!as2_view_compile(mounted, strlen(mounted), output, sizeof(output) - 1, &length, &diagnostic))
+    {
+        fprintf(stderr, "mounted file worker rejected\n");
+        return 1;
+    }
+    output[length] = 0;
+    if (!strstr((const char *)output, "source_captures @path\\n") ||
+        !strstr((const char *)output, "as.global_get \\\"fs\\\""))
+    {
+        fprintf(stderr, "worker fs must not capture the host native object\n");
+        return 1;
+    }
     const char *ordinary = "var asinc = 42; var sum = firstPoint.add(secondPoint);";
     if (!as2_view_compile(ordinary, strlen(ordinary), output, sizeof(output), &length, &diagnostic))
     {

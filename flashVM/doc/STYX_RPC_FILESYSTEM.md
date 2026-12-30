@@ -6,6 +6,8 @@ The host selects an attached Styx client. Link `flashvm_styxrpc` and pass the cl
 
 For paired operation mount at `/` in a fresh context. A root mount is exclusive. Every script path and ordinary file channel uses that session until context teardown. The ordinary view filters `.prog` from listings and rejects the component at any depth. Typed external variable bindings still use an authorized cell path.
 
+The paired playback setup also mounts this exclusive tree in each detached task; [ordinary worker files](R54_DISVM_WORKER_FILES.md) describe cancellation and its own path semantics.
+
 ```actionscript
 var rows = fs.list("/dis");
 var info = fs.stat("/dis/data/sample");

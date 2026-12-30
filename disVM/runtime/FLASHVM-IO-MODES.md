@@ -13,7 +13,9 @@ before publication and includes it in Terminal.current() sessions passed to init
 Remote endpoint announcement/external FlashVM process launch remains pending;
 the SDK uses an explicitly granted separate service stream.
 **Still to implement:** the remaining FlashVM managed I/O adapter, channel-count lifecycle
-messages/policy and per-kind input routing below. No wire schema for these new
+messages/policy and per-kind input routing below. The author clarified on 2026-12-30:
+paired file operations, microphone, sound output, camera, keyboard and pointer/touch
+are DisVM VFS/StyxRPC resources. See the [R54 routing contract](../../flashVM/doc/AIR_COMPATIBILITY_ROADMAP.md#paired-resource-routing-author-clarification-2026-12-30) / [RU](../../flashVM/doc/AIR_COMPATIBILITY_ROADMAP.ru.md). No wire schema for these new
 commands is assigned by this document, and no FlashVM sandbox switch is changed
 before its operations are routed through DisVM.
 
@@ -22,7 +24,7 @@ before its operations are routed through DisVM.
 | Mode | Code acquisition | Files and network | Input default |
 | --- | --- | --- | --- |
 | Independent FlashVM | FlashVM's own loader and host resource adapters | FlashVM opens its own granted host/network resources | Local input at the actual FlashVM terminal |
-| Started by DisVM | Initial SWF and every nested SWF request go through the DisVM channel, with code intent | Every SWF-facing file/network operation goes through DisVM and its Inferno VFS, using control or granted extra channels | The same local input, until explicitly overridden per kind |
+| Started by DisVM | Initial SWF and every nested SWF request go through the DisVM channel, with code intent | Every SWF-facing file/network operation and microphone/sound/camera stream goes through DisVM and its Inferno VFS, using control or granted extra channels | DisVM-authorized keyboard, pointer/touch streams; the physical terminal is a provider |
 
 When DisVM starts FlashVM, the start movie is supplied through that connection.
 FlashVM still decides *when and which* nested movies to load according to its
@@ -81,22 +83,26 @@ monitoring loop or guest cooperation is required.
 
 ## Selective input control / Выборочное управление вводом
 
-Mouse, touch and keyboard are selected **independently**. Default is local input
-at the machine actually running FlashVM. A job may delegate control to its creating
-DisVM, whether terminal-local or provider-side. The selected controller is bound
+Mouse, touch and keyboard are selected **independently**. The pre-clarification
+local-input default was a transitional implementation, not the current paired-mode
+target. In the paired target, the local terminal submits input via DisVM and DisVM
+chooses effective streams independently for each kind, whether terminal-local or
+provider-side. Independent FlashVM retains its direct local default. The selected controller is bound
 to the authorized session; labels/addresses alone grant no injection authority.
 
 | Per-kind policy | Effective FlashVM input |
 | --- | --- |
-| Local | Apply local events directly |
-| Supplement | Apply local events and additional authorized DisVM events |
+| Local provider | DisVM delivers events from the local terminal provider |
+| Supplement | DisVM delivers the local provider stream plus additional authorized events |
 | Edit/filter | Send raw local events to DisVM; apply only the returned edited event sequence, which may omit, change or add events |
 | Replace | Suppress local events for this kind; apply the authorized DisVM event stream, including nonstandard input-device sources |
 
 Для редактируемого вида ввода исходное событие не применяется до обработки:
 DisVM получает его, меняет/фильтрует/дополняет и возвращает эффективный ввод.
-При полной замене используется поток DisVM. Не выбранные виды ввода продолжают
-обычную локальную обработку FlashVM.
+При полной замене используется выбранный DisVM поток. В связке остальные виды
+ввода также приходят через DisVM от назначенных поставщиков; прямой локальный
+ввод по умолчанию остаётся только в автономном режиме. Это уточнение автора
+от 2026-12-30 заменяет прежнюю цель прямого локального ввода в связке.
 
 The protocol will need event correlation and policy generations: returned edited
 events must not be recirculated as new raw input, and replies for a retired policy

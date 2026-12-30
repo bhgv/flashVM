@@ -3,6 +3,8 @@
  * RU: Выдать каждому потоку собственные привязки VFS поверх текущего подключения.
  */
 #include "worker_vfs.h"
+#include "filesystem_worker.h"
+#include "flashvm/filesystem.h"
 #include "playback_internal.h"
 #include "flashvm/movie_preview.h"
 #include "session_methods.h"
@@ -25,6 +27,7 @@
 typedef struct WorkerVfs
 {
     FVM_StyxRpcSession binding; /* Worker-owned path state; no launch fids. */
+    FVM_StyxRpcWorkerFilesystem *filesystem; /* Owned exclusive root binding. */
     FVM_StyxRpcWorkerScope *scope; /* Borrowed exclusively until the context exits. */
     FVM_DebugTask *debug_task;     /* Owned registration released with the worker's native binding. */
     FVM_StyxRpcMovies files;    /* File and named-channel adapter without a display root. */
@@ -57,6 +60,7 @@ static FVM_StyxRpcWorkerScope *reserve_scope(FVM_StyxRpcWorkerScopes *scopes)
 static void release(void *state)
 {
     WorkerVfs *vfs = state;
+    fvm_styxrpc_filesystem_retire_worker(vfs->filesystem);
     fvm_debug_task_detach(vfs->debug_task);
     if (vfs->scope)
     {
@@ -131,6 +135,14 @@ FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state)
     {
         status = fvm_userdata_attach(worker, value.object, vfs, release);
         adopted = status == FVM_OK;
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_styxrpc_filesystem_mount_worker(worker, routes->spec.session, &vfs->filesystem);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_filesystem_install(worker, "fs");
     }
     if (status == FVM_OK)
     {

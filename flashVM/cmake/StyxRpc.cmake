@@ -90,6 +90,13 @@ if(FVM_ENABLE_STYXRPC)
             tests/styxrpc/channel-incoming.c tests/styxrpc/channel-delegated.c tests/styxrpc/channel-pid-graph.c
             tests/styxrpc/channel-mailbox.c tests/styxrpc/channel-pid-result.c tests/styxrpc/object-module.c
             tests/styxrpc/playback.c tests/styxrpc/movie-assets.c tests/styxrpc/module-lease.cpp)
+        if(UNIX AND NOT ANDROID AND TARGET Styx::bidir)
+            add_executable(flashvm_tests_styxrpc_worker_files tests/styxrpc/worker-files.c tests/styxrpc/movie-assets.c)
+            target_link_libraries(flashvm_tests_styxrpc_worker_files PRIVATE flashvm_styxrpc Styx::bidir)
+            set_property(TARGET flashvm_tests_styxrpc_worker_files PROPERTY C_STANDARD 99)
+            add_test(NAME flashvm_tests_styxrpc_worker_files COMMAND flashvm_tests_styxrpc_worker_files)
+            set_tests_properties(flashvm_tests_styxrpc_worker_files PROPERTIES TIMEOUT 20)
+        endif()
         add_executable(flashvm_tests_styxrpc_named_slots tests/styxrpc/named-slots.c)
         target_link_libraries(flashvm_tests_styxrpc_named_slots PRIVATE flashvm_styxrpc)
         set_property(TARGET flashvm_tests_styxrpc_named_slots PROPERTY C_STANDARD 99)

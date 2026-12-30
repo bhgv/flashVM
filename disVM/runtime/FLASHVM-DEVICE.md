@@ -16,7 +16,10 @@ each launch, DisVM opens `connect` in that directory and retains the acquired
 device. The new job sees its interface at `/rpc` and can use the usual
 `Unibus.attach` and default mixed StyxRPC exchange. The executable runs in
 the receiver's private launch namespace. The player runs its SWF and handles
-presentation, keyboard and pointer events on the machine that provides it.
+presentation on the machine that provides it. In the paired target, the
+terminal keyboard/pointer, microphone, sound and camera are DisVM/VFS resources
+with no direct guest fallback; see [I/O routing](FLASHVM-IO-MODES.md) for
+implemented versus pending routes.
 
 | File in the device | Purpose |
 | --- | --- |
