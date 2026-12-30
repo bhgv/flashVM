@@ -43,7 +43,7 @@ static void retire(FVM_StyxPcm *stream)
 {
     if (stream->file)
     {
-        styxrpc_vfs_close(stream->file, 0);
+        styxrpc_vfs_close(stream->file, stream->stop && stream->stop(stream->state));
         stream->file = NULL;
     }
 }
@@ -67,7 +67,7 @@ static FVM_Result check_control(struct StyxClient *session, const char *control,
         return outcome(status);
     }
     status = styxrpc_vfs_file_read_until(ctl, 0, text, sizeof(text), &used, stop, state);
-    styxrpc_vfs_close(ctl, 0);
+    styxrpc_vfs_close(ctl, stop && stop(state));
     if (status != STYXRPC_IO_OK)
     {
         return outcome(status);

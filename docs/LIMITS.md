@@ -155,6 +155,8 @@ chunk and viewport sizes.
 
 - [DisVM PCM device](../disVM/native/media/README.md): exact S16LE, 8000–192000 Hz, 1–2 channels; 4096-byte backend blocks, 32768-byte SDL capture/playback queues per open. Capture overflow/uncertain operations retire stream; no silent drop or local fallback. [FlashVM PCM binding](../flashVM/doc/STYX_RPC_PCM.md): at most 4096 sample frames per host transfer, canonical ctl text shorter than 128 bytes.
 
+- [Paired microphone](../flashVM/doc/STYX_RPC_PLAYER_MICROPHONE.md): 44100–192000 Hz source, 1–2 channels, up to 1920 source frames/read, 32 copied blocks, 4 blocks per owner poll; terminal queue overrun, no fallback.
+
 ## Limits to review
 
 | Component | Current limit and enforcement |

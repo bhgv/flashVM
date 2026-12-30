@@ -50,13 +50,16 @@ placement changes routing, not the application's communication interface.
 The [PCM device server](../native/media/README.md) exposes the explicitly
 delegated capture/playback directions as ordinary files, not a local fallback.
 The mount placement is chosen by DisVM. The tests mount the provider in real
-Limbo interpreter/JIT processes. FlashVM binding and physical acceptance remain
-open. Required targets: Windows, Linux, macOS and Android, independently tested.
+Limbo interpreter/JIT processes. FlashVM has the [PCM adapter](../../flashVM/doc/STYX_RPC_PCM.md)
+and [explicit paired player capture](../../flashVM/doc/STYX_RPC_PLAYER_MICROPHONE.md).
+Remote playback mixer, automatic launcher grant selection and physical acceptance remain open. Required targets: Windows, Linux, macOS and Android, independently tested.
 
 [PCM-сервер](../native/media/README.ru.md) предоставляет явно выданные
 направления захвата/вывода обычными файлами, не локальным обходом. Маунт
 выбран DisVM. Тесты используют настоящие процессы Limbo interpreter/JIT.
-Привязка FlashVM и приёмка устройств открыты; обязательные платформы:
+Есть [PCM-адаптер FlashVM](../../flashVM/doc/STYX_RPC_PCM.ru.md) и
+[явный захват в парном плеере](../../flashVM/doc/STYX_RPC_PLAYER_MICROPHONE.ru.md).
+Удалённый микшер вывода, автовыбор прав launcher и приёмка устройств открыты; обязательные платформы:
 Windows, Linux, macOS и Android, с независимой проверкой.
 
 ## Additional channels / Дополнительные каналы

@@ -75,6 +75,25 @@ if(BUILD_TESTING)
         set_tests_properties(disvm-pcm-wire PROPERTIES TIMEOUT 15)
         add_test(NAME disvm-pcm-flashvm-adapter COMMAND disvm-pcm-wire-test adapter)
         set_tests_properties(disvm-pcm-flashvm-adapter PROPERTIES TIMEOUT 15)
+        add_executable(disvm-pcm-capture-test tests/capture.c
+            ../../../flashVM/src/styxrpc/pcm.c
+            ../../../flashVM/src/styxrpc/player_pcm_capture.c
+            ../../../flashVM/src/styxrpc/player_pcm_resample.c)
+        target_include_directories(disvm-pcm-capture-test PRIVATE
+            ../../../flashVM/include ../../../flashVM/src/styxrpc)
+        target_link_libraries(disvm-pcm-capture-test PRIVATE disvm_pcm_tree StyxRpc::launch)
+        set_target_properties(disvm-pcm-capture-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+        add_test(NAME disvm-pcm-paired-capture COMMAND disvm-pcm-capture-test)
+        add_test(NAME disvm-pcm-paired-overrun COMMAND disvm-pcm-capture-test overrun)
+        set_tests_properties(disvm-pcm-paired-capture disvm-pcm-paired-overrun PROPERTIES TIMEOUT 15)
+        add_executable(disvm-pcm-owner-test tests/capture_owner.c
+            ../../../flashVM/src/styxrpc/player_microphone.c)
+        target_include_directories(disvm-pcm-owner-test PRIVATE
+            ../../../flashVM/include ../../../flashVM/src/styxrpc)
+        target_link_libraries(disvm-pcm-owner-test PRIVATE StyxRpc::launch)
+        set_target_properties(disvm-pcm-owner-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+        add_test(NAME disvm-pcm-paired-owner COMMAND disvm-pcm-owner-test)
+        set_tests_properties(disvm-pcm-paired-owner PROPERTIES TIMEOUT 5)
         if(DVM_MEDIA_DISVM OR DVM_MEDIA_LIMBO)
             if(NOT EXISTS "${DVM_MEDIA_DISVM}" OR NOT EXISTS "${DVM_MEDIA_LIMBO}")
                 message(FATAL_ERROR "Mounted tests require both DisVM runtime and Limbo compiler")

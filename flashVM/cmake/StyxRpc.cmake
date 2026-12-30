@@ -66,6 +66,7 @@ if(FVM_ENABLE_STYXRPC)
             src/styxrpc/player_terminal.c src/styxrpc/player_terminal_avm2.cpp src/styxrpc/player_peer.c src/styxrpc/player_loop.c
             src/styxrpc/player_backtrace.c src/styxrpc/player_crash_reports.c src/styxrpc/player_crash_symbols.c
             src/styxrpc/player_help_history.c
+            src/styxrpc/player_pcm_capture.c src/styxrpc/player_pcm_resample.c src/styxrpc/player_microphone.c
             src/styxrpc/player_asset_text.c src/styxrpc/player_native_source.c
             "${CMAKE_CURRENT_LIST_DIR}/../../common/debug/ide_native_report.c")
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

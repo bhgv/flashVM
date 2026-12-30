@@ -51,9 +51,9 @@ if (status == FVM_OK)
 ```
 
 See [fvm_avm1_microphone_frame](FVM_AVM1_MICROPHONE_FRAME.md) for owner-side
-publication. A future paired player binding must own the queue and arrange
-grant/revoke, copy or handoff, format conversion and timestamps; this API
-does not automatically start a capture thread. In the playback direction
+publication. The [paired player microphone](STYX_RPC_PLAYER_MICROPHONE.md) now owns
+the capture queue, demand and generation lifetime, format conversion and
+owner handoff. This low-level API does not automatically start a capture thread. In the playback direction
 `fvm_styxrpc_pcm_output` supplies the existing synchronous
 `FVM_MediaOutput` callbacks for a worker-based host. The stop callback
 clunks the exact fid and makes further writes fail; it cannot reopen a
@@ -75,5 +75,5 @@ output callbacks, stop, cancellation, no automatic retry. See
 the actual adapter source; its object also builds in the normal FlashVM
 CMake 3.10 C89 configuration (optional codecs and graphics disabled).
 This is not a test of a complete SWF audio player. Automatic paired
-mixer/capture scheduling, isolation from every standalone frontend, camera,
+playback mixer scheduling, scoped AVM2 capture, isolation from every standalone frontend, camera,
 keyboard/mouse/touch and physical acceptance remain open.
