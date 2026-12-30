@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290">
+  <title>RigMesh3D.selectTime</title>
+  <path fill="#102338" d="M 0 0 L 640 0 L 640 290 L 0 290 Z"/>
+  <text x="24" y="33" font-size="18" fill="#e6fcff">RigMesh3D.selectTime(t)</text>
+  <path fill="#28465f" stroke="#64dfdc" stroke-width="1" d="M 427 12 L 615 12 L 615 43 L 427 43 Z"/>
+  <text x="440" y="34" font-size="15" fill="#e6fcff">Ctrl + Shift + wheel</text>
+  <path fill="none" stroke="#28465f" stroke-width="1" d="M 24 55 L 616 55"/>
+  <path fill="#203950" d="M 42 79 L 213 79 L 213 204 L 42 204 Z M 234 79 L 406 79 L 406 204 L 234 204 Z M 427 79 L 598 79 L 598 204 L 427 204 Z"/>
+  <path fill="none" stroke="#718aa2" stroke-width="5" d="M 100 181 L 100 125 M 292 181 L 292 125 M 485 181 L 485 125"/>
+  <path fill="none" stroke="#ffc857" stroke-width="7" stroke-linecap="round" d="M 100 125 L 172 125 M 292 125 L 343 74 M 485 125 L 485 60"/>
+  <path fill="#64dfdc" d="M 95 120 L 105 120 L 105 130 L 95 130 Z M 287 120 L 297 120 L 297 130 L 287 130 Z M 480 120 L 490 120 L 490 130 L 480 130 Z"/>
+  <text x="74" y="195" font-size="14" fill="#e6fcff">0°</text>
+  <text x="270" y="195" font-size="14" fill="#e6fcff">45°</text>
+  <text x="463" y="195" font-size="14" fill="#e6fcff">90°</text>
+  <path fill="none" stroke="#64dfdc" stroke-width="2" d="M 127 229 L 512 229"/>
+  <path fill="#64dfdc" d="M 120 222 L 134 222 L 134 236 L 120 236 Z M 505 222 L 519 222 L 519 236 L 505 236 Z"/>
+  <path fill="#ffc857" d="M 320 219 L 330 229 L 320 239 L 310 229 Z"/>
+  <text x="110" y="259" font-size="15" fill="#e6fcff">t=0</text>
+  <text x="298" y="259" font-size="15" fill="#ffc857">t=2</text>
+  <text x="495" y="259" font-size="15" fill="#e6fcff">t=4</text>
+</svg>

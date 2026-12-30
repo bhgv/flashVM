@@ -12,6 +12,7 @@ package desktop {
         public var frameCount:Number = 0; // EN/RU: Number of poses / количество поз.
         public var frameIndex:Number = 0; // EN/RU: Current zero-based index / номер позы от нуля.
         public var frameTime:Number = 0;  // EN/RU: SMD time / метка времени SMD.
+        public var duration:Number = 0; // EN/RU: Last authored time / время последнего кадра.
         private var clip:* = null; // EN/RU: Decoded pose samples / кадры анимации.
         private var frame:* = null; // EN/RU: Active local transforms / локальные преобразования.
         private var rest:* = [];     // EN/RU: Original normalized vertices / исходные вершины.
@@ -171,6 +172,8 @@ package desktop {
             clip.fit(c,radius);
             this.frame = frames[0];
             this.frameCount = frames.length;
+            var times:* = clip.times;
+            this.duration = times[frames.length-1];
             this.kinematics();
             var origins:* = this.posedJoints;
             var matrices:* = this.matrices;
@@ -443,11 +446,35 @@ package desktop {
             var clip:* = this.clip;
             var frames:* = clip.frames;
             var times:* = clip.times;
+            this.setPose(frames[index],index,times[index]);
+            return true;
+        }
+
+
+        // EN: Seek within the authored interval in SMD time units. Clear manual FK/IK.
+        // RU: Выбрать время в пределах клипа в единицах SMD. Сбросить ручные FK/IK.
+        public function selectTime(time:Number):Boolean {
+            if (this.frameCount == 0) {
+                return false;
+            }
+            var clip:* = this.clip;
+            var sample:* = clip.interpolate(time);
+            if (sample == null) {
+                return false;
+            }
+            this.setPose(sample[1],sample[0],time);
+            return true;
+        }
+
+
+        // EN: Publish local transforms and counters, then rebuild the weighted skin.
+        // RU: Показать локальные преобразования и счётчики, затем пересчитать сетку.
+        private function setPose(rows:*,index:Number,time:Number):void {
             var joints:* = this.joints;
             var j:* = null;
-            this.frame = frames[index];
+            this.frame = rows;
             this.frameIndex = index;
-            this.frameTime = times[index];
+            this.frameTime = time;
             for (var i:Number = 0; i < joints.length; i = i + 1) {
                 j = joints[i];
                 j[3] = 0;
@@ -455,7 +482,6 @@ package desktop {
                 j[5] = null;
             }
             this.pose();
-            return true;
         }
 
 

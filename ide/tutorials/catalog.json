@@ -77,7 +77,8 @@
       "flash-3d-recover",
       "viewer-3d",
       "viewer-3d-stl",
-      "viewer-3d-rig"
+      "viewer-3d-rig",
+      "viewer-3d-time"
     ]
   ],
   [

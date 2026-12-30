@@ -28,13 +28,15 @@ Pass the complete SMD text in `sourceText`. Use a fresh instance for each file a
 | `selectFrame(index:Number):Boolean` | Accepts an integer from zero through `frameCount - 1`. Rebuilds the skin and clears manual rotations even when reselecting the same frame. Returns false on an invalid index or an unloaded rig and preserves the current pose. |
 | `frameCount:Number` | Number of complete samples including the reference pose. Zero before a successful load. |
 | `frameIndex:Number` | Current zero-based ordinal. The caller treats this and the other counters as read-only. |
-| `frameTime:Number` | Original integer from the SMD `time` record. Gaps are allowed. For times 0, 4 and 9, selecting index 1 gives time 4. |
+| `frameTime:Number` | Current time, integer for an authored key or fractional after [selectTime](viewer-3d-time.md). Gaps are allowed. For times 0, 4 and 9, selecting index 1 gives time 4. |
+
+[Intermediate poses with Ctrl+Shift+wheel](viewer-3d-time.md).
 
 ## Accepted data
 
 A single SMD version 1 file must contain `nodes`, `skeleton` and `triangles` in order. Use contiguous parent-first IDs, one root and up to 64 joints. Names may contain spaces within double quotes. Provide 1–256 complete samples starting at time 0 with strictly increasing integers up to 1,000,000. Each sample has every bone in ID order, with local XYZ translation and three Euler angles in radians. All six values must be finite and at most 1,000,000 in absolute value. The viewer composes Z × Y × X rotations and converts file coordinates to X, Z, −Y.
 
-The first sample defines the bind transformation. The viewer applies its inverse before each bone's current world transformation. The mesh remains in the original shape at time zero even when the bind rotations are nonzero. The viewer accepts up to four explicit weights per vertex and assigns any missing weight to the declared parent bone. The file chooser admits up to 131,072 UTF-8 bytes and the mesh reader accepts up to 1,800 triangle corners. Separate animation files, sparse updates, automatic playback and interpolation are outside this profile.
+The first sample defines the bind transformation. The viewer applies its inverse before each bone's current world transformation. The mesh remains in the original shape at time zero even when the bind rotations are nonzero. The viewer accepts up to four explicit weights per vertex and assigns any missing weight to the declared parent bone. The file chooser admits up to 131,072 UTF-8 bytes and the mesh reader accepts up to 1,800 triangle corners. Separate animation files, sparse updates, automatic playback are outside this profile.
 
 ## Reproduce the gesture test
 
@@ -44,6 +46,6 @@ From the checkout root, set `DISVM` to a compiler-enabled DisVM with `desktop-as
 python3 ide/tests/check_viewer_rig.py --disvm "$DISVM" --runner "$RUNNER" --font "$FONT"
 ```
 
-The [test](../tests/check_viewer_rig.py) compiles a temporary SWF containing a private copy of `woman.smd`. Its [entry document](../tests/viewer-rig/DesktopView.as3) opens the IDE viewer and loads this text directly. The host sends keyboard and mouse events, checks wrist and foot movement with the skeleton shown and hidden, and compares 13 viewport captures between the interpreter and native JIT. Look for `PASS SWF9 rig viewer`. The default run requires CPU rendering. Add `--gles` to require GLES 3 draws instead. Software drivers such as llvmpipe qualify for this diagnostic. A missing driver or a fallback to CPU fails that run.
+The [test](../tests/check_viewer_rig.py) compiles a temporary SWF containing a private copy of `woman.smd`. Its [entry document](../tests/viewer-rig/DesktopView.as3) opens the IDE viewer and loads this text directly. The host sends keyboard and mouse events, checks wrist and foot movement with the skeleton shown and hidden, and compares 15 viewport captures between the interpreter and native JIT. Look for `PASS SWF9 rig viewer`. The default run requires CPU rendering. Add `--gles` to require GLES 3 draws instead. Software drivers such as llvmpipe qualify for this diagnostic. A missing driver or a fallback to CPU fails that run.
 
 [Regression source](../tests/rig3d/DesktopView.as3) · [Test runner](../tests/check_rig3d.py) · [Model generator](../as3/models/generate.py)

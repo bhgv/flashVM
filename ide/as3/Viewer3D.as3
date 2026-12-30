@@ -358,7 +358,7 @@ package desktop {
             label.text = name + "   " + faces.length + (this.ru ? " граней   " : " faces   ") +
                 Math.round(100*this.size/135) + "%   " + path +
                 (mesh is RigMesh3D && mesh.frameCount > 1 ?
-                "   " + (mesh.frameIndex+1) + "/" + mesh.frameCount + (this.ru ? " Shift+колесо" : " Shift+wheel") :
+                "   t=" + mesh.frameTime + "/" + mesh.duration + (this.ru ? " Shift+колесо" : " Shift+wheel") :
                 "   " + this.yaw + "°  /  " + this.pitch + "°");
         }
 
@@ -469,7 +469,11 @@ package desktop {
             var mesh:* = this.mesh;
             if (event.shiftKey && mesh is RigMesh3D && mesh.frameCount > 1 && event.delta != 0) {
                 this.endPointer(null);
-                mesh.selectFrame((mesh.frameIndex + mesh.frameCount + (event.delta > 0 ? 1 : -1)) % mesh.frameCount);
+                if (event.ctrlKey) {
+                    mesh.selectTime(Math.max(0,Math.min(mesh.duration,mesh.frameTime+(event.delta > 0 ? 0.25 : -0.25))));
+                } else {
+                    mesh.selectFrame((mesh.frameIndex + mesh.frameCount + (event.delta > 0 ? 1 : -1)) % mesh.frameCount);
+                }
             } else {
                 this.size=Math.max(24,Math.min(500,this.size*Math.pow(1.12,event.delta)));
             }

@@ -20,6 +20,7 @@ package {
             this.rotated();
             this.boundaries();
             this.wave();
+            this.interpolate();
         }
 
 
@@ -90,6 +91,40 @@ package {
                 many = many + "time " + i + sample;
             }
             trace("frames " + this.accept(many) + " " + this.accept(many + "time 256" + sample));
+        }
+
+
+        // EN: Unequal key spacing, positive to negative 170-degree yaw and a moving root.
+        // RU: Неравные интервалы, переход угла с +170 на -170 градусов и движение корня.
+        private function interpolate():void {
+            var mesh:* = new RigMesh3D();
+            var text:String = "version 1\nnodes\n0 \"root\" -1\n1 \"tip\" 0\nend\nskeleton\n" +
+                "time 0\n0 0 0 0 0 0 2.96705972839\n1 1 0 0 0 0 0\n" +
+                "time 4\n0 2 0 0 0 0 -2.96705972839\n1 1 0 0 0 0 0\n" +
+                "time 9\n0 0 0 0 0 0 0\n1 1 0 0 0 0 0\nend\n" +
+                "triangles\nink\n0 -1 0 0 0 0 1 0 0\n0 1 0 0 0 0 1 0 0\n0 0 1 0 0 0 1 0 0\nend\n";
+            trace("blend load " + mesh.parse(text) + " " + mesh.duration);
+            var first:* = mesh.posedJoints;
+            mesh.selectFrame(1);
+            var second:* = mesh.posedJoints;
+            trace("seek " + mesh.selectTime(2) + " " + mesh.frameIndex + " " + mesh.frameTime);
+            var p:* = mesh.posedJoints;
+            var dx:Number = p[1][0]-p[0][0];
+            var dy:Number = p[1][1]-p[0][1];
+            var dz:Number = p[1][2]-p[0][2];
+            var boneLength:Number = Math.sqrt(dx*dx+dy*dy+dz*dz);
+            var expectedLength:Number = Math.abs((first[1][0]-first[0][0])/Math.cos(2.96705972839));
+            trace("short arc " + (dx<0 && Math.abs(dy)<0.00001 && Math.abs(dz)<0.00001) + " " +
+                (Math.abs(boneLength-expectedLength)<0.00001) + " " +
+                (Math.abs(p[0][0]-(first[0][0]+second[0][0])*0.5)<0.00001));
+            trace("seek bounds " + mesh.selectTime(-0.25) + " " + mesh.selectTime(9.25) + " " +
+                mesh.selectTime(0/0) + " " + mesh.frameTime);
+            mesh.selectTime(4);
+            p = mesh.posedJoints;
+            trace("key " + mesh.frameIndex + " " + this.near(p[1],second[1][0],second[1][1],second[1][2]));
+            mesh.selectTime(6.5);
+            p = mesh.posedJoints;
+            trace("second interval " + mesh.frameIndex + " " + (p[1][2]-p[0][2]>0));
         }
 
 

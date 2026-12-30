@@ -72,6 +72,82 @@ package desktop {
         }
 
 
+        // EN: Unit quaternion from SMD Z*Y*X angles, in the viewer's X,Z,-Y basis.
+        // RU: Единичный кватернион из углов SMD Z*Y*X в системе X,Z,-Y.
+        private function quaternion(x:Number,y:Number,z:Number):* {
+            var cx:Number = Math.cos(x*0.5);
+            var sx:Number = Math.sin(x*0.5);
+            var cy:Number = Math.cos(y*0.5);
+            var sy:Number = Math.sin(y*0.5);
+            var cz:Number = Math.cos(z*0.5);
+            var sz:Number = Math.sin(z*0.5);
+            return [cz*cy*sx-sz*sy*cx,sz*cy*cx-cz*sy*sx,
+                    -cz*sy*cx-sz*cy*sx,cz*cy*cx+sz*sy*sx];
+        }
+
+
+        // EN: Interpolate two unit quaternions on their shortest arc, then produce
+        // a proper orthonormal rotation matrix. Never interpolate matrix entries.
+        // RU: Интерполировать два единичных кватерниона по короткой дуге, затем
+        // получить ортонормальную матрицу. Не интерполировать её элементы.
+        private function blendRotation(a:*,b:*,u:Number):* {
+            var dot:Number = a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+            var sign:Number = dot < 0 ? -1 : 1;
+            dot = Math.min(1,Math.abs(dot));
+            var wa:Number = 1-u;
+            var wb:Number = u;
+            var angle:Number = 0;
+            if (dot < 0.9995) {
+                angle = Math.acos(dot);
+                wa = Math.sin(angle*(1-u))/Math.sin(angle);
+                wb = Math.sin(angle*u)/Math.sin(angle);
+            }
+            wb = wb*sign;
+            var x:Number = wa*a[0]+wb*b[0];
+            var y:Number = wa*a[1]+wb*b[1];
+            var z:Number = wa*a[2]+wb*b[2];
+            var w:Number = wa*a[3]+wb*b[3];
+            var n:Number = 2/(x*x+y*y+z*z+w*w);
+            return [1-n*(y*y+z*z),n*(x*y-z*w),n*(x*z+y*w),
+                    n*(x*y+z*w),1-n*(x*x+z*z),n*(y*z-x*w),
+                    n*(x*z-y*w),n*(y*z+x*w),1-n*(x*x+y*y)];
+        }
+
+
+        // EN: Return [lower sample index, local transforms] at the requested finite
+        // source time. Exact keys borrow the existing immutable sample.
+        // RU: Вернуть [индекс нижнего кадра, локальные преобразования] в конечный
+        // момент исходного времени. Точные ключи используют уже готовые кадры.
+        public function interpolate(time:Number):* {
+            var times:* = this.times;
+            var frames:* = this.frames;
+            var last:Number = times.length-1;
+            if (last < 0 || !(time >= times[0] && time <= times[last])) {
+                return null;
+            }
+            var i:Number = 0;
+            while (i < last && times[i+1] <= time) {
+                i = i+1;
+            }
+            if (times[i] == time) {
+                return [i,frames[i]];
+            }
+            var u:Number = (time-times[i])/(times[i+1]-times[i]);
+            var a:* = frames[i];
+            var b:* = frames[i+1];
+            var rows:* = [];
+            var p:* = null;
+            var q:* = null;
+            for (var j:Number = 0; j < a.length; j = j+1) {
+                p = a[j][0];
+                q = b[j][0];
+                rows.push([[p[0]+u*(q[0]-p[0]),p[1]+u*(q[1]-p[1]),p[2]+u*(q[2]-p[2])],
+                           this.blendRotation(a[j][2],b[j][2],u)]);
+            }
+            return [i,rows];
+        }
+
+
         // EN: Validate a seven-field bone record against the next expected ID and joint count.
         // RU: Проверить семь полей кости по очередному индексу и количеству суставов.
         public function record(fields:*,index:Number,count:Number):Boolean {
@@ -86,7 +162,8 @@ package desktop {
             }
             var p:* = [Number(fields[1]),Number(fields[3]),-Number(fields[2])];
             var m:* = this.sampleRotation(Number(fields[4]),Number(fields[5]),Number(fields[6]));
-            rows.push([p,m]);
+            var q:* = this.quaternion(Number(fields[4]),Number(fields[5]),Number(fields[6]));
+            rows.push([p,m,q]);
             return true;
         }
 

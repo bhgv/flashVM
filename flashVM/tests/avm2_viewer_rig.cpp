@@ -39,6 +39,8 @@ enum Shot
 {
     Initial,     /* Bind pose / Исходная поза. */
     Skin,        /* Bind pose with bones hidden / Исходная модель без костей. */
+    BetweenSkin, /* Interpolated quarter-time pose / Промежуточная поза. */
+    BetweenReset, /* Return to time zero / Возврат к нулю. */
     RaisedSkin,  /* Next sample, skin only / Следующая поза без костей. */
     Raised,      /* Bones visible again / Скелет снова виден. */
     RaisedDrag,  /* IK over authored pose / ИК поверх записанной позы. */
@@ -115,7 +117,7 @@ bool inspect(const Bytes *frames, const Bytes *reference)
 {
     for (int i = 0; i < Count; ++i)
     {
-        const bool skin = i == Skin || i == RaisedSkin || i == KickSkin || i == RestSkin;
+        const bool skin = i == Skin || i == BetweenSkin || i == BetweenReset || i == RaisedSkin || i == KickSkin || i == RestSkin;
         const Bytes &base = frames[skin ? Skin : Initial];
         const unsigned int changed = difference(base, frames[i]);
         const unsigned int legs = difference(base, frames[i], 245);
@@ -124,7 +126,7 @@ bool inspect(const Bytes *frames, const Bytes *reference)
         {
             CHECK(difference(frames[i], reference[i]) == 0);
         }
-        if (i == Raised || i == RaisedSkin || i == RaisedDrag || i == Dragged)
+        if (i == BetweenSkin || i == Raised || i == RaisedSkin || i == RaisedDrag || i == Dragged)
         {
             CHECK(changed > 200 && !legs);
         }
@@ -142,6 +144,7 @@ bool inspect(const Bytes *frames, const Bytes *reference)
         }
     }
     CHECK(difference(frames[Initial], frames[Skin]) > 200);
+    CHECK(difference(frames[BetweenSkin], frames[RaisedSkin]) > 200);
     CHECK(difference(frames[Raised], frames[RaisedDrag]) > 200);
     CHECK(difference(frames[Raised], frames[Dragged]) > 200);
     return true;
@@ -167,6 +170,16 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
     state.last_code = FVM_KEY_SHIFT;
     state.down[FVM_KEY_SHIFT] = 1;
     CHECK(fvm_input_dispatch_keyboard(context, &state, 1) == FVM_OK);
+    state.last_code = FVM_KEY_CONTROL;
+    state.down[FVM_KEY_CONTROL] = 1;
+    CHECK(fvm_input_dispatch_keyboard(context, &state, 1) == FVM_OK);
+    CHECK(fvm_input_dispatch_mouse_wheel(context, 1, 310, 213) == FVM_OK);
+    CHECK(render(context, trace.root, frames[BetweenSkin]));
+    CHECK(fvm_input_dispatch_mouse_wheel(context, -1, 310, 213) == FVM_OK);
+    CHECK(render(context, trace.root, frames[BetweenReset]));
+    state.down[FVM_KEY_CONTROL] = 0;
+    CHECK(fvm_input_dispatch_keyboard(context, &state, 0) == FVM_OK);
+    state.last_code = FVM_KEY_SHIFT;
     CHECK(fvm_input_dispatch_mouse_wheel(context, 1, 310, 213) == FVM_OK);
     CHECK(render(context, trace.root, frames[RaisedSkin]));
     CHECK(gesture(context, 325, 23, 325, 23));

@@ -14,3 +14,9 @@ gesture true true
 ik true true
 reselect true
 loop true
+blend load true 9
+seek true 0 2
+short arc true true true
+seek bounds false false false 2
+key 1 true
+second interval 1 true

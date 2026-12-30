@@ -41,6 +41,9 @@ Open `woman.smd`, an original stylized adult female character in Valve SMD versi
 
 Two-link inverse kinematics (IK) clamps the target to reachable distance. SMD hand and foot joint names must begin with hand_ or foot_. Anatomical angle limits, collision and pose export are not implemented yet. The sample uses one full-weight bone per vertex; the SMD reader also accepts up to four explicit influences. Hold Shift and turn the wheel over the figure. Nine poses show the arm waving. [Selecting a frame](viewer-3d-rig.md) clears manual changes. General glTF/GLB/STEP import is still pending in this viewer.
 
+
+For fractional time steps use [Ctrl+Shift+wheel](viewer-3d-time.md).
+
 ## 4. Runtime graphics
 
 Open a model and read the status line. For solid faces the viewer calls [BitmapData.drawMesh3D](../../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.md) with a private D24 depth buffer. The next redraw uses the [player’s renderer policy](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md).
