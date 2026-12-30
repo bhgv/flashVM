@@ -27,7 +27,7 @@ Open [LeaseButtonMovie.as](LeaseButtonMovie.as). This is a real source-built
 SWF document class, with a rectangular Sprite and a click listener. The
 essential application logic is:
 
-```actionscript
+```as3
 private var handler:Function;
 private var last:int;
 
@@ -81,8 +81,11 @@ its saved copy so it survives collection even after the UI changes handlers.
 
 ## 4. Switch to a DisVM provider
 
-The [actual Limbo module](../../../../lib/styxrpc/tests/flashvm/limbo.b)
-used by the paired integration test has a declared export next:
+The [dedicated tutorial module LeaseButtonProvider.b](LeaseButtonProvider.b)
+belongs to this example, not the general test fixture. Its module declaration
+defines a single export next: fn(n: int): int. The function knows nothing
+about the UI or FlashVM; it returns an integer or raises a Limbo exception
+on zero. The module has no init and is a Dis library, not a standalone command.
 
 ```limbo
 next(n: int): int
@@ -93,6 +96,17 @@ next(n: int): int
     return n + 1;
 }
 ```
+
+
+The driver compiles LeaseButtonProvider.b to button-provider.dis in a
+temporary directory and publishes only next using
+`--export button-provider.dis button-provider.dis next` on the existing
+[DisVM library provider](../../../../disVM/runtime/TERMINAL-LAUNCH-CLI.md).
+The host verifies the declaration at mounted/button-provider.dis; the
+ordinary limbo.dis fixture remains separate for other checks.
+Open the source from **Help → Tutorials → External functions →
+One AS3 button: C and DisVM**. Build and run the paired example with the
+commands below, not the ordinary Run Movie command.
 
 The host has an existing host-authorized Styx session and
 a module declaration. The tutorial does not set up network authentication.
@@ -191,12 +205,20 @@ both execution modes. Look for:
 
 ```text
 button result = 141
+Dis provider rejected zero
 saved local handler revoked
 button result = 42
 saved remote handler revoked
 button result = 42
 lease button mode=1 PASS
 ```
+
+For an edited copy saved from the Limbo editor, add
+`--button-provider /absolute/path/LeaseButtonProvider.b`. The default is
+the repository source; the check expects the original next contract and
+42 for input 41. The project's own Limbo compiler (own-limbo/limbo_dis
+from the DisVM build) can be supplied to --limbo instead of the temporary
+limbo-bootstrap; this route was also tested.
 
 Mode 2 is native JIT. There are also other integration-test messages.
 The headless executable is a host example, not a standalone SWF intended to

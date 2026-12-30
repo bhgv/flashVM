@@ -485,6 +485,8 @@ Unloaded providers leave rooted saved Functions returning [FVM_NOT_FOUND](../inc
 Paired CTest covers UNIX and TCP loopback with interpreter and native JIT, headless and on one machine.
 The tutorial does not close G8, ANE/FRE or hardware platform acceptance.
 
+**0.2896:** [Lesson in Help → Tutorials → External functions](../../ide/tutorials/external-functions.md) uses its own [Limbo module](../examples/embedding/lease_button/LeaseButtonProvider.b). The paired test compiles it, exposes only next, verifies the remote zero error, recovery and result 42. Both the project Limbo compiler and bootstrap were exercised. The installed help catalog verifies both locales and exact source payloads. This is not physical IDE UI acceptance.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

@@ -203,7 +203,12 @@ int test_object_module_call(FVM_Context *context, StyxClient *session)
 #ifdef FVM_LEASE_BUTTON_MOVIE
     if (ok)
     {
-        ok = lease_button_lesson(FVM_LEASE_BUTTON_MOVIE, FVM_LEASE_BUTTON_MODULE, &spec);
+        /* EN: Restrict the lesson to its own exported scalar provider.
+         * RU: Ограничить урок отдельным скалярным провайдером. */
+        const FVM_StyxRpcLoadSpec lesson = {
+            session, "mounted/button-provider.dis", imports, 1, TEST_MANAGED_PID, WAIT_MS, NULL
+        };
+        ok = lease_button_lesson(FVM_LEASE_BUTTON_MOVIE, FVM_LEASE_BUTTON_MODULE, &lesson);
     }
 #endif
     return ok;

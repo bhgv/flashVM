@@ -329,7 +329,14 @@ def main():
         profiles.add_argument("--" + option, dest="profile", action="store_const", const=profile)
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--tcp", action="store_true", help="use a direct TCP loopback connection")
+    parser.add_argument("--button-provider", type=lambda value: Path(value).resolve(),
+                        help="edited Limbo .b source for the module-load button lesson")
     args = parser.parse_args()
+    if args.button_provider is not None:
+        if args.profile != "module-load" or args.direction != "flash-to-dis":
+            parser.error("--button-provider requires --direction flash-to-dis --module-load")
+        if args.button_provider.suffix.lower() != ".b" or not args.button_provider.is_file():
+            parser.error("--button-provider must name an existing Limbo .b file")
     tests = Path(__file__).resolve().parent
     mode = "--jit" if args.jit else "--no-jit"
     with tempfile.TemporaryDirectory(prefix="flashvm-styxrpc-") as scratch:
@@ -369,6 +376,14 @@ def main():
             image = compile_image(args, directory, tests / owner, module)
             dispatcher = compile_image(args, directory, args.source / "limbo/scalarowner.b", "dispatcher.dis")
             arguments = [piece for name in exports for piece in ("--export", image.name, image.name, name)]
+            # EN: Publish the separate lesson source alongside the general test fixture.
+            # RU: Опубликовать отдельный исходник урока рядом с общей фикстурой.
+            if args.profile == "module-load":
+                provider = args.button_provider or (args.source.parent /
+                    "flashVM/examples/embedding/lease_button/LeaseButtonProvider.b")
+                if provider.is_file():
+                    button = compile_image(args, directory, provider, "button-provider.dis")
+                    arguments.extend(("--export", button.name, button.name, "next"))
             disvm_listener_exchange(
                 directory,
                 lambda kind, *address: [args.runtime, "--styx-library-serve-" + kind, *address, *arguments,

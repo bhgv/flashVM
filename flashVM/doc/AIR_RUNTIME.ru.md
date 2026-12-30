@@ -487,6 +487,8 @@ ctest -R 'module-load|flashvm-library|object-image'. На Linux x64 провер
 Парный CTest проверяет UNIX и TCP loopback в интерпретаторе и JIT; без окна, без двух физических машин.
 Туториал не закрывает G8, ANE/FRE и аппаратную приёмку платформ.
 
+**0.2896:** [Урок в меню Help → Tutorials → Внешние функции](../../ide/tutorials/external-functions.ru.md) использует отдельный [модуль Limbo](../examples/embedding/lease_button/LeaseButtonProvider.b). Парный тест компилирует его и публикует только next, проверяет удалённую ошибку на нуле, восстановление и результат 42. Проверены штатный компилятор Limbo и bootstrap. В установленном каталоге справки проверены обе локали и точные копии исходников. Это не приёмка физического интерфейса IDE.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

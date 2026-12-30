@@ -91,6 +91,14 @@ if(DVM_DESKTOP_BYTECODE)
     file(GLOB paired_as_sources "${root}/ide/as2/desktop-paired-*.as" "${root}/ide/as2/chrome/*.as")
     file(GLOB_RECURSE paired_tutorials "${root}/ide/tutorials/*.md" "${root}/ide/tutorials/*.svg"
         "${root}/ide/tutorials/catalog.json")
+    # EN: A changed menu can introduce new lesson files even under CMake 3.10.
+    # RU: Изменение меню может добавить файлы уроков даже под CMake 3.10.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${root}/ide/tutorials/catalog.json")
+    # EN: Keep the two editable paired lesson inputs explicit for the 3.10 profile.
+    # RU: Явно учесть два редактируемых исходника парного урока в профиле 3.10.
+    set(button_lesson_sources
+        "${root}/flashVM/examples/embedding/lease_button/LeaseButtonMovie.as"
+        "${root}/flashVM/examples/embedding/lease_button/LeaseButtonProvider.b")
     file(GLOB_RECURSE paired_reference "${root}/ide/reference/*.md" "${root}/ide/reference/*.tsv"
         "${root}/ide/reference/*.svg" "${root}/flashVM/doc/*.md")
     list(APPEND paired_reference "${root}/ide/MOVIECLIP-AUTHORING.md" "${root}/ide/MOVIECLIP-AUTHORING.ru.md")
@@ -154,7 +162,8 @@ if(DVM_DESKTOP_BYTECODE)
     endif()
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/help-volumes/.manifest"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_desktop_help.py" "${CMAKE_CURRENT_BINARY_DIR}/help-volumes" ${help_example_args}
-        DEPENDS ${help_example_dependencies} "${root}/ide/build_help_examples.py" ${paired_tutorials} ${paired_reference} "${root}/ide/reference/shortcuts.txt"
+        DEPENDS ${help_example_dependencies} "${root}/ide/build_help_examples.py" ${paired_tutorials} ${paired_reference}
+            ${button_lesson_sources} "${root}/ide/reference/shortcuts.txt"
             "${course_packager}" ${course_files} "${global_packager}" ${global_files} ${global_discovered}
             "${root}/ide/build_desktop_help.py" "${root}/ide/help_editable_examples.py" "${root}/ide/help_example_projects.py" "${root}/ide/help_run_catalog.py" "${root}/ide/help_review_catalog.py" "${root}/ide/build_tutorials.py"
             "${root}/ide/build_editor_catalog.py" "${root}/ide/as3_catalog.py" "${root}/ide/editor_reference_data.py"

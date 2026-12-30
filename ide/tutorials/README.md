@@ -4,6 +4,10 @@
 
 Open **Help → Tutorials** on the right shelf of the IDE. Choose the language, section and operation in the Help window. The diagrams identify the controls and show the result on the Stage.
 
+## External functions
+
+- [One AS3 button: C and DisVM](external-functions.md)
+
 ## Getting started
 
 - [Open an SVG drawing window](new-svg.md)

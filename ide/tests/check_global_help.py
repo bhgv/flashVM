@@ -13,6 +13,51 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build_global_help import ROOT, MAX_SHARD, inventory, reader_path, source_documents
 
 
+# EN: Follow the installed Tutorials index to the paired lesson, then verify both
+# editable source payloads and the full guide in each language.
+# RU: Пройти от указателя уроков к парному уроку, затем проверить обе
+# редактируемые копии исходников и полное руководство в каждой локали.
+def check_external_functions(directory, sections, lessons, read):
+    group = [row.split("\t") for row in sections.splitlines()
+             if row.startswith("External functions\tВнешние функции\t")]
+    rows = [row.split("\t") for row in lessons.splitlines()]
+    if len(group) != 1:
+        raise RuntimeError("missing external functions in Tutorials")
+    start, count = map(int, group[0][2:])
+    if [row[0] for row in rows[start:start + count]] != ["external-functions"]:
+        raise RuntimeError("external function tutorial outside its menu section")
+
+    prefix = "flashVM/examples/embedding/lease_button/"
+    names = (("LeaseButtonMovie.as", "LeaseButtonMovie.as3"),
+             ("LeaseButtonProvider.b", "LeaseButtonProvider.b"))
+    with ZipFile(directory / "example-source.zip") as source:
+        for locale, suffix in (("en", ".md"), ("ru", ".ru.md")):
+            article = read("tutorials/external-functions" + suffix)
+            title = rows[start][1 if locale == "en" else 2]
+            if not article.startswith("# " + title + "\n"):
+                raise RuntimeError(f"wrong external functions lesson for {locale}")
+            if reader_path(prefix + "README.md", locale) not in article:
+                raise RuntimeError(f"missing installed full guide for {locale}")
+            read(reader_path(prefix + "README.md", locale))
+            for filename, draft in names:
+                match = re.search(r"\[" + re.escape(filename) + r"\]\(examples/edit/" +
+                                  locale + r"/(edit[0-9a-f]+)\.md\)", article)
+                if match is None:
+                    raise RuntimeError(f"{locale}: missing editable source {filename}")
+                key = match[1]
+                payload = source.read(f"examples/edit/{key}.txt")
+                if payload != (draft + "\n").encode() + (ROOT / prefix / filename).read_bytes():
+                    raise RuntimeError(f"{locale}: changed source payload {filename}")
+                preview = source.read(f"examples/edit/{locale}/{key}.md").decode()
+                if f"open-example/{key}" not in preview:
+                    raise RuntimeError(f"{locale}: source has no Open in editor action")
+            if "images/external-functions.svg" not in article:
+                raise RuntimeError(f"{locale}: missing tutorial diagram")
+        read("tutorials/images/external-functions.svg")
+        read("tutorials/images/external-functions.svg.draw")
+    print("PASS external functions tutorial menu, both languages, exact AS3/Dis sources and guide")
+
+
 # EN: Read each logical asset using the same volume map as the IDE; fail on a missing member.
 # RU: Читать логические ресурсы через карту томов IDE; сообщить об отсутствующем файле.
 def check(directory, require_translations=False):
@@ -34,6 +79,7 @@ def check(directory, require_translations=False):
         return volumes[locations[path]].read(path).decode()
 
     try:
+        check_external_functions(directory, sections, lessons, read)
         # EN: Check the real public owner and both installed localized API articles.
         # RU: Проверить настоящего владельца и установленные статьи API на двух языках.
         owner = "flash.events.TouchEvent"

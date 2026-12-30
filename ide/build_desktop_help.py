@@ -11,7 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from as3_catalog import generated_articles
 from build_course_help import write_course
 from build_editor_catalog import catalog_records
-from build_global_help import write_global
+from build_global_help import write_global, rewrite, ROOT as PROJECT_ROOT
 from build_help_examples import EXAMPLES, SOURCES, compile_examples
 from help_editable_examples import EditableExamples
 from help_run_catalog import executable_cases
@@ -182,8 +182,17 @@ def write_tree(root, movies):
             for locale, title, suffix in (("en", english, ".md"), ("ru", russian, ".ru.md")):
                 name = key + suffix
                 path = f"tutorials/{name}"
-                lesson = course_lessons[path] if path in course_lessons else (TUTORIALS / name).read_text(encoding="utf-8")
-                lesson = editable.article(lesson, locale, origin="ide/tutorials/" + name)
+                origin = "ide/tutorials/" + name
+                if path in course_lessons:
+                    lesson = course_lessons[path]
+                else:
+                    # EN: Keep local diagrams in the lesson volume; other checked repository
+                    # documents use their installed global pages and source previews.
+                    # RU: Схемы оставить в томе урока; ссылки на документы проекта
+                    # вести на установленные глобальные статьи и исходники.
+                    lesson = rewrite(PROJECT_ROOT, origin, (TUTORIALS / name).read_text(encoding="utf-8"),
+                        lambda relative: relative[len("ide/tutorials/"):] if relative.startswith("ide/tutorials/images/") else None)
+                lesson = editable.article(lesson, locale, origin=origin)
                 write(path, lesson, topic)
                 searchable[locale].append((title, path, "", lesson))
             write_figure(write, TUTORIALS / "images" / f"{key}.svg", "tutorials/images", topic)

@@ -27,7 +27,7 @@
 класса документа SWF. Он рисует прямоугольник Sprite и подписывается на
 событие клика. Главное в нём:
 
-```actionscript
+```as3
 private var handler:Function;
 private var last:int;
 
@@ -80,8 +80,12 @@ fvm_avm1_external_invoke(ctx, "setHandler", 1, &argument, &result);
 
 ## 4. Переключимся на обработчик из DisVM
 
-[Настоящий модуль Limbo](../../../../lib/styxrpc/tests/flashvm/limbo.b)
-из парного интеграционного теста экспортирует next:
+[Собственный учебный модуль LeaseButtonProvider.b](LeaseButtonProvider.b)
+принадлежит этому примеру, а не общей тестовой фикстуре. Объявление модуля
+задаёт контракт одного экспорта next: fn(n: int): int. Функция не знает
+ничего о UI или FlashVM; она возвращает целое либо поднимает исключение
+Limbo для нуля. Модуль не имеет init и является библиотекой Dis, а не
+самостоятельной командой.
 
 ```limbo
 next(n: int): int
@@ -92,6 +96,17 @@ next(n: int): int
     return n + 1;
 }
 ```
+
+
+Драйвер компилирует LeaseButtonProvider.b в button-provider.dis в
+временном каталоге и публикует только next через
+`--export button-provider.dis button-provider.dis next` штатного
+[библиотечного провайдера DisVM](../../../../disVM/runtime/TERMINAL-LAUNCH-CLI.ru.md).
+Хост проверяет декларацию по пути mounted/button-provider.dis; обычная
+фикстура limbo.dis используется отдельно остальными проверками.
+Исходник можно открыть из **Help → Tutorials → Внешние функции →
+Одна кнопка AS3: C и DisVM**. Сборка и запуск парного примера выполняются
+командами ниже, а не обычным Run Movie.
 
 У хоста уже есть разрешённая им Styx-сессия и описание модуля. Туториал
 не настраивает сетевую аутентификацию.
@@ -189,12 +204,20 @@ python3 lib/styxrpc/tests/flashvm/run.py \
 
 ```text
 button result = 141
+Dis provider rejected zero
 saved local handler revoked
 button result = 42
 saved remote handler revoked
 button result = 42
 lease button mode=1 PASS
 ```
+
+Для изменённой копии, сохранённой из редактора Limbo, добавьте
+`--button-provider /absolute/path/LeaseButtonProvider.b`. По умолчанию
+берётся исходник из репозитория; проверка ожидает прежний контракт next и 42
+на входе 41. Вместо временного limbo-bootstrap параметру --limbo можно
+передать собственный компилятор Limbo из сборки DisVM
+(own-limbo/limbo_dis); этот путь также проверен.
 
 Mode 2 — нативный JIT. Также выводятся другие сообщения интеграционного
 теста. Программа без окна — пример хоста, а не самостоятельный SWF,

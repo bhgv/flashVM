@@ -138,6 +138,12 @@ static int run(FVM_Context *context, const char *movie, const char *path,
         CHECK(fvm_gc_pin(context, proxy.object) == FVM_OK); /* [GC:] Keep until explicit unload / Удержать. */
         CHECK(fvm_styxrpc_module_lease(context, proxy.object, "next", &remote, &lease) == FVM_OK); /* Exact method. */
         CHECK(fvm_gc_pin(context, remote) == FVM_OK); /* [GC:] Saved remote reference / Сохранить ссылку. */
+        fvm_value_number(&argument, 0); /* Provider deliberately raises / Провайдер отклоняет ноль. */
+        CHECK(fvm_function_invoke(context, remote, NULL, 1, &argument, &result) == FVM_EXCEPTION);
+        CHECK(fvm_exception_get(context, &result) == FVM_OK && result.type == FVM_VALUE_STRING);
+        CHECK(!strcmp(result.string, "Styx RPC remote function failed"));
+        CHECK(fvm_exception_clear(context) == FVM_OK); /* Recover before next click / Снять исключение. */
+        puts("Dis provider rejected zero"); /* Confirm real remote failure / Удалённая ошибка. */
         CHECK(connect_handler(context, remote)); /* Same AS3 instance / Тот же экземпляр. */
     } else {
         CHECK(connect_handler(context, NULL)); /* No remote provider / Отключить кнопку. */
