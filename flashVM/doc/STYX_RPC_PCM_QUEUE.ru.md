@@ -15,6 +15,8 @@
 Автоматического подключения микшера AS/SWF пока нет. Это отдельная
 возможность существующей VFS DisVM, не второй нативный API устройств.
 
+[Асинхронный командный worker](STYX_RPC_PCM_QUEUE_WORKER.ru.md): операции без сетевого ожидания у владельца.
+
 - [open](FVM_STYXRPC_PCM_QUEUE_OPEN.ru.md)
 - [status](FVM_STYXRPC_PCM_QUEUE_STATUS.ru.md)
 - [send](FVM_STYXRPC_PCM_QUEUE_SEND.ru.md)

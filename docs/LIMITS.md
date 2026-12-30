@@ -191,3 +191,5 @@ StyxVM was not found there. Add limits identified by later review and
 include their enforcement sites.
 
 - [DQP1](../disVM/native/media/PLAYBACK_QUEUE.md): 4096 staging bytes, 40-byte snapshot, up to 262144 FIFO frames; SDL cap 32768 bytes. Not DAC time. Control offsets require 64-bit positional I/O; Linux64 uses Sys.seek, Sys.pread/pwrite not yet implemented.
+
+- [DQP1 worker](../flashVM/doc/STYX_RPC_PCM_QUEUE_WORKER.md): one operation, up to 4096 PCM bytes; next operation after take, snapshot may be stale.

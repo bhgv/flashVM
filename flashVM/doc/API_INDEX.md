@@ -2,7 +2,7 @@
 
 [PCM through DisVM VFS](STYX_RPC_PCM.md) · [open](FVM_STYXRPC_PCM_OPEN.md) · [recv](FVM_STYXRPC_PCM_RECV.md) · [send](FVM_STYXRPC_PCM_SEND.md) · [output](FVM_STYXRPC_PCM_OUTPUT.md) · [close](FVM_STYXRPC_PCM_CLOSE.md)
 
-[Controllable paired PCM queue](STYX_RPC_PCM_QUEUE.md)
+[Controllable paired PCM queue](STYX_RPC_PCM_QUEUE.md) · [Command worker](STYX_RPC_PCM_QUEUE_WORKER.md)
 
 [Asynchronous PCM output](STYX_RPC_PCM_ASYNC.md) · [start](FVM_STYXRPC_PCM_ASYNC_START.md) · [output](FVM_STYXRPC_PCM_ASYNC_OUTPUT.md) · [status](FVM_STYXRPC_PCM_ASYNC_STATUS.md) · [destroy](FVM_STYXRPC_PCM_ASYNC_DESTROY.md)
 

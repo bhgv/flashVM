@@ -15,6 +15,8 @@ Call only from a serialized host I/O worker; each call may wait on the network.
 No AS/SWF mixer binding is installed automatically. This is a separate
 capability of the existing DisVM VFS, not another native device API.
 
+[Asynchronous command worker](STYX_RPC_PCM_QUEUE_WORKER.md): operations without network waits on the owner.
+
 - [open](FVM_STYXRPC_PCM_QUEUE_OPEN.md)
 - [status](FVM_STYXRPC_PCM_QUEUE_STATUS.md)
 - [send](FVM_STYXRPC_PCM_QUEUE_SEND.md)

@@ -54,12 +54,12 @@ init()
     f := sys->open("/media/audioqueue", Sys->ORDWR);
     check(f != nil, "open");
     b := snapshot(f);
-    check(word(b, 12) == 1 && word(b, 16) == 1024 && word(b, 20) == 0, "paused and empty");
+    check(word(b, 12) == 1 && word(b, 16) >= 1024 && word(b, 20) == 0, "paused and empty");
     pcm := array[4096] of byte;
     for (i := 0; i < len pcm; i++) {
         pcm[i] = byte i;
     }
-    # The fixture has 4096 bytes of capacity; use deliberately uneven chunks.
+    # Stage one 4096-byte block using deliberately uneven chunks.
     pos := 0;
     while (pos < len pcm) {
         count := len pcm - pos;

@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--limbo", required=True, type=Path)
     parser.add_argument("--module", required=True, type=Path)
     parser.add_argument("--jit", action="store_true")
+    parser.add_argument("--provider-arg", action="append", default=[])
     parser.add_argument("--source", type=Path, default=Path(__file__).with_suffix(".b"))
     parser.add_argument("--marker", default="PASS mounted PCM")
     args = parser.parse_args()
@@ -26,7 +27,7 @@ def main():
                         "-o", image, args.source.resolve()], check=True, timeout=15)
         client, server = socket.socketpair()
         with client, server:
-            with subprocess.Popen([args.provider.resolve(), str(server.fileno())],
+            with subprocess.Popen([args.provider.resolve(), str(server.fileno())] + args.provider_arg,
                                   pass_fds=(server.fileno(),)) as provider:
                 server.close()
                 try:

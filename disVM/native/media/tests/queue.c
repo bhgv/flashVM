@@ -19,6 +19,10 @@
 
 #define CHECK(phase, expression) ((expression) ? 1 : (fprintf(stderr, "queue phase %d failed\n", phase), 0))
 
+/* EN: Companion test shares this exact provider fixture.
+ * RU: Дополнительный тест использует тот же провайдер. */
+int test_queue_worker(StyxClient *c, int mode);
+
 typedef struct Queue
 {
     size_t pending;
@@ -255,11 +259,14 @@ static int grants(void)
  * RU: Запустить тест протокола либо fixture для настоящего маунта Limbo. */
 int main(int argc, char **argv)
 {
-    if (argc == 2 && strcmp(argv[1], "legacy"))
+    int worker = argc == 2 && !strcmp(argv[1], "worker");
+    int fail = argc == 2 && !strcmp(argv[1], "worker-fail");
+    int disconnect = argc == 2 && !strcmp(argv[1], "worker-disconnect");
+    int legacy = argc == 2 && !strcmp(argv[1], "legacy");
+    if (argc == 2 && !worker && !fail && !disconnect && !legacy)
     {
         return serve_peer(atoi(argv[1]), 1);
     }
-    int legacy = argc == 2;
     int fd[2], code;
     if (!codec() || !failure() || !cancelled_commit() || !grants() || socketpair(AF_UNIX, SOCK_STREAM, 0, fd))
     {
@@ -281,7 +288,8 @@ int main(int argc, char **argv)
     StyxClient *c = styxclientmountfd(fd[0], 1024, "queue-test", "", 2000, 8);
     FVM_StyxPcmQueue *q = NULL;
     int good = legacy ? c && fvm_styxrpc_pcm_queue_open(c, "audioqueue", 48000, 2,
-        NULL, NULL, &q) != FVM_OK && !q : inspect(c);
+        NULL, NULL, &q) != FVM_OK && !q :
+        (worker || fail || disconnect ? test_queue_worker(c, disconnect ? 2 : fail) : inspect(c));
     fvm_styxrpc_pcm_queue_close(q);
     styxclientshutdown(c);
     styxclientfree(c);

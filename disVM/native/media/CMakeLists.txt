@@ -66,14 +66,25 @@ if(BUILD_TESTING)
         set_tests_properties(disvm-pcm-sdl-dummy PROPERTIES TIMEOUT 10)
     endif()
     if(DVM_MEDIA_HOSTED AND UNIX AND NOT ANDROID)
-        add_executable(disvm-pcm-queue-test tests/queue.c tests/fake.c
-            ../../../flashVM/src/styxrpc/pcm_queue.c)
+        if(APPLE)
+            set(pcm_test_port mac)
+        else()
+            set(pcm_test_port linux)
+        endif()
+        add_executable(disvm-pcm-queue-test tests/queue.c tests/queue_worker.c tests/fake.c
+            ../../../flashVM/src/styxrpc/pcm_queue.c ../../../flashVM/src/styxrpc/pcm_queue_worker.c
+            ../../../flashVM/ports/${pcm_test_port}/thread.c
+            ../../../flashVM/ports/${pcm_test_port}/channel_sync.c)
         target_include_directories(disvm-pcm-queue-test PRIVATE ../../../flashVM/include)
         target_link_libraries(disvm-pcm-queue-test PRIVATE disvm_pcm_tree StyxRpc::launch)
         set_target_properties(disvm-pcm-queue-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
         add_test(NAME disvm-pcm-queue COMMAND disvm-pcm-queue-test)
         add_test(NAME disvm-pcm-queue-legacy COMMAND disvm-pcm-queue-test legacy)
-        set_tests_properties(disvm-pcm-queue disvm-pcm-queue-legacy PROPERTIES TIMEOUT 15)
+        add_test(NAME disvm-pcm-queue-worker COMMAND disvm-pcm-queue-test worker)
+        add_test(NAME disvm-pcm-queue-worker-failure COMMAND disvm-pcm-queue-test worker-fail)
+        add_test(NAME disvm-pcm-queue-worker-disconnect COMMAND disvm-pcm-queue-test worker-disconnect)
+        set_tests_properties(disvm-pcm-queue disvm-pcm-queue-legacy disvm-pcm-queue-worker
+            disvm-pcm-queue-worker-failure disvm-pcm-queue-worker-disconnect PROPERTIES TIMEOUT 15)
         add_executable(disvm-pcm-wire-test tests/wire.c tests/fake.c
             ../../../flashVM/src/styxrpc/pcm.c)
         target_include_directories(disvm-pcm-wire-test PRIVATE ../../../flashVM/include)
@@ -102,11 +113,6 @@ if(BUILD_TESTING)
         set_target_properties(disvm-pcm-owner-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
         add_test(NAME disvm-pcm-paired-owner COMMAND disvm-pcm-owner-test)
         set_tests_properties(disvm-pcm-paired-owner PROPERTIES TIMEOUT 5)
-        if(APPLE)
-            set(pcm_test_port mac)
-        else()
-            set(pcm_test_port linux)
-        endif()
         add_executable(disvm-pcm-async-output-test tests/playback_async.c
             ../../../flashVM/src/styxrpc/pcm.c ../../../flashVM/src/styxrpc/pcm_async.c
             ../../../flashVM/ports/${pcm_test_port}/thread.c
@@ -142,6 +148,17 @@ if(BUILD_TESTING)
                     --source "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted_queue.b"
                     --marker "PASS mounted DQP1" ${mode_args})
                 set_tests_properties("disvm-pcm-queue-mounted-${mode}" PROPERTIES TIMEOUT 35)
+                if(DVM_MEDIA_SDL2)
+                    add_test(NAME "disvm-pcm-queue-sdl-mounted-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
+                        "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"
+                        --provider "$<TARGET_FILE:disvm-pcm-device>" --runtime "${DVM_MEDIA_DISVM}"
+                        --limbo "${DVM_MEDIA_LIMBO}" --module "${CMAKE_CURRENT_SOURCE_DIR}/../../upstream/module"
+                        --source "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted_queue.b"
+                        --marker "PASS mounted DQP1" --provider-arg=sdl --provider-arg=-
+                        --provider-arg=48000 --provider-arg=2 --provider-arg=playback ${mode_args})
+                    set_tests_properties("disvm-pcm-queue-sdl-mounted-${mode}" PROPERTIES
+                        TIMEOUT 35 ENVIRONMENT "SDL_AUDIODRIVER=dummy")
+                endif()
             endforeach()
         endif()
     endif()
