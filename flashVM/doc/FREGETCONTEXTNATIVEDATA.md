@@ -24,6 +24,9 @@ data. Its owner must release any resources, usually in the context finalizer.
 While a context is active, a missing or different context or a null output
 pointer gives `FRE_INVALID_ARGUMENT`. Failure leaves the output unchanged.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 In the context finalizer, release the counter allocated in the

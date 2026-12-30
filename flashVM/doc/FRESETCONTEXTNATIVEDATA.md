@@ -25,6 +25,9 @@ store an invocation-scoped `FREObject` here for later use.
 With an active context, a null or different context gives
 `FRE_INVALID_ARGUMENT`. Failure preserves the previous pointer.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 Inside the [initializer of a new context](FVM_FRE_CONTEXT_CREATE.md), allocate an optional counter starting

@@ -23,6 +23,9 @@ gives `FRE_INSUFFICIENT_MEMORY`. Reserving a handle may briefly wait for the
 registry lock. If no more handle identifiers are available, the function
 returns `FRE_ILLEGAL_STATE`.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 The [counter callback](FVM_FRE_CONTEXT_CREATE.md) returns the number of arguments it received. With

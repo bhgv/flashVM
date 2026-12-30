@@ -22,6 +22,9 @@ A non-null handle outside this invocation gives `FRE_INVALID_OBJECT`.
 Null, a Boolean or a String gives `FRE_TYPE_MISMATCH`. No implicit numeric
 conversion takes place.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 Inside a callback, return twice the first argument. A missing or nonnumeric

@@ -1,14 +1,19 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bounded Valve SMD reference mesh: topological joints, skin weights, FK and IK.
- * RU: Ограниченная эталонная сетка Valve SMD: кости, веса, прямая и обратная кинематика.
+ * EN: Bounded Valve SMD mesh with bind rotations, sampled poses, weighted skin, FK and IK.
+ * RU: Ограниченная сетка Valve SMD с позами, весами, прямой и обратной кинематикой.
  */
 package desktop {
     public final class RigMesh3D {
-        public var points:* = [];
-        public var faces:* = [];
-        public var joints:* = [];   // EN/RU: [name,parent,bind position,angle Z,angle Y,IK matrix].
-        public var posedJoints:* = [];
-        public var line:Number = 0;
+        public var points:* = [];    // EN/RU: Skinned vertices / вершины после деформации.
+        public var faces:* = [];     // EN/RU: Vertex indices and material / индексы и материал.
+        public var joints:* = [];   // EN/RU: [name,parent,bind position,angle Z,angle Y,IK matrix,inverse bind].
+        public var posedJoints:* = []; // EN/RU: World pivots / центры суставов.
+        public var line:Number = 0; // EN/RU: Last SMD line / последняя строка.
+        public var frameCount:Number = 0; // EN/RU: Number of poses / количество поз.
+        public var frameIndex:Number = 0; // EN/RU: Current zero-based index / номер позы от нуля.
+        public var frameTime:Number = 0;  // EN/RU: SMD time / метка времени SMD.
+        private var clip:* = null; // EN/RU: Decoded pose samples / кадры анимации.
+        private var frame:* = null; // EN/RU: Active local transforms / локальные преобразования.
         private var rest:* = [];     // EN/RU: Original normalized vertices / исходные вершины.
         private var matrices:* = []; // EN/RU: World rotations at current pose / мировые вращения.
         private var weights:* = [];  // EN/RU: [bone,weight,...] / кости и веса.
@@ -21,47 +26,6 @@ package desktop {
             var z:Number = Number(fields[first+2]);
             return Math.abs(x) <= 1000000 && Math.abs(y) <= 1000000 && Math.abs(z) <= 1000000 ?
                 [x,z,-y] : null;
-        }
-
-        // EN: Admit a contiguous topological hierarchy (64 bones); one token names.
-        // RU: Принять топологическую иерархию до 64 костей; имя одним токеном.
-        private function node(fields:*):Boolean {
-            var joints:* = this.joints;
-            var count:Number = joints.length;
-            var parent:Number = Number(fields[2]);
-            var name:String = fields[1];
-            if (fields.length != 3 || count >= 64 || Number(fields[0]) != count ||
-                Math.floor(parent) != parent || (count == 0 ? parent != -1 : parent < 0 || parent >= count) ||
-                name.length < 3 || name.charCodeAt(0) != 34 || name.charCodeAt(name.length-1) != 34) {
-                return false;
-            }
-            joints.push([name.substring(1,name.length-1),parent,null,0,0,null]);
-            return true;
-        }
-
-        // EN: One reference frame; zero rest rotations (the sample's bind pose).
-        // RU: Один эталонный кадр; нулевые исходные вращения (bind pose образца).
-        private function bind(fields:*, index:Number):Boolean {
-            var joints:* = this.joints;
-            var j:* = null;
-            var parent:* = null;
-            var p:* = null;
-            var k:Number = 0;
-            if (fields.length != 7 || index >= joints.length || Number(fields[0]) != index ||
-                Number(fields[4]) != 0 || Number(fields[5]) != 0 || Number(fields[6]) != 0) {
-                return false;
-            }
-            p = this.xyz(fields,1);
-            if (p == null) { return false; }
-            j = joints[index];
-            if (j[1] >= 0) {
-                parent = joints[j[1]][2];
-                for (k = 0; k < 3; k = k + 1) {
-                    p[k] = p[k] + parent[k];
-                }
-            }
-            j[2] = p;
-            return true;
         }
 
         // EN: Decode standard SMD triangle vertices and up to four explicit weights.
@@ -112,13 +76,17 @@ package desktop {
             var fields:* = null;
             var section:Number = 0;
             var bindCount:Number = 0;
+            var clip:* = new RigPose3D();
             var corner:Number = 0;
             var color:Number = 0;
             var joints:* = this.joints;
             var rest:* = this.rest;
             var faces:* = this.faces;
             var first:Number = 0;
-            if (text.length > 131072) { return false; }
+            if (text.length > 131072 || joints.length != 0) {
+                return false;
+            }
+            this.clip = clip;
             rows = text.split("\n");
             for (var i:Number = 0; i < rows.length; i = i + 1) {
                 this.line = i+1;
@@ -128,18 +96,26 @@ package desktop {
                     section = 1;
                 } else if (section == 1 && fields[0] == "nodes" && fields.length == 1) {
                     section = 2;
-                } else if (section == 2 && fields[0] == "end" && joints.length > 0) {
+                } else if (section == 2 && fields[0] == "end" && fields.length == 1 && joints.length > 0) {
                     section = 3;
                 } else if (section == 2) {
-                    if (!this.node(fields)) { return false; }
+                    if (!RigPose3D.node(fields,joints)) {
+                        return false;
+                    }
                 } else if (section == 3 && fields[0] == "skeleton" && fields.length == 1) {
                     section = 4;
-                } else if (section == 4 && fields.length == 2 && fields[0] == "time" && fields[1] == "0") {
+                } else if (section == 4 || (section == 5 && fields[0] == "time")) {
+                    if ((section == 5 && bindCount != joints.length) || !clip.begin(fields)) {
+                        return false;
+                    }
+                    bindCount = 0;
                     section = 5;
-                } else if (section == 5 && fields[0] == "end" && bindCount == joints.length) {
+                } else if (section == 5 && fields[0] == "end" && fields.length == 1 && bindCount == joints.length) {
                     section = 6;
                 } else if (section == 5) {
-                    if (!this.bind(fields,bindCount)) { return false; }
+                    if (!clip.record(fields,bindCount,joints.length)) {
+                        return false;
+                    }
                     bindCount = bindCount + 1;
                 } else if (section == 6 && fields[0] == "triangles" && fields.length == 1) {
                     section = 7;
@@ -190,9 +166,21 @@ package desktop {
                 p=rest[i];
                 for (k=0;k<3;k=k+1) { p[k]=p[k]/radius; }
             }
-            for (i=0;i<joints.length;i=i+1) {
-                p=joints[i][2];
-                for (k=0;k<3;k=k+1) { p[k]=(p[k]-c[k])/radius; }
+            var clip:* = this.clip;
+            var frames:* = clip.frames;
+            clip.fit(c,radius);
+            this.frame = frames[0];
+            this.frameCount = frames.length;
+            this.kinematics();
+            var origins:* = this.posedJoints;
+            var matrices:* = this.matrices;
+            var m:* = null;
+            var joint:* = null;
+            for (i = 0; i < joints.length; i = i + 1) {
+                joint = joints[i];
+                joint[2] = origins[i];
+                m = matrices[i];
+                joint.push([m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]]);
             }
             this.pose();
             return true;
@@ -222,13 +210,13 @@ package desktop {
 
         // EN: Return the local FK rotation, optionally following a previously solved IK rotation.
         // RU: Вернуть локальное FK-вращение после ранее найденного IK-вращения.
-        private function localRotation(j:*):* {
+        private function localRotation(j:*,base:*):* {
             var cz:Number = Math.cos(j[3]);
             var sz:Number = Math.sin(j[3]);
             var cy:Number = Math.cos(j[4]);
             var sy:Number = Math.sin(j[4]);
             var m:* = [cz*cy,-sz,cz*sy,sz*cy,cz,sz*sy,-sy,0,cy];
-            return j[5] == null ? m : this.multiply(j[5],m);
+            return this.multiply(j[5] == null ? base : j[5],m);
         }
 
 
@@ -241,21 +229,20 @@ package desktop {
             var j:* = null;
             var parent:* = null;
             var p:* = null;
-            var b:* = null;
+            var frame:* = this.frame;
             var local:* = null;
             var origin:* = null;
             var q:* = null;
             var k:Number = 0;
             for (var i:Number = 0; i < joints.length; i = i + 1) {
                 j = joints[i];
-                p = j[2];
-                local = this.localRotation(j);
+                p = frame[i][0];
+                local = this.localRotation(j,frame[i][1]);
                 origin = [p[0],p[1],p[2]];
                 if (j[1] >= 0) {
                     parent = matrices[j[1]];
-                    b = joints[j[1]][2];
                     q = origins[j[1]];
-                    origin = this.rotate(parent,[p[0]-b[0],p[1]-b[1],p[2]-b[2]]);
+                    origin = this.rotate(parent,p);
                     for (k = 0; k < 3; k = k + 1) {
                         origin[k] = origin[k] + q[k];
                     }
@@ -287,14 +274,20 @@ package desktop {
             var dest:* = null;
             var k:Number = 0;
             var row:Number = 0;
-            for (var i:Number = 0; i < rest.length; i = i + 1) {
+            // EN: A model-space vertex must first lose its bone's bind transformation.
+            // RU: Для каждой вершины сначала отменить исходное преобразование кости.
+            var skin:* = [];
+            for (var i:Number = 0; i < joints.length; i = i + 1) {
+                skin.push(this.multiply(matrices[i],joints[i][6]));
+            }
+            for (i = 0; i < rest.length; i = i + 1) {
                 p = rest[i];
                 links = weights[i];
                 dest = [0,0,0];
                 for (k = 0; k < links.length; k = k + 2) {
                     b = joints[links[k]][2];
                     q = origins[links[k]];
-                    origin = this.rotate(matrices[links[k]],[p[0]-b[0],p[1]-b[1],p[2]-b[2]]);
+                    origin = this.rotate(skin[links[k]],[p[0]-b[0],p[1]-b[1],p[2]-b[2]]);
                     for (row = 0; row < 3; row = row + 1) {
                         dest[row] = dest[row]+(origin[row]+q[row])*links[k+1];
                     }
@@ -373,7 +366,8 @@ package desktop {
             var delta:* = [cosine+x*x*h,x*y*h-z*sine,x*z*h+y*sine,
                            y*x*h+z*sine,cosine+y*y*h,y*z*h-x*sine,
                            z*x*h-y*sine,z*y*h+x*sine,cosine+z*z*h];
-            j[5] = this.multiply(delta,this.localRotation(j));
+            var frame:* = this.frame;
+            j[5] = this.multiply(delta,this.localRotation(j,frame[bone][1]));
             j[3] = 0;
             j[4] = 0;
             this.kinematics();
@@ -439,13 +433,36 @@ package desktop {
             this.pose();
         }
 
+
+        // EN: Choose a decoded pose by index and clear manual rotations. Invalid input changes nothing.
+        // RU: Выбрать готовую позу по индексу и сбросить правки. Ошибка сохраняет прежнюю позу.
+        public function selectFrame(index:Number):Boolean {
+            if (index < 0 || index >= this.frameCount || Math.floor(index) != index) {
+                return false;
+            }
+            var clip:* = this.clip;
+            var frames:* = clip.frames;
+            var times:* = clip.times;
+            var joints:* = this.joints;
+            var j:* = null;
+            this.frame = frames[index];
+            this.frameIndex = index;
+            this.frameTime = times[index];
+            for (var i:Number = 0; i < joints.length; i = i + 1) {
+                j = joints[i];
+                j[3] = 0;
+                j[4] = 0;
+                j[5] = null;
+            }
+            this.pose();
+            return true;
+        }
+
+
         // EN: Clear both FK and IK rotations and restore weighted reference geometry.
         // RU: Сбросить FK и IK, восстановив исходную сетку с весами.
         public function resetPose():void {
-            var joints:* = this.joints;
-            var j:* = null;
-            for(var i:Number=0;i<joints.length;i=i+1) { j=joints[i]; j[3]=0; j[4]=0; j[5]=null; }
-            this.pose();
+            this.selectFrame(0);
         }
     }
 }

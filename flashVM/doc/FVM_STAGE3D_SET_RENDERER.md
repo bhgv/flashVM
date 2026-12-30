@@ -2,6 +2,8 @@
 
 [Русский](FVM_STAGE3D_SET_RENDERER.ru.md) · [Automatic rendering](STAGE3D_GLES.md) · [API index](API_INDEX.md)
 
+The default also applies on the next [offscreen mesh draw](FVM_STAGE3D_MESH_RENDERER_INFO.md).
+
 Select the host policy for future ordinary AUTO and matching requests. Useful for comparing a movie with the deterministic reference or running the GLES path on a software test machine.
 
 ```c
@@ -40,7 +42,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

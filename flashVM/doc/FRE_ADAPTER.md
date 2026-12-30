@@ -38,14 +38,15 @@ Inspect the type with [FREGetObjectType](FREGETOBJECTTYPE.md). NULL represents A
 | Number | [FREGetObjectAsDouble](FREGETOBJECTASDOUBLE.md) | [FRENewObjectFromDouble](FRENEWOBJECTFROMDOUBLE.md) |
 | Boolean | [FREGetObjectAsBool](FREGETOBJECTASBOOL.md) | [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.md) |
 | String | [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.md) | [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.md) |
+| ByteArray | [FREAcquireByteArray](FREACQUIREBYTEARRAY.md) | Supply from AVM2 |
 
-FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
+FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects other than ByteArray, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
 
 A [context](../src/capi/fre_context.cpp) accepts up to 4096 unique functions and up to 1024 UTF-8 bytes per name or type excluding the terminator. The [value store](../src/capi/fre_values.cpp) limits each invocation to 64 MiB or a smaller nonzero memory_limit_bytes. It counts the argc × sizeof(FREObject) array, sizeof([FVM_Value](../include/flashvm/value.h#L26)) per non-null token and copied strings including the terminator. This is a payload limit excluding container overhead. One nonrecycling counter supplies context and value tokens through UINTPTR_MAX.
 
 Function and data operations run synchronously on the owner thread. Other threads may post events. Reentering a callback or closing an active instance is rejected. VM destruction detaches the host records. The host still disposes instances and closes the extension in order. A throwing finalizer consumes its record, so do not retry.
 
-The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 and AIR SWF 51. [Table tests](../tests/fre_tables.cpp) and [budget tests](../tests/fre_budget.cpp) cover failure paths. ExtensionContext binding, ByteArray, BitmapData and loading arbitrary binary extensions remain open. Compare the [AIR context model](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
+The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 and AIR SWF 51. [Table tests](../tests/fre_tables.cpp) and [budget tests](../tests/fre_budget.cpp) cover failure paths. ExtensionContext binding, BitmapData and loading arbitrary binary extensions remain open. Compare the [AIR context model](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
 
 <a id="script-data"></a>
 ## R55 · Retain ActionScript values across FRE calls
@@ -73,6 +74,33 @@ An extension thread posts two UTF-8 strings using a token. The owner reads an ev
 FlashVM stores integers as Number and preserves all 32 bits. Reads also accept Boolean as 0 or 1. A fraction, NaN, infinity or an out-of-range value is rejected without changing the result.
 
 [C++](../src/capi/fre_integers.cpp) · [int32_t, uint32_t](../tests/fre_integers.cpp) · [AVM2](../tests/fre_context.cpp).
+
+<a id="byte-array"></a>
+## R55 · Editing a ByteArray from C
+
+Pass a local ByteArray to the [extension function](FVM_FRE_CONTEXT_FUNCTION.md).
+For example, to replace the first byte of a packet, read the other arguments
+first. Call [FREAcquireByteArray](FREACQUIREBYTEARRAY.md), check the length,
+edit the copy and call [FREReleaseByteArray](FRERELEASEBYTEARRAY.md) with
+the same token. Return the token to give AVM2 the original object with
+the edited bytes and its position unchanged. ByteArrays cannot be saved
+as [context data](FRESETCONTEXTACTIONSCRIPTDATA.md).
+
+The full array length counts against the remaining call budget until
+release. All other FRE operations on this thread, including posting status,
+return `FRE_ILLEGAL_STATE` while the view is live. A separate thread can
+still post status. Private stream buffers and shared Worker storage are
+excluded. Exiting without release fails the call and discards the pending
+copy.
+
+Build the [AIR SWF 51 test](../tests/fre_byte_array.cpp) in the build
+directory from the example above. It checks the budget boundary, interpreter
+and JIT when available.
+
+```sh
+cmake --build . --target flashvm_tests_fre_byte_array
+./flashvm_tests_fre_byte_array
+```
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -1,0 +1,81 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Decode the facet grammar of a single ASCII STL solid into a disposable viewer mesh.
+ * RU: Разобрать грани одного тела ASCII STL во временную сетку просмотрщика.
+ */
+package desktop {
+
+
+    // EN: The caller owns the mesh and publishes it only after the final endsolid.
+    // RU: Вызывающий код владеет сеткой и публикует её только после endsolid.
+    public final class AsciiStl3D {
+
+
+        // EN: Read three bounded finite coordinates from fields starting at offset, or return null.
+        // RU: Прочитать три конечные координаты fields с позиции offset или вернуть null.
+        private static function triple(fields:*, offset:Number):* {
+            var x:Number = Number(fields[offset]);
+            var y:Number = Number(fields[offset + 1]);
+            var z:Number = Number(fields[offset + 2]);
+            if (Math.abs(x) <= 1000000 && Math.abs(y) <= 1000000 && Math.abs(z) <= 1000000) {
+                return [x, y, z];
+            }
+            return null;
+        }
+
+
+        // EN: Read a text snapshot into mesh. Keep one vertex per corner and the first bad line.
+        // RU: Прочитать текст в mesh. Сохранять отдельные вершины углов и номер строки ошибки.
+        public static function read(mesh:*, text:String):Boolean {
+            if (text.length > 131072) {
+                return false;
+            }
+            var vertices:* = mesh.points;
+            var triangles:* = mesh.faces;
+            var rows:* = text.split(text.indexOf("\n") < 0 ? "\r" : "\n");
+            var fields:* = null;
+            var vertex:* = null;
+            var kind:String = "";
+            var state:Number = 0;
+            var first:Number = 0;
+            for (var i:Number = 0; i < rows.length; i = i + 1) {
+                mesh.line = i + 1;
+                fields = Mesh3D.words(rows[i]);
+                if (!fields.length) {
+                    continue;
+                }
+                kind = fields[0];
+                if (state == 0 && kind == "solid") {
+                    state = 1;
+                } else if (state == 1 && kind == "endsolid" && triangles.length > 0) {
+                    state = 8;
+                } else if (state == 1 && kind == "facet" && fields.length == 5 && fields[1] == "normal") {
+                    if (triangles.length >= 384 || AsciiStl3D.triple(fields, 2) == null) {
+                        return false;
+                    }
+                    state = 2;
+                } else if (state == 2 && fields.length == 2 && kind == "outer" && fields[1] == "loop") {
+                    first = vertices.length;
+                    state = 3;
+                } else if (state >= 3 && state <= 5 && kind == "vertex" && fields.length == 4) {
+                    vertex = AsciiStl3D.triple(fields, 1);
+                    if (vertex == null) {
+                        return false;
+                    }
+                    vertices.push(vertex);
+                    state = state + 1;
+                } else if (state == 6 && kind == "endloop" && fields.length == 1) {
+                    if (!Polygon3D.hasArea(vertices[first], vertices[first + 1], vertices[first + 2])) {
+                        return false;
+                    }
+                    state = 7;
+                } else if (state == 7 && kind == "endfacet" && fields.length == 1) {
+                    triangles.push([first, first + 1, first + 2, 0x7dc7d4]);
+                    state = 1;
+                } else {
+                    return false;
+                }
+            }
+            return state == 8;
+        }
+    }
+}

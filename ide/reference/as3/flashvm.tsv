@@ -1,6 +1,7 @@
 # Verified supplemental declarations / проверенные дополнительные объявления.
 # Qualified name, kind, scope, signature, optional bundled guide.
 Vector.push	method	instance	push(...args):uint
+flash.display.BitmapData.drawMesh3D	method	instance	drawMesh3D(records:Array):Number
 flash.display.Sprite.addChild	method	instance	addChild(child:DisplayObject):DisplayObject
 flash.events.AudioOutputChangeEvent.AUDIO_OUTPUT_CHANGE	constant	static	AUDIO_OUTPUT_CHANGE:String = "audioOutputChange"
 flash.events.Event.EXIT_FRAME	constant	static	EXIT_FRAME:String = "exitFrame"

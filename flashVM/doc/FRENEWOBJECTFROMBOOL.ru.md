@@ -25,6 +25,9 @@ FREResult FRENewObjectFromBool(uint32_t value, FREObject *object);
 `FRE_ILLEGAL_STATE`. При выдаче дескриптора возможно краткое ожидание
 блокировки реестра.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 Обработчик возвращает true, если получен хотя бы один аргумент. Явно переданный

@@ -23,6 +23,9 @@ FREResult FREGetObjectAsDouble(FREObject object, double *value);
 `FRE_INVALID_OBJECT`. Для null, Boolean и String возвращается
 `FRE_TYPE_MISMATCH`. Неявного преобразования в число нет.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 Обработчик удваивает первый аргумент. Если аргумент отсутствует, имеет другой

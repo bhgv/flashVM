@@ -32,6 +32,9 @@ or exceeding the remaining budget gives `FRE_INSUFFICIENT_MEMORY`. Reserving
 a handle may briefly wait for the registry lock. Exhausted handle identifiers
 give `FRE_ILLEGAL_STATE`.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 After the [save example](FRESETCONTEXTACTIONSCRIPTDATA.md), call a second

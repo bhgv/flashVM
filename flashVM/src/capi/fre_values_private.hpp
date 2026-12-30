@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Internal invocation contract of the primitive-only FRE adapter.
- * RU: Внутренний договор вызова адаптера примитивных значений FRE.
+ * EN: Internal invocation contract of the FRE adapter.
+ * RU: Внутренний договор вызова адаптера FRE.
  */
 #ifndef FVM_FRE_VALUES_PRIVATE_HPP
 #define FVM_FRE_VALUES_PRIVATE_HPP /* Internal declaration / Внутреннее объявление. */
@@ -28,13 +28,13 @@ uintptr_t fvm_fre_next_token();
 
 
 /* [GC:] EN: On the thread owning owner, call trusted function with borrowed ctx
- * and function_data. Copy argc primitive argv values to invocation-local
+ * and function_data. Convert argc argv values to invocation-local
  * handles. Snapshot the result before cleanup and only change out on success.
- * Reject reentry, object/undefined, unsupported UTF-8 and unrecognized results.
+ * Caller roots ByteArrays. Reject other objects, reentry, undefined, malformed UTF-8 and stale results.
  * RU: В потоке owner вызвать доверенную function с заимствованными ctx и
- * function_data. Скопировать argc примитивов argv в локальные дескрипторы.
+ * function_data. Преобразовать argc значений argv в локальные дескрипторы.
  * Удержать результат до очистки, менять out только при успехе. Отклонить
- * повторный вход, object/undefined, неверный UTF-8 и чужие результаты. */
+ * объекты кроме удерживаемых вызывающим ByteArray, повторный вход, undefined, неверный UTF-8 и чужие результаты. */
 FVM_Result fvm_fre_invoke(FVM_Context *owner, FREContext ctx, FREFunction function,
     void *function_data, unsigned int argc, const FVM_Value *argv, FVM_Value *out);
 

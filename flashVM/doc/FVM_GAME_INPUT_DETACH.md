@@ -14,7 +14,7 @@ FVM_Result fvm_game_input_detach(FVM_Context *context, FVM_GameInputHandle handl
 
 ## Arguments
 
-context: live [FVM_Context](../src/core/runtime.hpp#L381) owned by the calling thread. handle is the nonzero context-local token returned by attach. Other device tokens are unchanged. Reconnecting even the same ID creates a new token.
+context: live [FVM_Context](../src/core/runtime.hpp#L382) owned by the calling thread. handle is the nonzero context-local token returned by attach. Other device tokens are unchanged. Reconnecting even the same ID creates a new token.
 
 ## Result and errors
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `fvm_game_input_detach` | function | [include/flashvm/game_input.h:73](../include/flashvm/game_input.h#L73) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

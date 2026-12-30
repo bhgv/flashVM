@@ -27,6 +27,9 @@ receives `FRE_WRONG_THREAD`. A null output pointer gives
 handle may briefly wait for the registry lock. Exhausting handle identifiers
 gives `FRE_ILLEGAL_STATE`.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 Return the largest unsigned 32-bit value. ActionScript receives the

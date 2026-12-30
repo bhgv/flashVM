@@ -26,6 +26,9 @@ FREResult FREGetObjectAsUTF8(FREObject object, uint32_t *length,
 `FRE_INVALID_OBJECT`. Для null и других значений, не имеющих типа String,
 возвращается `FRE_TYPE_MISMATCH`.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 Вернём размер текста в байтах UTF-8 как [Number](FRENEWOBJECTFROMDOUBLE.ru.md).

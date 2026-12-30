@@ -2,6 +2,10 @@
 
 [English](STAGE3D_RUNTIME_RENDERERS.md) · [Реализация GPU](STAGE3D_GLES.ru.md) · [Указатель API](API_INDEX.ru.md)
 
+[BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.ru.md)
+
+Просмотрщик IDE использует отдельное внеэкранное устройство. Смена режима по умолчанию действует со следующего прохода с заливкой. Каркас, кости и резервный вывод рисует Graphics. Просмотрщик показывает путь последнего пакета.
+
 Обычная сборка включает эталонный CPU и, на поддерживаемых платформах, динамическую загрузку провайдера EGL/GLES 3. Режим выбирается не при компиляции, а при запуске.
 
 ```sh
@@ -57,6 +61,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_STAGE3D_AUTO` | macro / define | [include/flashvm/stage3d_renderer.h:14](../include/flashvm/stage3d_renderer.h#L14) |
 | `FVM_STAGE3D_CPU` | macro / define | [include/flashvm/stage3d_renderer.h:15](../include/flashvm/stage3d_renderer.h#L15) |
 | `fvm_stage3d_get_renderer` | function | [include/flashvm/stage3d_renderer.h:55](../include/flashvm/stage3d_renderer.h#L55) |
+| `fvm_stage3d_mesh_renderer_info` | function | [include/flashvm/stage3d_renderer.h:70](../include/flashvm/stage3d_renderer.h#L70) |
 | `fvm_stage3d_probe_renderer` | function | [include/flashvm/stage3d_renderer.h:52](../include/flashvm/stage3d_renderer.h#L52) |
 | `fvm_stage3d_renderer_info` | function | [include/flashvm/stage3d_renderer.h:47](../include/flashvm/stage3d_renderer.h#L47) |
 | `fvm_stage3d_set_renderer` | function | [include/flashvm/stage3d_renderer.h:40](../include/flashvm/stage3d_renderer.h#L40) |

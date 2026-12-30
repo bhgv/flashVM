@@ -107,4 +107,4 @@ revoked
 
 If `meter failed` appears, first check whether the ready message arrived. A missing second sum suggests the wrong increment or a lost context. If both sums printed, inspect disposal and the last invocation. Compare with the [repository counter](../../flashVM/tests/fre_example.c). For the next experiment connect the Function to an [AS3 button](external-functions.md) and clear the button handler before closing.
 
-[Previous](fre-c-notify.md) · [Next](fre-c-api-context.md)
+[Previous](fre-c-notify.md) · [Next](fre-c-bytes.md)

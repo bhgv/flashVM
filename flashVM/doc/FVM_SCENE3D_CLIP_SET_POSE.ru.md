@@ -23,7 +23,7 @@ FVM_Result fvm_scene3d_clip_set_pose(FVM_Context *context, FVM_Object *clip,
 
 | Параметр | Контракт |
 |---|---|
-| context | Живой ненулевой [`FVM_Context`](../src/core/runtime.hpp#L381) потока-владельца. |
+| context | Живой ненулевой [`FVM_Context`](../src/core/runtime.hpp#L382) потока-владельца. |
 | clip | Живой удерживаемый нативный клип того же контекста. |
 | matrix | Доступная для чтения [`FVM_Scene3DMatrix`](../include/flashvm/scene3d.h#L21), все 16 коэффициентов конечны, в порядке столбцов. NULL удаляет позу; остальные аргументы обязательны. |
 
@@ -58,9 +58,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:234](../src/core/runtime.hpp#L234) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

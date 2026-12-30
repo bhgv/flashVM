@@ -2,6 +2,8 @@
 
 [Русский](AIR_RUNTIME.ru.md) · [Roadmap](AIR_COMPATIBILITY_ROADMAP.md) · [Player](SWF43_SUBSET.md)
 
+**0.2921 · R55.** [Edit an AVM2 ByteArray in a local FRE callback](FRE_ADAPTER.md#byte-array). Fixed-size copy and explicit release. Shared Worker storage, arbitrary objects and foreign SDK binaries remain outside this adapter.
+
 **0.2902** · [R55 · Retain ActionScript values across FRE calls](FRE_ADAPTER.md#script-data). Each context keeps a private copy of one primitive. Each callback receives a fresh token, including the finalizer after VM teardown. The native pointer is independent. Objects and arrays remain unsupported.
 
 **0.2903** · [R55 · Asynchronous FRE events for AVM2](FRE_ADAPTER.md#status). An extension thread posts two UTF-8 strings using a token. The owner reads an event in C or delivers it as an AVM2 StatusEvent. The host chooses the dispatcher. ExtensionContext class binding and automatic AIR event pumping remain open.
@@ -537,7 +539,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_set_microphone_source` | function | [include/flashvm/avm1_microphone.h:27](../include/flashvm/avm1_microphone.h#L27) |
 | `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
 | `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |
 | `fvm_get_global` | function | [include/flashvm/value.h:125](../include/flashvm/value.h#L125) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
@@ -562,7 +564,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_NativeModule` | struct | [src/capi/native_module.cpp:12](../src/capi/native_module.cpp#L12) |
 | `FVM_NativeModuleCallV1` | struct | [include/flashvm/native_module.h:61](../include/flashvm/native_module.h#L61) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:234](../src/core/runtime.hpp#L234) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

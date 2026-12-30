@@ -34,6 +34,9 @@ or overlong field gives `FRE_INVALID_ARGUMENT`. Posts during the context
 finalizer, after [disposal](FVM_FRE_CONTEXT_DISPOSE.md) or after VM
 destruction also give `FRE_INVALID_ARGUMENT`. Failure adds no event.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 Pass the saved token to this helper when a job finishes. The two strings

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Parse a small triangle OBJ snapshot for the desktop, without opening files or libraries.
- * RU: Разобрать небольшой снимок треугольного OBJ без открытия файлов или библиотек.
+ * EN: Parse OBJ and ASCII STL snapshots for the desktop without opening files or libraries.
+ * RU: Разобрать снимки OBJ и текстового STL без открытия файлов или библиотек.
  */
 package desktop {
 
@@ -11,6 +11,8 @@ package desktop {
         public var points:* = [];  // EN/RU: XYZ vertices / вершины XYZ.
         public var faces:* = [];   // EN/RU: Three indices and RGB / три индекса и RGB.
         public var line:Number;    // EN/RU: One-based input row / строка ввода с единицы.
+        private var textures:Number = 0; // EN/RU: Prior vt records / предыдущие записи vt.
+        private var normals:Number = 0;  // EN/RU: Prior vn records / предыдущие записи vn.
         private var color:Number = 0x55c6cb; // EN/RU: Current material / текущий материал.
 
 
@@ -66,31 +68,74 @@ package desktop {
         }
 
 
-        // EN: Validate a positive or relative index against preceding vertices. Return -1 on failure.
-        // RU: Проверить прямой или относительный индекс по предыдущим вершинам. Ошибка даёт -1.
+        // EN: Resolve a signed decimal OBJ index against a preceding stream. Zero is always invalid.
+        // RU: Разрешить десятичный индекс OBJ в уже прочитанном потоке. Ноль всегда недопустим.
         private function indexOfPoint(token:String, count:Number):Number {
-            var index:Number = Number(token);
-            if (index < 0) {
-                index = count + index + 1;
+            var start:Number = token.charAt(0) == "-" || token.charAt(0) == "+" ? 1 : 0;
+            var code:Number = 0;
+            var index:Number = 0;
+            for (var i:Number = start; i < token.length; i = i + 1) {
+                code = token.charCodeAt(i);
+                if (code < 48 || code > 57) {
+                    return -1;
+                }
+                index = index * 10 + code - 48;
+                if (index > count) {
+                    return -1;
+                }
             }
-            if (index >= 1 && index <= count && Math.floor(index) == index) {
-                return index - 1;
+            if (index < 1) {
+                return -1;
             }
-            return -1;
+            return token.charAt(0) == "-" ? count - index : index - 1;
         }
 
 
-        // EN: Consume one record. Refuse out-of-range numbers, missing vertices and unsupported shapes.
-        // RU: Принять запись. Отвергнуть недопустимые числа, ссылки и неподдерживаемые примитивы.
-        private function record(fields:*):Boolean {
+        // EN: Validate each stream in v, v/vt, v//vn or v/vt/vn. Flat shading needs the point index only.
+        // RU: Проверить потоки v, v/vt, v//vn или v/vt/vn. Для плоской заливки нужен индекс вершины.
+        private function corner(token:String, count:Number):Number {
+            if (token.indexOf("/") < 0) {
+                return this.indexOfPoint(token, count);
+            }
+            var parts:* = token.split("/");
+            if (parts.length < 2 || parts.length > 3) {
+                return -1;
+            }
+            if ((parts[1] != "" || parts.length == 2) && this.indexOfPoint(parts[1], this.textures) < 0) {
+                return -1;
+            }
+            if (parts.length == 3 && this.indexOfPoint(parts[2], this.normals) < 0) {
+                return -1;
+            }
+            return this.indexOfPoint(parts[0], count);
+        }
+
+
+        // EN: Bound triangulation and validate all references before committing a face.
+        // RU: Ограничить триангуляцию и проверить все ссылки до добавления грани.
+        private function face(fields:*):Boolean {
             var vertices:* = this.points;
             var triangles:* = this.faces;
-            var x:Number = 0;
-            var y:Number = 0;
-            var z:Number = 0;
-            var a:Number = 0;
-            var b:Number = 0;
-            var c:Number = 0;
+            var indices:* = [];
+            var index:Number = 0;
+            if (fields.length < 4 || fields.length > 33 || triangles.length + fields.length - 3 > 384) {
+                return false;
+            }
+            for (var i:Number = 1; i < fields.length; i = i + 1) {
+                index = this.corner(fields[i], vertices.length);
+                if (index < 0 || indices.indexOf(index) >= 0) {
+                    return false;
+                }
+                indices.push(index);
+            }
+            return Polygon3D.append(vertices, indices, this.color, triangles);
+        }
+
+
+        // EN: Accept bounded XYZ, UV(W), normal or face records. Material names select the local palette.
+        // RU: Принять ограниченные XYZ, UV(W), нормали или грани. Имя материала выбирает цвет палитры.
+        private function record(fields:*):Boolean {
+            var vertices:* = this.points;
             var kind:String = fields[0];
             if (kind == "usemtl" && fields.length == 2) {
                 this.color = Mesh3D.material(fields[1]);
@@ -99,37 +144,54 @@ package desktop {
             if (kind == "o" || kind == "g" || kind == "s" || kind == "mtllib") {
                 return true;
             }
-            if (fields.length != 4) {
+            if (kind == "f") {
+                return this.face(fields);
+            }
+            if (fields.length > 4 || fields.length < 2 || (kind != "vt" && fields.length != 4)) {
                 return false;
             }
-            if (kind == "v" && vertices.length < 256) {
-                x = Number(fields[1]);
-                y = Number(fields[2]);
-                z = Number(fields[3]);
-                if (Math.abs(x) <= 1000000 && Math.abs(y) <= 1000000 && Math.abs(z) <= 1000000) {
-                    vertices.push([x, y, z]);
-                    return true;
-                }
-            } else if (kind == "f" && triangles.length < 384) {
-                a = this.indexOfPoint(fields[1], vertices.length);
-                b = this.indexOfPoint(fields[2], vertices.length);
-                c = this.indexOfPoint(fields[3], vertices.length);
-                if (a >= 0 && b >= 0 && c >= 0 && a != b && b != c && c != a) {
-                    triangles.push([a, b, c, this.color]);
-                    return true;
+            for (var i:Number = 1; i < fields.length; i = i + 1) {
+                if (!(Math.abs(Number(fields[i])) <= 1000000)) {
+                    return false;
                 }
             }
-            return false;
+            if (kind == "v" && vertices.length < 256) {
+                vertices.push([Number(fields[1]), Number(fields[2]), Number(fields[3])]);
+            } else if (kind == "vn") {
+                this.normals = this.normals + 1;
+            } else if (kind == "vt") {
+                this.textures = this.textures + 1;
+            } else {
+                return false;
+            }
+            return true;
+        }
+
+
+        // EN: Start a fresh model. No indices, colours or line numbers survive another parse.
+        // RU: Начать новую модель. Индексы, цвета и номера строк не переходят между разборами.
+        private function clearMesh():void {
+            this.line = 0;
+            this.points = [];
+            this.faces = [];
+            this.color = 0x55c6cb;
+            this.textures = 0;
+            this.normals = 0;
+        }
+
+
+        // EN: Parse one ASCII STL snapshot with independent per-corner positions.
+        // RU: Разобрать снимок одного тела ASCII STL с отдельными вершинами для каждого угла.
+        public function parseStl(text:String):Boolean {
+            this.clearMesh();
+            return AsciiStl3D.read(this, text) && this.fit();
         }
 
 
         // EN: Bound work before splitting the snapshot. False leaves line at the error, zero for size.
         // RU: Ограничить работу до разбиения снимка. При отказе line укажет строку или ноль для размера.
         public function parse(text:String):Boolean {
-            this.line = 0;
-            this.points = [];
-            this.faces = [];
-            this.color = 0x55c6cb;
+            this.clearMesh();
             if (text.length > 32768) {
                 return false;
             }

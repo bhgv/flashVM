@@ -7,6 +7,9 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
+
+# EN: Stage the shipped models and verify read-only access from both DisVM execution modes.
+# RU: Подготовить штатные модели и проверить чтение в обоих режимах исполнения DisVM.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--disvm", type=Path, required=True)
@@ -18,7 +21,8 @@ def main():
         base = Path(tmp)
         models = base / "models"
         models.mkdir()
-        shutil.copyfile(root / "ide/as3/models/woman.smd", models / "woman.smd")
+        for filename in ("woman.smd", "brilliant.stl", "boat.obj"):
+            shutil.copyfile(root / "ide/as3/models" / filename, models / filename)
         (models / "space name.obj").write_text("v 0 0 0\n")
         (models / "bad.txt").write_bytes(b"\xff")
         (models / "large.txt").write_bytes(b"x" * 131073)

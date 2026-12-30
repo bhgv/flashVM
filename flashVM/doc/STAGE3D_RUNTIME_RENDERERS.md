@@ -2,6 +2,10 @@
 
 [Русский](STAGE3D_RUNTIME_RENDERERS.ru.md) · [GPU implementation](STAGE3D_GLES.md) · [API index](API_INDEX.md)
 
+[BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.md)
+
+The IDE viewer has its own offscreen device. A change to the default applies on the next solid redraw. Wireframe, bones and vector fallback use Graphics. The viewer reports the path of the last batch.
+
 The normal desktop build contains the CPU reference and (on supported platforms) the dynamically loaded EGL/GLES 3 provider. It does not choose between those providers during compilation.
 
 ```sh
@@ -57,6 +61,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_STAGE3D_AUTO` | macro / define | [include/flashvm/stage3d_renderer.h:14](../include/flashvm/stage3d_renderer.h#L14) |
 | `FVM_STAGE3D_CPU` | macro / define | [include/flashvm/stage3d_renderer.h:15](../include/flashvm/stage3d_renderer.h#L15) |
 | `fvm_stage3d_get_renderer` | function | [include/flashvm/stage3d_renderer.h:55](../include/flashvm/stage3d_renderer.h#L55) |
+| `fvm_stage3d_mesh_renderer_info` | function | [include/flashvm/stage3d_renderer.h:70](../include/flashvm/stage3d_renderer.h#L70) |
 | `fvm_stage3d_probe_renderer` | function | [include/flashvm/stage3d_renderer.h:52](../include/flashvm/stage3d_renderer.h#L52) |
 | `fvm_stage3d_renderer_info` | function | [include/flashvm/stage3d_renderer.h:47](../include/flashvm/stage3d_renderer.h#L47) |
 | `fvm_stage3d_set_renderer` | function | [include/flashvm/stage3d_renderer.h:40](../include/flashvm/stage3d_renderer.h#L40) |

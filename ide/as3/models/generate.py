@@ -113,6 +113,28 @@ BONES=[
  ('thigh_L',1,(.105,.99,0)),('shin_L',11,(.13,.53,0)),('foot_L',12,(.13,.11,0)),
  ('thigh_R',1,(-.105,.99,0)),('shin_R',14,(-.13,.53,0)),('foot_R',15,(-.13,.11,0))]
 def xyz(p): return (p[0],-p[2],p[1])
+
+
+# EN: Emit complete local samples for a left-arm wave. Angles around file Y
+#     are negative for a positive turn around viewer Z. Time zero is the bind.
+# RU: Вывести полные локальные кадры взмаха левой руки. Повороту вокруг Z
+#     просмотрщика соответствует отрицательный угол вокруг Y файла.
+def wave():
+    samples = [(0, 0, 0), (27, 38, 0), (56, 68, 12), (56, 82, 17),
+               (56, 56, -15), (56, 82, 17), (56, 68, 12), (27, 38, 0), (0, 0, 0)]
+    for time, arm in enumerate(samples):
+        yield f'time {time}'
+        for index, (_, parent, position) in enumerate(BONES):
+            offset = position
+            if parent >= 0:
+                offset = tuple(position[k] - BONES[parent][2][k] for k in range(3))
+            angle = -math.radians(arm[index - 5]) if 5 <= index <= 7 else 0
+            values = xyz(offset) + (0, angle or 0, 0)
+            yield f'{index} ' + ' '.join(map(num, values))
+
+
+# EN: Build the weighted reference mesh and its in-file gesture samples.
+# RU: Создать эталонную сетку с весами и встроенной последовательностью поз.
 def woman():
     m=Mesh()
     m.loft([(.94,.19,.12),(1.08,.22,.13),(1.20,.15,.10)],['pants','cloth'],8,bone=1)
@@ -140,10 +162,8 @@ def woman():
         m.limb(b,c,.077,.048,'pants',shin)
         m.limb((c[0],.115,-.024),(c[0],.07,.145),.064,.057,'boot',foot)
     lines=['version 1','nodes']+[f'{i} "{name}" {parent}' for i,(name,parent,p) in enumerate(BONES)]
-    lines+=['end','skeleton','time 0']
-    for i,(name,parent,p) in enumerate(BONES):
-        t=p if parent<0 else tuple(p[k]-BONES[parent][2][k] for k in range(3))
-        lines.append(f'{i} '+' '.join(map(num,xyz(t)))+' 0 0 0')
+    lines += ['end', 'skeleton']
+    lines.extend(wave())
     lines+=['end','triangles']
     for a,b,c,mat in m.f:
         # EN: Actual standard SMD material and skin weights (one joint here).

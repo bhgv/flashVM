@@ -21,6 +21,9 @@ has no active callback. `FRE_INVALID_ARGUMENT` means a null output pointer.
 `FRE_INVALID_OBJECT` indicates a non-null handle outside this invocation.
 `FRE_TYPE_MISMATCH` indicates null or any non-Boolean value.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 Invert a Boolean. Passing true returns false. Missing or invalid input and

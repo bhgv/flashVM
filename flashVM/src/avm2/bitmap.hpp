@@ -107,6 +107,13 @@ class BitmapOperation
     Activation &frame_; /* Live AS3 receiver, operands and pending exceptions. */
 
 
+    /* [GC:] EN: Projected triangle records from rooted array, RGBA and depth on
+     * an isolated device. Return actual backend in out or zero without pixel changes.
+     * RU: Спроецированные треугольники из удерживаемого array, цвет и глубина
+     * отдельного устройства. В out вернуть путь либо ноль без изменения пикселей. */
+    FVM_Result draw_mesh(FVM_Object &target, const FVM_Value &array, FVM_Value &out);
+
+
     /* [GC:] EN: Convert one rooted Array into a channel table for the given ARGB shift.
      * Null generates identity entries. Return any script or work failure before pixel writes.
      * RU: Преобразовать удерживаемый Array в таблицу канала со сдвигом ARGB.

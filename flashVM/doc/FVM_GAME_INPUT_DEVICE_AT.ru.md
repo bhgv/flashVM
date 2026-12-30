@@ -14,7 +14,7 @@ FVM_Result fvm_game_input_device_at(FVM_Context *context, unsigned int index, FV
 
 ## Аргументы
 
-context: живой [FVM_Context](../src/core/runtime.hpp#L381), принадлежащий вызывающему потоку. index с нуля среди подключённых устройств. out обязателен, struct_size=sizeof(*out). Содержит маркер, id/name и control_count; нет указателей внутрь VM.
+context: живой [FVM_Context](../src/core/runtime.hpp#L382), принадлежащий вызывающему потоку. index с нуля среди подключённых устройств. out обязателен, struct_size=sizeof(*out). Содержит маркер, id/name и control_count; нет указателей внутрь VM.
 
 ## Результат и ошибки
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:94](../include/flashvm/game_input.h#L94) |
 | `FVM_GameInputDeviceInfo` | struct | [include/flashvm/game_input.h:26](../include/flashvm/game_input.h#L26) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

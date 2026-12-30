@@ -24,6 +24,9 @@ has no active callback. A missing output gives `FRE_INVALID_ARGUMENT`. A
 non-null handle outside this invocation gives `FRE_INVALID_OBJECT`. Null or
 a non-string value gives `FRE_TYPE_MISMATCH`.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 Return the UTF-8 payload size as a [Number](FRENEWOBJECTFROMDOUBLE.md).

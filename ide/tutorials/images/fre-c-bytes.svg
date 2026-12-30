@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 302">
+  <title>RGBA  /  swapRB  /  24 80 F5 FF</title>
+  <!-- Copyright (c) 2026 bhgv. Pixel channels / Каналы пикселя. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 290 Q 560 302 548 302 L 12 302 Q 0 302 0 290 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="32" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">07</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">ByteArray  /  swapRB</text>
+  <text x="418" y="32" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#16314B">position = 1</text>
+  <text x="138" y="67" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">R [0]</text>
+  <text x="250" y="67" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">G [1]</text>
+  <text x="362" y="67" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">B [2]</text>
+  <text x="474" y="67" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">A [3]</text>
+  <path d="M 25 78 L 82 78 Q 91 78 91 87 L 91 116 Q 91 125 82 125 L 25 125 Q 16 125 16 116 L 16 87 Q 16 78 25 78 Z" fill="#2480F5" stroke="none" stroke-width="1"/>
+  <path d="M 117 78 L 199 78 Q 207 78 207 86 L 207 117 Q 207 125 199 125 L 117 125 Q 109 125 109 117 L 109 86 Q 109 78 117 78 Z" fill="#FFE1DD" stroke="none" stroke-width="1"/>
+  <text x="144" y="110" font-family="DejaVu Sans Mono,monospace" font-size="23" fill="#AE3535">24</text>
+  <path d="M 229 78 L 311 78 Q 319 78 319 86 L 319 117 Q 319 125 311 125 L 229 125 Q 221 125 221 117 L 221 86 Q 221 78 229 78 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="256" y="110" font-family="DejaVu Sans Mono,monospace" font-size="23" fill="#096D62">80</text>
+  <path d="M 341 78 L 423 78 Q 431 78 431 86 L 431 117 Q 431 125 423 125 L 341 125 Q 333 125 333 117 L 333 86 Q 333 78 341 78 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="368" y="110" font-family="DejaVu Sans Mono,monospace" font-size="23" fill="#275EA4">F5</text>
+  <path d="M 453 78 L 535 78 Q 543 78 543 86 L 543 117 Q 543 125 535 125 L 453 125 Q 445 125 445 117 L 445 86 Q 445 78 453 78 Z" fill="#E3EBF3" stroke="none" stroke-width="1"/>
+  <text x="480" y="110" font-family="DejaVu Sans Mono,monospace" font-size="23" fill="#496179">FF</text>
+  <path d="M 25 215 L 82 215 Q 91 215 91 224 L 91 253 Q 91 262 82 262 L 25 262 Q 16 262 16 253 L 16 224 Q 16 215 25 215 Z" fill="#F58024" stroke="none" stroke-width="1"/>
+  <path d="M 117 215 L 199 215 Q 207 215 207 223 L 207 254 Q 207 262 199 262 L 117 262 Q 109 262 109 254 L 109 223 Q 109 215 117 215 Z" fill="#FFE1DD" stroke="none" stroke-width="1"/>
+  <text x="144" y="247" font-family="DejaVu Sans Mono,monospace" font-size="23" fill="#AE3535">F5</text>
+  <path d="M 229 215 L 311 215 Q 319 215 319 223 L 319 254 Q 319 262 311 262 L 229 262 Q 221 262 221 254 L 221 223 Q 221 215 229 215 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="256" y="247" font-family="DejaVu Sans Mono,monospace" font-size="23" fill="#096D62">80</text>
+  <path d="M 341 215 L 423 215 Q 431 215 431 223 L 431 254 Q 431 262 423 262 L 341 262 Q 333 262 333 254 L 333 223 Q 333 215 341 215 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="368" y="247" font-family="DejaVu Sans Mono,monospace" font-size="23" fill="#275EA4">24</text>
+  <path d="M 453 215 L 535 215 Q 543 215 543 223 L 543 254 Q 543 262 535 262 L 453 262 Q 445 262 445 254 L 445 223 Q 445 215 453 215 Z" fill="#E3EBF3" stroke="none" stroke-width="1"/>
+  <text x="480" y="247" font-family="DejaVu Sans Mono,monospace" font-size="23" fill="#496179">FF</text>
+  <path d="M 270 130 L 270 200" fill="none" stroke="#096D62" stroke-width="2"/>
+  <path d="M 264 199 L 270 210 L 276 199 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <path d="M 494 130 L 494 200" fill="none" stroke="#496179" stroke-width="2"/>
+  <path d="M 488 199 L 494 210 L 500 199 Z" fill="#496179" stroke="none" stroke-width="1"/>
+  <path d="M 158 130 C 158 172 382 154 382 202" fill="none" stroke="#F6F9FC" stroke-width="9"/>
+  <path d="M 158 130 C 158 172 382 154 382 202" fill="none" stroke="#AE3535" stroke-width="3"/>
+  <path d="M 376 199 L 382 210 L 388 199 Z" fill="#AE3535" stroke="none" stroke-width="1"/>
+  <path d="M 382 130 C 382 172 158 154 158 202" fill="none" stroke="#F6F9FC" stroke-width="9"/>
+  <path d="M 382 130 C 382 172 158 154 158 202" fill="none" stroke="#275EA4" stroke-width="3"/>
+  <path d="M 152 199 L 158 210 L 164 199 Z" fill="#275EA4" stroke="none" stroke-width="1"/>
+  <text x="21" y="166" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">swapRB</text>
+  <text x="20" y="185" font-family="DejaVu Sans Mono,monospace" font-size="13" fill="#16314B">0 &lt;-&gt; 2</text>
+  <text x="18" y="286" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">FREAcquireByteArray</text>
+  <path d="M 190 281 L 339 281" fill="none" stroke="#16314B" stroke-width="2"/>
+  <path d="M 337 276 L 348 281 L 337 286 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="368" y="286" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">FREReleaseByteArray</text>
+</svg>

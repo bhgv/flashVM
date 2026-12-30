@@ -55,6 +55,7 @@ if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
       target STREQUAL "flashvm_tests_avm2_worker_domains" OR
       target STREQUAL "flashvm_tests_avm2_desktop_toolbar" OR
       target STREQUAL "flashvm_tests_avm2_viewer3d" OR
+      target STREQUAL "flashvm_tests_avm2_viewer_rig" OR
       target STREQUAL "flashvm_tests_avm2_native_document" OR
       target STREQUAL "flashvm_tests_avm2_source_debug" OR
       target STREQUAL "flashvm_tests_avm2_scalar_build" OR

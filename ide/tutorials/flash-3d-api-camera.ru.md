@@ -4,6 +4,8 @@
 
 **Доступность.** AS3, SWF 10. Пакеты flash.geom и flash.display. Синхронно в потоке владельца VM. Для геометрических вычислений контекст Stage3D не требуется.
 
+Для одноцветных граней с попиксельным тестом глубины см. [BitmapData.drawMesh3D](../../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) · [fvm_stage3d_mesh_renderer_info](../../flashVM/doc/FVM_STAGE3D_MESH_RENDERER_INFO.ru.md).
+
 ## Matrix3D и Utils3D
 
 ```as3

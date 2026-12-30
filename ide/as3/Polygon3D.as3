@@ -1,0 +1,209 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Bounded planar face triangulation for OBJ. Preserve source winding and colour.
+ * RU: Ограниченная триангуляция плоских граней OBJ. Сохранить обход и цвет.
+ */
+package desktop {
+
+
+    // EN: Project onto the dominant plane and reject crossed edges before clipping ears.
+    // RU: Спроецировать на главную плоскость и отвергнуть пересечения до отсечения ушей.
+    public final class Polygon3D {
+
+
+        // EN: Return whether the three XYZ corners span a triangle of nonzero area.
+        // RU: Проверить ненулевую площадь треугольника по трём вершинам XYZ.
+        public static function hasArea(a:*, b:*, c:*):Boolean {
+            var ux:Number = b[0] - a[0];
+            var uy:Number = b[1] - a[1];
+            var uz:Number = b[2] - a[2];
+            var vx:Number = c[0] - a[0];
+            var vy:Number = c[1] - a[1];
+            var vz:Number = c[2] - a[2];
+            return ux * vy != uy * vx || uy * vz != uz * vy || uz * vx != ux * vz;
+        }
+
+
+        // EN: Compute the signed doubled area of projected triangle a,b,c.
+        // RU: Найти удвоенную ориентированную площадь проекции треугольника a,b,c.
+        private static function turn(a:*, b:*, c:*):Number {
+            return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        }
+
+
+        // EN: Return normalized XY positions with original indices, or null for a nonplanar face.
+        // RU: Вернуть нормированные XY с исходными индексами или null для неплоской грани.
+        private static function project(vertices:*, indices:*):* {
+            var count:Number = indices.length;
+            var origin:* = vertices[indices[0]];
+            var normal:* = [0, 0, 0];
+            var local:* = [];
+            var flat:* = [];
+            var a:* = null;
+            var b:* = null;
+            var scale:Number = 0;
+            var i:Number = 0;
+            var k:Number = 0;
+            for (i = 0; i < count; i = i + 1) {
+                a = vertices[indices[i]];
+                b = [];
+                for (k = 0; k < 3; k = k + 1) {
+                    b.push(a[k] - origin[k]);
+                    scale = Math.max(scale, Math.abs(b[k]));
+                }
+                local.push(b);
+            }
+            if (!(scale > 0)) {
+                return null;
+            }
+            for (i = 0; i < count; i = i + 1) {
+                a = local[i];
+                for (k = 0; k < 3; k = k + 1) {
+                    a[k] = a[k] / scale;
+                }
+            }
+            for (i = 0; i < count; i = i + 1) {
+                a = local[i];
+                b = local[(i + 1) % count];
+                normal[0] = normal[0] + a[1] * b[2] - a[2] * b[1];
+                normal[1] = normal[1] + a[2] * b[0] - a[0] * b[2];
+                normal[2] = normal[2] + a[0] * b[1] - a[1] * b[0];
+            }
+            var axis:Number = Math.abs(normal[0]) > Math.abs(normal[1]) ? 0 : 1;
+            if (Math.abs(normal[2]) > Math.abs(normal[axis])) {
+                axis = 2;
+            }
+            var magnitude:Number = Math.abs(normal[axis]);
+            if (!(magnitude > 0.0000000001)) {
+                return null;
+            }
+            for (i = 0; i < count; i = i + 1) {
+                a = local[i];
+                if (Math.abs(a[0] * normal[0] + a[1] * normal[1] + a[2] * normal[2]) > 0.000001 * magnitude) {
+                    return null;
+                }
+                flat.push([a[(axis + 1) % 3], a[(axis + 2) % 3], indices[i]]);
+            }
+            return flat;
+        }
+
+
+        // EN: Test whether point p lies in the closed bounds of segment a,b.
+        // RU: Проверить вхождение p в замкнутые границы отрезка a,b.
+        private static function between(a:*, b:*, p:*):Boolean {
+            return p[0] >= Math.min(a[0], b[0]) && p[0] <= Math.max(a[0], b[0]) &&
+                p[1] >= Math.min(a[1], b[1]) && p[1] <= Math.max(a[1], b[1]);
+        }
+
+
+        // EN: Reject crossings, touches and overlapping edges between non-adjacent segments.
+        // RU: Выявить пересечения, касания и наложения несоседних рёбер.
+        private static function crossed(a:*, b:*, c:*, d:*):Boolean {
+            var u:Number = Polygon3D.turn(a, b, c);
+            var v:Number = Polygon3D.turn(a, b, d);
+            var x:Number = Polygon3D.turn(c, d, a);
+            var y:Number = Polygon3D.turn(c, d, b);
+            return (u * v < 0 && x * y < 0) ||
+                (Math.abs(u) < 0.0000000001 && Polygon3D.between(a, b, c)) ||
+                (Math.abs(v) < 0.0000000001 && Polygon3D.between(a, b, d)) ||
+                (Math.abs(x) < 0.0000000001 && Polygon3D.between(c, d, a)) ||
+                (Math.abs(y) < 0.0000000001 && Polygon3D.between(c, d, b));
+        }
+
+
+        // EN: Return orientation of a simple ring, or zero for an invalid ring.
+        // RU: Вернуть ориентацию простого контура или ноль при ошибке.
+        private static function orientation(ring:*):Number {
+            var count:Number = ring.length;
+            var area:Number = 0;
+            var a:* = null;
+            var b:* = null;
+            var j:Number = 0;
+            for (var i:Number = 0; i < count; i = i + 1) {
+                a = ring[i];
+                b = ring[(i + 1) % count];
+                if (a[0] == b[0] && a[1] == b[1]) {
+                    return 0;
+                }
+                area = area + a[0] * b[1] - b[0] * a[1];
+                for (j = i + 2; j < count; j = j + 1) {
+                    if ((j + 1) % count != i && Polygon3D.crossed(a, b, ring[j], ring[(j + 1) % count])) {
+                        return 0;
+                    }
+                }
+            }
+            if (Math.abs(area) < 0.0000000001) {
+                return 0;
+            }
+            return area > 0 ? 1 : -1;
+        }
+
+
+        // EN: Accept a convex corner only if no other vertex lies on or inside the ear.
+        // RU: Принять выпуклый угол, если на ухе и внутри него нет других вершин.
+        private static function ear(ring:*, i:Number, direction:Number):Boolean {
+            var count:Number = ring.length;
+            var a:* = ring[(i + count - 1) % count];
+            var b:* = ring[i];
+            var c:* = ring[(i + 1) % count];
+            var p:* = null;
+            if (direction * Polygon3D.turn(a, b, c) <= 0.0000000001) {
+                return false;
+            }
+            for (var k:Number = 0; k < count; k = k + 1) {
+                p = ring[k];
+                if (p[2] != a[2] && p[2] != b[2] && p[2] != c[2] &&
+                    direction * Polygon3D.turn(a, b, p) >= -0.0000000001 &&
+                    direction * Polygon3D.turn(b, c, p) >= -0.0000000001 &&
+                    direction * Polygon3D.turn(c, a, p) >= -0.0000000001) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+
+        // EN: Append triangles from a validated OBJ face to disposable output. False discards the candidate.
+        // RU: Добавить треугольники проверенной грани OBJ во временный массив. При false кандидат удаляется.
+        public static function append(vertices:*, indices:*, color:Number, output:*):Boolean {
+            var count:Number = indices.length;
+            var a:* = null;
+            var b:* = null;
+            var c:* = null;
+            var i:Number = 0;
+            if (count == 3) {
+                a = vertices[indices[0]];
+                b = vertices[indices[1]];
+                c = vertices[indices[2]];
+                if (!Polygon3D.hasArea(a, b, c)) {
+                    return false;
+                }
+                output.push([indices[0], indices[1], indices[2], color]);
+                return true;
+            }
+            var ring:* = Polygon3D.project(vertices, indices);
+            if (ring == null) {
+                return false;
+            }
+            var direction:Number = Polygon3D.orientation(ring);
+            if (direction == 0) {
+                return false;
+            }
+            while (count >= 3) {
+                i = 0;
+                while (i < count && !Polygon3D.ear(ring, i, direction)) {
+                    i = i + 1;
+                }
+                if (i == count) {
+                    return false;
+                }
+                a = ring[(i + count - 1) % count];
+                b = ring[i];
+                c = ring[(i + 1) % count];
+                output.push([a[2], b[2], c[2], color]);
+                ring.splice(i, 1);
+                count = count - 1;
+            }
+            return true;
+        }
+    }
+}

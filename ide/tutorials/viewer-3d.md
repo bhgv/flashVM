@@ -10,6 +10,27 @@ In the AS3 desktop choose **Files → 3D viewer**, not Help. Press **Open…** i
 
 The original source models are in `ide/as3/models/` in a checkout, and `models/` in an installed AS3 desktop. They are separate, ordinary model files, never embedded in the IDE SWF. Choose `boat.obj` (97 vertices, 149 triangles) or `beacon.obj` (164 vertices, 290 triangles). Their material library is `palette.mtl`; the viewer currently recognizes its named palette, not arbitrary external textures. The separately built standalone diagnostic movie still contains its two demo meshes for offline regression.
 
+Open [brilliant.stl](../as3/models/brilliant.stl), a faceted gemstone with 158 triangles. Switch on Wireframe to see the rings of facets and their diagonals. When exporting from CAD, choose one solid in text STL. The [ASCII STL reader](viewer-3d-stl.md) accepts up to 384 facets. Re-export a binary STL as text before using it in the viewer.
+
+### Make your own OBJ
+
+Save the following as `notch.obj` and open it. The upper edge has an inward corner. Wireframe shows three triangles, all clear of the notch.
+
+```text
+v 0 0 0
+v 2 0 0
+v 2 2 0
+v 1 1 0
+v 0 2 0
+vn 0 0 1
+usemtl gold
+f 1//1 2//1 3//1 4//1 5//1
+```
+
+The `v` records give positions and `vn` gives a normal. Each pair `i//1` selects position i and the first normal. [Mesh3D.parse](../as3/Mesh3D.as3) also accepts `v`, `v/vt` and `v/vt/vn` face entries. Negative indices count back from the end of the respective stream already read, starting at −1. Texture and normal indices are checked. The viewer computes flat lighting from the faces. Textures are not drawn yet.
+
+The [triangulator](../as3/Polygon3D.as3) supports simple planar faces with 3–32 distinct positions, including concave faces. Avoid self-intersections, degeneracy and nearly coincident points. The OBJ budgets are 32,768 AS3 string units, 256 positions and 384 output triangles. Absolute coordinate values must not exceed 1,000,000.
+
 ## 2. Move the camera
 
 Drag with the left mouse button in the free viewport to orbit. Roll the wheel to zoom, or use −/+; drag with the middle button to pan. Reset restores the default view. Wireframe switches between coloured triangles and edges. The clip prevents geometry from spilling into the toolbar.
@@ -18,8 +39,10 @@ Drag with the left mouse button in the free viewport to orbit. Roll the wheel to
 
 Open `woman.smd`, an original stylized adult female character in Valve SMD version 1 (reference pose, 17 bones, 497 triangles). With Skeleton enabled, drag a gold joint endpoint to pull the hand or foot toward the pointer at its original view depth. The elbow or knee bends automatically and the limb lengths stay fixed. Other joints aim their parent bone at the target. Dragging elsewhere rotates the view. Reset pose restores the initial reference pose independently of the camera.
 
-Two-link inverse kinematics (IK) clamps the target to reachable distance. SMD hand and foot joint names must begin with hand_ or foot_. Anatomical angle limits, collision and pose export are not implemented yet. The sample uses one full-weight bone per vertex; the SMD reader also accepts up to four explicit influences. The viewer accepts a single zero-rest-rotation SMD reference pose and one-token bone names. Animation tracks, arbitrary bind rotations, textures, general glTF/GLB/STEP and high-resolution meshes are not imported by this SWF viewer yet.
+Two-link inverse kinematics (IK) clamps the target to reachable distance. SMD hand and foot joint names must begin with hand_ or foot_. Anatomical angle limits, collision and pose export are not implemented yet. The sample uses one full-weight bone per vertex; the SMD reader also accepts up to four explicit influences. Hold Shift and turn the wheel over the figure. Nine poses show the arm waving. [Selecting a frame](viewer-3d-rig.md) clears manual changes. General glTF/GLB/STEP import is still pending in this viewer.
 
 ## 4. Runtime graphics
 
-The viewer draws projected triangles through SWF 9 Graphics on the CPU. The SWF 13 Stage3D runtime has its own EGL/GLES hardware-or-CPU selection, described in [runtime renderer selection](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md). The optional GPU and model-loading APIs are independent of this file dialog.
+Open a model and read the status line. For solid faces the viewer calls [BitmapData.drawMesh3D](../../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.md) with a private D24 depth buffer. The next redraw uses the [player’s renderer policy](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md).
+
+The label reports the last completed pass. **CPU D24** means FlashVM software rasterization, **GLES3 SW** means a software GLES driver and **GPU GLES3** means hardware acceleration. **Graphics** is used for wireframe and as a fallback. The skeleton stays above the model.

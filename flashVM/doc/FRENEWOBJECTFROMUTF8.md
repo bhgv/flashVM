@@ -30,6 +30,9 @@ before reading the terminator or validating UTF-8. Exceeding it or failing an
 allocation gives `FRE_INSUFFICIENT_MEMORY`. Reserving a handle may briefly wait
 for the registry lock. Exhausted handle identifiers give `FRE_ILLEGAL_STATE`.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 The C literal contains an embedded zero and a final zero. Its four bytes

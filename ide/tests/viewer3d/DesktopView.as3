@@ -1,8 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * EN: Execute the shipped OBJ parser, projection and geometry in a headless document class.
- * RU: Исполнить разбор OBJ, проекцию и геометрию поставки в классе документа без окна.
+ * EN: Exercise the shipped OBJ, SMD and ASCII STL loaders and the viewer in a headless document.
+ * RU: Исполнить разбор OBJ, SMD и ASCII STL и вызвать просмотрщик в классе документа без окна.
  */
 package {
+    import flash.display.BitmapData;
     import flash.display.Sprite;
     import desktop.Mesh3D;
     import desktop.RigMesh3D;
@@ -11,8 +12,8 @@ package {
     import desktop.ViewerModels;
 
 
-    // EN: A trace oracle independent of fonts, SDL and the editor service.
-    // RU: Эталонный вывод без шрифтов, SDL и службы редактора.
+    // EN: A trace oracle using the prepared font without SDL or the editor service.
+    // RU: Эталонный вывод со шрифтом без SDL и службы редактора.
     public final class DesktopView extends Sprite {
 
 
@@ -28,6 +29,8 @@ package {
             this.drawModel(ViewerModels.boat());
             this.drawModel(ViewerModels.beacon());
             this.rigTest();
+            this.polygons();
+            this.asciiStl();
             for (i = 3; i < 256; i = i + 1) {
                 many = many + "v 0 0 0\n";
             }
@@ -46,6 +49,134 @@ package {
             trace("coordinate " + mesh.parse(tri + "v 1000000 0 0") + " " + mesh.parse(tri + "v -1000001 0 0"));
             trace("reject " + mesh.parse(tri + "f 0 2 3") + " " + mesh.parse(tri + "f 1 2 4") +
                 " " + mesh.parse(tri + "v bad 0 1") + " " + mesh.parse(tri + "f 1 2 3 4"));
+            this.depthTest();
+        }
+
+
+        // EN: Cross a sloping red triangle with a flat blue one. Check both sides, the
+        // transparent margin, atomic rejection and the exact batch boundary on a tiny target.
+        // RU: Пересечь наклонный красный треугольник с плоским синим. Проверить обе стороны,
+        // прозрачный фон, атомарный отказ и границу размера пакета на маленькой цели.
+        private function depthTest():void {
+            var image:* = new BitmapData(16,16,true,0xffffffff);
+            var pair:* = [0,0,0.1, 16,0,0.9, 0,16,0.1, 0xff0000,
+                          0,0,0.5, 16,0,0.5, 0,16,0.5, 0x0000ff];
+            var result:Number = image.drawMesh3D(pair);
+            trace("depth " + (result > 0) + " " + image.getPixel(2,2) + " " +
+                image.getPixel(11,2) + " " + image.getPixel32(15,15));
+            pair[19] = 0.1;
+            trace("fraction " + image.drawMesh3D(pair));
+            pair[19] = 0;
+            pair[15] = 0/0;
+            trace("invalid z " + image.drawMesh3D(pair) + " " + image.getPixel(11,2));
+            pair[15] = 1.01;
+            trace("range " + image.drawMesh3D(pair) + " " + image.drawMesh3D([]) + " " +
+                image.drawMesh3D([1,2,3]) + " " + image.getPixel(2,2));
+            var many:* = [];
+            for (var i:Number = 0; i < 4096; i = i + 1) {
+                many.push(0,0,0, 1,0,0, 0,1,0, 0x123456);
+            }
+            result = image.drawMesh3D(many);
+            many.push(0,0,0, 1,0,0, 0,1,0, 0xffffff);
+            trace("batch " + (result > 0) + " " + image.drawMesh3D(many));
+        }
+
+
+        // EN: Verify concave winding and total area on the normalized geometry, not just face count.
+        // RU: Проверить обход и площадь вогнутой нормированной геометрии, а также число граней.
+        private function area(mesh:*, direction:Number):Boolean {
+            var points:* = mesh.points;
+            var faces:* = mesh.faces;
+            var face:* = null;
+            var a:* = null;
+            var b:* = null;
+            var c:* = null;
+            var sum:Number = 0;
+            var twice:Number = 0;
+            for (var i:Number = 0; i < faces.length; i = i + 1) {
+                face = faces[i];
+                a = points[face[0]];
+                b = points[face[1]];
+                c = points[face[2]];
+                twice = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+                if (twice * direction <= 0 || face[3] != 0xffc857) {
+                    return false;
+                }
+                sum = sum + twice;
+            }
+            return faces.length == 3 && Math.abs(sum * direction - 3) < 0.00001;
+        }
+
+
+        // EN: Check both OBJ windings, independent relative indices, invalid geometry and corner limits.
+        // RU: Проверить обходы OBJ, относительные индексы потоков, ошибки геометрии и пределы углов.
+        private function polygons():void {
+            var mesh:* = new Mesh3D();
+            var pts:String = "v 0 0 0\nv 2 0 0\nv 2 2 0\nv 1 1 0\nv 0 2 0\nusemtl gold\n";
+            var uv:String = "vt 0\nvt 1 0\nvt 1 1 0\nvn 0 0 1\n";
+            var ring:String = "";
+            var face:String = "f";
+            var angle:Number = 0;
+            var ok:Boolean = mesh.parse(pts + "f 1 2 3 4 5");
+            trace("concave " + ok + " " + this.area(mesh, 1));
+            ok = mesh.parse(pts + uv + "f -1/1/-1 -2/2/-1 -3/3/1 -4/-2/1 -5/-3/1");
+            trace("reverse " + ok + " " + this.area(mesh, -1));
+            ok = mesh.parse(pts + uv + "f 1//1 2//1 3//1 5//1");
+            var triangles:* = mesh.faces;
+            trace("quad " + ok + " " + triangles.length + " " + mesh.parse(pts + uv + "f 1/1 2/2 3/3"));
+            trace("bad streams " + mesh.parse(pts + "f 1//1 2//1 3//1") + " " +
+                mesh.parse(pts + uv + "f 1/-4 2/1 3/1") + " " + mesh.parse(pts + uv + "f 1/1/0 2/2/1 3/3/1") +
+                " " + mesh.parse(pts + "f 1.0 2 3") + " " + mesh.parse(pts + uv + "f 1/ 2 3"));
+            trace("bad loops " + mesh.parse(pts + "f 1 3 2 5") + " " + mesh.parse(pts + "f 1 2 3 1") +
+                " " + mesh.parse(pts + "v 0 1 1\nf 1 2 3 6") + " " + mesh.parse(pts + "f 1 4 3"));
+            for (var i:Number = 0; i < 32; i = i + 1) {
+                angle = Math.PI * i / 16;
+                ring = ring + "v " + Math.cos(angle) + " " + Math.sin(angle) + " 0\n";
+                face = face + " " + (i + 1);
+            }
+            ok = mesh.parse(ring + face);
+            triangles = mesh.faces;
+            trace("corners " + ok + " " + triangles.length + " " + mesh.parse(ring + "v 0.98 -0.07 0\n" + face + " 33"));
+        }
+
+
+        // EN: Verify STL grammar, read limits and the real desktop file-extension dispatcher.
+        // RU: Проверить грамматику STL, бюджет чтения и маршрутизацию расширений в просмотрщике.
+        private function asciiStl():void {
+            var mesh:* = new Mesh3D();
+            var start:String = "solid service hatch\n";
+            var header:String = "facet normal 0 0 1\n outer loop\n";
+            var points:String = "vertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\n";
+            var end:String = "endloop\nendfacet\n";
+            var done:String = "endsolid service hatch\n";
+            var facet:String = header + points + end;
+            var file:String = start + facet + done;
+            var many:String = start;
+            var padding:String = "#";
+            var ok:Boolean = mesh.parseStl(file);
+            var triangles:* = mesh.faces;
+            var vertices:* = mesh.points;
+            var preview:* = new Viewer3D();
+            trace("stl " + ok + " " + triangles.length + " " + vertices.length);
+            trace("bad stl " + mesh.parseStl(start + done) + " " + mesh.parseStl(start + facet) +
+                " " + mesh.parseStl(start + header + points + "vertex 1 2 3\n" + end + done) +
+                " " + mesh.parseStl(file + "x") + " " + mesh.parseStl(start + header + "vertex NaN 0 0\n" + end + done));
+            while (padding.length < 131072) {
+                padding = padding + padding;
+            }
+            padding = file + padding.substr(0, 131072 - file.length);
+            trace("stl text " + mesh.parseStl(padding) + " " + mesh.parseStl(padding + "#"));
+            trace("stl rejected " + mesh.parseStl(start + header + "vertex 0 0 0\nvertex 0 0 1\nvertex 0 0 2\n" + end + done) +
+                " " + mesh.parseStl(start + header + "vertex 0 0 0\nvertex 1 0 0\nvertex 0 1000001 0\n" + end + done));
+            for (var i:Number = 0; i < 384; i = i + 1) {
+                many = many + facet;
+            }
+            trace("stl facets " + mesh.parseStl(many + done) + " " + mesh.parseStl(many + facet + done));
+            this.addChild(preview);
+            preview.open(false, null);
+            trace("load stl " + preview.loadFile("/models/a.STL", file) + " " + preview.loadFile("/models/b.obj", file) +
+                " " + preview.loadFile("/models/c.stl", start + facet));
+            preview.close();
         }
 
 

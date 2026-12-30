@@ -46,68 +46,7 @@ struct AssetMethod
     bool writes_pixels;   /* Request presentation after a successful pixel write. */
 };
 
-const AssetMethod Methods[] = {
-    {"getPixel", BitmapDataType, 2, 2, {IntType, IntType}, false},
-    {"getPixel32", BitmapDataType, 2, 2, {IntType, IntType}, false},
-    {"getPixels", BitmapDataType, 1, 1, {RectangleType}, false},
-    {"compare", BitmapDataType, 1, 1, {BitmapDataType}, false},
-    {"hitTest", BitmapDataType, 3, 5, {PointType, UIntType, AnyType, PointType, UIntType}, false},
-    {"setPixel", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
-    {"setPixel32", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
-    {"setPixels", BitmapDataType, 2, 2, {RectangleType, ByteArrayType}, true},
-    {"fillRect", BitmapDataType, 2, 2, {RectangleType, UIntType}, true},
-    {"colorTransform", BitmapDataType, 2, 2, {RectangleType, ColorTransformType}, true},
-    {"copyPixels", BitmapDataType, 3, 6, {BitmapDataType, RectangleType, PointType, BitmapDataType, PointType, BooleanType}, true},
-    {"copyChannel", BitmapDataType, 5, 5, {BitmapDataType, RectangleType, PointType, UIntType, UIntType}, true},
-    {"scroll", BitmapDataType, 2, 2, {IntType, IntType}, true},
-    {"floodFill", BitmapDataType, 3, 3, {IntType, IntType, UIntType}, true},
-    {"getColorBoundsRect", BitmapDataType, 2, 3, {UIntType, UIntType, BooleanType}, false},
-    {"threshold", BitmapDataType, 5, 8, {BitmapDataType, RectangleType, PointType, StringType, UIntType, UIntType, UIntType, BooleanType}, true},
-    {"merge", BitmapDataType, 7, 7, {BitmapDataType, RectangleType, PointType, UIntType, UIntType, UIntType, UIntType}, true},
-    {"paletteMap", BitmapDataType, 3, 7, {BitmapDataType, RectangleType, PointType, ArrayType, ArrayType, ArrayType, ArrayType}, true},
-    {"noise", BitmapDataType, 1, 5, {IntType, UIntType, UIntType, UIntType, BooleanType}, true},
-    {"perlinNoise", BitmapDataType, 6, 9,
-        {NumberType, NumberType, UIntType, IntType, BooleanType, BooleanType, UIntType, BooleanType, ArrayType}, true},
-    {"lock", BitmapDataType, 0, 0, {AnyType}, false},
-    {"unlock", BitmapDataType, 0, 1, {RectangleType}, false},
-    {"pixelDissolve", BitmapDataType, 3, 6, {BitmapDataType, RectangleType, PointType, IntType, IntType, UIntType}, true},
-    {"applyFilter", BitmapDataType, 4, 4, {BitmapDataType, RectangleType, PointType, BitmapFilterType}, true},
-    {"generateFilterRect", BitmapDataType, 2, 2, {RectangleType, BitmapFilterType}, false},
-    {"draw", BitmapDataType, 1, 6, {BitmapDrawableType, MatrixType, ObjectType, StringType, RectangleType, BooleanType}, true},
-    {"clone", BitmapDataType, 0, 0, {AnyType}, false},
-    {"dispose", BitmapDataType, 0, 0, {AnyType}, true},
-    {"clone", PointType, 0, 0, {AnyType}, false},
-    {"add", PointType, 1, 1, {PointType}, false},
-    {"subtract", PointType, 1, 1, {PointType}, false},
-    {"equals", PointType, 1, 1, {PointType}, false},
-    {"normalize", PointType, 1, 1, {NumberType}, false},
-    {"offset", PointType, 2, 2, {NumberType, NumberType}, false},
-    {"toString", PointType, 0, 0, {AnyType}, false},
-    {"clone", RectangleType, 0, 0, {AnyType}, false},
-    {"contains", RectangleType, 2, 2, {NumberType, NumberType}, false},
-    {"containsPoint", RectangleType, 1, 1, {PointType}, false},
-    {"containsRect", RectangleType, 1, 1, {RectangleType}, false},
-    {"equals", RectangleType, 1, 1, {RectangleType}, false},
-    {"intersection", RectangleType, 1, 1, {RectangleType}, false},
-    {"union", RectangleType, 1, 1, {RectangleType}, false},
-    {"intersects", RectangleType, 1, 1, {RectangleType}, false},
-    {"inflate", RectangleType, 2, 2, {NumberType, NumberType}, false},
-    {"inflatePoint", RectangleType, 1, 1, {PointType}, false},
-    {"offset", RectangleType, 2, 2, {NumberType, NumberType}, false},
-    {"offsetPoint", RectangleType, 1, 1, {PointType}, false},
-    {"isEmpty", RectangleType, 0, 0, {AnyType}, false},
-    {"setEmpty", RectangleType, 0, 0, {AnyType}, false},
-    {"toString", RectangleType, 0, 0, {AnyType}, false},
-    {"concat", ColorTransformType, 1, 1, {ColorTransformType}, false},
-    {"toString", ColorTransformType, 0, 0, {AnyType}, false}
-}; /* Shared native methods with AS3 coercions at their boundary. */
-
-const AssetMethod ClassMethods[] = {
-    {"decodeImage", BitmapDataType, 1, 1, {StringType}, false},
-    {"distance", PointType, 2, 2, {PointType, PointType}, false},
-    {"interpolate", PointType, 3, 3, {PointType, PointType, NumberType}, false},
-    {"polar", PointType, 2, 2, {NumberType, NumberType}, false}
-}; /* Shared native geometry factory methods. */
+#include "bitmap_methods.inc"
 
 
 /* EN: Match an allowed instance or class method by receiver type and exact counted name.
@@ -408,6 +347,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
             return FVM_OK;
         }
         return raise_error(context, NativeArgumentError, "Invalid BitmapData", BitmapError);
+    }
+    if (type == BitmapDataType && core_name(name, "drawMesh3D"))
+    {
+        return draw_mesh(target, values[0], out);
     }
     const FVM_Result shader = type == BitmapDataType ? shader_filter_bitmap_method(target, name, count, values.begin(), out) : FVM_NOT_FOUND;
     if (shader != FVM_NOT_FOUND)

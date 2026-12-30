@@ -15,7 +15,7 @@ FVM_Result fvm_game_input_publish(FVM_Context *context, FVM_GameInputHandle hand
 
 ## Аргументы
 
-context: живой [FVM_Context](../src/core/runtime.hpp#L381), принадлежащий вызывающему потоку. handle обозначает подключение. count равен зарегистрированному числу; values указывает на столько double (NULL при count=0). Каждое значение в конечном замкнутом интервале описания. Без обрезки, выделения и сохранения указателя.
+context: живой [FVM_Context](../src/core/runtime.hpp#L382), принадлежащий вызывающему потоку. handle обозначает подключение. count равен зарегистрированному числу; values указывает на столько double (NULL при count=0). Каждое значение в конечном замкнутом интервале описания. Без обрезки, выделения и сохранения указателя.
 
 ## Результат и ошибки
 
@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `fvm_game_input_publish` | function | [include/flashvm/game_input.h:116](../include/flashvm/game_input.h#L116) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

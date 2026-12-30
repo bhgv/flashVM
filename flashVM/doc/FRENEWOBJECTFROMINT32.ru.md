@@ -28,6 +28,9 @@ FREResult FRENewObjectFromInt32(int32_t value, FREObject *object);
 При выдаче дескриптора возможно краткое ожидание блокировки реестра.
 Если закончились номера дескрипторов, функция возвращает `FRE_ILLEGAL_STATE`.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 Вернём отрицательное смещение из функции расширения. ActionScript получит

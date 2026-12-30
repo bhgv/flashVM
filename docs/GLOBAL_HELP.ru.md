@@ -1,5 +1,9 @@
 # Глобальная справка проекта
 
+[BitmapData.drawMesh3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) · [fvm_stage3d_mesh_renderer_info](../flashVM/doc/FVM_STAGE3D_MESH_RENDERER_INFO.ru.md)
+
+[FREAcquireByteArray](../flashVM/doc/FREACQUIREBYTEARRAY.ru.md) · [FREReleaseByteArray](../flashVM/doc/FRERELEASEBYTEARRAY.ru.md)
+
 [R17 · Выбор GPU/CPU при запуске](../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.ru.md) · [Просмотр 3D](../ide/tutorials/viewer-3d.ru.md).
 
 [R55 · Точные целые числа в FRE](../flashVM/doc/FRE_ADAPTER.ru.md#integers).

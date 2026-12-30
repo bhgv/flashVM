@@ -1,5 +1,9 @@
 # Указатель C API FlashVM
 
+[BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.ru.md)
+
+[FREAcquireByteArray](FREACQUIREBYTEARRAY.ru.md) · [FREReleaseByteArray](FRERELEASEBYTEARRAY.ru.md)
+
 [Опрос провайдеров и смена живого рендерера](STAGE3D_RUNTIME_RENDERERS.ru.md).
 
 [R17 · Автоматический выбор GPU и проверка Stage3D](STAGE3D_GLES.ru.md) · [fvm_stage3d_set_renderer](FVM_STAGE3D_SET_RENDERER.ru.md) · [fvm_stage3d_renderer_info](FVM_STAGE3D_RENDERER_INFO.ru.md)
@@ -484,6 +488,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:88](../include/flashvm/stage3d.h#L88) |
 | `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:97](../include/flashvm/stage3d.h#L97) |
 | `fvm_stage3d_memory` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
+| `fvm_stage3d_mesh_renderer_info` | function | [include/flashvm/stage3d_renderer.h:70](../include/flashvm/stage3d_renderer.h#L70) |
 | `fvm_stage3d_renderer_info` | function | [include/flashvm/stage3d_renderer.h:47](../include/flashvm/stage3d_renderer.h#L47) |
 | `fvm_stage3d_set_renderer` | function | [include/flashvm/stage3d_renderer.h:40](../include/flashvm/stage3d_renderer.h#L40) |
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:61](../include/flashvm/stage.h#L61) |

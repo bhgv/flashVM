@@ -25,6 +25,9 @@ FREResult FREGetContextNativeData(FREContext context, void **out);
 либо нулевой указатель на результат дают `FRE_INVALID_ARGUMENT`. При ошибке
 выход не меняется.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 В финализаторе контекста освободим счётчик, выделенный в

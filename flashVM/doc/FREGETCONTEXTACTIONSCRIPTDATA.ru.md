@@ -34,6 +34,9 @@ FREResult FREGetContextActionScriptData(FREContext context, FREObject *out);
 `FRE_INSUFFICIENT_MEMORY`. Выдача дескриптора может ненадолго задержаться
 из-за блокировки реестра. Исчерпание идентификаторов даёт `FRE_ILLEGAL_STATE`.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 После [примера записи](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) вызовем вторую

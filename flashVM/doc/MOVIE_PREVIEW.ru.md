@@ -5,7 +5,7 @@
 [`fvm_paired_preview_install`](../include/flashvm/movie_preview.h#L20) добавляет
 `openMoviePreview` и `openMovieDebug` в объект ActionScript, принадлежащий
 хосту. Подключите `flashvm/movie_preview.h` и библиотеку `flashvm`. Вызовите
-функцию в потоке владельца с его [`FVM_Context`](../src/core/runtime.hpp#L381) и объектом ввода с корнем.
+функцию в потоке владельца с его [`FVM_Context`](../src/core/runtime.hpp#L382) и объектом ввода с корнем.
 Результат — [`FVM_OK`](../include/flashvm/flashvm.h#L44) или ошибка регистрации. Объект ввода принадлежит
 вызывающей стороне, которая публикует его для ActionScript.
 
@@ -82,7 +82,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `fvm_paired_preview_install` | function | [include/flashvm/movie_preview.h:20](../include/flashvm/movie_preview.h#L20) |
 <!-- source-links:end -->

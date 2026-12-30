@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Convert primitive VM values to invocation-local FRE tokens. Strings
+ * [GC:] EN: Convert VM values to invocation-local FRE tokens. Strings
  * are copied into callback storage, then retained by the VM on successful return.
- * RU: Преобразовать примитивы VM в локальные токены FRE. Строки копируются
+ * RU: Преобразовать значения VM в локальные токены FRE. Строки копируются
  * в память вызова, при успешном возврате результат сохраняется в VM.
  */
 #include "fre_frame.hpp"
@@ -64,6 +64,10 @@ FREResult read_as(FREObject object, const void *output, FVM_ValueType type, cons
     {
         return FRE_WRONG_THREAD;
     }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     if (!output)
     {
         return FRE_INVALID_ARGUMENT;
@@ -91,6 +95,10 @@ extern "C" FREResult FREGetObjectType(FREObject object, FREObjectType *objectTyp
     {
         return FRE_WRONG_THREAD;
     }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     if (!objectType)
     {
         return FRE_INVALID_ARGUMENT;
@@ -102,6 +110,9 @@ extern "C" FREResult FREGetObjectType(FREObject object, FREObjectType *objectTyp
     }
     switch (entry->type)
     {
+        case FVM_VALUE_OBJECT:
+            *objectType = FRE_TYPE_BYTEARRAY;
+            break;
         case FVM_VALUE_NULL:
             *objectType = FRE_TYPE_NULL;
             break;
@@ -143,6 +154,10 @@ extern "C" FREResult FRENewObjectFromDouble(double value, FREObject *object)
     {
         return FRE_WRONG_THREAD;
     }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     FVM_Value input;
     fvm_value_number(&input, value);
     return current->store(input, object);
@@ -170,6 +185,10 @@ extern "C" FREResult FRENewObjectFromBool(uint32_t value, FREObject *object)
     if (!current)
     {
         return FRE_WRONG_THREAD;
+    }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
     }
     FVM_Value input;
     fvm_value_boolean(&input, value != 0);
@@ -204,6 +223,10 @@ extern "C" FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value,
     {
         return FRE_WRONG_THREAD;
     }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     if (!object || !value || !length)
     {
         return FRE_INVALID_ARGUMENT;
@@ -226,10 +249,10 @@ extern "C" FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value,
 
 
 /* [GC:] EN: Invoke function with borrowed ctx and function_data on owner.
- * Copy argc argv primitives, isolate callback failures and retain the result
+ * Copy primitives and borrow caller-rooted ByteArrays in argc argv. Retain the result
  * before local handles expire. Publish only successful results to out.
  * RU: Вызвать function с заимствованными ctx и function_data у owner.
- * Скопировать argc примитивов argv, перехватить ошибки и сохранить результат
+ * Из argc аргументов argv копировать примитивы и заимствовать ByteArray. Сохранить результат
  * до истечения токенов. Публиковать в out только при успехе. */
 FVM_Result fvm_fre_invoke(FVM_Context *owner, FREContext ctx, FREFunction function,
     void *function_data, unsigned int argc, const FVM_Value *argv, FVM_Value *out)
@@ -246,7 +269,7 @@ FVM_Result fvm_fre_invoke(FVM_Context *owner, FREContext ctx, FREFunction functi
     }
     try
     {
-        Frame frame(budget - argc * sizeof(FREObject));
+        Frame frame(budget - argc * sizeof(FREObject), owner);
         fvm_detail::vector<FREObject> args(argc);
         for (unsigned i = 0; i < argc; ++i)
         {
@@ -268,6 +291,10 @@ FVM_Result fvm_fre_invoke(FVM_Context *owner, FREContext ctx, FREFunction functi
         {
             Activation active(frame);
             result = function(ctx, function_data, static_cast<uint32_t>(argc), args.begin());
+        }
+        if (frame.acquired)
+        {
+            return FVM_ERROR;
         }
         const FVM_Value *entry = frame.find(result);
         if (!entry)

@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Bounded primitive handles shared by FRE initialization, function
+ * [GC:] EN: Bounded callback handles shared by FRE initialization, function
  * calls and finalization. Each scope owns its strings even after VM teardown.
- * RU: Ограниченные по памяти примитивы для создания контекста, вызова функций
+ * RU: Ограниченные по памяти токены для создания контекста, вызова функций
  * и финализации FRE. Копии строк принадлежат кадру даже после удаления VM.
  */
 #ifndef FVM_FRE_FRAME_HPP
@@ -18,9 +18,16 @@ namespace fvm_fre
 typedef fvm_detail::map<uintptr_t, FVM_Value> Values; /* Per-call values / Значения вызова. */
 
 
-/* EN: Return the primitive budget of a live owner in bytes.
- * RU: Получить бюджет примитивов действующей VM owner в байтах. */
+/* EN: Return the payload budget of a live owner in bytes.
+ * RU: Получить бюджет данных действующей VM owner в байтах. */
 size_t budget_for(const FVM_Context *owner);
+
+
+/* [GC:] EN: Recognize only ByteArray arguments from owner, without permanently
+ * restricting their backing. Arguments remain rooted by the caller.
+ * RU: Распознать только аргументы ByteArray владельца owner без постоянного
+ * ограничения их памяти. Корни аргументов сохраняет вызывающий. */
+bool byte_argument(FVM_Context *owner, const FVM_Value &value);
 
 
 /* [GC:] EN: Own independent primitive snapshots for one callback. The null
@@ -29,24 +36,30 @@ size_t budget_for(const FVM_Context *owner);
  * токен не нужен, нативный код может вернуть нулевой указатель. */
 struct Frame
 {
-    Values values;        /* Owned primitive entries / Собственные записи примитивов. */
+    Values values;        /* Primitive copies and borrowed arrays / Копии значений и заимствованные массивы. */
+    FVM_Context *owner;   /* NULL for lifecycle calls / NULL при создании и удалении. */
+    FREObject acquired;   /* Sole live view token / Единственный токен захвата. */
+    uint8_t *scratch;     /* Private writable copy / Изменяемая копия. */
+    size_t extent;        /* Copy size independent of caller / Размер независимо от вызывающего. */
     FVM_Value null_value; /* AS null / Значение null AS. */
     size_t available;     /* Remaining logical bytes / Остаток бюджета в байтах. */
 
 
-    /* EN: Prepare the null sentinel and remaining budget after argv charges.
-     * RU: Подготовить значение null и остаток бюджета после учёта argv. */
-    explicit Frame(size_t budget) : available(budget)
+    /* EN: Set the remaining budget and optional borrower context after argv charges.
+     * RU: Установить остаток budget после учёта argv и необязательный context. */
+    explicit Frame(size_t budget, FVM_Context *context = 0)
+        : owner(context), acquired(0), scratch(0), extent(0), available(budget)
     {
         fvm_value_undefined(&null_value);
         null_value.type = FVM_VALUE_NULL;
     }
 
 
-    /* EN: Drop all string copies on both normal and exceptional exits.
-     * RU: Освободить копии строк при обычном выходе и при исключении. */
+    /* EN: Drop uncommitted bytes and all string copies on both normal and exceptional exits.
+     * RU: Освободить несохранённые байты и копии строк при обычном выходе и при исключении. */
     ~Frame()
     {
+        delete[] scratch;
         for (Values::iterator it = values.begin(); it != values.end(); ++it)
         {
             if (it->second.type == FVM_VALUE_STRING)
@@ -72,10 +85,10 @@ struct Frame
     }
 
 
-    /* EN: Copy primitive input to a fresh local token in out. Reserve counted
-     * string storage with its own NUL. Keep out unchanged on any failure.
-     * RU: Скопировать примитив input в новый токен out. Для строки сохранить
-     * отдельный конечный ноль. При любой ошибке out остаётся прежним. */
+    /* [GC:] EN: Copy primitive input or borrow a rooted ByteArray in a fresh
+     * token out. Give strings a private NUL. Keep out unchanged on failure.
+     * RU: Скопировать примитив input или заимствовать удерживаемый ByteArray
+     * в токен out. Строки получают свой ноль. При отказе out не меняется. */
     FREResult store(const FVM_Value &input, FREObject *out)
     {
         if (!out)
@@ -100,6 +113,10 @@ struct Frame
         else if (input.type == FVM_VALUE_NUMBER)
         {
             fvm_value_number(&value, input.number);
+        }
+        else if (input.type == FVM_VALUE_OBJECT && owner && byte_argument(owner, input))
+        {
+            value = input;
         }
         else if (input.type == FVM_VALUE_STRING)
         {
@@ -159,6 +176,14 @@ struct Frame
 };
 
 extern FVM_FRE_TLS Frame *current; /* Active callback on this thread / Текущий вызов потока. */
+
+
+/* EN: While the current callback owns a byte view only its release is legal.
+ * RU: Пока обработчик владеет байтами, допустимо только их освобождение. */
+inline bool holding_bytes()
+{
+    return current && current->acquired;
+}
 
 
 /* EN: Publish the frame to the callback thread only during native execution.

@@ -62,6 +62,13 @@ FVM_API FVM_Result fvm_stage3d_get_renderer(FVM_Context *context, int *policy);
  * Гарантии расширенных CPU-профилей и hardware-only сохраняются. */
 FVM_API FVM_Result fvm_stage3d_switch_renderer(FVM_Context *context, unsigned int index, int policy);
 
+
+/* EN: Copy the offscreen BitmapData mesh diagnostics on the idle VM owner.
+ * Return FVM_NOT_FOUND until first allocation, preserving out on any error.
+ * RU: На свободном потоке владельца скопировать диагностику сетки BitmapData.
+ * До первого выделения FVM_NOT_FOUND. При отказе out не меняется. */
+FVM_API FVM_Result fvm_stage3d_mesh_renderer_info(FVM_Context *context, FVM_Stage3DRendererInfo *out);
+
 #ifdef __cplusplus
 }
 #endif

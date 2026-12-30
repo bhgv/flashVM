@@ -1,5 +1,9 @@
 # SWF 10–43 progress
 
+**0.2921 · R17 / ModelIO.** [Solid viewport with D24 on CPU or GLES3](AVM2_BITMAPDATA_DRAW_MESH_3D.md). [Concave OBJ and ASCII STL](../../ide/tutorials/viewer-3d.md), [complete SMD poses and weighted bind transforms](../../ide/tutorials/viewer-3d-rig.md). CPU and software Mesa verified. Physical adapters, native ModelIO/GLB/STEP integration, arbitrary materials, sparse tracks and interpolated playback remain open.
+
+**0.2921 · R55.** [Edit an AVM2 ByteArray in a local FRE callback](FRE_ADAPTER.md#byte-array). Fixed-size copy and explicit release. Shared Worker storage, arbitrary objects and foreign SDK binaries remain outside this adapter.
+
 **0.2919** · [Limb IK](../../ide/tutorials/viewer-3d.md). Analytic two-link hand and foot IK, preserved lengths, reachable target clamp and one skin update. Inverse projection, independent limbs and reset verified in both FlashVM engines.
 
 **0.2918** · [Runtime renderer selection](STAGE3D_RUNTIME_RENDERERS.md). Explicit hardware GLES, CPU and AUTO start policies; probe before loading SWF and live switch with retained buffers. The IDE file viewer imports separate OBJ/SMD assets with mouse camera and FK posing. Physical-adapter and installed SDL acceptance remain open.

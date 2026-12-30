@@ -50,7 +50,8 @@
       "fre-c-counter",
       "fre-c-state",
       "fre-c-notify",
-      "fre-c-dispose"
+      "fre-c-dispose",
+      "fre-c-bytes"
     ]
   ],
   [
@@ -74,7 +75,9 @@
       "flash-3d-agal",
       "flash-3d-depth",
       "flash-3d-recover",
-      "viewer-3d"
+      "viewer-3d",
+      "viewer-3d-stl",
+      "viewer-3d-rig"
     ]
   ],
   [

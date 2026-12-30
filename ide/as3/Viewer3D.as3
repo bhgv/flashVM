@@ -3,6 +3,8 @@
  * RU: Просмотрщик моделей в SWF 9. Сетка обновляется при открытии или изменении параметра.
  */
 package desktop {
+    import flash.display.Bitmap;
+    import flash.display.BitmapData;
     import flash.display.Sprite;
     import flash.text.TextField;
     import flash.geom.Point;
@@ -17,6 +19,8 @@ package desktop {
         private var filename:String = ""; // EN/RU: Displayed model name / имя модели.
         private var standalone:Boolean = false; // EN/RU: Demo without editor / пример без редактора.
         private var buttons:* = [];  // EN/RU: Input targets / кнопки управления.
+        private var surface:*;       // EN/RU: Depth-tested image / изображение с тестом глубины.
+        private var picture:*;       // EN/RU: Layer below bones / слой под костями.
         private var layer:*;         // EN/RU: Projected polygons / проекции граней.
         private var status:*;        // EN/RU: Mesh counts or parse error / размеры или ошибка.
         private var mesh:* = null;   // EN/RU: Last valid geometry / последняя корректная сетка.
@@ -69,6 +73,12 @@ package desktop {
             viewport.mouseChildren = false;
             layer.mouseEnabled = false;
             this.layer = layer;
+            var surface:* = new BitmapData(596,318,true,0);
+            var picture:* = new Bitmap(surface);
+            this.surface = surface;
+            this.picture = picture;
+            picture.visible = false;
+            viewport.addChild(picture);
             viewport.addChild(layer);
             this.addChild(viewport);
             this.addEventListener("mouseDown", this.beginPointer);
@@ -142,6 +152,8 @@ package desktop {
         public function close():void {
             var layer:* = this.layer;
             this.endPointer(null);
+            var picture:* = this.picture;
+            picture.visible = false;
             this.visible = false;
             this.draft = "";
             this.current = "";
@@ -201,9 +213,15 @@ package desktop {
             var candidate:* = null;
             var label:* = this.status;
             var extension:String = name.toLowerCase();
-            candidate = extension.substr(extension.length-4) == ".smd" ? new RigMesh3D() : new Mesh3D();
-            if ((!this.standalone && extension.substr(extension.length-4) != ".obj" &&
-                 extension.substr(extension.length-4) != ".smd") || !candidate.parse(text)) {
+            var suffix:String = extension.substr(extension.length-4);
+            var valid:Boolean = false;
+            candidate = suffix == ".smd" ? new RigMesh3D() : new Mesh3D();
+            if (suffix == ".stl") {
+                valid = candidate.parseStl(text);
+            } else if (this.standalone || suffix == ".obj" || suffix == ".smd") {
+                valid = candidate.parse(text);
+            }
+            if (!valid) {
                 label.textColor = 0xffb49a;
                 label.text = this.ru ? "Неподдерживаемая модель или ошибка, строка " + candidate.line :
                     "Unsupported model or invalid record, line " + candidate.line;
@@ -279,8 +297,8 @@ package desktop {
         }
 
 
-        // EN: Label the active model, counts and angles. Draw with the SWF Graphics path.
-        // RU: Показать выбранную модель, счётчики и углы. Нарисовать через Graphics в SWF.
+        // EN: Report the last completed raster pass. Keep the rig above both draw paths.
+        // RU: Показать последний выполненный проход. Вывести скелет над обоими видами сетки.
         private function paint():void {
             var labels:* = this.ru ?
                 ["Парусник", "Маяк", "Открыть…", "Каркас", "Влево", "Вправо", "Вверх", "Вниз", "−", "+", "Сброс"] :
@@ -304,9 +322,13 @@ package desktop {
             var layer:* = this.layer;
             var label:* = this.status;
             label.textColor = 0xbce5ed;
+            var picture:* = this.picture;
+            var renderer:Number = 0;
+            var ink:* = layer.graphics;
+            picture.visible = false;
+            ink.clear();
             if (mesh == null) {
-                layer.graphics.clear();
-                label.text = this.ru ? "Откройте файл модели OBJ или SMD." : "Open an OBJ or SMD model file.";
+                label.text = this.ru ? "Откройте OBJ, текстовый STL или SMD." : "Open an OBJ, ASCII STL or SMD model file.";
                 return;
             }
             var vertices:* = mesh.points;
@@ -314,15 +336,30 @@ package desktop {
             var screen:* = MeshProjection.project(vertices, this.yaw, this.pitch, this.size);
             layer.x = this.panX - 12;
             layer.y = this.panY - 54;
-            MeshProjection.draw(layer.graphics, faces, screen, this.wire);
+            if (!this.wire) {
+                renderer = MeshProjection.raster(this.surface, faces, screen, layer.x, layer.y);
+            }
+            if (renderer > 0) {
+                picture.visible = true;
+            } else {
+                MeshProjection.draw(ink, faces, screen, this.wire);
+            }
             this.boneScreen = [];
             if (mesh is RigMesh3D && this.skeleton) {
                 this.drawSkeleton(mesh, layer.graphics);
             }
             label.textColor = 0xbce5ed;
-            label.text = (this.standalone ? "OBJ" : this.filename) + "    " + vertices.length + (this.ru ? " вершин    " : " vertices    ") +
-                faces.length + (this.ru ? " треугольников    " : " triangles    ") +
-                this.yaw + "°  /  " + this.pitch + "°     " + Math.round(100 * this.size / 135) + (mesh is RigMesh3D ? "%    " + mesh.joints.length + (this.ru ? " костей" : " bones") : "%");
+            var path:String = renderer == 3 ? "GPU GLES3" : renderer == 2 ? "GLES3 SW" :
+                renderer == 1 ? "CPU D24" : "Graphics";
+            var name:String = this.filename;
+            if (name.length > 19) {
+                name = name.substr(0,12) + "…" + name.substr(name.length-6);
+            }
+            label.text = name + "   " + faces.length + (this.ru ? " граней   " : " faces   ") +
+                Math.round(100*this.size/135) + "%   " + path +
+                (mesh is RigMesh3D && mesh.frameCount > 1 ?
+                "   " + (mesh.frameIndex+1) + "/" + mesh.frameCount + (this.ru ? " Shift+колесо" : " Shift+wheel") :
+                "   " + this.yaw + "°  /  " + this.pitch + "°");
         }
 
         // EN: Overlay projected bones and their endpoints. Shift joints together with mesh.
@@ -429,7 +466,13 @@ package desktop {
             var p:* = viewer.globalToLocal(new Point(event.stageX,event.stageY));
             if (this.mesh == null || !this.visible || (picker != null && picker.visible) ||
                 p.x<12 || p.x>608 || p.y<54 || p.y>372) { return; }
-            this.size=Math.max(24,Math.min(500,this.size*Math.pow(1.12,event.delta)));
+            var mesh:* = this.mesh;
+            if (event.shiftKey && mesh is RigMesh3D && mesh.frameCount > 1 && event.delta != 0) {
+                this.endPointer(null);
+                mesh.selectFrame((mesh.frameIndex + mesh.frameCount + (event.delta > 0 ? 1 : -1)) % mesh.frameCount);
+            } else {
+                this.size=Math.max(24,Math.min(500,this.size*Math.pow(1.12,event.delta)));
+            }
             this.paint();
             this.repaintOwner();
             event.stopPropagation();

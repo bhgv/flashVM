@@ -14,7 +14,7 @@ FVM_Result fvm_game_input_set_available(FVM_Context *context, int available);
 
 ## Аргументы
 
-context: живой [FVM_Context](../src/core/runtime.hpp#L381), принадлежащий вызывающему потоку. available: ровно 0 или 1. Начально 0. При включении лениво выделяется ограниченный реестр; повторное включение сохраняет устройства. Отключение логически удаляет все подключения, сохраняя счётчик маркеров. Без callback и операций OS.
+context: живой [FVM_Context](../src/core/runtime.hpp#L382), принадлежащий вызывающему потоку. available: ровно 0 или 1. Начально 0. При включении лениво выделяется ограниченный реестр; повторное включение сохраняет устройства. Отключение логически удаляет все подключения, сохраняя счётчик маркеров. Без callback и операций OS.
 
 ## Результат и ошибки
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `fvm_game_input_set_available` | function | [include/flashvm/game_input.h:52](../include/flashvm/game_input.h#L52) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

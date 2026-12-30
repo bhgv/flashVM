@@ -28,6 +28,9 @@ active callback on this thread. A null output pointer gives
 `FRE_INVALID_ARGUMENT`. A stale or foreign non-null handle gives
 `FRE_INVALID_OBJECT`.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
+
 ## Example
 
 In a callback, convert the first argument from whole seconds to completed

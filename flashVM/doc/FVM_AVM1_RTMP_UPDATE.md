@@ -80,7 +80,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_RTMP_SUBSCRIBED` | macro / define | [include/flashvm/avm1_rtmp.h:37](../include/flashvm/avm1_rtmp.h#L37) |
 | `FVM_AVM1_RTMP_UNSUBSCRIBED` | macro / define | [include/flashvm/avm1_rtmp.h:38](../include/flashvm/avm1_rtmp.h#L38) |
 | `fvm_avm1_rtmp_update` | function | [include/flashvm/avm1_rtmp.h:84](../include/flashvm/avm1_rtmp.h#L84) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -1,0 +1,114 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Decode the SMD reference pose and complete local animation samples in viewer coordinates.
+ * RU: Разобрать исходную позу и полные локальные кадры SMD в координатах просмотрщика.
+ */
+package desktop {
+
+
+    // EN: A display-owned clip. Each row stores a translation and a row-major rotation.
+    // RU: Клип принадлежит потоку интерфейса. Запись хранит перенос и матрицу по строкам.
+    public final class RigPose3D {
+        public var frames:* = [];   // EN/RU: [frame][bone][translation,rotation] / движения.
+        public var times:* = [];    // EN/RU: SMD sample numbers / номера кадров SMD.
+        private var rows:* = null;  // EN/RU: Unfinished pose / заполняемая поза.
+
+
+        // EN: Collect quoted words in fields into a joint name. Reject embedded quotes.
+        // RU: Собрать имя сустава из слов в fields. Внутренние кавычки недопустимы.
+        public static function node(fields:*, joints:*):Boolean {
+            var count:Number = joints.length;
+            var last:Number = fields.length - 1;
+            var parent:Number = Number(fields[last]);
+            var name:String = fields[1];
+            if (last < 2 || count >= 64 || Number(fields[0]) != count || Math.floor(parent) != parent ||
+                (count == 0 ? parent != -1 : parent < 0 || parent >= count)) {
+                return false;
+            }
+            for (var i:Number = 2; i < last; i = i + 1) {
+                name = name + " " + fields[i];
+            }
+            if (name.length < 3 || name.charCodeAt(0) != 34 || name.charCodeAt(name.length - 1) != 34) {
+                return false;
+            }
+            name = name.substring(1,name.length - 1);
+            if (name.indexOf("\"") >= 0) {
+                return false;
+            }
+            joints.push([name,parent,null,0,0,null]);
+            return true;
+        }
+
+
+        // EN: Append a time record from fields, keeping the first frame at zero.
+        // RU: Добавить метку времени из fields. Начальный кадр должен быть нулевым.
+        public function begin(fields:*):Boolean {
+            var frames:* = this.frames;
+            var times:* = this.times;
+            var n:Number = frames.length;
+            var stamp:Number = Number(fields[1]);
+            if (fields.length != 2 || fields[0] != "time" || n >= 256 || Math.floor(stamp) != stamp ||
+                stamp > 1000000 || (n == 0 ? stamp != 0 : stamp <= times[n - 1])) {
+                return false;
+            }
+            this.rows = [];
+            frames.push(this.rows);
+            times.push(stamp);
+            return true;
+        }
+
+
+        // EN: Compose Z * Y * X from file radians and change basis from XYZ to X,Z,-Y.
+        // RU: Составить Z * Y * X по углам в радианах и перейти из XYZ к X,Z,-Y.
+        private function sampleRotation(x:Number,y:Number,z:Number):* {
+            var cx:Number = Math.cos(x);
+            var sx:Number = Math.sin(x);
+            var cy:Number = Math.cos(y);
+            var sy:Number = Math.sin(y);
+            var cz:Number = Math.cos(z);
+            var sz:Number = Math.sin(z);
+            return [cz*cy,cz*sy*cx+sz*sx,sz*cx-cz*sy*sx,
+                    -sy,cy*cx,-cy*sx,
+                    -sz*cy,cz*sx-sz*sy*cx,sz*sy*sx+cz*cx];
+        }
+
+
+        // EN: Validate a seven-field bone record against the next expected ID and joint count.
+        // RU: Проверить семь полей кости по очередному индексу и количеству суставов.
+        public function record(fields:*,index:Number,count:Number):Boolean {
+            var rows:* = this.rows;
+            if (fields.length != 7 || index >= count || Number(fields[0]) != index) {
+                return false;
+            }
+            for (var k:Number = 1; k < 7; k = k + 1) {
+                if (!(Math.abs(Number(fields[k])) <= 1000000)) {
+                    return false;
+                }
+            }
+            var p:* = [Number(fields[1]),Number(fields[3]),-Number(fields[2])];
+            var m:* = this.sampleRotation(Number(fields[4]),Number(fields[5]),Number(fields[6]));
+            rows.push([p,m]);
+            return true;
+        }
+
+
+        // EN: Apply the mesh radius to every translation. Center only the root once per frame.
+        // RU: Разделить переносы на радиус модели. Сместить на центр только корень каждого кадра.
+        public function fit(center:*,radius:Number):void {
+            var frames:* = this.frames;
+            var rows:* = null;
+            var p:* = null;
+            var i:Number = 0;
+            var j:Number = 0;
+            var k:Number = 0;
+            for (i = 0; i < frames.length; i = i + 1) {
+                rows = frames[i];
+                for (j = 0; j < rows.length; j = j + 1) {
+                    p = rows[j][0];
+                    for (k = 0; k < 3; k = k + 1) {
+                        p[k] = (p[k] - (j == 0 ? center[k] : 0)) / radius;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -30,6 +30,9 @@ null ActionScript или любая строка String дают `FRE_TYPE_MISMA
 `FRE_INVALID_ARGUMENT`. Устаревший или чужой ненулевой дескриптор даёт
 `FRE_INVALID_OBJECT`.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 В обработчике переведём целое число секунд из первого аргумента в полные

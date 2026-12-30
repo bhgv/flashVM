@@ -10,6 +10,7 @@
 #include "flashvm/mouse.h"
 #include "flashvm/raster.h"
 #include "flashvm/stage.h"
+#include "flashvm/stage3d_renderer.h"
 #include "flashvm/standard_text.h"
 #include <cstdio>
 #include <cstdlib>
@@ -186,11 +187,19 @@ bool inspect(const Frame *frames)
 /* EN: Exercise the same SWF and all controls in both engines, without JIT fallback.
  * RU: Проверить один SWF и все кнопки в обоих движках без отката из JIT. */
 bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const Bytes &movie,
-          avm2_test::Trace &trace, Frame *frames, const Frame *reference)
+          avm2_test::Trace &trace, Frame *frames, const Frame *reference, bool gl)
 {
     CHECK(fvm_execution_set_mode(context, mode, 0) == FVM_OK);
     CHECK(fvm_standard_text_register_font(context, "Mono", &font[0], font.size(), 0) == FVM_OK);
+    FVM_Stage3DRendererInfo info = {};
+    info.struct_size = sizeof(info);
+    info.cpu_draws = 47;
+    CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_NOT_FOUND && info.cpu_draws == 47);
+    CHECK(fvm_stage3d_set_renderer(context, gl ? FVM_STAGE3D_ALLOW_SOFTWARE_GL : FVM_STAGE3D_CPU) == FVM_OK);
     CHECK(avm2_test::first_frame(movie, trace, context) == FVM_OK && trace.root);
+    CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK);
+    std::printf("Mesh: %s (%s) GL=%lu CPU=%lu\n", info.renderer, info.status, info.gles_draws, info.cpu_draws);
+    CHECK(gl ? (info.gles && info.gles_draws == 1) : (!info.gles && info.cpu_draws == 1));
     for (int i = 0; i < Count; ++i)
     {
         const Step &step = steps[i];
@@ -236,7 +245,16 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
     CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, 530, 409) == FVM_OK);
     CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, 530, 409) == FVM_OK);
     CHECK(render(context, trace.root, restored) && restored.rgba == frames[Boat].rgba);
-    std::puts("PASS LMB orbit, wheel zoom, middle pan, reset");
+    CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK);
+    CHECK(gl ? (info.gles_draws >= 17 && !info.cpu_draws) : (info.cpu_draws >= 17 && !info.gles_draws));
+    // EN: Reuse the same SWF and mesh after changing the default, forcing a fresh draw.
+    // RU: Оставить SWF и сетку после изменения режима и вызвать перерисовку.
+    CHECK(fvm_stage3d_set_renderer(context, FVM_STAGE3D_CPU) == FVM_OK);
+    const unsigned long previous = info.cpu_draws;
+    CHECK(fvm_input_dispatch_mouse_wheel(context, 1, 310, 213) == FVM_OK);
+    CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK);
+    CHECK(!info.gles && info.policy == FVM_STAGE3D_CPU && info.cpu_draws == previous+1);
+    std::puts("PASS LMB orbit, wheel zoom, middle pan, reset, CPU redraw");
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     CHECK(fvm_execution_get_stats(context, &stats) == FVM_OK);
@@ -254,7 +272,7 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
 
 /* EN: Leave the callback state alive until its VM context is destroyed.
  * RU: Сохранить состояние обратного вызова до уничтожения контекста VM. */
-bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie)
+bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie, bool gl)
 {
     Frame interpreted[Count];
     Frame compiled[Count];
@@ -265,7 +283,7 @@ bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie)
         avm2_test::Trace trace;
         CHECK(fvm_context_create(runtime, &context) == FVM_OK);
         const bool ok = play(context, modes[i], font, movie, trace,
-                             i ? compiled : interpreted, i ? interpreted : 0);
+                             i ? compiled : interpreted, i ? interpreted : 0, gl);
         fvm_context_destroy(context);
         CHECK(ok);
     }
@@ -282,9 +300,9 @@ int main(int argc, char **argv)
     {
         return 77;
     }
-    if (argc != 4 || std::strcmp(argv[1], "--viewer"))
+    if (argc != 4 || (std::strcmp(argv[1], "--viewer") && std::strcmp(argv[1], "--viewer-gl")))
     {
-        std::fprintf(stderr, "usage: %s --viewer FONT SWF\n", argv[0]);
+        std::fprintf(stderr, "usage: %s --viewer|--viewer-gl FONT SWF\n", argv[0]);
         return EXIT_FAILURE;
     }
     Bytes font;
@@ -297,7 +315,7 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool ok = verify(runtime, font, movie);
+    const bool ok = verify(runtime, font, movie, !std::strcmp(argv[1], "--viewer-gl"));
     fvm_runtime_destroy(runtime);
     if (ok)
     {

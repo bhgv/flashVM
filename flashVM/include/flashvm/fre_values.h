@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 bhgv
- * EN: Primitive FRE source adapter for trusted in-process callbacks. Handles
+ * EN: FRE source adapter for trusted in-process callbacks. Handles
  * belong to the current callback and thread. No SDK header is required.
- * RU: Адаптер примитивов FRE для доверенных внутрипроцессных обработчиков.
+ * RU: Адаптер FRE для доверенных внутрипроцессных обработчиков.
  * Дескрипторы действуют в текущем вызове и потоке. Заголовок SDK не требуется.
  */
 #ifndef FLASHVM_FRE_VALUES_H
@@ -35,14 +35,14 @@ typedef enum FREResult
 } FREResult;
 
 
-/* EN: FRE type codes. Only Number, String, Boolean and null are admitted.
- * RU: Коды типов FRE. Допускаются только Number, String, Boolean и null. */
+/* EN: FRE type codes. Admit Number, String, Boolean, null and ByteArray.
+ * RU: Коды типов FRE. Допускаются Number, String, Boolean, null и ByteArray. */
 typedef enum FREObjectType
 {
     FRE_TYPE_OBJECT = 0,            /* Object, reserved / Объект, резерв. */
     FRE_TYPE_NUMBER = 1,            /* Number / Число. */
     FRE_TYPE_STRING = 2,            /* UTF-8 string / Строка UTF-8. */
-    FRE_TYPE_BYTEARRAY = 3,         /* ByteArray, reserved / ByteArray, резерв. */
+    FRE_TYPE_BYTEARRAY = 3,         /* Callback-local ByteArray / ByteArray в вызове. */
     FRE_TYPE_ARRAY = 4,             /* Array, reserved / Array, резерв. */
     FRE_TYPE_VECTOR = 5,            /* Vector, reserved / Vector, резерв. */
     FRE_TYPE_BITMAPDATA = 6,        /* BitmapData, reserved / BitmapData, резерв. */
@@ -53,7 +53,7 @@ typedef enum FREObjectType
 
 
 /* EN: A trusted callback receives its context, borrowed registration data and
- * argc primitive handles in argv. Return a current handle or NULL for AS null.
+ * argc local handles in argv. Return a current handle or NULL for AS null.
  * RU: Доверенный обработчик получает контекст, заимствованные данные регистрации
  * и argc дескрипторов argv. Результат — текущий дескриптор или NULL для null AS. */
 typedef FREObject (*FREFunction)(FREContext ctx, void *functionData,
@@ -118,6 +118,35 @@ FVM_API FREResult FRENewObjectFromInt32(int32_t value, FREObject *object);
 /* EN: Create a local Number from unsigned value. Failure preserves object.
  * RU: Создать локальный Number из беззнакового value. Ошибка сохраняет object. */
 FVM_API FREResult FRENewObjectFromUint32(uint32_t value, FREObject *object);
+
+
+/* EN: An exclusive writable view for one callback. The adapter owns the
+ * storage. Changing the descriptor does not resize or redirect the array.
+ * RU: Эксклюзивное изменяемое представление на один вызов. Буфер принадлежит
+ * адаптеру. Изменение полей не меняет размер или адрес массива. */
+typedef struct FREByteArray
+{
+    uint32_t length; /* Total byte count / Полная длина в байтах. */
+    uint8_t *bytes;  /* Writable until release, NULL if empty / До освобождения, NULL для пустого. */
+} FREByteArray;
+
+
+/* [GC:] EN: Borrow the local AVM2 ByteArray argument object on its callback
+ * thread. Success sets out and permits only FREReleaseByteArray on this thread.
+ * Failure leaves out unchanged. Shared and private stream buffers are excluded.
+ * RU: Заимствовать локальный аргумент ByteArray в потоке вызова. При успехе
+ * заполнить out и разрешить здесь только FREReleaseByteArray. При отказе out
+ * не меняется. Общие и внутренние потоковые буферы недоступны. */
+FVM_API FREResult FREAcquireByteArray(FREObject object, FREByteArray *out);
+
+
+/* [GC:] EN: Commit the staged bytes to the acquired object, ending the view.
+ * Use the same token and callback thread. An unpaired acquire fails the call
+ * and discards its pending bytes on exit, including exceptional exit.
+ * RU: Записать изменения в захваченный object и закрыть представление с тем же
+ * токеном в том же потоке. Незакрытый захват прерывает вызов и теряет изменения
+ * при выходе, в том числе при исключении. */
+FVM_API FREResult FREReleaseByteArray(FREObject object);
 
 #ifdef __cplusplus
 }

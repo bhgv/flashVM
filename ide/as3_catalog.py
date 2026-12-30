@@ -89,6 +89,7 @@ def native_rows():
     for name in ("getTimer", "setTimeout", "clearTimeout", "setInterval", "clearInterval",
                  "getDefinitionByName", "getQualifiedClassName", "getQualifiedSuperclassName"):
         yield "flash.utils." + name, "function", "", ""
+    yield "flash.display.BitmapData.drawMesh3D", "method", "drawMesh3D(records:Array):Number", ""
     yield from constant_rows()
 
 

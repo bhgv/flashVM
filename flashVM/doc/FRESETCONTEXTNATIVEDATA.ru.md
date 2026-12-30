@@ -26,6 +26,9 @@ FREResult FRESetContextNativeData(FREContext context, void *data);
 `FRE_WRONG_THREAD`. При активном контексте нулевой или чужой дескриптор даёт
 `FRE_INVALID_ARGUMENT`. При ошибке ячейка сохраняет прежний указатель.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 В [инициализаторе нового контекста](FVM_FRE_CONTEXT_CREATE.ru.md) выделим память для необязательного счётчика

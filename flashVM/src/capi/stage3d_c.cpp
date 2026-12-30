@@ -352,3 +352,20 @@ extern "C" FVM_Result fvm_stage3d_switch_renderer(FVM_Context *context, unsigned
         return FVM_UNSUPPORTED;
     return fvm_graphics_accelerator_switch(lease->device, policy);
 }
+
+
+/* EN/RU: Contract/Договор — stage3d_renderer.h. */
+extern "C" FVM_Result fvm_stage3d_mesh_renderer_info(FVM_Context *context, FVM_Stage3DRendererInfo *out)
+{
+    if (!usable(context) || !out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_GraphicsDevice *device = context->stage3d_host.mesh;
+    if (!device)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = device->renderer;
+    return FVM_OK;
+}

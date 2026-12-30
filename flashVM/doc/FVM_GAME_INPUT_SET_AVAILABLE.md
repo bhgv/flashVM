@@ -14,7 +14,7 @@ FVM_Result fvm_game_input_set_available(FVM_Context *context, int available);
 
 ## Arguments
 
-context: live [FVM_Context](../src/core/runtime.hpp#L381) owned by the calling thread. available: exactly 0 or 1. Initially 0. Enabling lazily allocates the bounded registry; repeated enabling keeps current devices. Disabling logically detaches all devices and retains the token counter. No callback or OS operation.
+context: live [FVM_Context](../src/core/runtime.hpp#L382) owned by the calling thread. available: exactly 0 or 1. Initially 0. Enabling lazily allocates the bounded registry; repeated enabling keeps current devices. Disabling logically detaches all devices and retains the token counter. No callback or OS operation.
 
 ## Result and errors
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `fvm_game_input_set_available` | function | [include/flashvm/game_input.h:52](../include/flashvm/game_input.h#L52) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

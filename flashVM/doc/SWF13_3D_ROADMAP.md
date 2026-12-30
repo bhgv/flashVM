@@ -194,6 +194,10 @@ as the evidence of completed substeps and unavailable tests.
 
 0.2919: [Two-link hand/foot IK](../../ide/tutorials/viewer-3d.md) with preserved bone lengths, bounded reach and reset.
 
+**0.2921 · R17 / ModelIO.** [Solid viewport with D24 on CPU or GLES3](AVM2_BITMAPDATA_DRAW_MESH_3D.md). [Concave OBJ and ASCII STL](../../ide/tutorials/viewer-3d.md), [complete SMD poses and weighted bind transforms](../../ide/tutorials/viewer-3d-rig.md). CPU and software Mesa verified. Physical adapters, native ModelIO/GLB/STEP integration, arbitrary materials, sparse tracks and interpolated playback remain open.
+
+**0.2921 · R55.** [Edit an AVM2 ByteArray in a local FRE callback](FRE_ADAPTER.md#byte-array). Fixed-size copy and explicit release. Shared Worker storage, arbitrary objects and foreign SDK binaries remain outside this adapter.
+
 ## AIR continuation: R49–R55 (G8)
 
 R48 remains the independent final international Flash Player 32 acceptance gate. The new stages extend the scope with a separate AIR profile; SWF45–49 are not inferred to be mainstream AIR releases. Details, sources and acceptance: [AIR and SWF 44–51](AIR_COMPATIBILITY_ROADMAP.md).

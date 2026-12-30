@@ -4,6 +4,8 @@
 
 **Availability.** AS3, SWF 10. Packages flash.geom and flash.display. Synchronous on the VM owner. The geometry calculations work independently of a Stage3D context.
 
+For a flat-colour mesh with per-pixel depth see [BitmapData.drawMesh3D](../../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [fvm_stage3d_mesh_renderer_info](../../flashVM/doc/FVM_STAGE3D_MESH_RENDERER_INFO.md).
+
 ## Matrix3D and Utils3D
 
 ```as3

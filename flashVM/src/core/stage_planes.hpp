@@ -19,14 +19,27 @@ struct FVM_Stage3DHostState
     double density;     /* Host pixels per logical unit / Плотность пикселей. */
     double zoom;        /* Independent browser zoom / Масштаб браузера. */
     int renderer;       /* Future auto requests / Будущие запросы auto. */
+    FVM_GraphicsDevice *mesh; /* One offscreen bitmap renderer, no VM roots / Внеэкранное устройство без корней. */
     int alpha;          /* EN: 0 opaque, 1 source-over / RU: Режим альфы. */
 
 
     /* EN: One lazy automatic plane and historical opaque presentation.
      * RU: Один ленивый автоматический слой и непрозрачный исторический вывод. */
     FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), standard_bytes(0), extended_bytes(0),
-        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), alpha(0)
+        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), mesh(0), alpha(0)
     {
     }
+
+
+    /* EN: Retire the optional mesh device on the VM owner after the last script.
+     * RU: Удалить устройство сеток у владельца ВМ после последнего сценария. */
+    ~FVM_Stage3DHostState()
+    {
+        fvm_graphics_device_destroy(mesh);
+    }
+
+  private:
+    FVM_Stage3DHostState(const FVM_Stage3DHostState &); /* Unique owner / Единственный владелец. */
+    FVM_Stage3DHostState &operator=(const FVM_Stage3DHostState &); /* No shared handles / Без копирования. */
 };
 #endif

@@ -33,6 +33,9 @@ FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value,
 `FRE_INSUFFICIENT_MEMORY`. При выдаче дескриптора возможно краткое ожидание
 блокировки реестра. При исчерпании номеров возвращается `FRE_ILLEGAL_STATE`.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 Литерал C содержит ноль внутри и ноль в конце. Из четырёх байтов получается

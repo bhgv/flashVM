@@ -2,6 +2,8 @@
 
 [English](FVM_STAGE3D_SET_RENDERER.md) · [Автовыбор](STAGE3D_GLES.ru.md) · [Указатель API](API_INDEX.ru.md)
 
+Режим по умолчанию действует и при следующем [внеэкранном выводе сетки](FVM_STAGE3D_MESH_RENDERER_INFO.ru.md).
+
 Задаёт политику хоста для будущих запросов AUTO и согласования профилей. Позволяет сравнить ролик с эталонной растеризацией или проверить путь GLES на машине с программным драйвером.
 
 ```c
@@ -40,7 +42,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

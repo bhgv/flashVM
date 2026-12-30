@@ -30,6 +30,10 @@ gives `FRE_INVALID_ARGUMENT`. A stale or foreign non-null value handle gives
 `FRE_INVALID_OBJECT`. Allocation failure or exceeding the remaining budget
 gives `FRE_INSUFFICIENT_MEMORY`.
 
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`. Trying to save a ByteArray
+after release gives `FRE_TYPE_MISMATCH`.
+
 ## Example
 
 In an extension function, [create a String](FRENEWOBJECTFROMUTF8.md) using

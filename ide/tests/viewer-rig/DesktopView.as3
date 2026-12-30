@@ -1,0 +1,26 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Drive the actual IDE rig viewer from host input without requiring the VFS file dialog.
+ * RU: Управлять ригом в штатном просмотрщике с хоста без обращения к диалогу VFS.
+ */
+package {
+    import flash.display.Sprite;
+    import desktop.Viewer3D;
+    import desktop.ViewerModels;
+
+
+    // EN: The embedded SMD is a private test snapshot of the shipped external file.
+    // RU: Встроенный SMD содержит только тестовый снимок поставляемого внешнего файла.
+    public final class DesktopView extends Sprite {
+
+
+        // EN: Install the viewer, load the real model and report success before accepting events.
+        // RU: Добавить просмотрщик, загрузить модель и сообщить результат до обработки событий.
+        public function DesktopView() {
+            super();
+            var preview:* = new Viewer3D(false);
+            this.addChild(preview);
+            preview.open(false,null);
+            trace("rig loaded " + preview.loadFile("/models/woman.smd",ViewerModels.woman()));
+        }
+    }
+}

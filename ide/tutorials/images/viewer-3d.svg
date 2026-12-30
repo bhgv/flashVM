@@ -3,7 +3,7 @@
   <path fill="#102338" d="M 0 0 L 640 0 L 640 330 L 0 330 Z"/>
   <path fill="#293d53" d="M 14 12 L 626 12 L 626 49 L 14 49 Z"/>
   <path fill="#426184" d="M 23 19 L 158 19 L 158 41 L 23 41 Z"/>
-  <text x="36" y="35" font-size="13" fill="#ffffff">Open OBJ / SMD</text>
+  <text x="32" y="35" font-size="13" fill="#ffffff">OBJ / STL / SMD</text>
   <path fill="#426184" d="M 165 19 L 270 19 L 270 41 L 165 41 Z"/>
   <text x="176" y="35" font-size="13" fill="#ffffff">Reset pose</text>
   <path fill="#347f89" d="M 277 19 L 385 19 L 385 41 L 277 41 Z"/>

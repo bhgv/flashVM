@@ -1,0 +1,16 @@
+load true 3
+bind my root true true true true
+select true 1 4
+skin true true true
+bounds false false false 1
+third 9 true
+reset 0 true
+reject false false false false
+time true false
+angle true false false
+frames true false
+wave true 9
+gesture true true
+ik true true
+reselect true
+loop true

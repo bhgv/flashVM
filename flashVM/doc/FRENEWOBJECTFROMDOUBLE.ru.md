@@ -24,6 +24,9 @@ FREResult FRENewObjectFromDouble(double value, FREObject *object);
 При выдаче дескриптора возможно краткое ожидание блокировки реестра.
 Если закончились номера дескрипторов, функция возвращает `FRE_ILLEGAL_STATE`.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 [Обработчик-счётчик](FVM_FRE_CONTEXT_CREATE.ru.md) возвращает число полученных аргументов. Для трёх аргументов

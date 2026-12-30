@@ -32,6 +32,10 @@ FREResult FRESetContextActionScriptData(FREContext context, FREObject value);
 дескриптор значения даёт `FRE_INVALID_OBJECT`. При отказе выделения памяти
 или нехватке остатка бюджета возвращается `FRE_INSUFFICIENT_MEMORY`.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`. Попытка сохранить сам ByteArray
+после освобождения даёт `FRE_TYPE_MISMATCH`.
+
 ## Пример
 
 В функции расширения [создадим String](FRENEWOBJECTFROMUTF8.ru.md) из всех

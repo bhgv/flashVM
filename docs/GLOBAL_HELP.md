@@ -1,5 +1,9 @@
 # Global project help
 
+[BitmapData.drawMesh3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [fvm_stage3d_mesh_renderer_info](../flashVM/doc/FVM_STAGE3D_MESH_RENDERER_INFO.md)
+
+[FREAcquireByteArray](../flashVM/doc/FREACQUIREBYTEARRAY.md) · [FREReleaseByteArray](../flashVM/doc/FRERELEASEBYTEARRAY.md)
+
 [R17 · Runtime GPU and CPU selection](../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md) · [3D viewer](../ide/tutorials/viewer-3d.md).
 
 [R55 · Exact 32-bit integers in FRE](../flashVM/doc/FRE_ADAPTER.md#integers).

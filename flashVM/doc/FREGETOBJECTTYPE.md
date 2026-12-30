@@ -3,7 +3,7 @@
 [Русский](FREGETOBJECTTYPE.ru.md) · [FRE adapter](FRE_ADAPTER.md)
 
 Identify a callback argument before choosing a getter. This source-level
-FlashVM adapter distinguishes Number, Boolean, String and null.
+FlashVM adapter distinguishes Number, Boolean, String, ByteArray and null.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -17,10 +17,13 @@ A null handle denotes ActionScript null. Pass a non-null writable pointer
 as `objectType`.
 
 On `FRE_OK`, the result is `FRE_TYPE_NUMBER`, `FRE_TYPE_BOOLEAN`,
-`FRE_TYPE_STRING` or `FRE_TYPE_NULL`. The output stays unchanged on failure.
+`FRE_TYPE_STRING`, `FRE_TYPE_BYTEARRAY` or `FRE_TYPE_NULL`. The output stays unchanged on failure.
 Without an active callback on this thread the function returns
 `FRE_WRONG_THREAD`. A missing output gives `FRE_INVALID_ARGUMENT`. A non-null
 handle outside this call gives `FRE_INVALID_OBJECT`.
+
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
+the function returns `FRE_ILLEGAL_STATE`.
 
 ## Example
 

@@ -15,7 +15,7 @@ FVM_Result fvm_game_input_attach(FVM_Context *context, const char *id, const cha
 
 ## Arguments
 
-context: live [FVM_Context](../src/core/runtime.hpp#L381) owned by the calling thread. id and name are valid readable NUL-terminated UTF-8 strings, respectively up to 63 and 127 bytes excluding NUL; id nonempty and unique among live devices. name may be empty. count is 0–64; controls points to count records with exact struct_size (may be NULL when count=0). Each control has a unique nonempty id of at most 63 bytes, finite minimum ≤ value ≤ maximum. handle is a required output written only on success. A new token is allocated in connection order.
+context: live [FVM_Context](../src/core/runtime.hpp#L382) owned by the calling thread. id and name are valid readable NUL-terminated UTF-8 strings, respectively up to 63 and 127 bytes excluding NUL; id nonempty and unique among live devices. name may be empty. count is 0–64; controls points to count records with exact struct_size (may be NULL when count=0). Each control has a unique nonempty id of at most 63 bytes, finite minimum ≤ value ≤ maximum. handle is a required output written only on success. A new token is allocated in connection order.
 
 ## Result and errors
 
@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `fvm_game_input_attach` | function | [include/flashvm/game_input.h:67](../include/flashvm/game_input.h#L67) |
 | `FVM_GameInputControlInfo` | struct | [include/flashvm/game_input.h:38](../include/flashvm/game_input.h#L38) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

@@ -160,9 +160,9 @@ FVM_Result finalize(FVM_FREContext *context)
 
 
 /* [GC:] EN: Enter a live lease on owner. The receiver is unused. Marshal argc
- * borrowed argv values and copy the successful scalar result to out.
+ * borrowed argv values and copy the successful result to out.
  * RU: Войти в живую регистрацию owner без использования получателя.
- * Передать argc аргументов argv и записать успешный скалярный ответ в out. */
+ * Передать argc аргументов argv и записать успешный результат в out. */
 FVM_Result invoke(FVM_Context *owner, FVM_Object *, unsigned int argc,
     const FVM_Value *argv, FVM_Value *out, void *userdata)
 {
@@ -450,6 +450,10 @@ extern "C" FREResult FREGetContextNativeData(FREContext context, void **out)
     {
         return FRE_WRONG_THREAD;
     }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     if (active->token != context || !out)
     {
         return FRE_INVALID_ARGUMENT;
@@ -466,6 +470,10 @@ extern "C" FREResult FRESetContextNativeData(FREContext context, void *data)
     if (!active)
     {
         return FRE_WRONG_THREAD;
+    }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
     }
     if (active->token != context)
     {

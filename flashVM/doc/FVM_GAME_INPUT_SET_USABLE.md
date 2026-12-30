@@ -15,7 +15,7 @@ FVM_Result fvm_game_input_set_usable(FVM_Context *context, FVM_GameInputHandle h
 
 ## Arguments
 
-context: live [`FVM_Context`](../src/core/runtime.hpp#L381) owned by the calling thread. handle: nonzero
+context: live [`FVM_Context`](../src/core/runtime.hpp#L382) owned by the calling thread. handle: nonzero
 connection token returned by attach. usable: 0 if temporarily unreadable,
 1 if usable (initial state). All other values are rejected.
 
@@ -51,7 +51,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `fvm_game_input_set_usable` | function | [include/flashvm/game_input.h:82](../include/flashvm/game_input.h#L82) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

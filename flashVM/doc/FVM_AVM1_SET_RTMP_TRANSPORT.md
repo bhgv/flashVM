@@ -91,7 +91,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_set_rtmp_transport` | function | [include/flashvm/avm1_rtmp.h:75](../include/flashvm/avm1_rtmp.h#L75) |
 | `FVM_AVM1RTMPRequest` | struct | [include/flashvm/avm1_rtmp.h:52](../include/flashvm/avm1_rtmp.h#L52) |
 | `FVM_AVM1RTMPTransport` | callback typedef | [include/flashvm/avm1_rtmp.h:68](../include/flashvm/avm1_rtmp.h#L68) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

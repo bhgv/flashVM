@@ -76,6 +76,30 @@ package desktop {
         }
 
 
+        // EN: Submit faces in viewport pixels to bitmap, with reciprocal distance for linear
+        // interpolation in screen space. A zero result asks the caller for vector fallback.
+        // RU: Передать грани в bitmap со смещением окна и обратным расстоянием для линейной
+        // интерполяции в экранных координатах. Ноль означает переход к векторному выводу.
+        public static function raster(bitmap:*, faces:*, screen:*, offsetX:Number, offsetY:Number):Number {
+            var records:* = [];
+            var face:* = null;
+            var a:* = null;
+            var b:* = null;
+            var c:* = null;
+            for (var i:Number = 0; i < faces.length; i = i + 1) {
+                face = faces[i];
+                a = screen[face[0]];
+                b = screen[face[1]];
+                c = screen[face[2]];
+                records.push(a[0]+offsetX, a[1]+offsetY, 1-1/(4-a[2]));
+                records.push(b[0]+offsetX, b[1]+offsetY, 1-1/(4-b[2]));
+                records.push(c[0]+offsetX, c[1]+offsetY, 1-1/(4-c[2]));
+                records.push(MeshProjection.shade(a,b,c,face[3]));
+            }
+            return bitmap.drawMesh3D(records);
+        }
+
+
         // EN: Stable merge by mean Z, from far to near. Intersecting faces need a real depth buffer.
         // RU: Устойчивое слияние по средней Z от дальних к ближним. Для пересечений нужен буфер глубины.
         private static function order(faces:*, screen:*):* {

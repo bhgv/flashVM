@@ -7,6 +7,7 @@
  * Под ней нет операций с кучей и вызовов скриптов.
  */
 #include "fre_context_private.hpp"
+#include "fre_frame.hpp"
 #include "flashvm/utf8.h"
 #include "../../ports/channel_sync.h"
 #include <cstring>
@@ -116,6 +117,10 @@ void fvm_fre_status_withdraw(FVM_FREExtension *extension, FVM_FREContext *contex
 extern "C" FREResult FREDispatchStatusEventAsync(FREContext context,
     const uint8_t *code, const uint8_t *level)
 {
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     if (!context || !code || !level)
     {
         return FRE_INVALID_ARGUMENT;

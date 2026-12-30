@@ -1,0 +1,119 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Check bind-space skinning and frame changes in the real viewer rig.
+ * RU: Проверить исходное пространство сетки и смену кадров в риге просмотрщика.
+ */
+package {
+    import flash.display.Sprite;
+    import desktop.RigMesh3D;
+    import desktop.ViewerModels;
+
+
+    // EN: Run inside FlashVM. All comparisons use normalized viewer coordinates.
+    // RU: Запускать во FlashVM. Сравнения идут в нормированных координатах просмотра.
+    public final class DesktopView extends Sprite {
+
+
+        // EN: Run independent pose, rejection, boundary and sample tests in order.
+        // RU: Выполнить проверки поз, отказов, границ и реального примера по порядку.
+        public function DesktopView() {
+            super();
+            this.rotated();
+            this.boundaries();
+            this.wave();
+        }
+
+
+        // EN: Compare point p to the expected position x,y,z, tolerating roundoff.
+        // RU: Сравнить точку p с ожидаемой позицией x,y,z с допуском на округление.
+        private function near(p:*,x:Number,y:Number,z:Number):Boolean {
+            return Math.abs(p[0]-x) < 0.00001 && Math.abs(p[1]-y) < 0.00001 && Math.abs(p[2]-z) < 0.00001;
+        }
+
+
+        // EN: Two orthogonal bind rotations. Identity in frame one exposes a missing inverse bind.
+        // RU: Два перпендикулярных исходных вращения. Нулевые углы второго кадра проверяют обратную матрицу.
+        private function rotated():void {
+            var mesh:* = new RigMesh3D();
+            var text:String = "version 1\nnodes\n0 \"my root\" -1\n1 \"arm\" 0\n2 \"tip\" 1\nend\nskeleton\n" +
+                "time 0\n0 0 0 0 0 0 1.57079632679\n1 1 0 0 0 1.57079632679 0\n2 1 0 0 0 0 0\n" +
+                "time 4\n0 0.5 0 0 0 0 0\n1 1 0 0 0 0 0\n2 1 0 0 0 0 0\n" +
+                "time 9\n0 0 0 0 1.57079632679 0 0\n1 0 1 0 0 0 0\n2 0 0 1 0 0 0\nend\n" +
+                "triangles\nink\n1 1 0 0 0 1 0 0 0\n0 -1 0 0 0 1 0 0 0 2 0 0.5 1 0.5\n" +
+                "0 0 0 1 0 1 0 0 0\nink\n0 -1 0 0 0 1 0 0 0\n0 1 0 0 0 1 0 0 0\n" +
+                "0 0 0 -1 0 1 0 0 0\nend\n";
+            trace("load " + mesh.parse(text) + " " + mesh.frameCount);
+            var joints:* = mesh.joints;
+            var posed:* = mesh.posedJoints;
+            var points:* = mesh.points;
+            trace("bind " + joints[0][0] + " " + this.near(posed[1],0,0,-1) + " " +
+                this.near(posed[2],0,-1,-1) + " " + this.near(points[0],1,0,0) + " " +
+                this.near(points[1],-1,0,0));
+            trace("select " + mesh.selectFrame(1) + " " + mesh.frameIndex + " " + mesh.frameTime);
+            posed = mesh.posedJoints;
+            points = mesh.points;
+            trace("skin " + this.near(posed[2],2.5,0,0) + " " + this.near(points[0],1.5,-1,1) +
+                " " + this.near(points[1],1,-0.5,-1));
+            trace("bounds " + mesh.selectFrame(-1) + " " + mesh.selectFrame(3) + " " +
+                mesh.selectFrame(0.5) + " " + mesh.frameIndex);
+            mesh.selectFrame(2);
+            posed = mesh.posedJoints;
+            trace("third " + mesh.frameTime + " " + this.near(posed[2],0,1,1));
+            mesh.resetPose();
+            points = mesh.points;
+            trace("reset " + mesh.frameTime + " " + this.near(points[0],1,0,0));
+        }
+
+
+        // EN: Parse a fresh one-bone model with supplied skeleton rows. Failed candidates are discarded.
+        // RU: Разобрать новую модель с заданными строками скелета. Ошибочные экземпляры отбрасываются.
+        private function accept(rows:String):Boolean {
+            var mesh:* = new RigMesh3D();
+            return mesh.parse("version 1\nnodes\n0 \"root\" -1\nend\nskeleton\n" + rows +
+                "end\ntriangles\nink\n0 1 0 0 0 0 1 0 0\n0 0 1 0 0 0 1 0 0\n0 0 0 1 0 0 1 0 0\nend\n");
+        }
+
+
+        // EN: Force every boundary across the same validation path as external SMD input.
+        // RU: Проверить все границы через штатный разбор внешних SMD.
+        private function boundaries():void {
+            var sample:String = "\n0 0 0 0 0 0 0\n";
+            var bind:String = "time 0" + sample;
+            trace("reject " + this.accept("time 1" + sample) + " " + this.accept(bind + bind) + " " +
+                this.accept(bind + "time 3\n") + " " + this.accept(bind + "time 1.5" + sample));
+            trace("time " + this.accept(bind + "time 1000000" + sample) + " " +
+                this.accept(bind + "time 1000001" + sample));
+            trace("angle " + this.accept("time 0\n0 0 0 0 1000000 0 0\n") + " " +
+                this.accept("time 0\n0 0 0 0 -1000001 0 0\n") + " " +
+                this.accept("time 0\n0 0 0 0 invalid 0 0\n"));
+            var many:String = bind;
+            for (var i:Number = 1; i < 256; i = i + 1) {
+                many = many + "time " + i + sample;
+            }
+            trace("frames " + this.accept(many) + " " + this.accept(many + "time 256" + sample));
+        }
+
+
+        // EN: Real wave sequence, IK edits on an animated arm, and reselect to clear edits.
+        // RU: Реальный взмах, IK-поправка на поднятой руке и возврат к позе повторным выбором.
+        private function wave():void {
+            var mesh:* = new RigMesh3D();
+            trace("wave " + mesh.parse(ViewerModels.woman()) + " " + mesh.frameCount);
+            var rest:* = mesh.posedJoints;
+            mesh.selectFrame(3);
+            var posed:* = mesh.posedJoints;
+            var hand:* = posed[7];
+            var shoulder:* = posed[5];
+            var target:* = [(hand[0]+shoulder[0])*0.5,(hand[1]+shoulder[1])*0.5,hand[2]+0.08];
+            trace("gesture " + (hand[1]>shoulder[1]) + " " + this.near(posed[10],rest[10][0],rest[10][1],rest[10][2]));
+            var changed:Boolean = mesh.placeJoint(7,target);
+            posed = mesh.posedJoints;
+            trace("ik " + changed + " " + this.near(posed[7],target[0],target[1],target[2]));
+            mesh.selectFrame(3);
+            posed = mesh.posedJoints;
+            trace("reselect " + this.near(posed[7],hand[0],hand[1],hand[2]));
+            mesh.selectFrame(8);
+            posed = mesh.posedJoints;
+            trace("loop " + this.near(posed[7],rest[7][0],rest[7][1],rest[7][2]));
+        }
+    }
+}

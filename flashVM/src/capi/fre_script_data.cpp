@@ -19,6 +19,10 @@ extern "C" FREResult FREGetContextActionScriptData(FREContext context, FREObject
     {
         return FRE_WRONG_THREAD;
     }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     if (active->token != context)
     {
         return FRE_INVALID_ARGUMENT;
@@ -41,6 +45,10 @@ extern "C" FREResult FRESetContextActionScriptData(FREContext context, FREObject
     {
         return FRE_WRONG_THREAD;
     }
+    if (fvm_fre::holding_bytes())
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     if (active->token != context)
     {
         return FRE_INVALID_ARGUMENT;
@@ -49,6 +57,10 @@ extern "C" FREResult FRESetContextActionScriptData(FREContext context, FREObject
     if (!entry)
     {
         return FRE_INVALID_OBJECT;
+    }
+    if (entry->type == FVM_VALUE_OBJECT)
+    {
+        return FRE_TYPE_MISMATCH;
     }
     FVM_Value next = *entry;
     if (next.type == FVM_VALUE_STRING)

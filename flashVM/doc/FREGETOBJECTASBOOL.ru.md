@@ -23,6 +23,9 @@ FREResult FREGetObjectAsBool(FREObject object, uint32_t *value);
 `FRE_INVALID_OBJECT`. Для null и других значений, не имеющих типа Boolean,
 возвращается `FRE_TYPE_MISMATCH`.
 
+Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
+функция возвращает `FRE_ILLEGAL_STATE`.
+
 ## Пример
 
 Инверсия Boolean для true возвращает false. Если аргумент отсутствует,
