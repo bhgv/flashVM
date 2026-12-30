@@ -1436,7 +1436,9 @@ FVM_Result fvm_register_function_rooted_bytes(
         {
             key = previous->first;
         }
-        c->functions[key] = entry;
+        FVM_NativeEntry &registration = c->functions[key];
+        registration = entry;
+        fvm_gc_registry_root(c->native_function_refs, &registration, entry.root);
         /* [GC:] A stale cached wrapper must not keep the replaced capture alive.
                Saved Function values retain their own original entry through normal roots. */
         fvm_detail::map<fvm_detail::string, FVM_Object *>::iterator cached = c->function_objects.find(key);
@@ -1445,6 +1447,7 @@ FVM_Result fvm_register_function_rooted_bytes(
              cached->second->invocable.userdata != entry.userdata || cached->second->invocable.root != entry.root ||
              cached->second->invocable.collector_entry != entry.collector_entry))
         {
+            fvm_gc_registry_root(c->native_wrapper_refs, &cached->second, 0);
             c->function_objects.erase(key);
         }
         return FVM_OK;
@@ -1984,7 +1987,9 @@ FVM_Result fvm_register_constructor_rooted_bytes(
         {
             key = previous->first;
         }
-        c->constructors[key] = entry;
+        FVM_NativeEntry &registration = c->constructors[key];
+        registration = entry;
+        fvm_gc_registry_root(c->native_constructor_refs, &registration, entry.root);
         /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return FVM_OK;
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */

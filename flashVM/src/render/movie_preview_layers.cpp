@@ -26,6 +26,7 @@ const double settle_ms = 160;                 /* Stable stretch before an option
 struct Layer
 {
     unsigned long id;                  /* Stable context-local identity, containing no VM pointer. */
+    uint64_t generation;               /* Paint identity, retained across resolution changes. */
     uint64_t touched;                   /* Last presentation that used this entry. */
     fvm_detail::vector<unsigned char> key; /* Bounded immutable paint description. */
     RasterPlane images[mip_limit];     /* Transparent packed RGBA at decreasing resolutions. */
@@ -37,7 +38,7 @@ struct Layer
     size_t bytes;                      /* Cache charge including mip levels and key. */
 
     /* EN: Prepare an unpopulated slot. / RU: Подготовить незаполненный слой. */
-    Layer() : id(0), touched(0), count(0), baked(), observed(), changed(0), left(0), top(0), bytes(0) {}
+    Layer() : id(0), generation(0), touched(0), count(0), baked(), observed(), changed(0), left(0), top(0), bytes(0) {}
 };
 
 
@@ -168,6 +169,17 @@ FVM_Result compose(const Layer &layer, const FVM_Affine &world, FVM_RasterSurfac
 }
 
 
+/* EN: Retain a pose without retaining a tile from a previous frame.
+ * RU: Сохранить позу без удержания плитки предыдущего кадра. */
+struct PreviewPose
+{
+    unsigned long id;    /* Identity of the painted clip. */
+    uint64_t generation; /* Identity of local artwork and color. */
+    FVM_Affine world;    /* Copied authored matrix. */
+    const Layer *tile;   /* Valid only for the current capture. */
+};
+
+
 /* EN: Owner-local storage. Nothing in this cache retains or refers to VM heap objects.
  * RU: Хранилище владельца. Кэш не хранит ссылок на объекты кучи VM. */
 struct FVM_PreviewLayers
@@ -176,8 +188,19 @@ struct FVM_PreviewLayers
     size_t bytes, limit;        /* Current storage and its configured bound. */
     double now;                 /* Current monotonic time, in milliseconds. */
     uint64_t frame;             /* Presentation epoch for reclamation. */
+    uint64_t paint_generation;  /* Allocates immutable artwork identities. */
     unsigned long bakes, reuses; /* Successful vector bakes and bitmap compositions from cache. */
+    PreviewPose previous[layer_limit]; /* Previous authored painter order, poses only. */
+    PreviewPose current[layer_limit];  /* Current painter order, including borrowed tiles. */
+    unsigned prior_count, count;       /* Number of poses in each frame. */
+    FVM_RasterColor background;         /* Exact fill of the last sealed frame. */
+    bool complete;                     /* Every draw so far belongs to a retained tile. */
+    bool sealed;                       /* The captured frame can seed a later transition. */
+    bool moving;                       /* Intermediate composition is available. */
 };
+
+
+#include "movie_preview_motion.inc"
 
 
 /* EN/RU: See movie_preview_layers.hpp. / См. movie_preview_layers.hpp. */
@@ -209,6 +232,15 @@ void fvm_preview_layers_destroy(FVM_PreviewLayers *cache)
 /* EN/RU: See movie_preview_layers.hpp. / См. movie_preview_layers.hpp. */
 void fvm_preview_layers_begin(FVM_PreviewLayers &cache, double now)
 {
+    cache.prior_count = cache.sealed ? cache.count : 0;
+    for (unsigned index = 0; index < cache.prior_count; ++index)
+    {
+        cache.previous[index] = cache.current[index];
+        cache.previous[index].tile = 0;
+    }
+    cache.count = 0;
+    cache.sealed = cache.moving = false;
+    cache.complete = true;
     ++cache.frame;
     cache.now = now;
     for (unsigned index = 0; index < layer_limit; ++index)
@@ -350,10 +382,11 @@ FVM_Result fvm_preview_layer_draw(FVM_PreviewLayers &cache, unsigned long id, co
             matching->touched = cache.frame;
             if (!settled(*matching, basis, cache.now))
             {
-                const FVM_Result result = compose(*matching, world, target);
+                const FVM_Result result = target.pixels ? compose(*matching, world, target) : FVM_OK;
                 if (result == FVM_OK)
                 {
                     ++cache.reuses;
+                    remember_pose(cache, *matching, world);
                 }
                 return result;
             }
@@ -364,14 +397,16 @@ FVM_Result fvm_preview_layer_draw(FVM_PreviewLayers &cache, unsigned long id, co
         if (result == FVM_OK)
         {
             replacement->id = id;
+            replacement->generation = matching ? matching->generation : ++cache.paint_generation;
             replacement->touched = cache.frame;
             replacement->changed = cache.now;
-            result = compose(*replacement, world, target);
+            result = target.pixels ? compose(*replacement, world, target) : FVM_OK;
             if (result == FVM_OK)
             {
                 *entry = replacement;
                 cache.bytes = used + replacement->bytes;
                 ++cache.bakes;
+                remember_pose(cache, *replacement, world);
                 delete old;
                 return FVM_OK;
             }
@@ -384,10 +419,11 @@ FVM_Result fvm_preview_layer_draw(FVM_PreviewLayers &cache, unsigned long id, co
     if (matching)
     {
         matching->changed = cache.now;
-        const FVM_Result result = compose(*matching, world, target);
+        const FVM_Result result = target.pixels ? compose(*matching, world, target) : FVM_OK;
         if (result == FVM_OK)
         {
             ++cache.reuses;
+            remember_pose(cache, *matching, world);
         }
         return result;
     }

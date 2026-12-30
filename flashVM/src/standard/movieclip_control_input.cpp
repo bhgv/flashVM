@@ -175,7 +175,7 @@ FVM_Result hover(FVM_Context *context, FVM_Object *data, FVM_Object *old, FVM_Ob
     result = fvm_movieclip_scene_removed(context, target, &removed);
     if (result == FVM_OK && !removed)
     {
-        data->properties["button_hover"] = object(target);
+        data->properties.set("button_hover", object(target));
         result = fvm_movieclip_button_transition(context, target, FVM_SWF_BUTTON_IDLE_OVER,
             FVM_BUTTON_OVER_FRAME, "onRollOver", work);
     }
@@ -199,7 +199,7 @@ FVM_Result drag(FVM_Context *context, FVM_Object *data, FVM_Object *pressed, boo
     }
     else
     {
-        data->properties["button_outside"] = number(1);
+        data->properties.set("button_outside", number(1));
     }
     return fvm_movieclip_button_transition(context, pressed,
         inside ? FVM_SWF_BUTTON_DRAG_IN : FVM_SWF_BUTTON_DRAG_OUT, inside ? FVM_BUTTON_DOWN_FRAME : FVM_BUTTON_UP_FRAME,
@@ -232,8 +232,8 @@ FVM_Result menu_move(FVM_Context *context, FVM_Object *data, FVM_Object *pressed
         result = fvm_movieclip_scene_removed(context, target, &removed);
         if (result == FVM_OK && !removed)
         {
-            data->properties["button_press"] = object(target);
-            data->properties["button_hover"] = object(target);
+            data->properties.set("button_press", object(target));
+            data->properties.set("button_hover", object(target));
             result = fvm_movieclip_button_transition(context, target, FVM_SWF_BUTTON_MENU_IN,
                 FVM_BUTTON_DOWN_FRAME, "onDragOver", work);
         }
@@ -311,7 +311,7 @@ FVM_Result fvm_movieclip_pointer(FVM_Context *context, FVM_Object *root, unsigne
                 focus == target && context->keyboard.down[FVM_KEY_SHIFT]);
             if (result == FVM_OK)
             {
-                data->properties["text_drag"] = object(target);
+                data->properties.set("text_drag", object(target));
             }
         }
         if (result != FVM_OK)
@@ -349,12 +349,12 @@ FVM_Result fvm_movieclip_pointer(FVM_Context *context, FVM_Object *root, unsigne
         result = hover(context, data, old, target, work);
         if (result == FVM_OK)
         {
-            data->properties["button_held"] = number(1);
+            data->properties.set("button_held", number(1));
             result = retained(context, data, "button_hover", target);
         }
         if (result == FVM_OK && target)
         {
-            data->properties["button_press"] = object(target);
+            data->properties.set("button_press", object(target));
             result = fvm_movieclip_button_transition(context, target, FVM_SWF_BUTTON_PRESS, FVM_BUTTON_DOWN_FRAME,
                 "onPress", work);
         }

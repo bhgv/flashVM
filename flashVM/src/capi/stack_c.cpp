@@ -584,7 +584,9 @@ extern "C" FVM_Result fvm_stack_register_rooted_bytes(
         entry.callback = callback;
         entry.userdata = userdata;
         entry.root = root;
-        c->stack_functions[key] = entry;
+        FVM_StackEntry &registration = c->stack_functions[key];
+        registration = entry;
+        fvm_gc_registry_root(c->native_stack_refs, &registration, entry.root);
         return FVM_OK;
     }
     catch (const std::bad_alloc &)
@@ -713,7 +715,9 @@ FVM_Result fvm_stack_register_cfunction_bytes(
         }
 
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        context->stack_functions[key] = entry;
+        FVM_StackEntry &registration = context->stack_functions[key];
+        registration = entry;
+        fvm_gc_registry_root(context->native_stack_refs, &registration, entry.root);
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     }
     /* [GC:] Сохраняем корректное состояние сборщика при исключениях. */

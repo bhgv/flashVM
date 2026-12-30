@@ -2746,6 +2746,7 @@ extern "C" FVM_Result fvm_standard_text_install(FVM_Context *c)
         c->global->properties.swap(globals);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         c->constructors.swap(constructors);
+        fvm_gc_registry_rebuild(c->native_constructor_refs, c->constructors);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         c->standard_text_library = true;
         /* [GC:] Возвращаем результат операции сборщика или защиты корней. */

@@ -277,7 +277,7 @@ FVM_Result ensure_slot_bias(FVM_Object *data, FVM_Object *children)
         /* [GC:] Copy the same children; migration must not clone or detach live instances. */
         next[i->first + FVM_MOVIECLIP_CHILD_SLOT_BIAS] = i->second;
     }
-    data->properties["slot_bias"] = number(FVM_MOVIECLIP_CHILD_SLOT_BIAS);
+    data->properties.set("slot_bias", number(FVM_MOVIECLIP_CHILD_SLOT_BIAS));
     children->indexed.swap(next);
     return FVM_OK;
 }
@@ -355,47 +355,47 @@ FVM_Result make(FVM_Context *c,
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     o->resource_result = object(data);
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["parent"] = object(0);
+    data->properties.set("parent", object(0));
     /* A new native root/instance has never been detached, even without a parent. */
-    data->properties["detached"] = number(FVM_MOVIECLIP_ATTACHED_STATE);
+    data->properties.set("detached", number(FVM_MOVIECLIP_ATTACHED_STATE));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["children"] = object(children);
+    data->properties.set("children", object(children));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["paths"] = object(paths);
+    data->properties.set("paths", object(paths));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["frames"] = object(timeline);
+    data->properties.set("frames", object(timeline));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["frame"] = number(1);
+    data->properties.set("frame", number(1));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["total"] = number(frames);
+    data->properties.set("total", number(frames));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["playing"] = number(1);
+    data->properties.set("playing", number(1));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["entered"] = number(0);
+    data->properties.set("entered", number(0));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["depth"] = number(0);
+    data->properties.set("depth", number(0));
     /* Biased slots place authored SWF depths below dynamic ActionScript depths. */
-    data->properties["slot_bias"] = number(FVM_MOVIECLIP_CHILD_SLOT_BIAS);
+    data->properties.set("slot_bias", number(FVM_MOVIECLIP_CHILD_SLOT_BIAS));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["cx"] = number(0);
+    data->properties.set("cx", number(0));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["cy"] = number(0);
+    data->properties.set("cy", number(0));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["fill"] = number(0);
+    data->properties.set("fill", number(0));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["rgb"] = number(0);
+    data->properties.set("rgb", number(0));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["alpha"] = number(100);
+    data->properties.set("alpha", number(100));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["stroke"] = number(0);
+    data->properties.set("stroke", number(0));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["width"] = number(0);
+    data->properties.set("width", number(0));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["lineRgb"] = number(0);
+    data->properties.set("lineRgb", number(0));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["lineAlpha"] = number(100);
+    data->properties.set("lineAlpha", number(100));
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    data->properties["active"] = object(0);
+    data->properties.set("active", object(0));
 
     /* Initialization / Инициализация локального состояния. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
@@ -823,7 +823,7 @@ FVM_Result create_child(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM
     /* [GC:] Empty descendants retain the library so attachMovie can resolve linkage names. */
     if (imported)
     {
-        child->resource_result.object->properties["library"] = library;
+        child->resource_result.object->properties.set("library", library);
     }
     r = publish_child(c, o, child, name.string, (long)depth);
     if (r == FVM_OK)
@@ -1004,10 +1004,10 @@ FVM_Result attach_movie(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM
     {
         return r;
     }
-    child->resource_result.object->properties["library"] = object(library);
+    child->resource_result.object->properties.set("library", object(library));
     if (origin.type == FVM_VALUE_STRING)
     {
-        child->resource_result.object->properties["source_base"] = origin;
+        child->resource_result.object->properties.set("source_base", origin);
     }
     r = fvm_object_set(c, child->resource_result.object, "linkage", &linkage);
     if (r != FVM_OK)
@@ -1118,7 +1118,7 @@ FVM_Result duplicate_instance(FVM_Context *c, FVM_Object *o, unsigned int n, con
     /* [GC:] Retain the resource library for future descendant attachments and serialization. */
     if (library)
     {
-        child->resource_result.object->properties["library"] = object(library);
+        child->resource_result.object->properties.set("library", object(library));
     }
     /* [GC:] Authored placement handlers are immutable records; duplicates retain their table
      * while later placement updates replace only the receiving instance's edge. */
@@ -1441,10 +1441,10 @@ FVM_Result swap_depths(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_
     }
 
     /* Computation / Вычисление и обновление состояния. */
-    data->properties["depth"] = number(desired);
+    data->properties.set("depth", number(desired));
     if (data->properties.find("scene_token") != data->properties.end())
     {
-        data->properties["scene_token"] = number(0);
+        data->properties.set("scene_token", number(0));
     }
     children->indexed.swap(next);
     fvm_value_undefined(out);
@@ -1681,7 +1681,7 @@ FVM_Result playing(FVM_Context *, FVM_Object *o, FVM_Value *out, bool enabled)
     {
         return r;
     }
-    data->properties["playing"] = number(enabled ? 1 : 0);
+    data->properties.set("playing", number(enabled ? 1 : 0));
     fvm_value_undefined(out);
     return FVM_OK;
 }
@@ -1788,7 +1788,7 @@ FVM_Result seek(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *
         {
             if (same_frame)
             {
-                data->properties["playing"] = number(play ? 1 : 0);
+                data->properties.set("playing", number(play ? 1 : 0));
             }
             fvm_value_undefined(out);
             return FVM_OK;
@@ -1816,9 +1816,9 @@ FVM_Result seek(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *
         }
     }
     /* Computation / Вычисление и обновление состояния. */
-    data->properties["frame"] = number(desired);
-    data->properties["playing"] = number(play ? 1 : 0);
-    data->properties["entered"] = number(0);
+    data->properties.set("frame", number(desired));
+    data->properties.set("playing", number(play ? 1 : 0));
+    data->properties.set("entered", number(0));
     if (c->avm2_frame_phases && fvm_avm2_timeline_domain(data))
     {
         fvm_avm2::FramePhases::request_seek(*c, *o);
@@ -2163,18 +2163,18 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
     }
 
     /* Computation / Вычисление и обновление состояния. */
-    command->properties["verb"] = number(verb);
-    command->properties["x0"] = number(values[0]);
-    command->properties["y0"] = number(values[1]);
+    command->properties.set("verb", number(verb));
+    command->properties.set("x0", number(values[0]));
+    command->properties.set("y0", number(values[1]));
     if (count >= 4)
     {
-        command->properties["x1"] = number(values[2]);
-        command->properties["y1"] = number(values[3]);
+        command->properties.set("x1", number(values[2]));
+        command->properties.set("y1", number(values[3]));
     }
     if (count == 6)
     {
-        command->properties["x2"] = number(values[4]);
-        command->properties["y2"] = number(values[5]);
+        command->properties.set("x2", number(values[4]));
+        command->properties.set("y2", number(values[5]));
     }
     // EN: Insert one slot after validation. The map leaves its old state on allocation failure.
     // RU: Вставить одну позицию после проверки. При ошибке выделения таблица сохраняет состояние.
@@ -2260,12 +2260,12 @@ FVM_Result clear(FVM_Context *, FVM_Object *o, unsigned int, const FVM_Value *, 
 
     /* Computation / Вычисление и обновление состояния. */
     paths->indexed.clear();
-    data->properties["active"] = object(0);
-    data->properties["cx"] = number(0);
-    data->properties["cy"] = number(0);
-    data->properties["fill"] = number(0);
-    data->properties["stroke"] = number(0);
-    data->properties["width"] = number(0);
+    data->properties.set("active", object(0));
+    data->properties.set("cx", number(0));
+    data->properties.set("cy", number(0));
+    data->properties.set("fill", number(0));
+    data->properties.set("stroke", number(0));
+    data->properties.set("width", number(0));
     data->properties["rgb"] = data->properties["lineRgb"] = number(0);
     data->properties["alpha"] = data->properties["lineAlpha"] = number(100);
     /* [GC:] Clearing graphics releases the active/current ramp after dropping all path edges. */
@@ -2818,10 +2818,10 @@ FVM_Result get_bounds(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     }
 
     /* Computation / Вычисление и обновление состояния. */
-    result->properties["xMin"] = number(b.x_min);
-    result->properties["yMin"] = number(b.y_min);
-    result->properties["xMax"] = number(b.x_max);
-    result->properties["yMax"] = number(b.y_max);
+    result->properties.set("xMin", number(b.x_min));
+    result->properties.set("yMin", number(b.y_min));
+    result->properties.set("xMax", number(b.x_max));
+    result->properties.set("yMax", number(b.y_max));
     *out = object(result);
     return FVM_OK;
 }
@@ -3513,6 +3513,7 @@ FVM_Result render_clip(FVM_Context *c,
             sink, recording, handled, basis);
         if (r != FVM_OK || handled)
         {
+            fvm_preview_layers_discard(c->preview_layers);
             return r;
         }
     }
@@ -3536,6 +3537,7 @@ FVM_Result render_clip(FVM_Context *c,
             recording, unprojected, world, viewport, silhouette, handled);
         if (r != FVM_OK || handled)
         {
+            fvm_preview_layers_discard(c->preview_layers);
             return r;
         }
     }
@@ -3593,6 +3595,12 @@ FVM_Result render_clip(FVM_Context *c,
     {
         return r;
     }
+    const bool track_debug = recording && recording == parent_recording &&
+        fvm_movie_raster_captures_clips(recording);
+    if (cropped || (recording && !track_debug) || coverage || sink || drag || projection || !viewport)
+    {
+        fvm_preview_layers_discard(c->preview_layers);
+    }
     if (!silhouette)
     {
         r = viewport_background(c, o, data, surface, coverage, sink, sink_data, recording, world, transform, projection);
@@ -3612,6 +3620,7 @@ FVM_Result render_clip(FVM_Context *c,
     FVM_Object *published = display_value(o);
     if (published != o)
     {
+        fvm_preview_layers_discard(c->preview_layers);
         if (silhouette)
         {
             return FVM_OK;
@@ -3625,12 +3634,16 @@ FVM_Result render_clip(FVM_Context *c,
     }
     r = FVM_UNSUPPORTED;
     if (!projection && c->preview_layers && viewport && !drawing_base && !inside_mask && !inside_grid &&
-        !recording && !coverage && !sink && !silhouette)
+        (!recording || track_debug) && !coverage && !sink && !silhouette)
     {
         r = render_preview_vector(c, o, paths, world, transform, surface);
     }
-    if (r == FVM_UNSUPPORTED)
+    if (r == FVM_UNSUPPORTED || track_debug)
     {
+        if (r != FVM_OK && !paths->indexed.empty())
+        {
+            fvm_preview_layers_discard(c->preview_layers);
+        }
         r = render_vector_paints(c, paths, world, transform, surface, coverage, sink, sink_data, recording, silhouette, projection);
     }
     if (r != FVM_OK)
@@ -4041,7 +4054,7 @@ FVM_Result advance_frame(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Ob
         if (entered.number)
         {
             current = target;
-            data->properties["frame"] = number(current);
+            data->properties.set("frame", number(current));
         }
         bool loop = entered.number && current == 1;
         if (!projected && (entered.number || !movie || !fvm_avm2_scene_prepared(data, current)))
@@ -4057,7 +4070,7 @@ FVM_Result advance_frame(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Ob
         {
             return r;
         }
-        data->properties["entered"] = number(1);
+        data->properties.set("entered", number(1));
         r = fvm_movieclip_sound_run(c, o, frames, current);
         if (r == FVM_OK)
         {
@@ -4375,9 +4388,9 @@ attach_bitmap(FVM_Context *c, FVM_Object *parent_clip, unsigned n, const FVM_Val
     }
     /* [GC:] The node owns its private state even before the parent's child table adopts it. */
     FVM_Object *data = node->resource_result.object;
-    data->properties["static_art"] = number(1);
-    data->properties["bitmap_attachment"] = number(snapping);
-    data->properties["playing"] = number(0);
+    data->properties.set("static_art", number(1));
+    data->properties.set("bitmap_attachment", number(snapping));
+    data->properties.set("playing", number(0));
     FVM_Value fill_args[4];
     /* [GC:] Supply the same managed source instance rather than copying its pixel allocation. */
     fill_args[0] = args_in[0];
@@ -4819,7 +4832,7 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
             return FVM_INVALID_ARGUMENT;
         }
         /* [GC:] Replacement publishes a managed edge; an active delivery keeps its own snapshot. */
-        data->properties["clip_actions"] = object(events);
+        data->properties.set("clip_actions", object(events));
     }
     if (placement->properties.find("matrix") != placement->properties.end())
     {
@@ -4875,8 +4888,8 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
             return r;
         }
         /* [GC:] Retain the immutable color record; alpha remains a mutable display property. */
-        data->properties["swf_color"] = object(color);
-        o->properties["_alpha"] = number(alpha * 100);
+        data->properties.set("swf_color", object(color));
+        o->properties.set("_alpha", number(alpha * 100));
     }
     r = fvm_movieclip_apply_effects(data, placement);
     if (r != FVM_OK)
@@ -4893,7 +4906,7 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
         }
         if (end)
         {
-            data->properties["clip_depth"] = number(end);
+            data->properties.set("clip_depth", number(end));
         }
         else
         {
@@ -5089,16 +5102,16 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
         return r;
     }
     FVM_Object *data = child->resource_result.object;
-    data->properties["library"] = object(library);
+    data->properties.set("library", object(library));
     if (origin.type == FVM_VALUE_STRING)
     {
-        data->properties["source_base"] = origin;
+        data->properties.set("source_base", origin);
     }
-    data->properties["scene_symbol"] = object(symbol);
-    data->properties["scene_token"] = number(token);
+    data->properties.set("scene_symbol", object(symbol));
+    data->properties.set("scene_token", number(token));
     if (probe)
     {
-        data->properties["button_probe"] = number(1);
+        data->properties.set("button_probe", number(1));
     }
     fvm_movieclip_init_button(child, data, symbol);
     if (art || video)
@@ -5110,11 +5123,11 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
             return r;
         }
         /* [GC:] Static nodes retain immutable contours through their source definition. */
-        data->properties["paths"] = object(paths);
-        data->properties["playing"] = number(0);
+        data->properties.set("paths", object(paths));
+        data->properties.set("playing", number(0));
         if (art)
         {
-            data->properties["static_art"] = number(1);
+            data->properties.set("static_art", number(1));
         }
         else
         {
@@ -5135,7 +5148,7 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     }
     if (FVM_Object *field = fvm_movieclip_text_field(child))
     {
-        field->properties["_text_owner"] = object(child);
+        field->properties.set("_text_owner", object(child));
     }
     if (exported)
     {

@@ -12,6 +12,7 @@
 #include "../common/leaf_release.hpp"
 #include "../common/weak_object.hpp"
 #include "flashvm/metamethod.h"
+#include <new>
 
 
 /* [GC:] EN: The pending stack contains only this owner's objects.
@@ -204,12 +205,10 @@ static void finish_background_pass(FVM_Context *context, const FVM_GCGraph &grap
 }
 
 
-/* [GC:] EN: Defer physical resource cleanup only in a batch with no callback
- * that can access VM state or resurrect a neighbour. Mixed batches retain
- * their previous owner-side release order.
- * RU: Отложить освобождение ресурсов только для пакета без колбэков, которые
- * могут обратиться к VM или воскресить соседний объект. В смешанном пакете
- * сохранить прежний порядок освобождения у владельца. */
+/* [GC:] EN: Check whether all unreachable candidates can keep their payload
+ * attached until retirement. Mixed batches must clear each resource in order.
+ * RU: Проверить, могут ли все недостижимые кандидаты сохранить ресурс до
+ * фонового освобождения. Смешанные пакеты отсоединяют ресурсы по порядку. */
 static bool defer_resources(const FVM_Context &context, const FVM_GCGraph &graph)
 {
     for (size_t i = 0; i < graph.candidates.size(); ++i)
@@ -224,6 +223,33 @@ static bool defer_resources(const FVM_Context &context, const FVM_GCGraph &graph
 }
 
 
+/* [GC:] EN: Remove an audited payload from its shell at the usual position
+ * in a mixed callback batch. The worker owns it even if the shell is revived.
+ * Return false on allocation failure, leaving the ordinary release available.
+ * RU: Отсоединить проверенный ресурс в прежней позиции очереди колбэков.
+ * Ресурс принадлежит потоку освобождения даже при воскрешении оболочки.
+ * При нехватке памяти оставить ресурс для штатного освобождения. */
+static bool defer_payload(FVM_GCRetirement &retired, FVM_Object &object)
+{
+    if (!object.release_resource)
+    {
+        return true;
+    }
+    try
+    {
+        const FVM_GCResourceRelease release = {object.release_resource, object.resource};
+        retired.releases.push_back(release);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return false;
+    }
+    object.release_resource = 0;
+    object.resource = 0;
+    return true;
+}
+
+
 /* [GC:] EN: Run callbacks and compact the owner table. Reserve the retirement
  * batch before callbacks. A background remark only extends the retained set,
  * so a candidate made unreachable by a finalizer waits until the next pass.
@@ -234,6 +260,7 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     unsigned long *reclaimed)
 {
     const size_t original_count = context->objects.size();
+    const unsigned long reused_before = context->gc_background.stats.reused_versions;
     if (graph && graph->candidates.empty() && (!context->gc_strings_traced || context->strings.empty() ||
         (graph->all_strings_live && graph->string_count == context->strings.size())))
     {
@@ -279,8 +306,11 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     }
     if (remark)
     {
-        strings.reset();
-        mark_live(context, strings, original_count, 0, graph != 0);
+        if (!graph)
+        {
+            strings.reset();
+        }
+        mark_live(context, strings, original_count, graph, graph != 0);
     }
     phases.done(FVM_GCOwnerPhases::Finalize);
 
@@ -305,7 +335,12 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
              * обработчиков, включая смешанные пакеты. */
             if (!deferred)
             {
-                if (!release_can_publish && !fvm_gc_leaf_release(*object))
+                const bool audited = fvm_gc_leaf_release(*object);
+                if (graph && retired && audited && defer_payload(*retired, *object))
+                {
+                    continue;
+                }
+                if (!audited)
                 {
                     release_can_publish = true;
                 }
@@ -363,7 +398,8 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     context->objects.resize(kept);
     strings.sweep(retired ? &retired->strings : 0);
     phases.done(FVM_GCOwnerPhases::Sweep);
-    phases.report(original_count, slots, remark, release_can_publish);
+    phases.report(original_count, slots, remark, release_can_publish,
+        context->gc_background.stats.reused_versions - reused_before, retired ? retired->releases.size() : 0);
     if (reclaimed)
     {
         *reclaimed = freed;

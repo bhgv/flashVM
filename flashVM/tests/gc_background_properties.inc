@@ -4,16 +4,21 @@
  */
 
 
-/* [GC:] EN: Publish a newly reachable candidate from an owner-affine release.
- * RU: Сделать кандидата достижимым из нативного обработчика освобождения. */
+/* [GC:] EN: Publish both candidates from an owner-affine release.
+ * RU: Сделать оба кандидата достижимыми из нативного обработчика. */
 void publish_from_release(void *borrowed)
 {
-    FVM_Object *object = static_cast<FVM_Object *>(borrowed);
+    FVM_Object *reach = static_cast<FVM_Object *>(borrowed);
     FVM_Value value;
     fvm_value_undefined(&value);
     value.type = FVM_VALUE_OBJECT;
-    value.object = object;
-    fvm_set_global(object->owner, "resurrected", &value);
+    value.object = reach;
+    const FVM_Value *bitmap = reach->indexed.get(1);
+    if (bitmap && !bitmap->object->resource && !bitmap->object->release_resource)
+    {
+        fvm_set_global(reach->owner, "retiredBitmap", bitmap);
+    }
+    fvm_set_global(reach->owner, "resurrected", &value);
 }
 
 
@@ -48,8 +53,15 @@ bool published_properties(FVM_Context *context, FVM_Stack *stack)
     const FVM_Value child = object(context);
     const FVM_Value resurrected = object(context);
     const FVM_Value leaf = object(context);
+    FVM_Value bitmap;
+    fvm_detail::vector<unsigned char> rgba(4);
+    if (fvm_bitmap_create_pixels(context, 1, 1, true, rgba, &bitmap) != FVM_OK)
+    {
+        return false;
+    }
     const FVM_Value resource = object(context);
     resurrected.object->indexed.set(0, leaf);
+    resurrected.object->indexed.set(1, bitmap);
     if (fvm_stack_push(stack, &holder) != FVM_OK || fvm_stack_push(stack, &legacy) != FVM_OK ||
         fvm_userdata_attach(context, resource.object, resurrected.object, publish_from_release) != FVM_OK)
     {
@@ -86,10 +98,12 @@ bool published_properties(FVM_Context *context, FVM_Stack *stack)
     }
     const FVM_Value *text = holder.object->properties.get(name);
     const FVM_Value *indexed = holder.object->indexed.get(0);
-    FVM_Value after;
+    FVM_Value after, rescued_bitmap;
     if (fvm_get_global(context, "resurrected", &after) != FVM_OK || after.type != FVM_VALUE_OBJECT ||
         after.object != resurrected.object || !after.object->indexed.get(0) ||
-        after.object->indexed.get(0)->object != leaf.object)
+        after.object->indexed.get(0)->object != leaf.object ||
+        fvm_get_global(context, "retiredBitmap", &rescued_bitmap) != FVM_OK ||
+        rescued_bitmap.type != FVM_VALUE_OBJECT || rescued_bitmap.object != bitmap.object || bitmap.object->resource)
     {
         return false;
     }

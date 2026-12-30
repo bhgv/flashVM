@@ -32,7 +32,10 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     copied.stopped = 1;
     fvm_detail::vector<char> scene_rows;
     fvm_detail::vector<unsigned char> scene_pixels;
-    if (session.scene.stopped(session.guest) && session.scene.draw(session.guest) == FVM_OK)
+    const bool settled = settle_motion(session);
+    session.guest.reset_motion();
+    const bool lost_focus = session.scene.stopped(session.guest);
+    if ((lost_focus && session.scene.draw(session.guest) == FVM_OK) || settled)
     {
         changed_pixels(session, scene_pixels);
     }

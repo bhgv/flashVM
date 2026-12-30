@@ -88,15 +88,15 @@ FVM_Result fvm_movieclip_create_symbol(FVM_Context *context, FVM_Object *library
     if (result == FVM_OK)
     {
         FVM_Object *data = clip->resource_result.object;
-        data->properties["library"] = object(artwork);
+        data->properties.set("library", object(artwork));
         if (origin.type == FVM_VALUE_STRING)
         {
-            data->properties["source_base"] = origin;
+            data->properties.set("source_base", origin);
         }
         const bool button = symbol && symbol->properties.find("button_actions") != symbol->properties.end();
         if (artwork != library || button)
         {
-            data->properties["scene_symbol"] = object(symbol);
+            data->properties.set("scene_symbol", object(symbol));
         }
         if (button)
         {

@@ -7,6 +7,7 @@
 #include "../../standard/async_worker.h"
 #include "../../standard/text_state.hpp"
 #include "../../render/movie_preview_layers.hpp"
+#include "../../render/movie_raster_debug.hpp"
 #include "../../../ports/monotonic_port.h"
 #include "flashvm/async.h"
 #include "flashvm/avm1.h"
@@ -107,7 +108,7 @@ FVM_Result collect_trace(FVM_Context *, FVM_Object *, unsigned count, const FVM_
 
 /* EN: Leave an empty holder safe to close after partial startup.
  * RU: Оставить пустой объект, безопасный для закрытия после частичного запуска. */
-PairedMovieView::PairedMovieView() : context(0), root(0), layers(0)
+PairedMovieView::PairedMovieView() : context(0), root(0), layers(0), moving(false)
 {
     std::memset(&surface, 0, sizeof(surface));
     std::memset(&viewport, 0, sizeof(viewport));
@@ -315,9 +316,46 @@ FVM_Result PairedMovieView::render()
     }
     PreviewLayerScope preview(*context, layers);
     result = fvm_movieclip_render_view(context, root, &surface, &viewport);
+    if (result != FVM_OK || context->redraw_outline)
+    {
+        fvm_preview_layers_discard(layers);
+    }
+    moving = fvm_preview_layers_finish(layers, background);
     return result;
 }
 
+
+/* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
+FVM_Result PairedMovieView::sample(double fraction)
+{
+    pixels.resize(surface.stride * surface.height);
+    surface.pixels = pixels.begin();
+    return layers ? fvm_preview_layers_sample(*layers, surface, fraction) : FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
+FVM_Result PairedMovieView::capture_debug(FVM_RasterColor background, FVM_MovieRaster **out, bool track)
+{
+    PreviewLayerScope preview(*context, track ? layers : 0);
+    const FVM_Result result = fvm_movie_raster_capture_debug(context, root, &viewport,
+        surface.width, surface.height, background, out);
+    if (!track || result != FVM_OK || context->redraw_outline)
+    {
+        reset_motion();
+        return result;
+    }
+    moving = fvm_preview_layers_finish(layers, background);
+    return result;
+}
+
+
+/* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
+void PairedMovieView::reset_motion()
+{
+    fvm_preview_layers_discard(layers);
+    moving = false;
+}
 
 /* EN/RU: See player_movie_guest.hpp. / См. player_movie_guest.hpp. */
 FVM_Result fvm_paired_movie_pixels(FVM_Context *owner, FVM_Object *handle,

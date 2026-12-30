@@ -5,6 +5,7 @@
 #include "../src/core/runtime.hpp"
 #include "../src/core/value_vector_root_scope.hpp"
 #include "../src/avm2/vector_value.hpp"
+#include "../src/standard/bitmap_state.hpp"
 #include "../src/gc/background/epoch.hpp"
 #include "../src/gc/background/interactive.h"
 #include "../src/gc/background/workers.hpp"

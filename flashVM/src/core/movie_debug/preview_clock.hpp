@@ -27,6 +27,10 @@ public:
     bool due(double now) const { return now >= deadline_; }
 
 
+    /* EN/RU: Next authored deadline in milliseconds / следующий срок таймлайна в миллисекундах. */
+    double deadline() const { return deadline_; }
+
+
     /* EN: Consume the due deadline at now, keeping normal rendering inside its interval.
      * RU: Погасить срок в now, учитывая отрисовку внутри её обычного интервала. */
     void advance(double now)
@@ -37,11 +41,6 @@ public:
             deadline_ = now + period_;
         }
     }
-
-
-    /* EN: Return the rounded-up wait. Call only before the deadline.
-     * RU: Вернуть округлённое вверх время ожидания. Вызывать только до срока. */
-    unsigned long wait(double now) const { return static_cast<unsigned long>(deadline_ - now) + 1; }
 };
 
 #endif

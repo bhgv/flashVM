@@ -177,7 +177,7 @@ advanceDesktopSVGTest = function(editor) {
             editor.movieTimer = setTimeout(function() {
                 editor.movieTimer = false;
                 var next = _root.advanceDesktopSVGTest(editor);
-            }, 1000 / editor.sceneMovieRate);
+            }, Math.min(1000 / 60, 1000 / editor.sceneMovieRate));
         } else {
             var failed = _root.failDesktopSVGTest(editor,
                 "Test stopped near frame " + Math.max(1, editor.movieFrame));

@@ -5,6 +5,7 @@
 #include "../src/core/runtime.hpp"
 #include "../src/render/movie_preview_layers.hpp"
 #include "../src/render/movie_raster_cache.hpp"
+#include "../src/render/movie_raster_debug.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/gc.h"
 #include "flashvm/input.h"
@@ -93,7 +94,7 @@ void contour(FVM_Context *context, FVM_Object *clip, double rx, double ry, bool 
 /* EN: Compose one viewport with the same borrowed cache as the Test Movie worker.
  * RU: Собрать кадр с тем же заимствованным кэшем, что и поток Test Movie. */
 void frame(FVM_Context *context, FVM_Object *root, FVM_RasterSurface &surface,
-    FVM_PreviewLayers *layers, double now)
+    FVM_PreviewLayers *layers, double now, bool debug = false)
 {
     context->preview_layers = layers;
     if (layers)
@@ -101,7 +102,19 @@ void frame(FVM_Context *context, FVM_Object *root, FVM_RasterSurface &surface,
         fvm_preview_layers_begin(*layers, now);
     }
     std::memset(surface.pixels, 255, surface.stride * surface.height);
-    CHECK(fvm_movieclip_render_view(context, root, &surface, &identity) == FVM_OK);
+    if (debug)
+    {
+        FVM_MovieRaster *recording = 0;
+        const FVM_RasterColor white = {255, 255, 255, 255};
+        CHECK(fvm_movie_raster_capture_debug(context, root, &identity, surface.width, surface.height,
+            white, &recording) == FVM_OK);
+        CHECK(fvm_movie_raster_draw(recording, &surface) == FVM_OK);
+        fvm_movie_raster_destroy(recording);
+    }
+    else
+    {
+        CHECK(fvm_movieclip_render_view(context, root, &surface, &identity) == FVM_OK);
+    }
     context->preview_layers = 0;
 }
 
@@ -121,6 +134,51 @@ void counts(const FVM_PreviewLayers &layers, unsigned bakes, unsigned min_reuses
     unsigned long actual_bakes, reuses;
     fvm_preview_layer_counts(layers, actual_bakes, reuses);
     CHECK(actual_bakes == bakes && reuses >= min_reuses);
+}
+
+
+/* EN: Check intermediate pixels, painter order and unchanged script-visible
+ * targets in surface. Use one authored transform write after the initial capture.
+ * RU: Проверить промежуточные пиксели, порядок слоёв и прежние значения скрипта.
+ * Изменить трансформацию после захвата начальной позы. */
+void motion(FVM_Context *context, FVM_RasterSurface &surface, bool debug)
+{
+    FVM_Object *root = 0;
+    CHECK(fvm_movieclip_create(context, "motionScene", 2, &root) == FVM_OK && fvm_gc_pin(context, root) == FVM_OK);
+    FVM_Object *art = child(context, root, "moving", 10);
+    rectangle(context, art, blue, 0, 0, 60, 12);
+    rectangle(context, child(context, root, "maskingForeground", 20), gold, 59, 39, 5, 5);
+    FVM_PreviewLayers *layers = fvm_preview_layers_create(context->runtime->config.memory_limit_bytes);
+    CHECK(layers);
+    const FVM_RasterColor white = {255, 255, 255, 255};
+    frame(context, root, surface, layers, 0, debug);
+    CHECK(!fvm_preview_layers_finish(layers, white) && pixel(surface, 22, 6) == blue);
+    FVM_Value value;
+    fvm_value_number(&value, 50);
+    CHECK(fvm_object_set(context, art, "_x", &value) == FVM_OK && fvm_object_set(context, art, "_y", &value) == FVM_OK);
+    fvm_value_number(&value, 90);
+    CHECK(fvm_object_set(context, art, "_rotation", &value) == FVM_OK);
+    frame(context, root, surface, layers, 50, debug);
+    CHECK(fvm_preview_layers_finish(layers, white) && pixel(surface, 44, 75) == blue);
+    unsigned long bakes, reuses, after_bakes, after_reuses;
+    fvm_preview_layer_counts(*layers, bakes, reuses);
+    CHECK(fvm_preview_layers_sample(*layers, surface, 0.5) == FVM_OK);
+    CHECK(pixel(surface, 42, 48) == blue && pixel(surface, 61, 41) == gold && pixel(surface, 44, 75) == 0xffffff);
+    CHECK(fvm_preview_layers_sample(*layers, surface, 1) == FVM_OK && pixel(surface, 44, 75) == blue);
+    fvm_preview_layer_counts(*layers, after_bakes, after_reuses);
+    CHECK(bakes == after_bakes && reuses == after_reuses);
+    CHECK(fvm_object_get(context, art, "_x", &value) == FVM_OK && value.number == 50);
+    CHECK(fvm_object_get(context, art, "_rotation", &value) == FVM_OK && std::fabs(value.number - 90) < 1e-8);
+    FVM_MovieClipPlaybackInfo playback;
+    playback.struct_size = sizeof(playback);
+    CHECK(fvm_movieclip_get_playback_info(context, root, &playback) == FVM_OK && playback.frame == 1);
+    draw(context, art, "clear", 0);
+    rectangle(context, art, green, 0, 0, 60, 12);
+    frame(context, root, surface, layers, 100, debug);
+    CHECK(!fvm_preview_layers_finish(layers, white) && fvm_preview_layers_sample(*layers, surface, 0.5) == FVM_NOT_FOUND);
+    CHECK(pixel(surface, 44, 75) == green);
+    fvm_preview_layers_destroy(layers);
+    fvm_gc_unpin(context, root);
 }
 
 
@@ -252,8 +310,10 @@ void run(FVM_ExecutionMode mode)
     CHECK(pixel(surface, 132, 116) == green && pixel(surface, 205, 116) == gold);
     counts(*layers, 5, 217);
     nested_drag(context, surface);
+    motion(context, surface, false);
+    motion(context, surface, true);
     std::printf("PASS %s: 48 poses, one brush bake; vectors %.2f ms, layers %.2f ms; "
-        "5%% scale, delayed rebake, alpha, edits and order; 20 reuses during nested drag\n",
+        "5%% scale, delayed rebake, alpha, edits and order; drag reuse and detached motion\n",
         mode == FVM_EXECUTION_INTERPRETER ? "interpreter" : "JIT", vectors, bitmaps);
     fvm_preview_layers_destroy(layers);
     fvm_context_destroy(context);

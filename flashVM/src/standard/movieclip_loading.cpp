@@ -137,7 +137,7 @@ FVM_Result publish_content(FVM_Context *c, FVM_Object *target, FVM_Object *old, 
         {
             return FVM_INVALID_ARGUMENT;
         }
-        library->second.object->properties["root"] = object(target);
+        library->second.object->properties.set("root", object(target));
     }
     /* [GC:] No allocation/callback remains: old graph edges change together. */
     fvm_avm2::retire_load_scope(target);
@@ -175,11 +175,11 @@ FVM_Result seed_library(FVM_Context *c, FVM_Object *target, FVM_Object *next)
     {
         return r;
     }
-    library->properties[FVM_MOVIECLIP_LIBRARY_VERSION_NAME] = number(version);
-    library->properties["prototype"] = object(target->prototype);
-    library->properties["sprites"] = object(sprites);
-    library->properties["exports"] = object(exports);
-    next->properties["library"] = object(library);
+    library->properties.set(FVM_MOVIECLIP_LIBRARY_VERSION_NAME, number(version));
+    library->properties.set("prototype", object(target->prototype));
+    library->properties.set("sprites", object(sprites));
+    library->properties.set("exports", object(exports));
+    next->properties.set("library", object(library));
     return FVM_OK;
 }
 
@@ -371,7 +371,7 @@ extern "C" FVM_Result fvm_movieclip_replace_image(
             return r;
         }
         FVM_Object *next = fresh->resource_result.object;
-        next->properties["playing"] = number(FVM_MOVIECLIP_PLAYBACK_STOPPED);
+        next->properties.set("playing", number(FVM_MOVIECLIP_PLAYBACK_STOPPED));
         r = fvm_movieclip_record_content(c,
                                          next,
                                          png   ? FVM_MOVIECLIP_CONTENT_PNG
@@ -508,7 +508,7 @@ extern "C" FVM_Result fvm_movieclip_unload(FVM_Context *c, FVM_Object *target)
             return r;
         }
         FVM_Object *next = fresh->resource_result.object;
-        next->properties["playing"] = number(FVM_MOVIECLIP_PLAYBACK_STOPPED);
+        next->properties.set("playing", number(FVM_MOVIECLIP_PLAYBACK_STOPPED));
         Properties::iterator source = old->properties.find("source_base");
         if (source != old->properties.end())
         {
@@ -518,7 +518,7 @@ extern "C" FVM_Result fvm_movieclip_unload(FVM_Context *c, FVM_Object *target)
             {
                 return r;
             }
-            next->properties["source_base"] = location;
+            next->properties.set("source_base", location);
         }
         r = fvm_movieclip_record_content(c, next, FVM_MOVIECLIP_CONTENT_EMPTY, 0, 0, 0, 0, 0);
         if (r == FVM_OK)

@@ -13,6 +13,15 @@ struct FVM_GCReplacement;
 struct FVM_GCRetirement;
 
 
+/* [GC:] EN: Private payload separated from an object before an owner callback.
+ * RU: Частный ресурс, отсоединённый от объекта до колбэка владельца. */
+struct FVM_GCResourceRelease
+{
+    void (*release)(void *); /* Audited destructor with no VM access. */
+    void *payload;          /* Owned native data, independent of the object shell. */
+};
+
+
 /* [GC:] EN: An immutable edge source for one heap row or for the roots.
  * RU: Неизменяемый источник ссылок одной записи кучи или корней. */
 struct FVM_GCPublishedRow
@@ -101,6 +110,7 @@ struct FVM_GCRetirement
 {
     fvm_detail::vector<FVM_Object *> objects; /* Shells with only audited worker releases, if any. */
     fvm_detail::vector<char *> strings;       /* Buffers no longer in the context arena. */
+    fvm_detail::vector<FVM_GCResourceRelease> releases; /* Audited payloads from mixed batches. */
     fvm_detail::vector<FVM_GCPublishedRow> published; /* Displaced reference versions released on retirement. */
     FVM_GCReplacement *replacement;         /* Exact result, then displaced owner metadata. */
     FVM_GCRetirement *next;                  /* Queue linkage under the worker mutex. */

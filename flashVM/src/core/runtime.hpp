@@ -38,6 +38,7 @@
 #include "flashvm/avm1_movie_loader.h"
 #include "../details/hash_table.hpp"
 #include "../gc/common/property_values.hpp"
+#include "../gc/common/native_registry.hpp"
 #include "../details/string.hpp"
 #include "../details/vector.hpp"
 #include "xml_settings.hpp"

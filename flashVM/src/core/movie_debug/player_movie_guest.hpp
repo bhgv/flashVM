@@ -11,7 +11,8 @@
 
 #define FVM_PAIRED_TRACE_BYTES 2048U /* Counted UTF-8 output retained by one movie. */
 
-struct FVM_PreviewLayers; /* Detached Test Movie layer cache. */
+struct FVM_PreviewLayers; /* Detached layer cache. */
+struct FVM_MovieRaster;   /* Detached debugger recording. */
 
 /* EN: Render a borrowed VM root into an owned bitmap on its owner thread.
  * RU: Рисовать заимствованный корень VM в собственный растр потока-владельца. */
@@ -22,19 +23,35 @@ struct PairedMovieView
     FVM_RasterSurface surface;                /* Raster dimensions and temporary pixel pointer. */
     FVM_Affine viewport;                      /* Stage origin and scale in pixels. */
     fvm_detail::vector<unsigned char> pixels; /* Owned straight RGBA. */
-    FVM_PreviewLayers *layers;                 /* Owned Test Movie cache, nullable for exact rendering. */
+    FVM_PreviewLayers *layers;                 /* Owned cache, nullable for exact rendering. */
+    bool moving;                               /* Detached interpolation admitted by the last capture. */
 
     /* EN: Prepare an empty borrowed view. / RU: Подготовить пустой заимствованный вид. */
     PairedMovieView();
     ~PairedMovieView();
 
-    /* EN: Prepare an optional layer cache on the Test Movie owner's thread.
-     * RU: Подготовить необязательный кэш слоёв в потоке-владельце Test Movie. */
+    /* EN: Prepare an optional layer cache on the guest VM thread.
+     * RU: Подготовить необязательный кэш слоёв в потоке VM гостя. */
     void enable_layers();
 
     /* EN: Render between VM calls. May invoke getters.
      * RU: Отрисовать между вызовами VM. Возможны вызовы getter. */
     FVM_Result render();
+
+
+    /* EN: Record the stage at background for debugger picking. If track is
+     * true, also keep detached tiles. On success out receives the recording.
+     * RU: Записать сцену с фоном background для выбора в отладчике. При track
+     * также сохранить независимые плитки. При успехе передать запись в out. */
+    FVM_Result capture_debug(FVM_RasterColor background, FVM_MovieRaster **out, bool track);
+
+
+    /* EN: Forget cached poses after a debugger stop. / RU: Забыть сохранённые позы при остановке. */
+    void reset_motion();
+
+    /* EN: Render only the retained tiles for a fraction of an authored transition.
+     * RU: Нарисовать только сохранённые плитки для доли перехода таймлайна. */
+    FVM_Result sample(double fraction);
 };
 
 

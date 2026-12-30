@@ -108,10 +108,10 @@ static FVM_Object *child(FVM_Context *context, FVM_Object *parent, const char *n
 }
 
 
-/* [GC:] EN: Make a row wider than one capture turn. Its final edge is the only
- * root of a candidate and must be found in the owner's validation.
- * RU: Создать строку шире одной порции. Только её последнее ребро удерживает
- * кандидата, поэтому владелец должен найти это ребро при проверке. */
+/* [GC:] EN: Make a property table wider than one capture turn. Its final
+ * edge is published through the checked C API, which retains the target.
+ * RU: Создать таблицу свойств шире одной порции. Её последнее ребро
+ * публикуется через проверяемый C API и удерживает целевой объект. */
 static FVM_Object *make_wide(FVM_Context *context, FVM_Object *parent)
 {
     FVM_Object *wide = object(context);
@@ -250,7 +250,9 @@ static void exercise(Probe *probe)
     fresh = object(context);
     edge(context, fresh, "new_target", new_target);
     accept_first(context, 0, &stats);
-    REQUIRE(stats.completed == 1 && stats.detached == 321 && stats.omitted_rows == 1 && !stats.pending);
+    REQUIRE(stats.completed == 1 && !stats.pending);
+    REQUIRE(stats.detached == 321);
+    REQUIRE(stats.omitted_rows == 0 && stats.versioned_edges != 0);
     REQUIRE(probe->finalized == 1 && probe->released == 1);
     REQUIRE(child(context, NULL, "revived") == revived);
     REQUIRE(child(context, probe->anchor, "late") == probe->late);

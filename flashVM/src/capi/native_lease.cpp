@@ -92,6 +92,13 @@ void forget(FVM_Context *context, FVM_Object *anchor)
     {
         if (it->second.callback == forward && it->second.userdata == anchor)
         {
+            const fvm_detail::map<fvm_detail::string, FVM_Object *>::iterator wrapper =
+                context->function_objects.find(it->first);
+            if (wrapper != context->function_objects.end())
+            {
+                fvm_gc_registry_root(context->native_wrapper_refs, &wrapper->second, 0);
+            }
+            fvm_gc_registry_root(context->native_function_refs, &it->second, 0);
             context->function_objects.erase(it->first);
             context->functions.erase(it->first);
             return;
@@ -105,6 +112,13 @@ bool available(FVM_Context *context)
 {
     return context && !context->destroying && !context->gc_releasing && !context->gc_collecting;
 }
+}
+
+
+/* EN/RU: See native_lease_internal.hpp. / См. native_lease_internal.hpp. */
+bool fvm_native_lease_leaf_release(const FVM_Object &object)
+{
+    return object.release_resource == release;
 }
 
 

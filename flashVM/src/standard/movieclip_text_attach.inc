@@ -62,9 +62,9 @@ FVM_Result create_text_field(FVM_Context *c, FVM_Object *clip, unsigned count, c
     /* [GC:] Keep the field and its depth node as managed edges for input and Selection.
      * Хранить поле и его узел глубины управляемыми ссылками для ввода и Selection. */
     FVM_Object *data = node->resource_result.object;
-    data->properties["static_art"] = number(1);
-    data->properties["text_field"] = object(text);
-    text->properties["_text_owner"] = object(node);
+    data->properties.set("static_art", number(1));
+    data->properties.set("text_field", object(text));
+    text->properties.set("_text_owner", object(node));
     result = publish_child(c, clip, node, name.string, (long)depth);
     if (result == FVM_OK)
     {

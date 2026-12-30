@@ -4,6 +4,7 @@
  */
 #include "player_preview_debug_state.hpp"
 #include "preview_clock.hpp"
+#include "preview_motion_clock.hpp"
 #include "flashvm/swf.h"
 #include "../../../ports/monotonic_port.h"
 #include "../../gc/background/background.h"
@@ -33,8 +34,11 @@ struct Session
     FVM_PlayerDebugAssets assets;                  /* Owner-only resource destinations. */
     FVM_PlayerDebugScene scene;                     /* Detached raster and copied live tree. */
     fvm_detail::vector<unsigned char> previous;    /* Last image supplied to the editor. */
+    fvm_detail::vector<unsigned char> target;      /* Exact frame pending presentation. */
+    FVM_PreviewMotionClock motion;                  /* Display-only timer on this thread. */
     bool enter_source;                             /* Find a mapped line after startup or return. */
 
+    /* EN/RU: Borrow the mailbox. / Заимствовать почтовый ящик. */
     explicit Session(MovieDebug &state) : movie(state), assets(guest, state), enter_source(false) {}
 };
 
@@ -75,6 +79,43 @@ void changed_pixels(Session &session, fvm_detail::vector<unsigned char> &copy)
 }
 
 
+/* EN: Finish a pending transition without touching the guest heap. Return
+ * whether a new image can be published from the guest's pixel buffer.
+ * RU: Завершить переход без обращения к куче гостя. Вернуть, появился ли
+ * новый кадр в буфере гостя для публикации. */
+bool settle_motion(Session &session)
+{
+    if (!session.motion.active())
+    {
+        return false;
+    }
+    session.motion.clear();
+    session.guest.pixels.swap(session.target);
+    return true;
+}
+
+
+/* EN: Render a due paint sample, or deliver the exact frame at the deadline.
+ * RU: Нарисовать очередной промежуточный отсчёт или показать точный кадр в срок. */
+void present_motion(Session &session, double now)
+{
+    const double fraction = session.motion.fraction(now);
+    if (fraction >= 1 || session.guest.sample(fraction) != FVM_OK)
+    {
+        session.motion.clear();
+        session.guest.pixels.swap(session.target);
+    }
+    fvm_detail::vector<unsigned char> next;
+    changed_pixels(session, next);
+    if (!next.empty())
+    {
+        fvm_port_sync_lock(session.movie.sync);
+        session.movie.pixels.swap(next);
+        fvm_port_sync_unlock(session.movie.sync);
+    }
+}
+
+
 /* EN: Release the latch during native scene capture and replay. No guest actions run.
  * RU: Снять блокировку на время нативной записи и отрисовки без исполнения действий гостя. */
 void apply_scene(Session &session)
@@ -91,6 +132,10 @@ void apply_scene(Session &session)
     bool ready = false;
     try
     {
+        if (settle_motion(session))
+        {
+            changed_pixels(session, pixels);
+        }
         if (session.scene.apply(session.guest, input) == FVM_OK)
         {
             session.scene.encode(rows);
@@ -108,6 +153,10 @@ void apply_scene(Session &session)
     if (ready)
     {
         commit_scene(session, rows, pixels);
+    }
+    else if (!pixels.empty())
+    {
+        movie.pixels.swap(pixels);
     }
     movie.scene_input.pending = false;
     ++movie.scene_ack;
@@ -237,20 +286,29 @@ FVM_Result resume(Session &session, MovieCommand command)
 
 /* EN: Render only between VM calls. Prepare the copy before taking the mailbox latch.
  * RU: Рисовать только между вызовами VM. Готовить копию до захвата очереди. */
-bool publish(Session &session)
+bool publish(Session &session, double deadline = 0)
 {
     PairedMovieGuest &guest = session.guest;
     MovieDebug &movie = session.movie;
     FVM_MovieClipPlaybackInfo playback;
     playback.struct_size = sizeof(playback);
     if (fvm_movieclip_get_playback_info(guest.context, guest.root, &playback) != FVM_OK ||
-        session.scene.capture(guest) != FVM_OK)
+        session.scene.capture(guest, false, deadline > 0) != FVM_OK)
     {
         return false;
     }
     fvm_detail::vector<unsigned char> next;
     fvm_detail::vector<char> scene_rows;
-    changed_pixels(session, next);
+    double now;
+    if (guest.moving && deadline > 0 && fvm_port_monotonic_ms(&now) && session.motion.begin(now, deadline))
+    {
+        session.target.swap(guest.pixels);
+    }
+    else
+    {
+        session.motion.clear();
+        changed_pixels(session, next);
+    }
     session.scene.encode(scene_rows);
     fvm_port_sync_lock(movie.sync);
     commit_scene(session, scene_rows, next);
@@ -312,6 +370,7 @@ void run(Session &session)
     {
         return;
     }
+    session.guest.enable_layers();
     FVM_SWFInfo info;
     info.struct_size = sizeof(info);
     if (fvm_swf_info(session.guest.context, &info) != FVM_OK)
@@ -352,10 +411,19 @@ void run(Session &session)
     for (;;)
     {
         bool handled;
+        if (!fvm_port_monotonic_ms(&now))
+        {
+            return;
+        }
+        if (session.motion.active() && now >= session.motion.wake(clock.deadline()))
+        {
+            present_motion(session, now);
+        }
         if (!dispatch(session, handled) || !fvm_port_monotonic_ms(&now))
         {
             return;
         }
+        double target_deadline = 0;
         if (clock.due(now))
         {
             clock.advance(now);
@@ -364,14 +432,17 @@ void run(Session &session)
                 return;
             }
             handled = true;
+            target_deadline = clock.deadline();
         }
-        if ((handled && !publish(session)) || !fvm_port_monotonic_ms(&now))
+        if ((handled && !publish(session, target_deadline)) || !fvm_port_monotonic_ms(&now))
         {
             return;
         }
+        const double wake = session.motion.wake(clock.deadline());
         fvm_port_sync_lock(movie.sync);
         const bool wait = movie.cancel || movie.input_count || movie.point.pending || movie.scene_input.pending ||
-            movie.assets.answered || clock.due(now) || fvm_port_sync_wait_ms(movie.sync, clock.wait(now));
+            movie.assets.answered || now >= wake ||
+            fvm_port_sync_wait_ms(movie.sync, static_cast<unsigned long>(wake - now) + 1);
         fvm_port_sync_unlock(movie.sync);
         if (!wait)
         {

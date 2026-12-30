@@ -70,7 +70,8 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
     FVM_Result result = fvm_gc_run(context, graph, batch, 0);
     graph->published.swap(batch->published);
     delete graph;
-    if (!batch->objects.empty() || !batch->strings.empty() || batch->replacement || !batch->published.empty())
+    if (!batch->objects.empty() || !batch->strings.empty() || !batch->releases.empty() ||
+        batch->replacement || !batch->published.empty())
     {
         if (!fvm_gc_workers_retire(background.workers, batch))
         {

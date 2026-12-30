@@ -20,4 +20,9 @@ bool fvm_native_lease_function(const FVM_Object *function);
  * on its owner thread. RU: Проверить живой lease без вызова; только
  * удерживаемая Function в потоке владельца. */
 bool fvm_native_lease_active(const FVM_Object *function);
+
+
+/* [GC:] EN: Only the core's private binding destructor can retire on a worker.
+ * RU: Только собственный деструктор привязки допустим в потоке освобождения. */
+bool fvm_native_lease_leaf_release(const FVM_Object &object);
 #endif

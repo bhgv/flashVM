@@ -6,6 +6,7 @@
 #include "flashvm/movie_preview.h"
 #include "flashvm/flashvm.h"
 #include "flashvm/gc.h"
+#include "../src/core/movie_debug/preview_motion_clock.hpp"
 #include "thread_port.h"
 #include <cstdio>
 #include <cstdlib>
@@ -14,6 +15,25 @@
 #if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
 namespace
 {
+
+
+/* EN: Check the paint clock's bounds and its treatment of late wakeups.
+ * RU: Проверить границы часов отрисовки и обработку поздних пробуждений. */
+bool motion_deadlines()
+{
+    FVM_PreviewMotionClock clock;
+    if (clock.begin(100, 116) || !clock.begin(100, 150))
+    {
+        return false;
+    }
+    const double first = clock.wake(150);
+    if (first < 116 || first > 117 || clock.fraction(130) != 0.6)
+    {
+        return false;
+    }
+    const double second = clock.wake(150);
+    return second > 146 && second < 147 && clock.fraction(151) == 1 && !clock.active();
+}
 
 
 /* EN: Encode a 32-frame timeline at 20 fps as the paired input's hex string.
@@ -89,7 +109,8 @@ int main()
         fvm_context_create(runtime, &context) == FVM_OK && fvm_object_create(context, &input) == FVM_OK &&
         fvm_gc_pin(context, input) == FVM_OK && fvm_paired_preview_install(context, input) == FVM_OK;
     const std::string swf = timeline();
-    const bool passed = ready && replay(context, input, swf, false) && replay(context, input, swf, true);
+    const bool passed = ready && motion_deadlines() &&
+        replay(context, input, swf, false) && replay(context, input, swf, true);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -288,6 +288,7 @@ FVM_Result render_children(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_
         }
         if (child_data->properties.find("clip_depth") != child_data->properties.end())
         {
+            fvm_preview_layers_discard(c->preview_layers);
             if (reordered)
             {
                 continue;

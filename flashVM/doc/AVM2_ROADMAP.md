@@ -540,6 +540,28 @@ v0.2906 binary. Times are medians of series medians in milliseconds.
 The retained register JIT medians were 0.053, 0.098, 0.129 and 0.170 ms
 in the same order. These microbenchmarks measure the loops after compilation.
 
+#### Mixed word and Number operands on x64
+
+The register compiler widens a signed Int32 directly from its assigned
+register or spill cell with `cvtsi2sd`. Word predicates in mixed and
+integer regions share the AMD64 comparison emitter. The emitter handles
+one spilled operand without loading it into a scratch register. Number
+predicates handle unordered comparisons explicitly.
+[Emitter](../src/avm2/register_jit/register_number_x64.cpp) ·
+[Word branch encodings](../src/avm2/register_jit/register_x64.cpp) ·
+[Register flow test](../tests/avm2_register_flow.cpp)
+
+The same Linux x86-64 Release harness ran 13 alternating series of 23
+warm calls per scenario and mode against v0.2917. Times are medians of
+series medians in milliseconds, after compilation.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | Register speedup vs interpreter / legacy |
+| --- | ---: | ---: | ---: | ---: |
+| Int32 shifts | 15.096 | 14.729 | 0.045 → 0.047 | 321× / 313× |
+| Shifts with Number | 19.069 | 17.816 | 0.063 → 0.065 | 293× / 274× |
+| Int32 branching | 17.369 | 15.139 | 0.047 → 0.048 | 362× / 315× |
+| Mixed Number/Int32 branching | 22.303 | 19.860 | 0.134 → 0.125 | 178× / 159× |
+
 #### Instance fields and virtual calls
 
 The Linux AMD64 register compiler supports numeric fields of authored classes

@@ -45,7 +45,9 @@ and view at sampling time. The first sample includes work since movie creation.
 `FVM_GC_OWNER_TIMING=1` records each regular background acceptance separately.
 `FVM_GC_OWNER` reports elapsed and owner CPU milliseconds and the elapsed
 times for validation, finalizers, resource release and sweep. A CPU value of
-`-1` means the per-thread CPU clock is unavailable.
+`-1` means the per-thread CPU clock is unavailable. `reused` counts skipped
+published versions across all passes of that acceptance. `detached_payloads`
+counts resources detached individually from a mixed batch.
 
 ### Published reference versions
 
@@ -61,9 +63,15 @@ mutable VM values nor object fields. A writer copies only a shared radix
 page it modifies, even when a background job still holds the previous version.
 
 Ordinary named and indexed writes through the [property barrier](../src/gc/common/property_values.hpp)
-also maintain versions. The [C argument stack](../src/capi/stack_c.cpp) and
+also maintain versions. Internal MovieClip writes use checked stores for
+common private fields, and reads can borrow a read-only value.
+The [C argument stack](../src/capi/stack_c.cpp) and
 [native callback leases](../src/capi/native_lease.cpp) publish root versions.
-The worker walks these property and root references. A table whose callers
+The [native registries](../src/gc/common/native_registry.hpp) publish captures
+for functions, constructors, C stack callbacks and cached global Function
+wrappers. Replacing a registration drops its previous capture and cached
+wrapper from the next version. The worker walks published property and root
+references. A table whose callers
 receive mutable storage falls back to the owner visitor. AVM1 registers and
 borrowed native frame values still use that visitor, as do versions disabled
 by allocation failure or unavailable native atomics.
@@ -130,13 +138,14 @@ copy. Synchronous collection builds its range index on the owner. Regular
 compaction refreshes the pages when collecting strings, and exact
 compaction builds replacement pages on the tracing thread.
 
-The retirement lane releases batches containing only audited private
-resources. These include path hulls, TextField, Vector, BitmapData and the
-native holders for Test and Debug. Mixed batches preserve the owner's
-release order and repeat validation for callbacks that can create references.
-That validation keeps the rescued candidates from the first pass and walks
-their live edges. It reuses worker versions for retained rows and roots that
-have stayed unchanged and whose string marks are available.
+The retirement lane releases audited private resources. These include path
+hulls, TextField, Vector, BitmapData, core-owned native lease records and
+the native holders for Test and Debug. In a mixed batch the owner clears
+each audited shell at its original place in callback order and queues its
+payload. A later callback may revive the cleared shell. Validation after
+either a finalizer or a resource callback keeps rescued candidates from
+the first pass and walks their current edges. It reuses unchanged worker
+versions and keeps their string marks until the next collection.
 Tests cover mixed batches, native stack roots, wide property tables and
 strings allocated after capture started.
 

@@ -86,6 +86,22 @@ static void captures(const fvm_detail::map<fvm_detail::string, Entry> &table, co
 }
 
 
+/* [GC:] EN: Publish or walk the projection. False means its writer fell back to live storage.
+ * RU: Опубликовать либо обойти проекцию. False означает возврат к живому хранилищу. */
+static bool trace_versions(const FVM_GCReferencePages &refs, const FVM_GCVisitor &visitor)
+{
+    if (!refs.valid())
+    {
+        return false;
+    }
+    if (!visitor.publish(refs))
+    {
+        refs.visit(visitor);
+    }
+    return true;
+}
+
+
 /* [GC:] EN: Publish the checked table's current reference version instead of
  * visiting any entries. The fallback runs only on the owning VM thread.
  * RU: Опубликовать текущую версию проверенной таблицы без обхода записей.
@@ -154,7 +170,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     objects(context->lexical_scopes, visitor);
     objects(context->watch_running, visitor);
     /* [GC:] EN: Retain active leases across name replacement. RU: Сохранить привязки при замене имён. */
-    if (!visitor.publish(context->native_lease_refs))
+    if (!trace_versions(context->native_lease_refs, visitor))
     {
         typedef fvm_detail::map<unsigned long, FVM_Object *>::const_iterator Lease;
         for (Lease binding = context->native_leases.begin(); binding != context->native_leases.end(); ++binding)
@@ -162,18 +178,30 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
             object_edge(visitor, binding->second);
         }
     }
-    typedef fvm_detail::map<fvm_detail::string, FVM_Object *>::const_iterator Function;
-    for (Function entry = context->function_objects.begin(); entry != context->function_objects.end(); ++entry)
+    if (!trace_versions(context->native_wrapper_refs, visitor))
     {
-        object_edge(visitor, entry->second);
+        typedef fvm_detail::map<fvm_detail::string, FVM_Object *>::const_iterator Function;
+        for (Function entry = context->function_objects.begin(); entry != context->function_objects.end(); ++entry)
+        {
+            object_edge(visitor, entry->second);
+        }
     }
     if (context->exception_pending)
     {
         visitor.value(context->exception_value);
     }
-    captures(context->stack_functions, visitor);
-    captures(context->functions, visitor);
-    captures(context->constructors, visitor);
+    if (!trace_versions(context->native_stack_refs, visitor))
+    {
+        captures(context->stack_functions, visitor);
+    }
+    if (!trace_versions(context->native_function_refs, visitor))
+    {
+        captures(context->functions, visitor);
+    }
+    if (!trace_versions(context->native_constructor_refs, visitor))
+    {
+        captures(context->constructors, visitor);
+    }
     for (size_t i = 0; i < context->gc_stacks.size(); ++i)
     {
         const FVM_GCValueBuffer &stack = *context->gc_stacks[i];

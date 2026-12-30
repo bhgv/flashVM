@@ -641,6 +641,44 @@ stall the display outside the warm interval. The longest warm register-JIT
 click took 273.927 ms with zero recorded GC capture or acceptance in that
 interval.
 
+### Checked native captures and mixed resource retirement
+
+The same Linux x86-64 Release replay alternated five sessions of each
+player and mode on logical CPUs 0–3, with SDL dummy and DisVM in JIT mode.
+Each cell has 160 warm clicks. This series compared v0.2917 and the GC,
+register JIT and preview changes before integrating the v0.2918 external
+model viewer. Both players used the same desktop assets. Times are in ms.
+
+| FlashVM mode | Click median | Click p95 | Median speed ratio | Owner GC p95 / max |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 8.720 → 8.256 | 10.662 → 12.683 | 1.06× | 50.317 / 96.016 → 29.154 / 76.480 |
+| Legacy stack JIT | 7.693 → 9.021 | 17.754 → 20.782 | 0.85× | 45.447 / 94.918 → 34.267 / 47.777 |
+| Register JIT | 8.255 → 7.890 | 10.836 → 15.644 | 1.05× | 37.785 / 108.124 → 29.360 / 103.904 |
+
+Both builds recorded zero GC capture and acceptance samples during the
+warm clicks. The maximum owner acceptance before integration took
+103.904 ms, including 101.451 ms of owner CPU. Validation accounted for
+89.690 ms. Finalization, release and sweep took 0.393, 9.973 and 3.849 ms.
+This pass detached 276 audited payloads and still had to validate mutable
+objects. The control's longest register-mode acceptance spent 77.720 ms in
+release and remark. The historical 153.873 ms dispatch sample had no
+phase timings.
+
+After integrating the external 3D viewer at `df9f8460`, a second series
+used the rebuilt desktop and measured five fresh sessions per mode
+under the same replay conditions. The following ratios use the
+interpreter in this series as the reference.
+
+| FlashVM mode | Click median | Click p95 | Median speedup | Owner GC p95 / max |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 8.373 | 11.916 | 1.00× | 31.466 / 35.617 |
+| Legacy stack JIT | 7.387 | 12.617 | 1.13× | 33.637 / 49.621 |
+| Register JIT | 6.982 | 15.606 | 1.20× | 32.829 / 34.033 |
+
+This series also recorded zero capture and acceptance samples during
+warm clicks. The longest warm register-JIT click took 263.906 ms. The
+corresponding 102.801 ms presentation recorded 53.268 ms in SDL.
+
 ### Grouped source scrolling
 
 The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis

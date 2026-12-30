@@ -9,28 +9,25 @@ const unsigned preview_max_paths = 128; /* Bound the per-layer metadata on the r
  * RU: Проверить совместимость экранных и текстурных обводок на уровне рисования. */
 bool preview_solid_part(FVM_Object &part)
 {
-    if (part.properties.find("mesh") != part.properties.end() ||
-        part.properties.find("bitmap") != part.properties.end() ||
-        part.properties.find("gradient") != part.properties.end() ||
-        part.properties.find("lineBitmap") != part.properties.end() ||
-        part.properties.find("lineGradient") != part.properties.end())
+    if (part.properties.get("mesh") || part.properties.get("bitmap") ||
+        part.properties.get("gradient") || part.properties.get("lineBitmap") || part.properties.get("lineGradient"))
     {
         return false;
     }
-    const Properties::const_iterator stroke = part.properties.find("stroke");
-    if (stroke == part.properties.end() || stroke->second.type != FVM_VALUE_NUMBER)
+    const FVM_Value *stroke = part.properties.get("stroke");
+    if (!stroke || stroke->type != FVM_VALUE_NUMBER)
     {
         return false;
     }
-    if (stroke->second.number == 0)
+    if (stroke->number == 0)
     {
         return true;
     }
-    const Properties::const_iterator width = part.properties.find("width");
+    const FVM_Value *width = part.properties.get("width");
     unsigned scale = FVM_STROKE_SCALE_NORMAL, hint = 0, join = FVM_STROKE_JOIN_ROUND;
     FVM_StrokeCaps caps;
     double miter = FVM_STROKE_MITER_DEFAULT_LIMIT;
-    return width != part.properties.end() && width->second.type == FVM_VALUE_NUMBER && width->second.number > 0 &&
+    return width && width->type == FVM_VALUE_NUMBER && width->number > 0 &&
         stroke_selectors(&part, caps, join, miter, scale, hint) == FVM_OK &&
         scale == FVM_STROKE_SCALE_NORMAL && !hint;
 }
@@ -44,7 +41,7 @@ bool preview_solid_part(FVM_Object &part)
  * а новые команды получают другие идентификаторы даже при равной длине. */
 bool preview_path_ids(FVM_Context *context, FVM_Object *paths, unsigned long *ids)
 {
-    for (Slots::const_iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
+    for (const Slots::entry *i = paths->indexed.read_entries(); i; i = i->next)
     {
         FVM_Object *part = i->second.type == FVM_VALUE_OBJECT ? i->second.object : 0;
         FVM_Object *commands = 0;
@@ -54,13 +51,13 @@ bool preview_path_ids(FVM_Context *context, FVM_Object *paths, unsigned long *id
             return false;
         }
         const unsigned long count = static_cast<unsigned long>(commands->indexed.size());
-        const Slots::const_iterator last = count ? commands->indexed.find(count - 1) : commands->indexed.end();
-        if (last == commands->indexed.end() || last->second.type != FVM_VALUE_OBJECT)
+        const FVM_Value *last = count ? commands->indexed.get(count - 1) : 0;
+        if (!last || last->type != FVM_VALUE_OBJECT)
         {
             return false;
         }
         const unsigned long paint = fvm_debug_watch_identity(context, part);
-        const unsigned long end = fvm_debug_watch_identity(context, last->second.object);
+        const unsigned long end = fvm_debug_watch_identity(context, last->object);
         if (!paint || !end)
         {
             return false;

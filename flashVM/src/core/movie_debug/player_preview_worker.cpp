@@ -4,6 +4,7 @@
  */
 #include "player_preview_state.hpp"
 #include "preview_clock.hpp"
+#include "preview_motion_clock.hpp"
 #include "../../../ports/monotonic_port.h"
 #include "../../gc/background/background.h"
 #include "../../jit/mode_internal.hpp"
@@ -48,22 +49,19 @@ void copy_trace(State &preview, const PairedMovieGuest &guest)
 
 /* EN: Take copied input or reach the next guest deadline. Return false on close or clock failure.
  * RU: Забрать копии ввода либо дождаться срока гостя. При закрытии или сбое часов вернуть false. */
-bool take(State &preview, Pointer *inputs, size_t &count, FVM_PreviewClock &clock, bool &advance)
+bool take(State &preview, Pointer *inputs, size_t &count, const FVM_PreviewClock &clock,
+    const FVM_PreviewMotionClock &motion, double &now)
 {
     fvm_port_sync_lock(preview.sync);
-    double now;
+    const double wake = motion.wake(clock.deadline());
     bool timed = fvm_port_monotonic_ms(&now) != 0;
-    while (timed && !preview.cancelled && !preview.input_count && !clock.due(now))
+    while (timed && !preview.cancelled && !preview.input_count && now < wake)
     {
-        timed = fvm_port_sync_wait_ms(preview.sync, clock.wait(now)) && fvm_port_monotonic_ms(&now);
+        timed = fvm_port_sync_wait_ms(preview.sync, static_cast<unsigned long>(wake - now) + 1) &&
+            fvm_port_monotonic_ms(&now);
     }
     const bool active = timed && !preview.cancelled;
     count = preview.input_count;
-    advance = active && clock.due(now);
-    if (advance)
-    {
-        clock.advance(now);
-    }
     std::memcpy(inputs, preview.inputs, count * sizeof(*inputs));
     preview.input_count = 0;
     fvm_port_sync_unlock(preview.sync);
@@ -71,11 +69,38 @@ bool take(State &preview, Pointer *inputs, size_t &count, FVM_PreviewClock &cloc
 }
 
 
-/* [GC:] EN: Render this guest and offer its completed frame, changed pixels
- * and trace. Return false on execution or raster failure.
- * RU: Отрисовать гостя и опубликовать готовый кадр, изменившийся растр и
- * вывод. При ошибке исполнения или растера вернуть false. */
-bool publish(State &preview, PairedMovieGuest &guest, fvm_detail::vector<unsigned char> &previous)
+/* EN: Copy changed pixels into next without querying the guest VM.
+ * RU: Скопировать изменившиеся пиксели в next без запроса к VM гостя. */
+void stage_pixels(fvm_detail::vector<unsigned char> &next, fvm_detail::vector<unsigned char> &pixels,
+    fvm_detail::vector<unsigned char> &previous)
+{
+    if (previous.size() != pixels.size() || std::memcmp(previous.begin(), pixels.begin(), pixels.size()) != 0)
+    {
+        next = pixels;
+        previous.swap(pixels);
+    }
+}
+
+
+/* EN: Offer only changed display pixels. / RU: Передать только изменившиеся пиксели. */
+void publish_pixels(State &preview, fvm_detail::vector<unsigned char> &pixels,
+    fvm_detail::vector<unsigned char> &previous)
+{
+    fvm_detail::vector<unsigned char> next;
+    stage_pixels(next, pixels, previous);
+    if (!next.empty())
+    {
+        fvm_port_sync_lock(preview.sync);
+        preview.pixels.swap(next);
+        fvm_port_sync_unlock(preview.sync);
+    }
+}
+
+
+/* EN: Capture one authored frame. Save its exact image if it has subframes.
+ * RU: Захватить кадр таймлайна. При наличии промежуточных отсчётов сохранить конечный растр. */
+bool publish(State &preview, PairedMovieGuest &guest, double deadline, FVM_PreviewMotionClock &motion,
+    fvm_detail::vector<unsigned char> &target, fvm_detail::vector<unsigned char> &previous)
 {
     FVM_MovieClipPlaybackInfo playback;
     playback.struct_size = sizeof(playback);
@@ -83,17 +108,20 @@ bool publish(State &preview, PairedMovieGuest &guest, fvm_detail::vector<unsigne
     {
         return false;
     }
-    fvm_detail::vector<unsigned char> changed;
-    if (previous.size() != guest.pixels.size() ||
-        std::memcmp(previous.begin(), guest.pixels.begin(), guest.pixels.size()) != 0)
+    fvm_detail::vector<unsigned char> next;
+    double now;
+    if (guest.moving && fvm_port_monotonic_ms(&now) && motion.begin(now, deadline))
     {
-        changed = guest.pixels;
-        previous.swap(guest.pixels);
+        target.swap(guest.pixels);
+    }
+    else
+    {
+        stage_pixels(next, guest.pixels, previous);
     }
     fvm_port_sync_lock(preview.sync);
-    if (!changed.empty())
+    if (!next.empty())
     {
-        preview.pixels.swap(changed);
+        preview.pixels.swap(next);
     }
     preview.frame = playback.frame;
     copy_trace(preview, guest);
@@ -125,18 +153,31 @@ void play(State &preview, PairedMovieGuest &guest)
     guest.enable_layers();
     const double rate = info.frame_rate_fixed8 ? info.frame_rate_fixed8 / 256.0 : 50.0;
     FVM_PreviewClock clock(now, rate);
+    FVM_PreviewMotionClock motion;
     fvm_port_sync_lock(preview.sync);
     preview.width = guest.surface.width;
     preview.height = guest.surface.height;
     preview.rate = rate;
     fvm_port_sync_unlock(preview.sync);
 
-    fvm_detail::vector<unsigned char> previous;
+    fvm_detail::vector<unsigned char> previous, target;
     Pointer inputs[PointerCapacity];
     size_t count = 0;
-    bool advance = false;
-    while (take(preview, inputs, count, clock, advance))
+    while (take(preview, inputs, count, clock, motion, now))
     {
+        if (motion.active() && now >= motion.wake(clock.deadline()))
+        {
+            const double fraction = motion.fraction(now);
+            if (fraction < 1 && guest.sample(fraction) == FVM_OK)
+            {
+                publish_pixels(preview, guest.pixels, previous);
+            }
+            else
+            {
+                motion.clear();
+                publish_pixels(preview, target, previous);
+            }
+        }
         for (size_t i = 0; i < count; ++i)
         {
             if (!guest.pointer(inputs[i].phase, inputs[i].x, inputs[i].y))
@@ -144,9 +185,13 @@ void play(State &preview, PairedMovieGuest &guest)
                 return;
             }
         }
-        if (advance && (guest.advance() != FVM_OK || !publish(preview, guest, previous)))
+        if (clock.due(now))
         {
-            return;
+            clock.advance(now);
+            if (guest.advance() != FVM_OK || !publish(preview, guest, clock.deadline(), motion, target, previous))
+            {
+                return;
+            }
         }
     }
 }

@@ -254,6 +254,11 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
 /* [GC:] EN/RU: See work.hpp. / См. work.hpp. */
 void fvm_gc_free_retirement(FVM_GCRetirement *batch)
 {
+    for (size_t i = 0; i < batch->releases.size(); ++i)
+    {
+        const FVM_GCResourceRelease &release = batch->releases[i];
+        release.release(release.payload);
+    }
     for (size_t i = 0; i < batch->objects.size(); ++i)
     {
         FVM_Object *object = batch->objects[i];

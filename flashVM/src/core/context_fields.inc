@@ -76,6 +76,10 @@
         function_objects;                            /* [GC:] Registered script Function instances. */
     fvm_detail::map<unsigned long, FVM_Object *> native_leases; /* [GC:] Revocable callback roots / Отзываемые вызовы. */
     FVM_GCReferencePages native_lease_refs; /* [GC:] Published lease anchors / Опубликованные ссылки привязок. */
+    FVM_GCReferencePages native_function_refs;    /* [GC:] Global callback captures. */
+    FVM_GCReferencePages native_constructor_refs; /* [GC:] Native constructor captures. */
+    FVM_GCReferencePages native_stack_refs;       /* [GC:] Native stack callback captures. */
+    FVM_GCReferencePages native_wrapper_refs;     /* [GC:] Retained global Function wrappers. */
     struct FVM_NativeModule *native_modules; /* Intrusive host handle list / Список handle хоста. */
     bool native_module_busy; /* Host module operation prevents teardown / Операция модуля блокирует завершение. */
     fvm_detail::vector<FVM_Object *> lexical_scopes; /* [GC:] Captured lexical scope chain. */

@@ -100,6 +100,69 @@ void move_word(Bytes &bytes, Location target, Location source, size_t stride)
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void word_operand(Bytes &bytes, unsigned int opcode, unsigned int reg, Location operand, size_t stride)
+{
+    const bool memory = operand.reg == NoMachineRegister;
+    const unsigned int rm = memory ? 7 : operand.reg;
+    rex(bytes, reg, rm);
+    if (opcode > 0xff)
+    {
+        bytes.push_back(static_cast<unsigned char>(opcode >> 8));
+    }
+    bytes.push_back(static_cast<unsigned char>(opcode));
+    bytes.push_back(static_cast<unsigned char>((memory ? 0x80 : 0xc0) + (reg & 7) * 8 + (rm & 7)));
+    if (memory)
+    {
+        word(bytes, static_cast<uint32_t>(operand.slot * stride));
+    }
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+PredicateJumps word_condition(Bytes &bytes, const RegisterCondition &condition,
+    const Location *values, size_t stride)
+{
+    if (condition.left == NoRegisterValue)
+    {
+        const PredicateJumps absent = {NoRegisterValue, NoRegisterValue};
+        return absent;
+    }
+    Location left = values[condition.left];
+    if (condition.right == NoRegisterValue)
+    {
+        if (left.reg == NoMachineRegister)
+        {
+            const Location accumulator = {0, 0};
+            move_word(bytes, accumulator, left, stride);
+            left = accumulator;
+        }
+        word_operand(bytes, 0x85, left.reg, left, stride); /* test r32,r32 */
+    }
+    else
+    {
+        const Location right = values[condition.right];
+        if (right.reg == NoMachineRegister)
+        {
+            if (left.reg == NoMachineRegister)
+            {
+                const Location accumulator = {0, 0};
+                move_word(bytes, accumulator, left, stride);
+                left = accumulator;
+            }
+            word_operand(bytes, 0x3b, left.reg, right, stride); /* cmp r32,r/m32 */
+        }
+        else
+        {
+            word_operand(bytes, 0x39, right.reg, left, stride); /* cmp r/m32,r32 */
+        }
+    }
+    const unsigned char branches[] = {0x85, 0x84, 0x8c, 0x8e, 0x8f, 0x8d, 0x84, 0x85};
+    const PredicateJumps jumps = {conditional(bytes, branches[condition.predicate]), NoRegisterValue};
+    return jumps;
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t count,
               fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes,
               unsigned char lane)

@@ -38,6 +38,23 @@ guest after it releases its own VM.
 [Launch replay](tests/check_as3_movie_launch.py) ·
 [Limbo Watch replay](tests/check_as3_desktop_dis_debug.py)
 
+### MovieClip motion between frames
+
+Test Movie and a running, unfocused Debug Movie can show up to 60
+presentation samples per second. Consecutive authored poses with compatible
+cached artwork interpolate position, rotation along the shortest arc, scale
+and shear. At the next timeline deadline the viewer presents the exact
+target. Script reads see the assigned values immediately. Between authored
+turns the renderer composites retained pixels without calling getters,
+dispatching events, advancing the playhead or polling timers.
+
+The renderer presents the authored raster when the painter order, paint or
+background changes, or a scene uses an unsupported paint path such as text,
+a mask or a filter. A debugger stop and a selected or isolated scene show
+the exact captured image. [Renderer check](../flashVM/tests/movie_preview_layers.cpp)
+covers intermediate pixels, painter order, targets seen by scripts and
+the fallback on a drawing edit.
+
 ## Debug a movie in the graphics editor
 
 1. Open a scene and choose **Scene → Movie → Edit AS2** to enter the frame

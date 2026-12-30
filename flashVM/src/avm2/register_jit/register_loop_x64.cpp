@@ -15,7 +15,7 @@ using namespace register_x64;
  * RU: Коды регистров AMD64 для аргументов System V, рабочих регистров и слотов. */
 enum MachineRegister
 {
-    Accumulator = 0, RightWord = 1, SavedTemporary = 3,
+    Accumulator = 0, SavedTemporary = 3,
     FirstHome = 8, LastHome = 11, FirstSaved = 12, LastSaved = 15
 };
 
@@ -76,40 +76,7 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail:
  * RU: Выпустить целочисленное условие без привязки адресов перехода. */
 PredicateJumps compare(Bytes &bytes, const RegisterCondition &condition, const fvm_detail::vector<Location> &values)
 {
-    if (condition.left == NoRegisterValue)
-    {
-        const PredicateJumps absent = {NoRegisterValue, NoRegisterValue};
-        return absent;
-    }
-    Location left = values[condition.left];
-    if (left.reg == NoMachineRegister)
-    {
-        const Location accumulator = {Accumulator, 0};
-        move(bytes, accumulator, left);
-        left = accumulator;
-    }
-    Location right = left;
-    if (condition.right == NoRegisterValue)
-    {
-        rex(bytes, right.reg, left.reg);
-        bytes.push_back(0x85); /* test reg,reg */
-    }
-    else
-    {
-        right = values[condition.right];
-        if (right.reg == NoMachineRegister)
-        {
-            const Location scratch = {RightWord, 0};
-            move(bytes, scratch, right);
-            right = scratch;
-        }
-        rex(bytes, right.reg, left.reg);
-        bytes.push_back(0x39); /* cmp r/m32,reg */
-    }
-    bytes.push_back(static_cast<unsigned char>(0xc0 + (right.reg & 7) * 8 + (left.reg & 7)));
-    const unsigned char conditions[] = {0x85, 0x84, 0x8c, 0x8e, 0x8f, 0x8d, 0x84, 0x85};
-    const PredicateJumps jumps = {conditional(bytes, conditions[condition.predicate]), NoRegisterValue};
-    return jumps;
+    return word_condition(bytes, condition, values.begin(), sizeof(int32_t));
 }
 
 }

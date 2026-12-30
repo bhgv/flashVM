@@ -5,6 +5,7 @@
 #include "../core/string_internal.hpp"
 #include "movieclip_constants.h"
 #include <cmath>
+#include <cstring>
 
 namespace fvm_movieclip_storage
 { /* Native child slots encode signed public depths with the parent's stored bias. */
@@ -38,10 +39,10 @@ inline FVM_Value number(double n)
  * RU: Изменить текущую заливку, сохраняя стили прежних путей. */
 inline void set_solid_fill(FVM_Object &data, unsigned long rgb, double alpha_percent)
 {
-    data.properties["fill"] = number(1);
-    data.properties["rgb"] = number(rgb);
-    data.properties["alpha"] = number(alpha_percent < 0 ? 0 : alpha_percent > 100 ? 100 : alpha_percent);
-    data.properties["active"] = object(0);
+    data.properties.set("fill", number(1));
+    data.properties.set("rgb", number(rgb));
+    data.properties.set("alpha", number(alpha_percent < 0 ? 0 : alpha_percent > 100 ? 100 : alpha_percent));
+    data.properties.set("active", object(0));
     data.properties.erase("gradient");
     data.properties.erase("bitmap");
 }
@@ -51,8 +52,8 @@ inline void set_solid_fill(FVM_Object &data, unsigned long rgb, double alpha_per
  * RU: Завершить текущую заливку, не редактируя готовые пути. */
 inline void end_current_fill(FVM_Object &data)
 {
-    data.properties["fill"] = number(0);
-    data.properties["active"] = object(0);
+    data.properties.set("fill", number(0));
+    data.properties.set("active", object(0));
     data.properties.erase("gradient");
     data.properties.erase("bitmap");
 }
@@ -75,12 +76,12 @@ inline FVM_Result state(FVM_Object *o, FVM_Object *&out)
 /* Read an own stored field without invoking script accessors. */
 inline FVM_Result field(FVM_Object *o, const char *name, FVM_Value &out)
 {
-    fvm_detail::map<fvm_detail::string, FVM_Value>::iterator i = o->properties.find(name);
-    if (i == o->properties.end())
+    const FVM_Value *value = o->properties.get_bytes(name, std::strlen(name));
+    if (!value)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    out = i->second;
+    out = *value;
     return FVM_OK;
 }
 
@@ -147,7 +148,7 @@ inline FVM_Result depth_field(FVM_Object *data, long &out)
 inline FVM_Result slot_bias(FVM_Object *data, unsigned long &bias)
 {
     bias = 0;
-    if (data->properties.find("slot_bias") == data->properties.end())
+    if (!data->properties.get_bytes("slot_bias", sizeof("slot_bias") - 1))
     {
         return FVM_OK;
     }

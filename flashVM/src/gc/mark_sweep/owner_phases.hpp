@@ -76,7 +76,8 @@ public:
 
     /* EN: Print one bounded record together with the size of its accepted candidate set.
      * RU: Вывести одну ограниченную запись вместе с размером принятого списка кандидатов. */
-    void report(size_t objects, size_t candidates, bool finalized, bool released) const
+    void report(size_t objects, size_t candidates, bool finalized, bool released,
+        unsigned long reused, size_t detached_payloads) const
     {
         if (!previous_)
         {
@@ -85,9 +86,11 @@ public:
         const double current_cpu = cpu_ >= 0 ? thread_time() : -1;
         const double elapsed_cpu = current_cpu >= 0 ? current_cpu - cpu_ : -1;
         std::fprintf(stderr, "FVM_GC_OWNER ms=%.3f cpu=%.3f validate=%.3f finalize=%.3f release=%.3f "
-            "sweep=%.3f objects=%lu candidates=%lu finalize_remark=%d release_remark=%d\n",
+            "sweep=%.3f objects=%lu candidates=%lu finalize_remark=%d release_remark=%d "
+            "reused=%lu detached_payloads=%lu\n",
             previous_ - start_, elapsed_cpu, times_[Validate], times_[Finalize], times_[Release], times_[Sweep],
-            static_cast<unsigned long>(objects), static_cast<unsigned long>(candidates), finalized, released);
+            static_cast<unsigned long>(objects), static_cast<unsigned long>(candidates), finalized, released,
+            reused, static_cast<unsigned long>(detached_payloads));
     }
 };
 

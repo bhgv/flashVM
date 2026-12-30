@@ -83,13 +83,13 @@ FVM_Result fvm_movieclip_record_content(FVM_Context *c,
     {
         return status;
     }
-    record->properties["format"] = number(format);
-    record->properties["encoded"] = number((double)encoded);
-    record->properties["decoded"] = number((double)decoded);
-    record->properties["version"] = number(version);
-    record->properties["width"] = number(width);
-    record->properties["height"] = number(height);
-    data->properties[FVM_MOVIECLIP_CONTENT_RECORD_NAME] = object(record);
+    record->properties.set("format", number(format));
+    record->properties.set("encoded", number((double)encoded));
+    record->properties.set("decoded", number((double)decoded));
+    record->properties.set("version", number(version));
+    record->properties.set("width", number(width));
+    record->properties.set("height", number(height));
+    data->properties.set(FVM_MOVIECLIP_CONTENT_RECORD_NAME, object(record));
     return FVM_OK;
 }
 
@@ -100,7 +100,7 @@ void fvm_movieclip_copy_content_record(FVM_Object *source, FVM_Object *destinati
     Properties::iterator found = source->properties.find(FVM_MOVIECLIP_CONTENT_RECORD_NAME);
     if (found != source->properties.end())
     {
-        destination->properties[FVM_MOVIECLIP_CONTENT_RECORD_NAME] = found->second;
+        destination->properties.set(FVM_MOVIECLIP_CONTENT_RECORD_NAME, found->second);
     }
 }
 

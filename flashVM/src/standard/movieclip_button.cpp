@@ -93,16 +93,16 @@ FVM_Result create_art(FVM_Object &clip, FVM_Object &data, unsigned frame, bool l
     }
     if (legacy)
     {
-        content->properties["parent"] = object(&clip);
+        content->properties.set("parent", object(&clip));
     }
-    content->properties["library"] = object(library);
-    content->properties["frames"] = object(frames);
-    content->properties["button_state_art"] = number(1);
-    content->properties["entered"] = number(1);
-    content->properties["playing"] = number(0);
+    content->properties.set("library", object(library));
+    content->properties.set("frames", object(frames));
+    content->properties.set("button_state_art", number(1));
+    content->properties.set("entered", number(1));
+    content->properties.set("playing", number(0));
     if (frame == FVM_BUTTON_HIT_FRAME)
     {
-        content->properties["button_probe"] = number(1);
+        content->properties.set("button_probe", number(1));
     }
     result = fvm_movieclip_scene_run(context, art, frame, true);
     if (result == FVM_OK && frame == FVM_BUTTON_HIT_FRAME)
@@ -210,15 +210,15 @@ void fvm_movieclip_init_button(FVM_Object *clip, FVM_Object *data, FVM_Object *d
     {
         return;
     }
-    data->properties[actions_key] = actions->second;
-    data->properties["playing"] = number(0);
+    data->properties.set(actions_key, actions->second);
+    data->properties.set("playing", number(0));
     const Properties::const_iterator menu = definition->properties.find("button_menu");
     FVM_Value flag;
     fvm_value_boolean(&flag, menu != definition->properties.end() && menu->second.type == FVM_VALUE_BOOLEAN &&
         menu->second.boolean);
-    clip->properties["trackAsMenu"] = flag;
+    clip->properties.set("trackAsMenu", flag);
     fvm_value_boolean(&flag, 1);
-    clip->properties["enabled"] = flag;
+    clip->properties.set("enabled", flag);
     fvm_button_set_prototype(clip);
 }
 
@@ -267,7 +267,7 @@ FVM_Result fvm_movieclip_project_button(FVM_Object &clip, unsigned int frame)
     }
     if (result == FVM_OK)
     {
-        clip.resource_result.object->properties["scene_frame"] = number(frame);
+        clip.resource_result.object->properties.set("scene_frame", number(frame));
     }
     return result;
 }
@@ -295,7 +295,7 @@ FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, doub
         result = create_art(*clip, *data, FVM_BUTTON_HIT_FRAME, true, probe);
         if (result == FVM_OK)
         {
-            data->properties["button_hit"] = object(probe);
+            data->properties.set("button_hit", object(probe));
         }
     }
     FVM_Object *children = 0;
@@ -343,8 +343,8 @@ FVM_Result fvm_movieclip_button_frame(FVM_Context *context, FVM_Object *clip, un
         {
             return result;
         }
-        data->properties["frame"] = number(frame);
-        data->properties["entered"] = number(1);
+        data->properties.set("frame", number(frame));
+        data->properties.set("entered", number(1));
         context->stage_update_pending = true;
         if (sound)
         {

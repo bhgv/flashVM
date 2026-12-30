@@ -121,7 +121,7 @@ FVM_Result FVM_PlayerDebugScene::isolate(PairedMovieView &guest, unsigned long i
 
 
 /* [GC:] EN/RU: See player_debug_scene.hpp. / См. player_debug_scene.hpp. */
-FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest, bool deferred)
+FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest, bool deferred, bool track_motion)
 {
     const FVM_RasterColor white = {255, 255, 255, 255};
     background_ = white;
@@ -131,8 +131,8 @@ FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest, bool deferred)
         return background;
     }
     FVM_MovieRaster *next = 0;
-    const FVM_Result result = fvm_movie_raster_capture_debug(guest.context, guest.root, &guest.viewport,
-        guest.surface.width, guest.surface.height, background_, &next);
+    const bool track = track_motion && !focus_ && !selected_;
+    const FVM_Result result = guest.capture_debug(background_, &next, track);
     if (result != FVM_OK && result != FVM_UNSUPPORTED)
     {
         return result;
@@ -152,7 +152,9 @@ FVM_Result FVM_PlayerDebugScene::capture(PairedMovieView &guest, bool deferred)
     {
         return deferred ? FVM_OK : draw(guest);
     }
-    return guest.render();
+    const FVM_Result fallback = guest.render();
+    guest.moving = false;
+    return fallback;
 }
 
 

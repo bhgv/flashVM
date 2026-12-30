@@ -230,6 +230,21 @@ void complete_region(Bytes &bytes);
  * RU: Перенести машинное слово между регистрами или ячейками относительно rdi. */
 void move_word(Bytes &bytes, Location target, Location source, size_t stride);
 
+
+/* EN: Emit an opcode with a register field and a register or transfer-cell
+ * operand. Append to bytes using the given stride for transfer-cell offsets.
+ * RU: Дописать в bytes команду с полем регистра и регистром либо ячейкой
+ * обмена. Вычислить смещение ячейки с указанным шагом stride. */
+void word_operand(Bytes &bytes, unsigned int opcode, unsigned int reg, Location operand, size_t stride);
+
+
+/* EN: Compare signed word operands in their assigned locations. A unary
+ * condition tests left against zero. Append the branch and return its offsets.
+ * RU: Сравнить знаковые слова в назначенных местах. Унарное условие сравнивает
+ * left с нулём. Дописать переход и вернуть смещения. */
+PredicateJumps word_condition(Bytes &bytes, const RegisterCondition &condition,
+    const Location *values, size_t stride);
+
 /* EN: Assign explicit virtual values to temporaries or growing spill slots.
  * Optional lanes selects only the values in one physical register bank.
  * RU: Поместить виртуальные значения во временные регистры либо расширяемые слоты.

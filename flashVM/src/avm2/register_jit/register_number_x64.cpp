@@ -99,13 +99,9 @@ void read_number(Bytes &bytes, Location target, const MixedRegisters &registers,
         transfer(bytes, target, registers.values[value]);
         return;
     }
-    move_word(bytes, AccumulatorWord, registers.values[value], sizeof(double));
     const unsigned int xmm = target.reg == NoMachineRegister ? LeftNumber : target.reg;
     bytes.push_back(0xf2);
-    rex(bytes, xmm, 0);
-    bytes.push_back(0x0f);
-    bytes.push_back(0x2a); /* cvtsi2sd xmm,eax */
-    bytes.push_back(static_cast<unsigned char>(0xc0 + (xmm & 7) * 8));
+    word_operand(bytes, 0x0f2a, xmm, registers.values[value], sizeof(double)); /* cvtsi2sd xmm,r/m32 */
     if (target.reg == NoMachineRegister)
     {
         const Location scratch = {xmm, 0};
@@ -166,9 +162,11 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         const Location target = registers.values[ins.output];
         if (registers.word[ins.output])
         {
-            bytes.push_back(0xb8); /* mov eax,imm32 */
+            const Location reg = {target.reg == NoMachineRegister ? AccumulatorWord.reg : target.reg, 0};
+            rex(bytes, 0, reg.reg);
+            bytes.push_back(static_cast<unsigned char>(0xb8 + (reg.reg & 7))); /* mov r32,imm32 */
             word(bytes, static_cast<uint32_t>(static_cast<int32_t>(ins.literal)));
-            move_word(bytes, target, AccumulatorWord, sizeof(double));
+            move_word(bytes, target, reg, sizeof(double));
             return;
         }
         uint64_t bits;
@@ -343,43 +341,27 @@ PredicateJumps compare(Bytes &bytes, const RegisterCondition &condition, const M
     }
     const bool binary = condition.right != NoRegisterValue;
     const bool words = registers.word[condition.left] && (!binary || registers.word[condition.right]);
-    size_t unordered = NoRegisterValue;
     if (words)
     {
-        read_word(bytes, LeftWord, registers, condition.left);
-        if (binary)
-        {
-            read_word(bytes, AccumulatorWord, registers, condition.right);
-            const unsigned char compare[] = {0x41, 0x39, 0xc2}; /* cmp r10d,eax */
-            append(bytes, compare);
-        }
-        else
-        {
-            const unsigned char truth[] = {0x45, 0x85, 0xd2}; /* test r10d,r10d */
-            append(bytes, truth);
-        }
+        return word_condition(bytes, condition, registers.values.begin(), sizeof(double));
+    }
+    const Location left = {LeftNumber, 0}, right = {RightNumber, 0};
+    read_number(bytes, left, registers, condition.left);
+    if (binary)
+    {
+        read_number(bytes, right, registers, condition.right);
     }
     else
     {
-        const Location left = {LeftNumber, 0}, right = {RightNumber, 0};
-        read_number(bytes, left, registers, condition.left);
-        if (binary)
-        {
-            read_number(bytes, right, registers, condition.right);
-        }
-        else
-        {
-            const unsigned char zero[] = {0x66, 0x0f, 0x57, 0xc9}; /* xorpd xmm1,xmm1 */
-            append(bytes, zero);
-        }
-        const unsigned char compare[] = {0x66, 0x0f, 0x2e, 0xc1}; /* ucomisd xmm0,xmm1 */
-        append(bytes, compare);
-        unordered = conditional(bytes, 0x8a); /* jp unordered */
+        const unsigned char zero[] = {0x66, 0x0f, 0x57, 0xc9}; /* xorpd xmm1,xmm1 */
+        append(bytes, zero);
     }
-    const unsigned char word_conditions[] = {0x85, 0x84, 0x8c, 0x8e, 0x8f, 0x8d, 0x84, 0x85};
+    const unsigned char compare[] = {0x66, 0x0f, 0x2e, 0xc1}; /* ucomisd xmm0,xmm1 */
+    append(bytes, compare);
+    const size_t unordered = conditional(bytes, 0x8a); /* jp unordered */
     const unsigned char number_conditions[] = {0x85, 0x84, 0x82, 0x86, 0x87, 0x83, 0x84, 0x85};
     const PredicateJumps jumps = {
-        conditional(bytes, words ? word_conditions[condition.predicate] : number_conditions[condition.predicate]),
+        conditional(bytes, number_conditions[condition.predicate]),
         unordered
     };
     return jumps;

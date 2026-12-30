@@ -412,8 +412,10 @@ package desktop {
                 }
                 rate = Number(snapshot[0]);
                 interval = rate > 0 ? Math.max(8, 1000 / rate) : 20;
-                if (this.debugging) {
+                if (this.debugging && this.debugStop > 0) {
                     interval = Math.min(33, interval);
+                } else {
+                    interval = Math.min(1000 / 60, interval);
                 }
                 this.nextTick = this.nextTick + interval;
                 if (this.nextTick <= now) {

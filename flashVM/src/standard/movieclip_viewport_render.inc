@@ -101,6 +101,7 @@ FVM_Result viewport_background(FVM_Context *context, FVM_Object *clip, FVM_Objec
     {
         return FVM_OK;
     }
+    fvm_preview_layers_discard(context->preview_layers);
     FVM_PathBounds box;
     bool any = false;
     FVM_Result result = bounds(context, clip, identity(), true, box, any, 0, true, false);
@@ -151,6 +152,7 @@ FVM_Result render_snapshot_selection(FVM_Context *context, FVM_Object &data, con
     OwnedPath retained(path);
     if (result == FVM_OK && path)
     {
+        fvm_preview_layers_discard(context->preview_layers);
         const FVM_RasterColor paint = color(rgb, FVM_MOVIECLIP_DIMENSION_PERCENT, transform);
         const bool antialias = context->stage_quality != FVM_STAGE_QUALITY_LOW;
         result = recording ? fvm_movie_raster_path(recording, path, paint, 0, 0, antialias) :

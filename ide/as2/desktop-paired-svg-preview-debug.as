@@ -45,10 +45,15 @@ sendDesktopMovieDebug = function(editor, guest, command, stop) {
 // RU: Запланировать чтение очереди, если гость может выдать новый результат.
 wakeDesktopSVGDebug = function(editor) {
     if (!editor.movieTimer) {
+        var guest = editor.sceneMovie;
+        var delay = 1000 / 60;
+        if (guest && guest.debugStop && !editor.movieLeavingStop) {
+            delay = 50;
+        }
         editor.movieTimer = setTimeout(function() {
             editor.movieTimer = false;
             var next = _root.advanceDesktopSVGDebug(editor);
-        }, 50);
+        }, delay);
     }
 };
 

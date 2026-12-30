@@ -1890,6 +1890,8 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
         c->global->attributes.swap(attributes);
         c->functions.swap(functions);
         c->constructors.swap(constructors);
+        fvm_gc_registry_rebuild(c->native_function_refs, c->functions);
+        fvm_gc_registry_rebuild(c->native_constructor_refs, c->constructors);
         c->array_builtin_prototype = array_builtin_prototype;
         /* [GC:] Publish the staged original Object prototype with the constructor transaction. */
         c->object_builtin_prototype = object_proto;
