@@ -153,8 +153,11 @@ Rollback restores the earlier prefix. An outstanding snapshot keeps its
 own records even if the owner appends again. If native atomic references
 are unavailable or page allocation fails, capture uses the bounded owner
 copy. Synchronous collection builds its range index on the owner. Regular
-compaction refreshes the pages when collecting strings, and exact
-compaction builds replacement pages on the tracing thread.
+compaction keeps the descriptor prefix before the first dead string and
+rebuilds the suffix. Each live descriptor updates its stable address-index
+entry directly. The retirement thread releases the replaced pages along
+with the detached buffers. Exact compaction also builds replacement
+ownership tables on the tracing thread.
 
 The retirement lane releases audited private resources. These include path
 hulls, TextField, Vector, BitmapData, core-owned native lease records,

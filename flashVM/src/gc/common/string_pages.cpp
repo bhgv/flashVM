@@ -88,6 +88,25 @@ FVM_GCStringPages::FVM_GCStringPages(const FVM_GCStringPages &source)
 
 
 /* [GC:] EN/RU: See string_pages.hpp. / См. string_pages.hpp. */
+FVM_GCStringPages::FVM_GCStringPages(const FVM_GCStringPages &source, size_t count)
+    : last_(0), size_(0)
+{
+    if (!count || source.size_ == static_cast<size_t>(-1) || count > source.size_)
+    {
+        return;
+    }
+    last_ = source.last_;
+    for (size_t page = (source.size_ - 1) / FVM_GC_STRING_PAGE_ENTRIES;
+         page > (count - 1) / FVM_GC_STRING_PAGE_ENTRIES; --page)
+    {
+        last_ = last_->previous;
+    }
+    size_ = count;
+    retain(last_);
+}
+
+
+/* [GC:] EN/RU: See string_pages.hpp. / См. string_pages.hpp. */
 FVM_GCStringPages::~FVM_GCStringPages()
 {
     release(last_);

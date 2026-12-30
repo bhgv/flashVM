@@ -214,6 +214,13 @@ size_t jump(Bytes &bytes);
  * RU: Разрешить относительное смещение, когда известны обе метки. */
 void relocate(Bytes &bytes, size_t at, size_t target);
 
+
+/* EN: Encode the ModR/M and displacement of a transfer cell at rdi + offset.
+ * The caller emits the prefix and opcode, with reg as the ModR/M reg operand.
+ * RU: Закодировать ModR/M и смещение ячейки rdi + offset. Вызывающий
+ * выпускает префикс и код команды, используя reg как поле reg в ModR/M. */
+void frame_cell(Bytes &bytes, unsigned int reg, size_t offset);
+
 /* EN: Emit the completion flag and constant-work back edge after the comparison.
  * RU: Выпустить флаг завершения и обратный переход после сравнения в линейном цикле. */
 void linear_back_edge(Bytes &bytes, const RegisterCondition &condition, const PredicateJumps &jumps, size_t start);
@@ -246,11 +253,13 @@ PredicateJumps word_condition(Bytes &bytes, const RegisterCondition &condition,
     const Location *values, size_t stride);
 
 /* EN: Assign explicit virtual values to temporaries or growing spill slots.
- * Optional lanes selects only the values in one physical register bank.
+ * Physical homes may supply reads directly when their value stays unchanged
+ * through the last use. Optional lanes selects one physical register bank.
  * RU: Поместить виртуальные значения во временные регистры либо расширяемые слоты.
- * Необязательный lanes выбирает значения одного банка машинных регистров. */
+ * Стабильный до последнего чтения физический локальный регистр можно
+ * использовать напрямую. Необязательный lanes выбирает банк регистров. */
 void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t count,
-              fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes = 0,
+              const Location *homes, fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes = 0,
               unsigned char lane = 0);
 }
 }

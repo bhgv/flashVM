@@ -4,6 +4,8 @@
 #include "../../core/runtime.hpp"
 #include "../common/string_ranges.hpp"
 
+struct FVM_GCRetirement;
+
 
 /* [GC:] A per-collection plan allocates before marking and publishes reclamation only after remark.
  */
@@ -36,6 +38,6 @@ class FVM_StringGCPlan
      * retired storage, or free directly when retired is null.
      * RU: Уплотнить индексы. Добавить буферы в зарезервированный retired,
      * либо освободить сразу, если retired равен нулю. */
-    void sweep(fvm_detail::vector<char *> *retired);
+    void sweep(FVM_GCRetirement *retired);
 };
 #endif

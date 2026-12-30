@@ -4,12 +4,30 @@
  */
 #define PAIRED_DRAG_PREVIEW_MS 8.0 /* Native motion coalescing interval, independent of the SWF clock. */
 
+
+/* EN: Return current-thread CPU milliseconds for optional pane timing, or -1
+ * when unavailable. / RU: Вернуть процессорное время текущего потока для
+ * замера панели в миллисекундах или -1, если часы недоступны. */
+static double paired_thread_cpu(void)
+{
+#ifdef CLOCK_THREAD_CPUTIME_ID
+    struct timespec value;
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &value) == 0)
+    {
+        return (double)value.tv_sec * 1000.0 + (double)value.tv_nsec / 1000000.0;
+    }
+#endif
+    return -1;
+}
+
 typedef struct PairedRasterFrame
 {
     double capture_ms;                  /* Monotonic capture start, zero if timing is disabled. */
     double walk_ms;                     /* Elapsed owner-side display traversal and recording. */
+    double walk_cpu;                    /* Owner CPU for the pane capture, or negative if unavailable. */
     double pane_started;                /* Worker start after receiving a detached patch. */
     double pane_finished;               /* Worker completion before notifying the owner. */
+    double pane_cpu;                    /* Worker CPU for the pane patch, or negative if unavailable. */
     FVM_DesktopRasterStats raster_stats; /* Worker-side raster and composition timings. */
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
@@ -92,13 +110,17 @@ static FVM_Result execute_raster(void *job)
     if (frame->pane_slot)
     {
         FVM_Result result;
+        double worker_cpu = -1;
         if (frame->capture_ms > 0)
         {
             (void)fvm_port_monotonic_ms(&frame->pane_started);
+            worker_cpu = paired_thread_cpu();
         }
         result = fvm_movie_raster_patch_desktop_rect(frame->recording, &frame->surface, frame->pane_edges);
         if (frame->pane_started > 0)
         {
+            double finished_cpu = paired_thread_cpu();
+            frame->pane_cpu = finished_cpu >= worker_cpu && worker_cpu >= 0 ? finished_cpu - worker_cpu : -1;
             (void)fvm_port_monotonic_ms(&frame->pane_finished);
         }
         return result;

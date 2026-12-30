@@ -1,6 +1,7 @@
 /* [GC:] FlashVM: traced context strings with counted allocation ranges and transactional metadata.
  */
 #include "strings.hpp"
+#include "../background/work.hpp"
 #include "flashvm/gc.h"
 #include <algorithm>
 #include <cstring>
@@ -104,30 +105,39 @@ void FVM_StringGCPlan::mark(const char *text)
 }
 
 
-/* [GC:] Reclaim only original unmarked strings; finalizer-created buffers survive this collection.
- */
-void FVM_StringGCPlan::sweep(fvm_detail::vector<char *> *retired)
-{ /* [GC:] Arena mode continues retaining every buffer until context destruction. */
-    if (!enabled_ || live_.empty() || std::find(live_.begin(), live_.end(), 0) == live_.end())
+/* [GC:] EN/RU: See strings.hpp. / См. strings.hpp. */
+void FVM_StringGCPlan::sweep(FVM_GCRetirement *retired)
+{
+    if (!enabled_ || live_.empty())
+    {
+        return;
+    }
+    const unsigned char *first = std::find(live_.begin(), live_.end(), 0);
+    if (first == live_.end())
     {
         return;
     }
     context_->string_reads.forget(0);
-    size_t kept = 0;
-    FVM_GCStringPages replacement_pages;
+    const size_t prefix = first - live_.begin();
+    size_t kept = prefix;
+    FVM_GCStringPages replacement_pages(context_->string_pages, prefix);
+    for (size_t i = replacement_pages.size(); i < prefix; ++i)
+    {
+        const FVM_ContextString &entry = context_->strings[i];
+        replacement_pages.append(entry.data, entry.length);
+    }
     /* [GC:] After detaching a buffer, failure to rebuild the optional range
      * mirror cannot abort the sweep. / Отказ сборки вспомогательных страниц
      * после отсоединения буфера не прерывает освобождение. */
-    for (size_t i = 0; i < context_->strings.size(); ++i)
+    for (size_t i = prefix; i < context_->strings.size(); ++i)
     {
         FVM_ContextString entry = context_->strings[i];
-        size_t address = reinterpret_cast<size_t>(entry.data);
         if (i < live_.size() && !live_[i])
         { /* [GC:] Remove the address index before freeing memory that an allocator may reuse. */
             fvm_context_forget_string(context_, entry.data, true);
             if (retired)
             {
-                retired->push_back(entry.data);
+                retired->strings.push_back(entry.data);
             }
             else
             {
@@ -135,8 +145,8 @@ void FVM_StringGCPlan::sweep(fvm_detail::vector<char *> *retired)
             }
         }
         else
-        { /* [GC:] Update an existing map entry without insertion, allocation or rehashing. */
-            context_->string_allocations.find(address)->second = kept;
+        { /* [GC:] Rehashing never moves map entries. / Перестройка таблицы сохраняет адреса записей. */
+            *entry.slot = kept;
             context_->strings[kept++] = entry;
             replacement_pages.append(entry.data, entry.length);
         }
@@ -144,4 +154,8 @@ void FVM_StringGCPlan::sweep(fvm_detail::vector<char *> *retired)
     /* [GC:] Shrinking POD descriptors does not allocate and drops stale ownership metadata. */
     context_->strings.resize(kept);
     context_->string_pages.swap(replacement_pages);
+    if (retired)
+    {
+        retired->string_pages.swap(replacement_pages);
+    }
 }

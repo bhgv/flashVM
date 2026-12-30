@@ -716,6 +716,43 @@ The longest new click took 334.340 ms. Capture took 113.797 ms, the worker
 took 42.314 ms and 125.620 ms elapsed from worker completion until the
 display owner began presenting. These intervals are elapsed times.
 
+### String sweep and pane timing
+
+`FVM_PAIRED_TAB_CPU` adds per-thread processor time for owner capture and
+worker rasterization. Compare those values with `FVM_PAIRED_TAB_CAPTURE` and
+`FVM_PAIRED_TAB_PHASES` to distinguish time spent executing from elapsed
+time. The `ready` field measures elapsed time between the end of the raster
+job and the start of presentation. A CPU value of −1 means the platform
+lacks that clock.
+
+One interpreter click took 169.302 ms. The frame took 19.742 ms from
+capture through SDL return, placing about 150 ms before capture. In a
+separate diagnostic replay a 100.409 ms click consumed 81.546 ms of owner
+CPU time. The frame took 13.922 ms, so most of the owner CPU interval fell
+before the pane capture. Both intervals contained zero owner GC captures
+or acceptances.
+
+After integrating the independent FRE and 3D changes, a separate smoke
+replay passed 32 warm switches in each execution mode. Outside those
+switches, an owner GC turn took 258.097 ms elapsed and 243.128 ms CPU.
+String compaction accounted for 240.271 ms of elapsed time. The owner
+still unlinks dead addresses and compacts the live descriptor suffix.
+
+The v0.2927 changes were compared with v0.2924 before merging the FRE
+and 3D updates. The replay used identical SWF and DisVM assets,
+SDL dummy and one shared SDL probe. Six alternating batches of 32 warm
+switches per build and mode yielded 1,152 measurements. A preliminary
+replay finished on separate CPU cores during the early batches. The
+ratio compares the medians in each row.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Median speed ratio | GC acceptance p95 before → after, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 7.306 → 7.163 | 15.801 → 12.630 | 1.02× | 28.036 → 19.374 |
+| Legacy stack JIT | 8.485 → 7.271 | 18.137 → 11.750 | 1.17× | 24.418 → 18.675 |
+| Register x64 JIT | 7.908 → 8.578 | 17.991 → 14.102 | 0.92× | 23.178 → 23.692 |
+
+The owner logged zero GC captures and acceptances during the warm switches.
+
 ### Grouped source scrolling
 
 The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis

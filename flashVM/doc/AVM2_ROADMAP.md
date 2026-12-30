@@ -575,6 +575,29 @@ of series medians in milliseconds.
 | Mixed Number/Int32 with branches | 22.163 | 20.353 | 0.124 → 0.119 |
 | Number with eleven live values | 37.721 | 36.645 | 0.532 → 0.503 |
 
+The [allocator](../src/avm2/register_jit/register_x64.cpp) keeps a read in
+its local's machine register if the local stays unchanged through the
+last use. Branching regions reuse only physical homes that no block writes.
+Word and Number accesses to nearby transfer cells use a shorter AMD64
+displacement. The [integer emitter](../src/avm2/register_jit/register_loop_x64.cpp)
+aligns the header of a repeating multi-block loop after setting up its
+registers. The [flow test](../tests/avm2_register_flow.cpp) also keeps an old
+value across a local write and uses the updated one to exit the loop.
+
+The v0.2927 changes were compared with v0.2924 on Linux x86-64 Release
+before merging the independent FRE and 3D updates. Each scenario, build
+and mode ran 21 alternating batches of 23 warm calls. The table gives
+medians of batch medians after compilation, with matching SWF outputs
+and guest work across the three modes.
+
+| Scenario | Interpreter, ms | Legacy stack JIT, ms | Register JIT before → after, ms | Speedup over interpreter / legacy JIT |
+| --- | ---: | ---: | ---: | ---: |
+| Linear Int32 | 11.148 | 9.962 | 0.064 → 0.040 | 279× / 249× |
+| Branching Int32 | 17.373 | 15.982 | 0.070 → 0.072 | 241× / 222× |
+| Scalar Number | 10.195 | 9.123 | 0.079 → 0.067 | 152× / 136× |
+| Mixed Number/Int32 | 22.868 | 21.413 | 0.123 → 0.127 | 180× / 169× |
+| Number under register pressure | 37.015 | 33.614 | 0.502 → 0.481 | 77× / 70× |
+
 #### Instance fields and virtual calls
 
 The Linux AMD64 register compiler supports numeric fields of authored classes

@@ -168,43 +168,7 @@ bool finish(FVM_Context *context, const void *frame, unsigned long completed, FV
 }
 
 
-/* [GC:] EN: Verify that branching after rollback cannot overwrite an older
- * view. Keep the records of both branches past destruction of their writer.
- * RU: Убедиться, что запись после отката не меняет старый снимок. Прочитать
- * записи обеих ветвей после уничтожения владельца. */
-bool string_pages()
-{
-    char bytes[] = "abc";
-    FVM_GCStringPages prior, latest;
-    {
-        FVM_GCStringPages writer;
-        for (size_t i = 0; i < 95; ++i)
-        {
-            writer.append(bytes, 3);
-        }
-        if (writer.size() != 95)
-        {
-            return writer.size() == static_cast<size_t>(-1);
-        }
-        FVM_GCStringPages checkpoint(writer);
-        writer.append(bytes + 1, 2);
-        FVM_GCStringPages first_branch(writer);
-        first_branch.swap(prior);
-        writer.swap(checkpoint);
-        writer.append(bytes + 2, 1);
-        writer.swap(latest);
-    }
-    fvm_detail::vector<FVM_ContextString> first, second;
-    FVM_StringGCRanges first_ranges, second_ranges;
-    const size_t origin = reinterpret_cast<size_t>(bytes);
-    prior.materialize(origin, first_ranges, &first);
-    latest.materialize(origin, second_ranges, &second);
-    return first.size() == 96 && second.size() == 96 &&
-        first[0].data == bytes && second[64].length == 3 &&
-        first[95].data == bytes + 1 && first[95].length == 2 &&
-        second[95].data == bytes + 2 && second[95].length == 1 &&
-        first_ranges[95].offset == 1 && second_ranges[95].offset == 2;
-}
+#include "gc_background_string_pages.inc"
 
 
 /* [GC:] EN: Move the only edge to target from an uncopied row to a copied row.
@@ -287,6 +251,16 @@ bool exercise(FVM_Context *context, bool audited)
     if (retained.type != FVM_VALUE_STRING || retained.string_size != 4 || std::memcmp(retained.string, "a\0fe", 4))
     {
         return false;
+    }
+    for (size_t i = 0; i < context->strings.size(); ++i)
+    {
+        const FVM_ContextString &item = context->strings[i];
+        const fvm_detail::map<size_t, size_t>::entry *index =
+            context->string_allocations.get_entry(reinterpret_cast<size_t>(item.data));
+        if (!index || item.slot != &index->second || index->second != i)
+        {
+            return false;
+        }
     }
     if (!audited)
     {

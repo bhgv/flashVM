@@ -59,9 +59,11 @@ void fvm_gc_prepare_replacement(FVM_GCGraph &graph, const fvm_detail::vector<uns
             const FVM_ContextString &item = graph.strings[i];
             if (string_live[i])
             {
-                batch->replacement->string_allocations[reinterpret_cast<size_t>(item.data)] =
-                    batch->replacement->strings.size();
-                batch->replacement->strings.push_back(item);
+                size_t &slot = batch->replacement->string_allocations[reinterpret_cast<size_t>(item.data)];
+                slot = batch->replacement->strings.size();
+                FVM_ContextString replacement = item;
+                replacement.slot = &slot;
+                batch->replacement->strings.push_back(replacement);
                 batch->replacement->string_pages.append(item.data, item.length);
             }
             else

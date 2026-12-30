@@ -42,8 +42,7 @@ void move(Bytes &bytes, Location target, Location source)
     rex(bytes, reg, FrameWords);
     bytes.push_back(0x0f);
     bytes.push_back(load ? 0x10 : 0x11); /* movsd load or store */
-    bytes.push_back(static_cast<unsigned char>(0x80 + (reg & 7) * 8 + FrameWords));
-    word(bytes, static_cast<uint32_t>((load ? source.slot : target.slot) * sizeof(double)));
+    frame_cell(bytes, reg, (load ? source.slot : target.slot) * sizeof(double));
 }
 
 /* EN: Use a scratch XMM register for a memory-to-memory transfer.

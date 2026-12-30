@@ -19,7 +19,7 @@ using namespace avm2_test;
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 const unsigned long BenchmarkIterations = 30001;
 const size_t SampleCount = 24;
-enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed, ShiftVariant, NegateMixed };
+enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed, ShiftVariant, NegateMixed, OverwrittenHome };
 
 template <size_t Size>
 void append(Bytes &bytes, const unsigned char (&op)[Size])
@@ -135,6 +135,23 @@ void negate_mixed(Bytes &code)
     patch(code, jump(code, 0x11), head);
 }
 
+
+/* EN: Keep the old value of i on the operand stack across a write to its
+ * local. The loop exit must read the new value and sum must use the old one.
+ * RU: Сохранить старое i на стеке операндов после записи в локальную
+ * переменную. Условие выхода читает новое i, сумма использует старое. */
+void overwritten_home(Bytes &code)
+{
+    const size_t head = code.size();
+    const unsigned char calculate[] = {
+        0xd1, 0xc3, 1,           /* getlocal1; declocal_i 1 */
+        0xd2, 0xc5, 0xd6,        /* sum += old i */
+        0xd1                    /* test new i */
+    };
+    append(code, calculate);
+    patch(code, jump(code, 0x11), head);
+}
+
 void number(Bytes &abc, double value)
 {
     uint64_t bits;
@@ -194,6 +211,10 @@ Bytes image(Scenario scenario, unsigned long iterations, size_t calls)
     else if (scenario == NegateMixed)
     {
         negate_mixed(code);
+    }
+    else if (scenario == OverwrittenHome)
+    {
+        overwritten_home(code);
     }
     else
     {
@@ -359,7 +380,8 @@ int main(int argc, char **argv)
         !verify(ShiftWord, require, 5, 0, "-2", "0") ||
         !verify(ShiftMixed, require, 5, 0, "4294967294", "0") ||
         !verify(ShiftVariant, require, 5, 0, "1073741822", "0") ||
-        !verify(NegateMixed, require, 5, 0, "-2147482748", "3"))
+        !verify(NegateMixed, require, 5, 0, "-2147482748", "3") ||
+        !verify(OverwrittenHome, require, 5, 0, "15", "0"))
     {
         return 1;
     }

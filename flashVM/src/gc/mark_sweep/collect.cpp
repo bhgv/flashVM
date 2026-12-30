@@ -446,7 +446,7 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     }
     context->objects.resize(kept);
     phases.done(FVM_GCOwnerPhases::Sweep);
-    strings.sweep(retired ? &retired->strings : 0);
+    strings.sweep(retired);
     phases.done(FVM_GCOwnerPhases::StringSweep);
     phases.report(original_count, slots, remark, release_can_publish,
         context->gc_background.stats.reused_versions - reused_before, retired ? retired->releases.size() : 0, 0);

@@ -32,6 +32,12 @@ public:
      * RU: Удержать неизменяемый префикс source за постоянное время. */
     FVM_GCStringPages(const FVM_GCStringPages &source);
 
+    /* [GC:] EN: Retain the first count descriptors of source. Use an empty
+     * view if source has no mirror. The writer may branch from a partial page.
+     * RU: Удержать первые count записей source. Если списка нет, создать
+     * пустой. Владелец может продолжить список с неполной страницы. */
+    FVM_GCStringPages(const FVM_GCStringPages &source, size_t count);
+
     /* [GC:] EN: Release the page reference. Buffers belong to the arena.
      * RU: Отпустить ссылку на страницу. Буферы принадлежат арене. */
     ~FVM_GCStringPages();

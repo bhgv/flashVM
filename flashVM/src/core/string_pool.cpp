@@ -56,11 +56,12 @@ void fvm_context_adopt_string(FVM_Context *c, char *data, size_t length)
     c->gc_background.frame = 0;
     size_t address = reinterpret_cast<size_t>(data);
     /* [GC:] Publish the future descriptor index before vector growth can fail. */
-    c->string_allocations[address] = c->strings.size();
+    size_t &slot = c->string_allocations[address];
+    slot = c->strings.size();
     /* [GC:] Roll back the ownership map if descriptor allocation fails. */
     try
     { /* [GC:] One descriptor records ownership and counted payload length together. */
-        c->strings.push_back(FVM_ContextString(data, length));
+        c->strings.push_back(FVM_ContextString(data, length, &slot));
         c->string_pages.append(data, length);
         /* [GC:] String-only workloads contribute to automatic scheduling in traced mode. */
         if (c->gc_strings_traced && c->gc_allocations < ULONG_MAX)

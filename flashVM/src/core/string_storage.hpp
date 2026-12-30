@@ -21,18 +21,20 @@ struct FVM_ContextString
     char *data;    /* Context-owned bytes, with a final terminator. */
     size_t length; /* Payload bytes, including any embedded NUL. */
     size_t units;  /* Validated UTF-16 length, or SIZE_MAX until first measured. */
+    size_t *slot;  /* Stable address-map value, null in a worker snapshot. */
 
 
     /* [GC:] EN: Initialize an unused descriptor without a buffer.
      * RU: Инициализировать свободную запись без буфера. */
-    FVM_ContextString() : data(0), length(0), units(static_cast<size_t>(-1))
+    FVM_ContextString() : data(0), length(0), units(static_cast<size_t>(-1)), slot(0)
     {
     }
 
 
-    /* [GC:] EN: Record bytes and their exact payload count in one descriptor.
-     * RU: Сохранить bytes и точную длину count в одной записи. */
-    FVM_ContextString(char *bytes, size_t count) : data(bytes), length(count), units(static_cast<size_t>(-1))
+    /* [GC:] EN: Record bytes, payload count and optional owner index position.
+     * RU: Сохранить bytes, длину count и необязательную позицию в индексе владельца. */
+    FVM_ContextString(char *bytes, size_t count, size_t *position = 0)
+        : data(bytes), length(count), units(static_cast<size_t>(-1)), slot(position)
     {
     }
 };

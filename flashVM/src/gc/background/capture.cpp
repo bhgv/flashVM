@@ -87,7 +87,9 @@ static void copy_ranges(const FVM_Context &context, FVM_GCGraph &graph)
         ranges.push_back(range);
         if (graph.exact)
         {
-            graph.strings.push_back(item);
+            FVM_ContextString snapshot = item;
+            snapshot.slot = 0;
+            graph.strings.push_back(snapshot);
         }
     }
 }

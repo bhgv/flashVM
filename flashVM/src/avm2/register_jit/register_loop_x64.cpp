@@ -85,8 +85,13 @@ PredicateJumps compare(Bytes &bytes, const RegisterCondition &condition, const f
 bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &words, size_t available_bytes)
 {
     fvm_detail::vector<Location> values(loop.values);
+    fvm_detail::vector<Location> locations(loop.homes.size());
     words = loop.homes.size() + 1;
-    allocate(loop, Temporaries, sizeof(Temporaries) / sizeof(*Temporaries), values, words);
+    for (size_t i = 0; i < locations.size(); ++i)
+    {
+        locations[i] = home(i);
+    }
+    allocate(loop, Temporaries, sizeof(Temporaries) / sizeof(*Temporaries), locations.begin(), values, words);
     Bytes bytes;
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3,
         0x53, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57}; /* push rbx,r12,r13,r14,r15 */
@@ -98,6 +103,14 @@ bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &wo
         move(bytes, home(i), memory);
     }
     Flow flow(bytes, loop, words, sizeof(int32_t));
+    if (!loop.blocks.empty() && !loop.once)
+    {
+        const size_t boundary = 32; /* AMD64 instruction fetch alignment for repeated branches. */
+        while (bytes.size() % boundary)
+        {
+            bytes.push_back(0x90); /* nop: reached only on entry from the prologue. */
+        }
+    }
     const size_t start = bytes.size();
     size_t cursor = 0;
     const bool branching = !loop.blocks.empty();

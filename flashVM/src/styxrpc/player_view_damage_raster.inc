@@ -48,6 +48,7 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
     PairedRasterFrame *frame;
     int replace;
     double captured, start = paired_frame_start(view);
+    double capture_cpu = start > 0 ? paired_thread_cpu() : -1;
     if (!damage_clip(context, host, entry->slot, &clip))
     {
         return 0;
@@ -82,7 +83,9 @@ static int submit_visible_damage(FVM_PairedView *view, FVM_Context *context, FVM
     }
     if (start > 0 && fvm_port_monotonic_ms(&captured))
     {
+        double captured_cpu = paired_thread_cpu();
         frame->walk_ms = captured - start;
+        frame->walk_cpu = captured_cpu >= capture_cpu && capture_cpu >= 0 ? captured_cpu - capture_cpu : -1;
     }
     if (!fvm_movie_raster_overlay_at(frame->recording, view->displayed_recording, &entry->bounds, replace) ||
         fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
@@ -257,6 +260,7 @@ static int take_damage(FVM_PairedView *view, FVM_Context *context, PairedRasterF
                 fprintf(stderr, "FVM_PAIRED_TAB_PHASES submit=%.3f worker=%.3f ready=%.3f sdl=%.3f\n",
                     frame->pane_started - frame->capture_ms - frame->walk_ms, frame->pane_finished - frame->pane_started,
                     present_start - frame->pane_finished, presented - present_start);
+                fprintf(stderr, "FVM_PAIRED_TAB_CPU capture=%.3f worker=%.3f\n", frame->walk_cpu, frame->pane_cpu);
             }
             if (fvm_movie_raster_patch_reused_bitmap(frame->recording))
             {

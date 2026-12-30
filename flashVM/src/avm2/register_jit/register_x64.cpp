@@ -70,6 +70,27 @@ void relocate(Bytes &bytes, size_t at, size_t target)
     immediate(bytes, at, static_cast<uint32_t>(target - (at + FVM_JIT_IMMEDIATE_BYTES)));
 }
 
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void frame_cell(Bytes &bytes, unsigned int reg, size_t offset)
+{
+    const unsigned int operand = (reg & 7) * 8 + 7; /* rdi, no SIB byte. */
+    if (!offset)
+    {
+        bytes.push_back(static_cast<unsigned char>(operand));
+    }
+    else if (offset <= 127)
+    {
+        bytes.push_back(static_cast<unsigned char>(0x40 + operand));
+        bytes.push_back(static_cast<unsigned char>(offset));
+    }
+    else
+    {
+        bytes.push_back(static_cast<unsigned char>(0x80 + operand));
+        word(bytes, static_cast<uint32_t>(offset));
+    }
+}
+
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void move_word(Bytes &bytes, Location target, Location source, size_t stride)
 {
@@ -95,8 +116,7 @@ void move_word(Bytes &bytes, Location target, Location source, size_t stride)
     const unsigned int reg = load ? target.reg : source.reg;
     rex(bytes, reg, frame);
     bytes.push_back(load ? 0x8b : 0x89); /* mov r32,r/m32 or mov r/m32,r32 */
-    bytes.push_back(static_cast<unsigned char>(0x80 + (reg & 7) * 8 + frame));
-    word(bytes, static_cast<uint32_t>((load ? source.slot : target.slot) * stride));
+    frame_cell(bytes, reg, (load ? source.slot : target.slot) * stride);
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
@@ -110,10 +130,13 @@ void word_operand(Bytes &bytes, unsigned int opcode, unsigned int reg, Location 
         bytes.push_back(static_cast<unsigned char>(opcode >> 8));
     }
     bytes.push_back(static_cast<unsigned char>(opcode));
-    bytes.push_back(static_cast<unsigned char>((memory ? 0x80 : 0xc0) + (reg & 7) * 8 + (rm & 7)));
     if (memory)
     {
-        word(bytes, static_cast<uint32_t>(operand.slot * stride));
+        frame_cell(bytes, reg, operand.slot * stride);
+    }
+    else
+    {
+        bytes.push_back(static_cast<unsigned char>(0xc0 + (reg & 7) * 8 + (rm & 7)));
     }
 }
 
@@ -164,7 +187,7 @@ PredicateJumps word_condition(Bytes &bytes, const RegisterCondition &condition,
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t count,
-              fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes,
+              const Location *homes, fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes,
               unsigned char lane)
 {
     fvm_detail::vector<size_t> last(loop.values);
@@ -213,6 +236,35 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
             }
         }
     }
+    /* EN: Along a straight path, the next write bounds the borrow. Across
+     * branches and back edges only homes with no writes qualify.
+     * RU: На линейном пути заимствование ограничивает следующая запись. При
+     * ветвлениях и обратных переходах подходят локальные регистры без записей. */
+    const bool linear = loop.blocks.empty() && loop.inline_edges.empty() && loop.inline_cycles.empty();
+    fvm_detail::vector<size_t> next_write(loop.homes.size());
+    std::fill(next_write.begin(), next_write.end(), NoRegisterValue);
+    for (size_t i = 0; !linear && i < instructions; ++i)
+    {
+        const RegisterInstruction &ins = loop.instructions[i];
+        if (ins.opcode == RegisterWrite)
+        {
+            next_write[ins.home] = 0;
+        }
+    }
+    for (size_t i = instructions; i; --i)
+    {
+        const RegisterInstruction &ins = loop.instructions[i - 1];
+        if (linear && ins.opcode == RegisterWrite)
+        {
+            next_write[ins.home] = i - 1;
+        }
+        if (ins.opcode == RegisterRead && (!lanes || lanes[ins.output] == lane) &&
+            homes[ins.home].reg != NoMachineRegister && last[ins.output] <= next_write[ins.home] &&
+            (linear || next_write[ins.home] == NoRegisterValue))
+        {
+            values[ins.output] = homes[ins.home];
+        }
+    }
     fvm_detail::vector<size_t> owner(count);
     std::fill(owner.begin(), owner.end(), NoRegisterValue);
     for (size_t i = 0; i < instructions; ++i)
@@ -223,6 +275,10 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
             continue;
         }
         Location &location = values[output];
+        if (loop.instructions[i].opcode == RegisterRead && location.slot)
+        {
+            continue;
+        }
         location.reg = NoMachineRegister;
         for (size_t j = 0; j < count; ++j)
         {
@@ -283,10 +339,10 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
         }
     }
     words = loop.homes.size() + 1;
-    allocate(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.values,
+    allocate(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.homes.begin(), registers.values,
              words, registers.word.begin(), 0);
     const size_t words_available = sizeof(WordTemporaries) / sizeof(*WordTemporaries) - !loop.texts.empty();
-    allocate(loop, WordTemporaries, words_available, registers.values,
+    allocate(loop, WordTemporaries, words_available, registers.homes.begin(), registers.values,
              words, registers.word.begin(), 1);
 }
 
