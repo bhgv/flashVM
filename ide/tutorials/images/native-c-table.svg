@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>T.area = 42</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <path d="M 10 7 L 139 7 L 139 40 L 10 40 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="40" y="29" font-size="15" fill="#163651">newtable</text>
+  <path d="M 149 7 L 212 7 L 212 40 L 149 40 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="175" y="29" font-size="16" fill="#FFFFFF">6</text>
+  <path d="M 216 7 L 279 7 L 279 40 L 216 40 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="242" y="29" font-size="16" fill="#FFFFFF">7</text>
+  <path d="M 283 7 L 405 7 L 405 40 L 283 40 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="339" y="29" font-size="16" fill="#FFFFFF">T</text>
+  <path d="M 10 47 L 139 47 L 139 80 L 10 80 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="27" y="69" font-size="15" fill="#163651">pushnumber</text>
+  <path d="M 149 47 L 212 47 L 212 80 L 149 80 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="175" y="69" font-size="16" fill="#FFFFFF">6</text>
+  <path d="M 216 47 L 279 47 L 279 80 L 216 80 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="242" y="69" font-size="16" fill="#FFFFFF">7</text>
+  <path d="M 283 47 L 405 47 L 405 80 L 283 80 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="339" y="69" font-size="16" fill="#FFFFFF">T</text>
+  <path d="M 409 47 L 469 47 L 469 80 L 409 80 Z" fill="#A34422" stroke="none" stroke-width="2"/>
+  <text x="429" y="69" font-size="16" fill="#FFFFFF">42</text>
+  <path d="M 10 87 L 139 87 L 139 120 L 10 120 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="34" y="109" font-size="15" fill="#163651">setfield(-2)</text>
+  <path d="M 149 87 L 212 87 L 212 120 L 149 120 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="175" y="109" font-size="16" fill="#FFFFFF">6</text>
+  <path d="M 216 87 L 279 87 L 279 120 L 216 120 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="242" y="109" font-size="16" fill="#FFFFFF">7</text>
+  <path d="M 283 87 L 405 87 L 405 120 L 283 120 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="298" y="109" font-size="16" fill="#FFFFFF">T.area = 42</text>
+  <path d="M 10 127 L 139 127 L 139 160 L 10 160 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="33" y="149" font-size="15" fill="#163651">getfield(-1)</text>
+  <path d="M 149 127 L 212 127 L 212 160 L 149 160 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="175" y="149" font-size="16" fill="#FFFFFF">6</text>
+  <path d="M 216 127 L 279 127 L 279 160 L 216 160 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="242" y="149" font-size="16" fill="#FFFFFF">7</text>
+  <path d="M 283 127 L 405 127 L 405 160 L 283 160 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="298" y="149" font-size="16" fill="#FFFFFF">T.area = 42</text>
+  <path d="M 409 127 L 469 127 L 469 160 L 409 160 Z" fill="#A34422" stroke="none" stroke-width="2"/>
+  <text x="429" y="149" font-size="16" fill="#FFFFFF">42</text>
+</svg>

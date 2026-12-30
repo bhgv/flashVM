@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>RGBA8 bytes in top-first order</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <path d="M 24 33 L 82 33 L 82 91 L 24 91 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <path d="M 82 33 L 140 33 L 140 91 L 82 91 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 24 91 L 82 91 L 82 149 L 24 149 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 82 91 L 140 91 L 140 149 L 82 149 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 24 91 L 140 91 M 82 33 L 82 149" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <text x="42" y="69" font-family="monospace" font-size="20" fill="#ffffff">0</text>
+  <text x="103" y="69" font-family="monospace" font-size="20" fill="#ffffff">4</text>
+  <text x="42" y="128" font-family="monospace" font-size="20" fill="#ffffff">8</text>
+  <text x="96" y="128" font-family="monospace" font-size="20" fill="#ffffff">12</text>
+  <path d="M 156 91 L 191 91 M 185 85 L 191 91 L 185 97" fill="none" stroke="#163650" stroke-width="2"/>
+  <text x="204" y="53" font-family="monospace" font-size="16" fill="#163650">00</text>
+  <text x="258" y="22" font-family="monospace" font-size="16" fill="#163650">R</text>
+  <path d="M 238 32 L 287 32 L 287 60 L 238 60 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <text x="253" y="52" font-family="monospace" font-size="16" fill="#ffffff">FF</text>
+  <text x="314" y="22" font-family="monospace" font-size="16" fill="#163650">G</text>
+  <path d="M 294 32 L 343 32 L 343 60 L 294 60 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <text x="309" y="52" font-family="monospace" font-size="16" fill="#ffffff">00</text>
+  <text x="370" y="22" font-family="monospace" font-size="16" fill="#163650">B</text>
+  <path d="M 350 32 L 399 32 L 399 60 L 350 60 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <text x="365" y="52" font-family="monospace" font-size="16" fill="#ffffff">00</text>
+  <text x="426" y="22" font-family="monospace" font-size="16" fill="#163650">A</text>
+  <path d="M 406 32 L 455 32 L 455 60 L 406 60 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <text x="421" y="52" font-family="monospace" font-size="16" fill="#ffffff">FF</text>
+  <text x="204" y="89" font-family="monospace" font-size="16" fill="#163650">04</text>
+  <path d="M 238 68 L 287 68 L 287 96 L 238 96 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="253" y="88" font-family="monospace" font-size="16" fill="#ffffff">00</text>
+  <path d="M 294 68 L 343 68 L 343 96 L 294 96 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="309" y="88" font-family="monospace" font-size="16" fill="#ffffff">00</text>
+  <path d="M 350 68 L 399 68 L 399 96 L 350 96 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="365" y="88" font-family="monospace" font-size="16" fill="#ffffff">FF</text>
+  <path d="M 406 68 L 455 68 L 455 96 L 406 96 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="421" y="88" font-family="monospace" font-size="16" fill="#ffffff">FF</text>
+  <text x="204" y="125" font-family="monospace" font-size="16" fill="#163650">08</text>
+  <path d="M 238 104 L 287 104 L 287 132 L 238 132 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="253" y="124" font-family="monospace" font-size="16" fill="#ffffff">00</text>
+  <path d="M 294 104 L 343 104 L 343 132 L 294 132 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="309" y="124" font-family="monospace" font-size="16" fill="#ffffff">00</text>
+  <path d="M 350 104 L 399 104 L 399 132 L 350 132 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="365" y="124" font-family="monospace" font-size="16" fill="#ffffff">FF</text>
+  <path d="M 406 104 L 455 104 L 455 132 L 406 132 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="421" y="124" font-family="monospace" font-size="16" fill="#ffffff">FF</text>
+  <text x="204" y="161" font-family="monospace" font-size="16" fill="#163650">12</text>
+  <path d="M 238 140 L 287 140 L 287 168 L 238 168 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="253" y="160" font-family="monospace" font-size="16" fill="#ffffff">00</text>
+  <path d="M 294 140 L 343 140 L 343 168 L 294 168 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="309" y="160" font-family="monospace" font-size="16" fill="#ffffff">00</text>
+  <path d="M 350 140 L 399 140 L 399 168 L 350 168 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="365" y="160" font-family="monospace" font-size="16" fill="#ffffff">FF</text>
+  <path d="M 406 140 L 455 140 L 455 168 L 406 168 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <text x="421" y="160" font-family="monospace" font-size="16" fill="#ffffff">FF</text>
+</svg>

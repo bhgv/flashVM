@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 246">
+  <title>META-INF/ANE/</title>
+  <!-- Copyright (c) 2026 bhgv. AIR &amp; FlashVM / адаптер AIR и FlashVM. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 234 Q 560 246 548 246 L 12 246 Q 0 246 0 234 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="25" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">02</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">META-INF/ANE/</text>
+  <path d="M 38 59 L 38 118" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 67 58 L 303 58 Q 309 58 309 64 L 309 86 Q 309 92 303 92 L 67 92 Q 61 92 61 86 L 61 64 Q 61 58 67 58 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="71" y="80" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#275EA4">extension.xml</text>
+  <path d="M 314 75 L 350 75" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 343 70 L 350 75 L 343 80 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 363 58 L 540 58 Q 546 58 546 64 L 546 86 Q 546 92 540 92 L 363 92 Q 357 92 357 86 L 357 64 Q 357 58 363 58 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="367" y="80" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#275EA4">id + platform</text>
+  <path d="M 101 144 L 303 144 Q 309 144 309 150 L 309 172 Q 309 178 303 178 L 101 178 Q 95 178 95 172 L 95 150 Q 95 144 101 144 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="105" y="166" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#096D62">library.swf</text>
+  <path d="M 314 161 L 350 161" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 343 156 L 350 161 L 343 166 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 363 144 L 540 144 Q 546 144 546 150 L 546 172 Q 546 178 540 178 L 363 178 Q 357 178 357 172 L 357 150 Q 357 144 363 144 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="367" y="166" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#096D62">AVM2</text>
+  <path d="M 101 188 L 303 188 Q 309 188 309 194 L 309 216 Q 309 222 303 222 L 101 222 Q 95 222 95 216 L 95 194 Q 95 188 101 188 Z" fill="#FFEBC8" stroke="none" stroke-width="1"/>
+  <text x="105" y="210" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#8D4900">meter.so</text>
+  <path d="M 314 205 L 350 205" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 343 200 L 350 205 L 343 210 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 363 188 L 540 188 Q 546 188 546 194 L 546 216 Q 546 222 540 222 L 363 222 Q 357 222 357 216 L 357 194 Q 357 188 363 188 Z" fill="#FFEBC8" stroke="none" stroke-width="1"/>
+  <text x="367" y="210" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#8D4900">ELF64</text>
+  <path d="M 38 75 L 56 75" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 28 51 L 48 51 Q 51 51 51 54 L 51 61 Q 51 64 48 64 L 28 64 Q 25 64 25 61 L 25 54 Q 25 51 28 51 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <path d="M 28 56 L 64 56 Q 67 56 67 59 L 67 65 Q 67 68 64 68 L 28 68 Q 25 68 25 65 L 25 59 Q 25 56 28 56 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <path d="M 38 118 L 56 118" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 67 101 L 303 101 Q 309 101 309 107 L 309 129 Q 309 135 303 135 L 67 135 Q 61 135 61 129 L 61 107 Q 61 101 67 101 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="71" y="123" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">Linux-x86-64/</text>
+  <path d="M 76 135 L 76 205" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 76 161 L 90 161" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 76 205 L 90 205" fill="none" stroke="#8298AE" stroke-width="2"/>
+</svg>

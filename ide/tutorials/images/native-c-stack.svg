@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>FVM_Stack · push(42)</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <path d="M 151 30 L 244 30 L 244 65 L 151 65 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="191" y="54" font-size="19" fill="#FFFFFF">6</text>
+  <text x="193" y="23" font-size="14" fill="#47657B">1</text>
+  <text x="190" y="82" font-size="15" fill="#47657B">-2</text>
+  <path d="M 249 30 L 342 30 L 342 65 L 249 65 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="289" y="54" font-size="19" fill="#FFFFFF">7</text>
+  <text x="291" y="23" font-size="14" fill="#47657B">2</text>
+  <text x="288" y="82" font-size="15" fill="#07685D">-1</text>
+  <path d="M 151 111 L 244 111 L 244 146 L 151 146 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="191" y="135" font-size="19" fill="#FFFFFF">6</text>
+  <text x="193" y="104" font-size="14" fill="#47657B">1</text>
+  <text x="190" y="163" font-size="15" fill="#47657B">-3</text>
+  <path d="M 249 111 L 342 111 L 342 146 L 249 146 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="289" y="135" font-size="19" fill="#FFFFFF">7</text>
+  <text x="291" y="104" font-size="14" fill="#47657B">2</text>
+  <text x="288" y="163" font-size="15" fill="#47657B">-2</text>
+  <path d="M 347 111 L 440 111 L 440 146 L 347 146 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="381" y="135" font-size="19" fill="#FFFFFF">42</text>
+  <text x="389" y="104" font-size="14" fill="#47657B">3</text>
+  <text x="386" y="163" font-size="15" fill="#07685D">-1</text>
+  <path d="M 12 30 L 127 30 L 127 65 L 12 65 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="37" y="53" font-size="16" fill="#163651">size = 2</text>
+  <path d="M 12 111 L 127 111 L 127 146 L 12 146 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="37" y="134" font-size="16" fill="#163651">size = 3</text>
+  <text x="357" y="59" font-size="16" fill="#A34422">push(42)</text>
+  <path d="M 392 66 L 392 85 M 387 79 L 392 85 L 397 79" fill="none" stroke="#A34422" stroke-width="2"/>
+</svg>

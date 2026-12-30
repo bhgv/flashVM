@@ -47,3 +47,5 @@ The [complete tutorial](../../flashVM/examples/embedding/lease_button/README.md)
 The AS3 and Limbo links above lead to source previews with **Open in editor**. This lesson needs a trusted C host and a separate DisVM process; ordinary Run Movie in the IDE is not a substitute for the paired host setup. C source is accessible from the full tutorial; the IDE's AS/Limbo editor does not build the C shared library.
 
 [Russian version](external-functions.ru.md)
+
+For your own module, continue with [C and the FlashVM stack](native-c-start.md). For an existing AIR extension, open [ANE and FRE](fre-c-start.md).

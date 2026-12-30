@@ -99,10 +99,11 @@ package desktop {
         }
 
 
-        // EN: Open the lesson index using the borrowed terminal.
-        // RU: Открыть список уроков через заимствованный терминал.
-        public function open(port:*):void {
+        // EN/RU: Open a course or index through port / открыть курс или оглавление через port.
+        public function open(port:*, key:String = "tutorials"):void {
             this.prepare(port);
+            var catalog:* = this.assets;
+            this.section = catalog.sectionFor(key);
             this.article = null;
             this.symbolExample = false;
             this.referenceEdition = 0;
@@ -139,7 +140,6 @@ package desktop {
             this.section = -1;
             this.page = 0;
         }
-
 
         // EN: Resolve a localized message when the help package is absent.
         // RU: Выбрать сообщение на текущем языке при отсутствии пакета справки.

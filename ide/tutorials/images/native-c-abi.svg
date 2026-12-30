@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>FVM_NativeApiV1 · query</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <path d="M 11 13 L 139 13 L 139 53 L 11 53 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="32" y="38" font-size="16" fill="#163651">struct_size</text>
+  <path d="M 11 63 L 139 63 L 139 103 L 11 103 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="29" y="88" font-size="16" fill="#163651">version = 1</text>
+  <path d="M 11 113 L 139 113 L 139 153 L 11 153 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="41" y="138" font-size="16" fill="#163651">core_abi</text>
+  <path d="M 140 32 L 159 32 L 159 132 L 140 132 M 140 82 L 159 82" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 159 82 L 182 82 M 176 77 L 182 82 L 176 87" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 188 58 L 280 58 L 280 106 L 188 106 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="208" y="88" font-size="18" fill="#FFFFFF">query</text>
+  <path d="M 285 82 L 304 82 M 298 77 L 304 82 L 298 87" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 310 23 L 470 23 L 470 142 L 310 142 Z" fill="#E7F5F0" stroke="none" stroke-width="2"/>
+  <path d="M 310 23 L 470 23 L 470 58 L 310 58 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="357" y="46" font-size="16" fill="#FFFFFF">FVM_OK</text>
+  <text x="338" y="85" font-size="17" fill="#163651">NativeApiV1</text>
+  <text x="330" y="116" font-size="15" fill="#07685D">stack_register…</text>
+</svg>

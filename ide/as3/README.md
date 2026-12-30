@@ -4,6 +4,25 @@
 
 [Русский](README.ru.md) · [Migration roadmap](ROADMAP.md) · [Find across files](SEARCH.md)
 
+## Workshops and API references on the right shelf
+
+Choose a course or its reference from **Help**. You can also find the chapters in
+**Tutorials**, search by text and switch between EN and RU.
+
+| Task | Guided examples | API |
+| --- | --- | --- |
+| Pass a C function, read the stack and close the module | [Native C](../tutorials/native-c-start.md) | [Calls, values and modules](../tutorials/native-c-api-callback.md) |
+| Implement an AIR extension with state and notifications | [AIR ANE and FRE in C](../tutorials/fre-c-start.md) | [Contexts, values and events](../tutorials/fre-c-api-context.md) |
+| Project and display a scene | [Flash 3D](../tutorials/flash-3d-start.md) | [Geometry, Stage3D and host](../tutorials/flash-3d-api-camera.md) |
+
+**Help → 3D viewer** opens the [sailboat and beacon workshop](../tutorials/viewer-3d.md).
+Press Ctrl+C, paste the OBJ into a new source tab and edit the coordinates.
+Open the viewer again from the tab and select **OBJ from editor**.
+The window uses a snapshot taken at menu invocation and draws with SWF 9 Graphics.
+A separate [SWF 13 test](../../flashVM/tests/avm2_stage3d_models.cpp) feeds the same models to Stage3D.
+
+## Desktop tools
+
 In Watch, choose **Pins → Paste expression** to track up to eight numeric
 expressions per frame. Paste the same expression again to remove it. On a
 new stop the previous result appears beside the current value. For example,

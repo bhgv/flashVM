@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>FVM_CFunction · 0, 1, error</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <path d="M 12 58 L 131 58 L 131 109 L 12 109 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="28" y="89" font-size="16" fill="#FFFFFF">callback(s)</text>
+  <path d="M 132 83 L 151 83 M 151 32 L 151 135" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 151 32 L 175 32 M 169 27 L 175 32 L 169 37" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 181 12 L 259 12 L 259 52 L 181 52 Z" fill="#47657B" stroke="none" stroke-width="2"/>
+  <text x="214" y="38" font-size="18" fill="#FFFFFF">0</text>
+  <path d="M 265 32 L 294 32 M 288 27 L 294 32 L 288 37" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 300 12 L 468 12 L 468 52 L 300 52 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="344" y="37" font-size="16" fill="#163651">undefined</text>
+  <path d="M 151 83 L 175 83 M 169 78 L 175 83 L 169 88" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 181 63 L 259 63 L 259 103 L 181 103 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="214" y="89" font-size="18" fill="#FFFFFF">1</text>
+  <path d="M 265 83 L 294 83 M 288 78 L 294 83 L 288 88" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 300 63 L 468 63 L 468 103 L 300 103 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="345" y="88" font-size="16" fill="#163651">stack[−1]</text>
+  <path d="M 151 135 L 175 135 M 169 130 L 175 135 L 169 140" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 181 115 L 259 115 L 259 155 L 181 155 Z" fill="#A34422" stroke="none" stroke-width="2"/>
+  <text x="204" y="141" font-size="18" fill="#FFFFFF">&lt; 0</text>
+  <path d="M 265 135 L 294 135 M 288 130 L 294 135 L 288 140" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 300 115 L 468 115 L 468 155 L 300 155 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="338" y="140" font-size="16" fill="#163651">FVM_Result</text>
+</svg>

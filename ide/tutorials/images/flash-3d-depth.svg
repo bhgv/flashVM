@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Three depth comparisons with LESS</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <text x="21" y="25" font-family="monospace" font-size="16" fill="#163650">0.75 vs 1.00</text>
+  <path d="M 40 44 L 80 44 L 80 84 L 40 84 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <path d="M 80 44 L 120 44 L 120 84 L 80 84 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 40 84 L 80 84 L 80 124 L 40 124 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 80 84 L 120 84 L 120 124 L 80 124 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 40 84 L 120 84 M 80 44 L 80 124" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <path d="M 40 137 L 120 137 L 120 144 L 40 144 Z" fill="#d7f0f3" stroke="none" stroke-width="2"/>
+  <path d="M 40 137 L 100 137 L 100 144 L 40 144 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <text x="47" y="168" font-family="monospace" font-size="16" fill="#163650">Z=0.75</text>
+  <path d="M 140 85 L 178 85 M 172 79 L 178 85 L 172 91" fill="none" stroke="#163650" stroke-width="2"/>
+  <text x="181" y="25" font-family="monospace" font-size="16" fill="#163650">0.25 vs 0.75</text>
+  <path d="M 200 44 L 240 44 L 240 84 L 200 84 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <path d="M 240 44 L 280 44 L 280 84 L 240 84 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 200 84 L 240 84 L 240 124 L 200 124 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 240 84 L 280 84 L 280 124 L 240 124 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 200 84 L 280 84 M 240 44 L 240 124" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <path d="M 200 137 L 280 137 L 280 144 L 200 144 Z" fill="#d7f0f3" stroke="none" stroke-width="2"/>
+  <path d="M 200 137 L 220 137 L 220 144 L 200 144 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <text x="207" y="168" font-family="monospace" font-size="16" fill="#163650">Z=0.25</text>
+  <path d="M 300 85 L 338 85 M 332 79 L 338 85 L 332 91" fill="none" stroke="#163650" stroke-width="2"/>
+  <text x="341" y="25" font-family="monospace" font-size="16" fill="#163650">0.75 vs 0.25</text>
+  <path d="M 360 44 L 400 44 L 400 84 L 360 84 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <path d="M 400 44 L 440 44 L 440 84 L 400 84 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 360 84 L 400 84 L 400 124 L 360 124 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 400 84 L 440 84 L 440 124 L 400 124 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 360 84 L 440 84 M 400 44 L 400 124" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <path d="M 360 137 L 440 137 L 440 144 L 360 144 Z" fill="#d7f0f3" stroke="none" stroke-width="2"/>
+  <path d="M 360 137 L 380 137 L 380 144 L 360 144 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <text x="367" y="168" font-family="monospace" font-size="16" fill="#163650">Z=0.25</text>
+  <path d="M 335 51 L 348 65 M 335 65 L 348 51" fill="none" stroke="#d43f45" stroke-width="3"/>
+</svg>

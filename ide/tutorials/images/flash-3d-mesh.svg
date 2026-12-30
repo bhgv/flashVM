@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Hit testing a square with and without clockwise triangles</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <path d="M 70 36 L 170 36 L 170 136 L 70 136 Z" fill="#42c1ab" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 170 36 L 170 136 L 70 136 Z" fill="#ffc565" stroke="#163650" stroke-width="2"/>
+  <text x="51" y="40" font-family="monospace" font-size="16" fill="#163650">0</text>
+  <text x="177" y="40" font-family="monospace" font-size="16" fill="#163650">1</text>
+  <text x="51" y="140" font-family="monospace" font-size="16" fill="#163650">2</text>
+  <text x="177" y="140" font-family="monospace" font-size="16" fill="#163650">3</text>
+  <path d="M 151 123 Q 151 117 157 117 Q 163 117 163 123 Q 163 129 157 129 Q 151 129 151 123 Z" fill="#163650" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 77 49 Q 77 43 83 43 Q 89 43 89 49 Q 89 55 83 55 Q 77 55 77 49 Z" fill="#163650" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 310 36 L 410 36 L 410 136 L 310 136 Z" fill="#ffffff" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 410 36 L 410 136 L 310 136 Z" fill="#ffc565" stroke="#163650" stroke-width="2"/>
+  <text x="291" y="40" font-family="monospace" font-size="16" fill="#163650">0</text>
+  <text x="417" y="40" font-family="monospace" font-size="16" fill="#163650">1</text>
+  <text x="291" y="140" font-family="monospace" font-size="16" fill="#163650">2</text>
+  <text x="417" y="140" font-family="monospace" font-size="16" fill="#163650">3</text>
+  <path d="M 391 123 Q 391 117 397 117 Q 403 117 403 123 Q 403 129 397 129 Q 391 129 391 123 Z" fill="#163650" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 316 42 L 330 56 M 316 56 L 330 42" fill="none" stroke="#d43f45" stroke-width="3"/>
+  <text x="96" y="22" font-family="monospace" font-size="16" fill="#163650">none</text>
+  <text x="318" y="22" font-family="monospace" font-size="16" fill="#163650">positive</text>
+  <text x="75" y="166" font-family="monospace" font-size="16" fill="#163650">true true</text>
+  <text x="308" y="166" font-family="monospace" font-size="16" fill="#163650">false true</text>
+  <path d="M 209 85 L 267 85 M 261 79 L 267 85 L 261 91" fill="none" stroke="#163650" stroke-width="2"/>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>scale(6, 7) = 42</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <text x="22" y="33" font-size="16" fill="#163651">FVM_Value</text>
+  <path d="M 10 47 L 61 47 L 61 90 L 10 90 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="30" y="74" font-size="16" fill="#FFFFFF">6</text>
+  <path d="M 66 47 L 117 47 L 117 90 L 66 90 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="86" y="74" font-size="16" fill="#FFFFFF">7</text>
+  <text x="24" y="112" font-size="16" fill="#47657B">[0]</text>
+  <text x="80" y="112" font-size="16" fill="#47657B">[1]</text>
+  <path d="M 122 69 L 159 69 M 153 64 L 159 69 L 153 74" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 165 43 L 307 43 L 307 94 L 165 94 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="197" y="75" font-size="20" fill="#FFFFFF">scale(s)</text>
+  <text x="188" y="120" font-size="16" fill="#07685D">push(6 × 7)</text>
+  <path d="M 313 69 L 354 69 M 348 64 L 354 69 L 348 74" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 361 47 L 469 47 L 469 90 L 361 90 Z" fill="#A34422" stroke="none" stroke-width="2"/>
+  <text x="401" y="76" font-size="22" fill="#FFFFFF">42</text>
+  <text x="383" y="33" font-size="16" fill="#A34422">return 1</text>
+  <text x="361" y="115" font-size="15" fill="#163651">result.number</text>
+</svg>

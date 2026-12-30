@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 220">
+  <title>Function  /  GC</title>
+  <!-- Copyright (c) 2026 bhgv. AIR &amp; FlashVM / адаптер AIR и FlashVM. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 208 Q 560 220 548 220 L 12 220 Q 0 220 0 208 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="25" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">06</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">Function  /  GC</text>
+  <path d="M 164 53 L 272 53 Q 278 53 278 59 L 278 81 Q 278 87 272 87 L 164 87 Q 158 87 158 81 L 158 59 Q 158 53 164 53 Z" fill="#275EA4" stroke="none" stroke-width="1"/>
+  <text x="168" y="75" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">pin</text>
+  <path d="M 297 53 L 405 53 Q 411 53 411 59 L 411 81 Q 411 87 405 87 L 297 87 Q 291 87 291 81 L 291 59 Q 291 53 297 53 Z" fill="#8D4900" stroke="none" stroke-width="1"/>
+  <text x="301" y="75" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">dispose</text>
+  <path d="M 430 53 L 538 53 Q 544 53 544 59 L 544 81 Q 544 87 538 87 L 430 87 Q 424 87 424 81 L 424 59 Q 424 53 430 53 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <text x="434" y="75" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">unpin</text>
+  <text x="17" y="120" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#192F48">Function</text>
+  <text x="17" y="171" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#192F48">FRE add()</text>
+  <path d="M 166 97 L 403 97 Q 411 97 411 105 L 411 123 Q 411 131 403 131 L 166 131 Q 158 131 158 123 L 158 105 Q 158 97 166 97 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="171" y="119" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#096D62">Function</text>
+  <path d="M 430 97 L 538 97 Q 544 97 544 103 L 544 125 Q 544 131 538 131 L 430 131 Q 424 131 424 125 L 424 103 Q 424 97 430 97 Z" fill="#E8EDF4" stroke="none" stroke-width="1"/>
+  <text x="434" y="119" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#51667D">GC</text>
+  <path d="M 164 149 L 272 149 Q 278 149 278 155 L 278 177 Q 278 183 272 183 L 164 183 Q 158 183 158 177 L 158 155 Q 158 149 164 149 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="168" y="171" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#096D62">add(5)</text>
+  <path d="M 297 149 L 538 149 Q 544 149 544 155 L 544 177 Q 544 183 538 183 L 297 183 Q 291 183 291 177 L 291 155 Q 291 149 297 149 Z" fill="#FFDEDC" stroke="none" stroke-width="1"/>
+  <text x="301" y="171" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#A43437">FVM_NOT_FOUND</text>
+  <path d="M 284 92 L 284 193" fill="none" stroke="#8D4900" stroke-width="2"/>
+  <path d="M 283 186 L 285 186 Q 290 186 290 191 L 290 193 Q 290 198 285 198 L 283 198 Q 278 198 278 193 L 278 191 Q 278 186 283 186 Z" fill="#8D4900" stroke="none" stroke-width="1"/>
+</svg>

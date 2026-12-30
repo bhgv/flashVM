@@ -11,6 +11,8 @@ package desktop {
     public final class DesktopMenu extends Sprite {
         private var startWelcome:Boolean = false; // EN/RU: Open after the first committed snapshot / открыть после первого снимка.
         private var welcome:*; // EN/RU: Cold-start workspace card / карточка запуска рабочей области.
+        private var viewer:* = new Viewer3D(); // EN/RU: Independent mesh preview / отдельный просмотр сетки.
+        private var viewerPanel:*; // EN/RU: Retained window for shelf restore / окно для возврата с полки.
         private var tutorialWindowRoot:*; // EN/RU: Tutorial window root / корень окна учебника.
         private var tutorial:*; // EN/RU: Packaged tutorial reader / просмотр уроков пакета.
         private var russian:Boolean = false; // EN/RU: Current interface language / текущий язык интерфейса.
@@ -102,12 +104,15 @@ package desktop {
             DesktopSkin.desk(shell, this.theme, width, height);
         }
 
-        // EN/RU: Keep the tutorial in the auxiliary table / разместить учебник среди вспомогательных окон.
-        public function tutorialWindow():* {
+        // EN: Register the reader and preview separately so both can stay open.
+        // RU: Зарегистрировать учебник и просмотр раздельно, чтобы открыть оба окна одновременно.
+        public function learningWindows():* {
             var reader:* = this.tutorial;
+            var viewer:* = this.viewer;
+            this.viewerPanel = new AuxiliaryWindow(viewer, 60, "3D", [202, 117, 620, 438], [0, 0], true, viewer.close);
             var panel:* = new AuxiliaryWindow(reader, 57, "Help", [170, 90, 620, 438], [0, 0], true, reader.close);
             this.tutorialWindowRoot = panel;
-            return panel;
+            return [panel, this.viewerPanel];
         }
 
         // EN: Route installed examples through the ordinary Test Movie owner.
@@ -257,7 +262,7 @@ package desktop {
             var cells:* = ShelfMenuSpec.common(section, this.russian, recent, focused, source, runnable, debugging, attach);
             var files:Boolean = section == "files";
             var columns:Number = section == "help" ? 1 : 3;
-            var step:Number = files ? (this.russian ? 62 : 54) : section == "help" ? 108 : 66;
+            var step:Number = files ? (this.russian ? 62 : 54) : section == "help" ? 200 : 66;
             var w:Number = step * columns + 11;
             var h:Number = Math.ceil(cells.length / columns) * 32 + 11 + (files ? 72 : 0);
             var trigger:* = this.trigger;
@@ -586,28 +591,39 @@ package desktop {
         }
 
 
-        // EN: Offer the clipboard shortcut to the visible tutorial before workspace panes.
-        // RU: Передать сочетание буфера открытому уроку раньше окон рабочего стола.
-        public function tutorialKey(event:*, port:*):Boolean {
-            var tutorial:* = this.tutorial;
-            return event.ctrlKey && event.keyCode == 67 && tutorial.copy(port);
+        // EN: Offer Ctrl+C to the front reader or model window before workspace panes.
+        // RU: Передать Ctrl+C активному окну учебника или модели раньше редакторов.
+        public function learningKey(event:*, port:*, front:Number):Boolean {
+            var window:* = front == 57 ? this.tutorial : this.viewer;
+            return (front == 57 || front == 60) && event.ctrlKey && event.keyCode == 67 && window.copy(port);
         }
 
 
         // EN: Open the document-independent reader with the paired help service.
         // RU: Открыть просмотр уроков через службу справки парного сеанса.
-        public function local(action:String, port:*):Boolean {
+        public function local(action:String, port:*, sources:*, slot:Number):Boolean {
             var welcome:* = this.welcome;
             var tutorial:* = this.tutorial;
             var panel:* = this.tutorialWindowRoot;
-            if (action != "tutorials") {
+            var viewer:* = this.viewer;
+            var snapshot:* = null;
+            if (!ShelfActions.learning(action)) {
                 return false;
             }
             welcome.visible = false;
+            if (action == "viewer-3d") {
+                snapshot = sources.projectBuffers(slot);
+                panel = this.viewerPanel;
+                if (viewer.visible) {
+                    panel.reveal();
+                }
+                viewer.open(this.russian, snapshot[0]);
+                return true;
+            }
             if (tutorial.visible) {
                 panel.reveal();
             }
-            tutorial.open(port);
+            tutorial.open(port, action);
             return true;
         }
     }

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>scale.so · flashvm_native_module_v1</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <path d="M 8 12 L 224 12 L 224 51 L 8 51 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="80" y="38" font-size="18" fill="#FFFFFF">scale.so</text>
+  <path d="M 8 54 L 224 54 L 224 97 L 8 97 Z" fill="#D8E9F1" stroke="none" stroke-width="2"/>
+  <text x="42" y="81" font-size="16" fill="#163651">exports[0] = scale</text>
+  <path d="M 8 100 L 224 100 L 224 153 L 8 153 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="80" y="132" font-size="16" fill="#FFFFFF">call-&gt;api</text>
+  <path d="M 229 126 L 259 126 M 253 121 L 259 126 L 253 131" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 265 12 L 472 12 L 472 153 L 265 153 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="358" y="38" font-size="17" fill="#FFFFFF">v3</text>
+  <path d="M 278 48 L 459 48 L 459 140 L 278 140 Z" fill="#47657B" stroke="none" stroke-width="2"/>
+  <text x="359" y="72" font-size="16" fill="#FFFFFF">v2</text>
+  <path d="M 289 82 L 447 82 L 447 129 L 289 129 Z" fill="#E7F5F0" stroke="none" stroke-width="2"/>
+  <text x="303" y="111" font-size="15" fill="#163651">v1.value_number</text>
+</svg>

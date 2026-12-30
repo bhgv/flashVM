@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>Function · pin, close, GC, unpin</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <text x="41" y="29" font-size="16" fill="#163651">pin</text>
+  <path d="M 53 34 L 53 51 M 48 45 L 53 51 L 58 45" fill="none" stroke="#47657B" stroke-width="2"/>
+  <text x="151" y="29" font-size="16" fill="#163651">close</text>
+  <path d="M 171 34 L 171 51 M 166 45 L 171 51 L 176 45" fill="none" stroke="#47657B" stroke-width="2"/>
+  <text x="263" y="29" font-size="16" fill="#163651">GC</text>
+  <path d="M 274 34 L 274 51 M 269 45 L 274 51 L 279 45" fill="none" stroke="#47657B" stroke-width="2"/>
+  <text x="380" y="29" font-size="16" fill="#163651">unpin</text>
+  <path d="M 403 34 L 403 51 M 398 45 L 403 51 L 408 45" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 13 57 L 463 57 L 463 92 L 13 92 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="200" y="81" font-size="18" fill="#FFFFFF">Function</text>
+  <path d="M 35 128 L 64 128 M 58 123 L 64 128 L 58 133" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 70 108 L 134 108 L 134 148 L 70 148 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="91" y="134" font-size="18" fill="#FFFFFF">42</text>
+  <path d="M 160 108 L 182 148 M 182 108 L 160 148" fill="none" stroke="#A34422" stroke-width="4"/>
+  <path d="M 202 128 L 229 128 M 223 123 L 229 128 L 223 133" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 235 108 L 464 108 L 464 148 L 235 148 Z" fill="#FAE7DA" stroke="none" stroke-width="2"/>
+  <text x="278" y="133" font-size="16" fill="#163651">FVM_NOT_FOUND</text>
+</svg>

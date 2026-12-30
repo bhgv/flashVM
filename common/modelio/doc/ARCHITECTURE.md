@@ -93,7 +93,12 @@ export as the shared implementation gains them. Use pointer and touch
 controls and an explicit fallback when Stage3D is unavailable. Test actual
 SWF interpreter/JIT paths with generated original fixtures; no checked-in
 SWF/GLB/binary STL or demo model bundles. A source text fixture is allowed.
-No AS native bridge or viewer has been implemented in this first STL series.
+
+The [IDE viewer](../../../ide/tutorials/viewer-3d.md) can display text OBJ triangles from an editor
+tab and two built-in examples. SWF 9 supports fitting, yaw, pitch, zoom, reset and wireframe.
+A [separate SWF 13 check](../../../ide/tutorials/flash-3d-api-host.md) draws both meshes with depth.
+The native ModelIO ABI bridge, source bounds display, panning, hierarchy and scene editing
+remain open.
 
 For a later editor, store editable model/scene and CAD objects independently
 of draw buffers, with stable IDs, selection, units, reversible operations

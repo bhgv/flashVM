@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 235">
+  <title>FRENamedFunction  /  "add"</title>
+  <!-- Copyright (c) 2026 bhgv. AIR &amp; FlashVM / адаптер AIR и FlashVM. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 223 Q 560 235 548 235 L 12 235 Q 0 235 0 223 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="25" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">04</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">FRENamedFunction  /  "add"</text>
+  <path d="M 20 54 L 172 54 Q 178 54 178 60 L 178 82 Q 178 88 172 88 L 20 88 Q 14 88 14 82 L 14 60 Q 14 54 20 54 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="24" y="76" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">initialize</text>
+  <path d="M 178 71 L 197 71 L 197 184 L 217 184 M 197 81 L 217 81" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 226 54 L 538 54 Q 546 54 546 62 L 546 108 Q 546 116 538 116 L 226 116 Q 218 116 218 108 L 218 62 Q 218 54 226 54 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="230" y="90" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#275EA4">ctx A</text>
+  <path d="M 307 69 L 352 69 Q 357 69 357 74 L 357 97 Q 357 102 352 102 L 307 102 Q 302 102 302 97 L 302 74 Q 302 69 307 69 Z" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+  <text x="317" y="91" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#275EA4">0</text>
+  <path d="M 359 85 L 382 85" fill="none" stroke="#275EA4" stroke-width="2"/>
+  <path d="M 375 80 L 382 85 L 375 90 Z" fill="#275EA4" stroke="none" stroke-width="1"/>
+  <path d="M 390 69 L 435 69 Q 440 69 440 74 L 440 97 Q 440 102 435 102 L 390 102 Q 385 102 385 97 L 385 74 Q 385 69 390 69 Z" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+  <text x="400" y="91" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#275EA4">7</text>
+  <path d="M 442 85 L 465 85" fill="none" stroke="#275EA4" stroke-width="2"/>
+  <path d="M 458 80 L 465 85 L 458 90 Z" fill="#275EA4" stroke="none" stroke-width="1"/>
+  <path d="M 473 69 L 518 69 Q 523 69 523 74 L 523 97 Q 523 102 518 102 L 473 102 Q 468 102 468 97 L 468 74 Q 468 69 473 69 Z" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+  <text x="483" y="91" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#275EA4">12</text>
+  <path d="M 226 155 L 538 155 Q 546 155 546 163 L 546 209 Q 546 217 538 217 L 226 217 Q 218 217 218 209 L 218 163 Q 218 155 226 155 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="230" y="191" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#096D62">ctx B</text>
+  <path d="M 307 170 L 352 170 Q 357 170 357 175 L 357 198 Q 357 203 352 203 L 307 203 Q 302 203 302 198 L 302 175 Q 302 170 307 170 Z" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+  <text x="317" y="192" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#096D62">0</text>
+  <path d="M 359 186 L 382 186" fill="none" stroke="#096D62" stroke-width="2"/>
+  <path d="M 375 181 L 382 186 L 375 191 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <path d="M 390 170 L 435 170 Q 440 170 440 175 L 440 198 Q 440 203 435 203 L 390 203 Q 385 203 385 198 L 385 175 Q 385 170 390 170 Z" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+  <text x="400" y="192" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#096D62">2</text>
+  <path d="M 442 186 L 465 186" fill="none" stroke="#096D62" stroke-width="2"/>
+  <path d="M 458 181 L 465 186 L 458 191 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <path d="M 473 170 L 518 170 Q 523 170 523 175 L 523 198 Q 523 203 518 203 L 473 203 Q 468 203 468 198 L 468 175 Q 468 170 473 170 Z" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+  <text x="483" y="192" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#096D62">2</text>
+  <text x="312" y="139" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">+7</text>
+  <text x="395" y="139" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">+5</text>
+  <text x="25" y="130" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#51667D">FREObject</text>
+  <text x="25" y="152" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#275EA4">7  /  12</text>
+  <text x="25" y="199" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#096D62">2  /   2</text>
+</svg>

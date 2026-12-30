@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 228">
+  <title>UTF-8  /  A + NUL + B</title>
+  <!-- Copyright (c) 2026 bhgv. AIR &amp; FlashVM / адаптер AIR и FlashVM. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 216 Q 560 228 548 228 L 12 228 Q 0 228 0 216 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="25" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">A2</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">UTF-8  /  A + NUL + B</text>
+  <path d="M 26 62 L 135 62 Q 143 62 143 70 L 143 123 Q 143 131 135 131 L 26 131 Q 18 131 18 123 L 18 70 Q 18 62 26 62 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="32" y="83" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">[0]</text>
+  <text x="65" y="113" font-family="DejaVu Sans Mono,monospace" font-size="22" fill="#275EA4">41</text>
+  <path d="M 158 62 L 267 62 Q 275 62 275 70 L 275 123 Q 275 131 267 131 L 158 131 Q 150 131 150 123 L 150 70 Q 150 62 158 62 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="164" y="83" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#096D62">[1]</text>
+  <text x="197" y="113" font-family="DejaVu Sans Mono,monospace" font-size="22" fill="#096D62">00</text>
+  <path d="M 290 62 L 399 62 Q 407 62 407 70 L 407 123 Q 407 131 399 131 L 290 131 Q 282 131 282 123 L 282 70 Q 282 62 290 62 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="296" y="83" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">[2]</text>
+  <text x="329" y="113" font-family="DejaVu Sans Mono,monospace" font-size="22" fill="#275EA4">42</text>
+  <path d="M 422 62 L 531 62 Q 539 62 539 70 L 539 123 Q 539 131 531 131 L 422 131 Q 414 131 414 123 L 414 70 Q 414 62 422 62 Z" fill="#FFEBC8" stroke="none" stroke-width="1"/>
+  <text x="428" y="83" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#8D4900">[3]</text>
+  <text x="461" y="113" font-family="DejaVu Sans Mono,monospace" font-size="22" fill="#8D4900">00</text>
+  <path d="M 24 141 L 400 141" fill="none" stroke="#275EA4" stroke-width="2"/>
+  <path d="M 24 135 L 24 147" fill="none" stroke="#275EA4" stroke-width="2"/>
+  <path d="M 400 135 L 400 147" fill="none" stroke="#275EA4" stroke-width="2"/>
+  <text x="38" y="165" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#275EA4">FVM_Value.string_size = 3</text>
+  <text x="439" y="164" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#8D4900">NUL</text>
+  <path d="M 24 181 L 533 181" fill="none" stroke="#096D62" stroke-width="2"/>
+  <path d="M 24 175 L 24 187" fill="none" stroke="#096D62" stroke-width="2"/>
+  <path d="M 533 175 L 533 187" fill="none" stroke="#096D62" stroke-width="2"/>
+  <text x="38" y="207" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#096D62">FREGetObjectAsUTF8     length = 4</text>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Two MOV instructions drawing one sample</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <path d="M 16 34 L 142 34 L 142 76 L 16 76 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <text x="25" y="61" font-family="monospace" font-size="16" fill="#ffffff">mov op,va0</text>
+  <path d="M 154 55 L 182 55 M 176 49 L 182 55 L 176 61" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 16 106 L 142 106 L 142 148 L 16 148 Z" fill="#163650" stroke="none" stroke-width="2"/>
+  <text x="25" y="133" font-family="monospace" font-size="16" fill="#ffffff">mov oc,fc0</text>
+  <path d="M 154 127 L 182 127 M 176 121 L 182 127 L 176 133" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 201 29 L 269 29 L 201 87 Z" fill="#d7f0f3" stroke="#163650" stroke-width="2"/>
+  <path d="M 196 29 Q 196 24 201 24 Q 206 24 206 29 Q 206 34 201 34 Q 196 34 196 29 Z" fill="#163650" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 264 29 Q 264 24 269 24 Q 274 24 274 29 Q 274 34 269 34 Q 264 34 264 29 Z" fill="#163650" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 196 87 Q 196 82 201 82 Q 206 82 206 87 Q 206 92 201 92 Q 196 92 196 87 Z" fill="#163650" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 214 45 Q 214 40 219 40 Q 224 40 224 45 Q 224 50 219 50 Q 214 50 214 45 Z" fill="#d43f45" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 199 106 L 271 106 L 271 148 L 199 148 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <text x="205" y="132" font-family="monospace" font-size="16" fill="#ffffff">FF0000</text>
+  <path d="M 283 51 L 306 51 L 306 127 L 283 127" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 306 90 L 337 90 M 331 84 L 337 90 L 331 96" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 352 40 L 402 40 L 402 90 L 352 90 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <path d="M 402 40 L 452 40 L 452 90 L 402 90 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 352 90 L 402 90 L 402 140 L 352 140 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 402 90 L 452 90 L 452 140 L 402 140 Z" fill="#2258bd" stroke="none" stroke-width="2"/>
+  <path d="M 352 90 L 452 90 M 402 40 L 402 140" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <text x="374" y="165" font-family="monospace" font-size="16" fill="#163650">2 x 2</text>
+</svg>

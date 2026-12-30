@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 241">
+  <title>FVM_FREExtension</title>
+  <!-- Copyright (c) 2026 bhgv. AIR &amp; FlashVM / адаптер AIR и FlashVM. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 229 Q 560 241 548 241 L 12 241 Q 0 241 0 229 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="25" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">A1</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">FVM_FREExtension</text>
+  <path d="M 20 54 L 165 54 Q 171 54 171 60 L 171 82 Q 171 88 165 88 L 20 88 Q 14 88 14 82 L 14 60 Q 14 54 20 54 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="24" y="76" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">owner</text>
+  <path d="M 175 71 L 203 71" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 196 66 L 203 71 L 196 76 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 214 54 L 358 54 Q 364 54 364 60 L 364 82 Q 364 88 358 88 L 214 88 Q 208 88 208 82 L 208 60 Q 208 54 214 54 Z" fill="#275EA4" stroke="none" stroke-width="1"/>
+  <text x="218" y="76" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">extension</text>
+  <path d="M 368 71 L 392 71" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 385 66 L 392 71 L 385 76 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 403 54 L 539 54 Q 545 54 545 60 L 545 82 Q 545 88 539 88 L 403 88 Q 397 88 397 82 L 397 60 Q 397 54 403 54 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <text x="407" y="76" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">context</text>
+  <path d="M 91 89 L 91 151" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 285 89 L 285 151" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 470 89 L 470 151" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <text x="23" y="111" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#192F48">FVM_Context</text>
+  <text x="213" y="111" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#192F48">extensionData</text>
+  <text x="401" y="111" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#192F48">nativeData</text>
+  <path d="M 20 140 L 165 140 Q 171 140 171 146 L 171 168 Q 171 174 165 174 L 20 174 Q 14 174 14 168 L 14 146 Q 14 140 20 140 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="24" y="162" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#275EA4">destroy</text>
+  <path d="M 203 157 L 175 157" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 182 152 L 175 157 L 182 162 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 214 140 L 358 140 Q 364 140 364 146 L 364 168 Q 364 174 358 174 L 214 174 Q 208 174 208 168 L 208 146 Q 208 140 214 140 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="218" y="162" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#275EA4">close</text>
+  <path d="M 392 157 L 368 157" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 375 152 L 368 157 L 375 162 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 403 140 L 539 140 Q 545 140 545 146 L 545 168 Q 545 174 539 174 L 403 174 Q 397 174 397 168 L 397 146 Q 397 140 403 140 Z" fill="#FFEBC8" stroke="none" stroke-width="1"/>
+  <text x="407" y="162" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#8D4900">dispose</text>
+  <text x="20" y="213" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">open</text>
+  <path d="M 81 208 L 122 208" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 115 203 L 122 208 L 115 213 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <text x="130" y="213" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">create</text>
+  <path d="M 201 208 L 240 208" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 233 203 L 240 208 L 233 213 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <text x="254" y="213" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">lookup</text>
+  <path d="M 327 208 L 373 208" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 366 203 L 373 208 L 366 213 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <text x="389" y="213" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#096D62">invoke</text>
+</svg>

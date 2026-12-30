@@ -21,6 +21,72 @@
     ]
   ],
   [
+    "Native C",
+    "Свои расширения C",
+    [
+      "native-c-start",
+      "native-c-stack",
+      "native-c-table",
+      "native-c-abi",
+      "native-c-module",
+      "native-c-lifetime"
+    ]
+  ],
+  [
+    "Native C API",
+    "API своих расширений C",
+    [
+      "native-c-api-callback",
+      "native-c-api-values",
+      "native-c-api-module"
+    ]
+  ],
+  [
+    "AIR ANE and FRE in C",
+    "AIR ANE и FRE на C",
+    [
+      "fre-c-start",
+      "fre-c-package",
+      "fre-c-counter",
+      "fre-c-state",
+      "fre-c-notify",
+      "fre-c-dispose"
+    ]
+  ],
+  [
+    "AIR FRE API",
+    "Справочник AIR FRE",
+    [
+      "fre-c-api-context",
+      "fre-c-api-values",
+      "fre-c-api-status"
+    ]
+  ],
+  [
+    "Flash 3D",
+    "3D во Flash",
+    [
+      "flash-3d-start",
+      "flash-3d-project",
+      "flash-3d-mesh",
+      "flash-3d-context",
+      "flash-3d-buffers",
+      "flash-3d-agal",
+      "flash-3d-depth",
+      "flash-3d-recover",
+      "viewer-3d"
+    ]
+  ],
+  [
+    "Flash 3D API",
+    "API 3D во Flash",
+    [
+      "flash-3d-api-camera",
+      "flash-3d-api-pipeline",
+      "flash-3d-api-host"
+    ]
+  ],
+  [
     "Getting started",
     "Начало работы",
     [

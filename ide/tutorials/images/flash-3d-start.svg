@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Project, tessellate and test depth</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <path d="M 24 31 L 24 131 L 138 131" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 43 45 L 119 56 L 119 111 L 43 123 Z" fill="none" stroke="#7897a6" stroke-width="1"/>
+  <path d="M 37 45 Q 37 39 43 39 Q 49 39 49 45 Q 49 51 43 51 Q 37 51 37 45 Z" fill="#0b806d" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 113 56 Q 113 50 119 50 Q 125 50 125 56 Q 125 62 119 62 Q 113 62 113 56 Z" fill="#0b806d" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 113 111 Q 113 105 119 105 Q 125 105 125 111 Q 125 117 119 117 Q 113 117 113 111 Z" fill="#0b806d" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 37 123 Q 37 117 43 117 Q 49 117 49 123 Q 49 129 43 129 Q 37 129 37 123 Z" fill="#0b806d" stroke="#ffffff" stroke-width="1"/>
+  <text x="35" y="21" font-family="monospace" font-size="16" fill="#163650">SWF 10</text>
+  <text x="39" y="162" font-family="monospace" font-size="16" fill="#163650">Utils3D</text>
+  <path d="M 139 85 L 170 85 M 164 79 L 170 85 L 164 91" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 189 36 L 278 52 L 189 131 Z" fill="#42c1ab" stroke="#163650" stroke-width="2"/>
+  <path d="M 189 131 L 278 52 L 278 114 Z" fill="#d7f0f3" stroke="#163650" stroke-width="2"/>
+  <text x="190" y="162" font-family="monospace" font-size="16" fill="#163650">Graphics</text>
+  <path d="M 290 85 L 324 85 M 318 79 L 324 85 L 318 91" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 378 31 L 459 31 L 459 108 L 378 108 Z" fill="#ffc565" stroke="#163650" stroke-width="2"/>
+  <path d="M 378 31 L 459 108" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 344 52 L 428 65 L 428 116 L 344 133 Z" fill="#42c1ab" stroke="#163650" stroke-width="2"/>
+  <path d="M 344 133 L 428 65" fill="none" stroke="#163650" stroke-width="2"/>
+  <text x="353" y="21" font-family="monospace" font-size="16" fill="#163650">SWF 13</text>
+  <text x="353" y="162" font-family="monospace" font-size="16" fill="#163650">Stage3D</text>
+</svg>

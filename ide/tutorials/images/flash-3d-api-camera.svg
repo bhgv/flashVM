@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Transformed point and resulting XY vector</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <path d="M 23 21 L 139 21 L 139 57 L 23 57 Z" fill="#163650" stroke="none" stroke-width="2"/>
+  <text x="37" y="45" font-family="monospace" font-size="16" fill="#ffffff">(2, 0, 5)</text>
+  <path d="M 150 39 L 182 39 M 176 33 L 182 39 L 176 45" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 199 21 L 326 21 L 326 57 L 199 57 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <text x="209" y="45" font-family="monospace" font-size="16" fill="#ffffff">(40, 0, 5)</text>
+  <path d="M 260 57 L 260 86 L 162 86 L 162 106 M 156 99 L 162 106 L 168 99" fill="none" stroke="#0b806d" stroke-width="2"/>
+  <path d="M 25 114 L 111 114 L 111 153 L 25 153 Z" fill="#d7f0f3" stroke="none" stroke-width="2"/>
+  <text x="44" y="139" font-family="monospace" font-size="16" fill="#163650">0, 0</text>
+  <text x="58" y="174" font-family="monospace" font-size="16" fill="#163650">0</text>
+  <path d="M 119 114 L 205 114 L 205 153 L 119 153 Z" fill="#ffc565" stroke="none" stroke-width="2"/>
+  <text x="138" y="139" font-family="monospace" font-size="16" fill="#163650">40, 0</text>
+  <text x="152" y="174" font-family="monospace" font-size="16" fill="#163650">1</text>
+  <path d="M 213 114 L 299 114 L 299 153 L 213 153 Z" fill="#d7f0f3" stroke="none" stroke-width="2"/>
+  <text x="232" y="139" font-family="monospace" font-size="16" fill="#163650">0, 40</text>
+  <text x="246" y="174" font-family="monospace" font-size="16" fill="#163650">2</text>
+  <path d="M 308 133 L 340 133 M 334 127 L 340 133 L 334 139" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 359 38 L 451 38 L 359 130 Z" fill="#42c1ab" stroke="#163650" stroke-width="2"/>
+  <path d="M 444 38 Q 444 31 451 31 Q 458 31 458 38 Q 458 45 451 45 Q 444 45 444 38 Z" fill="#ffc565" stroke="#ffffff" stroke-width="1"/>
+  <text x="348" y="24" font-family="monospace" font-size="16" fill="#163650">0</text>
+  <text x="448" y="24" font-family="monospace" font-size="16" fill="#163650">1</text>
+  <text x="348" y="153" font-family="monospace" font-size="16" fill="#163650">2</text>
+</svg>

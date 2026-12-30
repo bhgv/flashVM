@@ -7,9 +7,11 @@ from collections import Counter
 from pathlib import Path
 import re
 import sys
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from build_tutorials import TUTORIALS, illustration, tutorial_sections
 from build_global_help import ROOT, MAX_SHARD, inventory, reader_path, source_documents
 
 
@@ -58,6 +60,54 @@ def check_external_functions(directory, sections, lessons, read):
     print("PASS external functions tutorial menu, both languages, exact AS3/Dis sources and guide")
 
 
+# EN: Follow all six Help routes by first lesson key. Check both search indexes, the
+# full installed titles and the SVG and drawing commands the reader actually receives.
+# RU: Пройти шесть команд справки по ключу первого урока. Сверить оба поисковых
+# индекса, заголовки, SVG и команды рисования, полученные ридером из поставки.
+def check_learning_routes(directory, sections, lessons, read):
+    groups = {row[0]: row for row in (line.split("\t") for line in sections.splitlines())}
+    rows = [line.split("\t") for line in lessons.splitlines()]
+    shelf = ET.parse(ROOT / "ide/as3/shelf/desktop.xml")
+    commands = {entry.get("action"): (entry.get("label"), entry.get("label_ru"))
+                for entry in shelf.findall("./menu[@label='Help']/command")}
+    if commands.get("viewer-3d") != ("3D viewer", "Просмотр 3D"):
+        raise RuntimeError("3D viewer is missing from the right shelf")
+    expected = {"native-c-start": 6, "native-c-api-callback": 3,
+                "fre-c-start": 6, "fre-c-api-context": 3,
+                "flash-3d-start": 9, "flash-3d-api-camera": 3}
+    with ZipFile(directory / "catalog.zip") as archive:
+        search = {lang: set(line.split("\t")[1] for line in
+                            archive.read(f"search/as3-{lang}.tsv").decode().splitlines())
+                  for lang in ("en", "ru")}
+    seen = set()
+    for en, ru, entries in tutorial_sections():
+        route = entries[0][0]
+        if route not in expected:
+            continue
+        if commands.get(route) != (en, ru) or groups[en][1] != ru:
+            raise RuntimeError(f"Help label mismatch for {route}")
+        start, count = map(int, groups[en][2:])
+        if count != expected.pop(route) or rows[start:start + count] != [list(row) for row in entries]:
+            raise RuntimeError(f"Wrong installed course range for {route}")
+        for key, title, translated in entries:
+            seen.add(key)
+            picture = f"images/{key}.svg"
+            raw = TUTORIALS / picture
+            width, height, drawing = illustration(raw)
+            if (read("tutorials/" + picture) != raw.read_text(encoding="utf-8") or
+                    read("tutorials/" + picture + ".draw") != f"{width}\t{height}\n{drawing}"):
+                raise RuntimeError(f"Changed illustration for {key}")
+            for locale, suffix, heading in (("en", ".md", title), ("ru", ".ru.md", translated)):
+                path = "tutorials/" + key + suffix
+                article = read(path)
+                if (path not in search[locale] or not article.startswith("# " + heading + "\n") or
+                        "](" + picture + ")" not in article):
+                    raise RuntimeError(f"Incomplete installed tutorial {path}")
+    if expected or "viewer-3d" not in seen:
+        raise RuntimeError(f"Unreachable learning routes {expected}")
+    print(f"PASS six right shelf routes, {len(seen)} bilingual pages, search, SVG and reader drawings")
+
+
 # EN: Read each logical asset using the same volume map as the IDE; fail on a missing member.
 # RU: Читать логические ресурсы через карту томов IDE; сообщить об отсутствующем файле.
 def check(directory, require_translations=False):
@@ -80,6 +130,7 @@ def check(directory, require_translations=False):
 
     try:
         check_external_functions(directory, sections, lessons, read)
+        check_learning_routes(directory, sections, lessons, read)
         # EN: Check the real public owner and both installed localized API articles.
         # RU: Проверить настоящего владельца и установленные статьи API на двух языках.
         owner = "flash.events.TouchEvent"

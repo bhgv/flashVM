@@ -40,7 +40,17 @@ package desktop {
             if (name == "english" || name == "russian") {
                 return "L" + SourceExchange.word(name == "english" ? 0 : 1);
             }
-            return name == "tutorials" ? name : "";
+            return ShelfActions.learning(name) ? name : "";
+        }
+
+
+        // EN: Accept only these Help commands, identified by the first lesson or the viewer.
+        // RU: Разрешить только эти команды справки по ключу первого урока или просмотрщика.
+        public static function learning(name:String):Boolean {
+            return name == "tutorials" || name == "viewer-3d" ||
+                name == "native-c-start" || name == "native-c-api-callback" ||
+                name == "fre-c-start" || name == "fre-c-api-context" ||
+                name == "flash-3d-start" || name == "flash-3d-api-camera";
         }
 
         // EN: Dispatch a scene command to the acknowledged slot without proposing a pointer coordinate.

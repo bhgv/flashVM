@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>fvm_native_module_open · OS, ABI, handle</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <path d="M 10 13 L 131 13 L 131 55 L 10 55 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="25" y="39" font-size="16" fill="#FFFFFF">/…/scale.so</text>
+  <path d="M 136 34 L 164 34 M 158 29 L 164 34 L 158 39" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 170 13 L 266 13 L 266 55 L 170 55 Z" fill="#47657B" stroke="none" stroke-width="2"/>
+  <text x="207" y="39" font-size="16" fill="#FFFFFF">OS</text>
+  <path d="M 271 34 L 298 34 M 292 29 L 298 34 L 292 39" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 304 13 L 373 13 L 373 55 L 304 55 Z" fill="#47657B" stroke="none" stroke-width="2"/>
+  <text x="325" y="39" font-size="16" fill="#FFFFFF">ABI</text>
+  <path d="M 378 34 L 400 34 M 394 29 L 400 34 L 394 39" fill="none" stroke="#47657B" stroke-width="2"/>
+  <path d="M 405 13 L 470 13 L 470 55 L 405 55 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="424" y="39" font-size="16" fill="#FFFFFF">out</text>
+  <path d="M 218 61 L 218 83 M 213 77 L 218 83 L 223 77" fill="none" stroke="#A34422" stroke-width="2"/>
+  <path d="M 338 61 L 338 131 L 290 131 M 296 125 L 290 131 L 296 137" fill="none" stroke="#A34422" stroke-width="2"/>
+  <path d="M 10 88 L 262 88 L 262 119 L 10 119 Z" fill="#FAE7DA" stroke="none" stroke-width="2"/>
+  <text x="69" y="109" font-size="15" fill="#163651">FVM_NOT_FOUND</text>
+  <path d="M 10 122 L 282 122 L 282 153 L 10 153 Z" fill="#FAE7DA" stroke="none" stroke-width="2"/>
+  <text x="70" y="143" font-size="15" fill="#163651">FVM_UNSUPPORTED</text>
+  <path d="M 438 61 L 438 92 M 433 86 L 438 92 L 443 86" fill="none" stroke="#07685D" stroke-width="2"/>
+  <path d="M 397 99 L 477 99 L 477 139 L 397 139 Z" fill="#E7F5F0" stroke="none" stroke-width="2"/>
+  <text x="416" y="124" font-size="16" fill="#163651">close</text>
+</svg>

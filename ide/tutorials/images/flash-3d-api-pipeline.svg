@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Attributes and constants for indexed draws</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <path d="M 16 34 L 126 34 L 126 74 L 16 74 Z" fill="#d7f0f3" stroke="none" stroke-width="2"/>
+  <text x="26" y="60" font-family="monospace" font-size="16" fill="#163650">0   1   2</text>
+  <path d="M 136 54 L 166 54 M 160 48 L 166 54 L 160 60" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 177 34 L 233 34 L 233 74 L 177 74 Z" fill="#163650" stroke="none" stroke-width="2"/>
+  <text x="190" y="60" font-family="monospace" font-size="16" fill="#ffffff">va0</text>
+  <path d="M 243 54 L 268 54 M 262 48 L 268 54 L 262 60" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 278 34 L 326 34 L 326 74 L 278 74 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <text x="292" y="60" font-family="monospace" font-size="16" fill="#ffffff">op</text>
+  <path d="M 16 113 L 126 113 L 126 153 L 16 153 Z" fill="#ffc565" stroke="none" stroke-width="2"/>
+  <text x="26" y="139" font-family="monospace" font-size="16" fill="#163650">1  0  0  1</text>
+  <path d="M 136 133 L 166 133 M 160 127 L 166 133 L 160 139" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 177 113 L 233 113 L 233 153 L 177 153 Z" fill="#163650" stroke="none" stroke-width="2"/>
+  <text x="190" y="139" font-family="monospace" font-size="16" fill="#ffffff">fc0</text>
+  <path d="M 243 133 L 268 133 M 262 127 L 268 133 L 262 139" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 278 113 L 326 113 L 326 153 L 278 153 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <text x="292" y="139" font-family="monospace" font-size="16" fill="#ffffff">oc</text>
+  <text x="19" y="22" font-family="monospace" font-size="16" fill="#163650">ib</text>
+  <text x="19" y="104" font-family="monospace" font-size="16" fill="#163650">RGBA</text>
+  <path d="M 337 54 L 376 54 L 376 133 L 337 133" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 376 93 L 397 93 M 391 87 L 397 93 L 391 99" fill="none" stroke="#163650" stroke-width="2"/>
+  <path d="M 407 64 L 463 64 L 407 120 Z" fill="#d43f45" stroke="#163650" stroke-width="2"/>
+</svg>

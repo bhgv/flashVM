@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 230">
+  <title>FREDispatchStatusEventAsync</title>
+  <!-- Copyright (c) 2026 bhgv. AIR &amp; FlashVM / адаптер AIR и FlashVM. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 218 Q 560 230 548 230 L 12 230 Q 0 230 0 218 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="25" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">05</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">FREDispatchStatusEventAsync</text>
+  <path d="M 20 54 L 143 54 Q 149 54 149 60 L 149 82 Q 149 88 143 88 L 20 88 Q 14 88 14 82 L 14 60 Q 14 54 20 54 Z" fill="#275EA4" stroke="none" stroke-width="1"/>
+  <text x="24" y="76" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">FREContext</text>
+  <path d="M 416 54 L 540 54 Q 546 54 546 60 L 546 82 Q 546 88 540 88 L 416 88 Q 410 88 410 82 L 410 60 Q 410 54 416 54 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <text x="420" y="76" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">VM owner</text>
+  <path d="M 80 92 L 80 209" fill="none" stroke="#275EA4" stroke-width="2"/>
+  <path d="M 479 92 L 479 209" fill="none" stroke="#096D62" stroke-width="2"/>
+  <path d="M 79 102 L 81 102 Q 85 102 85 106 L 85 108 Q 85 112 81 112 L 79 112 Q 75 112 75 108 L 75 106 Q 75 102 79 102 Z" fill="#275EA4" stroke="none" stroke-width="1"/>
+  <path d="M 478 183 L 480 183 Q 484 183 484 187 L 484 189 Q 484 193 480 193 L 478 193 Q 474 193 474 189 L 474 187 Q 474 183 478 183 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <path d="M 85 107 L 169 107" fill="none" stroke="#275EA4" stroke-width="2"/>
+  <path d="M 162 102 L 169 107 L 162 112 Z" fill="#275EA4" stroke="none" stroke-width="1"/>
+  <path d="M 182 96 L 378 96 Q 386 96 386 104 L 386 192 Q 386 200 378 200 L 182 200 Q 174 200 174 192 L 174 104 Q 174 96 182 96 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="189" y="118" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#FFFFFF">FIFO   1 / 64</text>
+  <path d="M 193 129 L 367 129 Q 373 129 373 135 L 373 157 Q 373 163 367 163 L 193 163 Q 187 163 187 157 L 187 135 Q 187 129 193 129 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="197" y="151" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#096D62">meter.ready</text>
+  <text x="197" y="185" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">info</text>
+  <path d="M 390 188 L 473 188" fill="none" stroke="#096D62" stroke-width="2"/>
+  <path d="M 466 183 L 473 188 L 466 193 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <text x="394" y="174" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#096D62">poll</text>
+  <text x="89" y="130" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">post</text>
+</svg>

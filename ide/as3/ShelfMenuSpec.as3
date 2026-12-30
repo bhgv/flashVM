@@ -16,7 +16,14 @@ package desktop {
                                       runnable:Boolean, debugging:Boolean, attached:Boolean):* {
             if (section == "help") {
                 return [[ru ? "Справка" : "Help", "00000006", true],
-                        [ru ? "Уроки" : "Tutorials", "tutorials", true]];
+                        [ru ? "Уроки" : "Tutorials", "tutorials", true],
+                        [ru ? "Просмотр 3D" : "3D viewer", "viewer-3d", true],
+                        [ru ? "Свои расширения C" : "Native C", "native-c-start", true],
+                        [ru ? "API своих расширений C" : "Native C API", "native-c-api-callback", true],
+                        [ru ? "AIR ANE и FRE на C" : "AIR ANE and FRE in C", "fre-c-start", true],
+                        [ru ? "Справочник AIR FRE" : "AIR FRE API", "fre-c-api-context", true],
+                        [ru ? "3D во Flash" : "Flash 3D", "flash-3d-start", true],
+                        [ru ? "API 3D во Flash" : "Flash 3D API", "flash-3d-api-camera", true]];
             }
             if (section == "build") {
                 return [[ru ? "Компил." : "Compile", "0000003f", focused],

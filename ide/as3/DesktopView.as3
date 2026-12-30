@@ -144,7 +144,7 @@ package {
             var panels:* = guest.auxiliaryWindows();
             this.moviePane = panels[0];
             this.movieOutput = panels[1];
-            this.auxiliary = panels.concat(closeTools.auxiliaryWindows(), [menu.tutorialWindow()]);
+            this.auxiliary = panels.concat(closeTools.auxiliaryWindows(), menu.learningWindows());
             layout.syncAuxiliary(this.auxiliary, false);
             trace("Dis IDE AS3 view ready");
         }
@@ -544,7 +544,7 @@ package {
             if (action.substr(0, 6) == "shelf:") {
                 this.pending = menu.shelfRequest(action, this.ticket, this.activeSlot, this.gesture, this);
                 this.waiting = this.pending != "";
-            } else if (!menu.local(action, this.terminal) && tools.begin(action, sources, this.activeSlot)) {
+            } else if (!menu.local(action, this.terminal, sources, this.activeSlot) && tools.begin(action, sources, this.activeSlot)) {
                 this.sourceClosing = action == "00000007" || action == "00000008";
                 this.waiting = true;
                 sources.flush(action == "00000019" || action == "0000001a" ? this.activeSlot : 0);
@@ -626,7 +626,7 @@ package {
                 if (action != "handled") {
                     this.requestTool(action);
                 }
-            } else if ((layout.front == 57 && menu.tutorialKey(event, this.terminal)) || (this.sourceEditAllowed() &&
+            } else if (menu.learningKey(event, this.terminal, layout.front) || (this.sourceEditAllowed() &&
                 sources.key(this.activeSlot, event.target, event.keyCode, event.ctrlKey, this.terminal))) {
                 event.preventDefault();
             } else if (event.keyCode == 121 && !this.waiting) {

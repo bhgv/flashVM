@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Surviving plane and recreated resources</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <path d="M 17 12 L 463 12 L 463 46 L 17 46 Z" fill="#163650" stroke="none" stroke-width="2"/>
+  <text x="162" y="35" font-family="monospace" font-size="16" fill="#ffffff">stage.stage3Ds[0]</text>
+  <path d="M 89 46 L 89 64" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 24 64 L 154 64 L 154 102 L 24 102 Z" fill="#7897a6" stroke="none" stroke-width="2"/>
+  <text x="35" y="89" font-family="monospace" font-size="16" fill="#ffffff">Context3D A</text>
+  <path d="M 49 123 L 49 112 L 129 112 L 129 123 M 89 102 L 89 112" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 24 123 L 75 123 L 75 159 L 24 159 Z" fill="#ffffff" stroke="#7897a6" stroke-width="2"/>
+  <text x="33" y="147" font-family="monospace" font-size="16" fill="#163650">vb0</text>
+  <path d="M 103 123 L 154 123 L 154 159 L 103 159 Z" fill="#ffffff" stroke="#7897a6" stroke-width="2"/>
+  <text x="112" y="147" font-family="monospace" font-size="16" fill="#163650">ib0</text>
+  <path d="M 389 46 L 389 64" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 324 64 L 454 64 L 454 102 L 324 102 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <text x="335" y="89" font-family="monospace" font-size="16" fill="#ffffff">Context3D B</text>
+  <path d="M 349 123 L 349 112 L 429 112 L 429 123 M 389 102 L 389 112" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 324 123 L 375 123 L 375 159 L 324 159 Z" fill="#d7f0f3" stroke="#7897a6" stroke-width="2"/>
+  <text x="333" y="147" font-family="monospace" font-size="16" fill="#163650">vb1</text>
+  <path d="M 403 123 L 454 123 L 454 159 L 403 159 Z" fill="#d7f0f3" stroke="#7897a6" stroke-width="2"/>
+  <text x="412" y="147" font-family="monospace" font-size="16" fill="#163650">ib1</text>
+  <path d="M 166 84 L 310 84 M 304 78 L 310 84 L 304 90" fill="none" stroke="#163650" stroke-width="2"/>
+  <text x="178" y="72" font-family="monospace" font-size="15" fill="#163650">dispose(true)</text>
+  <text x="212" y="129" font-family="monospace" font-size="16" fill="#d43f45">null</text>
+  <text x="195" y="153" font-family="monospace" font-size="16" fill="#d43f45">Disposed</text>
+</svg>

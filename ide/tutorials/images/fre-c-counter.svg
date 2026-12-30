@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 221">
+  <title>add(ctx, data, argc, argv)</title>
+  <!-- Copyright (c) 2026 bhgv. AIR &amp; FlashVM / адаптер AIR и FlashVM. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 209 Q 560 221 548 221 L 12 221 Q 0 221 0 209 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="25" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">03</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">add(ctx, data, argc, argv)</text>
+  <path d="M 20 56 L 122 56 Q 128 56 128 62 L 128 84 Q 128 90 122 90 L 20 90 Q 14 90 14 84 L 14 62 Q 14 56 20 56 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="24" y="78" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#275EA4">argv[0]</text>
+  <path d="M 20 110 L 122 110 Q 128 110 128 116 L 128 138 Q 128 144 122 144 L 20 144 Q 14 144 14 138 L 14 116 Q 14 110 20 110 Z" fill="#E8EDF4" stroke="none" stroke-width="1"/>
+  <text x="24" y="132" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#51667D">prior</text>
+  <path d="M 133 73 L 177 73" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 170 68 L 177 73 L 170 78 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 133 127 L 177 127" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 170 122 L 177 127 L 170 132 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 187 56 L 277 56 Q 283 56 283 62 L 283 84 Q 283 90 277 90 L 187 90 Q 181 90 181 84 L 181 62 Q 181 56 187 56 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="191" y="78" font-family="DejaVu Sans Mono,monospace" font-size="18" fill="#096D62">+5</text>
+  <path d="M 187 110 L 277 110 Q 283 110 283 116 L 283 138 Q 283 144 277 144 L 187 144 Q 181 144 181 138 L 181 116 Q 181 110 187 110 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="191" y="132" font-family="DejaVu Sans Mono,monospace" font-size="18" fill="#096D62">7</text>
+  <path d="M 287 73 L 309 73 L 309 100 L 337 100 M 287 127 L 309 127 L 309 100" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 345 78 L 375 78 Q 383 78 383 86 L 383 114 Q 383 122 375 122 L 345 122 Q 337 122 337 114 L 337 86 Q 337 78 345 78 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="350" y="108" font-family="DejaVu Sans Mono,monospace" font-size="26" fill="#FFFFFF">+</text>
+  <path d="M 388 100 L 434 100" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 427 95 L 434 100 L 427 105 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 448 78 L 538 78 Q 546 78 546 86 L 546 114 Q 546 122 538 122 L 448 122 Q 440 122 440 114 L 440 86 Q 440 78 448 78 Z" fill="#096D62" stroke="none" stroke-width="1"/>
+  <text x="478" y="108" font-family="DejaVu Sans Mono,monospace" font-size="22" fill="#FFFFFF">12</text>
+  <path d="M 22 164 L 538 164 Q 546 164 546 172 L 546 197 Q 546 205 538 205 L 22 205 Q 14 205 14 197 L 14 172 Q 14 164 22 164 Z" fill="#FFEBC8" stroke="none" stroke-width="1"/>
+  <text x="26" y="190" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#8D4900">2147483647 + 1</text>
+  <path d="M 193 184 L 239 184" fill="none" stroke="#8D4900" stroke-width="2"/>
+  <path d="M 232 179 L 239 184 L 232 189 Z" fill="#8D4900" stroke="none" stroke-width="1"/>
+  <text x="251" y="190" font-family="DejaVu Sans Mono,monospace" font-size="16" fill="#8D4900">null</text>
+  <text x="343" y="190" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#8D4900">prior = 2147483647</text>
+</svg>

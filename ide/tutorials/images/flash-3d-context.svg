@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Visible and working surfaces across present</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <text x="15" y="76" font-family="monospace" font-size="16" fill="#163650">back</text>
+  <text x="15" y="143" font-family="monospace" font-size="16" fill="#163650">front</text>
+  <text x="102" y="23" font-family="monospace" font-size="16" fill="#163650">present()</text>
+  <path d="M 112 41 L 188 41 L 188 98 L 112 98 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <path d="M 131 41 L 131 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 150 41 L 150 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 169 41 L 169 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 112 60 L 188 60" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 112 79 L 188 79" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 201 69 L 234 69 M 228 63 L 234 69 L 228 75" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 112 108 L 188 108 L 188 165 L 112 165 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <path d="M 131 108 L 131 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 150 108 L 150 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 169 108 L 169 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 112 127 L 188 127" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 112 146 L 188 146" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 201 136 L 234 136 M 228 130 L 234 136 L 228 142" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <text x="237" y="23" font-family="monospace" font-size="16" fill="#163650">clear(G)</text>
+  <path d="M 247 41 L 323 41 L 323 98 L 247 98 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <path d="M 266 41 L 266 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 285 41 L 285 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 304 41 L 304 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 247 60 L 323 60" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 247 79 L 323 79" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 336 69 L 369 69 M 363 63 L 369 69 L 363 75" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <path d="M 247 108 L 323 108 L 323 165 L 247 165 Z" fill="#d43f45" stroke="none" stroke-width="2"/>
+  <path d="M 266 108 L 266 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 285 108 L 285 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 304 108 L 304 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 247 127 L 323 127" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 247 146 L 323 146" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 336 136 L 369 136 M 363 130 L 369 136 L 363 142" fill="none" stroke="#7897a6" stroke-width="2"/>
+  <text x="372" y="23" font-family="monospace" font-size="16" fill="#163650">present()</text>
+  <path d="M 382 41 L 458 41 L 458 98 L 382 98 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <path d="M 401 41 L 401 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 420 41 L 420 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 439 41 L 439 98" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 382 60 L 458 60" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 382 79 L 458 79" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 382 108 L 458 108 L 458 165 L 382 165 Z" fill="#0b806d" stroke="none" stroke-width="2"/>
+  <path d="M 401 108 L 401 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 420 108 L 420 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 439 108 L 439 165" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 382 127 L 458 127" fill="none" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 382 146 L 458 146" fill="none" stroke="#ffffff" stroke-width="1"/>
+</svg>

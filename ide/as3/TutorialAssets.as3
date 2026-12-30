@@ -33,6 +33,24 @@ package desktop {
         }
 
 
+        // EN: Resolve the first lesson key against installed ranges. Unknown keys open the index.
+        // RU: Найти раздел по ключу первого урока. Для неизвестного ключа открыть оглавление.
+        public function sectionFor(key:String):Number {
+            var groups:* = this.sections;
+            var lessons:* = this.lessons;
+            var group:* = null;
+            var lesson:* = null;
+            for (var index:Number = 0; index < groups.length; index = index + 1) {
+                group = groups[index];
+                lesson = lessons[Number(group[2])];
+                if (lesson != null && lesson[0] == key) {
+                    return index;
+                }
+            }
+            return -1;
+        }
+
+
         // EN: Copy text from the installed help tree through the existing read-only service.
         // RU: Копировать текст из установленной справки через существующую службу чтения.
         private function readText(port:*, path:String):String {

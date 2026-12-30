@@ -246,7 +246,7 @@ package desktop {
             var bounds:* = [];
             var pair:* = null;
             var panel:* = null;
-            for (var key:Number = 49; key <= 59; key = key + 1) {
+            for (var key:Number = 49; key <= 60; key = key + 1) {
                 pair = companions[key];
                 panel = pair == null ? null : pair[0];
                 if (panel != null && panel.visible) {
@@ -309,7 +309,7 @@ package desktop {
         public function paletteTarget(target:*):* {
             var companions:* = this.companions;
             var pair:* = null;
-            for (var key:Number = 41; key <= 59; key = key + 1) {
+            for (var key:Number = 41; key <= 60; key = key + 1) {
                 pair = companions[key];
                 if (pair != null && pair[1] == target) {
                     return pair[0];

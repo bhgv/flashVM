@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 184">
+  <title>Two rays at one focal distance</title>
+  <path d="M 0 0 L 480 0 L 480 184 L 0 184 Z" fill="#f2f7fa" stroke="none" stroke-width="2"/>
+  <path d="M 25 142 L 454 142 M 448 136 L 454 142 L 448 148" fill="none" stroke="#163650" stroke-width="2"/>
+  <text x="447" y="167" font-family="monospace" font-size="16" fill="#163650">Z</text>
+  <path d="M 40 14 L 40 151 M 114 23 L 114 149 M 225 40 L 225 142 M 410 40 L 410 142" fill="none" stroke="#7897a6" stroke-width="1"/>
+  <text x="18" y="26" font-family="monospace" font-size="16" fill="#163650">X</text>
+  <path d="M 40 142 L 225 32" fill="none" stroke="#0b806d" stroke-width="3"/>
+  <path d="M 40 142 L 410 32" fill="none" stroke="#2258bd" stroke-width="3"/>
+  <path d="M 35 142 Q 35 137 40 137 Q 45 137 45 142 Q 45 147 40 147 Q 35 147 35 142 Z" fill="#163650" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 109 98 Q 109 93 114 93 Q 119 93 119 98 Q 119 103 114 103 Q 109 103 109 98 Z" fill="#0b806d" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 109 120 Q 109 115 114 115 Q 119 115 119 120 Q 119 125 114 125 Q 109 125 109 120 Z" fill="#2258bd" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 220 32 Q 220 27 225 27 Q 230 27 230 32 Q 230 37 225 37 Q 220 37 220 32 Z" fill="#0b806d" stroke="#ffffff" stroke-width="1"/>
+  <path d="M 405 32 Q 405 27 410 27 Q 415 27 415 32 Q 415 37 410 37 Q 405 37 405 32 Z" fill="#2258bd" stroke="#ffffff" stroke-width="1"/>
+  <text x="87" y="27" font-family="monospace" font-size="16" fill="#163650">f=100</text>
+  <text x="216" y="168" font-family="monospace" font-size="16" fill="#163650">5</text>
+  <text x="399" y="168" font-family="monospace" font-size="16" fill="#163650">10</text>
+  <text x="34" y="85" font-family="monospace" font-size="16" fill="#0b806d">250 px</text>
+  <text x="134" y="133" font-family="monospace" font-size="16" fill="#2258bd">125 px</text>
+  <text x="255" y="29" font-family="monospace" font-size="16" fill="#163650">X=12.5</text>
+</svg>

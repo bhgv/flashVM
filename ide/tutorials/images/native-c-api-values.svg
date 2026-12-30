@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168">
+  <title>fvm_stack_setfield · -2, -1</title>
+  <path d="M 0 0 L 480 0 L 480 168 L 0 168 Z" fill="#F6FAFC" stroke="none" stroke-width="2"/>
+  <path d="M 14 32 L 91 32 L 91 71 L 14 71 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="48" y="57" font-size="16" fill="#FFFFFF">T</text>
+  <path d="M 96 32 L 173 32 L 173 71 L 96 71 Z" fill="#163651" stroke="none" stroke-width="2"/>
+  <text x="124" y="57" font-size="16" fill="#FFFFFF">42</text>
+  <text x="41" y="24" font-size="16" fill="#47657B">−2</text>
+  <text x="123" y="24" font-size="16" fill="#47657B">−1</text>
+  <path d="M 178 52 L 219 52 M 213 47 L 219 52 L 213 57" fill="none" stroke="#07685D" stroke-width="2"/>
+  <path d="M 225 32 L 383 32 L 383 71 L 225 71 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="258" y="57" font-size="16" fill="#FFFFFF">T.area = 42</text>
+  <text x="395" y="57" font-size="15" fill="#07685D">FVM_OK</text>
+  <path d="M 14 111 L 91 111 L 91 150 L 14 150 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="48" y="136" font-size="16" fill="#FFFFFF">T</text>
+  <path d="M 96 111 L 173 111 L 173 150 L 96 150 Z" fill="#A34422" stroke="none" stroke-width="2"/>
+  <text x="124" y="136" font-size="16" fill="#FFFFFF">42</text>
+  <path d="M 178 131 L 219 131 M 213 126 L 219 131 L 213 136" fill="none" stroke="#A34422" stroke-width="2"/>
+  <path d="M 225 111 L 302 111 L 302 150 L 225 150 Z" fill="#07685D" stroke="none" stroke-width="2"/>
+  <text x="259" y="136" font-size="16" fill="#FFFFFF">T</text>
+  <path d="M 306 111 L 383 111 L 383 150 L 306 150 Z" fill="#A34422" stroke="none" stroke-width="2"/>
+  <text x="334" y="136" font-size="16" fill="#FFFFFF">42</text>
+  <text x="416" y="135" font-size="18" fill="#A34422">−3</text>
+  <text x="214" y="99" font-size="14" fill="#A34422">FVM_INVALID_ARGUMENT</text>
+</svg>

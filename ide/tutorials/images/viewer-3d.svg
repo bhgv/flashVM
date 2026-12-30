@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 240">
+  <title>OBJ • Sailboat and beacon • Парусник и маяк</title>
+  <path fill="#102338" d="M 0 0 L 576 0 L 576 240 L 0 240 Z"/>
+  <path fill="#183750" d="M 12 12 L 277 12 L 277 228 L 12 228 Z M 299 12 L 564 12 L 564 228 L 299 228 Z"/>
+  <path fill="none" stroke="#31566d" stroke-width="1" d="M 26 63 L 264 63 M 26 110 L 264 110 M 26 157 L 264 157 M 70 26 L 70 184 M 145 26 L 145 184 M 220 26 L 220 184 M 312 63 L 550 63 M 312 110 L 550 110 M 312 157 L 550 157 M 357 26 L 357 184 M 432 26 L 432 184 M 507 26 L 507 184"/>
+  <path fill="#28bfc4" d="M 42 152 L 249 152 L 203 181 L 87 181 Z"/>
+  <path fill="#1a8897" d="M 42 152 L 138 152 L 159 181 L 87 181 Z"/>
+  <path fill="#ff694e" d="M 36 142 L 259 142 L 239 156 L 49 156 Z"/>
+  <path fill="#ffdcaa" d="M 36 142 L 83 133 L 187 133 L 259 142 Z"/>
+  <path fill="#a5c1db" d="M 141 31 L 145 31 L 145 142 L 141 142 Z"/>
+  <path fill="#ff694e" d="M 141 28 L 141 43 L 99 34 Z"/>
+  <path fill="#f3faff" d="M 136 46 L 136 128 L 53 119 Z"/>
+  <path fill="#b9dbe5" d="M 136 46 L 121 106 L 53 119 Z"/>
+  <path fill="#dbeaf2" d="M 53 119 L 121 106 L 136 128 Z"/>
+  <path fill="#ffc857" d="M 151 55 L 151 128 L 232 132 Z"/>
+  <path fill="#de923d" d="M 151 55 L 172 110 L 232 132 Z"/>
+  <path fill="#ffdcaa" d="M 151 55 L 172 110 L 151 128 Z"/>
+  <path fill="#426184" d="M 348 177 L 370 155 L 486 155 L 514 177 L 479 188 L 388 188 Z"/>
+  <path fill="#28bfc4" d="M 370 155 L 398 145 L 466 145 L 486 155 L 464 168 L 400 168 Z"/>
+  <path fill="#f3faff" d="M 408 77 L 456 77 L 470 153 L 448 159 L 410 157 L 393 153 Z"/>
+  <path fill="#b9dbe5" d="M 445 77 L 456 77 L 470 153 L 448 159 Z"/>
+  <path fill="#ff694e" d="M 403 99 L 442 103 L 460 99 L 465 124 L 446 129 L 398 124 Z"/>
+  <path fill="#c94e47" d="M 444 103 L 460 99 L 465 124 L 446 129 Z"/>
+  <path fill="#426184" d="M 397 72 L 467 72 L 467 79 L 445 83 L 397 79 Z"/>
+  <path fill="#ffc857" d="M 411 51 L 453 51 L 453 72 L 411 72 Z"/>
+  <path fill="#fff0b3" d="M 412 51 L 438 51 L 438 72 L 412 72 Z"/>
+  <path fill="#ff694e" d="M 400 53 L 432 24 L 464 53 Z"/>
+  <path fill="#c94e47" d="M 432 24 L 464 53 L 445 53 Z"/>
+  <text x="50" y="214" font-size="14" fill="#d9f6fc">boat.obj.txt   40 v   53 f</text>
+  <text x="327" y="214" font-size="14" fill="#d9f6fc">beacon.obj.txt   73 v   142 f</text>
+</svg>

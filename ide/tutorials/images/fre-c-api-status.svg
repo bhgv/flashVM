@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 235">
+  <title>FIFO  /  1 event</title>
+  <!-- Copyright (c) 2026 bhgv. AIR &amp; FlashVM / адаптер AIR и FlashVM. -->
+  <path d="M 12 0 L 548 0 Q 560 0 560 12 L 560 223 Q 560 235 548 235 L 12 235 Q 0 235 0 223 L 0 12 Q 0 0 12 0 Z" fill="#F6F9FC" stroke="none" stroke-width="1"/>
+  <path d="M 21 12 L 63 12 Q 70 12 70 19 L 70 33 Q 70 40 63 40 L 21 40 Q 14 40 14 33 L 14 19 Q 14 12 21 12 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="25" y="31" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">A3</text>
+  <text x="83" y="32" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">FIFO  /  1 event</text>
+  <path d="M 22 86 L 155 86 Q 163 86 163 94 L 163 144 Q 163 152 155 152 L 22 152 Q 14 152 14 144 L 14 94 Q 14 86 22 86 Z" fill="#16314B" stroke="none" stroke-width="1"/>
+  <text x="26" y="111" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#FFFFFF">post()</text>
+  <text x="26" y="134" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#FFFFFF">ready, info</text>
+  <path d="M 167 119 L 204 119" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 197 114 L 204 119 L 197 124 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 217 95 L 261 95 Q 269 95 269 103 L 269 135 Q 269 143 261 143 L 217 143 Q 209 143 209 135 L 209 103 Q 209 95 217 95 Z" fill="#FFEBC8" stroke="none" stroke-width="1"/>
+  <text x="222" y="125" font-family="DejaVu Sans Mono,monospace" font-size="20" fill="#8D4900">1</text>
+  <path d="M 269 119 L 290 119 L 290 82 L 308 82 M 290 119 L 290 176 L 308 176" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 300 82 L 328 82" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 321 77 L 328 82 L 321 87 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 300 176 L 328 176" fill="none" stroke="#8298AE" stroke-width="2"/>
+  <path d="M 321 171 L 328 176 L 321 181 Z" fill="#8298AE" stroke="none" stroke-width="1"/>
+  <path d="M 341 51 L 538 51 Q 546 51 546 59 L 546 105 Q 546 113 538 113 L 341 113 Q 333 113 333 105 L 333 59 Q 333 51 341 51 Z" fill="#E5F0FC" stroke="none" stroke-width="1"/>
+  <text x="345" y="76" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#275EA4">poll_status</text>
+  <text x="345" y="99" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#275EA4">FVM_FREStatus</text>
+  <path d="M 341 145 L 538 145 Q 546 145 546 153 L 546 199 Q 546 207 538 207 L 341 207 Q 333 207 333 199 L 333 153 Q 333 145 341 145 Z" fill="#D9F6EB" stroke="none" stroke-width="1"/>
+  <text x="345" y="170" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#096D62">dispatch_status</text>
+  <text x="345" y="193" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#096D62">StatusEvent</text>
+  <text x="337" y="135" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#51667D">OR</text>
+  <text x="16" y="202" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#51667D">0    FVM_NOT_FOUND</text>
+</svg>
