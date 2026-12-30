@@ -84,7 +84,7 @@ static unsigned long allocation_threshold(FVM_Context *context)
 static bool due(FVM_Context *context)
 {
     return context->gc_mode != FVM_GC_SUSPENDED &&
-        context->gc_allocations >= allocation_threshold(context);
+        (context->gc_background.remark_depth || context->gc_allocations >= allocation_threshold(context));
 }
 
 
@@ -288,6 +288,9 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
             background.frame = exact ? frame : 0;
             background.graph->urgent = urgent;
             FVM_GCGraph &graph = *background.graph;
+            graph.remark_depth = background.remark_depth;
+            graph.remark_slots.swap(background.remark_slots);
+            background.remark_depth = 0;
             graph.pins = background.pins;
             if (graph.string_count)
             {
@@ -375,6 +378,13 @@ extern "C" void fvm_gc_background_notify(FVM_Context *context, void (*wake)(void
 
 
 /* [GC:] EN/RU: See background.h. / См. background.h. */
+extern "C" void fvm_gc_background_defer_remarks(FVM_Context *context)
+{
+    context->gc_background.defer_remarks = true;
+}
+
+
+/* [GC:] EN/RU: See background.h. / См. background.h. */
 extern "C" void fvm_gc_background_stats(const FVM_Context *context, FVM_GCBackgroundStats *out)
 {
     *out = FVM_GCBackgroundStats();
@@ -384,7 +394,7 @@ extern "C" void fvm_gc_background_stats(const FVM_Context *context, FVM_GCBackgr
         *out = background.stats;
         out->workers = background.workers ? 2 : 0;
         out->released = background.workers ? fvm_gc_workers_released(background.workers) : 0;
-        out->pending = background.graph != 0;
+        out->pending = background.graph || background.remark_depth;
     }
 }
 
@@ -394,6 +404,8 @@ void fvm_gc_background_cancel(FVM_Context *context)
 {
     FVM_GCBackground &background = context->gc_background;
     background.frame = 0;
+    background.remark_depth = 0;
+    background.remark_slots.clear();
     FVM_GCGraph *graph = background.graph;
     if (!graph)
     {

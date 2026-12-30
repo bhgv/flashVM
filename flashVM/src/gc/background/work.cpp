@@ -173,6 +173,25 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
         {
             mark(live, pending, slot_index(graph, graph.roots[i]));
         }
+        if (graph.remark_depth)
+        {
+            /* [GC:] EN: Keep the preceding pass's survivors and allocations
+             * made since. Their current outgoing edges can rescue suspects.
+             * RU: Сохранить выжившие и новые объекты. Их текущие ссылки
+             * могут восстановить достижимость кандидатов. */
+            size_t suspect = 0;
+            for (size_t slot = 0; slot < graph.count; ++slot)
+            {
+                if (suspect < graph.remark_slots.size() && graph.remark_slots[suspect] == slot)
+                {
+                    ++suspect;
+                }
+                else
+                {
+                    mark(live, pending, slot);
+                }
+            }
+        }
         fvm_detail::vector<unsigned char> string_live(
             graph.exact || !graph.published.empty() ? graph.string_count : 0);
         TracePublished published(graph, live, pending, string_live);
@@ -234,7 +253,7 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
     }
     /* [GC:] Dispose of the copied topology on this thread.
      * RU: Освободить копию топологии в фоновом потоке. */
-    fvm_detail::vector<size_t> roots, ends, edges, identities, string_ends, string_edges, string_roots;
+    fvm_detail::vector<size_t> roots, ends, edges, identities, string_ends, string_edges, string_roots, remark_slots;
     fvm_detail::vector<FVM_ContextString> strings;
     fvm_detail::vector<FVM_Object *> heap;
     fvm_detail::vector<unsigned char> callbacks;
@@ -248,6 +267,7 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
     graph.string_ends.swap(string_ends);
     graph.string_edges.swap(string_edges);
     graph.string_roots.swap(string_roots);
+    graph.remark_slots.swap(remark_slots);
 }
 
 

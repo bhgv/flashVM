@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "paired-sdl-as3-input.h"
 #include <dlfcn.h>
+#include <time.h>
 
 
 /* EN: Find a stable flat color in the current client area or a smaller region.
@@ -462,6 +463,21 @@ static void project(SDL_Renderer *renderer)
 }
 
 
+/* EN: Read renderer-owner CPU milliseconds when the host exposes that clock.
+ * RU: Считать миллисекунды CPU потока рендера, если хост даёт такие часы. */
+static double display_cpu_ms(void)
+{
+#ifdef CLOCK_THREAD_CPUTIME_ID
+    struct timespec value;
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &value) == 0)
+    {
+        return value.tv_sec * 1000.0 + value.tv_nsec / 1000000.0;
+    }
+#endif
+    return -1;
+}
+
+
 /* EN: Drive admitted transitions on the renderer owner before presenting.
  * RU: Воспроизвести принятые переходы на потоке владельца перед показом. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -474,8 +490,24 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     if (getenv("FVM_REPLAY_PROJECT_SOURCE_TABS"))
     {
+        const int timing = getenv("FVM_REPLAY_PROJECT_SOURCE_TIMING") != NULL;
+        const Uint64 start = timing ? SDL_GetPerformanceCounter() : 0;
+        const double cpu_start = timing ? display_cpu_ms() : -1;
         project_present_marker();
         project(renderer);
+        const Uint64 sampled = timing ? SDL_GetPerformanceCounter() : 0;
+        const double cpu_sampled = timing ? display_cpu_ms() : -1;
+        present(renderer);
+        if (timing)
+        {
+            const Uint64 shown = SDL_GetPerformanceCounter();
+            const double cpu_shown = display_cpu_ms();
+            const double ms = 1000.0 / SDL_GetPerformanceFrequency();
+            fprintf(stderr, "FVM_PROJECT_PRESENT_COST probe=%.3f probe_cpu=%.3f flip=%.3f flip_cpu=%.3f\n",
+                (sampled - start) * ms, cpu_start < 0 || cpu_sampled < 0 ? -1 : cpu_sampled - cpu_start,
+                (shown - sampled) * ms, cpu_sampled < 0 || cpu_shown < 0 ? -1 : cpu_shown - cpu_sampled);
+        }
+        return;
     }
     else
     {

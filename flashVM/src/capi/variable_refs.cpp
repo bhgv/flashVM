@@ -9,6 +9,7 @@
 #include "../core/property_lookup.hpp"
 #include "../core/property_key.hpp"
 #include "../core/string_internal.hpp"
+#include "../gc/common/leaf_release.hpp"
 #include "../avm1/member_key.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/property.h"
@@ -161,6 +162,13 @@ FVM_Result capture_plain_index(FVM_Context *context, FVM_Object *owner, fvm_deta
 
 
 } // namespace
+
+
+/* [GC:] EN/RU: See leaf_release.hpp. / См. leaf_release.hpp. */
+bool fvm_ref_leaf_release(const FVM_Object &object)
+{
+    return object.release_resource == release_index;
+}
 
 
 /* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */

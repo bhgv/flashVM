@@ -6,6 +6,7 @@
 #define FVM_GC_BACKGROUND_STATE_HPP /* Private per-context state. */
 #include "background.h"
 #include "../common/reference_pages.hpp"
+#include "../../details/vector.hpp"
 
 struct FVM_GCGraph;
 struct FVM_GCRetirement;
@@ -23,12 +24,16 @@ struct FVM_GCBackground
     FVM_GCWorkers *workers;       /* Borrowed from the runtime through context teardown. */
     void (*wake)(void *);         /* Native wake copied into each submitted job. */
     void *wake_state;             /* Borrowed until cancellation or publication. */
+    unsigned remark_depth;        /* Callback verification requested for a subsequent capture. */
+    fvm_detail::vector<size_t> remark_slots; /* Original unresolved heap slots, stable until commit. */
+    bool defer_remarks;           /* Event-driven owner can return between callback and verification. */
     FVM_GCBackgroundStats stats; /* Counters touched only by the owner. */
 
 
     /* [GC:] EN: Start without worker admission, pending work or a host wake.
      * RU: Начать без допуска к потокам, заданий и сигнала хоста. */
-    FVM_GCBackground() : graph(0), retirement(0), frame(0), workers(0), wake(0), wake_state(0), stats()
+    FVM_GCBackground() : graph(0), retirement(0), frame(0), workers(0), wake(0), wake_state(0),
+        remark_depth(0), defer_remarks(false), stats()
     {
     }
 };

@@ -547,6 +547,9 @@ register or spill cell with `cvtsi2sd`. Word predicates in mixed and
 integer regions share the AMD64 comparison emitter. The emitter handles
 one spilled operand without loading it into a scratch register. Number
 predicates handle unordered comparisons explicitly.
+Scalar Number arithmetic can read a spilled right operand directly from
+its cell. The emitter retains the original operand order and uses the
+existing two-XMM path for register operands and word conversions.
 [Emitter](../src/avm2/register_jit/register_number_x64.cpp) ·
 [Word branch encodings](../src/avm2/register_jit/register_x64.cpp) ·
 [Register flow test](../tests/avm2_register_flow.cpp)
@@ -561,6 +564,16 @@ series medians in milliseconds, after compilation.
 | Shifts with Number | 19.069 | 17.816 | 0.063 → 0.065 | 293× / 274× |
 | Int32 branching | 17.369 | 15.139 | 0.047 → 0.048 | 362× / 315× |
 | Mixed Number/Int32 branching | 22.303 | 19.860 | 0.134 → 0.125 | 178× / 159× |
+
+On Linux x86-64 Release, 13 alternating series of 23 warm calls
+compared the new scalar operand against the v0.2920 emitter. The spill
+test used the same runtime for both emitters. Wall times are medians
+of series medians in milliseconds.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after |
+| --- | ---: | ---: | ---: |
+| Mixed Number/Int32 with branches | 22.163 | 20.353 | 0.124 → 0.119 |
+| Number with eleven live values | 37.721 | 36.645 | 0.532 → 0.503 |
 
 #### Instance fields and virtual calls
 

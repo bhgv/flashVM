@@ -291,11 +291,20 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
     }
     else if (ins.opcode >= RegisterNumberAdd)
     {
+        const unsigned int arithmetic[] = {0x0f58, 0x0f5c, 0x0f59, 0x0f5e}; /* addsd, subsd, mulsd, divsd */
+        Location rhs = registers.values[ins.right];
         read_number(bytes, left, registers, ins.left);
-        read_number(bytes, right, registers, ins.right);
-        const unsigned char arithmetic[] = {0x58, 0x5c, 0x59, 0x5e}; /* addsd, subsd, mulsd, divsd */
-        const unsigned char operation[] = {0xf2, 0x0f, arithmetic[ins.opcode - RegisterNumberAdd], 0xc1};
-        append(bytes, operation);
+        /* EN: Read a spilled Number through the instruction itself. Keep XMM
+         * inputs on the same scratch path to preserve their dependencies.
+         * RU: Прочитать выгруженный Number самой арифметической командой.
+         * Входы XMM оставить на прежнем пути с временными регистрами. */
+        if (registers.word[ins.right] || rhs.reg != NoMachineRegister)
+        {
+            read_number(bytes, right, registers, ins.right);
+            rhs = right;
+        }
+        bytes.push_back(0xf2);
+        word_operand(bytes, arithmetic[ins.opcode - RegisterNumberAdd], LeftNumber, rhs, sizeof(double));
     }
     else
     {

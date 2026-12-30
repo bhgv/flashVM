@@ -12,6 +12,7 @@
 #include "../common/leaf_release.hpp"
 #include "../common/weak_object.hpp"
 #include "flashvm/metamethod.h"
+#include "flashvm/gc.h"
 #include <new>
 
 
@@ -250,6 +251,37 @@ static bool defer_payload(FVM_GCRetirement &retired, FVM_Object &object)
 }
 
 
+/* [GC:] EN: Keep the heap intact and request a new trace after a callback
+ * can publish references. An interactive collection may do this once after
+ * finalizers and once after resource callbacks. A continuing allocation or
+ * callback stream must still make progress after two additional traces.
+ * RU: Сохранить кучу и запросить новый обход после колбэка, который может
+ * опубликовать ссылки. Оконная сборка может сделать это после финализации
+ * и после освобождения. После двух запросов сборка обязана продвинуться. */
+static bool defer_remark(FVM_Context &context, FVM_GCGraph *graph, FVM_GCRetirement *retired)
+{
+    FVM_GCBackground &background = context.gc_background;
+    if (!graph || !retired || !background.defer_remarks || !background.wake ||
+        context.gc_mode == FVM_GC_SUSPENDED || graph->remark_depth == 2)
+    {
+        return false;
+    }
+    size_t kept = 0;
+    for (size_t i = 0; i < graph->candidates.size(); ++i)
+    {
+        const size_t slot = graph->candidates[i];
+        if (!context.objects[slot]->gc_marked)
+        {
+            graph->candidates[kept++] = slot;
+        }
+    }
+    graph->candidates.resize(kept);
+    graph->candidates.swap(background.remark_slots);
+    background.remark_depth = graph->remark_depth + 1;
+    return true;
+}
+
+
 /* [GC:] EN: Run callbacks and compact the owner table. Reserve the retirement
  * batch before callbacks. A background remark only extends the retained set,
  * so a candidate made unreachable by a finalizer waits until the next pass.
@@ -274,6 +306,7 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     const size_t slots = graph ? graph->candidates.size() : original_count;
     FVM_GCOwnerPhases phases(graph != 0);
     FVM_StringGCPlan strings(context, graph ? &graph->ranges : 0, graph ? &graph->string_marks : 0);
+    phases.done(FVM_GCOwnerPhases::StringIndex);
     mark_live(context, strings, original_count, graph, false);
     if (retired)
     {
@@ -306,6 +339,14 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     }
     if (remark)
     {
+        if (defer_remark(*context, graph, retired))
+        {
+            phases.done(FVM_GCOwnerPhases::Finalize);
+            phases.report(original_count, slots, true, false,
+                context->gc_background.stats.reused_versions - reused_before, 0,
+                context->gc_background.remark_depth);
+            return status;
+        }
         if (!graph)
         {
             strings.reset();
@@ -352,12 +393,20 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
             }
         }
     }
+    phases.done(FVM_GCOwnerPhases::Release);
     if (release_can_publish)
     {
+        if (defer_remark(*context, graph, retired))
+        {
+            phases.report(original_count, slots, remark, true,
+                context->gc_background.stats.reused_versions - reused_before, retired->releases.size(),
+                context->gc_background.remark_depth);
+            return status;
+        }
         /* [GC:] Resource callbacks can publish new edges to released shells. */
         mark_live(context, strings, original_count, graph, true);
     }
-    phases.done(FVM_GCOwnerPhases::Release);
+    phases.done(FVM_GCOwnerPhases::Remark);
 
     FVM_WeakObjectRef::sweep(*context);
     if (!context->objects.empty() && context->objects.back()->gc_slot != context->objects.size() - 1)
@@ -396,10 +445,11 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
         ++freed;
     }
     context->objects.resize(kept);
-    strings.sweep(retired ? &retired->strings : 0);
     phases.done(FVM_GCOwnerPhases::Sweep);
+    strings.sweep(retired ? &retired->strings : 0);
+    phases.done(FVM_GCOwnerPhases::StringSweep);
     phases.report(original_count, slots, remark, release_can_publish,
-        context->gc_background.stats.reused_versions - reused_before, retired ? retired->releases.size() : 0);
+        context->gc_background.stats.reused_versions - reused_before, retired ? retired->releases.size() : 0, 0);
     if (reclaimed)
     {
         *reclaimed = freed;

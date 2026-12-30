@@ -593,6 +593,16 @@ int fvm_desktop_window_present_region(FVM_DesktopWindow *view, const FVM_RasterS
     }
     rect.y = row;
     rect.h = edges[3] - row;
+    while (rect.h > 1)
+    {
+        row = rect.y + rect.h - 1;
+        if (memcmp(surface->pixels + row * surface->stride + x_bytes,
+            view->last_frame + row * pitch + x_bytes, width_bytes))
+        {
+            break;
+        }
+        --rect.h;
+    }
     if (!upload_band(view, surface, &rect, 1))
     {
         return 0;

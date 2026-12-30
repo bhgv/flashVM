@@ -82,6 +82,10 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     if (status == FVM_OK)
     {
         fvm_gc_background_notify(context, playback->wake_lane ? wake_background_owner : NULL, playback);
+        if (playback->wake_lane)
+        {
+            fvm_gc_background_defer_remarks(context);
+        }
         status = fvm_load_memory(context, project ? project->root.swf : bytes, size);
     }
     if (status == FVM_OK && project)

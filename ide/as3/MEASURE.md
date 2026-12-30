@@ -679,6 +679,43 @@ This series also recorded zero capture and acceptance samples during
 warm clicks. The longest warm register-JIT click took 263.906 ms. The
 corresponding 102.801 ms presentation recorded 53.268 ms in SDL.
 
+### Callback verification on the tracing worker
+
+The source-tab replay used the same desktop SWF and DisVM in JIT mode
+for both builds. It alternated five native player sessions per mode
+against v0.2920 on Linux x86-64 Release, with SDL dummy and logical CPUs
+0–3. Each build and mode contributes 160 warm clicks. The integration
+build used logical CPUs 4–8 during the last cycles.
+
+| FlashVM mode | Click median, ms | Click p95, ms | Median speed ratio | Owner GC p95 / max, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 7.106 → 6.731 | 14.904 → 13.230 | 1.06× | 43.002 / 92.027 → 19.782 / 94.458 |
+| Legacy stack JIT | 6.695 → 7.774 | 11.089 → 20.779 | 0.86× | 30.462 / 37.144 → 25.177 / 92.716 |
+| Register x64 JIT | 6.596 → 7.729 | 11.790 → 12.372 | 0.85× | 62.713 / 130.363 → 26.241 / 131.094 |
+
+The old 118.914 ms GC sample attributed 103.608 ms jointly to resource
+release and revalidation. Those phases now have independent timers, as
+do the string index and string compaction. Callback verification follows
+the original unresolved candidate list. The event-driven player keeps
+these shells until the worker has traced another snapshot.
+
+The candidate recorded 115 queued rechecks among 317 timed owner
+acceptances across all modes, with zero synchronous release rechecks.
+Its largest measured native release stage took 2.977 ms. The longest
+acceptance took 131.094 ms outside the warm click interval. String
+compaction accounted for 104.268 ms. Capture and acceptance counts in
+the warm interval were zero for all six build and mode combinations.
+
+The previous 263.906 ms click had 102.801 ms of associated frame work.
+The old coarse SDL interval of 53.268 ms included the replay observer.
+The probe now times its own readbacks and the native SDL flip separately.
+In this replay a 243.341 ms click spent 216.876 ms capturing the editor
+pane. The probe took 2.121 ms and the native flip 0.005 ms. The frame
+trace recorded no owner GC capture or acceptance during that click.
+The longest new click took 334.340 ms. Capture took 113.797 ms, the worker
+took 42.314 ms and 125.620 ms elapsed from worker completion until the
+display owner began presenting. These intervals are elapsed times.
+
 ### Grouped source scrolling
 
 The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis

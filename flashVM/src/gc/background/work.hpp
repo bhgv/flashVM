@@ -54,6 +54,7 @@ struct FVM_GCGraph
     FVM_GCReferencePages pins;              /* Pin roots as of admission; later additions revoke certification. */
     fvm_detail::vector<size_t> roots;        /* Copied root indices. */
     fvm_detail::vector<size_t> candidates;   /* Unmarked slots in heap order for owner validation. */
+    fvm_detail::vector<size_t> remark_slots; /* Only these original suspects may die in a callback follow-up. */
     fvm_detail::vector<size_t> identities;   /* Ordered slot identities when the sampled heap has gaps. */
     fvm_detail::vector<FVM_Object *> heap;    /* Opaque handles used for address lookup and exact publication. */
     fvm_detail::vector<unsigned char> callbacks; /* Per-row requirement for owner callbacks. */
@@ -71,6 +72,7 @@ struct FVM_GCGraph
     size_t last_identity;                   /* Last identity in the sampled allocation prefix. */
     size_t string_count;                    /* [GC:] Traced descriptor prefix at capture start. */
     unsigned long debt;                     /* Allocation debt at capture start. */
+    unsigned remark_depth;                  /* Prior callback passes in this collection. */
     FVM_GCGraph *next;                       /* Queue linkage under the worker mutex. */
     void (*wake)(void *);                     /* Native-only callback, borrowed until cancel. */
     void *wake_state;                        /* Callback state valid under the worker mutex. */
@@ -90,7 +92,8 @@ struct FVM_GCGraph
      * При exact подготовить план замены, если результат удовлетворяет условиям. */
     FVM_GCGraph(size_t count, size_t last_identity, size_t strings, unsigned long debt, bool exact)
         : string_origin(0), stores(0), retirement(0), count(count), last_identity(last_identity), string_count(strings), debt(debt),
-          next(0), wake(0), wake_state(0), captured(false), urgent(false), exact(exact), all_strings_live(false), submitted(false),
+          remark_depth(0), next(0), wake(0), wake_state(0), captured(false), urgent(false), exact(exact),
+          all_strings_live(false), submitted(false),
           done(false), abandoned(false), result(FVM_OK)
     {
     }

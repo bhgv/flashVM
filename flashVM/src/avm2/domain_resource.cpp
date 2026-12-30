@@ -166,7 +166,7 @@ void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *
 {
     FVM_AVM2Movie &movie = *fvm_avm2_domain_plan(domain);
     fvm_avm2_bind_timeline(content, domain);
-    library->indexed[DomainSlot] = fvm_movieclip_storage::object(domain);
+    library->indexed.set(DomainSlot, fvm_movieclip_storage::object(domain));
     movie.library = library;
     const FVM_GCReferences refs = {library, 0, 0};
     movie.linked_references.store(LibraryReference, refs);
@@ -176,15 +176,15 @@ void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *
 /* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
 void fvm_avm2_bind_timeline(FVM_Object *content, FVM_Object *domain)
 {
-    content->indexed[DomainSlot] = fvm_movieclip_storage::object(domain);
+    content->indexed.set(DomainSlot, fvm_movieclip_storage::object(domain));
 }
 
 
 /* EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
 FVM_Object *fvm_avm2_bound_domain(const FVM_Object *content)
 {
-    const fvm_movieclip_storage::Slots::const_iterator match = content->indexed.find(DomainSlot);
-    return match != content->indexed.end() && match->second.type == FVM_VALUE_OBJECT ? match->second.object : 0;
+    const FVM_Value *match = content->indexed.get(DomainSlot);
+    return match && match->type == FVM_VALUE_OBJECT ? match->object : 0;
 }
 
 
@@ -196,11 +196,10 @@ FVM_Object *fvm_avm2_timeline_domain(const FVM_Object *content)
     {
         return domain;
     }
-    typedef fvm_movieclip_storage::Properties Properties;
-    const Properties::const_iterator library = content->properties.find("library");
-    if (library != content->properties.end() && library->second.type == FVM_VALUE_OBJECT && library->second.object)
+    const FVM_Value *library = content->properties.get("library");
+    if (library && library->type == FVM_VALUE_OBJECT && library->object)
     {
-        domain = fvm_avm2_bound_domain(library->second.object);
+        domain = fvm_avm2_bound_domain(library->object);
     }
     return domain;
 }
@@ -252,10 +251,16 @@ void fvm_avm2_visit_domain(const FVM_Object *domain, const FVM_GCVisitor &visito
     {
         return;
     }
-    if (movie->linked_references.valid() && movie->live_references.valid() &&
-        visitor.publish(movie->linked_references))
+    if (visitor.version && movie->linked_references.valid() && movie->live_references.valid())
     {
-        visitor.publish(movie->live_references);
+        if (!visitor.publish(movie->linked_references))
+        {
+            movie->linked_references.visit(visitor);
+        }
+        if (!visitor.publish(movie->live_references))
+        {
+            movie->live_references.visit(visitor);
+        }
         return;
     }
     visitor.value(fvm_movieclip_storage::object(movie->library));

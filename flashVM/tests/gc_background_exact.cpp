@@ -5,6 +5,9 @@
 #include "../src/core/runtime.hpp"
 #include "../src/core/value_vector_root_scope.hpp"
 #include "../src/avm2/vector_value.hpp"
+#include "../src/avm2/domain_references.hpp"
+#include "../src/avm2/domain_resource.hpp"
+#include "../src/gc/common/edges.hpp"
 #include "../src/standard/bitmap_state.hpp"
 #include "../src/gc/background/epoch.hpp"
 #include "../src/gc/background/interactive.h"
@@ -140,15 +143,17 @@ FVM_Value object(FVM_Context *context)
 }
 
 
-/* [GC:] EN: Drive the audited checkpoint while the trace lane works. Only the
- * harness yields between attempts. Return once the desired result is installed.
- * RU: Продвигать проверенные точки, пока идёт обход. Между попытками ждёт
- * только тест. Вернуть управление после принятия нужного результата. */
+/* [GC:] EN: Drive the audited checkpoint or idle owner turn if frame is null.
+ * Only the harness yields. Return once the desired result is installed.
+ * RU: Продвигать проверенную точку или свободный проход при нулевом frame.
+ * Ожидает только тест. Вернуть управление после принятия результата. */
 bool finish(FVM_Context *context, const void *frame, unsigned long completed, FVM_GCBackgroundStats &stats)
 {
     for (unsigned int attempt = 0; attempt < 3000; ++attempt)
     {
-        if (fvm_gc_background_activation(context, frame) != FVM_OK)
+        const FVM_Result result = frame ? fvm_gc_background_activation(context, frame) :
+            fvm_gc_background_step(context, 0);
+        if (result != FVM_OK)
         {
             return false;
         }
@@ -452,6 +457,14 @@ int main()
     {
         std::fputs("background queue contention regression\n", stderr);
     }
+    FVM_Context *domain_context = 0;
+    const bool domain = fvm_context_create(runtime, &domain_context) == FVM_OK && domain_versions(domain_context);
+    if (!domain)
+    {
+        std::fputs("background domain version regression\n", stderr);
+    }
+    fvm_context_destroy(domain_context);
+    passed = passed && domain;
     for (unsigned int audited = 0; audited < 2; ++audited)
     {
         FVM_Context *context = 0;
@@ -480,17 +493,20 @@ int main()
             fvm_context_destroy(context);
         }
     }
-    FVM_Context *context = 0;
-    FVM_Stack *stack = 0;
-    const bool properties = fvm_context_create(runtime, &context) == FVM_OK &&
-        fvm_stack_create(context, &stack) == FVM_OK && published_properties(context, stack);
-    if (!properties)
+    for (unsigned int deferred = 0; deferred < 2; ++deferred)
     {
-        std::fputs("published property and native stack regression\n", stderr);
+        FVM_Context *context = 0;
+        FVM_Stack *stack = 0;
+        const bool properties = fvm_context_create(runtime, &context) == FVM_OK &&
+            fvm_stack_create(context, &stack) == FVM_OK && published_properties(context, stack, deferred != 0);
+        if (!properties)
+        {
+            std::fprintf(stderr, "published properties and release remark regression (deferred=%u)\n", deferred);
+        }
+        fvm_stack_destroy(stack);
+        fvm_context_destroy(context);
+        passed = passed && properties;
     }
-    fvm_stack_destroy(stack);
-    fvm_context_destroy(context);
-    passed = passed && properties;
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

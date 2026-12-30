@@ -86,7 +86,17 @@ void FVM_StringGCPlan::mark(const char *text)
     {
         return;
     }
-    const size_t offset = reinterpret_cast<size_t>(text) - origin_;
+    const size_t address = reinterpret_cast<size_t>(text);
+    const fvm_detail::map<size_t, size_t>::entry *buffer = context_->string_allocations.get_entry(address);
+    if (buffer)
+    {
+        if (buffer->second < live_.size())
+        {
+            live_[buffer->second] = 1;
+        }
+        return;
+    }
+    const size_t offset = address - origin_;
     if (!prefix_ || !fvm_gc_mark_string_range(*prefix_, offset, live_))
     {
         fvm_gc_mark_string_range(tail_, offset, live_);

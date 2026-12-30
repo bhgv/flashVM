@@ -12,4 +12,18 @@
  * RU: Проверить, допускает ли ресурс object освобождение вне владельца.
  * На отсоединённом объекте допускаются только проверенные встроенные функции. */
 bool fvm_gc_leaf_release(const FVM_Object &object);
+
+
+/* [GC:] EN: Recognize the destructor of a private native index on object.
+ * RU: Распознать деструктор частного нативного индекса объекта. */
+bool fvm_ref_leaf_release(const FVM_Object &object);
+
+namespace fvm_avm2
+{
+
+
+/* [GC:] EN: Recognize a compiled pattern with no VM-owned allocations.
+ * RU: Распознать скомпилированный шаблон без памяти, принадлежащей VM. */
+bool regex_leaf_release(const FVM_Object &object);
+}
 #endif

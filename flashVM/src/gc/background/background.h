@@ -68,6 +68,13 @@ int fvm_gc_background_idle(FVM_Context *context);
 void fvm_gc_background_notify(FVM_Context *context, void (*wake)(void *), void *state);
 
 
+/* [GC:] EN: Allow an event-driven context with a worker wake to defer
+ * revalidation after callbacks. Call on the VM owner before starting playback.
+ * RU: Разрешить контексту с сигналом пробуждения отложить проверку после
+ * колбэков. Вызывать у владельца до запуска воспроизведения. */
+void fvm_gc_background_defer_remarks(FVM_Context *context);
+
+
 /* [GC:] EN: Read copied counters on the owner. A null context returns zeros.
  * RU: Прочитать счётчики у владельца. При нулевом context вернуть нули. */
 void fvm_gc_background_stats(const FVM_Context *context, FVM_GCBackgroundStats *out);

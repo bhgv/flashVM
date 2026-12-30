@@ -44,17 +44,23 @@ time since the preceding dispatch sample. The flags describe the dispatch
 and view at sampling time. The first sample includes work since movie creation.
 `FVM_GC_OWNER_TIMING=1` records each regular background acceptance separately.
 `FVM_GC_OWNER` reports elapsed and owner CPU milliseconds and the elapsed
-times for validation, finalizers, resource release and sweep. A CPU value of
+times for string indexing, validation, finalizers, resource release,
+release revalidation and the two sweeps. A CPU value of
 `-1` means the per-thread CPU clock is unavailable. `reused` counts skipped
 published versions across all passes of that acceptance. `detached_payloads`
-counts resources detached individually from a mixed batch.
+counts resources detached individually from a mixed batch. `queued` is the
+depth of the requested callback verification, or zero when no follow-up
+was scheduled from this acceptance.
 
 ### Published reference versions
 
 AVM2 locals, operands and lexical scopes maintain [reference pages](../src/gc/common/reference_pages.cpp)
 on writes. Explicit C root scopes and pins publish through the same format.
 [Domain state](../src/avm2/domain_references.cpp) publishes script slots,
-primary class scopes and imported-domain edges. [Typed Vectors](../src/avm2/vector_gc.cpp)
+primary class scopes and imported-domain edges. The owner checks the
+domain's link and script value versions independently. It can reuse
+the static links while tracing changed script values from their published
+pages. [Typed Vectors](../src/avm2/vector_gc.cpp)
 publish the managed components of dense elements, including string views
 and primitive metatables. A small version stores one reference triple inline.
 The owner retains a version at a safe point and the tracing thread resolves
@@ -118,8 +124,18 @@ and sources without a version. This
 protects late pins and writes and recovers candidates behind omitted rows.
 
 The owner runs ActionScript finalizers and arbitrary native resource callbacks
-for unreachable candidates. It repeats the live traversal if a callback
-can publish references. It can accept an empty reclamation plan immediately
+for unreachable candidates. If a callback can publish references, an
+event-driven Styx player keeps the remaining candidates in its heap and
+queues a new worker trace. It releases already detached native resources
+while the trace is pending. The worker starts with the previous survivors
+and new allocations as roots. Only the original unresolved candidates
+can be reclaimed by that follow-up. This also keeps an object alive when
+a callback adds an incoming reference to it. After two requested traces,
+another opaque callback in the same collection uses the owner fallback
+to bound allocation debt. Explicit and unhosted collection retain their
+synchronous callback validation.
+
+The owner can accept an empty reclamation plan immediately
 when every traced string is retained. A string sweep with all original
 buffers marked skips arena compaction. An explicit pass skips the second
 root walk when there is no possible finalizer.
@@ -131,6 +147,8 @@ time. The [trace worker](../src/gc/background/work.cpp) builds and sorts the
 range index from those pages. It reads no string bytes or owner vector.
 [Lookup](../src/gc/mark_sweep/strings.cpp) handles interior views, the
 terminating NUL and a separate index for allocations after capture started.
+An exact buffer address uses the owner's existing index. Interior views
+use the sorted ranges.
 Rollback restores the earlier prefix. An outstanding snapshot keeps its
 own records even if the owner appends again. If native atomic references
 are unavailable or page allocation fails, capture uses the bounded owner
@@ -139,8 +157,9 @@ compaction refreshes the pages when collecting strings, and exact
 compaction builds replacement pages on the tracing thread.
 
 The retirement lane releases audited private resources. These include path
-hulls, TextField, Vector, BitmapData, core-owned native lease records and
-the native holders for Test and Debug. In a mixed batch the owner clears
+hulls, TextField, Vector, BitmapData, core-owned native lease records,
+captured numeric indices, compiled RegExp patterns, plain native buffers
+and the native holders for Test and Debug. In a mixed batch the owner clears
 each audited shell at its original place in callback order and queues its
 payload. A later callback may revive the cleared shell. Validation after
 either a finalizer or a resource callback keeps rescued candidates from

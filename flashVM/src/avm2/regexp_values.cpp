@@ -15,6 +15,7 @@
 #include "../core/numeric_words.hpp"
 #include "flashvm/swf.h"
 #include "../core/object_root_scope.hpp"
+#include "../gc/common/leaf_release.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <memory>
@@ -159,6 +160,13 @@ RegexPattern *regex_pattern(FVM_Context *context, const FVM_Value &value)
     return value.type == FVM_VALUE_OBJECT && value.object && value.object->owner == context &&
         value.object->resource_kind == FVM_RESOURCE_AVM2_REGEXP ?
         static_cast<RegexPattern *>(value.object->resource) : 0;
+}
+
+
+/* [GC:] EN/RU: See leaf_release.hpp. / См. leaf_release.hpp. */
+bool regex_leaf_release(const FVM_Object &object)
+{
+    return object.release_resource == release_pattern;
 }
 
 

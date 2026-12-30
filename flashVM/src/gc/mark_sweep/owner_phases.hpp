@@ -21,7 +21,7 @@ class FVM_GCOwnerPhases
     double start_;       /* Monotonic start time, or zero when disabled. */
     double cpu_;         /* Initial per-thread CPU time, or negative when unavailable. */
     double previous_;    /* Most recent sampled wall boundary. */
-    double times_[4];    /* Validation, finalization, native release and sweep. */
+    double times_[7];    /* String index, validation, finalization, release, remark and both sweeps. */
 
 
     /* EN: Return CPU milliseconds for this thread when the port supplies them.
@@ -42,10 +42,13 @@ public:
 
     enum Phase
     {
-        Validate, /* Build the string plan and trace current roots or changed rows. */
+        StringIndex, /* Adopt the worker prefix and index only late strings. */
+        Validate, /* Trace current roots or changed rows. */
         Finalize, /* Invoke user finalizers and check resurrection. */
-        Release,  /* Invoke owner-affine resource callbacks and recheck their effects. */
-        Sweep     /* Remove weak entries and compact object and string tables. */
+        Release,  /* Invoke owner-affine resource callbacks. */
+        Remark,   /* Recheck effects when a new worker trace cannot be requested. */
+        Sweep,    /* Remove weak entries and compact the object table. */
+        StringSweep /* Return unmarked strings and compact the string table. */
     };
 
 
@@ -77,7 +80,7 @@ public:
     /* EN: Print one bounded record together with the size of its accepted candidate set.
      * RU: Вывести одну ограниченную запись вместе с размером принятого списка кандидатов. */
     void report(size_t objects, size_t candidates, bool finalized, bool released,
-        unsigned long reused, size_t detached_payloads) const
+        unsigned long reused, size_t detached_payloads, unsigned queued) const
     {
         if (!previous_)
         {
@@ -85,12 +88,13 @@ public:
         }
         const double current_cpu = cpu_ >= 0 ? thread_time() : -1;
         const double elapsed_cpu = current_cpu >= 0 ? current_cpu - cpu_ : -1;
-        std::fprintf(stderr, "FVM_GC_OWNER ms=%.3f cpu=%.3f validate=%.3f finalize=%.3f release=%.3f "
-            "sweep=%.3f objects=%lu candidates=%lu finalize_remark=%d release_remark=%d "
-            "reused=%lu detached_payloads=%lu\n",
-            previous_ - start_, elapsed_cpu, times_[Validate], times_[Finalize], times_[Release], times_[Sweep],
+        std::fprintf(stderr, "FVM_GC_OWNER ms=%.3f cpu=%.3f string_index=%.3f validate=%.3f finalize=%.3f release=%.3f "
+            "remark=%.3f sweep=%.3f string_sweep=%.3f objects=%lu candidates=%lu finalize_remark=%d release_remark=%d "
+            "reused=%lu detached_payloads=%lu queued=%u\n",
+            previous_ - start_, elapsed_cpu, times_[StringIndex], times_[Validate], times_[Finalize], times_[Release],
+            times_[Remark], times_[Sweep], times_[StringSweep],
             static_cast<unsigned long>(objects), static_cast<unsigned long>(candidates), finalized, released,
-            reused, static_cast<unsigned long>(detached_payloads));
+            reused, static_cast<unsigned long>(detached_payloads), queued);
     }
 };
 
