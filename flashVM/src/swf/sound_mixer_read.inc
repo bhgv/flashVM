@@ -315,6 +315,68 @@ static size_t source_horizon(const FVM_SWFSoundVoiceInfo &info, size_t bound)
 }
 
 
+/* EN: Observe a single slot on the live conversion grid, bounded by maximum.
+ * Neither source lookahead nor release phase is advanced.
+ * RU: Прочитать горизонт одного голоса на текущей сетке, до maximum кадров.
+ * Не продвигает ни отсчёты, ни фазу затухания. */
+static FVM_Result slot_horizon(const FVM_SWFSoundMixer *mixer,
+    const FVM_SWFSoundMixerSlot &slot, size_t maximum, size_t &count)
+{
+    count = 0;
+    if (!slot.voice || slot.held)
+    {
+        return FVM_OK;
+    }
+    FVM_SWFSoundVoiceInfo info;
+    info.struct_size = sizeof(info);
+    FVM_Result result = fvm_swf_sound_voice_info(slot.voice, &info);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!slot.converted)
+    {
+        count = source_horizon(info, maximum);
+    }
+    else
+    { /* Products stay exact below 2^53 under the public rate/horizon bounds. */
+        size_t bound = (size_t)((double)maximum * slot.source_rate / mixer->info.sample_rate) +
+                       FVM_SWF_SOUND_MIXER_HORIZON_GUARD;
+        size_t source = source_horizon(info, bound);
+        if (slot.ready)
+        {
+            if (slot.left_valid && source < bound)
+            {
+                ++source;
+            }
+            if (slot.right_valid && source < bound)
+            {
+                ++source;
+            }
+        }
+        if (source && slot.streaming && fvm_script_sound_voice_stream_open(slot.voice))
+        {
+            --source; /* The last source sample supplies lookahead until another is received. */
+        }
+        double numerator = (double)source * mixer->info.sample_rate - slot.phase;
+        if (numerator > 0)
+        {
+            double frames = numerator / slot.source_rate;
+            count = frames >= maximum ? maximum : (size_t)frames;
+            if (count < maximum && (double)count * slot.source_rate < numerator)
+            {
+                ++count;
+            }
+        }
+    }
+    if (slot.release_frames && count > slot.release_left)
+    {
+        count = slot.release_left;
+    }
+    return FVM_OK;
+}
+
+
 /* Observe bounded remaining output on the live conversion grid without consuming lookahead. */
 extern "C" FVM_Result fvm_swf_sound_mixer_active_frames(const FVM_SWFSoundMixer *mixer, size_t maximum, size_t *out)
 {
@@ -325,57 +387,11 @@ extern "C" FVM_Result fvm_swf_sound_mixer_active_frames(const FVM_SWFSoundMixer 
     size_t longest = 0;
     for (size_t i = 0; i < mixer->slots.size(); ++i)
     {
-        const FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
-        if (!slot.voice || slot.held)
-        {
-            continue;
-        }
-        FVM_SWFSoundVoiceInfo info;
-        info.struct_size = sizeof(info);
-        FVM_Result result = fvm_swf_sound_voice_info(slot.voice, &info);
+        size_t count = 0;
+        const FVM_Result result = slot_horizon(mixer, mixer->slots[i], maximum, count);
         if (result != FVM_OK)
         {
             return result;
-        }
-        size_t count = 0;
-        if (!slot.converted)
-        {
-            count = source_horizon(info, maximum);
-        }
-        else
-        { /* Products stay exact below 2^53 under the public rate/horizon bounds. */
-            size_t bound = (size_t)((double)maximum * slot.source_rate / mixer->info.sample_rate) +
-                           FVM_SWF_SOUND_MIXER_HORIZON_GUARD;
-            size_t source = source_horizon(info, bound);
-            if (slot.ready)
-            {
-                if (slot.left_valid && source < bound)
-                {
-                    ++source;
-                }
-                if (slot.right_valid && source < bound)
-                {
-                    ++source;
-                }
-            }
-            if (source && slot.streaming && fvm_script_sound_voice_stream_open(slot.voice))
-            {
-                --source; /* The last source sample supplies lookahead until another is received. */
-            }
-            double numerator = (double)source * mixer->info.sample_rate - slot.phase;
-            if (numerator > 0)
-            {
-                double frames = numerator / slot.source_rate;
-                count = frames >= maximum ? maximum : (size_t)frames;
-                if (count < maximum && (double)count * slot.source_rate < numerator)
-                {
-                    ++count;
-                }
-            }
-        }
-        if (slot.release_frames && count > slot.release_left)
-        {
-            count = slot.release_left;
         }
         if (count > longest)
         {
@@ -384,6 +400,38 @@ extern "C" FVM_Result fvm_swf_sound_mixer_active_frames(const FVM_SWFSoundMixer 
         if (longest == maximum)
         {
             break;
+        }
+    }
+    *out = longest;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" FVM_Result fvm_script_sound_mixer_stream_horizon(const FVM_SWFSoundMixer *mixer,
+    unsigned long instance, size_t maximum, size_t *out)
+{
+    if (!mixer || !instance || !out || !maximum || maximum > FVM_SWF_SOUND_MIXER_MAX_HORIZON)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    size_t longest = 0;
+    for (size_t i = 0; i < mixer->slots.size(); ++i)
+    {
+        const FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
+        if (!slot.voice || !slot.streaming || slot.script_instance != instance)
+        {
+            continue;
+        }
+        size_t count = 0;
+        const FVM_Result result = slot_horizon(mixer, slot, maximum, count);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (count > longest)
+        {
+            longest = count;
         }
     }
     *out = longest;

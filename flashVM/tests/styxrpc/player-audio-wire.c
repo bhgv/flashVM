@@ -3,7 +3,7 @@
  * RU: Реальный владелец SWF, настоящий DQP1 worker и отдельный провайдер DisVM VFS.
  */
 #define _POSIX_C_SOURCE 200809L
-#include "../../src/styxrpc/player_audio.h"
+#include "../../src/styxrpc/player_audio_script.h"
 #include "../../src/styxrpc/playback_internal.h"
 #include "pcm_tree.h"
 #include "tests/fake.h"
@@ -155,10 +155,67 @@ static void run_movie(FVM_Runtime *runtime, FVM_PairedAudio *a, FVM_StyxRpcPlayb
     p->context = NULL;
 }
 
+/* EN: Refill one real remote queue after starvation and close with an empty APPEND.
+ * RU: Пополнить реальную удалённую очередь после голодания и закрыть пустым APPEND. */
+static void run_stream(FVM_Runtime *runtime, FVM_PairedAudio *a, FVM_StyxRpcPlayback *p,
+    FVM_ExecutionMode mode)
+{
+    struct timespec delay = {0, 1000000L};
+    FVM_ScriptSoundRequest r = {0}, status = {0};
+    short pcm[16];
+    unsigned i;
+    for (i = 0; i < 16; ++i)
+    {
+        pcm[i] = (short)(1025 + i);
+    }
+    load_audio_movie(runtime, p, mode);
+    owner_poll(a, p);
+    r.operation = FVM_SCRIPT_SOUND_START;
+    r.instance = r.ticket = 1;
+    r.plays = 1;
+    r.volume = r.transform[FVM_SCRIPT_SOUND_LL] = r.transform[FVM_SCRIPT_SOUND_RR] = 100;
+    r.pcm = pcm;
+    r.pcm_frames = 8;
+    r.pcm_rate = 44100;
+    r.pcm_channels = 1;
+    r.stream_open = 1;
+    CHECK(fvm_paired_audio_script(p->context, p->root, &r, a) == FVM_OK);
+    p->state = PLAYBACK_RUNNING;
+    for (i = 0; i < 5000 && a->dequeued_frames != 8; ++i)
+    {
+        owner_poll(a, p);
+        nanosleep(&delay, NULL);
+    }
+    CHECK(a->dequeued_frames == 8);
+    status.operation = FVM_SCRIPT_SOUND_POLL;
+    status.instance = status.ticket = 1;
+    CHECK(fvm_paired_audio_script(p->context, p->root, &status, a) == FVM_OK &&
+        status.outcome == FVM_SCRIPT_SOUND_PENDING);
+    r.operation = FVM_SCRIPT_SOUND_APPEND;
+    r.pcm = pcm + 8;
+    CHECK(fvm_paired_audio_script(p->context, p->root, &r, a) == FVM_OK);
+    for (i = 0; i < 5000 && a->dequeued_frames != 16; ++i)
+    {
+        owner_poll(a, p);
+        nanosleep(&delay, NULL);
+    }
+    CHECK(a->dequeued_frames == 16);
+    CHECK(fvm_paired_audio_script(p->context, p->root, &status, a) == FVM_OK &&
+        status.outcome == FVM_SCRIPT_SOUND_PENDING);
+    r.pcm = NULL;
+    r.pcm_frames = 0;
+    r.stream_open = 0;
+    CHECK(fvm_paired_audio_script(p->context, p->root, &r, a) == FVM_OK);
+    CHECK(fvm_paired_audio_script(p->context, p->root, &status, a) == FVM_OK &&
+        status.outcome == FVM_SCRIPT_SOUND_COMPLETE);
+    fvm_context_destroy(p->context);
+    p->context = NULL;
+}
+
 int main(void)
 {
     /* Fork before VM or worker startup; child never holds a VM pointer. */
-    unsigned generations = fvm_jit_available() ? 2 : 1;
+    unsigned generations = fvm_jit_available() ? 4 : 2;
     int fd[2], code;
     CHECK(!socketpair(AF_UNIX, SOCK_STREAM, 0, fd));
     pid_t pid = fork();
@@ -181,9 +238,11 @@ int main(void)
     audio.source.channels = 1;
     CHECK(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
     run_movie(runtime, &audio, &playback, FVM_EXECUTION_INTERPRETER);
-    if (generations == 2)
+    run_stream(runtime, &audio, &playback, FVM_EXECUTION_INTERPRETER);
+    if (generations == 4)
     {
         run_movie(runtime, &audio, &playback, FVM_EXECUTION_JIT);
+        run_stream(runtime, &audio, &playback, FVM_EXECUTION_JIT);
     }
     fvm_paired_audio_cancel(&audio);
     fvm_paired_audio_destroy(&audio);

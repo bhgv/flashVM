@@ -168,7 +168,7 @@ static FVM_Result activate(FVM_PairedAudio *audio, FVM_StyxRpcPlayback *playback
     }
     if (result == FVM_OK)
     {
-        result = fvm_script_sound_set_callback(playback->context, fvm_paired_audio_script, audio);
+        result = fvm_script_sound_set_streaming_callback(playback->context, fvm_paired_audio_script, audio);
     }
     if (result != FVM_OK)
     {
@@ -290,6 +290,11 @@ static FVM_Result pump(FVM_PairedAudio *audio, int running, size_t active, int *
             if (audio->mixed_frames > FVM_SWF_SOUND_OUTPUT_MAX_CLOCK - (double)frames)
             {
                 return FVM_UNSUPPORTED;
+            }
+            result = fvm_paired_audio_track_streams(audio, frames);
+            if (result != FVM_OK)
+            {
+                return result;
             }
             result = fvm_swf_sound_mixer_read(audio->mixer, frames, audio->pcm,
                 sizeof(audio->pcm) / sizeof(audio->pcm[0]), &written);

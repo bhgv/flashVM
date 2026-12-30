@@ -192,6 +192,6 @@ include their enforcement sites.
 
 - [DQP1](../disVM/native/media/PLAYBACK_QUEUE.md): 4096 staging bytes, 40-byte snapshot, up to 262144 FIFO frames; SDL cap 32768 bytes. Not DAC time. Control offsets require 64-bit positional I/O; Linux64 uses Sys.seek, Sys.pread/pwrite not yet implemented.
 
-- [Paired player sound](../flashVM/doc/STYX_RPC_PLAYER_AUDIO.md): 64 voices, 32 MiB mixer retained storage, up to 50 ms FIFO target, 4096 bytes unacknowledged PCM, 10 ms active poll interval, 64 Sound tickets, frame clock up to 2^53−1.
+- [Paired player sound](../flashVM/doc/STYX_RPC_PLAYER_AUDIO.md): 64 voices, 32 MiB mixer retained storage including progressive PCM, up to 50 ms FIFO target, 4096 bytes unacknowledged PCM, 10 ms active poll interval, 64 Sound tickets, frame clock up to 2^53−1.
 
 - [DQP1 worker](../flashVM/doc/STYX_RPC_PCM_QUEUE_WORKER.md): one operation, up to 4096 PCM bytes; next operation after take, snapshot may be stale.

@@ -24,7 +24,8 @@ typedef struct FVM_PairedAudioTicket
 {
     unsigned long instance, ticket, scope, source;
     unsigned sound_id;
-    double end_frame;
+    double end_frame; /* Last contributed FIFO frame (finite deadline or progressive cursor). */
+    int streaming; /* The instance may have more PCM or a sealed tail. */
 } FVM_PairedAudioTicket;
 
 typedef struct FVM_PairedAudio

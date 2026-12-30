@@ -315,15 +315,117 @@ static void linked_suite(FVM_ExecutionMode mode)
     fvm_runtime_destroy(runtime);
 }
 
+/* EN: Starvation, compacted resampling and completion amid unrelated PCM.
+ * RU: Голодание, компактная передискретизация и завершение на фоне чужого PCM. */
+static unsigned outcome(FVM_StyxRpcPlayback *p, FVM_PairedAudio *a, unsigned long instance)
+{
+    FVM_ScriptSoundRequest r = {0};
+    r.operation = FVM_SCRIPT_SOUND_POLL;
+    r.instance = instance;
+    r.ticket = 501;
+    CHECK(fvm_paired_audio_script(p->context, p->root, &r, a) == FVM_OK);
+    return r.outcome;
+}
+
+static void pcm_start(FVM_StyxRpcPlayback *p, FVM_PairedAudio *a, unsigned long instance,
+    const short *pcm, size_t frames, unsigned rate, int streaming)
+{
+    FVM_ScriptSoundRequest r = {0};
+    r.operation = FVM_SCRIPT_SOUND_START;
+    r.instance = instance;
+    r.ticket = streaming ? 501 : 0;
+    r.plays = 1;
+    r.volume = r.transform[FVM_SCRIPT_SOUND_LL] = r.transform[FVM_SCRIPT_SOUND_RR] = 100;
+    r.pcm = pcm;
+    r.pcm_frames = frames;
+    r.pcm_rate = rate;
+    r.pcm_channels = 1;
+    r.stream_open = streaming;
+    CHECK(fvm_paired_audio_script(p->context, p->root, &r, a) == FVM_OK);
+}
+
+static void progressive_suite(FVM_ExecutionMode mode)
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = NULL;
+    FVM_StyxRpcPlayback p = {0};
+    FVM_PairedAudio a = {0};
+    char *args[] = {"dev/queue", "44100", "1"};
+    const short initial[] = {1000, 2000, 3000}, last = 4000;
+    const short background[] = {100, 100, 100, 100, 100, 100, 100, 100};
+    const short final[] = {3100, 3600, 4100, 4100, 100, 100, 100, 100};
+    FVM_ScriptSoundRequest append = {0};
+    CHECK(fvm_paired_audio_parse(&a.source, args));
+    CHECK(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
+    load_audio_movie(runtime, &p, mode);
+    CHECK(poll(&a, &p) == -1);
+    pcm_start(&p, &a, 101, initial, 3, 22050, 1);
+    p.state = PLAYBACK_RUNNING;
+    CHECK(poll(&a, &p) == 10);
+    ready();
+    poll(&a, &p);
+    complete(FVM_STYX_QUEUE_RESUME, FVM_OK, 0, 0);
+    poll(&a, &p);
+    CHECK(worker.frames == 4 && worker.sent[0] == 1000 && worker.sent[1] == 1500 &&
+        worker.sent[2] == 2000 && worker.sent[3] == 2500);
+    CHECK(outcome(&p, &a, 101) == FVM_SCRIPT_SOUND_PENDING);
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 0, 0);
+    CHECK(poll(&a, &p) == -1 && a.dequeued_frames == 4);
+    CHECK(outcome(&p, &a, 101) == FVM_SCRIPT_SOUND_PENDING);
+    pcm_start(&p, &a, 102, background, 8, 44100, 0);
+    poll(&a, &p);
+    CHECK(worker.frames == 8 && !memcmp(worker.sent, background, sizeof(background)));
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 0, 0);
+    CHECK(poll(&a, &p) == -1 && a.dequeued_frames == 12);
+    CHECK(outcome(&p, &a, 101) == FVM_SCRIPT_SOUND_PENDING);
+    append.operation = FVM_SCRIPT_SOUND_APPEND;
+    append.instance = 101;
+    append.pcm = &last;
+    append.pcm_frames = 1;
+    append.pcm_rate = 22050;
+    append.pcm_channels = 1;
+    CHECK(fvm_paired_audio_script(p.context, p.root, &append, &a) == FVM_OK);
+    pcm_start(&p, &a, 103, background, 8, 44100, 0);
+    poll(&a, &p);
+    CHECK(worker.frames == 8 && !memcmp(worker.sent, final, sizeof(final)));
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 5, 0);
+    poll(&a, &p);
+    CHECK(a.dequeued_frames == 15 && outcome(&p, &a, 101) == FVM_SCRIPT_SOUND_PENDING);
+    complete(FVM_STYX_QUEUE_STATUS, FVM_OK, 4, 0);
+    poll(&a, &p);
+    CHECK(a.dequeued_frames == 16 && outcome(&p, &a, 101) == FVM_SCRIPT_SOUND_COMPLETE);
+    CHECK(outcome(&p, &a, 101) == FVM_SCRIPT_SOUND_INACTIVE);
+    complete(FVM_STYX_QUEUE_STATUS, FVM_OK, 0, 0);
+    CHECK(poll(&a, &p) == -1);
+    pcm_start(&p, &a, 104, initial, 3, 22050, 1);
+    poll(&a, &p);
+    CHECK(worker.status.operation == FVM_STYX_QUEUE_SEND);
+    CHECK(fvm_audio_stop_all(p.context) == FVM_OK);
+    append.instance = 104;
+    CHECK(fvm_paired_audio_script(p.context, p.root, &append, &a) == FVM_NOT_FOUND);
+    CHECK(outcome(&p, &a, 104) == FVM_SCRIPT_SOUND_INACTIVE);
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 4, 0);
+    poll(&a, &p);
+    complete(FVM_STYX_QUEUE_CLEAR, FVM_OK, 0, 0);
+    CHECK(poll(&a, &p) == -1 && !a.dequeued_frames && !a.mixed_frames);
+    fvm_context_destroy(p.context);
+    fvm_paired_audio_cancel(&a);
+    closed();
+    fvm_paired_audio_destroy(&a);
+    fvm_runtime_destroy(runtime);
+}
+
 int main(void)
 {
     suite(FVM_EXECUTION_INTERPRETER);
     linked_suite(FVM_EXECUTION_INTERPRETER);
+    progressive_suite(FVM_EXECUTION_INTERPRETER);
     if (fvm_jit_available())
     {
         suite(FVM_EXECUTION_JIT);
         linked_suite(FVM_EXECUTION_JIT);
+        progressive_suite(FVM_EXECUTION_JIT);
     }
-    puts("PASS paired authored and linked audio queue owner");
+    puts("PASS paired authored, linked and progressive audio queue owner");
     return 0;
 }

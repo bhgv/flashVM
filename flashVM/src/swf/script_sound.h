@@ -123,6 +123,18 @@ FVM_Result fvm_script_sound_mixer_append(FVM_SWFSoundMixer *mixer,
 int fvm_script_sound_mixer_stream_active(const FVM_SWFSoundMixer *mixer, unsigned long instance);
 
 
+/* EN: Observe up to maximum output frames of this progressive instance on
+ * the current mixer grid. Zero means no playable input, not necessarily
+ * EOF. The mixer is unchanged; hold its native owner lock. Invalid input
+ * (including a zero/over-limit maximum or zero instance) leaves out unchanged.
+ * RU: Прочитать до maximum выходных кадров потокового экземпляра на текущей
+ * сетке. Ноль означает отсутствие доступного PCM, не обязательно EOF.
+ * Микшер неизменен; держать блокировку владельца. При неверных аргументах
+ * (включая нулевой/слишком большой maximum или нулевой instance) out неизменен. */
+FVM_Result fvm_script_sound_mixer_stream_horizon(const FVM_SWFSoundMixer *mixer,
+    unsigned long instance, size_t maximum, size_t *out);
+
+
 /* EN: Inspect or change one timeline slot under the native mixer lock. A hold
  * preserves its PCM cursor; discard removes all future samples immediately.
  * RU: Проверить или изменить голос шкалы под блокировкой микшера. Пауза

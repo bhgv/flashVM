@@ -1,4 +1,4 @@
-# Authored and linked SWF sound in the DisVM-paired player
+# Authored, linked and progressive SWF sound in the DisVM-paired player
 
 [Русский](STYX_RPC_PLAYER_AUDIO.ru.md) · [Player](STYX_RPC_PLAYER.md) ·
 [DQP1 API](STYX_RPC_PCM_QUEUE.md) · [Worker API](STYX_RPC_PCM_QUEUE_WORKER.md) ·
@@ -75,13 +75,32 @@ sound.start(0, 1);
 ```
 
 START, STOP, matrix/volume/pan, position and peaks use the existing mixer.
-Finite PCM already supplied by the script API can also be mixed; this route
-adds no file or device opening APIs. Position and peaks describe the mixed
+Finite and progressive PCM already supplied by the script API can also be
+mixed; this route adds no file or device opening APIs. Position and peaks describe the mixed
 cursor, not the DAC.
 
-A fixed table holds at most 64 latest Sound tickets. Each completion deadline
-is the mixed cursor (including an unacknowledged block) plus the voice's
-converted output duration. Only acknowledged SEND increases the submitted
+### Progressive PCM
+The paired controller registers the existing streaming Sound provider:
+START opens a native voice, APPEND feeds the same numeric instance and an
+APPEND with stream_open cleared seals it (including an empty end marker).
+Consumed source PCM is compacted; the retained storage ceiling covers both
+finite and progressive voices. A second progressive START for an instance
+with a live progressive voice is rejected rather than ambiguously appending
+to either voice. Stop the old voice first. An absent instance rejects APPEND.
+When no PCM is playable, the controller does not manufacture silence just
+to fill the FIFO. An unavailable remote queue never opens a local device.
+This connects the native Sound producer contract; each AS3 SampleData,
+external sound loader, microphone/NetStream loopback and timeline API still
+needs paired end-to-end acceptance through its own input route.
+
+### Completion
+A fixed table holds at most 64 latest Sound tickets. For finite voices the
+completion deadline is the mixed cursor (including an unacknowledged block)
+plus the converted output duration. For progressive voices, each newly mixed
+block updates the ticket only to that particular voice's last playable
+frame, including resampler lookahead. Starvation is not completion. Once a
+sealed voice retires, only confirmed FIFO dequeue up to its last contributed
+frame completes the ticket, even if unrelated PCM is still queued. Only acknowledged SEND increases the submitted
 cursor; submitted frames minus confirmed queued frames advance the dequeue
 cursor. Neither mailbox admission nor mixing itself triggers
 `onSoundComplete`. StopSounds, generation change and failure clear tickets
@@ -98,12 +117,18 @@ deterministic worker double: original PCM, SyncNoMultiple while a mixer
 voice is active, full refusal, pause, StopSounds, generation change, sticky
 failure, and interpreter/JIT. The independent DisVM native media tests
 exercise the real DQP1 client/worker wire protocol and SDL dummy provider.
-The real AVM1 Sound method test exercises attachSound/start/setVolume and onSoundComplete against controlled FIFO drainage, including selective stop and a stale SEND after StopSounds. The end-to-end test combines the actual SWF mixer, DQP1 worker and separate DisVM PCM tree process over a socket: 16 exact samples per movie, interpreter/JIT generations, old fid closed before new open. None of these tests measures physical presentation time.
+The real AVM1 Sound method test exercises attachSound/start/setVolume and onSoundComplete against controlled FIFO drainage, including selective stop and a stale SEND after StopSounds. The end-to-end test combines the actual SWF mixer, DQP1 worker and separate DisVM PCM tree process over a socket: 16 exact samples per movie, interpreter/JIT generations, old fid closed before new open. The progressive controller check refills a starved 22.05 kHz voice at 44.1 kHz
+output, compares exact interpolated PCM while another voice contributes, and
+checks the precise FIFO completion boundary, cancellation and stale APPEND.
+The wire test also sends a progressive stream in two batches, with an empty
+final APPEND, in both execution modes. None of these tests measures physical
+presentation time. The five mixer horizon/progressive regressions and AVM1 external Sound
+regression also pass. The AVM2 dynamic Sound regression is skipped in the
+current build without its required fixture.
 
-This is the authored and linked sound slice, not full AIR multimedia support.
+This is the authored, linked and progressive native Sound slice, not full AIR multimedia support.
 Per-sound Stop/NoMultiple currently concern live mixer voices; an already
 mixed or queued tail is not selectively removed or counted. StopSounds
-clears the whole queue asynchronously. Progressive
-and root/child timeline streams, completion at device presentation time,
+clears the whole queue asynchronously. Root/child timeline streams, completion at device presentation time,
 clock synchronization, loopback/AEC and physical platform acceptance
 remain open. Hardware may have buffered samples outside the DQP1 FIFO.

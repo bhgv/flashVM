@@ -55,30 +55,67 @@ static FVM_PairedAudioTicket *slot_for(FVM_PairedAudio *audio, unsigned long ins
 }
 
 
-/* EN: Prepare finite PCM and commit the ticket only with successful voice transfer.
- * RU: Подготовить конечное PCM и принять билет только при успешной передаче голоса. */
+/* EN/RU: See player_audio_script.h. / См. player_audio_script.h. */
+FVM_Result fvm_paired_audio_track_streams(FVM_PairedAudio *audio, size_t frames)
+{
+    size_t i;
+    for (i = 0; i < FVM_PAIRED_AUDIO_TICKETS; ++i)
+    {
+        FVM_PairedAudioTicket *entry = &audio->tickets[i];
+        if (entry->instance && entry->streaming)
+        {
+            size_t count = 0;
+            FVM_Result result = fvm_script_sound_mixer_stream_horizon(audio->mixer,
+                entry->instance, frames, &count);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (count)
+            {
+                entry->end_frame = audio->mixed_frames + (double)count;
+            }
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Prepare PCM and commit the ticket only with successful voice transfer.
+ * RU: Подготовить PCM и принять билет только при успешной передаче голоса. */
 static FVM_Result start(FVM_Context *context, FVM_PairedAudio *audio, FVM_ScriptSoundRequest *request)
 {
     FVM_SWFSoundMixerStorageInfo storage;
+    FVM_ScriptSoundRequest prepared = *request;
     FVM_SWFSoundVoice *voice = NULL;
     FVM_PairedAudioTicket *slot = NULL;
     double duration = 0;
     FVM_Result result;
     if (request->stream_open)
     {
-        return FVM_UNSUPPORTED;
+        /* EN: APPEND selects a single open voice by instance. Producers stop
+         * a previous stream before opening another. Compact consumed PCM.
+         * RU: APPEND выбирает один открытый голос по instance. Производитель
+         * останавливает прежний поток перед новым. Удалять использованный PCM. */
+        if (fvm_script_sound_mixer_stream_active(audio->mixer, request->instance))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        prepared.compact_pcm = 1;
     }
     storage.struct_size = sizeof(storage);
     result = fvm_swf_sound_mixer_storage_info(audio->mixer, &storage);
     if (result == FVM_OK)
     {
-        result = fvm_script_sound_open(context, request, FVM_PAIRED_AUDIO_BUDGET - storage.retained_bytes, &voice);
+        result = storage.retained_bytes <= FVM_PAIRED_AUDIO_BUDGET ?
+            fvm_script_sound_open(context, &prepared, FVM_PAIRED_AUDIO_BUDGET - storage.retained_bytes, &voice) :
+            FVM_OUT_OF_MEMORY;
     }
-    if (result == FVM_OK)
+    if (result == FVM_OK && !request->stream_open)
     {
         result = fvm_swf_sound_voice_output_frames(voice, audio->source.rate, &duration);
     }
-    if (result == FVM_OK && request->ticket && duration)
+    if (result == FVM_OK && request->ticket && (duration || request->stream_open))
     {
         slot = slot_for(audio, request->instance, 1);
         if (!slot)
@@ -100,7 +137,8 @@ static FVM_Result start(FVM_Context *context, FVM_PairedAudio *audio, FVM_Script
             slot->scope = request->scope;
             slot->source = request->source;
             slot->sound_id = request->sound_id;
-            slot->end_frame = audio->mixed_frames + duration;
+            slot->streaming = request->stream_open != 0;
+            slot->end_frame = slot->streaming ? audio->dequeued_frames : audio->mixed_frames + duration;
             request->outcome = FVM_SCRIPT_SOUND_PENDING;
         }
         else if (result == FVM_OK && request->ticket)
@@ -136,7 +174,8 @@ FVM_Result fvm_paired_audio_script(FVM_Context *context, FVM_Object *clip,
         if (slot && slot->ticket == request->ticket)
         {
             request->outcome = FVM_SCRIPT_SOUND_PENDING;
-            if (audio->dequeued_frames >= slot->end_frame)
+            if ((!slot->streaming || !fvm_script_sound_mixer_stream_active(audio->mixer, slot->instance)) &&
+                audio->dequeued_frames >= slot->end_frame)
             {
                 request->outcome = FVM_SCRIPT_SOUND_COMPLETE;
                 slot->instance = 0;
@@ -150,7 +189,16 @@ FVM_Result fvm_paired_audio_script(FVM_Context *context, FVM_Object *clip,
     }
     if (request->operation == FVM_SCRIPT_SOUND_APPEND)
     {
-        return FVM_NOT_FOUND; /* This provider registers only finite Sound. */
+        FVM_SWFSoundMixerStorageInfo storage;
+        storage.struct_size = sizeof(storage);
+        result = fvm_swf_sound_mixer_storage_info(audio->mixer, &storage);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        return storage.retained_bytes <= FVM_PAIRED_AUDIO_BUDGET ?
+            fvm_script_sound_mixer_append(audio->mixer, request, FVM_PAIRED_AUDIO_BUDGET - storage.retained_bytes) :
+            FVM_OUT_OF_MEMORY;
     }
     if (request->operation != FVM_SCRIPT_SOUND_STOP)
     {
