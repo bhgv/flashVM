@@ -111,7 +111,7 @@ static EGLDisplay select_display(const FvmEglApi &api, bool surfaceless, EGLDevi
  * On error, partial resources remain attached to owner for the caller to close.
  * RU: Создать пару поверхность/контекст и восстановить API хоста. При ошибке
  * созданные ресурсы остаются у owner для последующего закрытия. */
-static const char *create_context(FvmEgl &owner, bool surfaceless, EGLDeviceEXT device)
+static const char *create_context(FvmEgl &owner, bool surfaceless, EGLDeviceEXT device, bool allowSoftware)
 {
     const EGLint request[] = {
         EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
@@ -156,7 +156,7 @@ static const char *create_context(FvmEgl &owner, bool surfaceless, EGLDeviceEXT 
     {
         return "EGL ES3 context unavailable";
     }
-    const char *error = fvm_egl_load_gl(owner) ? fvm_egl_probe(owner) : "Missing GLES3 functions";
+    const char *error = fvm_egl_load_gl(owner) ? fvm_egl_probe(owner, allowSoftware) : "Missing GLES3 functions";
     fvm_egl_leave(&owner);
     return error;
 }
@@ -166,7 +166,8 @@ static const char *create_context(FvmEgl &owner, bool surfaceless, EGLDeviceEXT 
  * the alternate display being absent. Transfer a detached owner on success.
  * RU: Проверить один тип дисплея. Сохранить точную причину ошибки, если другой
  * дисплей отсутствует. При успехе передать отвязанный контекст. */
-static FvmEgl *attempt(bool surfaceless, const char *&reason, EGLDeviceEXT device = EGL_NO_DEVICE_EXT)
+static FvmEgl *attempt(bool surfaceless, const char *&reason, bool allowSoftware,
+    EGLDeviceEXT device = EGL_NO_DEVICE_EXT)
 {
     FvmEgl *owner = new (std::nothrow) FvmEgl();
     if (!owner)
@@ -175,7 +176,7 @@ static FvmEgl *attempt(bool surfaceless, const char *&reason, EGLDeviceEXT devic
         return NULL;
     }
     const char *error = fvm_egl_load(*owner) ?
-        create_context(*owner, surfaceless, device) : "EGL/GLES libraries unavailable";
+        create_context(*owner, surfaceless, device, allowSoftware) : "EGL/GLES libraries unavailable";
     if (!error)
     {
         return owner;
@@ -228,7 +229,7 @@ static FvmEgl *find_adapter(const FvmEglApi &api)
                 continue;
             }
             const char *error = NULL;
-            FvmEgl *candidate = attempt(false, error, devices[i]);
+            FvmEgl *candidate = attempt(false, error, false, devices[i]);
             if (candidate && !candidate->software)
             {
                 selected = candidate;
@@ -244,16 +245,16 @@ static FvmEgl *find_adapter(const FvmEglApi &api)
 
 
 /* EN/RU: See egl_runtime.hpp / См. egl_runtime.hpp. */
-FvmEgl *fvm_egl_open(char *reason, size_t capacity)
+FvmEgl *fvm_egl_open(char *reason, size_t capacity, bool allowSoftware)
 {
     const char *failure = NULL;
 #if defined(__linux__) && !defined(__ANDROID__)
     const bool headless = !std::getenv("DISPLAY") && !std::getenv("WAYLAND_DISPLAY") &&
         !std::getenv("EGL_PLATFORM");
-    FvmEgl *owner = attempt(headless, failure);
+    FvmEgl *owner = attempt(headless, failure, allowSoftware);
     if (!owner || owner->software)
     {
-        FvmEgl *alternate = attempt(!headless, failure);
+        FvmEgl *alternate = attempt(!headless, failure, allowSoftware);
         if (alternate && (!owner || !alternate->software))
         {
             fvm_egl_close(owner);
@@ -284,7 +285,7 @@ FvmEgl *fvm_egl_open(char *reason, size_t capacity)
         }
     }
 #else
-    FvmEgl *owner = attempt(false, failure);
+    FvmEgl *owner = attempt(false, failure, allowSoftware);
 #endif
     if (reason && capacity)
     {

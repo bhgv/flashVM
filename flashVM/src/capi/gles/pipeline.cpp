@@ -29,6 +29,43 @@ bool writes_stencil(const FVM_GraphicsStencilFaceState &face)
 }
 
 
+/* EN: Translate an already validated eight-bit update operation.
+ * RU: Перевести проверенную операцию над восемью битами трафарета. */
+GLenum action(FVM_GraphicsStencilAction operation)
+{
+    static const GLenum modes[] = { /* FVM_GraphicsStencilAction order / По порядку действий. */
+        GL_KEEP, GL_ZERO, GL_REPLACE, GL_INVERT, GL_INCR, GL_DECR, GL_INCR_WRAP, GL_DECR_WRAP
+    };
+    return modes[operation];
+}
+
+
+/* EN: Set the operations for side in the current gl context. FlashVM
+ * checks depth first. GLES checks stencil first. Reject conflicting
+ * outcomes when both can fail and a byte can actually be modified.
+ * RU: Настроить действия для стороны side в текущем контексте gl.
+ * ВМ проверяет глубину первой, а GLES начинает с трафарета. При разных
+ * действиях для двух возможных отказов оставить запись трафарета ВМ. */
+bool configure_face(const FvmGl *gl, const FvmDrawTarget *target, GLenum side,
+    const FVM_GraphicsStencilFaceState &face)
+{
+    const FVM_GraphicsStencilState &stencil = target->stencil;
+    const FVM_GraphicsCompare depth = target->state.depth_test ?
+        target->state.compare : FVM_GRAPHICS_COMPARE_ALWAYS;
+    if (depth != FVM_GRAPHICS_COMPARE_ALWAYS && depth != FVM_GRAPHICS_COMPARE_NEVER &&
+        face.compare != FVM_GRAPHICS_COMPARE_ALWAYS && stencil.write_mask &&
+        face.stencil_fail != face.depth_fail)
+    {
+        return false;
+    }
+    const GLenum fail = depth == FVM_GRAPHICS_COMPARE_NEVER ?
+        action(face.depth_fail) : action(face.stencil_fail);
+    gl->glStencilFuncSeparate(side, comparison(face.compare), stencil.reference, stencil.read_mask);
+    gl->glStencilOpSeparate(side, fail, action(face.depth_fail), action(face.both_pass));
+    return true;
+}
+
+
 /* EN: Configure gl from validated state. CPU handles straight-alpha source
  * over because normalization by the new alpha needs the destination.
  * RU: Настроить gl по проверенному state. Смешивание с прямой альфой
@@ -92,12 +129,18 @@ void coverage(const FvmGl *gl, const FVM_GraphicsPipelineState &state)
 
 
 /* EN/RU: Contract in pipeline.hpp / Условия вызова в pipeline.hpp. */
+bool fvm_gles_writes_stencil(const FVM_GraphicsStencilState &stencil)
+{
+    return stencil.write_mask && (writes_stencil(stencil.front) || writes_stencil(stencil.back));
+}
+
+
+/* EN/RU: Contract in pipeline.hpp / Условия вызова в pipeline.hpp. */
 bool fvm_gles_pipeline(const FvmGl *gl, const FvmDrawTarget *target)
 {
     const FVM_GraphicsPipelineState &state = target->state;
     const FVM_GraphicsStencilState &stencil = target->stencil;
-    if ((stencil.write_mask && (writes_stencil(stencil.front) || writes_stencil(stencil.back))) ||
-        !blending(gl, state.blend))
+    if (!blending(gl, state.blend))
     {
         return false;
     }
@@ -117,13 +160,16 @@ bool fvm_gles_pipeline(const FvmGl *gl, const FvmDrawTarget *target)
         gl->glDisable(GL_DEPTH_TEST);
     }
     gl->glDepthMask(state.depth_write ? GL_TRUE : GL_FALSE);
-    if (stencil.front.compare != FVM_GRAPHICS_COMPARE_ALWAYS || stencil.back.compare != FVM_GRAPHICS_COMPARE_ALWAYS)
+    if (stencil.front.compare != FVM_GRAPHICS_COMPARE_ALWAYS ||
+        stencil.back.compare != FVM_GRAPHICS_COMPARE_ALWAYS || fvm_gles_writes_stencil(stencil))
     {
+        if (!target->depth || !configure_face(gl, target, GL_FRONT, stencil.front) ||
+            !configure_face(gl, target, GL_BACK, stencil.back))
+        {
+            return false;
+        }
         gl->glEnable(GL_STENCIL_TEST);
-        gl->glStencilMask(0);
-        gl->glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
-        gl->glStencilFuncSeparate(GL_FRONT, comparison(stencil.front.compare), stencil.reference, stencil.read_mask);
-        gl->glStencilFuncSeparate(GL_BACK, comparison(stencil.back.compare), stencil.reference, stencil.read_mask);
+        gl->glStencilMask(stencil.write_mask);
     }
     else
     {

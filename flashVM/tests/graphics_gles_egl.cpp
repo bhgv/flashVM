@@ -16,6 +16,7 @@
 #define FVM_EGL_TEST_CHANNELS 4     /* One RGBA pixel / Пиксель RGBA. */
 #define FVM_EGL_TEST_FULL 255       /* Unit channel / Полная яркость канала. */
 
+
 namespace
 {
 /* EN: Distinct viewports make the current context observable without private handles.
@@ -24,6 +25,58 @@ const GLint host_view[FVM_EGL_TEST_VIEWPORT] = {2, 3, 5, 7};
 const GLint guest_view[FVM_EGL_TEST_VIEWPORT] = {1, 4, 6, 8};
 const GLubyte red[FVM_EGL_TEST_CHANNELS] = {FVM_EGL_TEST_FULL, 0, 0, FVM_EGL_TEST_FULL};
 const GLubyte blue[FVM_EGL_TEST_CHANNELS] = {0, 0, FVM_EGL_TEST_FULL, FVM_EGL_TEST_FULL};
+
+
+/* EN: Run the driver policy even on a CI worker without EGL. Mixed-case names
+ * and layered renderers must preserve the identity of the underlying device.
+ * RU: Проверить распознавание драйвера даже на машине без EGL. Составные
+ * имена и смешанный регистр не должны скрывать базовое устройство. */
+bool driver_labels()
+{
+    static const char *const software[] = {
+        "Mesa/X.org LLVMPIPE (LLVM 19, 256 bits)",
+        "SoFtPiPe",
+        "Android Emulator OpenGL ES Translator (Google SwiftShader)",
+        "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), Vulkan)",
+        "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11, D3D11)",
+        "D3D12 (Microsoft Basic Render Adapter)",
+        "WARP",
+        "ANGLE (Microsoft, D3D11 WaRp)",
+        "Microsoft WARP12",
+        "SWR",
+        "Android PixelFlinger 1.4",
+        "zink (lavapipe)",
+        "GDI Generic"
+    };
+    static const char *const hardware[] = {
+        "Android Emulator OpenGL ES Translator (NVIDIA GeForce RTX 3080)",
+        "ANGLE (Qualcomm, Adreno (TM) 740, Vulkan)",
+        "Mali-G78",
+        "Mesa Intel(R) UHD Graphics",
+        "Mesa AMD Radeon Graphics (LLVM 18.1.1)",
+        "Timewarp Graphics"
+    };
+    for (size_t i = 0; i < sizeof(software) / sizeof(software[0]); ++i)
+    {
+        if (!fvm_egl_software_driver(software[i], NULL))
+        {
+            std::fprintf(stderr, "Missed software driver: %s\n", software[i]);
+            return false;
+        }
+    }
+    for (size_t i = 0; i < sizeof(hardware) / sizeof(hardware[0]); ++i)
+    {
+        if (fvm_egl_software_driver(hardware[i], "EGL_EXT_device_drm_render_node"))
+        {
+            std::fprintf(stderr, "Unexpected software classification: %s\n", hardware[i]);
+            return false;
+        }
+    }
+    return fvm_egl_software_driver("unidentified", "EGL_MESA_device_software") &&
+        fvm_egl_software_driver("unidentified", "EGL_EXT_device_drm EGL_MESA_device_software other") &&
+        !fvm_egl_software_driver("unidentified", "EGL_MESA_device_software_test") &&
+        !fvm_egl_software_driver("unidentified", "X_EGL_MESA_device_software");
+}
 
 
 /* EN: Verify the bound context's viewport and its default pbuffer's first pixel.
@@ -165,6 +218,11 @@ int absent()
  * --absent требует недоступности драйвера в этом процессе. */
 int main(int argc, char **argv)
 {
+    if (!driver_labels())
+    {
+        std::fprintf(stderr, "GLES device classification failed\n");
+        return EXIT_FAILURE;
+    }
     if (argc == 1)
     {
         return lifetimes(false);

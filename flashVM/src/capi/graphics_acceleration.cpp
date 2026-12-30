@@ -42,14 +42,15 @@ extern "C" void fvm_graphics_accelerate(FVM_GraphicsDevice *device, int policy)
         return;
     }
 #ifdef FVM_STAGE3D_GLES
-    FvmEgl *owner = fvm_egl_open(info.status, sizeof(info.status));
+    const bool allowSoftware = policy == FVM_STAGE3D_ALLOW_SOFTWARE_GL;
+    FvmEgl *owner = fvm_egl_open(info.status, sizeof(info.status), allowSoftware);
     if (!owner)
     {
         return;
     }
     describe(info.renderer, fvm_egl_renderer(owner));
     const bool software = fvm_egl_software(owner);
-    if (software && policy != FVM_STAGE3D_ALLOW_SOFTWARE_GL)
+    if (software && !allowSoftware)
     {
         describe(info.status, "Software GL detected, using FlashVM CPU");
         fvm_egl_close(owner);

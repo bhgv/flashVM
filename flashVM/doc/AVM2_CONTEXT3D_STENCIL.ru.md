@@ -19,3 +19,5 @@ SET, INVERT, INCREMENT_SATURATE, DECREMENT_SATURATE, INCREMENT_WRAP, DECREMENT_W
 вызывают общее C API из интерпретатора и JIT. Состояние/операции stencil независимы
 от маски цвета и culling; цвет и глубина записываются при обоих pass. Отказ глубины
 выбирает depth_fail без сравнения stencil. Реальный GPU и Adobe не проверены. [AIR API](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#setStencilActions()).
+
+[Пример маски и выбор между GLES и CPU](STAGE3D_GLES.ru.md)

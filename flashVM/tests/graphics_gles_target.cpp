@@ -1,8 +1,8 @@
 /* Copyright (c) 2026 bhgv
  * EN: Real GLES framebuffer checks for paired RGBA8 and D24S8 publication,
- * winding, scissors, blending, stencil reads and failure after color transfer.
+ * winding, scissors, blending, stencil updates and failure after color transfer.
  * RU: Проверка реального буфера GLES, общей публикации RGBA8 и D24S8,
- * обхода, отсечения, смешивания, чтения трафарета и сбоя после чтения цвета.
+ * обхода, отсечения, смешивания, записи трафарета и сбоя после чтения цвета.
  */
 #include "../src/capi/gles/target.hpp"
 #include "flashvm/graphics_multisample.h"
@@ -26,6 +26,10 @@ const unsigned int NearBit = 2;                   /* Two of every four / Два 
 const unsigned long NearDepth = 0x200000UL;       /* Occluder / Ближняя преграда. */
 const unsigned long DrawnDepth = 0x400000UL;      /* Window Z = 0.25 / Глубина 0,25. */
 const unsigned int DepthStep = 1699;              /* Odd D24 stride / Нечётный шаг D24. */
+const unsigned int InitialAlpha = 213;           /* Detect hidden mask changes / Проверка маски цвета. */
+const unsigned int Reference = 0x97;             /* Nonuniform stencil bits / Разные биты трафарета. */
+const unsigned int ReadBits = 0x11;              /* Test two bits / Проверять два бита. */
+const unsigned int WriteBits = 0xa5;             /* Preserve the other four / Сохранить четыре остальных. */
 const int NoDriver = 77;                          /* Optional runtime / Дополнительная среда. */
 
 
@@ -42,9 +46,18 @@ enum Pass
     Add,             /* One plus one / Сложение. */
     ReadOnly,        /* Color without depth write / Цвет без записи глубины. */
     LateFailure,     /* Fail after color / Отказ после цвета. */
-    StencilWrite,    /* Defer writable S8 / Передать запись S8 на CPU. */
+    ReadFailure,     /* Reject last S8 read / Отказ при последнем чтении S8. */
+    Ambiguous,       /* Conflicting failure actions / Разные действия при двух отказах. */
+    AmbiguousBack,   /* Conflict on the other face / Конфликт на обратной грани. */
     Multisample,     /* Reject 2x / Отказ от двух проб. */
     NoDepth,         /* No D24S8 attachment / Без D24S8. */
+    StencilOnly,     /* Both faces, no depth test or write / Без проверки и записи глубины. */
+    DepthAlways,     /* Mixed stencil results / Оба исхода проверки S8. */
+    DepthNever,      /* S8 failure must not win / Отказ глубины имеет приоритет. */
+    EqualFailures,   /* Both comparisons can fail / Обе проверки могут отказать. */
+    StencilAlways,   /* Distinct depth failure / Особое действие при отказе глубины. */
+    PartialMask,     /* Scissored partial updates / Ограниченная область и маска. */
+    ZeroMask,        /* S8 writes disabled / Запись S8 отключена. */
     EndPass          /* Exclusive limit / Верхняя граница. */
 };
 
@@ -83,6 +96,35 @@ void GL_APIENTRY record_delete(GLuint program)
 {
     deletedProgram = program;
     realDelete(program);
+}
+
+
+PFNGLREADPIXELSPROC realRead; /* Forward all transfers / Реальное чтение. */
+PFNGLGETERRORPROC realError;  /* Forward driver errors / Реальные ошибки. */
+unsigned int readsLeft;       /* Last read triggers error / Сбой на последнем чтении. */
+bool injected;                /* Error consumed / Ошибка получена. */
+
+
+/* EN: Let the driver overwrite private staging storage before the injected error.
+ * RU: Сначала дать драйверу перезаписать рабочую память и затем вернуть ошибку. */
+void GL_APIENTRY observe_read(GLint x, GLint y, GLsizei w, GLsizei h, GLenum format, GLenum type, void *pixels)
+{
+    realRead(x, y, w, h, format, type, pixels);
+    --readsLeft;
+}
+
+
+/* EN: Inject one error at the final transfer without affecting the real GL context.
+ * RU: Подать одиночную ошибку после последнего чтения, не меняя состояние GL. */
+GLenum GL_APIENTRY fail_last_read()
+{
+    const GLenum error = realError();
+    if (error == GL_NO_ERROR && !readsLeft && !injected)
+    {
+        injected = true;
+        return GL_INVALID_OPERATION;
+    }
+    return error;
 }
 
 
@@ -152,7 +194,7 @@ bool draw(const FvmGl &gl, bool reverse)
  * RU: Получить исходную глубину по номеру прохода и пикселя. */
 unsigned long original(Pass pass, unsigned int pixel)
 {
-    if (pass == RoundTrip)
+    if (pass == RoundTrip || pass == StencilOnly)
     {
         return (pixel * DepthStep) & FVM_DRAW_DEPTH_MAX;
     }
@@ -160,24 +202,28 @@ unsigned long original(Pass pass, unsigned int pixel)
 }
 
 
-/* EN: Decide color coverage independently of the driver, including rejections.
- * RU: Определить ожидаемое покрытие независимо от драйвера с учётом отказов. */
-bool painted(Pass pass, unsigned int pixel)
+/* EN: Derive one pixel's color coverage and new stencil byte by the CPU
+ * rules. Depth failure takes precedence even if stencil would also fail.
+ * RU: Получить покрытие и новый байт трафарета по правилам CPU. При
+ * двойном отказе сначала обрабатывается непрохождение проверки глубины. */
+bool painted(Pass pass, unsigned int pixel, const FvmDrawTarget &target, bool back, unsigned char &stencil)
 {
-    if (pass == NoDepth)
-    {
-        return true;
-    }
-    if ((pixel & NearBit) || pass == RoundTrip || pass == Back || pass == CullFront ||
-        pass == LateFailure || pass == StencilWrite || pass == Multisample)
+    if (pass == RoundTrip || pass == Back || pass == CullFront || pass == LateFailure ||
+        pass == ReadFailure || pass == Ambiguous || pass == AmbiguousBack || pass == Multisample)
     {
         return false;
     }
-    if (pass == RedScissor)
+    if ((pass == RedScissor || pass == PartialMask) && (pixel % Side < FirstX || pixel % Side >= LastX))
     {
-        return pixel % Side >= FirstX && pixel % Side < LastX;
+        return false;
     }
-    return pass != Stencil || (pixel & 1U);
+    const FVM_GraphicsStencilFaceState &face = back ? target.stencil.back : target.stencil.front;
+    const bool depthOK = !target.state.depth_test ||
+        fvm_draw_depth_compare(target.state.compare, DrawnDepth, original(pass, pixel));
+    const bool stencilOK = fvm_draw_stencil_compare(&target.stencil, face.compare, stencil) != 0;
+    fvm_draw_stencil_update(&target.stencil, !depthOK ? face.depth_fail :
+        (stencilOK ? face.both_pass : face.stencil_fail), &stencil);
+    return depthOK && stencilOK;
 }
 
 
@@ -185,23 +231,25 @@ bool painted(Pass pass, unsigned int pixel)
  * quantization step. Depth not written by this pass must be identical.
  * RU: Проверить все байты. Шаг квантования допускается только для новой
  * глубины. Неизменённые значения глубины должны совпасть точно. */
-bool check(Pass pass, const unsigned char *color, const unsigned char *depth)
+bool check(Pass pass, const FvmDrawTarget &target, const unsigned char *depth, bool back)
 {
+    const unsigned char *color = target.pixels;
     for (unsigned int i = 0; i < Count; ++i)
     {
-        const bool changed = painted(pass, i);
-        const bool whole = changed && pass != RedScissor;
-        const bool write = changed && pass != ReadOnly && pass != NoDepth;
+        unsigned char stencil = static_cast<unsigned char>(i);
+        const bool changed = painted(pass, i, target, back, stencil);
+        const bool whole = changed && pass != RedScissor && pass != PartialMask;
+        const bool write = changed && target.state.depth_write;
         const unsigned long expected = write ? DrawnDepth : original(pass, i);
         const unsigned long actual = fvm_draw_depth_read(depth);
         const unsigned long delta = actual > expected ? actual - expected : expected - actual;
-        if (delta > (write ? 1UL : 0UL) || depth[FVM_DRAW_STENCIL_OFFSET] != static_cast<unsigned char>(i) ||
+        if (delta > (write ? 1UL : 0UL) || depth[FVM_DRAW_STENCIL_OFFSET] != stencil ||
             color[0] != (changed ? (pass == Add ? 214 : 191) : 23) ||
             color[1] != (whole ? (pass == Add ? 95 : 64) : 31) ||
-            color[2] != (whole ? (pass == Add ? 73 : 32) : 41) || color[3] != 255)
+            color[2] != (whole ? (pass == Add ? 73 : 32) : 41) || color[3] != (whole ? 255 : InitialAlpha))
         {
-            std::fprintf(stderr, "pass %d pixel %u RGBA=%u,%u,%u,%u D24=%lu expected=%lu S8=%u\n",
-                pass, i, color[0], color[1], color[2], color[3], actual, expected, depth[FVM_DRAW_STENCIL_OFFSET]);
+            std::fprintf(stderr, "pass %d pixel %u RGBA=%u,%u,%u,%u D24=%lu expected=%lu S8=%u expected=%u\n",
+                pass, i, color[0], color[1], color[2], color[3], actual, expected, depth[FVM_DRAW_STENCIL_OFFSET], stencil);
             return false;
         }
         color += Channels;
@@ -226,7 +274,7 @@ void setup(Pass pass, FvmDrawTarget &target)
     {
         target.state.cull = FVM_GRAPHICS_CULL_FRONT;
     }
-    if (pass == RedScissor)
+    if (pass == RedScissor || pass == PartialMask)
     {
         target.state.scissor_enabled = 1;
         target.state.scissor.x = FirstX;
@@ -239,9 +287,16 @@ void setup(Pass pass, FvmDrawTarget &target)
         target.stencil.read_mask = 1;
         target.stencil.reference = 1;
     }
-    if (pass == StencilWrite)
+    if (pass == Ambiguous || pass == AmbiguousBack)
     {
-        target.stencil.front.both_pass = FVM_GRAPHICS_STENCIL_SET;
+        FVM_GraphicsStencilFaceState &face = pass == Ambiguous ? target.stencil.front : target.stencil.back;
+        face.compare = FVM_GRAPHICS_COMPARE_EQUAL;
+        face.depth_fail = FVM_GRAPHICS_STENCIL_ZERO;
+        face.stencil_fail = FVM_GRAPHICS_STENCIL_INVERT;
+    }
+    if (pass == LateFailure || pass == ReadFailure)
+    {
+        target.stencil.front.both_pass = FVM_GRAPHICS_STENCIL_INVERT;
     }
     if (pass == Add)
     {
@@ -251,11 +306,44 @@ void setup(Pass pass, FvmDrawTarget &target)
 }
 
 
+/* EN: Set the selected face independently. Exercise action on passing
+ * pixels, failing pixels or both. The other face must keep the original S8.
+ * RU: Настроить выбранную грань отдельно. Проверить действие при прохождении
+ * и при отказе. Другая грань должна сохранять исходный байт S8. */
+void setup_stencil(Pass pass, FvmDrawTarget &target, bool back, FVM_GraphicsStencilAction action)
+{
+    FVM_GraphicsStencilState &stencil = target.stencil;
+    FVM_GraphicsStencilFaceState &face = back ? stencil.back : stencil.front;
+    stencil.reference = Reference;
+    stencil.read_mask = ReadBits;
+    if (pass == PartialMask || pass == ZeroMask)
+    {
+        stencil.write_mask = pass == PartialMask ? WriteBits : 0U;
+    }
+    target.state.depth_test = pass != StencilOnly && pass != PartialMask;
+    target.state.depth_write = pass != StencilOnly && pass != StencilAlways;
+    if (pass == DepthAlways || pass == DepthNever)
+    {
+        target.state.compare = pass == DepthAlways ? FVM_GRAPHICS_COMPARE_ALWAYS : FVM_GRAPHICS_COMPARE_NEVER;
+    }
+    if (pass != StencilOnly && pass != StencilAlways)
+    {
+        face.compare = FVM_GRAPHICS_COMPARE_EQUAL;
+    }
+    const FVM_GraphicsStencilAction other =
+        action == FVM_GRAPHICS_STENCIL_INVERT ? FVM_GRAPHICS_STENCIL_ZERO : FVM_GRAPHICS_STENCIL_INVERT;
+    face.both_pass = pass == StencilOnly || pass == PartialMask ? action : other;
+    face.depth_fail = pass == DepthAlways || pass == PartialMask ? other : action;
+    face.stencil_fail = pass == DepthNever || pass == StencilAlways ? other : action;
+}
+
+
 /* EN: Exercise one pass in a borrowed current context, overriding only the
  * local dispatch for forced portable readback and controlled failure.
  * RU: Выполнить один проход в активном контексте. Для переносимого чтения
  * и управляемой ошибки подменять функции только в локальной таблице. */
-bool run(FvmGl gl, Pass pass, bool portable, FvmGlesDepthCache &cache)
+bool run(FvmGl gl, Pass pass, bool portable, FvmGlesDepthCache &cache,
+    bool back, FVM_GraphicsStencilAction action)
 {
     unsigned char rgba[Count * Channels];
     unsigned char depth[Count * FVM_DRAW_DEPTH_STRIDE];
@@ -272,27 +360,32 @@ bool run(FvmGl gl, Pass pass, bool portable, FvmGlesDepthCache &cache)
     }
     fvm_draw_stencil_reset(&target.stencil);
     setup(pass, target);
+    if (pass >= StencilOnly)
+    {
+        setup_stencil(pass, target, back, action);
+    }
     for (unsigned int i = 0; i < Count; ++i)
     {
         unsigned char *pixel = rgba + i * Channels;
         pixel[0] = 23;
         pixel[1] = 31;
         pixel[2] = 41;
-        pixel[3] = 255;
+        pixel[3] = InitialAlpha;
         fvm_draw_depth_write(depth + i * FVM_DRAW_DEPTH_STRIDE, original(pass, i));
         depth[i * FVM_DRAW_DEPTH_STRIDE + FVM_DRAW_STENCIL_OFFSET] = static_cast<unsigned char>(i);
     }
     FvmGlesDepthCache cold = FvmGlesDepthCache();
     FvmGlesTarget state = FvmGlesTarget();
     state.cache = pass == LateFailure ? &cold : &cache;
-    const bool ready = fvm_gles_begin_target(&gl, &target, &state);
-    bool ok = !ready && (pass == StencilWrite || pass == Multisample);
-    if (ready && pass != StencilWrite && pass != Multisample && (pass == RoundTrip || draw(gl, pass == Back)))
+    if (portable || pass == LateFailure)
     {
-        if (portable || pass == LateFailure)
-        {
-            gl.glGetStringi = no_extension;
-        }
+        gl.glGetStringi = no_extension;
+    }
+    const bool reject = pass == Ambiguous || pass == AmbiguousBack || pass == Multisample;
+    const bool ready = fvm_gles_begin_target(&gl, &target, &state);
+    bool ok = !ready && reject;
+    if (ready && !reject && (pass == RoundTrip || draw(gl, back)))
+    {
         if (pass == LateFailure)
         {
             realDelete = gl.glDeleteProgram;
@@ -300,11 +393,24 @@ bool run(FvmGl gl, Pass pass, bool portable, FvmGlesDepthCache &cache)
             gl.glCreateShader = no_shader;
             gl.glDeleteProgram = record_delete;
         }
+        else if (pass == ReadFailure)
+        {
+            realRead = gl.glReadPixels;
+            realError = gl.glGetError;
+            readsLeft = cache.direct ? 2U : 3U;
+            injected = false;
+            gl.glReadPixels = observe_read;
+            gl.glGetError = fail_last_read;
+        }
         else if (pass == Front)
         {
             gl.glCreateProgram = no_program;
         }
-        ok = fvm_gles_read_target(&gl, &target, &state) == (pass != LateFailure);
+        ok = fvm_gles_read_target(&gl, &target, &state) == (pass != LateFailure && pass != ReadFailure);
+        if (pass == ReadFailure)
+        {
+            ok = ok && injected && !readsLeft && (cache.direct || cache.stencilProgram);
+        }
         if (pass == LateFailure)
         {
             ok = ok && deletedProgram != 0 && cold.program == 0;
@@ -316,7 +422,7 @@ bool run(FvmGl gl, Pass pass, bool portable, FvmGlesDepthCache &cache)
     }
     fvm_gles_release_target(&gl, &state);
     fvm_gles_release_depth_cache(&gl, &cold);
-    return ok && gl.glGetError() == GL_NO_ERROR && check(pass, rgba, depth);
+    return ok && gl.glGetError() == GL_NO_ERROR && check(pass, target, depth, back);
 }
 
 }
@@ -343,16 +449,28 @@ int main()
         FvmGlesDepthCache portable = FvmGlesDepthCache();
         for (int pass = RoundTrip; ok && pass != EndPass; ++pass)
         {
-            ok = run(*gl, static_cast<Pass>(pass), false, native) &&
-                run(*gl, static_cast<Pass>(pass), true, portable);
-            if (!ok)
+            const int last = pass >= StencilOnly ? FVM_GRAPHICS_STENCIL_DECREMENT_WRAP : FVM_GRAPHICS_STENCIL_KEEP;
+            const int faces = pass >= StencilOnly ? 2 : 1;
+            for (int face = 0; ok && face < faces; ++face)
             {
-                std::fprintf(stderr, "GLES target failed in pass %d\n", pass);
+                const bool back = face != 0 || pass == Back || pass == AmbiguousBack;
+                for (int op = FVM_GRAPHICS_STENCIL_KEEP; ok && op <= last; ++op)
+                {
+                    const Pass test = static_cast<Pass>(pass);
+                    const FVM_GraphicsStencilAction action = static_cast<FVM_GraphicsStencilAction>(op);
+                    ok = run(*gl, test, false, native, back, action) &&
+                        run(*gl, test, true, portable, back, action);
+                    if (!ok)
+                    {
+                        std::fprintf(stderr, "GLES pass %d back=%d action=%d failed\n", pass, back, op);
+                    }
+                }
             }
         }
         fvm_gles_release_depth_cache(gl, &native);
         fvm_gles_release_depth_cache(gl, &portable);
-        ok = ok && !native.checked && !portable.program && gl->glGetError() == GL_NO_ERROR;
+        ok = ok && !native.checked && !portable.program && !native.stencilProgram &&
+            !portable.stencilProgram && gl->glGetError() == GL_NO_ERROR;
         fvm_egl_leave(owner);
     }
     std::printf("GLES framebuffer %s on %s\n", ok ? "PASS" : "FAIL", fvm_egl_renderer(owner));

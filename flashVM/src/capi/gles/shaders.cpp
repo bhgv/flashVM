@@ -6,6 +6,7 @@
  */
 #include "shaders.hpp"
 #include "textures.hpp"
+#include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +14,7 @@
 extern "C"
 {
 #include "../graphics_program_private.h"
+#include "../graphics_half_private.h"
 }
 
 
@@ -154,27 +156,209 @@ void uploadBank(const FvmGl *gl, const GLint *locations, const float bank[][4], 
     }
 }
 
+
+/* EN: One conservative vector bound. An unknown finite float can reach
+ * FLT_MAX. Only components copied from known constants can certify a cube
+ * direction. Keep their mask independent of the bound on all four lanes.
+ * RU: Консервативная оценка вектора. Неизвестный конечный float достигает
+ * FLT_MAX. Направление куба подтверждают только компоненты известных констант.
+ * Их маска не зависит от общей границы четырёх компонент. */
+struct Bound
+{
+    double magnitude;     /* Maximum absolute value / Верхняя граница модуля. */
+    unsigned int nonzero; /* Proven nonzero lanes / Заведомо ненулевые компоненты. */
+};
+
+
+/* EN: Read one current constant vector. Exclude subnormals and their immediate
+ * neighbors as nonzero witnesses, allowing for interpolation and flushing.
+ * RU: Прочитать текущую константу. Не опираться на субнормальные значения и
+ * ближайшие к ним при проверке на ноль из-за интерполяции и округления. */
+Bound constant_bound(const float *values)
+{
+    Bound result = {};
+    for (unsigned int i = 0; i < AGAL_INDEX_LANE_COUNT; ++i)
+    {
+        const double magnitude = values[i] < 0.0f ? -values[i] : values[i];
+        if (magnitude > result.magnitude)
+        {
+            result.magnitude = magnitude;
+        }
+        if (magnitude >= 2.0 * FLT_MIN)
+        {
+            result.nonzero |= 1U << i;
+        }
+    }
+    return result;
 }
 
 
-/* EN: Reject fragment operations whose domain errors must roll back a draw.
- * GLSL permits an undefined result instead. Vertex domains were checked during
- * the common preflight, before any driver call.
- * RU: Передать CPU фрагментные операции, выход из области определения которых
- * отменяет рисование. GLSL допускает неопределённый результат. Вершины уже
- * проверены общим кодом до вызова драйвера. */
-static bool fragment_domain(const AgalPlan &plan)
+/* EN: Resolve a direct source from the current banks. Apply the packed
+ * swizzle to the guaranteed lanes, retaining the whole register's bound.
+ * RU: Выбрать прямой источник из текущих банков. Переставить гарантированные
+ * компоненты согласно swizzle, сохраняя оценку модуля всего регистра. */
+Bound source_bound(const AgalSource &source, const float constants[][4],
+    const Bound *temps, const Bound *varyings)
 {
+    Bound result = {FLT_MAX, 0};
+    if (source.type == AGAL_CONSTANT && !source.indirect)
+    {
+        result = constant_bound(constants[source.reg]);
+    }
+    else if (source.type == AGAL_TEMP)
+    {
+        result = temps[source.reg];
+    }
+    else if (source.type == AGAL_VARYING && varyings)
+    {
+        result = varyings[source.reg];
+    }
+    const unsigned int available = result.nonzero;
+    result.nonzero = 0;
+    for (unsigned int i = 0; i < AGAL_INDEX_LANE_COUNT; ++i)
+    {
+        const unsigned int lane = (source.swizzle >> (2U * i)) & 3U;
+        if (available & (1U << lane))
+        {
+            result.nonzero |= 1U << i;
+        }
+    }
+    return result;
+}
+
+
+/* EN: Preserve untouched components and invalidate overwritten evidence.
+ * RU: Сохранить незаписанные компоненты и заменить сведения о перезаписанных. */
+void assign_bound(Bound &dest, const Bound &value, unsigned int mask)
+{
+    if (mask == AGAL_ALL || dest.magnitude < value.magnitude)
+    {
+        dest.magnitude = value.magnitude;
+    }
+    dest.nonzero = (dest.nonzero & ~mask) | (value.nonzero & mask);
+}
+
+
+/* EN: A MOV chain from a vertex constant is identical at all vertices.
+ * Bound all other varying data as arbitrary finite floats. Vertex execution
+ * itself was already validated by the common geometry preflight.
+ * RU: Цепочка MOV из константы даёт одно значение во всех вершинах.
+ * Остальные varying считаем произвольными конечными float. Исполнение вершин
+ * уже проверено при общей подготовке геометрии. */
+void varying_bounds(const FVM_GraphicsDevice &device, const AgalPlan &vertex, Bound *varyings)
+{
+    Bound temps[AGAL_TEMPS] = {};
+    const Bound unknown = {FLT_MAX, 0};
+    for (unsigned int i = 0; i < vertex.count; ++i)
+    {
+        const AgalInstruction &ins = vertex.code[i];
+        if (!ins.mask || (ins.type != AGAL_VARYING && ins.type != AGAL_TEMP))
+        {
+            continue;
+        }
+        const Bound value = !vertex.flow && ins.opcode == AGAL_MOV ?
+            source_bound(ins.a, device.vertex_constants, temps, NULL) : unknown;
+        Bound &dest = ins.type == AGAL_TEMP ? temps[ins.reg] : varyings[ins.reg];
+        assign_bound(dest, value, ins.mask);
+    }
+}
+
+
+/* EN: Prove each fragment write finite before submission, even on a shader
+ * cache hit. GL errors do not report arithmetic overflow or a zero cube
+ * direction. Use CPU evaluation when the current inputs cannot exclude either
+ * failure. Overestimate growing magnitudes to cover float rounding.
+ * RU: До отправки проверить конечность каждой записи, в том числе при попадании
+ * в кеш шейдеров. GL не сигнализирует о переполнении и нулевом направлении
+ * куба. Если их нельзя исключить, использовать CPU. Для растущих значений
+ * завышать оценку с запасом на округление float. */
+bool fragment_domain(const FVM_GraphicsDevice &device, const GraphicsProgram &pair)
+{
+    const AgalPlan &plan = pair.fragment;
+    if (plan.flow || plan.derivatives)
+    {
+        return false;
+    }
+    Bound temps[AGAL_TEMPS] = {};
+    Bound varyings[FVM_GRAPHICS_AGAL2_VARYINGS] = {};
+    varying_bounds(device, pair.vertex, varyings);
     for (unsigned int i = 0; i < plan.count; ++i)
     {
-        const unsigned int op = plan.code[i].opcode;
-        if (op == AGAL_DIV || op == AGAL_RCP || op == AGAL_SQT || op == AGAL_RSQ ||
-            op == AGAL_LOG || op == AGAL_EXP || op == AGAL_POW || op == AGAL_NRM)
+        const AgalInstruction &ins = plan.code[i];
+        const Bound a = source_bound(ins.a, device.fragment_constants, temps, varyings);
+        Bound result = {1.0, 0};
+        switch (ins.opcode)
+        {
+            case AGAL_KIL:
+                continue;
+            case AGAL_MOV:
+            case AGAL_NEG:
+            case AGAL_ABS:
+                result = a;
+                break;
+            case AGAL_TEX:
+                if (plan.samplers[ins.b.reg].faces == FVM_GRAPHICS_TEXTURE_CUBE &&
+                    !(a.nonzero & AGAL_XYZ))
+                {
+                    return false;
+                }
+                result.magnitude = plan.version == AGAL2_VERSION ? FVM_HALF_MAX_FINITE : 1.0;
+                break;
+            case AGAL_SAT:
+            case AGAL_FRC:
+            case AGAL_SIN:
+            case AGAL_COS:
+            case AGAL_SGE:
+            case AGAL_SLT:
+            case AGAL_SGN:
+            case AGAL_SEQ:
+            case AGAL_SNE:
+                break;
+            case AGAL_ADD:
+            case AGAL_SUB:
+            case AGAL_MUL:
+            case AGAL_MIN:
+            case AGAL_MAX:
+            case AGAL_CRS:
+            case AGAL_DP3:
+            case AGAL_DP4:
+            {
+                const Bound b = source_bound(ins.b, device.fragment_constants, temps, varyings);
+                const double high = a.magnitude > b.magnitude ? a.magnitude : b.magnitude;
+                const double low = a.magnitude > b.magnitude ? b.magnitude : a.magnitude;
+                if (ins.opcode == AGAL_ADD || ins.opcode == AGAL_SUB)
+                {
+                    result.magnitude = low == 0.0 ? high : 2.0 * high;
+                }
+                else if (ins.opcode == AGAL_MUL)
+                {
+                    result.magnitude = low <= 1.0 ? high : 2.0 * high * low;
+                }
+                else if (ins.opcode == AGAL_MIN || ins.opcode == AGAL_MAX)
+                {
+                    result.magnitude = high;
+                }
+                else
+                {
+                    result.magnitude = 2.0 * AGAL_INDEX_LANE_COUNT * high * low;
+                }
+                break;
+            }
+            default:
+                return false;
+        }
+        if (!(result.magnitude <= FLT_MAX))
         {
             return false;
         }
+        if (ins.type == AGAL_TEMP)
+        {
+            assign_bound(temps[ins.reg], result, ins.mask);
+        }
     }
     return true;
+}
+
 }
 
 
@@ -193,7 +377,7 @@ bool fvm_gles_bind_program(const FvmGl *gl, FVM_GraphicsDevice *device,
         return false;
     }
     const GraphicsProgram *pair = static_cast<const GraphicsProgram *>(entry->local);
-    if (!pair->ready || !fragment_domain(pair->fragment) || !prepare(gl, *pair, device->config.byte_limit, cache))
+    if (!pair->ready || !fragment_domain(*device, *pair) || !prepare(gl, *pair, device->config.byte_limit, cache))
     {
         return false;
     }

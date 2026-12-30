@@ -22,10 +22,14 @@ struct FvmEgl;
 
 
 /* EN: Test an isolated ES3 context with a triangle. Return its owner or NULL.
+ * If allowSoftware is false, any software owner is for name reporting
+ * and close only, without a draw. Test all potential hardware devices.
  * If provided, reason[capacity] gets a terminated diagnostic. May block in the driver.
  * RU: Проверить отдельный контекст ES3 на треугольнике. Вернуть владельца либо NULL.
+ * При allowSoftware == false программный драйвер годится только для чтения
+ * имени и закрытия без рисования. Возможные GPU всегда проверяются рисунком.
  * В reason[capacity], если задан, пишется строка с нулём. Драйвер может блокировать. */
-FvmEgl *fvm_egl_open(char *reason, size_t capacity);
+FvmEgl *fvm_egl_open(char *reason, size_t capacity, bool allowSoftware = true);
 
 
 /* EN: Bind the private context and save the current thread's EGL binding.
@@ -48,6 +52,13 @@ void fvm_egl_close(FvmEgl *owner);
 /* EN: Borrow the driver's renderer name until owner closes, empty for NULL.
  * RU: Заимствовать имя рендерера до закрытия owner, пустое для NULL. */
 const char *fvm_egl_renderer(FvmEgl *owner);
+
+
+/* EN: Classify borrowed renderer name and optional EGL device extensions.
+ * True when name is missing or the driver appears to be software.
+ * RU: Проверить заимствованное имя и необязательные расширения устройства EGL.
+ * True при отсутствии имени или признаках программного драйвера. */
+bool fvm_egl_software_driver(const char *name, const char *extensions);
 
 
 /* EN: True for an absent owner or a known software renderer.

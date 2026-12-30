@@ -21,3 +21,5 @@ in interpreter and JIT. Stencil state and writes are independent of color
 write mask and culling state; both tests must pass before color or depth writes.
 A failed depth test selects depth_fail without comparing stencil. No physical
 GPU or Adobe compatibility claim. [AIR API](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#setStencilActions()).
+
+[Mask example and GLES or CPU selection](STAGE3D_GLES.md)

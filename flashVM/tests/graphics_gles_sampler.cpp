@@ -10,6 +10,7 @@ extern "C"
 }
 #include "graphics_tex_wire_fixture.h"
 #include "flashvm/graphics_target.h"
+#include <cfloat>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -134,6 +135,69 @@ bool renderTexture(FVM_GraphicsDevice *device, FVM_GraphicsHandle indices,
 }
 
 
+/* EN: The reference shader rejects this draw. Check that the backbuffer
+ * retains the expected color and that neither counter advances.
+ * RU: Эталонный шейдер отклоняет вызов. Перед следующим рисованием проверить
+ * исходный цвет expected в буфере и оба счётчика. */
+bool rejected(FVM_GraphicsDevice *device, FVM_GraphicsHandle indices, const unsigned char *expected)
+{
+    const unsigned long accelerated = device->renderer.gles_draws;
+    const unsigned long fallback = device->renderer.cpu_draws;
+    const FVM_RasterColor background = {expected[0], expected[1], expected[2], expected[3]};
+    CHECK(fvm_graphics_device_clear(device, background) == FVM_OK);
+    CHECK(fvm_graphics_device_draw_triangles(device, indices, 0, 2) == FVM_INVALID_ARGUMENT);
+    CHECK(device->renderer.gles_draws == accelerated && device->renderer.cpu_draws == fallback);
+    unsigned char pixels[16];
+    CHECK(fvm_graphics_device_present(device) == FVM_OK);
+    CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK);
+    for (size_t byte = 0; byte < sizeof(pixels); ++byte)
+    {
+        CHECK(pixels[byte] == expected[byte % 4U]);
+    }
+    return true;
+}
+
+
+/* EN: Reuse the compiled shader with new uniforms. Overflow must reject even
+ * an intermediate result hidden behind SAT. A safe repeat resumes on GLES.
+ * RU: Сменить константы скомпилированного шейдера. Даже промежуточное
+ * переполнение до SAT должно отменять вызов. Исправленная пара идёт на GLES. */
+bool arithmetic(FVM_GraphicsDevice *device, FVM_GraphicsHandle program, FVM_GraphicsHandle indices)
+{
+    const Operand temp = {AGAL_TEMP, 0, IDENTITY};
+    const unsigned char background[] = {7, 47, 127, 255};
+    const unsigned char red[] = {255, 0, 0, 255};
+    const float safe[] = {2, 0, 0, 1};
+    const float large[] = {1e30f, 0, 0, 1};
+    const float maximum[] = {FLT_MAX, 0, 0, 1};
+    Movie vertex;
+    Movie fragment;
+    begin(&vertex, 0);
+    emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, position, unused);
+    begin(&fragment, 1);
+    emit(&fragment, AGAL_MUL, AGAL_TEMP, 0, AGAL_ALL, color, color);
+    emit(&fragment, AGAL_SAT, AGAL_OUTPUT, 0, AGAL_ALL, temp, unused);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 1, 1, safe, 4) == FVM_OK);
+    CHECK(frame(device, indices, red));
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 1, 1, large, 4) == FVM_OK);
+    CHECK(rejected(device, indices, background));
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 1, 1, safe, 4) == FVM_OK);
+    CHECK(frame(device, indices, red));
+    begin(&fragment, 1);
+    emit(&fragment, AGAL_ADD, AGAL_OUTPUT, 0, AGAL_ALL, color, color);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 1, 1, maximum, 4) == FVM_OK);
+    CHECK(rejected(device, indices, background));
+    begin(&fragment, 1);
+    emit(&fragment, AGAL_MOV, AGAL_TEMP, 0, AGAL_ALL, color, unused);
+    emit(&fragment, AGAL_DP3, AGAL_OUTPUT, 0, AGAL_ALL, temp, temp);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(rejected(device, indices, background));
+    return true;
+}
+
+
 /* EN: A cross-face linear cube sample requires CPU face clamping. Switch to
  * nearest on the same program and check that GLES resumes on the next batch.
  * RU: Для линейной выборки из куба нужно ограничение по грани на CPU. Переключить
@@ -173,6 +237,21 @@ bool cube(FVM_GraphicsDevice *device, FVM_GraphicsHandle program, FVM_GraphicsHa
     CHECK(fvm_graphics_texture_upload(device, texture, FVM_GRAPHICS_CUBE_POSITIVE_X, 0, green, sizeof(green)) == FVM_OK);
     CHECK(frame(device, indices, green));
     CHECK(device->renderer.cpu_draws == fallback + 1U);
+
+    /* EN: A nonzero W cannot certify XYZ. Check a cache hit and an operand
+     * that swizzles away the only nonzero component of a valid direction.
+     * RU: Ненулевой W не гарантирует направление XYZ. Проверить тот же шейдер
+     * и swizzle, исключающий единственную ненулевую компоненту. */
+    const float zero[] = {0, 0, 0, 1};
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 2, 1, zero, 4) == FVM_OK);
+    CHECK(rejected(device, indices, red));
+    CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_VERTEX, 2, 1, direction, 4) == FVM_OK);
+    CHECK(frame(device, indices, green));
+    const Operand yyyy = {AGAL_VARYING, 0, 85U};
+    begin(&fragment, 1);
+    emit_tex(&fragment, AGAL_OUTPUT, 0, AGAL_ALL, yyyy, 2, 0, 1, 0, 0, 0);
+    CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+    CHECK(rejected(device, indices, red));
     return true;
 }
 
@@ -246,7 +325,7 @@ bool exercise(FVM_GraphicsDevice *device)
     CHECK(fvm_graphics_program_set_constants(device, FVM_GRAPHICS_SHADER_FRAGMENT, 1, 1, blue, 4) == FVM_OK);
     CHECK(frame(device, indices, pixels + 4));
     CHECK(device->renderer.cpu_draws == 0U);
-    return cube(device, program, indices);
+    return arithmetic(device, program, indices) && cube(device, program, indices);
 }
 
 }

@@ -16,6 +16,7 @@ extern "C"
 struct FvmGlesDepthCache
 {
     GLuint program;          /* Linked D24 encoder or zero / Шейдер D24 либо ноль. */
+    GLuint stencilProgram;   /* Linked S8 encoder or zero / Шейдер S8 либо ноль. */
     bool checked;            /* Extension list inspected / Расширения проверены. */
     bool direct;             /* Driver supports packed read / Доступно прямое чтение. */
 };

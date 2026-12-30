@@ -10,10 +10,21 @@
 #define FVM_EGL_TRIANGLE_VERTICES 3  /* Procedural triangle / Вершины треугольника. */
 
 
-/* EN: Match an ASCII lower-case marker anywhere in the renderer's full name.
- * RU: Найти строчный маркер ASCII в полном имени драйвера без учёта регистра. */
-static bool contains_marker(const char *text, const char *marker)
+/* EN: Detect ASCII letters adjacent to a short driver abbreviation.
+ * RU: Отличать латинские буквы рядом с кратким именем драйвера. */
+static bool ascii_letter(char value)
 {
+    return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z');
+}
+
+
+/* EN: Match an ASCII lower-case marker inside a possibly layered renderer name.
+ * For abbreviations, reject embedded words like Timewarp but admit WARP12.
+ * RU: Искать строчную подстроку без учёта регистра в составном имени рендерера.
+ * Сокращения не должны совпадать внутри слов типа Timewarp. WARP12 допустимо. */
+static bool contains_marker(const char *text, const char *marker, bool abbreviated = false)
+{
+    const char *start = text;
     while (*text)
     {
         size_t index = 0;
@@ -30,7 +41,8 @@ static bool contains_marker(const char *text, const char *marker)
             }
             ++index;
         }
-        if (!marker[index])
+        if (!marker[index] && (!abbreviated ||
+            ((text == start || !ascii_letter(text[-1])) && !ascii_letter(text[index]))))
         {
             return true;
         }
@@ -40,17 +52,77 @@ static bool contains_marker(const char *text, const char *marker)
 }
 
 
-/* EN: Software ES drivers can pass the complete rendering probe. Do not select
- * them automatically as GPUs, even through ANGLE or layered Mesa drivers.
- * RU: Программный ES может успешно рисовать. Не выдавать его за аппаратный
- * и при работе через ANGLE или другие драйверы Mesa. */
-static bool software_renderer(const char *name)
+/* EN: Match a complete extension token in a borrowed EGL string, possibly NULL.
+ * RU: Найти полное имя расширения в заимствованной строке EGL или вернуть false при NULL. */
+static bool has_extension(const char *list, const char *name)
+{
+    if (!list)
+    {
+        return false;
+    }
+    const size_t length = std::strlen(name);
+    const char *found = std::strstr(list, name);
+    while (found)
+    {
+        if ((found == list || found[-1] == ' ') && (!found[length] || found[length] == ' '))
+        {
+            return true;
+        }
+        found = std::strstr(found + length, name);
+    }
+    return false;
+}
+
+
+/* EN: Return the current display device's borrowed extension list when supported.
+ * Use the active adapter, not the first member of a multi-GPU enumeration.
+ * RU: Получить заимствованный список расширений устройства текущего дисплея.
+ * На машине с несколькими GPU важен выбранный адаптер, а не первый в списке. */
+static const char *device_extensions(const FvmEgl &owner)
+{
+    const FvmEglApi &api = owner.api;
+    if (!api.queryDeviceStringEXT)
+    {
+        return NULL;
+    }
+    const char *client = api.queryString(EGL_NO_DISPLAY, EGL_EXTENSIONS);
+    if (!has_extension(client, "EGL_EXT_device_base") && !has_extension(client, "EGL_EXT_device_query"))
+    {
+        return NULL;
+    }
+    const __eglMustCastToProperFunctionPointerType address = api.getProcAddress("eglQueryDisplayAttribEXT");
+    PFNEGLQUERYDISPLAYATTRIBEXTPROC query;
+    if (!address || sizeof(address) != sizeof(query))
+    {
+        return NULL;
+    }
+    std::memcpy(&query, &address, sizeof(query));
+    EGLAttrib adapter = 0;
+    if (!query(owner.display, EGL_DEVICE_EXT, &adapter) || !adapter)
+    {
+        return NULL;
+    }
+    return api.queryDeviceStringEXT(reinterpret_cast<EGLDeviceEXT>(adapter), EGL_EXTENSIONS);
+}
+
+
+/* EN: Classify a complete GL_RENDERER and optional device extensions before
+ * truncating the diagnostic. An emulator can forward draws to a real GPU,
+ * so only its underlying software renderer or an explicit device flag counts.
+ * RU: Проверить полное имя GL_RENDERER и необязательные расширения устройства
+ * до сокращения диагностики. Эмулятор может передавать вызовы реальному GPU,
+ * поэтому учитывается программный драйвер внутри или явный флаг устройства. */
+bool fvm_egl_software_driver(const char *name, const char *extensions)
 {
     static const char *const markers[] = {
         "llvmpipe", "softpipe", "swrast", "swiftshader", "software", "lavapipe",
-        "basic render driver", "basic display adapter", "microsoft warp",
-        "gdi generic", "mesa x11", "swr (", "warp rasterizer"
+        "basic render driver", "basic display adapter", "microsoft basic render",
+        "gdi generic", "mesa x11", "pixelflinger", "reference rasterizer"
     };
+    if (!name || !*name || has_extension(extensions, "EGL_MESA_device_software"))
+    {
+        return true;
+    }
     for (size_t i = 0; i < sizeof(markers) / sizeof(markers[0]); ++i)
     {
         if (contains_marker(name, markers[i]))
@@ -58,7 +130,7 @@ static bool software_renderer(const char *name)
             return true;
         }
     }
-    return false;
+    return contains_marker(name, "warp", true) || contains_marker(name, "swr", true);
 }
 
 
@@ -184,7 +256,7 @@ static bool render_probe(const FvmGl &gl, GLuint program)
 
 
 /* EN/RU: See egl_private.hpp / См. egl_private.hpp. */
-const char *fvm_egl_probe(FvmEgl &owner)
+const char *fvm_egl_probe(FvmEgl &owner, bool allowSoftware)
 {
     const FvmGl &gl = owner.gl;
     GLint major = 0;
@@ -194,7 +266,7 @@ const char *fvm_egl_probe(FvmEgl &owner)
     {
         return "Invalid GLES3 renderer";
     }
-    owner.software = software_renderer(name);
+    owner.software = fvm_egl_software_driver(name, device_extensions(owner));
     size_t length = std::strlen(name);
     if (length >= sizeof(owner.renderer))
     {
@@ -202,6 +274,10 @@ const char *fvm_egl_probe(FvmEgl &owner)
     }
     std::memcpy(owner.renderer, name, length);
     owner.renderer[length] = 0;
+    if (owner.software && !allowSoftware)
+    {
+        return NULL;
+    }
     const GLuint program = probe_program(gl);
     if (!program)
     {

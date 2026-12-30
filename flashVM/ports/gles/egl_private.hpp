@@ -77,8 +77,10 @@ bool fvm_egl_load_gl(FvmEgl &owner);
 void fvm_egl_unload(FvmEgl &owner);
 
 
-/* EN: Verify a real shader draw in the current owner. Return NULL or a static error.
- * RU: Проверить исполнение шейдеров текущего owner. Вернуть NULL или строку ошибки. */
-const char *fvm_egl_probe(FvmEgl &owner);
+/* EN: Verify a real draw on the current owner unless a software driver
+ * will be rejected by policy. Return NULL or a static error.
+ * RU: Проверить отрисовку текущего owner, кроме программных драйверов,
+ * исключённых параметром allowSoftware. Вернуть NULL или строку ошибки. */
+const char *fvm_egl_probe(FvmEgl &owner, bool allowSoftware);
 
 #endif

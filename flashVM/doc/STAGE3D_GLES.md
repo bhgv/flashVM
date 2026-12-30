@@ -28,7 +28,7 @@ ctest -V -R '^flashvm_tests_avm2_stage3d_models'
 | backend=cpu, hardware=0 | No suitable driver, software GL detected, explicit CPU selection or a CPU-only build. |
 | backend=gles3, hardware=0 | Explicit software GL diagnostic. Useful for testing the full API on a build server. |
 
-The probe recognizes known software names including llvmpipe, softpipe, SwiftShader and WARP. Renderer strings are driver reports. An unfamiliar software driver may evade this heuristic. A physical GPU test must confirm the adapter and the draw counts.
+When EGL exposes the current display device, the probe checks it for EGL_MESA_device_software. It also checks GL_RENDERER for known software names including llvmpipe, softpipe, SwiftShader and WARP. ANGLE and Android Emulator can forward calls to a physical adapter. An unfamiliar software driver without an explicit flag may evade this heuristic. AUTO skips shader compilation for a known software driver that cannot be selected. To test it use --allow-software-gl. Every candidate for hardware rendering must pass the draw probe. A physical GPU test must confirm the adapter and the draw counts.
 
 ## Request the device from ActionScript
 
@@ -61,10 +61,35 @@ AUTO is the default. SOFTWARE bypasses the driver. [Matching profiles](AVM2_STAG
 
 1. [EGL discovery](../ports/gles/egl_runtime.cpp) tries a native or surfaceless display and, where available on Linux, enumerated adapters. It saves and restores the current thread's EGL API, context and surfaces. A separate [smoke draw](../ports/gles/egl_probe.cpp) compiles shaders, tests depth ordering and checks the pixel before admission.
 2. [Common validation](../src/capi/graphics_draw.c) checks resource ownership, texture feedback, indices, vertex execution, clipping and covered bounds. The driver receives compact vertices, uint32 indices and the translated AGAL program. Host index 65535 stays usable. Vertex preflight consumes work once. A successful GLES batch charges a conservative fragment per bounding-box sample before publication. A CPU retry bills actual fragment work.
-3. [GLES submission](../src/capi/gles/batch.cpp) supports single-sample RGBA8 back buffers and texture targets, D24S8 depth tests and writes, read-only stencil, winding and scissor, channel masks, factor blending, 2D filtering and mipmaps, and nearest cube samples. One linked shader pair is cached by source. Re-uploading to the same Program3D cannot reuse stale code.
+3. [GLES submission](../src/capi/gles/batch.cpp) supports single-sample RGBA8 back buffers and texture targets, D24S8 depth tests and writes, stencil tests and updates, winding and scissor, channel masks, factor blending, 2D filtering and mipmaps, and nearest cube samples. One linked shader pair is cached by source. Re-uploading to the same Program3D cannot reuse stale code.
 4. [Readback](../src/capi/gles/target.cpp) copies color and any changed depth before publishing. Without packed depth readback, a second shader encodes D24 and preserves unchanged codes. Unsupported states and driver errors leave an intact source image for CPU rasterization. A failed EGL bind disables acceleration until reselection or recreation.
 
-MSAA, multiple color attachments, half-float targets, stencil writes, straight-alpha source-over, linear cube filtering and domain-sensitive fragment operations such as division or normalization use the CPU. Driver float arithmetic and subpixel snapping can affect coverage and depth. The renderer does synchronous upload and readback per batch. It does not keep an entire frame on the GPU. Measure on target hardware before estimating any speedup.
+MSAA, multiple color attachments, half-float targets, straight-alpha source-over, linear cube filtering and domain-sensitive fragment operations such as division or normalization use the CPU. Driver float arithmetic and subpixel snapping can affect coverage and depth. The renderer does synchronous upload and readback per batch. It does not keep an entire frame on the GPU. Measure on target hardware before estimating any speedup.
+
+[AGAL range checks](../src/capi/gles/shaders.cpp) run before every draw, including shader cache hits. For instance, changing a constant from 2 to 1e30 may overflow float in `mul ft0, fc1, fc1` before color saturation. If safe bounds cannot be established, the CPU checks intermediate results. Cube sampling needs at least one provably nonzero XYZ component after swizzling. Otherwise it uses the CPU. Fragment matrices, branches and explicit derivatives also use the CPU.
+
+## Stencil masks and updates
+
+For example, to mask a window, disable color writes and face culling, then draw the window shape with SET. Enable color writes and draw the contents with EQUAL. The first pass writes one to the low bit. The second keeps it. Use a D24S8 attachment and bind the geometry, program and attributes first.
+
+```as3
+ctx.clear(0, 0, 0, 1, 1, 0);
+ctx.setDepthTest(false, "always");
+ctx.setCulling("none");
+ctx.setStencilReferenceValue(1, 1, 1);
+ctx.setColorMask(false, false, false, false);
+ctx.setStencilActions("frontAndBack", "always", "set", "keep", "keep");
+ctx.drawTriangles(maskIndices);
+ctx.setColorMask(true, true, true, true);
+ctx.setStencilActions("frontAndBack", "equal", "keep", "keep", "keep");
+ctx.drawTriangles(sceneIndices);
+ctx.setStencilActions("frontAndBack", "always", "keep", "keep", "keep");
+ctx.present();
+```
+
+[Per-face state](../src/capi/gles/pipeline.cpp) supports all eight S8 actions and separate read and write masks. FlashVM checks depth first. GLES checks stencil first. When both tests can fail, depth can sometimes pass and the failure actions differ, writable stencil uses the CPU. With depth NEVER, depth failure always wins.
+
+GL_NV_read_depth_stencil returns D24 and S8 together. Otherwise writable stencil requires eight full-screen passes, one per bit, to assemble the value in the red channel of a temporary surface. This costs extra work on mobile GPUs. The pending color image is already stored separately. A failed transfer publishes none of the new planes.
 
 ## Platforms and verification
 

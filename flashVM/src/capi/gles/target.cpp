@@ -116,15 +116,17 @@ bool compile(const FvmGl *gl, GLuint program, GLenum type, const char *source)
 }
 
 
-/* EN: Convert one D24 sample per pixel to three little-endian color bytes.
+/* EN: Link the S8 transfer program if stencil is set, otherwise the D24 encoder.
+ * Convert one D24 sample per pixel to three little-endian color bytes.
  * GLES 3 allows sampling D24S8 even when depth glReadPixels is unavailable.
  * Use a second texture with the previous D24 values. Matching samples keep
  * their original bytes, avoiding drift from UNORM conversion on every draw.
- * RU: Перенести D24 каждого пикселя в три байта цвета от младшего к старшему.
+ * RU: Собрать программу для S8 при stencil или иначе для D24.
+ * Перенести D24 каждого пикселя в три байта цвета от младшего к старшему.
  * GLES 3 позволяет читать текстуру D24S8 и без glReadPixels для глубины.
  * Вторая текстура содержит прежние D24. Совпадающие пробы сохраняют исходные
  * байты, чтобы преобразование UNORM не накапливало погрешности. */
-bool link_encoder(const FvmGl *gl, GLuint program)
+bool link_encoder(const FvmGl *gl, GLuint program, bool stencil)
 {
     static const char vertex[] = /* Oversized triangle / Треугольник на весь кадр. */
         "#version 300 es\n"
@@ -147,7 +149,14 @@ bool link_encoder(const FvmGl *gl, GLuint program)
         "    uvec3 bytes = uvec3(code, code >> 8u, code >> 16u) & 255u;\n"
         "    packedColor = vec4(vec3(bytes) / 255.0, d == old ? 0.0 : 1.0);\n"
         "}\n";
-    if (!compile(gl, program, GL_VERTEX_SHADER, vertex) || !compile(gl, program, GL_FRAGMENT_SHADER, fragment))
+    static const char bit[] = /* Add one S8 bit / Добавление бита S8. */
+        "#version 300 es\n"
+        "precision highp float;\n"
+        "uniform highp int weight;\n"
+        "out vec4 packedColor;\n"
+        "void main() { packedColor = vec4(float(weight) / 255.0, 0.0, 0.0, 0.0); }\n";
+    if (!compile(gl, program, GL_VERTEX_SHADER, vertex) ||
+        !compile(gl, program, GL_FRAGMENT_SHADER, stencil ? bit : fragment))
     {
         return false;
     }
@@ -201,10 +210,87 @@ bool encode(const FvmGl *gl, GLuint program, const FvmDrawTarget *target, const 
 }
 
 
-/* EN: Stage depth into packed without changing target. Both transfer methods
- * converge to the VM's byte order and preserve the original S8 plane.
- * RU: Получить глубину в packed без изменения target. Оба пути дают порядок
- * байтов ВМ и сохраняют исходную плоскость S8. */
+/* EN: Sample S8 through fixed-function tests when packed readback is absent.
+ * Draw the value of each set bit additively into the red byte. The original
+ * color is already staged. Only modify the pending VM bytes on success.
+ * RU: При отсутствии прямого чтения получить S8 через проверку трафарета.
+ * Сложить веса установленных битов в красном канале. Исходный цвет уже
+ * сохранён. Обновить рабочие байты ВМ только после успешного чтения. */
+bool encode_stencil(const FvmGl *gl, const FvmDrawTarget *target, FvmGlesTarget *state)
+{
+    FvmGlesDepthCache *cache = state->cache;
+    GLuint program = cache ? cache->stencilProgram : 0;
+    if (!program)
+    {
+        program = gl->glCreateProgram();
+        if (!program || !link_encoder(gl, program, true))
+        {
+            gl->glDeleteProgram(program);
+            return false;
+        }
+        if (cache)
+        {
+            cache->stencilProgram = program;
+        }
+    }
+    const GLint weight = gl->glGetUniformLocation(program, "weight");
+    const size_t count = static_cast<size_t>(target->width) * target->height;
+    unsigned char *transfer = static_cast<unsigned char *>(std::malloc(count * FVM_REFERENCE_RGBA_BYTES));
+    if (weight < 0 || !transfer)
+    {
+        std::free(transfer);
+        if (!cache)
+        {
+            gl->glDeleteProgram(program);
+        }
+        return false;
+    }
+    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, state->depth, 0);
+    gl->glDisable(GL_SCISSOR_TEST);
+    gl->glDisable(GL_CULL_FACE);
+    gl->glDisable(GL_DEPTH_TEST);
+    gl->glViewport(0, 0, target->width, target->height);
+    gl->glColorMask(GL_TRUE, GL_FALSE, GL_FALSE, GL_FALSE);
+    gl->glClearColor(0, 0, 0, 0);
+    gl->glClear(GL_COLOR_BUFFER_BIT);
+    gl->glEnable(GL_STENCIL_TEST);
+    gl->glStencilMask(0);
+    gl->glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+    gl->glEnable(GL_BLEND);
+    gl->glBlendEquation(GL_FUNC_ADD);
+    gl->glBlendFunc(GL_ONE, GL_ONE);
+    gl->glBindVertexArray(0);
+    gl->glUseProgram(program);
+    for (unsigned int bit = 1U; bit <= FVM_GRAPHICS_STENCIL_MASK; bit <<= 1)
+    {
+        gl->glStencilFuncSeparate(GL_FRONT_AND_BACK, GL_NOTEQUAL, 0, bit);
+        gl->glUniform1i(weight, static_cast<GLint>(bit));
+        gl->glDrawArrays(GL_TRIANGLES, 0, FVM_DRAW_TRIANGLE_VERTICES);
+    }
+    gl->glReadPixels(0, 0, target->width, target->height, GL_RGBA, GL_UNSIGNED_BYTE, transfer);
+    gl->glUseProgram(0);
+    if (!cache)
+    {
+        gl->glDeleteProgram(program);
+    }
+    const bool success = gl->glGetError() == GL_NO_ERROR;
+    if (success)
+    {
+        unsigned char *bytes = reinterpret_cast<unsigned char *>(state->packed);
+        for (size_t i = 0; i < count; ++i)
+        {
+            bytes[i * FVM_DRAW_DEPTH_STRIDE + FVM_DRAW_STENCIL_OFFSET] = transfer[i * FVM_REFERENCE_RGBA_BYTES];
+        }
+    }
+    std::free(transfer);
+    return success;
+}
+
+
+/* EN: Stage D24S8 into packed without changing target. Direct transfers
+ * use native uint32. Portable stencil runs after the final depth conversion.
+ * RU: Получить D24S8 в packed без изменения target. Прямой путь даёт
+ * машинные uint32. Переносимый путь получает S8 после преобразования D24. */
 bool read_depth(const FvmGl *gl, const FvmDrawTarget *target, FvmGlesTarget *state)
 {
     FvmGlesDepthCache *cache = state->cache;
@@ -222,7 +308,7 @@ bool read_depth(const FvmGl *gl, const FvmDrawTarget *target, FvmGlesTarget *sta
     {
         gl->glReadPixels(0, 0, target->width, target->height, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, state->packed);
     }
-    else
+    else if (target->state.depth_write)
     {
         GLuint program = cache ? cache->program : 0;
         if (!program)
@@ -232,7 +318,7 @@ bool read_depth(const FvmGl *gl, const FvmDrawTarget *target, FvmGlesTarget *sta
             {
                 return false;
             }
-            if (!link_encoder(gl, program))
+            if (!link_encoder(gl, program, false))
             {
                 gl->glDeleteProgram(program);
                 return false;
@@ -258,21 +344,29 @@ bool read_depth(const FvmGl *gl, const FvmDrawTarget *target, FvmGlesTarget *sta
     }
     const size_t count = static_cast<size_t>(target->width) * target->height;
     unsigned char *bytes = reinterpret_cast<unsigned char *>(state->packed);
+    const bool stencil = fvm_gles_writes_stencil(target->stencil);
     for (size_t i = 0; i < count; ++i)
     {
         const size_t offset = i * FVM_DRAW_DEPTH_STRIDE;
+        const unsigned char *old = target->depth + offset;
         if (direct)
         {
-            fvm_draw_depth_write(bytes + offset, state->packed[i] >> FVM_GLES_STENCIL_BITS);
+            const GLuint value = state->packed[i];
+            fvm_draw_depth_write(bytes + offset, target->state.depth_write ?
+                value >> FVM_GLES_STENCIL_BITS : fvm_draw_depth_read(old));
+            bytes[offset + FVM_DRAW_STENCIL_OFFSET] = stencil ?
+                static_cast<unsigned char>(value) : old[FVM_DRAW_STENCIL_OFFSET];
         }
-        else if (!bytes[offset + FVM_DRAW_STENCIL_OFFSET])
+        else if (!target->state.depth_write || !bytes[offset + FVM_DRAW_STENCIL_OFFSET])
         {
-            std::memcpy(bytes + offset, target->depth + offset, FVM_DRAW_DEPTH_STRIDE);
-            continue;
+            std::memcpy(bytes + offset, old, FVM_DRAW_DEPTH_STRIDE);
         }
-        bytes[offset + FVM_DRAW_STENCIL_OFFSET] = target->depth[offset + FVM_DRAW_STENCIL_OFFSET];
+        else
+        {
+            bytes[offset + FVM_DRAW_STENCIL_OFFSET] = old[FVM_DRAW_STENCIL_OFFSET];
+        }
     }
-    return true;
+    return direct || !stencil || encode_stencil(gl, target, state);
 }
 
 }
@@ -335,7 +429,7 @@ bool fvm_gles_read_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget 
         return false;
     }
     const size_t count = static_cast<size_t>(target->width) * target->height;
-    if (target->depth && target->state.depth_write)
+    if (target->depth && (target->state.depth_write || fvm_gles_writes_stencil(target->stencil)))
     {
         if (!read_depth(gl, target, state))
         {
@@ -365,6 +459,10 @@ void fvm_gles_release_depth_cache(const FvmGl *gl, FvmGlesDepthCache *cache)
     if (gl && cache->program)
     {
         gl->glDeleteProgram(cache->program);
+    }
+    if (gl && cache->stencilProgram)
+    {
+        gl->glDeleteProgram(cache->stencilProgram);
     }
     *cache = FvmGlesDepthCache();
 }

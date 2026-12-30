@@ -7,6 +7,11 @@
 #include "target.hpp"
 
 
+/* EN: True if the validated stencil state may change a stored byte.
+ * RU: Возвращает true, если проверенное состояние допускает запись байта. */
+bool fvm_gles_writes_stencil(const FVM_GraphicsStencilState &stencil);
+
+
 /* EN: Apply borrowed target state using the current gl dispatch. False on
  * unsupported semantics or GL errors. Leaves target unchanged on all paths.
  * RU: Установить состояние target через текущую таблицу gl. При несовместимой
