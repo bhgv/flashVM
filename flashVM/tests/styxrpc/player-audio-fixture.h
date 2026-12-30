@@ -7,6 +7,8 @@
 #include "flashvm/movieclip.h"
 #include "flashvm/swf.h"
 #include "flashvm/standard.h"
+#include <stdlib.h>
+#include <string.h>
 
 /* EN: Build a one-frame source-only SWF containing 16 ramp samples and a
  * duplicate SyncNoMultiple event. No external asset or codec.
@@ -70,5 +72,32 @@ static void load_child_movie(FVM_Runtime *runtime, FVM_StyxRpcPlayback *p, FVM_E
     p->state = PLAYBACK_READY;
 }
 
+
+/* EN: Allocate a canonical root timeline with 16/8/8 PCM samples per frame.
+ * Caller transfers the malloc allocation to playback_start_local.
+ * RU: Выделить каноническую шкалу корня, 16/8/8 PCM-отсчётов по кадрам.
+ * Вызвавший передаёт память malloc в playback_start_local. */
+static unsigned char *root_pcm_movie(size_t *size, int malformed)
+{
+    unsigned char swf[] = {
+        'F','W','S',8, 0,0,0,0, 8,0, 0,12, 3,0,
+        0x44,0x0b, 12,0x3e, 16,0,
+        0xe0,0x04, 1,4, 2,4, 3,4, 4,4, 5,4, 6,4, 7,4, 8,4,
+        9,4, 10,4, 11,4, 12,4, 13,4, 14,4, 15,4, 16,4, 0x40,0,
+        0xd0,0x04, 17,4, 18,4, 19,4, 20,4, 21,4, 22,4, 23,4, 24,4, 0x40,0,
+        0xd0,0x04, 25,4, 26,4, 27,4, 28,4, 29,4, 30,4, 31,4, 32,4, 0x40,0,
+        0,0
+    };
+    unsigned char *out = malloc(sizeof(swf));
+    CHECK(out);
+    swf[4] = sizeof(swf);
+    if (malformed)
+    {
+        swf[20] = 0xdf; /* Incorrect first block length. */
+    }
+    memcpy(out, swf, sizeof(swf));
+    *size = sizeof(swf);
+    return out;
+}
 
 #endif

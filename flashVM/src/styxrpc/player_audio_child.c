@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Owner-only child timeline PCM, continuity, holds and clip lifetimes.
- * RU: PCM дочерней шкалы у владельца, непрерывность, паузы и жизнь клипов.
+ * EN: Owner-only root/child timeline PCM, continuity, holds and clip lifetimes.
+ * RU: PCM корневой/дочерней шкалы у владельца, непрерывность, паузы и жизнь клипов.
  */
 #include "player_audio_script.h"
 #include "flashvm/gc.h"

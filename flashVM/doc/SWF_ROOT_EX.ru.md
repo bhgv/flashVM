@@ -20,7 +20,16 @@ FVM_Result fvm_swf_root_ex(FVM_Context *context, unsigned long flags, FVM_Object
 корневой поток звука. Флаг включает проверку потока загруженного фильма и
 пропускает его управляющие записи на шкале. Поддерживаемые дочерние потоки
 остаются активными. Звуки событий и исходные байты
-остаются доступны хосту. Флаги действуют при первом создании корня.
+остаются доступны хосту. Альтернативный режим [`FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS`](../include/flashvm/movieclip.h#L216) (4) декодирует и
+сохраняет поддерживаемые корневые блоки PCM в кадровой таблице
+канонического MovieClip. Используется существующий импортёр потоков спрайта,
+в том числе его бюджет импорта. Перед продвижением установите потоковый
+Sound-провайдер владельца. Парный плеер выбирает этот режим только с явным
+`--audioqueue`: [парные звуковые дорожки](STYX_RPC_PLAYER_AUDIO.ru.md).
+Флаг применим только в [`fvm_swf_root_ex`](../include/flashvm/swf.h#L153), не для произвольного ввода
+[`fvm_movieclip_load_swf_ex`](../include/flashvm/movieclip.h#L226), и не совмещается с MUTE_ROOT_STREAMS.
+Неподдерживаемые или некорректные потоки возвращают ошибки импорта.
+Удержание PCM не означает открытия устройства. Флаги действуют при первом создании корня.
 Последующие вызовы с допустимыми флагами возвращают тот же корень с прежним
 режимом импорта.
 
@@ -49,9 +58,11 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
+| `fvm_movieclip_load_swf_ex` | function | [include/flashvm/movieclip.h:226](../include/flashvm/movieclip.h#L226) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:214](../include/flashvm/movieclip.h#L214) |
+| `FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:216](../include/flashvm/movieclip.h#L216) |
 | `fvm_swf_root_ex` | function | [include/flashvm/swf.h:153](../include/flashvm/swf.h#L153) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

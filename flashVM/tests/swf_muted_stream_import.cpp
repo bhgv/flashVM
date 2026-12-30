@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "flashvm/movieclip.h"
+#include "flashvm/swf.h"
 #include "flashvm/swf_stream_sound.h"
 #include "flashvm/gc.h"
 #include "flashvm/standard.h"
@@ -106,6 +107,16 @@ int main()
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
+    }
+    /* EN: Retained root PCM is explicit and exclusive, not an arbitrary import flag.
+     * RU: Удержание PCM корня — явный несовместимый режим, не общий флаг импорта. */
+    if (fvm_swf_root_ex(c, FVM_SWF_IMPORT_MUTE_ROOT_STREAMS | FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS, &clip) !=
+            FVM_INVALID_ARGUMENT || clip ||
+        fvm_movieclip_load_swf_ex(c, good.begin(), good.size(), "root", FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS, &clip) !=
+            FVM_INVALID_ARGUMENT || clip)
+    {
+        fprintf(stderr, "%s:%d: invalid retained root policy accepted\n", __FILE__, __LINE__);
+        return 1;
     }
     if (!(fvm_movieclip_load_swf(c, good.begin(), good.size(), "root", &clip) == FVM_UNSUPPORTED && !clip))
     {

@@ -59,7 +59,7 @@ extern "C" FVM_Result fvm_swf_root_ex(FVM_Context *context, unsigned long flags,
     }
     *out = 0;
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
-        (flags & ~FVM_SWF_IMPORT_MUTE_ROOT_STREAMS))
+        (flags && flags != FVM_SWF_IMPORT_MUTE_ROOT_STREAMS && flags != FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS))
     {
         return FVM_INVALID_ARGUMENT;
     }

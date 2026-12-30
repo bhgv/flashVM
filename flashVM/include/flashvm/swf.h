@@ -147,9 +147,9 @@ FVM_API FVM_Result fvm_swf_root(FVM_Context *context, FVM_Object **out);
 
 
 /* [GC:] EN: Borrow the same root as fvm_swf_root, applying import flags only on
- * first construction. flags accepts zero or FVM_SWF_IMPORT_MUTE_ROOT_STREAMS.
+ * first construction. flags accepts zero, MUTE_ROOT_STREAMS or RETAIN_ROOT_STREAMS (exclusive).
  * RU: Заимствовать тот же корень, что fvm_swf_root, применив flags только при
- * первом создании. flags принимает ноль или FVM_SWF_IMPORT_MUTE_ROOT_STREAMS. */
+ * первом создании. flags принимает ноль, MUTE_ROOT_STREAMS либо RETAIN_ROOT_STREAMS (раздельно). */
 FVM_API FVM_Result fvm_swf_root_ex(FVM_Context *context, unsigned long flags, FVM_Object **out);
 #ifdef __cplusplus
 }

@@ -212,8 +212,8 @@ FVM_API FVM_Result fvm_movieclip_capture_paths(FVM_Context *context, FVM_Object 
 
 /* Explicit import policy; no other flag bits are accepted. */
 #define FVM_SWF_IMPORT_MUTE_ROOT_STREAMS \
-    1UL /* Validate and omit root streaming sound controls.                                        \
-         */
+    1UL /* Validate and omit root streaming sound controls. */
+#define FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS 4UL /* fvm_swf_root_ex only: decode and retain root PCM by frame. */
 
 
 /* Import with optional root-stream muting; zero flags retain load_swf behavior.

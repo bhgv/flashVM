@@ -1,4 +1,4 @@
-# Authored, linked, progressive and sprite SWF sound in the DisVM-paired player
+# Authored, linked, progressive and timeline SWF sound in the DisVM-paired player
 
 [Русский](STYX_RPC_PLAYER_AUDIO.ru.md) · [Player](STYX_RPC_PLAYER.md) ·
 [DQP1 API](STYX_RPC_PCM_QUEUE.md) · [Worker API](STYX_RPC_PCM_QUEUE_WORKER.md) ·
@@ -23,9 +23,10 @@ the standalone player and its audio backend are unchanged.
    The relative path is an example, not a default. Use the actual path
    exported by the complementary DisVM mount and its exact format.
 3. Upload and start a SWF containing DefineSound/StartSound (for example
-   an authored event sound on its first frame). Pause/resume the player
+   an authored event sound on its first frame), or a root/sprite timeline
+   containing supported SoundStreamHead/SoundStreamBlock controls. Pause/resume the player
    using its existing playback controls. A script StopSounds/stopAllSounds
-   clears every current event voice and requests a remote queue clear.
+   clears every current voice and requests a remote queue clear.
 
 | Argument | Contract |
 | --- | --- |
@@ -57,7 +58,7 @@ the option disables this output path; no implied device grant.
   is checked at owner safe points with a maximum requested wait of 10 ms, or half a block at high rates (minimum 1 ms).
 - On movie replacement, the old worker is cancelled and its exact fid
   retired before another device open. Until retirement completes, the new
-  movie may prepare bounded voices but cannot send them to the old fid.
+  movie may prepare bounded voices but cannot send them to the old fid. A successful old device open is followed by the worker’s ordinary bounded clunk attempt before its finished status is published; no detached deferred cleanup races the new open.
   Shutdown cancels before closing the session and joins after transport
   shutdown.
 
@@ -110,24 +111,34 @@ already mixed tails.
 
 [Controller](../src/styxrpc/player_audio.c) · [Sound and tickets](../src/styxrpc/player_audio_script.c) · [Source-only SWF test](../tests/styxrpc/player-audio.c) · [End-to-end Styx test](../tests/styxrpc/player-audio-wire.c).
 
-## Child MovieClip timeline audio
+## Root and child MovieClip timeline audio
 The existing importer retains decoded PCM for the sprite's SoundStreamHead/
-SoundStreamBlock sequence. The paired owner accepts each **entered** child
+SoundStreamBlock sequence. The paired owner accepts each **entered**
 frame's block, with the imported seek/preroll information and original clip
 routing. Contiguous blocks share the native resampler cursor; a new timeline
 table, explicit navigation or a non-contiguous frame restarts only that
 voice. Child stop/play holds/restores the cursor. Discontinuity or detach
 drops future mixer samples, and StopSounds suppresses the rest of the
 contiguous run until restart. Prepared/remote mixed tails are not selectively
-recalled. The owner pins at most 64 child clips, reconciles attachment and
+recalled. The owner pins at most 64 timeline clips, reconciles attachment and
 playback at safe points, and releases pins on detach or sealed voice
 retirement. Generation retirement destroys the old context and clears the
 slot table before any access to the new context. The same 32 MiB retained
 mixer budget applies; no worker receives clip references or opens devices.
 
-The current main SWF root still requires a separate stream/clock admission
-path; this change does not add it. See [controller](../src/styxrpc/player_audio_child.c)
-and [source-only sprite tests](../tests/styxrpc/player-audio-child.inc).
+With `--audioqueue`, the paired launcher explicitly requests
+[FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS](SWF_ROOT_EX.md) on first root import. The
+canonical root then uses the same validated frame PCM mechanism as sprites,
+not the standalone desktop output. The strict public import defaults and
+the explicit mute mode are unchanged. Invalid replacement does not retire
+the current movie. With no grant, this new root policy is not enabled.
+The 64-slot table includes the root if it has a timeline voice. The root
+clock remains frame-driven, not a physical DAC clock: prepared/queued audio
+can lag behind navigation and no future frames are produced speculatively.
+
+[Controller](../src/styxrpc/player_audio_child.c) ·
+[Sprite tests](../tests/styxrpc/player-audio-child.inc) ·
+[Root admission and timeline test](../tests/styxrpc/player-audio-root.inc).
 
 ## Verification and limits
 
@@ -146,12 +157,31 @@ regression also pass. The AVM2 dynamic Sound regression is skipped in the
 current build without its required fixture. The sprite test checks exact
 PCM after stop/play, contiguous entry, explicit seek, detach and collection,
 plus StopSounds suppression until explicit restart. The wire test includes
-sprite PCM and retirement of an open child generation; six provider opens
-and closes for authored, sprite and progressive movies across interpreter/JIT.
+sprite PCM and retirement of an open child generation. Root coverage uses
+the actual playback admission and frame tick, checks strict rejection
+without the policy, malformed replacement, stop/play, seek and loop.
+The separate DisVM process verifies eight opens and closes for authored,
+sprite, root and progressive movies across interpreter/JIT. A delayed
+provider close and nonblocking marker check prove that the worker has not
+finished ahead of Tclunk (the earlier deferred implementation fails the
+same check). Fifty repeat wire runs pass; the five native DQP1 client/worker
+scenarios also pass, including failure and disconnect.
 
-This is the authored, linked, progressive and sprite Sound slice, not full AIR multimedia support.
+This is the authored, linked, progressive and timeline Sound slice, not full AIR multimedia support.
 Per-sound Stop/NoMultiple currently concern live mixer voices; an already
 mixed or queued tail is not selectively removed or counted. StopSounds
-clears the whole queue asynchronously. Root timeline streams, completion at device presentation time,
+clears the whole queue asynchronously. Compressed-root/sprite codec acceptance, completion at device presentation time,
 clock synchronization, loopback/AEC and physical platform acceptance
 remain open. Hardware may have buffered samples outside the DQP1 FIFO.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:216](../include/flashvm/movieclip.h#L216) |
+<!-- source-links:end -->

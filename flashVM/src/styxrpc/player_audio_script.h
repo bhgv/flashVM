@@ -25,9 +25,9 @@ void fvm_paired_audio_cancel_tickets(FVM_PairedAudio *, unsigned long instance,
 FVM_Result fvm_paired_audio_track_streams(FVM_PairedAudio *audio, size_t frames);
 
 
-/* [GC:] EN: Copy entered-frame child PCM, retain a clip pin only on success.
- * No worker lock or wire I/O. context is the current generation, clip its child.
- * RU: Скопировать PCM кадра дочернего clip в текущем context, закрепить клип
+/* [GC:] EN: Copy entered-frame root/child PCM, retain a clip pin only on success.
+ * No worker lock or wire I/O. context is the current generation, clip its timeline.
+ * RU: Скопировать PCM кадра корневого/дочернего clip в текущем context, закрепить клип
  * только при успехе. Без блокировки worker и сетевого I/O. */
 FVM_Result fvm_paired_audio_child(FVM_Context *, FVM_Object *,
     FVM_ScriptSoundRequest *, FVM_PairedAudio *);

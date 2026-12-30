@@ -46,7 +46,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                             FVM_SWFButtonResources &buttons,
                             bool mute_root_streams,
                             size_t *shared_sound_events,
-                            bool detached_root,
+                            bool retain_root_streams,
                             bool avm2)
 {
     /* Empty DefineSprite class symbols have zero frames and an End-only stream.
@@ -128,7 +128,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
             }
             if (!mute_root_streams || !sprites)
             {
-                if (!timeline.id && !detached_root)
+                if (!timeline.id && !retain_root_streams)
                 {
                     return FVM_UNSUPPORTED;
                 }

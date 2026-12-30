@@ -199,6 +199,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
             playback->symbol_size = symbol_size;
             playback->awaiting_session = flash_peer;
             playback->defer_command_tick = 1;
+            playback->retain_root_pcm = !flash_peer && host.audio.source.path != NULL;
             server = styxrpc_server_create(lane, &styxrpc_module_slot_tree,
                 fvm_styxrpc_playback_slot(playback));
             playback->message_server = server;

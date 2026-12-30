@@ -14,7 +14,7 @@ or take its completion on a later owner turn. Even if the worker has
 completed, another request is refused until the owner takes the completion.
 A full FIFO produces a confirmed [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) operation result with a
 fresh valid status, not a terminal failure. A wire failure or missing
-acknowledgement retires the device; there is no automatic replay.
+acknowledgement retires the device; there is no automatic replay. On retirement the worker completes the ordinary bounded open/clunk attempt itself, rather than scheduling deferred clunk on another thread. This orders exclusive device opens on a healthy transport; no caller on the VM owner waits for that operation.
 
 ```text
 owner                       native worker              DisVM VFS provider

@@ -29,8 +29,8 @@ typedef struct FVM_PairedAudioTicket
 } FVM_PairedAudioTicket;
 
 
-/* [GC:] EN: A pinned child clip, valid only within the active context generation.
- * RU: Закреплённый дочерний клип, только в текущем поколении контекста. */
+/* [GC:] EN: A pinned timeline clip (root or child), valid only within the active context generation.
+ * RU: Закреплённый клип шкалы (корень/спрайт), только в текущем поколении контекста. */
 typedef struct FVM_PairedChildStream
 {
     FVM_Object *clip;          /* Pin belongs to the active movie context. */

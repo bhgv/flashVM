@@ -20,13 +20,15 @@ struct FVM_StyxPcmQueue
     unsigned char wire[STYXRPC_PCM_QUEUE_BLOCK]; /* S16LE staging scratch. */
 };
 
-/* EN: Retire the exact fid, never discover a fallback.
- * RU: Прекратить точный fid, никогда не искать fallback. */
+/* EN: Finish the exact fid's bounded clunk attempt on the I/O worker.
+ * A deferred cleanup thread could race a later exclusive device open.
+ * RU: Закончить ограниченную попытку clunk точного fid в I/O worker.
+ * Отложенное закрытие могло обогнать следующее эксклюзивное открытие. */
 static FVM_Result retire(FVM_StyxPcmQueue *q)
 {
     if (q->file)
     {
-        styxrpc_vfs_close(q->file, q->stop && q->stop(q->state));
+        styxrpc_vfs_close(q->file, 0);
         q->file = NULL;
     }
     return FVM_ERROR;
@@ -84,7 +86,18 @@ FVM_Result fvm_styxrpc_pcm_queue_open(struct StyxClient *session, const char *pa
     q->channels = channels;
     q->stop = stop;
     q->state = state;
-    io = styxrpc_vfs_open_until(session, path, STYXRPC_FILE_RDWR, &q->file, stop, state);
+    if (stop && stop(state))
+    {
+        free(q);
+        return FVM_ERROR;
+    }
+    /* EN: Bound admission by the ordinary RPC deadline, not deferred cancellation.
+     * A racing Topen may acquire the exclusive endpoint; finish its exact clunk
+     * before publishing worker retirement. The VM owner never waits on this call.
+     * RU: Допуск по обычному таймауту RPC, без отложенной отмены.
+     * Topen при гонке может занять устройство; завершить точный clunk до
+     * публикации завершения worker. Владелец VM этот вызов не ждёт. */
+    io = styxrpc_vfs_open(session, path, STYXRPC_FILE_RDWR, &q->file);
     if (io != STYXRPC_IO_OK)
     {
         free(q);

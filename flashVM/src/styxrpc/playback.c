@@ -166,7 +166,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     }
     if (status == FVM_OK)
     {
-        status = fvm_swf_root(context, &root);
+        status = fvm_swf_root_ex(context, playback->retain_root_pcm ? FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS : 0, &root);
     }
     if (status == FVM_OK)
     {

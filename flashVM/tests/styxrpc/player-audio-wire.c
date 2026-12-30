@@ -10,6 +10,7 @@
 #include "client.h"
 #include "drivers/posix/fd.h"
 #include <stdio.h>
+#include <fcntl.h>
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <sys/wait.h>
@@ -23,6 +24,7 @@ typedef struct Provider
 {
     FakePcm legacy;
     unsigned opened, closed, bad;
+    int close_fd; /* Provider sends one marker before each Rclunk. */
 } Provider;
 
 typedef struct Queue
@@ -105,7 +107,14 @@ static void close_queue(void *handle)
     {
         ++q->provider->bad;
     }
+    /* EN: A delayed close exposes premature completion of a deferred clunk.
+     * RU: Задержка закрытия обнаруживает преждевременное завершение clunk. */
+    {
+        struct timespec delay = {0, 10000000L};
+        nanosleep(&delay, NULL);
+    }
     ++q->provider->closed;
+    CHECK(write(q->provider->close_fd, "C", 1) == 1);
     free(q);
 }
 
@@ -113,9 +122,10 @@ static const DvmPcmQueueDriver driver = {open_queue, info, submit, pause_queue, 
 
 /* EN: Serve the actual DisVM PCM tree, validate opens, closes and exact samples.
  * RU: Обслуживать настоящее дерево PCM DisVM, проверять открытия, закрытия и PCM. */
-static int serve_peer(int fd, unsigned generations)
+static int serve_peer(int fd, int close_fd, unsigned generations)
 {
     Provider state = {0};
+    state.close_fd = close_fd;
     DvmPcmFormat format = {44100, 1};
     DvmPcmTree *tree = dvm_pcm_tree_create_queued(&fake_pcm, &state, DVM_PCM_PLAYBACK, format, &driver);
     CHECK(tree);
@@ -236,20 +246,75 @@ static void run_child(FVM_Runtime *runtime, FVM_PairedAudio *a, FVM_StyxRpcPlayb
     p->context = NULL;
 }
 
+/* EN: A provider close marker must already exist when its worker finished.
+ * No wait or retry here: a delayed best-effort clunk cannot pass this gate.
+ * RU: Маркер закрытия уже должен быть доступен после завершения worker.
+ * Без ожидания и повтора: отложенный clunk не пройдёт проверку. */
+static void expect_closed(int fd, unsigned count)
+{
+    while (count--)
+    {
+        char marker = 0;
+        CHECK(read(fd, &marker, 1) == 1 && marker == 'C');
+    }
+}
+
+/* EN: Real paired playback admission and root PCM on the actual DisVM wire.
+ * Own a fresh controller so scene generation tokens are never shared across owners.
+ * RU: Реальный допуск парного фильма, PCM корня по настоящему проводу DisVM.
+ * Свой контроллер исключает смешение поколений разных владельцев. */
+static void run_root(FVM_Runtime *runtime, StyxClient *session, int close_fd, FVM_ExecutionMode mode)
+{
+    FVM_StyxRpcPlaybackSpec spec = {0};
+    FVM_StyxRpcPlayback *p = NULL;
+    FVM_PairedAudio a = {0};
+    struct timespec delay = {0, 1000000L};
+    unsigned char *swf;
+    size_t size;
+    unsigned i;
+    spec.runtime = runtime;
+    spec.session = session;
+    spec.upload_limit = 4096;
+    spec.mode = mode;
+    a.session = session;
+    a.source.path = "audioqueue";
+    a.source.rate = 44100;
+    a.source.channels = 1;
+    CHECK(fvm_styxrpc_playback_create(&spec, &p) == FVM_OK);
+    p->retain_root_pcm = 1;
+    swf = root_pcm_movie(&size, 0);
+    CHECK(fvm_styxrpc_playback_start_local(p, swf, size));
+    owner_poll(&a, p);
+    CHECK(fvm_styxrpc_playback_tick(p, 1) == FVM_OK);
+    for (i = 0; i < 5000 && a.dequeued_frames != 16; ++i)
+    {
+        owner_poll(&a, p);
+        nanosleep(&delay, NULL);
+    }
+    CHECK(a.mixed_frames == 16 && a.submitted_frames == 16 && a.dequeued_frames == 16);
+    fvm_paired_audio_cancel(&a);
+    fvm_styxrpc_playback_destroy(p);
+    fvm_paired_audio_destroy(&a);
+    expect_closed(close_fd, 1);
+}
+
 int main(void)
 {
     /* Fork before VM or worker startup; child never holds a VM pointer. */
-    unsigned generations = fvm_jit_available() ? 6 : 3;
-    int fd[2], code;
+    unsigned generations = fvm_jit_available() ? 8 : 4;
+    int fd[2], close_pipe[2], code;
     CHECK(!socketpair(AF_UNIX, SOCK_STREAM, 0, fd));
+    CHECK(!pipe(close_pipe) && fcntl(close_pipe[0], F_SETFL, O_NONBLOCK) == 0);
     pid_t pid = fork();
     CHECK(pid >= 0);
     if (!pid)
     {
         close(fd[0]);
-        _exit(serve_peer(fd[1], generations));
+        close(close_pipe[0]);
+        _exit(serve_peer(fd[1], close_pipe[1], generations));
     }
     close(fd[1]);
+    close(close_pipe[1]);
     StyxClient *client = styxclientmountfd(fd[0], 1024, "paired-audio-test", "", 2000, 8);
     CHECK(client);
     FVM_Config config;
@@ -264,7 +329,7 @@ int main(void)
     run_child(runtime, &audio, &playback, FVM_EXECUTION_INTERPRETER);
     run_movie(runtime, &audio, &playback, FVM_EXECUTION_INTERPRETER);
     run_stream(runtime, &audio, &playback, FVM_EXECUTION_INTERPRETER);
-    if (generations == 6)
+    if (generations == 8)
     {
         run_child(runtime, &audio, &playback, FVM_EXECUTION_JIT);
         run_movie(runtime, &audio, &playback, FVM_EXECUTION_JIT);
@@ -272,6 +337,13 @@ int main(void)
     }
     fvm_paired_audio_cancel(&audio);
     fvm_paired_audio_destroy(&audio);
+    expect_closed(close_pipe[0], generations == 8 ? 6 : 3);
+    run_root(runtime, client, close_pipe[0], FVM_EXECUTION_INTERPRETER);
+    if (generations == 8)
+    {
+        run_root(runtime, client, close_pipe[0], FVM_EXECUTION_JIT);
+    }
+    close(close_pipe[0]);
     fvm_runtime_destroy(runtime);
     styxclientshutdown(client);
     styxclientfree(client);

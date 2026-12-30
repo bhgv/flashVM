@@ -207,7 +207,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
     *out = 0;
     /* [GC:] Reject terminal/collector entry before even temporary decoder allocation. */
     if (!c || c->destroying || c->gc_collecting || c->gc_releasing || !name ||
-        (flags & ~FVM_SWF_IMPORT_MUTE_ROOT_STREAMS))
+        (flags && flags != FVM_SWF_IMPORT_MUTE_ROOT_STREAMS && (input || flags != FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS)))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -294,7 +294,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
                                  videos,
                                  morphs,
                                  buttons,
-                                 (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0, 0, detached_audio,
+                                 (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0, 0, detached_audio || flags == FVM_SWF_IMPORT_RETAIN_ROOT_STREAMS,
                                  retained->enabled);
         }
         if (r != FVM_OK || (library_only && session.visual_libraries &&

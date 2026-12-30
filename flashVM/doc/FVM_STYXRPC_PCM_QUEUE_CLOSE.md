@@ -7,7 +7,7 @@
 void fvm_styxrpc_pcm_queue_close(FVM_StyxPcmQueue *queue);
 ```
 
-Consume the owned queue, NULL allowed. Clunk the exact fid, discard remaining staged/native queued bytes without draining. No result or further use of handle. Borrowed cancellation state must remain valid during close.
+Consume the owned queue, NULL allowed. Perform the exact fid’s ordinary bounded clunk attempt on the I/O worker even after cancellation; discard remaining staged/native queued bytes without draining. A healthy transport acknowledges clunk before return; no acknowledgement is guaranteed on a broken transport. No result or further use of handle. Borrowed cancellation state must remain valid during close.
 
 Library: flashvm with FVM_ENABLE_STYXRPC and matching hosted SDK. All calls may wait; serialize on one host I/O worker. See the [executable example](../../disVM/native/media/tests/queue.c).
 

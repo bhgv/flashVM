@@ -417,6 +417,7 @@ static void progressive_suite(FVM_ExecutionMode mode)
 
 
 #include "player-audio-child.inc"
+#include "player-audio-root.inc"
 
 int main(void)
 {
@@ -425,6 +426,7 @@ int main(void)
     progressive_suite(FVM_EXECUTION_INTERPRETER);
     child_suite(FVM_EXECUTION_INTERPRETER);
     child_stop_suite(FVM_EXECUTION_INTERPRETER);
+    root_suite(FVM_EXECUTION_INTERPRETER);
     if (fvm_jit_available())
     {
         suite(FVM_EXECUTION_JIT);
@@ -432,7 +434,8 @@ int main(void)
         progressive_suite(FVM_EXECUTION_JIT);
         child_suite(FVM_EXECUTION_JIT);
         child_stop_suite(FVM_EXECUTION_JIT);
+        root_suite(FVM_EXECUTION_JIT);
     }
-    puts("PASS paired authored, linked, progressive and child timeline audio queue owner");
+    puts("PASS paired authored, linked, progressive and root/child timeline audio queue owner");
     return 0;
 }

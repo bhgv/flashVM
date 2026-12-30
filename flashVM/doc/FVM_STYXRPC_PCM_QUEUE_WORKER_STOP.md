@@ -7,7 +7,7 @@
 FVM_Result fvm_styxrpc_pcm_queue_worker_stop(FVM_StyxPcmQueueWorker *worker);
 ```
 
-Borrow worker. Request cancellation, invalidate status and discard unconsumed completion, wake worker. OK even if already stopped or failed; NULL returns INVALID_ARGUMENT. Sticky failure remains visible. Does not wait for clunk or retract a possibly committed device effect.
+Borrow worker. Request cancellation, invalidate status and discard unconsumed completion, wake worker. OK even if already stopped or failed; NULL returns INVALID_ARGUMENT. Sticky failure remains visible. Does not wait for clunk or retract a possibly committed device effect. The worker remains retiring through the bounded open/close RPC attempt; do not start a replacement exclusive queue until finished.
 
 Library: flashvm with OS ports and FVM_ENABLE_STYXRPC, matching hosted SDK. See the [wire test](../../disVM/native/media/tests/queue_worker.c).
 

@@ -2,7 +2,7 @@
 
 [English](STYX_RPC_PLAYER.md) · [Протокол плеера](STYX_RPC_MODULES.ru.md) · [Файлы и модули](STYX_RPC.ru.md)
 
-Явные мультимедийные ресурсы DisVM: [вывод событий SWF](STYX_RPC_PLAYER_AUDIO.ru.md), [микрофон](STYX_RPC_PLAYER_MICROPHONE.ru.md). Без локального запасного устройства.
+Явные мультимедийные ресурсы DisVM: [вывод звуков событий, потоков и дорожек SWF](STYX_RPC_PLAYER_AUDIO.ru.md), [микрофон](STYX_RPC_PLAYER_MICROPHONE.ru.md). Без локального запасного устройства. `--audioqueue PATH RATE CHANNELS` также включает импорт кадрового PCM корня.
 
 Программа `flashvm_styx_player` запускает владельца FlashVM с монотонным тактовым циклом. Она принимает уже подключённый двусторонний поток на дескрипторе от 3 или открывает указанный TCP-адрес. Команда ActionScript `trace` пишет в stdout плеера. Для сборки установите хостовые SDK Styx и libstyxrpc.
 
