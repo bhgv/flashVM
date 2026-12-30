@@ -86,7 +86,7 @@ The [driver probe](../../flashVM/doc/STAGE3D_GLES.md) prints backend, hardware, 
 
 Compare the default AUTO run with `_software`, where the movie itself requests CPU drawing. In a GLES build, `_gles` also accepts software GL. It skips if no usable GLES provider exists. After two models and two traversal orders expect `GLES=4 CPU=0` with GLES or `GLES=0 CPU=4` with CPU rendering. Look up hardware in the same run to distinguish hardware from software GLES.
 
-The host loads boat.obj.txt and beacon.obj.txt from ide/as3/models, calculates projected coordinates and supplies typed vectors. AVM2 code uploads the buffers and AGAL1 programs, draws and calls present. After garbage collection each scene is repeated with the triangle order reversed. Both orders must give identical colours across the entire 96 × 96 frame. The test also checks depth writes against coverage and probes specific pixels on the sail and tower.
+The host loads boat.obj.txt and beacon.obj.txt from flashVM/tests/fixtures/stage3d-models, calculates projected coordinates and supplies typed vectors. AVM2 code uploads the buffers and AGAL1 programs, draws and calls present. After garbage collection each scene is repeated with the triangle order reversed. Both orders must give identical colours across the entire 96 × 96 frame. The test also checks depth writes against coverage and probes specific pixels on the sail and tower.
 
 ## Results and recovery
 

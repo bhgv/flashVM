@@ -8,6 +8,7 @@
 #include "flashvm/avm1_data.h"
 #include "flashvm/swf.h"
 #include "flashvm/jit.h"
+#include "flashvm/standard_text.h"
 #include <cstdio>
 #include <cctype>
 #include <cmath>
@@ -410,7 +411,7 @@ bool matches_lines(const std::vector<std::string> &messages, const std::vector<s
  * RU: Проверить трассу и входы в машинный код. Заимствовать expected и необязательные замеры. */
 bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
             const std::vector<std::string> &expected, unsigned ticks, Timing *timing = 0, bool services = false,
-            bool reference_lines = false, bool numeric = false)
+            bool reference_lines = false, bool numeric = false, const Bytes *font = 0)
 {
     FVM_Context *context = 0;
     const std::clock_t startup = timing ? std::clock() : 0;
@@ -420,7 +421,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
     }
     Trace output;
     unsigned int sent = 0, released = 0;
-    const bool ready = (!services || (fvm_swf_set_library_reader(context, "/", service_source, 0) == FVM_OK &&
+    const bool ready = (!font || (!font->empty() && fvm_standard_text_register_font(context, "Mono", &(*font)[0], font->size(), 0) == FVM_OK)) && (!services || (fvm_swf_set_library_reader(context, "/", service_source, 0) == FVM_OK &&
         fvm_swf_set_library_stream_reader(context, service_stream, &released) == FVM_OK &&
         fvm_avm1_set_data_request_ex(context, service_request, &sent) == FVM_OK)) &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
@@ -479,7 +480,7 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &image,
 
 /* EN: Read a counted SWF and its independent line trace. Check both engines over ticks.
  * RU: Прочитать SWF и независимую эталонную трассу. Проверить оба движка за ticks тиков. */
-bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_path, const char *count, bool services, bool numeric)
+bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_path, const char *count, bool services, bool numeric, const char *font_path = 0)
 {
     char *end = 0;
     const unsigned long ticks = std::strtoul(count, &end, 10);
@@ -502,8 +503,14 @@ bool reference(FVM_Runtime *runtime, const char *movie_path, const char *trace_p
         }
         expect.push_back(line);
     }
-    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, expect, ticks, 0, services, true, numeric);
-    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie, expect, ticks, 0, services, true, numeric);
+    Bytes font;
+    if (font_path) {
+        std::ifstream input(font_path, std::ios::binary);
+        if (!input) return false;
+        font.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+    }
+    const bool interpreted = verify(runtime, FVM_EXECUTION_INTERPRETER, movie, expect, ticks, 0, services, true, numeric, font_path ? &font : 0);
+    const bool compiled = verify(runtime, FVM_EXECUTION_JIT, movie, expect, ticks, 0, services, true, numeric, font_path ? &font : 0);
     return interpreted && compiled;
 }
 }
@@ -527,9 +534,10 @@ int main(int argc, char **argv)
     }
     const bool services = argc > 1 && !std::strcmp(argv[1], "--service-reference");
     const bool numeric = argc > 1 && !std::strcmp(argv[1], "--numeric-reference");
-    if (argc > 1 && (services || numeric || !std::strcmp(argv[1], "--reference")))
+    const bool with_font = argc > 1 && !std::strcmp(argv[1], "--reference-font");
+    if (argc > 1 && (services || numeric || with_font || !std::strcmp(argv[1], "--reference")))
     {
-        const bool passed = argc == 5 && reference(runtime, argv[2], argv[3], argv[4], services, numeric);
+        const bool passed = argc == (with_font ? 6 : 5) && reference(runtime, argv[2], argv[3], argv[4], services, numeric, with_font ? argv[5] : 0);
         fvm_runtime_destroy(runtime);
         return passed ? EXIT_SUCCESS : EXIT_FAILURE;
     }

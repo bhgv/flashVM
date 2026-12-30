@@ -97,7 +97,7 @@ Each row describes its individual function and links to the full contract.
 
 | C API | Purpose, ownership and blocking |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Fill caller scalar defaults without allocation or startup. [PLAYER_CONFIGURATION.md](../../../doc/PLAYER_CONFIGURATION.md). |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Fill caller scalar defaults without allocation or startup. [PLAYER_CONFIGURATION.md](../../../doc/PLAYER_CONFIGURATION.md). |
 | [fvm_desktop_playback_control_init](../../../frontend/common/playback.h#L68) | Fill the owner command descriptor and exact ABI size without startup. [PLAYBACK_CONTROL.md](../../../doc/PLAYBACK_CONTROL.md). |
 | [fvm_desktop_playback_snapshot_init](../../../frontend/common/playback_mailbox.h#L34) | Fill exact copy size/zero fields; no resource acquisition. [PLAYBACK_MAILBOX.md](../../../doc/PLAYBACK_MAILBOX.md). |
 | [fvm_desktop_playback_mailbox_create](../../../frontend/common/playback_mailbox.h#L41) | Allocate one native mutex/bounded record; out unchanged on failure, no VM/thread. [PLAYBACK_MAILBOX.md](../../../doc/PLAYBACK_MAILBOX.md). |
@@ -142,7 +142,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_background_loader_init` | function | [frontend/common/background.h:22](../../../frontend/common/background.h#L22) |
 | `fvm_desktop_http_transfer_fetch` | function | [frontend/common/http.h:52](../../../frontend/common/http.h#L52) |
 | `fvm_desktop_load_monitor_init` | function | [frontend/common/load_monitor.h:53](../../../frontend/common/load_monitor.h#L53) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_playback_control_init` | function | [frontend/common/playback.h:68](../../../frontend/common/playback.h#L68) |
 | `fvm_desktop_playback_mailbox_create` | function | [frontend/common/playback_mailbox.h:41](../../../frontend/common/playback_mailbox.h#L41) |
 | `fvm_desktop_playback_mailbox_load_notify` | function | [frontend/common/playback_mailbox.h:79](../../../frontend/common/playback_mailbox.h#L79) |

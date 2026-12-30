@@ -15,7 +15,7 @@ FVM_Result fvm_game_input_publish(FVM_Context *context, FVM_GameInputHandle hand
 
 ## Arguments
 
-context: live [FVM_Context](../src/core/runtime.hpp#L380) owned by the calling thread. handle identifies this connection. count must equal the registered count; values points to that many doubles (NULL allowed when count=0). Each must be within its finite inclusive descriptor interval. No clipping, allocation or retained pointer.
+context: live [FVM_Context](../src/core/runtime.hpp#L381) owned by the calling thread. handle identifies this connection. count must equal the registered count; values points to that many doubles (NULL allowed when count=0). Each must be within its finite inclusive descriptor interval. No clipping, allocation or retained pointer.
 
 ## Result and errors
 
@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
 | `fvm_game_input_publish` | function | [include/flashvm/game_input.h:116](../include/flashvm/game_input.h#L116) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

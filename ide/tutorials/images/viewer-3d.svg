@@ -1,31 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 240">
-  <title>OBJ • Sailboat and beacon • Парусник и маяк</title>
-  <path fill="#102338" d="M 0 0 L 576 0 L 576 240 L 0 240 Z"/>
-  <path fill="#183750" d="M 12 12 L 277 12 L 277 228 L 12 228 Z M 299 12 L 564 12 L 564 228 L 299 228 Z"/>
-  <path fill="none" stroke="#31566d" stroke-width="1" d="M 26 63 L 264 63 M 26 110 L 264 110 M 26 157 L 264 157 M 70 26 L 70 184 M 145 26 L 145 184 M 220 26 L 220 184 M 312 63 L 550 63 M 312 110 L 550 110 M 312 157 L 550 157 M 357 26 L 357 184 M 432 26 L 432 184 M 507 26 L 507 184"/>
-  <path fill="#28bfc4" d="M 42 152 L 249 152 L 203 181 L 87 181 Z"/>
-  <path fill="#1a8897" d="M 42 152 L 138 152 L 159 181 L 87 181 Z"/>
-  <path fill="#ff694e" d="M 36 142 L 259 142 L 239 156 L 49 156 Z"/>
-  <path fill="#ffdcaa" d="M 36 142 L 83 133 L 187 133 L 259 142 Z"/>
-  <path fill="#a5c1db" d="M 141 31 L 145 31 L 145 142 L 141 142 Z"/>
-  <path fill="#ff694e" d="M 141 28 L 141 43 L 99 34 Z"/>
-  <path fill="#f3faff" d="M 136 46 L 136 128 L 53 119 Z"/>
-  <path fill="#b9dbe5" d="M 136 46 L 121 106 L 53 119 Z"/>
-  <path fill="#dbeaf2" d="M 53 119 L 121 106 L 136 128 Z"/>
-  <path fill="#ffc857" d="M 151 55 L 151 128 L 232 132 Z"/>
-  <path fill="#de923d" d="M 151 55 L 172 110 L 232 132 Z"/>
-  <path fill="#ffdcaa" d="M 151 55 L 172 110 L 151 128 Z"/>
-  <path fill="#426184" d="M 348 177 L 370 155 L 486 155 L 514 177 L 479 188 L 388 188 Z"/>
-  <path fill="#28bfc4" d="M 370 155 L 398 145 L 466 145 L 486 155 L 464 168 L 400 168 Z"/>
-  <path fill="#f3faff" d="M 408 77 L 456 77 L 470 153 L 448 159 L 410 157 L 393 153 Z"/>
-  <path fill="#b9dbe5" d="M 445 77 L 456 77 L 470 153 L 448 159 Z"/>
-  <path fill="#ff694e" d="M 403 99 L 442 103 L 460 99 L 465 124 L 446 129 L 398 124 Z"/>
-  <path fill="#c94e47" d="M 444 103 L 460 99 L 465 124 L 446 129 Z"/>
-  <path fill="#426184" d="M 397 72 L 467 72 L 467 79 L 445 83 L 397 79 Z"/>
-  <path fill="#ffc857" d="M 411 51 L 453 51 L 453 72 L 411 72 Z"/>
-  <path fill="#fff0b3" d="M 412 51 L 438 51 L 438 72 L 412 72 Z"/>
-  <path fill="#ff694e" d="M 400 53 L 432 24 L 464 53 Z"/>
-  <path fill="#c94e47" d="M 432 24 L 464 53 L 445 53 Z"/>
-  <text x="50" y="214" font-size="14" fill="#d9f6fc">boat.obj.txt   40 v   53 f</text>
-  <text x="327" y="214" font-size="14" fill="#d9f6fc">beacon.obj.txt   73 v   142 f</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330">
+  <title>Camera and skeleton control schematic</title>
+  <path fill="#102338" d="M 0 0 L 640 0 L 640 330 L 0 330 Z"/>
+  <path fill="#293d53" d="M 14 12 L 626 12 L 626 49 L 14 49 Z"/>
+  <path fill="#426184" d="M 23 19 L 158 19 L 158 41 L 23 41 Z"/>
+  <text x="36" y="35" font-size="13" fill="#ffffff">Open OBJ / SMD</text>
+  <path fill="#426184" d="M 165 19 L 270 19 L 270 41 L 165 41 Z"/>
+  <text x="176" y="35" font-size="13" fill="#ffffff">Reset pose</text>
+  <path fill="#347f89" d="M 277 19 L 385 19 L 385 41 L 277 41 Z"/>
+  <text x="295" y="35" font-size="13" fill="#ffffff">Skeleton</text>
+  <path fill="#426184" d="M 393 19 L 485 19 L 485 41 L 393 41 Z"/>
+  <text x="404" y="35" font-size="13" fill="#ffffff">Wireframe</text>
+  <path fill="#503044" d="M 285 69 L 300 61 L 315 69 L 323 95 L 314 111 L 286 111 L 277 95 Z"/>
+  <path fill="#e6ac8b" d="M 287 79 L 313 79 L 316 97 L 306 109 L 294 109 L 284 96 Z"/>
+  <path fill="#347f89" d="M 269 116 L 288 111 L 312 111 L 331 116 L 320 156 L 326 172 L 274 172 L 280 156 Z"/>
+  <path fill="#347f89" d="M 269 116 L 248 145 L 255 155 L 286 128 Z M 331 116 L 352 145 L 345 155 L 314 128 Z"/>
+  <path fill="#e6ac8b" d="M 248 145 L 230 171 L 239 177 L 255 155 Z M 352 145 L 370 171 L 361 177 L 345 155 Z"/>
+  <path fill="#293b59" d="M 274 172 L 300 172 L 293 215 L 285 265 L 270 265 L 274 213 Z M 300 172 L 326 172 L 326 213 L 330 265 L 315 265 L 307 215 Z"/>
+  <path fill="#394252" d="M 270 264 L 285 264 L 285 281 L 263 281 Z M 315 264 L 330 264 L 337 281 L 315 281 Z"/>
+  <path fill="none" stroke="#ffc857" stroke-width="2" d="M 300 83 L 300 111 L 300 132 L 300 170 L 280 178 L 282 217 L 278 267 L 267 279 M 300 170 L 320 178 L 318 217 L 322 267 L 334 279 M 300 132 L 275 124 L 251 150 L 234 174 M 300 132 L 325 124 L 349 150 L 366 174"/>
+  <path fill="#ffc857" d="M 246 145 L 256 145 L 256 155 L 246 155 Z M 344 145 L 354 145 L 354 155 L 344 155 Z M 229 169 L 239 169 L 239 179 L 229 179 Z M 361 169 L 371 169 L 371 179 L 361 179 Z M 277 212 L 287 212 L 287 222 L 277 222 Z M 313 212 L 323 212 L 323 222 L 313 222 Z M 273 262 L 283 262 L 283 272 L 273 272 Z M 317 262 L 327 262 L 327 272 L 317 272 Z"/>
+  <path fill="none" stroke="#bce5ed" stroke-width="2" d="M 75 110 L 154 110 L 146 103 M 154 110 L 146 117 M 154 143 L 75 143 L 83 136 M 75 143 L 83 150"/>
+  <text x="54" y="93" font-size="13" fill="#bce5ed">LMB: orbit</text>
+  <text x="64" y="167" font-size="12" fill="#bce5ed">MOUSE DRAG</text>
+  <path fill="none" stroke="#bce5ed" stroke-width="2" d="M 467 109 L 517 109 M 492 84 L 492 134 M 467 109 L 474 103 M 467 109 L 474 115 M 517 109 L 510 103 M 517 109 L 510 115 M 492 84 L 486 92 M 492 84 L 498 92 M 492 134 L 486 126 M 492 134 L 498 126"/>
+  <text x="434" y="158" font-size="13" fill="#bce5ed">MMB: pan</text>
+  <path fill="none" stroke="#ffc857" stroke-width="2" d="M 376 174 L 444 196 L 493 196"/>
+  <text x="432" y="215" font-size="13" fill="#ffc857">Drag a joint</text>
+  <text x="23" y="309" font-size="13" fill="#bce5ed">Wheel: zoom</text>
+  <text x="210" y="309" font-size="13" fill="#bce5ed">woman.smd · 17 bones · 497 triangles</text>
 </svg>

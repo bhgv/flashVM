@@ -243,7 +243,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../../../include/flashvm/native_module.h#L123) |
 | `fvm_native_module_open` | function | [include/flashvm/native_module.h:84](../../../include/flashvm/native_module.h#L84) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:233](../../../src/core/runtime.hpp#L233) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:234](../../../src/core/runtime.hpp#L234) |
 | `fvm_styxrpc_module_lease` | function | [include/flashvm/styxrpc_module.h:90](../../../include/flashvm/styxrpc_module.h#L90) |
 | `fvm_styxrpc_module_load` | function | [include/flashvm/styxrpc_module.h:79](../../../include/flashvm/styxrpc_module.h#L79) |
 | `fvm_styxrpc_module_unload` | function | [include/flashvm/styxrpc_module.h:100](../../../include/flashvm/styxrpc_module.h#L100) |

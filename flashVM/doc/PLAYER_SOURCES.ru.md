@@ -9,7 +9,7 @@
 ## Вход из памяти с v0.673
 
 [fvm_desktop_run_memory](../frontend/common/player.h#L56) из [player.h](../frontend/common/player.h) принимает
-скалярные [FVM_DesktopOptions](../frontend/common/options.h#L30), const void указатель, точное число байтов size_t,
+скалярные [FVM_DesktopOptions](../frontend/common/options.h#L32), const void указатель, точное число байтов size_t,
 непустое имя источника и необязательный указатель на статическую ошибку.
 Подходят char buf[] и read-only массивы в исполняемом файле. NUL — обычный байт,
 не конец данных. Нет временного файла, strlen(data), изменения источника или
@@ -267,7 +267,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DESKTOP_SOURCE_URL` | macro / define | [frontend/common/source.h:10](../frontend/common/source.h#L10) |
 | `FVM_DesktopFetch` | callback typedef | [frontend/common/source.h:45](../frontend/common/source.h#L45) |
 | `FVM_DesktopLoader` | struct | [frontend/common/source.h:55](../frontend/common/source.h#L55) |
-| `FVM_DesktopOptions` | struct | [frontend/common/options.h:30](../frontend/common/options.h#L30) |
+| `FVM_DesktopOptions` | struct | [frontend/common/options.h:32](../frontend/common/options.h#L32) |
 | `FVM_DesktopSource` | struct | [frontend/common/source.h:28](../frontend/common/source.h#L28) |
 | `FVM_DesktopWrite` | callback typedef | [frontend/common/source.h:38](../frontend/common/source.h#L38) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |

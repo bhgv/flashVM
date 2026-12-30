@@ -5,6 +5,8 @@
 package {
     import flash.display.Sprite;
     import desktop.Mesh3D;
+    import desktop.RigMesh3D;
+    import desktop.Viewer3D;
     import desktop.MeshProjection;
     import desktop.ViewerModels;
 
@@ -25,6 +27,7 @@ package {
             var i:Number = 0;
             this.drawModel(ViewerModels.boat());
             this.drawModel(ViewerModels.beacon());
+            this.rigTest();
             for (i = 3; i < 256; i = i + 1) {
                 many = many + "v 0 0 0\n";
             }
@@ -43,6 +46,35 @@ package {
             trace("coordinate " + mesh.parse(tri + "v 1000000 0 0") + " " + mesh.parse(tri + "v -1000001 0 0"));
             trace("reject " + mesh.parse(tri + "f 0 2 3") + " " + mesh.parse(tri + "f 1 2 4") +
                 " " + mesh.parse(tri + "v bad 0 1") + " " + mesh.parse(tri + "f 1 2 3 4"));
+        }
+
+
+        // EN: The full, externally stored reference mesh, not a toy bone-only fixture.
+        // RU: Полная внешняя эталонная модель, а не игрушечная проверка костей.
+        private function rigTest():void {
+            var mesh:* = new RigMesh3D();
+            var text:String = ViewerModels.woman();
+            var preview:* = new Viewer3D();
+            var ok:Boolean = mesh.parse(text);
+            var joints:* = mesh.joints;
+            var vertices:* = mesh.points;
+            var faces:* = mesh.faces;
+            var original:* = mesh.posedJoints;
+            var hand:* = original[7];
+            var left:Number = hand[0];
+            var right:Number = original[10][0];
+            trace("rig " + ok + " " + joints.length + " " + faces.length + " " + vertices.length);
+            mesh.turnBone(5,0.6,0.2);
+            var posed:* = mesh.posedJoints;
+            trace("pose " + (Math.abs(posed[7][0]-left)>0.01) + " " + (Math.abs(posed[10][0]-right)<0.00001));
+            mesh.resetPose();
+            posed = mesh.posedJoints;
+            trace("restore " + (Math.abs(posed[7][0]-left)<0.00001));
+            this.addChild(preview);
+            preview.open(false,null);
+            trace("viewer " + preview.loadFile("/models/woman.smd",text) + " " +
+                preview.loadFile("/models/invalid.smd","version 1"));
+            preview.close();
         }
 
 

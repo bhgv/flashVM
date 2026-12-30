@@ -1,7 +1,7 @@
 # Контракты сборщика и регрессионные проверки
 
 Корни: глобальный граф, явные pin, стеки операндов AVM1, параметры, локальные
-переменные и получатели, содержимое публичных [`FVM_Stack`](../src/capi/stack_c.cpp#L18), захваченные таблицы
+переменные и получатели, содержимое публичных [`FVM_Stack`](../src/capi/stack_c.cpp#L19), захваченные таблицы
 из [`fvm_register_function_rooted`](../include/flashvm/value.h#L160). Замена функции снимает её старый корень.
 Одна захваченная таблица может удерживать несколько объектов. Произвольная
 память userdata и локальные переменные C не сканируются. Внутри нативного
@@ -68,6 +68,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_meta_register_rooted` | function | [include/flashvm/metamethod.h:27](../include/flashvm/metamethod.h#L27) |
 | `fvm_register_function_rooted` | function | [include/flashvm/value.h:160](../include/flashvm/value.h#L160) |
-| `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
+| `FVM_Stack` | struct | [src/capi/stack_c.cpp:19](../src/capi/stack_c.cpp#L19) |
 | `fvm_stack_register_rooted` | function | [include/flashvm/stack.h:58](../include/flashvm/stack.h#L58) |
 <!-- source-links:end -->

@@ -4,6 +4,7 @@
 #include "export.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/stage.h"
+#include "flashvm/stage3d_renderer.h"
 
 #define FVM_DESKTOP_DECIMAL_MAX_TEXT                                                                                   \
     128U /* Bound CLI numeric scanning independently of locale.                                    \
@@ -16,6 +17,7 @@
 #define FVM_DESKTOP_PARSE_ERROR 0                  /* Malformed option or missing movie. */
 #define FVM_DESKTOP_PARSE_OK 1                     /* Ready to load the requested playlist. */
 #define FVM_DESKTOP_PARSE_VERSION 3                /* Print build metadata without movie/device startup. */
+#define FVM_DESKTOP_PARSE_RENDERERS 4 /* Probe installed 3D providers / Проверить 3D. */
 #define FVM_DESKTOP_PARSE_HELP 2                   /* Print help and exit successfully. */
 #define FVM_DESKTOP_MAX_FPS 1000.0                 /* Bound scheduler work and timer resolution demands. */
 #define FVM_DESKTOP_MIN_RATE 0.1                   /* Smallest positive FPS/percentage argument. */
@@ -30,6 +32,7 @@
 typedef struct FVM_DesktopOptions
 {
     FVM_ExecutionMode mode;   /* Explicit interpreter/JIT, or MANUAL for frontend auto-selection. */
+    int renderer;             /* Stage3D policy / Рендерер Stage3D. */
     FVM_StageQuality quality; /* Host starting quality, later changeable by SWF actions. */
     double fps;               /* Explicit absolute rate, or zero for authored-rate scaling. */
     double percent;           /* Percentage of the SWF rate; mutually exclusive with explicit fps. */

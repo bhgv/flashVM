@@ -1,0 +1,301 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Choose a read-only workspace file without a source editor or native widgets.
+ * RU: Выбирать файл VFS для чтения без окна исходника и нативных виджетов.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+    import flashvm.Channel;
+
+
+    // EN: Own the chooser, bounded page and one asynchronous request at a time.
+    // RU: Владеть диалогом, страницей каталога и одним фоновым запросом за раз.
+    public final class ViewerFileDialog extends Sprite {
+        private var accept:*;                 // EN/RU: Open button / открыть.
+        private var cancel:*;                 // EN/RU: Cancel button / отменить.
+        private var parentButton:*;           // EN/RU: Parent directory / родительский каталог.
+        private var rootButton:*;             // EN/RU: Workspace root / корень.
+        private var backButton:*;             // EN/RU: Previous page / предыдущая страница.
+        private var nextButton:*;             // EN/RU: Next page / следующая страница.
+        private var path:*;                   // EN/RU: Full path entry / поле пути.
+        private var note:*;                   // EN/RU: Current result / состояние запроса.
+        private var heading:*;                // EN/RU: Dialog caption / подпись окна.
+        private var controls:* = [];          // EN/RU: Stable list row buttons / кнопки строк.
+        private var rows:* = [];              // EN/RU: Exact copied names / точные имена.
+        private var folder:String = "/";       // EN/RU: Last successful directory / последний каталог.
+        private var offset:Number = 0;        // EN/RU: First admitted entry / первая запись.
+        private var more:Boolean = false;     // EN/RU: Additional page / есть продолжение.
+        private var selected:Number = -1;     // EN/RU: Selected row / выделенная строка.
+        private var russian:Boolean = false;  // EN/RU: Interface language / язык.
+        private var task:* = null;            // EN/RU: Outstanding owner / ожидающий поток.
+        private var mailbox:* = null;         // EN/RU: Copied answer / ответ.
+        private var epoch:Number = 0;         // EN/RU: Dialog lifetime / поколение диалога.
+        private var running:Number = 0;       // EN/RU: Request lifetime / поколение запроса.
+        private var active:* = null;          // EN/RU: [read,path,offset] in flight / текущий запрос.
+        private var queued:* = null;          // EN/RU: Latest unsent request / ожидающий запрос.
+        private var loaded:*;                // EN/RU: Owner's completion callback / обработчик модели.
+
+
+        // EN: Construct a hidden overlay. Callback receives (path,text) on success.
+        // RU: Создать скрытый диалог. При успехе callback получает путь и текст.
+        public function ViewerFileDialog(callback:*) {
+            super();
+            this.loaded = callback;
+            var ink:* = this.graphics;
+            ink.beginFill(0x293d53);
+            ink.drawRect(0, 0, 620, 438);
+            ink.endFill();
+            this.heading = this.field(12, 8, 596, 22, false);
+            this.path = this.field(12, 38, 596, 24, true);
+            this.rootButton = this.button(12, 70, 126);
+            this.parentButton = this.button(146, 70, 126);
+            this.backButton = this.button(280, 70, 126);
+            this.nextButton = this.button(414, 70, 194);
+            var items:* = this.controls;
+            for (var i:Number = 0; i < 10; i = i + 1) {
+                items.push(this.button(12, 102 + 27 * i, 596));
+            }
+            this.note = this.field(12, 374, 596, 22, false);
+            this.accept = this.button(356, 403, 122);
+            this.cancel = this.button(486, 403, 122);
+            this.visible = false;
+        }
+
+
+        // EN: Create one field with a clickable input only when editable.
+        // RU: Создать поле. Ввод доступен только при editable.
+        private function field(x:Number, y:Number, width:Number, height:Number, editable:Boolean):* {
+            var field:* = new TextField();
+            field.x = x;
+            field.y = y;
+            field.width = width;
+            field.height = height;
+            field.textColor = 0xe9eff5;
+            field.background = editable;
+            field.backgroundColor = 0x192331;
+            field.type = editable ? "input" : "dynamic";
+            field.selectable = editable;
+            field.mouseEnabled = editable;
+            this.addChild(field);
+            return field;
+        }
+
+
+        // EN: Add a stable toolbar button at local coordinates with the requested width.
+        // RU: Добавить кнопку с постоянной областью ввода в локальных координатах.
+        private function button(x:Number, y:Number, width:Number):* {
+            var button:* = new ToolbarButton("", y);
+            button.x = x;
+            button.setWidth(width);
+            button.paper();
+            button.addEventListener("click", this.choose);
+            this.addChild(button);
+            return button;
+        }
+
+
+        // EN: Start a new lifetime in the last successful folder. Old replies cannot load a model.
+        // RU: Начать новое поколение в последнем каталоге. Устаревший ответ не загрузит модель.
+        public function open(russian:Boolean):void {
+            this.russian = russian;
+            this.visible = true;
+            this.epoch = this.epoch + 1;
+            var heading:* = this.heading;
+            var root:* = this.rootButton;
+            var up:* = this.parentButton;
+            var back:* = this.backButton;
+            var next:* = this.nextButton;
+            var accept:* = this.accept;
+            var cancel:* = this.cancel;
+            heading.text = russian ? "Открыть файл 3D-модели" : "Open 3D model";
+            root.setCaption(russian ? "Рабочая папка" : "Workspace");
+            up.setCaption(russian ? "Выше" : "Parent");
+            back.setCaption(russian ? "Предыдущая" : "Previous");
+            next.setCaption(russian ? "Следующая" : "Next");
+            accept.setCaption(russian ? "Открыть" : "Open");
+            cancel.setCaption(russian ? "Отмена" : "Cancel");
+            this.request(false, this.folder, 0);
+        }
+
+
+        // EN: Hide the dialog and invalidate any outstanding copy. Drain the worker in turn().
+        // RU: Скрыть диалог и отозвать ожидающую копию. Дочитать ответ в turn().
+        public function close():void {
+            this.visible = false;
+            this.epoch = this.epoch + 1;
+            this.queued = null;
+            this.rows = [];
+            this.selected = -1;
+        }
+
+
+        // EN: Queue a single path operation. No file I/O occurs on the display owner.
+        // RU: Поставить одну операцию пути. В потоке интерфейса файловых вызовов нет.
+        private function request(reading:Boolean, path:String, offset:Number):void {
+            var note:* = this.note;
+            this.queued = [reading, path, offset];
+            this.epoch = this.epoch + 1;
+            note.text = reading ? (this.russian ? "Чтение модели…" : "Reading model…") :
+                (this.russian ? "Чтение каталога…" : "Reading folder…");
+            this.refresh();
+        }
+
+
+        // EN: Return the canonical child path for a visible entry.
+        // RU: Вернуть полный путь видимой записи каталога.
+        private function child(name:String):String {
+            return (this.folder == "/" ? "/" : this.folder + "/") + name;
+        }
+
+
+        // EN: Remove exactly one path component, stopping at the workspace root.
+        // RU: Удалить один компонент пути до корня рабочей области включительно.
+        private function parentPath():String {
+            var folder:String = this.folder;
+            var end:Number = folder.lastIndexOf("/");
+            return end <= 0 ? "/" : folder.substr(0, end);
+        }
+
+
+        // EN: A row selects a file, or enters a directory. Open accepts an
+        // absolute filename or a directory ending in slash. Cancel never reads.
+        // RU: Строка выбирает файл либо входит в каталог. Open принимает абсолютный
+        // путь файла или каталога с завершающей косой чертой. Отмена не читает файл.
+        private function choose(event:*):void {
+            var target:* = event.currentTarget;
+            var controls:* = this.controls;
+            var path:* = this.path;
+            var note:* = this.note;
+            var value:String = "";
+            var directory:Boolean = false;
+            var index:Number = -1;
+            var rows:* = this.rows;
+            var name:String = "";
+            if (target == this.cancel) {
+                this.close();
+                return;
+            }
+            if (this.task != null || this.queued != null || !this.visible) {
+                return;
+            }
+            if (target == this.rootButton || target == this.parentButton) {
+                this.request(false, target == this.rootButton ? "/" : this.parentPath(), 0);
+            } else if (target == this.backButton && this.offset >= 10) {
+                this.request(false, this.folder, this.offset - 10);
+            } else if (target == this.nextButton && this.more && this.offset < 65530) {
+                this.request(false, this.folder, this.offset + 10);
+            } else if (target == this.accept) {
+                value = path.text;
+                if (value.length < 1 || value.length > 256 || value.charAt(0) != "/") {
+                    note.text = this.russian ? "Введите абсолютный путь в VFS." : "Enter an absolute VFS path.";
+                    return;
+                }
+                directory = value.charAt(value.length - 1) == "/";
+                this.request(!directory, directory && value.length > 1 ? value.substr(0, value.length - 1) : value, 0);
+            } else {
+                index = controls.indexOf(target);
+                if (index >= 0 && index < rows.length) {
+                    name = rows[index];
+                    if (name.charAt(name.length - 1) == "/") {
+                        this.request(false, this.child(name.substr(0, name.length - 1)), 0);
+                    } else {
+                        this.selected = index;
+                        path.text = this.child(name);
+                        this.refresh();
+                    }
+                }
+            }
+        }
+
+
+        // EN: Update the existing controls without reallocating the page.
+        // RU: Обновить существующие контролы без повторного создания страницы.
+        private function refresh():void {
+            var busy:Boolean = this.task != null || this.queued != null;
+            var items:* = this.controls;
+            var rows:* = this.rows;
+            var button:* = null;
+            for (var i:Number = 0; i < items.length; i = i + 1) {
+                button = items[i];
+                button.visible = i < rows.length;
+                button.mouseEnabled = !busy;
+                if (button.visible) {
+                    button.setCaption(rows[i]);
+                    button.showSelection(i == this.selected);
+                }
+            }
+            var back:* = this.backButton;
+            var next:* = this.nextButton;
+            var accept:* = this.accept;
+            back.alpha = this.offset > 0 && !busy ? 1 : 0.45;
+            next.alpha = this.more && !busy ? 1 : 0.45;
+            accept.alpha = busy ? 0.45 : 1;
+        }
+
+
+        // EN: Accept only the current reply. A failed parse keeps both the last
+        // model and dialog available. Return a UI repaint or next poll delay.
+        // RU: Принять только текущий ответ. Ошибка разбора сохраняет модель
+        // и диалог. Вернуть запрос кадра либо задержку следующего опроса.
+        public function turn():Number {
+            var task:* = this.task;
+            var mailbox:* = this.mailbox;
+            var state:* = null;
+            var data:String = "";
+            var operation:* = this.active;
+            var note:* = this.note;
+            var path:* = this.path;
+            var callback:* = this.loaded;
+            var rows:* = null;
+            if (task != null) {
+                state = task.poll();
+                if (!state.done) {
+                    return 35;
+                }
+                this.task = null;
+                this.mailbox = null;
+                this.active = null;
+                if (this.visible && this.running == this.epoch) {
+                    data = mailbox.pending() > 0 ? mailbox.recv(1) : "!";
+                    if (operation[0] && data.charAt(0) == "k") {
+                        if (callback(operation[1], data.substr(1))) {
+                            this.folder = operation[1].substr(0, Math.max(1, operation[1].lastIndexOf("/")));
+                            this.close();
+                        } else {
+                            note.text = this.russian ? "Модель не поддерживается или повреждена." : "Unsupported or invalid model.";
+                        }
+                    } else if (!operation[0] && (data.charAt(0) == "0" || data.charAt(0) == "1") && data.charAt(1) == "\n") {
+                        rows = data.substr(2).split("\n");
+                        rows.pop();
+                        if (rows.length <= 10) {
+                            this.rows = rows;
+                            this.folder = operation[1];
+                            this.offset = operation[2];
+                            this.more = data.charAt(0) == "1";
+                            this.selected = -1;
+                            path.text = this.folder == "/" ? "/" : this.folder + "/";
+                            note.text = rows.length == 0 ? (this.russian ? "Пустой каталог" : "Empty folder") :
+                                (this.russian ? "Записи " : "Entries ") + (this.offset + 1) + "–" + (this.offset + rows.length);
+                        }
+                    } else {
+                        note.text = this.russian ? "Не удалось прочитать путь или файл слишком велик." : "Cannot read path or file is too large.";
+                    }
+                    this.refresh();
+                    return 0;
+                }
+            }
+            if (this.visible && this.queued != null) {
+                operation = this.queued;
+                this.queued = null;
+                mailbox = new Channel("local", 1);
+                this.mailbox = mailbox;
+                this.active = operation;
+                this.running = this.epoch;
+                this.task = ViewerFileJob.run(mailbox, operation[0], operation[1], operation[2]);
+                this.refresh();
+                return 35;
+            }
+            return -1;
+        }
+    }
+}

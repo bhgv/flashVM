@@ -131,8 +131,8 @@ fixture checks enable/hide/repeat/show via SDL_QUERY; no physical cursor is infe
 | API | Parameters, result and ownership |
 | --- | --- |
 | [SDL_ShowCursor](https://wiki.libsdl.org/SDL2/SDL_ShowCursor) | SDL_QUERY returns current global 0/1 without changing it; SDL_ENABLE/SDL_DISABLE apply requested visibility. Negative means failure with SDL_GetError; save original and restore only an acquired state. |
-| [`fvm_input_get_cursor_visible`](../../../include/flashvm/mouse.h#L68) | Context, visible output: read logical requested 0/1 on owner thread, preserve first demo error. [Contract](../../../doc/MOUSE.md#cursor-visibility-request). |
-| [`fvm_input_set_cursor_visible`](../../../include/flashvm/mouse.h#L75) | Context, 0 at startup, mandatory previous output: request hidden without SDK/callback; applied later by native owner. [Contract](../../../doc/MOUSE.md#cursor-visibility-request). |
+| [`fvm_input_get_cursor_visible`](../../../include/flashvm/mouse.h#L72) | Context, visible output: read logical requested 0/1 on owner thread, preserve first demo error. [Contract](../../../doc/MOUSE.md#cursor-visibility-request). |
+| [`fvm_input_set_cursor_visible`](../../../include/flashvm/mouse.h#L79) | Context, 0 at startup, mandatory previous output: request hidden without SDK/callback; applied later by native owner. [Contract](../../../doc/MOUSE.md#cursor-visibility-request). |
 
 Русский: с --hide-cursor скрывается системный SDL-курсор, а не маркер кадра.
 Исходная глобальная видимость восстанавливается при закрытии. Успех SDK не
@@ -151,6 +151,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:68](../../../include/flashvm/mouse.h#L68) |
-| `fvm_input_set_cursor_visible` | function | [include/flashvm/mouse.h:75](../../../include/flashvm/mouse.h#L75) |
+| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:72](../../../include/flashvm/mouse.h#L72) |
+| `fvm_input_set_cursor_visible` | function | [include/flashvm/mouse.h:79](../../../include/flashvm/mouse.h#L79) |
 <!-- source-links:end -->

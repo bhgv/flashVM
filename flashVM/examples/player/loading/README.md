@@ -64,7 +64,7 @@ acceptance. Dummy tests use SDL_VIDEODRIVER=dummy and SDL_RENDER_DRIVER=software
 
 | API | Purpose |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Initialize caller-owned scalar settings |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Initialize caller-owned scalar settings |
 | [fvm_desktop_run_memory](../../../frontend/common/player.h#L56) | Borrow exact startup bytes/name until synchronous return |
 | [FVM_DesktopOptions.max_loads](../../../frontend/common/options.h#L35) | Bound startup plus all deferred movie/form requests |
 | loadMovie / MovieClip.loadVariables | Queue copied requests; do not fetch from the active callback |
@@ -92,8 +92,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_run_memory` | function | [frontend/common/player.h:56](../../../frontend/common/player.h#L56) |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../../../frontend/common/player.h#L65) |
-| `FVM_DesktopOptions` | struct | [frontend/common/options.h:30](../../../frontend/common/options.h#L30) |
+| `FVM_DesktopOptions` | struct | [frontend/common/options.h:32](../../../frontend/common/options.h#L32) |
 <!-- source-links:end -->

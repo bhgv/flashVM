@@ -14,7 +14,7 @@ FVM_Result fvm_game_input_detach(FVM_Context *context, FVM_GameInputHandle handl
 
 ## Аргументы
 
-context: живой [FVM_Context](../src/core/runtime.hpp#L380), принадлежащий вызывающему потоку. handle — ненулевой маркер данного контекста, полученный при attach. Маркеры остальных устройств не меняются. Переподключение даже с тем же ID создаёт новый маркер.
+context: живой [FVM_Context](../src/core/runtime.hpp#L381), принадлежащий вызывающему потоку. handle — ненулевой маркер данного контекста, полученный при attach. Маркеры остальных устройств не меняются. Переподключение даже с тем же ID создаёт новый маркер.
 
 ## Результат и ошибки
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
 | `fvm_game_input_detach` | function | [include/flashvm/game_input.h:73](../include/flashvm/game_input.h#L73) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

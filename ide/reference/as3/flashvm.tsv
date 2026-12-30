@@ -6,6 +6,8 @@ flash.events.AudioOutputChangeEvent.AUDIO_OUTPUT_CHANGE	constant	static	AUDIO_OU
 flash.events.Event.EXIT_FRAME	constant	static	EXIT_FRAME:String = "exitFrame"
 flash.events.Event.FRAME_CONSTRUCTED	constant	static	FRAME_CONSTRUCTED:String = "frameConstructed"
 flash.events.FullScreenEvent.FULLSCREEN	constant	static	FULLSCREEN:String = "fullScreen"
+flash.events.MouseEvent.MIDDLE_MOUSE_DOWN	constant	static	MIDDLE_MOUSE_DOWN:String = "middleMouseDown"
+flash.events.MouseEvent.MIDDLE_MOUSE_UP	constant	static	MIDDLE_MOUSE_UP:String = "middleMouseUp"
 flash.events.MouseEvent.RIGHT_CLICK	constant	static	RIGHT_CLICK:String = "rightClick"
 flash.events.PermissionEvent.PERMISSION_STATUS	constant	static	PERMISSION_STATUS:String = "permissionStatus"
 flash.events.SampleDataEvent.SAMPLE_DATA	constant	static	SAMPLE_DATA:String = "sampleData"

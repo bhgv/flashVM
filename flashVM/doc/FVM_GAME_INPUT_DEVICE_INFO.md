@@ -14,7 +14,7 @@ FVM_Result fvm_game_input_device_info(FVM_Context *context, FVM_GameInputHandle 
 
 ## Arguments
 
-context: live [FVM_Context](../src/core/runtime.hpp#L380) owned by the calling thread. handle is nonzero and belongs to this context. out is required with exact struct_size. Unlike index lookup, it cannot identify a different device when earlier indices disappear.
+context: live [FVM_Context](../src/core/runtime.hpp#L381) owned by the calling thread. handle is nonzero and belongs to this context. out is required with exact struct_size. Unlike index lookup, it cannot identify a different device when earlier indices disappear.
 
 ## Result and errors
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
 | `fvm_game_input_device_info` | function | [include/flashvm/game_input.h:99](../include/flashvm/game_input.h#L99) |
 | `FVM_GameInputDeviceInfo` | struct | [include/flashvm/game_input.h:26](../include/flashvm/game_input.h#L26) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

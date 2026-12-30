@@ -4,6 +4,8 @@
 
 A baseline SWF 13 movie can submit indexed triangles to an OpenGL ES 3 driver. At the render boundary FlashVM tests the driver, keeps a private offscreen context and compiles the movie's validated AGAL pair into ESSL 3.00. The same movie can run without EGL. The VM owns the presentation image, so ordinary StageVideo, Stage3D and display list composition continues to work.
 
+For runtime player options and the C API see [renderer selection](STAGE3D_RUNTIME_RENDERERS.md).
+
 ## Try it on your machine
 
 From the repository root on Linux, build the diagnostic tool and two sample models. CMake 3.10 works with an out-of-tree build. This command uses the bundled Khronos declarations and loads driver entry points at runtime.

@@ -9,7 +9,7 @@
 
 ## Объявление
 
-[`fvm_input_resolve_cursor`](../include/flashvm/mouse.h#L119) из
+[`fvm_input_resolve_cursor`](../include/flashvm/mouse.h#L123) из
 `flashvm/mouse.h`; требуется библиотека FlashVM.
 
 ```c
@@ -71,10 +71,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
-| `FVM_CursorKind` | enum | [include/flashvm/mouse.h:80](../include/flashvm/mouse.h#L80) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
+| `FVM_CursorKind` | enum | [include/flashvm/mouse.h:84](../include/flashvm/mouse.h#L84) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_input_resolve_cursor` | function | [include/flashvm/mouse.h:119](../include/flashvm/mouse.h#L119) |
+| `fvm_input_resolve_cursor` | function | [include/flashvm/mouse.h:123](../include/flashvm/mouse.h#L123) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

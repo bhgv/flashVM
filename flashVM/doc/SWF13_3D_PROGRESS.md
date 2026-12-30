@@ -1,5 +1,7 @@
 # SWF 10–43 progress
 
+**0.2918** · [Runtime renderer selection](STAGE3D_RUNTIME_RENDERERS.md). Explicit hardware GLES, CPU and AUTO start policies; probe before loading SWF and live switch with retained buffers. The IDE file viewer imports separate OBJ/SMD assets with mouse camera and FK posing. Physical-adapter and installed SDL acceptance remain open.
+
 **0.2916** · [S8 stencil and driver verification](STAGE3D_GLES.md). GLES supports per-face updates with masks and portable S8 transfers. CPU fallback preserves depth-first comparisons. Device classification recognizes Mesa's software device flag. AGAL overflow risk and zero cube directions are checked even on shader cache hits.
 
 **0.2915** · [R17 · Automatic GPU selection and Stage3D checks](STAGE3D_GLES.md). Baseline and baselineConstrained can use GLES 3 with CPU fallback. The probe and two-scene comparison passed on software Mesa. No physical adapter was available. Physical Linux, Android and Windows runs and measurements of frame time and resources are outstanding.

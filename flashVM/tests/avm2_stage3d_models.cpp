@@ -342,7 +342,10 @@ bool run(FVM_Context *context, const Mesh *meshes, int policy, bool &skipped)
     info.struct_size = sizeof(info);
     const bool software = policy == FVM_STAGE3D_CPU;
     const Bytes movie = sceneMovie(software);
+    int selected = -1;
+    CHECK(fvm_stage3d_get_renderer(context, &selected) == FVM_OK && selected == FVM_STAGE3D_AUTO);
     CHECK(fvm_stage3d_set_renderer(context, -1) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_stage3d_switch_renderer(context, 0, FVM_STAGE3D_CPU) == FVM_NOT_FOUND);
     CHECK(fvm_stage3d_set_renderer(context, software ? FVM_STAGE3D_ALLOW_SOFTWARE_GL : policy) == FVM_OK);
     CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_NOT_FOUND);
     avm2_test::Trace trace;

@@ -14,7 +14,7 @@ FVM_Result fvm_game_input_device_at(FVM_Context *context, unsigned int index, FV
 
 ## Arguments
 
-context: live [FVM_Context](../src/core/runtime.hpp#L380) owned by the calling thread. index is zero-based among currently connected devices. out is required with struct_size=sizeof(*out). Contains token, id/name and control_count; it contains no pointer into the VM.
+context: live [FVM_Context](../src/core/runtime.hpp#L381) owned by the calling thread. index is zero-based among currently connected devices. out is required with struct_size=sizeof(*out). Contains token, id/name and control_count; it contains no pointer into the VM.
 
 ## Result and errors
 
@@ -35,7 +35,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
 | `fvm_game_input_device_at` | function | [include/flashvm/game_input.h:94](../include/flashvm/game_input.h#L94) |
 | `FVM_GameInputDeviceInfo` | struct | [include/flashvm/game_input.h:26](../include/flashvm/game_input.h#L26) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

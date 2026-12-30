@@ -66,9 +66,25 @@
     {
         goto cleanup;
     }
-    /* EN: Desktop exposes four lazy CPU Stage3D slots; no GPU is implied.
-     * RU: Desktop предоставляет четыре ленивых CPU-слота Stage3D, без GPU. */
-    if (!checked(fvm_stage3d_configure(context, FVM_STAGE3D_MAX_PLANES, 0), "CPU Stage3D planes", path))
+    /* EN: Strict hardware requests fail before opening the movie/window.
+     * RU: Явный GPU проверяется до загрузки фильма/создания окна. */
+    if (options->renderer == FVM_STAGE3D_GLES3)
+    {
+        FVM_Stage3DRendererInfo renderer;
+        renderer.struct_size = sizeof(renderer);
+        if (!checked(fvm_stage3d_probe_renderer(options->renderer, &renderer), "3D probe", path) ||
+            !renderer.hardware)
+        {
+            fprintf(stderr, "%s: requested GLES3 hardware unavailable; use --renderer auto or cpu\n", path);
+            goto cleanup;
+        }
+    }
+    /* EN: Select before SWF requests. RU: Выбор до запросов SWF. */
+    if (!checked(fvm_stage3d_set_renderer(context, options->renderer), "Stage3D renderer", path))
+    {
+        goto cleanup;
+    }
+    if (!checked(fvm_stage3d_configure(context, FVM_STAGE3D_MAX_PLANES, 0), "Stage3D planes", path))
     {
         goto cleanup;
     }

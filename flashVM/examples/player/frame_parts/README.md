@@ -75,7 +75,7 @@ authentication, congestion controller, video codec or remote window is installed
 | [`fvm_scontrol_init`](../../../include/flashvm/scontrol.h#L86) | Copy real local buffer ceilings; no active profile or allocation. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_sbindings_payload_write`](../../../include/flashvm/sbindings.h#L51) | Encode two immutable direction-local type declarations; input is borrowed only during the call. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L72) | Wrap metadata/type declarations as compact checked records; output/used atomic on error. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
-| [`fvm_desktop_options_init`](../../../frontend/common/options.h#L53) | Initialize the native playback descriptor before choosing mute/frame limit/interpreter. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
+| [`fvm_desktop_options_init`](../../../frontend/common/options.h#L56) | Initialize the native playback descriptor before choosing mute/frame limit/interpreter. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_frame_observer_init`](../../../frontend/common/frame.h#L55) | Initialize exact observer ABI; callback borrows owner state through runner return. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_run_source_offscreen`](../../../frontend/common/frame.h#L106) | Run real linked SWF/raster synchronously without SDL video/events; all borrowed bytes live through return. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_resource_frame_capture`](../../../frontend/common/resource_frame.h#L78) | Copy callback pixels into a spare cache slot; no source pointer retained, BUSY requires explicit host policy. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
@@ -158,7 +158,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_desktop_frame_observer_init` | function | [frontend/common/frame.h:55](../../../frontend/common/frame.h#L55) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_resource_frame_capture` | function | [frontend/common/resource_frame.h:78](../../../frontend/common/resource_frame.h#L78) |
 | `fvm_desktop_resource_frame_create` | function | [frontend/common/resource_frame.h:69](../../../frontend/common/resource_frame.h#L69) |
 | `fvm_desktop_resource_frame_destroy` | function | [frontend/common/resource_frame.h:104](../../../frontend/common/resource_frame.h#L104) |

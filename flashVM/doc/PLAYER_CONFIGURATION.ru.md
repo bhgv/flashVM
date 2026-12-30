@@ -12,13 +12,13 @@ FlashVM и выбранный SDL SDK подключаются транзити�
 ## API и владение
 
 Подключите frontend/common/player.h; цель экспортирует каталог заголовка.
-[fvm_desktop_options_init](../frontend/common/options.h#L53) принимает обязательную структуру [FVM_DesktopOptions](../frontend/common/options.h#L30),
+[fvm_desktop_options_init](../frontend/common/options.h#L56) принимает обязательную структуру [FVM_DesktopOptions](../frontend/common/options.h#L32),
 возвращает 1 при успехе, 0 для null. По умолчанию: автоматический режим,
 качество HIGH, авторская частота на 100 процентов, пустой плейлист, нулевые
 ограничения и флаги. Выделения памяти и запуска устройств нет. Перед run
 задайте хотя бы один файл.
 
-[fvm_desktop_options_validate](../frontend/common/options.h#L58) возвращает 1 при корректных параметрах, иначе 0.
+[fvm_desktop_options_validate](../frontend/common/options.h#L61) возвращает 1 при корректных параметрах, иначе 0.
 Необязательный error получает null при успехе или статический текст ошибки;
 освобождать его нельзя. Проверка не меняет структуру, не открывает файлы,
 не запускает SDL/VM, не выделяет память, не печатает и не меняет локаль процесса.
@@ -111,8 +111,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DESKTOP_EXIT_OK` | macro / define | [frontend/common/player.h:16](../frontend/common/player.h#L16) |
 | `FVM_DESKTOP_EXIT_PLAYBACK` | macro / define | [frontend/common/player.h:17](../frontend/common/player.h#L17) |
 | `fvm_desktop_main` | function | [frontend/common/player.h:74](../frontend/common/player.h#L74) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../frontend/common/options.h#L53) |
-| `fvm_desktop_options_validate` | function | [frontend/common/options.h:58](../frontend/common/options.h#L58) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../frontend/common/options.h#L56) |
+| `fvm_desktop_options_validate` | function | [frontend/common/options.h:61](../frontend/common/options.h#L61) |
 | `fvm_desktop_run` | function | [frontend/common/player.h:46](../frontend/common/player.h#L46) |
-| `FVM_DesktopOptions` | struct | [frontend/common/options.h:30](../frontend/common/options.h#L30) |
+| `FVM_DesktopOptions` | struct | [frontend/common/options.h:32](../frontend/common/options.h#L32) |
 <!-- source-links:end -->

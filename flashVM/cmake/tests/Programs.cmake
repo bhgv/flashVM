@@ -39,7 +39,7 @@ function(fvm_add_program source)
         return()
     endif()
     if(relative STREQUAL "tests/avm2_stage3d_models.cpp")
-        set(ide_models "${PROJECT_SOURCE_DIR}/../ide/as3/models")
+        set(ide_models "${PROJECT_SOURCE_DIR}/../flashVM/tests/fixtures/stage3d-models")
         if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT IS_DIRECTORY "${ide_models}")
             return() # Standalone FlashVM sources can be built without the desktop tree.
         endif()

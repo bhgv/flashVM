@@ -24,7 +24,7 @@ directory for cross compilation as described in the frontend guide.
 
 | API | Purpose |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Shared defaults; caller owns structure |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Shared defaults; caller owns structure |
 | [fvm_desktop_run_memory](../../../frontend/common/player.h#L56) | Borrow binary bytes/name until synchronous return; exact sizeof, no strlen |
 | [fvm_desktop_shutdown](../../../frontend/common/player.h#L65) | Standalone host ends its own complete SDL session after player resources are released |
 
@@ -80,7 +80,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_run_memory` | function | [frontend/common/player.h:56](../../../frontend/common/player.h#L56) |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../../../frontend/common/player.h#L65) |
 <!-- source-links:end -->

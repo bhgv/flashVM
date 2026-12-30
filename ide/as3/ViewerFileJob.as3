@@ -1,0 +1,21 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Read copied workspace values off the display owner using the typed source port.
+ * RU: Читать копии данных VFS вне потока интерфейса через типизированный порт.
+ */
+package desktop {
+    public final class ViewerFileJob {
+
+
+        // EN: Send one request without an editor identity. Reply owns a copy of the
+        // directory page or text. The blocking exchange and port belong to this worker.
+        // RU: Передать один запрос без идентификатора редактора. Ответ владеет копией
+        // страницы или текста. Блокирующий обмен и порт принадлежат этому потоку.
+        public static asinc function run(reply:*, reading:Boolean, path:String, offset:Number):void {
+            var operation:String = reading ? "Q" : "D";
+            var header:String = operation + "0000000000000000" + SourceExchange.word(offset) + "0000000000000000";
+            var response:String = SourceExchange.exchange(header, path, "/ide-source");
+            reply.send(response.charAt(0) == "k" ? response.substr(41) : "!");
+            reply.close();
+        }
+    }
+}

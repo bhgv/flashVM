@@ -44,7 +44,7 @@ registration or any retained function value can call them.
 | Values and objects | Counted primitive initialization; object creation and counted property/global access. [value.h](../include/flashvm/value.h). |
 | Function registration and invocation | Counted rooted registration, global call and first-class native function creation/invocation. [function.h](../include/flashvm/function.h), [value.h](../include/flashvm/value.h). |
 | GC roots | pin/unpin and explicit LIFO root scopes. Use [GC native roots](GC_NATIVE_ROOTS.md) to retain values across collecting calls. |
-| Lua-like callbacks | Counted registration and selected access, checks, pushes, fields and global operations on the existing [FVM_Stack](../src/capi/stack_c.cpp#L18). [auxlib.h](../include/flashvm/auxlib.h), [stack.h](../include/flashvm/stack.h). |
+| Lua-like callbacks | Counted registration and selected access, checks, pushes, fields and global operations on the existing [FVM_Stack](../src/capi/stack_c.cpp#L19). [auxlib.h](../include/flashvm/auxlib.h), [stack.h](../include/flashvm/stack.h). |
 
 The [header](../include/flashvm/native_api.h) declares every function pointer
 with its original signature. Refer to the linked C API contracts rather than
@@ -107,5 +107,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_native_api_query` | function | [include/flashvm/native_api.h:86](../include/flashvm/native_api.h#L86) |
 | `FVM_NATIVE_API_VERSION_1` | macro / define | [include/flashvm/native_api.h:16](../include/flashvm/native_api.h#L16) |
 | `FVM_NativeApiV1` | struct | [include/flashvm/native_api.h:26](../include/flashvm/native_api.h#L26) |
-| `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
+| `FVM_Stack` | struct | [src/capi/stack_c.cpp:19](../src/capi/stack_c.cpp#L19) |
 <!-- source-links:end -->

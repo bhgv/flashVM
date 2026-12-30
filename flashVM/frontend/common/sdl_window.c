@@ -1256,7 +1256,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         {
             view->input.buttons &= ~bit;
         }
-        if (bit == FVM_DESKTOP_BUTTON_LEFT ||
+        if (bit == FVM_DESKTOP_BUTTON_LEFT || bit == FVM_DESKTOP_BUTTON_MIDDLE ||
             (view->direct_input && (bit == FVM_DESKTOP_BUTTON_MIDDLE || bit == FVM_DESKTOP_BUTTON_RIGHT)) ||
             (!view->direct_input && view->stage_shortcuts && bit == FVM_DESKTOP_BUTTON_RIGHT && event->type == SDL_MOUSEBUTTONUP &&
              (previous_buttons & FVM_DESKTOP_BUTTON_RIGHT)))
@@ -1455,6 +1455,14 @@ FVM_Result fvm_desktop_window_pump_clip_input(
             {
                 break;
             }
+            continue;
+        }
+        else if (event.kind == FVM_DESKTOP_EVENT_MOUSE && event.code == FVM_DESKTOP_BUTTON_MIDDLE &&
+            event.mouse_type != FVM_MOUSE_EVENT_MOVE)
+        {
+            result = fvm_input_dispatch_middle_pointer(context, event.mouse_type, world_x, world_y);
+            if (result != FVM_OK)
+                break;
             continue;
         }
         else if (event.kind == FVM_DESKTOP_EVENT_MOUSE && event.code == FVM_DESKTOP_BUTTON_RIGHT)

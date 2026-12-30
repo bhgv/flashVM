@@ -88,7 +88,7 @@ cmake --build build-control-target --target flashvm_example_playback_control --p
 
 | C API | Назначение, время жизни и блокирование; руководство |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Заполняет скалярные настройки вызывающего без I/O. [PLAYER_CONFIGURATION.ru.md](../../../doc/PLAYER_CONFIGURATION.ru.md). |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Заполняет скалярные настройки вызывающего без I/O. [PLAYER_CONFIGURATION.ru.md](../../../doc/PLAYER_CONFIGURATION.ru.md). |
 | [fvm_desktop_playback_control_init](../../../frontend/common/playback.h#L68) | Заполняет размер ABI управления, режим работы и нулевые callback/userdata без I/O. [PLAYBACK_CONTROL.ru.md](../../../doc/PLAYBACK_CONTROL.ru.md). |
 | [fvm_desktop_background_loader_init](../../../frontend/common/background.h#L22) | Заполняет заимствованную политику provider без запуска workers. [BACKGROUND_TRANSFER.ru.md](../../../doc/BACKGROUND_TRANSFER.ru.md). |
 | [fvm_desktop_load_monitor_init](../../../frontend/common/load_monitor.h#L53) | Заполняет defaults асинхронной доставки/срока без создания заданий. [LOAD_MONITOR.ru.md](../../../doc/LOAD_MONITOR.ru.md). |
@@ -125,7 +125,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_background_loader_init` | function | [frontend/common/background.h:22](../../../frontend/common/background.h#L22) |
 | `fvm_desktop_http_transfer_fetch` | function | [frontend/common/http.h:52](../../../frontend/common/http.h#L52) |
 | `fvm_desktop_load_monitor_init` | function | [frontend/common/load_monitor.h:53](../../../frontend/common/load_monitor.h#L53) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_playback_control_init` | function | [frontend/common/playback.h:68](../../../frontend/common/playback.h#L68) |
 | `fvm_desktop_run_source_background_controlled` | function | [frontend/common/playback.h:89](../../../frontend/common/playback.h#L89) |
 | `fvm_desktop_run_source_controlled` | function | [frontend/common/playback.h:79](../../../frontend/common/playback.h#L79) |

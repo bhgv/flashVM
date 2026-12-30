@@ -80,7 +80,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GC_STRINGS_TRACED` | macro / define | [include/flashvm/gc.h:28](../include/flashvm/gc.h#L28) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
+| `FVM_Stack` | struct | [src/capi/stack_c.cpp:19](../src/capi/stack_c.cpp#L19) |
 | `fvm_stack_call` | function | [include/flashvm/stack.h:76](../include/flashvm/stack.h#L76) |
 | `fvm_stack_checknumber` | function | [include/flashvm/auxlib.h:97](../include/flashvm/auxlib.h#L97) |
 | `fvm_stack_context` | function | [include/flashvm/auxlib.h:56](../include/flashvm/auxlib.h#L56) |

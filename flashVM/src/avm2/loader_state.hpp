@@ -113,6 +113,7 @@ enum LoaderEvent
     TouchBegin, TouchEnd, TouchMove, TouchTap,  /* EN: Explicit contact transitions. RU: Переходы контакта. */
     TouchOver, TouchOut, TouchRollOver, TouchRollOut, /* EN: Hover names. RU: Имена входа/выхода. */
     GestureTwoFingerTap, GesturePan, GestureRotate, GestureSwipe, GestureZoom, GesturePressAndTap,
+    MouseMiddleDown, MouseMiddleUp, /* Independent middle-button transitions / Средняя кнопка. */
     LoadUnknown   /* No supported event matches. */
 };
 

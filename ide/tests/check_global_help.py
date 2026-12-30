@@ -70,8 +70,10 @@ def check_learning_routes(directory, sections, lessons, read):
     shelf = ET.parse(ROOT / "ide/as3/shelf/desktop.xml")
     commands = {entry.get("action"): (entry.get("label"), entry.get("label_ru"))
                 for entry in shelf.findall("./menu[@label='Help']/command")}
-    if commands.get("viewer-3d") != ("3D viewer", "Просмотр 3D"):
-        raise RuntimeError("3D viewer is missing from the right shelf")
+    files = {entry.get("action"): (entry.get("label"), entry.get("label_ru"))
+             for entry in shelf.findall("./menu[@label='Files']/command")}
+    if "viewer-3d" in commands or files.get("viewer-3d") != ("3D viewer", "Просмотр 3D"):
+        raise RuntimeError("3D viewer must be in Files, not Help")
     expected = {"native-c-start": 6, "native-c-api-callback": 3,
                 "fre-c-start": 6, "fre-c-api-context": 3,
                 "flash-3d-start": 9, "flash-3d-api-camera": 3}

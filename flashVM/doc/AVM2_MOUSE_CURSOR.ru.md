@@ -8,11 +8,11 @@
 
 | Имя AS3 | Значение | C |
 | --- | --- | --- |
-| MouseCursor.AUTO | auto | [`FVM_CURSOR_AUTO`](../include/flashvm/mouse.h#L82) |
-| MouseCursor.ARROW | arrow | [`FVM_CURSOR_ARROW`](../include/flashvm/mouse.h#L83) |
-| MouseCursor.BUTTON | button | [`FVM_CURSOR_BUTTON`](../include/flashvm/mouse.h#L84) |
-| MouseCursor.HAND | hand | [`FVM_CURSOR_HAND`](../include/flashvm/mouse.h#L85) |
-| MouseCursor.IBEAM | ibeam | [`FVM_CURSOR_IBEAM`](../include/flashvm/mouse.h#L86) |
+| MouseCursor.AUTO | auto | [`FVM_CURSOR_AUTO`](../include/flashvm/mouse.h#L86) |
+| MouseCursor.ARROW | arrow | [`FVM_CURSOR_ARROW`](../include/flashvm/mouse.h#L87) |
+| MouseCursor.BUTTON | button | [`FVM_CURSOR_BUTTON`](../include/flashvm/mouse.h#L88) |
+| MouseCursor.HAND | hand | [`FVM_CURSOR_HAND`](../include/flashvm/mouse.h#L89) |
+| MouseCursor.IBEAM | ibeam | [`FVM_CURSOR_IBEAM`](../include/flashvm/mouse.h#L90) |
 
 `Mouse.cursor` и класс MouseCursor доступны с профиля 10.0.
 `Mouse.supportsCursor` с 10.1 возвращает декларацию хоста,
@@ -26,7 +26,7 @@
 ## C API
 
 [flashvm/mouse.h](../include/flashvm/mouse.h), новый независимый
-[`FVM_CursorState`](../include/flashvm/mouse.h#L95); ABI 4 не меняется. Например:
+[`FVM_CursorState`](../include/flashvm/mouse.h#L99); ABI 4 не меняется. Например:
 
 ```c
 FVM_CursorState state;
@@ -44,7 +44,7 @@ if (status == FVM_OK)
 По умолчанию AUTO, видим, support=false. Хост объявляет
 persistent только если умеет показывать постоянный указатель;
 события указателя не зависят от этой декларации. Вызов
-[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L125) не обращается к ОС. Хост считывает состояние
+[`fvm_input_set_cursor_kind`](../include/flashvm/mouse.h#L129) не обращается к ОС. Хост считывает состояние
 и выполняет отображение своей реализацией.
 
 [fvm_input_resolve_cursor](FVM_INPUT_RESOLVE_CURSOR.ru.md) разрешает AUTO
@@ -71,16 +71,16 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_CURSOR_ARROW` | enum constant | [include/flashvm/mouse.h:83](../include/flashvm/mouse.h#L83) |
-| `FVM_CURSOR_AUTO` | enum constant | [include/flashvm/mouse.h:82](../include/flashvm/mouse.h#L82) |
-| `FVM_CURSOR_BUTTON` | enum constant | [include/flashvm/mouse.h:84](../include/flashvm/mouse.h#L84) |
-| `FVM_CURSOR_HAND` | enum constant | [include/flashvm/mouse.h:85](../include/flashvm/mouse.h#L85) |
-| `FVM_CURSOR_IBEAM` | enum constant | [include/flashvm/mouse.h:86](../include/flashvm/mouse.h#L86) |
-| `FVM_CursorState` | struct | [include/flashvm/mouse.h:95](../include/flashvm/mouse.h#L95) |
-| `fvm_input_get_cursor_state` | function | [include/flashvm/mouse.h:106](../include/flashvm/mouse.h#L106) |
-| `fvm_input_resolve_cursor` | function | [include/flashvm/mouse.h:119](../include/flashvm/mouse.h#L119) |
-| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:125](../include/flashvm/mouse.h#L125) |
-| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:132](../include/flashvm/mouse.h#L132) |
+| `FVM_CURSOR_ARROW` | enum constant | [include/flashvm/mouse.h:87](../include/flashvm/mouse.h#L87) |
+| `FVM_CURSOR_AUTO` | enum constant | [include/flashvm/mouse.h:86](../include/flashvm/mouse.h#L86) |
+| `FVM_CURSOR_BUTTON` | enum constant | [include/flashvm/mouse.h:88](../include/flashvm/mouse.h#L88) |
+| `FVM_CURSOR_HAND` | enum constant | [include/flashvm/mouse.h:89](../include/flashvm/mouse.h#L89) |
+| `FVM_CURSOR_IBEAM` | enum constant | [include/flashvm/mouse.h:90](../include/flashvm/mouse.h#L90) |
+| `FVM_CursorState` | struct | [include/flashvm/mouse.h:99](../include/flashvm/mouse.h#L99) |
+| `fvm_input_get_cursor_state` | function | [include/flashvm/mouse.h:110](../include/flashvm/mouse.h#L110) |
+| `fvm_input_resolve_cursor` | function | [include/flashvm/mouse.h:123](../include/flashvm/mouse.h#L123) |
+| `fvm_input_set_cursor_kind` | function | [include/flashvm/mouse.h:129](../include/flashvm/mouse.h#L129) |
+| `fvm_input_set_cursor_persistent` | function | [include/flashvm/mouse.h:136](../include/flashvm/mouse.h#L136) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

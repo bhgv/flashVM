@@ -80,12 +80,24 @@ def desktop_art(path, output):
 
 # EN: Embed original OBJ text in small AS3 tokens. Runtime imports use the same parser.
 # RU: Встроить исходные OBJ короткими литералами AS3. Импорт использует тот же разбор.
-def viewer_models(sources, output):
+def viewer_models(sources, output, embed, rig=False):
     code = ["// Copyright (c) 2026 bhgv", "package desktop { public final class ViewerModels {"]
     for name in ("boat", "beacon"):
-        text = (sources / "models" / (name + ".obj.txt")).read_text(encoding="utf-8")
-        tokens = [json.dumps(text[i:i + 80], ensure_ascii=False) for i in range(0, len(text), 80)]
+        text = (sources / "models" / (name + ".obj")).read_text(encoding="utf-8") if embed else ""
+        tokens = [json.dumps(text[i:i + 80], ensure_ascii=False) for i in range(0, len(text), 80)] or ['""']
         code.append("public static function " + name + "():String { return " + " + ".join(tokens) + "; }")
+    # EN: The real SMD is copied only into the dedicated test movie, never the IDE.
+    # RU: SMD встраивается только в тестовый фильм, а не в IDE.
+    if rig:
+        text = (sources / "models/woman.smd").read_text(encoding="utf-8")
+        chunks = []
+        for i, start in enumerate(range(0, len(text), 4800)):
+            name = "rigPart" + str(i)
+            chunks.append("ViewerModels." + name + "()")
+            code.append("public static function " + name + "():String { return " +
+                        " + ".join(json.dumps(text[j:min(j+80,start+4800)])
+                                   for j in range(start,min(len(text),start+4800),80)) + "; }")
+        code.append("public static function woman():String { return " + " + ".join(chunks) + "; }")
     output.write_text("\n".join(code + ["} }"]), encoding="utf-8")
 
 
@@ -97,6 +109,7 @@ def main():
     parser.add_argument("--disvm", type=Path, required=True,
                         help="DisVM executable built with DVM_RUNTIME_COMPILER enabled")
     parser.add_argument("--viewer", action="store_true", help="Build just the 3D viewer as a standalone SWF 9")
+    parser.add_argument("--embed-viewer-fixtures", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-jit", action="store_true", help="Run the build module in the DisVM interpreter")
     args = parser.parse_args()
     output = args.output.resolve()
@@ -107,8 +120,8 @@ def main():
     sources = Path(__file__).resolve().with_name("as3")
     with TemporaryDirectory(prefix="desktop-as3-", dir=output.parent) as temp:
         work = Path(temp)
-        viewer_models(sources, work / "ViewerModels.as3")
-        for name in ("Viewer3D.as3", "Mesh3D.as3", "MeshProjection.as3",
+        viewer_models(sources, work / "ViewerModels.as3", args.viewer or args.embed_viewer_fixtures, args.embed_viewer_fixtures)
+        for name in ("Viewer3D.as3", "ViewerFileDialog.as3", "ViewerFileJob.as3", "Mesh3D.as3", "RigMesh3D.as3", "MeshProjection.as3",
                      "DesktopView.as3", "DesktopView.swlp", "ToolbarButton.as3",
                      "DesktopPane.as3", "WorkspaceDialog.as3", "WorkspaceSources.as3", "SourceDiagnostic.as3",
                      "SourceDiagnosticBalloon.as3",

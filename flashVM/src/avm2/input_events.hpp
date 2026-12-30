@@ -76,6 +76,9 @@ FVM_Result gesture_capability_vector(FVM_Context *context, unsigned long mask, F
  * RU: Найти и удержать цель AVM2 для правого щелчка, сохранив основной жест. */
 FVM_Result secondary_stage_click(FVM_Context *context, double x, double y, FVM_ExecutionWorkScope &work);
 
+/* EN/RU: Independent middle button, no primary focus/click / Отдельная средняя кнопка. */
+FVM_Result middle_stage_pointer(FVM_Context *context, bool down, double x, double y, FVM_ExecutionWorkScope &work);
+
 
 /* [GC:] EN: Notify the active Stage of an opted-in native window close.
  * RU: Уведомить активную Stage о запросе закрытия нативного окна. */

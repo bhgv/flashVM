@@ -66,7 +66,7 @@ SDL_RENDER_DRIVER=software.
 
 | API | Назначение |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Инициализация скалярных параметров приложения |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Инициализация скалярных параметров приложения |
 | [fvm_desktop_run_memory](../../../frontend/common/player.h#L56) | Заимствование точных байтов и имени старта до возврата |
 | [FVM_DesktopOptions.max_loads](../../../frontend/common/options.h#L35) | Бюджет старта и всех запросов фильмов/переменных |
 | loadMovie / MovieClip.loadVariables | Очередь скопированных запросов без сети внутри callback |
@@ -95,8 +95,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_run_memory` | function | [frontend/common/player.h:56](../../../frontend/common/player.h#L56) |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../../../frontend/common/player.h#L65) |
-| `FVM_DesktopOptions` | struct | [frontend/common/options.h:30](../../../frontend/common/options.h#L30) |
+| `FVM_DesktopOptions` | struct | [frontend/common/options.h:32](../../../frontend/common/options.h#L32) |
 <!-- source-links:end -->

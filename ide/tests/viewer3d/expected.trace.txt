@@ -1,5 +1,9 @@
-model 40 53 true
-model 73 142 true
+model 97 149 true
+model 164 290 true
+rig true 17 497 1491
+pose true true
+restore true
+viewer true false
 vertices true false
 CR true
 faces true false

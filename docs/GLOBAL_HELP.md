@@ -1,5 +1,7 @@
 # Global project help
 
+[R17 · Runtime GPU and CPU selection](../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md) · [3D viewer](../ide/tutorials/viewer-3d.md).
+
 [R55 · Exact 32-bit integers in FRE](../flashVM/doc/FRE_ADAPTER.md#integers).
 
 [R55 · Asynchronous FRE events for AVM2](../flashVM/doc/FRE_ADAPTER.md#status).

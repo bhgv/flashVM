@@ -411,6 +411,17 @@ int fvm_desktop_main(int argc, char **argv)
     {
         fvm_desktop_help(argv[0]);
     }
+    else if (parsed == FVM_DESKTOP_PARSE_RENDERERS)
+    {
+        FVM_Stage3DRendererInfo info;
+        info.struct_size = sizeof(info);
+        puts("cpu: available (FlashVM reference)");
+        if (fvm_stage3d_probe_renderer(FVM_STAGE3D_ALLOW_SOFTWARE_GL, &info) == FVM_OK)
+        {
+            printf("gles3: %s (%s; %s)\n", info.hardware ? "hardware available" :
+                info.gles ? "software only" : "unavailable", info.renderer, info.status);
+        }
+    }
     else if (parsed == FVM_DESKTOP_PARSE_VERSION)
     {
         print_build_info();

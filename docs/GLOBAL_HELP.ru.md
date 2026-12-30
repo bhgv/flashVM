@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[R17 · Выбор GPU/CPU при запуске](../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.ru.md) · [Просмотр 3D](../ide/tutorials/viewer-3d.ru.md).
+
 [R55 · Точные целые числа в FRE](../flashVM/doc/FRE_ADAPTER.ru.md#integers).
 
 [R55 · Асинхронные события FRE в AVM2](../flashVM/doc/FRE_ADAPTER.ru.md#status).

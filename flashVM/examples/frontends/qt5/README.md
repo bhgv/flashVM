@@ -137,8 +137,8 @@ and remains visible. QCursor is a native copied descriptor, not a GC object.
 | [QCursor](https://doc.qt.io/archives/qt-5.15/qcursor.html) | Qt::BlankCursor: construct scoped native blank descriptor; QWidget copies/owns its cursor state, no VM pointer retained. |
 | [QWidget::setCursor](https://doc.qt.io/archives/qt-5.15/qwidget.html#cursor-prop) | Borrowed native blank descriptor: set this widget's override on GUI owner; no global cursor owner or status result. |
 | [QWidget::unsetCursor](https://doc.qt.io/archives/qt-5.15/qwidget.html#cursor-prop) | No arguments: remove this widget's override and use inherited/native default cursor. |
-| [`fvm_input_get_cursor_visible`](../../../include/flashvm/mouse.h#L68) | Context, writable int: poll requested 0/1 before starting native painter; preserve error status. [Contract](../../../doc/MOUSE.md#cursor-visibility-request). |
-| [`fvm_input_set_cursor_visible`](../../../include/flashvm/mouse.h#L75) | Context, visible=0/1, previous output: set logical request only, update schedules application. [Contract](../../../doc/MOUSE.md#cursor-visibility-request). |
+| [`fvm_input_get_cursor_visible`](../../../include/flashvm/mouse.h#L72) | Context, writable int: poll requested 0/1 before starting native painter; preserve error status. [Contract](../../../doc/MOUSE.md#cursor-visibility-request). |
+| [`fvm_input_set_cursor_visible`](../../../include/flashvm/mouse.h#L79) | Context, visible=0/1, previous output: set logical request only, update schedules application. [Contract](../../../doc/MOUSE.md#cursor-visibility-request). |
 
 Русский: настоящий Qt offscreen-тест проверяет свойство Arrow→Blank→Arrow после
 смены запроса и рисования. Это проверка SDK, не аппаратного курсора. Каждый widget
@@ -157,6 +157,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:68](../../../include/flashvm/mouse.h#L68) |
-| `fvm_input_set_cursor_visible` | function | [include/flashvm/mouse.h:75](../../../include/flashvm/mouse.h#L75) |
+| `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:72](../../../include/flashvm/mouse.h#L72) |
+| `fvm_input_set_cursor_visible` | function | [include/flashvm/mouse.h:79](../../../include/flashvm/mouse.h#L79) |
 <!-- source-links:end -->

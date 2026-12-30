@@ -16,7 +16,7 @@ package desktop {
 
         // EN: Associate a local palette with usemtl. Unknown names get the default turquoise.
         // RU: Связать usemtl с локальной палитрой. Для прочих имён использовать бирюзовый.
-        private function material(name:String):Number {
+        public static function material(name:String):Number {
             if (name == "ink") {
                 return 0x426184;
             }
@@ -32,13 +32,19 @@ package desktop {
             if (name == "sand") {
                 return 0xffdcaa;
             }
+            if (name == "skin") { return 0xe6ac8b; }
+            if (name == "hair") { return 0x503044; }
+            if (name == "cloth") { return 0x347f89; }
+            if (name == "pants") { return 0x293b59; }
+            if (name == "boot") { return 0x394252; }
+            if (name == "eye") { return 0x24304b; }
             return name == "ivory" ? 0xf3faff : 0x55c6cb;
         }
 
 
         // EN: Split a line on spaces and tabs. A hash starts a comment, including after a face.
         // RU: Разделить строку по пробелам и табуляциям. Решётка начинает комментарий.
-        private function words(row:String):* {
+        public static function words(row:String):* {
             var fields:* = [];
             var start:Number = -1;
             var ch:String = "";
@@ -87,7 +93,7 @@ package desktop {
             var c:Number = 0;
             var kind:String = fields[0];
             if (kind == "usemtl" && fields.length == 2) {
-                this.color = this.material(fields[1]);
+                this.color = Mesh3D.material(fields[1]);
                 return true;
             }
             if (kind == "o" || kind == "g" || kind == "s" || kind == "mtllib") {
@@ -131,7 +137,7 @@ package desktop {
             var fields:* = null;
             for (var i:Number = 0; i < rows.length; i = i + 1) {
                 this.line = i + 1;
-                fields = this.words(rows[i]);
+                fields = Mesh3D.words(rows[i]);
                 if (fields.length > 0 && !this.record(fields)) {
                     return false;
                 }

@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[Runtime provider probe and live switching](STAGE3D_RUNTIME_RENDERERS.md).
+
 [R17 · Automatic GPU selection and Stage3D checks](STAGE3D_GLES.md) · [fvm_stage3d_set_renderer](FVM_STAGE3D_SET_RENDERER.md) · [fvm_stage3d_renderer_info](FVM_STAGE3D_RENDERER_INFO.md)
 
 [R55 · Exact 32-bit integers in FRE](FRE_ADAPTER.md#integers) · [FREGetObjectAsInt32](FREGETOBJECTASINT32.md) · [FRENewObjectFromInt32](FRENEWOBJECTFROMINT32.md) · [FREGetObjectAsUint32](FREGETOBJECTASUINT32.md) · [FRENewObjectFromUint32](FRENEWOBJECTFROMUINT32.md)
@@ -695,7 +697,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:21](../include/flashvm/movieclip.h#L21) |
 | `fvm_native_lease_create` | function | [include/flashvm/native_lease.h:38](../include/flashvm/native_lease.h#L38) |
 | `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../include/flashvm/native_module.h#L123) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:233](../src/core/runtime.hpp#L233) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:234](../src/core/runtime.hpp#L234) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
@@ -724,8 +726,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:88](../include/flashvm/stage3d.h#L88) |
 | `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:97](../include/flashvm/stage3d.h#L97) |
 | `fvm_stage3d_memory` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
-| `fvm_stage3d_renderer_info` | function | [include/flashvm/stage3d_renderer.h:46](../include/flashvm/stage3d_renderer.h#L46) |
-| `fvm_stage3d_set_renderer` | function | [include/flashvm/stage3d_renderer.h:39](../include/flashvm/stage3d_renderer.h#L39) |
+| `fvm_stage3d_renderer_info` | function | [include/flashvm/stage3d_renderer.h:47](../include/flashvm/stage3d_renderer.h#L47) |
+| `fvm_stage3d_set_renderer` | function | [include/flashvm/stage3d_renderer.h:40](../include/flashvm/stage3d_renderer.h#L40) |
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:61](../include/flashvm/stage.h#L61) |
 | `fvm_stage_get_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
 | `fvm_stage_get_update` | function | [include/flashvm/stage.h:115](../include/flashvm/stage.h#L115) |

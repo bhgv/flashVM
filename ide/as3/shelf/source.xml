@@ -1,5 +1,6 @@
 <shelf>
   <menu label="File" label_ru="Файл">
+    <command label="3D viewer" label_ru="Просмотр 3D" action="viewer-3d" />
     <command label="Save" label_ru="Сохранить" action="save" />
     <command label="Save As" label_ru="Сохранить как" action="save-as" />
     <command label="Close" label_ru="Закрыть" action="close" />

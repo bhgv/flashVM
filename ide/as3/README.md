@@ -15,11 +15,8 @@ Choose a course or its reference from **Help**. You can also find the chapters i
 | Implement an AIR extension with state and notifications | [AIR ANE and FRE in C](../tutorials/fre-c-start.md) | [Contexts, values and events](../tutorials/fre-c-api-context.md) |
 | Project and display a scene | [Flash 3D](../tutorials/flash-3d-start.md) | [Geometry, Stage3D and host](../tutorials/flash-3d-api-camera.md) |
 
-**Help → 3D viewer** opens the [sailboat and beacon workshop](../tutorials/viewer-3d.md).
-Press Ctrl+C, paste the OBJ into a new source tab and edit the coordinates.
-Open the viewer again from the tab and select **OBJ from editor**.
-The window uses a snapshot taken at menu invocation and draws with SWF 9 Graphics.
-A separate [SWF 13 test](../../flashVM/tests/avm2_stage3d_models.cpp) feeds the same models to Stage3D.
+**Files → 3D viewer** opens the [model workshop](../tutorials/viewer-3d.md). Click Open to browse the DisVM filesystem and select separate OBJ or SMD source models. LMB orbits, MMB pans, wheel zooms; the SMD skeleton can be posed by dragging joints. Models are in the installed `models/` directory and the repository `ide/as3/models/`. The viewer itself uses SWF9 Graphics; runtime Stage3D has a [separate provider selector](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md).
+
 
 ## Desktop tools
 

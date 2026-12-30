@@ -50,7 +50,7 @@ No callback receives a VM object. All jobs join before the SDK shutdown call.
 
 | API | Purpose, ownership and blocking |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Initialize caller scalar playback options without startup. |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Initialize caller scalar playback options without startup. |
 | [fvm_desktop_background_loader_init](../../../frontend/common/background.h#L22) | Initialize caller background policy without starting a worker. |
 | [fvm_desktop_socket_transfer_fetch](../../../frontend/common/socket_http.h#L86) | Worker-safe native provider with borrowed options and cooperative cancellation; DNS can block. |
 | [fvm_desktop_http_transfer_fetch](../../../frontend/common/http.h#L52) | Worker-safe libcurl adapter; rejects a linked SDK lacking thread-safe global APIs. |
@@ -73,7 +73,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_background_loader_init` | function | [frontend/common/background.h:22](../../../frontend/common/background.h#L22) |
 | `fvm_desktop_background_supported` | function | [frontend/common/background.h:58](../../../frontend/common/background.h#L58) |
 | `fvm_desktop_http_transfer_fetch` | function | [frontend/common/http.h:52](../../../frontend/common/http.h#L52) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_run_source_background` | function | [frontend/common/background.h:31](../../../frontend/common/background.h#L31) |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../../../frontend/common/player.h#L65) |
 | `fvm_desktop_socket_transfer_fetch` | function | [frontend/common/socket_http.h:86](../../../frontend/common/socket_http.h#L86) |

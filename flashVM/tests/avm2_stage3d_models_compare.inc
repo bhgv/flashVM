@@ -79,7 +79,14 @@ bool compareModels(FVM_Object *root, FVM_Object *plane, FVM_Object *device,
     FVM_Context *context = root->owner;
     FVM_Stage3DRendererInfo info;
     info.struct_size = sizeof(info);
-    CHECK(stage3d_request(*plane) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK);
+    FVM_Stage3DRendererInfo probe;
+    probe.struct_size = sizeof(probe);
+    CHECK(fvm_stage3d_probe_renderer(FVM_STAGE3D_GLES3, &probe) == FVM_OK);
+    if (!probe.hardware) {
+        CHECK(fvm_stage3d_switch_renderer(context, 0, FVM_STAGE3D_GLES3) == FVM_UNSUPPORTED);
+        CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_OK && info.gles_draws == 4 && info.gles);
+    }
+    CHECK(fvm_stage3d_switch_renderer(context, 0, FVM_STAGE3D_CPU) == FVM_OK);
     CHECK(load_object(plane, PlaneContext) == device);
     CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_OK && !info.gles);
     Frame cpu;
@@ -91,7 +98,7 @@ bool compareModels(FVM_Object *root, FVM_Object *plane, FVM_Object *device,
     CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_OK);
     CHECK(info.cpu_draws == 2 && info.gles_draws == 4);
     CHECK(fvm_stage3d_set_renderer(context, policy) == FVM_OK);
-    CHECK(stage3d_request(*plane) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK);
+    CHECK(fvm_stage3d_switch_renderer(context, 0, policy) == FVM_OK);
     CHECK(load_object(plane, PlaneContext) == device);
     CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_OK && info.gles);
     return true;

@@ -27,6 +27,9 @@ void fvm_graphics_accelerator_drop(FVM_GraphicsDevice *device);
 int fvm_graphics_accelerator_draw(FvmDrawTarget *target, FVM_GraphicsHandle indices,
     size_t first, size_t count);
 
+/* EN/RU: Prepare before replacing a live accelerator / Подготовить до замены. */
+FVM_Result fvm_graphics_accelerator_switch(FVM_GraphicsDevice *device, int policy);
+
 #ifdef __cplusplus
 }
 #endif

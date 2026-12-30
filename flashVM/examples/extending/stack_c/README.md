@@ -1,6 +1,6 @@
 # extending/stack_c
 
-Регистрирует callback со стеком [FVM_Stack](../../../src/capi/stack_c.cpp#L18), читает аргументы, очищает стек и возвращает сумму. Показывает индексацию, размер стека и правило единственного результата.
+Регистрирует callback со стеком [FVM_Stack](../../../src/capi/stack_c.cpp#L19), читает аргументы, очищает стек и возвращает сумму. Показывает индексацию, размер стека и правило единственного результата.
 
 ## Реализация и запуск
 
@@ -57,7 +57,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../../../src/capi/stack_c.cpp#L18) |
+| `FVM_Stack` | struct | [src/capi/stack_c.cpp:19](../../../src/capi/stack_c.cpp#L19) |
 | `fvm_stack_call` | function | [include/flashvm/stack.h:76](../../../include/flashvm/stack.h#L76) |
 | `fvm_stack_clear` | function | [include/flashvm/stack.h:49](../../../include/flashvm/stack.h#L49) |
 | `fvm_stack_get` | function | [include/flashvm/stack.h:35](../../../include/flashvm/stack.h#L35) |

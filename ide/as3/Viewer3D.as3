@@ -5,11 +5,16 @@
 package desktop {
     import flash.display.Sprite;
     import flash.text.TextField;
+    import flash.geom.Point;
+    import flash.geom.Rectangle;
+    import flashvm.StyxTerminal;
 
 
     // EN: Keep the preview independent of the editor. Never write to the source buffer.
     // RU: Отделить просмотр от редактора. Исходный буфер остаётся без изменений.
     public final class Viewer3D extends Sprite {
+        private var picker:* = null; // EN/RU: Workspace file chooser / диалог VFS.
+        private var filename:String = ""; // EN/RU: Displayed model name / имя модели.
         private var standalone:Boolean = false; // EN/RU: Demo without editor / пример без редактора.
         private var buttons:* = [];  // EN/RU: Input targets / кнопки управления.
         private var layer:*;         // EN/RU: Projected polygons / проекции граней.
@@ -22,6 +27,11 @@ package desktop {
         private var yaw:Number;      // EN/RU: Horizontal angle in degrees / азимут в градусах.
         private var pitch:Number;    // EN/RU: Vertical angle in degrees / наклон в градусах.
         private var size:Number;     // EN/RU: Projected radius in pixels / радиус в пикселях.
+        private var panX:Number = 0;
+        private var panY:Number = 0;
+        private var skeleton:Boolean = true;
+        private var boneScreen:* = [];
+        private var drag:* = null; // EN/RU: stage,mode,lastX,lastY,bone / захваченный жест.
         private var wire:Boolean;    // EN/RU: Draw all edges / показать рёбра.
 
 
@@ -51,9 +61,19 @@ package desktop {
                 ink.lineTo(608, y);
             }
             var layer:* = new Sprite();
+            var viewport:* = new Sprite();
+            viewport.x = 12;
+            viewport.y = 54;
+            viewport.scrollRect = new Rectangle(0,0,596,318);
+            viewport.mouseEnabled = false;
+            viewport.mouseChildren = false;
             layer.mouseEnabled = false;
             this.layer = layer;
-            this.addChild(layer);
+            viewport.addChild(layer);
+            this.addChild(viewport);
+            this.addEventListener("mouseDown", this.beginPointer);
+            this.addEventListener("middleMouseDown", this.beginPointer);
+            this.addEventListener("mouseWheel", this.wheel);
             var label:* = new TextField();
             label.x = 14;
             label.y = 374;
@@ -71,6 +91,12 @@ package desktop {
                 this.button(12 + i * 78, 399, 70);
             }
             this.button(480, 399, 128);
+            var picker:* = null;
+            if (!this.standalone) {
+                picker = new ViewerFileDialog(this.loadFile);
+                this.picker = picker;
+                this.addChild(picker);
+            }
         }
 
 
@@ -99,7 +125,12 @@ package desktop {
             this.ru = russian;
             this.visible = true;
             if (this.mesh == null) {
-                this.selectModel(0);
+                if (this.standalone) {
+                    this.selectModel(0);
+                } else {
+                    this.model = -1;
+                    this.resetCamera();
+                }
             } else {
                 this.paint();
             }
@@ -110,10 +141,16 @@ package desktop {
         // RU: Освободить снимок, геометрию и рисунок при закрытии вспомогательного окна.
         public function close():void {
             var layer:* = this.layer;
+            this.endPointer(null);
             this.visible = false;
             this.draft = "";
             this.current = "";
             this.mesh = null;
+            this.filename = "";
+            var picker:* = this.picker;
+            if (picker != null) {
+                picker.close();
+            }
             var ink:* = layer.graphics;
             ink.clear();
         }
@@ -123,11 +160,12 @@ package desktop {
         // RU: Выполнить Ctrl+C в потоке интерфейса через штатный порт буфера.
         public function copy(port:*):Boolean {
             var label:* = this.status;
-            if (!this.visible || this.mesh == null || port == null || port.editorClipboard == null) {
+            var picker:* = this.picker;
+            if (!this.visible || (picker != null && picker.visible) || this.mesh == null || port == null || port.editorClipboard == null) {
                 return false;
             }
             if (port.editorClipboard(this.current)) {
-                label.text = this.ru ? "Текст OBJ скопирован" : "OBJ text copied";
+                label.text = this.ru ? "Текст модели скопирован" : "Model source copied";
                 label.textColor = 0xbce5ed;
             } else {
                 label.text = this.ru ? "Буфер обмена недоступен" : "Clipboard unavailable";
@@ -137,27 +175,54 @@ package desktop {
         }
 
 
-        // EN: Load one of the two models or the copied editor text. Keep the last good view on error.
-        // RU: Загрузить образец или текст редактора. При ошибке оставить прежнюю модель.
+        // EN: Load an example or standalone test. The desktop's third action opens files.
+        // RU: Загрузить образец или тест отдельного SWF. Третья команда IDE открывает файл.
         private function selectModel(id:Number):void {
             var text:String = id == 0 ? ViewerModels.boat() : id == 1 ? ViewerModels.beacon() : this.draft;
-            var candidate:* = new Mesh3D();
+            var name:String = id == 0 ? (this.ru ? "Парусник" : "Sailboat") :
+                id == 1 ? (this.ru ? "Маяк" : "Beacon") : "Triangle";
+            this.replaceModel(text, name, id);
+        }
+
+
+        // EN: Receive a copied file after the dialog's lifetime check.
+        // RU: Принять копию файла после проверки поколения диалога.
+        public function loadFile(path:String, text:String):Boolean {
+            if (!this.visible) {
+                return false;
+            }
+            return this.replaceModel(text, path.substr(path.lastIndexOf("/") + 1), 2);
+        }
+
+
+        // EN: Publish only a fully parsed snapshot; refuse without disturbing camera or mesh.
+        // RU: Показать только проверенный снимок; при отказе сохранить камеру и сетку.
+        private function replaceModel(text:String, name:String, id:Number):Boolean {
+            var candidate:* = null;
             var label:* = this.status;
-            if (text == "" || !candidate.parse(text)) {
+            var extension:String = name.toLowerCase();
+            candidate = extension.substr(extension.length-4) == ".smd" ? new RigMesh3D() : new Mesh3D();
+            if ((!this.standalone && extension.substr(extension.length-4) != ".obj" &&
+                 extension.substr(extension.length-4) != ".smd") || !candidate.parse(text)) {
                 label.textColor = 0xffb49a;
-                if (text == "") {
-                    label.text = this.ru ? "Откройте просмотр из вкладки с текстом OBJ." : "Open the viewer from an editor containing OBJ text.";
-                } else if (candidate.line == 0) {
-                    label.text = this.ru ? "OBJ длиннее 32768 символов." : "OBJ exceeds 32768 characters.";
-                } else {
-                    label.text = (this.ru ? "Ошибка OBJ, строка " : "Invalid OBJ at line ") + candidate.line;
-                }
-                return;
+                label.text = this.ru ? "Неподдерживаемая модель или ошибка, строка " + candidate.line :
+                    "Unsupported model or invalid record, line " + candidate.line;
+                return false;
             }
             this.current = text;
+            this.filename = name;
             this.mesh = candidate;
             this.model = id;
             this.resetCamera();
+            return true;
+        }
+
+
+        // EN: Poll the file chooser on the display owner; negative means idle.
+        // RU: Опросить диалог в потоке интерфейса; отрицательное число означает простой.
+        public function fileTurn():Number {
+            var picker:* = this.picker;
+            return picker == null ? -1 : picker.turn();
         }
 
 
@@ -168,6 +233,7 @@ package desktop {
             this.pitch = 14;
             this.size = 135;
             this.wire = false;
+            this.panX = 0; this.panY = 0;
             this.paint();
         }
 
@@ -178,6 +244,19 @@ package desktop {
             var buttons:* = this.buttons;
             var index:Number = buttons.indexOf(event.currentTarget);
             if (index < 0 || !this.visible) {
+                return;
+            }
+            var picker:* = this.picker;
+            var mesh:* = this.mesh;
+            if (picker != null && index < 3) {
+                this.endPointer(null);
+                if (index == 0) {
+                    picker.open(this.ru);
+                } else if (mesh is RigMesh3D) {
+                    if (index == 1) { mesh.resetPose(); }
+                    else { this.skeleton = !this.skeleton; }
+                    this.paint();
+                }
                 return;
             }
             if (index < 3) {
@@ -204,29 +283,160 @@ package desktop {
         // RU: Показать выбранную модель, счётчики и углы. Нарисовать через Graphics в SWF.
         private function paint():void {
             var labels:* = this.ru ?
-                ["Парусник", "Маяк", "OBJ из редактора", "Каркас", "Влево", "Вправо", "Вверх", "Вниз", "−", "+", "Сброс"] :
-                ["Sailboat", "Beacon", "OBJ from editor", "Wireframe", "Left", "Right", "Up", "Down", "−", "+", "Reset"];
+                ["Парусник", "Маяк", "Открыть…", "Каркас", "Влево", "Вправо", "Вверх", "Вниз", "−", "+", "Сброс"] :
+                ["Sailboat", "Beacon", "Open…", "Wireframe", "Left", "Right", "Up", "Down", "−", "+", "Reset"];
             if (this.standalone) {
                 labels[2] = this.ru ? "Треугольник" : "Triangle";
+            } else {
+                labels[0] = this.ru ? "Открыть…" : "Open…";
+                labels[1] = this.ru ? "Сброс позы" : "Reset pose";
+                labels[2] = this.ru ? "Скелет" : "Skeleton";
             }
             var buttons:* = this.buttons;
             var button:* = null;
             for (var i:Number = 0; i < buttons.length; i = i + 1) {
                 button = buttons[i];
                 button.setCaption(labels[i]);
-                button.showSelection(i == this.model || (i == 3 && this.wire));
+                button.showSelection((this.standalone && i == this.model) || (i == 3 && this.wire) ||
+                    (!this.standalone && i == 2 && this.skeleton && this.mesh is RigMesh3D));
             }
             var mesh:* = this.mesh;
-            var vertices:* = mesh.points;
-            var faces:* = mesh.faces;
             var layer:* = this.layer;
             var label:* = this.status;
-            var screen:* = MeshProjection.project(vertices, this.yaw, this.pitch, this.size);
-            MeshProjection.draw(layer.graphics, faces, screen, this.wire);
             label.textColor = 0xbce5ed;
-            label.text = "OBJ    " + vertices.length + (this.ru ? " вершин    " : " vertices    ") +
+            if (mesh == null) {
+                layer.graphics.clear();
+                label.text = this.ru ? "Откройте файл модели OBJ или SMD." : "Open an OBJ or SMD model file.";
+                return;
+            }
+            var vertices:* = mesh.points;
+            var faces:* = mesh.faces;
+            var screen:* = MeshProjection.project(vertices, this.yaw, this.pitch, this.size);
+            layer.x = this.panX - 12;
+            layer.y = this.panY - 54;
+            MeshProjection.draw(layer.graphics, faces, screen, this.wire);
+            this.boneScreen = [];
+            if (mesh is RigMesh3D && this.skeleton) {
+                this.drawSkeleton(mesh, layer.graphics);
+            }
+            label.textColor = 0xbce5ed;
+            label.text = (this.standalone ? "OBJ" : this.filename) + "    " + vertices.length + (this.ru ? " вершин    " : " vertices    ") +
                 faces.length + (this.ru ? " треугольников    " : " triangles    ") +
-                this.yaw + "°  /  " + this.pitch + "°     " + Math.round(100 * this.size / 135) + (this.standalone ? "%" : "%     Ctrl+C");
+                this.yaw + "°  /  " + this.pitch + "°     " + Math.round(100 * this.size / 135) + (mesh is RigMesh3D ? "%    " + mesh.joints.length + (this.ru ? " костей" : " bones") : "%");
+        }
+
+        // EN: Overlay projected bones and their endpoints. Shift joints together with mesh.
+        // RU: Показать кости и суставы в проекции вместе с сеткой.
+        private function drawSkeleton(mesh:*, ink:*):void {
+            var screen:* = MeshProjection.project(mesh.posedJoints,this.yaw,this.pitch,this.size);
+            var joints:* = mesh.joints;
+            var p:* = null;
+            var q:* = null;
+            var j:* = null;
+            this.boneScreen = screen;
+            ink.lineStyle(2,0xffd06a);
+            for (var i:Number=1;i<screen.length;i=i+1) {
+                p=screen[i]; j=joints[i]; q=screen[j[1]];
+                ink.moveTo(q[0],q[1]); ink.lineTo(p[0],p[1]);
+                ink.beginFill(0xffd06a); ink.drawCircle(p[0],p[1],3); ink.endFill();
+            }
+        }
+
+        // EN: Capture a drag only on the viewport, never on a toolbar/file input.
+        // RU: Захватить жест только в области просмотра, не на панели и не в диалоге.
+        private function beginPointer(event:*):void {
+            var picker:* = this.picker;
+            var stage:* = this.stage;
+            var viewer:* = this;
+            var p:* = viewer.globalToLocal(new Point(event.stageX,event.stageY));
+            var mesh:* = this.mesh;
+            var screen:* = this.boneScreen;
+            var joints:* = null;
+            var q:* = null;
+            var bone:Number = -1;
+            var best:Number = 100;
+            var distance:Number = 0;
+            var i:Number = 0;
+            var mode:Number = event.type == "middleMouseDown" ? 2 : 1;
+            if (!this.visible || stage == null || mesh == null || (picker != null && picker.visible) ||
+                p.x < 12 || p.x > 608 || p.y < 54 || p.y > 372) { return; }
+            this.endPointer(null);
+            if (mode == 1 && mesh is RigMesh3D && this.skeleton) {
+                joints = mesh.joints;
+                for (i=2;i<screen.length;i=i+1) {
+                    q=screen[i];
+                    distance=(p.x-q[0]-this.panX)*(p.x-q[0]-this.panX)+(p.y-q[1]-this.panY)*(p.y-q[1]-this.panY);
+                    if (distance<best) { best=distance; bone=joints[i][1]; }
+                }
+                if (bone>=1) { mode=3; }
+            }
+            this.drag=[stage,mode,p.x,p.y,bone];
+            stage.addEventListener("mouseMove",this.movePointer);
+            stage.addEventListener(mode==2 ? "middleMouseUp" : "mouseUp",this.endPointer);
+            stage.addEventListener("cancel",this.endPointer);
+            event.stopPropagation();
+        }
+
+        // EN: Left rotates, middle pans; selected bone drag edits FK parameters.
+        // RU: ЛКМ вращает, СКМ сдвигает; выбранная кость меняет углы FK.
+        private function movePointer(event:*):void {
+            var drag:* = this.drag;
+            var mesh:* = this.mesh;
+            var viewer:* = this;
+            var p:* = viewer.globalToLocal(new Point(event.stageX,event.stageY));
+            var dx:Number = 0; var dy:Number = 0;
+            if (drag == null || !this.visible || mesh == null) { return; }
+            dx=p.x-drag[2]; dy=p.y-drag[3];
+            if (dx==0 && dy==0) { return; }
+            if (drag[1]==2) {
+                this.panX=Math.max(-500,Math.min(500,this.panX+dx));
+                this.panY=Math.max(-300,Math.min(300,this.panY+dy));
+            } else if (drag[1]==3) {
+                mesh.turnBone(drag[4],dx*0.025,dy*0.025);
+            } else {
+                this.yaw=(this.yaw+dx*0.65)%360;
+                this.pitch=Math.max(-90,Math.min(90,this.pitch-dy*0.65));
+            }
+            drag[2]=p.x; drag[3]=p.y;
+            this.paint();
+            this.repaintOwner();
+            event.stopPropagation();
+        }
+
+        private function endPointer(event:*):void {
+            var drag:* = this.drag;
+            var stage:* = null;
+            if (drag != null) {
+                stage=drag[0];
+                stage.removeEventListener("mouseMove",this.movePointer);
+                stage.removeEventListener(drag[1]==2 ? "middleMouseUp" : "mouseUp",this.endPointer);
+                stage.removeEventListener("cancel",this.endPointer);
+                this.drag=null;
+            }
+        }
+
+        // EN: A wheel zoom is runtime input, not a document scroll or stage scale.
+        // RU: Колесо масштабирует модель, а не документ или всю сцену.
+        private function wheel(event:*):void {
+            var picker:* = this.picker;
+            var viewer:* = this;
+            var p:* = viewer.globalToLocal(new Point(event.stageX,event.stageY));
+            if (this.mesh == null || !this.visible || (picker != null && picker.visible) ||
+                p.x<12 || p.x>608 || p.y<54 || p.y>372) { return; }
+            this.size=Math.max(24,Math.min(500,this.size*Math.pow(1.12,event.delta)));
+            this.paint();
+            this.repaintOwner();
+            event.stopPropagation();
+        }
+
+        private function repaintOwner():void {
+            var viewer:* = this;
+            var panel:* = viewer.parent;
+            var port:* = StyxTerminal;
+            if (!this.standalone) {
+                while (panel != null && !(panel is AuxiliaryWindow)) { panel=panel.parent; }
+                if (panel != null && port != null) { panel.repaint(port); }
+            }
         }
     }
 }

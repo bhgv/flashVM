@@ -153,7 +153,7 @@ Native guard блокирует collection/release во время callbacks. В
 
 | Файл | Функции и ответственность |
 | --- | --- |
-| [options.c](../frontend/common/options.c) | [`decimal`](../frontend/common/options.c#L11)/frame_limit проверяют числа; [`fvm_desktop_parse`](../frontend/common/options.h#L67) публикует параметры атомарно, используя caller-owned scratch array путей; [`fvm_desktop_rate`](../frontend/common/options.h#L71) проверяет итоговую частоту; [`fvm_desktop_help`](../frontend/common/options.h#L75) выводит справку |
+| [options.c](../frontend/common/options.c) | [`decimal`](../frontend/common/options.c#L11)/frame_limit проверяют числа; [`fvm_desktop_parse`](../frontend/common/options.h#L70) публикует параметры атомарно, используя caller-owned scratch array путей; [`fvm_desktop_rate`](../frontend/common/options.h#L74) проверяет итоговую частоту; [`fvm_desktop_help`](../frontend/common/options.h#L78) выводит справку |
 | [player.c](../frontend/common/player.c) | [`read_movie`](../frontend/common/player.c#L60) читает ограниченный UTF-8 файл; [`checked`](../frontend/common/player.c#L111) сообщает статус операции; [`clear_stage`](../frontend/common/player.c#L120) очищает фон; [`play`](../frontend/common/player.c#L211) владеет VM/окном и deadline; [`fvm_desktop_main`](../frontend/common/player.h#L74) разбирает CLI и список файлов |
 | [sdl_window.c](../frontend/common/sdl_window.c) | [`fvm_desktop_window_open`](../frontend/common/window.h#L187) / [`fvm_desktop_window_present`](../frontend/common/window.h#L197) / [`fvm_desktop_window_events`](../frontend/common/window.h#L210) / [`fvm_desktop_window_close`](../frontend/common/window.h#L271) — граница ресурсов; [`draw_texture`](../frontend/common/sdl_window.c#L109)/[`handle_event`](../frontend/common/sdl_window.c#L331) — повторный показ и закрытие; [`fvm_desktop_now`](../frontend/common/window.h#L262) — монотонное время; [`fvm_desktop_window_error`](../frontend/common/window.h#L266) — borrowed сообщение |
 | [options.h](../frontend/common/options.h), [window.h](../frontend/common/window.h) | Внутренние структуры/константы и контракты, не стабильный публичный ABI VM |
@@ -207,11 +207,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Affine` | struct | [include/flashvm/path.h:39](../include/flashvm/path.h#L39) |
-| `fvm_desktop_help` | function | [frontend/common/options.h:75](../frontend/common/options.h#L75) |
+| `fvm_desktop_help` | function | [frontend/common/options.h:78](../frontend/common/options.h#L78) |
 | `fvm_desktop_main` | function | [frontend/common/player.h:74](../frontend/common/player.h#L74) |
 | `fvm_desktop_now` | function | [frontend/common/window.h:262](../frontend/common/window.h#L262) |
-| `fvm_desktop_parse` | function | [frontend/common/options.h:67](../frontend/common/options.h#L67) |
-| `fvm_desktop_rate` | function | [frontend/common/options.h:71](../frontend/common/options.h#L71) |
+| `fvm_desktop_parse` | function | [frontend/common/options.h:70](../frontend/common/options.h#L70) |
+| `fvm_desktop_rate` | function | [frontend/common/options.h:74](../frontend/common/options.h#L74) |
 | `fvm_desktop_window_close` | function | [frontend/common/window.h:271](../frontend/common/window.h#L271) |
 | `fvm_desktop_window_error` | function | [frontend/common/window.h:266](../frontend/common/window.h#L266) |
 | `fvm_desktop_window_events` | function | [frontend/common/window.h:210](../frontend/common/window.h#L210) |

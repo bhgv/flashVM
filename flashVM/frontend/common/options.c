@@ -193,6 +193,10 @@ int fvm_desktop_options_validate(const FVM_DesktopOptions *options, const char *
     {
         message = "invalid execution mode";
     }
+    else if (options->renderer < FVM_STAGE3D_AUTO || options->renderer > FVM_STAGE3D_GLES3)
+    {
+        message = "invalid Stage3D renderer";
+    }
     else if (options->quality < FVM_STAGE_QUALITY_LOW || options->quality > FVM_STAGE_QUALITY_BEST)
     {
         message = "invalid stage quality";
@@ -252,7 +256,7 @@ int fvm_desktop_options_validate(const FVM_DesktopOptions *options, const char *
 int fvm_desktop_parse(int argc, char **argv, const char **files, FVM_DesktopOptions *out, const char **error)
 {
     FVM_DesktopOptions value;
-    int i, paths_only = 0, rate_kind = FVM_DESKTOP_RATE_NONE, explicit_mode = 0;
+    int i, paths_only = 0, rate_kind = FVM_DESKTOP_RATE_NONE, explicit_mode = 0, explicit_renderer = 0;
     const char *message = "invalid command line";
     if (error)
     {
@@ -271,6 +275,10 @@ int fvm_desktop_parse(int argc, char **argv, const char **files, FVM_DesktopOpti
         if (!paths_only && (!strcmp(arg, "-h") || !strcmp(arg, "--help")))
         {
             return FVM_DESKTOP_PARSE_HELP;
+        }
+        if (!paths_only && !strcmp(arg, "--list-renderers"))
+        {
+            return FVM_DESKTOP_PARSE_RENDERERS;
         }
         if (!paths_only && !strcmp(arg, "--version"))
         {
@@ -293,6 +301,28 @@ int fvm_desktop_parse(int argc, char **argv, const char **files, FVM_DesktopOpti
             }
             value.mode = mode;
             explicit_mode = 1;
+        }
+        else if (!paths_only && !strcmp(arg, "--renderer"))
+        {
+            int renderer;
+            const char *name;
+            if (++i == argc)
+            {
+                message = "--renderer requires auto, cpu, gles3 or gles3-software";
+                goto failed;
+            }
+            name = argv[i];
+            renderer = !strcmp(name, "auto") ? FVM_STAGE3D_AUTO :
+                !strcmp(name, "cpu") ? FVM_STAGE3D_CPU :
+                !strcmp(name, "gles3") ? FVM_STAGE3D_GLES3 :
+                !strcmp(name, "gles3-software") ? FVM_STAGE3D_ALLOW_SOFTWARE_GL : -1;
+            if (renderer < 0 || (explicit_renderer && renderer != value.renderer))
+            {
+                message = "invalid or conflicting --renderer";
+                goto failed;
+            }
+            value.renderer = renderer;
+            explicit_renderer = 1;
         }
         else if (!paths_only && (!strcmp(arg, "--fps") || !strcmp(arg, "--speed")))
         {
@@ -473,6 +503,8 @@ void fvm_desktop_help(const char *program)
     puts("  --load-timeout MS       Total cooperative job budget, 0..2147483647 (0 disables)");
     puts("  --load-progress         Log owner-thread network request phases and body bytes");
     puts("                          Both require --async-loads or --background-loads");
+    puts("  --renderer MODE        auto (default), cpu, gles3, gles3-software");
+    puts("  --list-renderers        Probe Stage3D providers without starting playback");
     puts("  --loads N               Allow 1..1024 resource loads, including startup (default 1)");
     puts("  --once                  Run one authored frame-count worth of ticks");
     puts("  --frames N              Limit ticks per file; cannot combine with --once");

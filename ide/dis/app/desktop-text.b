@@ -23,6 +23,8 @@ SourceColors, SourceComplete: con iota + 6; # Read-only analysis operations on t
 SourceReadAttached: con 8; # Read one embedded source range from the mounted debugger.
 SourceFolder: con 10; # EN/RU: Search directory / каталог поиска.
 SourceLinked: con 9; # EN/RU: Search input / текст для поиска.
+ViewerList: con 12; # Read-only VFS directory page / Страница VFS.
+ViewerRead: con 13; # Read-only model text / Текст модели.
 SourceProject: con 11; # EN/RU: Compiler-selected paths / пути, выбранные компилятором.
 
 
@@ -53,7 +55,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
 {
     if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
         header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm' &&
-        header[0] != 'y' && header[0] != 'c' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' && header[0] != 'g')) {
+        header[0] != 'y' && header[0] != 'c' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' && header[0] != 'g' &&
+        header[0] != 'D' && header[0] != 'Q')) {
         return nil;
     }
     words := array[6] of int;
@@ -76,7 +79,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     if (analysis) {
         limit = Idesyntax->MaxCharacters;
     }
-    if (header[0] == 'q' || header[0] == 'd') {
+    if (header[0] == 'q' || header[0] == 'd' || header[0] == 'D' || header[0] == 'Q') {
         limit = 256;
     }
     if (header[0] == 'j') {
@@ -92,7 +95,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         }
     }
     if (!accepted || (!analysis && header[0] != 's' && header[0] != 'e' &&
-        header[0] != 'm' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' && count != 0)) {
+        header[0] != 'm' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' &&
+        header[0] != 'D' && header[0] != 'Q' && count != 0)) {
         return nil;
     }
     operation := SourceFetch;
@@ -120,6 +124,10 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         operation = SourceProject;
     'j' =>
         operation = SourceReadAttached;
+    'D' =>
+        operation = ViewerList;
+    'Q' =>
+        operation = ViewerRead;
     }
     return ref PairedText(words[0], words[1], words[2], words[3], words[4], source,
         operation, chan[1] of Idedeskpane->Reply);
@@ -155,8 +163,27 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
     }
     ready <-= control->pid();
     sys := load Sys Sys->PATH;
+    files := load Idefileops Idefileops->PATH;
     for (;;) {
         job := textrequest(codec, port, textrecv(port));
+        # EN: The viewer has no editor slot. Its operations are read-only and
+        # run here on the file service, with the same workspace namespace.
+        # RU: Просмотрщик не занимает слот редактора; чтение идёт через службу.
+        if (job != nil && (job.apply == ViewerList || job.apply == ViewerRead)) {
+            if (job.slot != 0 || job.instance != 0 || job.anchor != 0 || job.caret != 0 ||
+                (job.apply == ViewerRead && job.revision != 0)) {
+                textsend(port, "!");
+                continue;
+            }
+            reply := "";
+            if (job.apply == ViewerList) {
+                reply = viewerlist(sys, job.source, job.revision);
+            } else {
+                reply = viewerread(sys, files, job.source);
+            }
+            textanswer(codec, port, 0, 0, 0, 0, reply);
+            continue;
+        }
         if (job != nil && job.apply == SourceReadAttached) {
             (ok, source) := readdebugarchive(sys, job.source, job.instance, job.revision);
             if (ok) {
@@ -325,6 +352,7 @@ starttext(codec: Uibridge, control: Processctl): (chan of ref PairedText, int)
 
 
 include "desktop-search.b";
+include "desktop-viewer-files.b";
 
 
 # EN: Prefer open drafts over VFS contents. Never create an editor for a search probe.

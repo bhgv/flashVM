@@ -4,6 +4,8 @@
  */
 #include "flashvm/stage3d_renderer.h"
 #include "graphics_device_internal.h"
+#include "graphics_acceleration.h"
+#include <cstring>
 #include "../avm2/stage3d_private.hpp"
 #include "../avm2/stage.hpp"
 #include "../avm2/service_events.hpp"
@@ -280,7 +282,7 @@ extern "C" FVM_Result fvm_stage_set_display_scale(FVM_Context *context, double d
 extern "C" FVM_Result fvm_stage3d_set_renderer(FVM_Context *context, int policy)
 {
     if (!usable(context) || (policy != FVM_STAGE3D_AUTO && policy != FVM_STAGE3D_CPU &&
-        policy != FVM_STAGE3D_ALLOW_SOFTWARE_GL))
+        policy != FVM_STAGE3D_ALLOW_SOFTWARE_GL && policy != FVM_STAGE3D_GLES3))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -304,4 +306,49 @@ extern "C" FVM_Result fvm_stage3d_renderer_info(FVM_Context *context, unsigned i
     }
     *out = device->renderer;
     return FVM_OK;
+}
+
+/* EN/RU: Contract/Договор — stage3d_renderer.h. */
+extern "C" FVM_Result fvm_stage3d_probe_renderer(int policy, FVM_Stage3DRendererInfo *out)
+{
+    if (!out || out->struct_size != sizeof(*out) || policy < FVM_STAGE3D_AUTO || policy > FVM_STAGE3D_GLES3)
+        return FVM_INVALID_ARGUMENT;
+    FVM_GraphicsDevice probe;
+    std::memset(&probe, 0, sizeof(probe));
+    fvm_graphics_accelerate(&probe, policy);
+    *out = probe.renderer;
+    fvm_graphics_accelerator_drop(&probe);
+    return FVM_OK;
+}
+
+/* EN/RU: Contract/Договор — stage3d_renderer.h. */
+extern "C" FVM_Result fvm_stage3d_get_renderer(FVM_Context *context, int *policy)
+{
+    if (!usable(context) || !policy)
+        return FVM_INVALID_ARGUMENT;
+    *policy = context->stage3d_host.renderer;
+    return FVM_OK;
+}
+
+/* EN/RU: Contract/Договор — stage3d_renderer.h. */
+extern "C" FVM_Result fvm_stage3d_switch_renderer(FVM_Context *context, unsigned int index, int policy)
+{
+    using namespace fvm_avm2;
+    if (!usable(context) || index >= context->stage3d_host.count ||
+        policy < FVM_STAGE3D_AUTO || policy > FVM_STAGE3D_GLES3)
+        return FVM_INVALID_ARGUMENT;
+    FVM_Object *stage = 0;
+    FVM_Result result = main_stage(context, false, stage);
+    if (result != FVM_OK)
+        return result;
+    FVM_Object *plane = stage ? load_object(stage, Stage3DPlaneSlot + index) : 0;
+    FVM_Object *handle = plane ? load_object(plane, PlaneContext) : 0;
+    Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
+    if (!lease)
+        return FVM_NOT_FOUND;
+    if ((lease->standard || lease->extended) && policy != FVM_STAGE3D_CPU)
+        return FVM_UNSUPPORTED;
+    if (lease->hardware_only && policy != FVM_STAGE3D_GLES3)
+        return FVM_UNSUPPORTED;
+    return fvm_graphics_accelerator_switch(lease->device, policy);
 }

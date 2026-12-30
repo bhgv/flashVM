@@ -9,7 +9,7 @@ Current v0.686 supports child movies and loadVariables; it supersedes the histor
 ## Memory input since v0.673
 
 [fvm_desktop_run_memory](../frontend/common/player.h#L56) in [player.h](../frontend/common/player.h) accepts scalar
-[FVM_DesktopOptions](../frontend/common/options.h#L30), a const void pointer, the exact size_t byte count, a nonempty
+[FVM_DesktopOptions](../frontend/common/options.h#L32), a const void pointer, the exact size_t byte count, a nonempty
 source name and optional static error output. char buf[] and read-only linked
 arrays both work; binary NUL is ordinary data. No temporary file, strlen(data),
 source mutation or ownership transfer occurs. Keep source bytes and name immutable
@@ -270,7 +270,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DESKTOP_SOURCE_URL` | macro / define | [frontend/common/source.h:10](../frontend/common/source.h#L10) |
 | `FVM_DesktopFetch` | callback typedef | [frontend/common/source.h:45](../frontend/common/source.h#L45) |
 | `FVM_DesktopLoader` | struct | [frontend/common/source.h:55](../frontend/common/source.h#L55) |
-| `FVM_DesktopOptions` | struct | [frontend/common/options.h:30](../frontend/common/options.h#L30) |
+| `FVM_DesktopOptions` | struct | [frontend/common/options.h:32](../frontend/common/options.h#L32) |
 | `FVM_DesktopSource` | struct | [frontend/common/source.h:28](../frontend/common/source.h#L28) |
 | `FVM_DesktopWrite` | callback typedef | [frontend/common/source.h:38](../frontend/common/source.h#L38) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |

@@ -106,7 +106,7 @@ def constant_rows():
     loader = (AVM2 / "loader_values.cpp").read_text(encoding="utf-8")
     events = loader.split("const EventSpelling Events[]", 1)[1].split("GlobalNative event_class", 1)[0]
     for value, name in re.findall(r'\{"(\w+)", "(\w+)"\}', events):
-        if name.startswith(("ROLL_", "MOUSE_")) and name not in ("MOUSE_LEAVE", "MOUSE_FOCUS_CHANGE") or name in (
+        if name.startswith(("ROLL_", "MOUSE_", "MIDDLE_MOUSE_")) and name not in ("MOUSE_LEAVE", "MOUSE_FOCUS_CHANGE") or name in (
                 "CLICK", "DOUBLE_CLICK", "RIGHT_CLICK"):
             owner = "MouseEvent"
         elif name.startswith("TOUCH_"):

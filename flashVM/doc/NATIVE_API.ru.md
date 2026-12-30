@@ -45,7 +45,7 @@ sizeof([FVM_NativeApiV1](../include/flashvm/native_api.h#L26)). При несо�
 | Значения и объекты | Инициализация примитивов заданной длины, создание объектов, свойства и глобальные значения по полным именам. [value.h](../include/flashvm/value.h). |
 | Регистрация и вызов | Rooted-регистрация по длине имени, глобальный вызов, создание и вызов функции-объекта. [function.h](../include/flashvm/function.h), [value.h](../include/flashvm/value.h). |
 | Корни GC | Pin/unpin и явные LIFO-области корней. [Договор корней](GC_NATIVE_ROOTS.ru.md) описывает удержание значений при сборке. |
-| Lua-подобные callback | Регистрация по длине имени, чтение, проверки, добавление, поля и глобальные операции с существующим [FVM_Stack](../src/capi/stack_c.cpp#L18). [auxlib.h](../include/flashvm/auxlib.h), [stack.h](../include/flashvm/stack.h). |
+| Lua-подобные callback | Регистрация по длине имени, чтение, проверки, добавление, поля и глобальные операции с существующим [FVM_Stack](../src/capi/stack_c.cpp#L19). [auxlib.h](../include/flashvm/auxlib.h), [stack.h](../include/flashvm/stack.h). |
 
 В [заголовке](../include/flashvm/native_api.h) каждый указатель описан
 исходной сигнатурой. Используйте связанные договоры C API, а не
@@ -109,5 +109,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_native_api_query` | function | [include/flashvm/native_api.h:86](../include/flashvm/native_api.h#L86) |
 | `FVM_NATIVE_API_VERSION_1` | macro / define | [include/flashvm/native_api.h:16](../include/flashvm/native_api.h#L16) |
 | `FVM_NativeApiV1` | struct | [include/flashvm/native_api.h:26](../include/flashvm/native_api.h#L26) |
-| `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
+| `FVM_Stack` | struct | [src/capi/stack_c.cpp:19](../src/capi/stack_c.cpp#L19) |
 <!-- source-links:end -->

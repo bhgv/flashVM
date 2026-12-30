@@ -48,7 +48,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
 | `FVM_GESTURE_EVENT_MASK_ALL` | macro / define | [include/flashvm/gesture_event.h:24](../include/flashvm/gesture_event.h#L24) |
 | `FVM_GESTURE_EVENT_PAN` | enum constant | [include/flashvm/gesture_event.h:16](../include/flashvm/gesture_event.h#L16) |
 | `FVM_GESTURE_EVENT_ZOOM` | enum constant | [include/flashvm/gesture_event.h:18](../include/flashvm/gesture_event.h#L18) |

@@ -64,7 +64,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM2_LOCAL_NETWORK` | enum constant | [include/flashvm/avm2_api_profile.h:62](../include/flashvm/avm2_api_profile.h#L62) |
 | `FVM_AVM2_LOCAL_TRUSTED` | enum constant | [include/flashvm/avm2_api_profile.h:63](../include/flashvm/avm2_api_profile.h#L63) |
 | `FVM_AVM2LocalSandbox` | enum | [include/flashvm/avm2_api_profile.h:58](../include/flashvm/avm2_api_profile.h#L58) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
 | `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:71](../include/flashvm/avm2_api_profile.h#L71) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

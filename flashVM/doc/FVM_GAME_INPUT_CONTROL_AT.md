@@ -15,7 +15,7 @@ FVM_Result fvm_game_input_control_at(FVM_Context *context, FVM_GameInputHandle h
 
 ## Arguments
 
-context: live [FVM_Context](../src/core/runtime.hpp#L380) owned by the calling thread. handle identifies this connection; index is zero-based and less than control_count; out is required with exact struct_size. Bounds and value use the host descriptor units (not implicitly normalized).
+context: live [FVM_Context](../src/core/runtime.hpp#L381) owned by the calling thread. handle identifies this connection; index is zero-based and less than control_count; out is required with exact struct_size. Bounds and value use the host descriptor units (not implicitly normalized).
 
 ## Result and errors
 
@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
 | `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:104](../include/flashvm/game_input.h#L104) |
 | `FVM_GameInputControlInfo` | struct | [include/flashvm/game_input.h:38](../include/flashvm/game_input.h#L38) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

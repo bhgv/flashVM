@@ -128,3 +128,23 @@ extern "C" int fvm_graphics_accelerator_draw(FvmDrawTarget *target, FVM_Graphics
     return 0;
 #endif
 }
+
+/* EN: Probe on detached state; do not destroy live storage on strict failure.
+ * RU: Проверить на отдельном состоянии; при строгом отказе сохранить живое. */
+extern "C" FVM_Result fvm_graphics_accelerator_switch(FVM_GraphicsDevice *device, int policy)
+{
+    FVM_GraphicsDevice candidate;
+    std::memset(&candidate, 0, sizeof(candidate));
+    fvm_graphics_accelerate(&candidate, policy);
+    if (policy == FVM_STAGE3D_GLES3 && !candidate.renderer.hardware)
+    {
+        fvm_graphics_accelerator_drop(&candidate);
+        return FVM_UNSUPPORTED;
+    }
+    candidate.renderer.cpu_draws = device->renderer.cpu_draws;
+    candidate.renderer.gles_draws = device->renderer.gles_draws;
+    fvm_graphics_accelerator_drop(device);
+    device->renderer = candidate.renderer;
+    device->accelerator = candidate.accelerator;
+    return FVM_OK;
+}

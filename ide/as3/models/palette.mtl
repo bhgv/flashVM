@@ -1,0 +1,25 @@
+# Copyright (c) 2026 bhgv
+newmtl ink
+Kd 0.259 0.38 0.518
+newmtl ocean
+Kd 0.157 0.749 0.769
+newmtl coral
+Kd 1 0.412 0.306
+newmtl gold
+Kd 1 0.784 0.341
+newmtl sand
+Kd 1 0.863 0.667
+newmtl ivory
+Kd 0.953 0.98 1
+newmtl skin
+Kd 0.902 0.675 0.545
+newmtl hair
+Kd 0.314 0.188 0.267
+newmtl cloth
+Kd 0.204 0.498 0.537
+newmtl pants
+Kd 0.161 0.231 0.349
+newmtl boot
+Kd 0.224 0.259 0.322
+newmtl eye
+Kd 0.141 0.188 0.294

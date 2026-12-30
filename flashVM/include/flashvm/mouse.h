@@ -53,6 +53,10 @@ FVM_API FVM_Result fvm_input_dispatch_mouse_wheel(FVM_Context *, double delta,
  * Контекст остаётся у владельца. Основное нажатие, фокус и перетаскивание не меняются. */
 FVM_API FVM_Result fvm_input_dispatch_secondary_click(FVM_Context *, double stage_x, double stage_y);
 
+/* EN: Middle button press/release does not change primary focus or press state.
+ * RU: Средняя кнопка не меняет фокус или состояние основной. */
+FVM_API FVM_Result fvm_input_dispatch_middle_pointer(FVM_Context *, FVM_MouseEventType, double stage_x, double stage_y);
+
 
 /* EN: Cancel the AVM2 primary press on the owner thread and deliver Event.CANCEL to Stage.
  * The borrowed context stays owned by the caller. No click or mouseUp is generated.

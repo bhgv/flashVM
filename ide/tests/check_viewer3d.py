@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--disvm", type=Path, required=True, help="Compiler-enabled DisVM with desktop-as3-build.dis")
     parser.add_argument("--runner", type=Path, required=True, help="flashvm_tests_avm2_timeline executable")
+    parser.add_argument("--font", type=Path, required=True, help="Prepared Mono font for real viewer controls")
     args = parser.parse_args()
     tests = Path(__file__).resolve().parent
     with TemporaryDirectory(prefix="viewer3d-") as directory:
@@ -30,9 +31,9 @@ def main():
         movie = root / "probe.swf"
         for extra in ([], ["--no-jit"]):
             subprocess.run([sys.executable, root / "build_as3_view.py", movie,
-                            "--disvm", args.disvm.resolve(), *extra], check=True)
-            subprocess.run([args.runner.resolve(), "--reference", movie,
-                            tests / "viewer3d/expected.trace.txt", "1"], check=True, timeout=90)
+                            "--disvm", args.disvm.resolve(), "--embed-viewer-fixtures", *extra], check=True)
+            subprocess.run([args.runner.resolve(), "--reference-font", movie,
+                            tests / "viewer3d/expected.trace.txt", "1", args.font.resolve()], check=True, timeout=90)
 
 
 if __name__ == "__main__":

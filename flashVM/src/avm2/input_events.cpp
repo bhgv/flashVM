@@ -329,6 +329,29 @@ FVM_Result secondary_stage_click(FVM_Context *context, double x, double y, FVM_E
 }
 
 
+/* [GC:] EN/RU: Independent middle button / Отдельная средняя кнопка. */
+FVM_Result middle_stage_pointer(FVM_Context *context, bool down, double x, double y, FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *stage = 0;
+    FVM_Result result = find_input_stage(context, stage);
+    if (result != FVM_OK || !stage)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained_stage(context, stage);
+    FVM_Object *target = 0;
+    result = pointer_target(*stage, x, y, work, target);
+    if (result != FVM_OK || !target)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope retained_target(context, target);
+    FVM_StageUpdateEventScope redraw(context, true);
+    const Pointer pointer = {x, y, 0, false, context->keyboard};
+    return deliver_mouse(*target, down ? MouseMiddleDown : MouseMiddleUp, pointer, work);
+}
+
+
 /* [GC:] EN/RU: See input_events.hpp. / См. input_events.hpp. */
 FVM_Result mouse_stage_event(FVM_Context *context, FVM_MouseEventType type, double x, double y, bool wheel, double delta,
                              FVM_ExecutionWorkScope &work)

@@ -133,7 +133,10 @@ package desktop {
             var project:* = shelf.project;
             var help:Number = search.turn();
             var scan:Number = project == null ? -1 : project.turn();
-            return help < 0 ? scan : scan < 0 ? help : Math.min(help, scan);
+            var viewer:* = this.viewer;
+            var files:Number = viewer.fileTurn();
+            var next:Number = help < 0 ? scan : scan < 0 ? help : Math.min(help, scan);
+            return files < 0 ? next : next < 0 ? files : Math.min(files, next);
         }
 
 
@@ -606,18 +609,16 @@ package desktop {
             var tutorial:* = this.tutorial;
             var panel:* = this.tutorialWindowRoot;
             var viewer:* = this.viewer;
-            var snapshot:* = null;
-            if (!ShelfActions.learning(action)) {
+            if (action != "viewer-3d" && !ShelfActions.learning(action)) {
                 return false;
             }
             welcome.visible = false;
             if (action == "viewer-3d") {
-                snapshot = sources.projectBuffers(slot);
                 panel = this.viewerPanel;
                 if (viewer.visible) {
                     panel.reveal();
                 }
-                viewer.open(this.russian, snapshot[0]);
+                viewer.open(this.russian, null);
                 return true;
             }
             if (tutorial.visible) {

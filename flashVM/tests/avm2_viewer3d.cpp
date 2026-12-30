@@ -221,6 +221,22 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
             CHECK(frames[i].rgba == reference[i].rgba);
         }
     }
+    // EN/RU: Independent real pointer gestures after the toolbar tests / реальные жесты.
+    Frame orbit, scaled, panned, restored;
+    CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, 300, 210) == FVM_OK);
+    CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 350, 235) == FVM_OK);
+    CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, 350, 235) == FVM_OK);
+    CHECK(render(context, trace.root, orbit) && difference(orbit, frames[Count-1]) > 2000);
+    CHECK(fvm_input_dispatch_mouse_wheel(context, 2, 310, 213) == FVM_OK);
+    CHECK(render(context, trace.root, scaled) && difference(scaled, orbit) > 2000);
+    CHECK(fvm_input_dispatch_middle_pointer(context, FVM_MOUSE_EVENT_DOWN, 300, 210) == FVM_OK);
+    CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 350, 235) == FVM_OK);
+    CHECK(fvm_input_dispatch_middle_pointer(context, FVM_MOUSE_EVENT_UP, 350, 235) == FVM_OK);
+    CHECK(render(context, trace.root, panned) && difference(panned, scaled) > 2000);
+    CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, 530, 409) == FVM_OK);
+    CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, 530, 409) == FVM_OK);
+    CHECK(render(context, trace.root, restored) && restored.rgba == frames[Boat].rgba);
+    std::puts("PASS LMB orbit, wheel zoom, middle pan, reset");
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     CHECK(fvm_execution_get_stats(context, &stats) == FVM_OK);

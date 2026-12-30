@@ -12,12 +12,12 @@ This is an internal frontend contract, not a new stable VM ABI or an installed S
 ## API and lifetime
 
 Include frontend/common/player.h; the target exports that include directory.
-[fvm_desktop_options_init](../frontend/common/options.h#L53) accepts required [FVM_DesktopOptions](../frontend/common/options.h#L30) storage, returns
+[fvm_desktop_options_init](../frontend/common/options.h#L56) accepts required [FVM_DesktopOptions](../frontend/common/options.h#L32) storage, returns
 one on success and zero for null, and sets automatic execution, HIGH quality,
 authored timing at 100 percent, no limits/flags and an empty playlist. It does
 not allocate or open anything. Select at least one file before calling run.
 
-[fvm_desktop_options_validate](../frontend/common/options.h#L58) returns one for valid settings, otherwise zero.
+[fvm_desktop_options_validate](../frontend/common/options.h#L61) returns one for valid settings, otherwise zero.
 The optional error pointer receives null on success or a static diagnostic on
 failure; callers must not free it. Validation does not modify the options, open
 files, initialize SDL/VM, allocate, print, or change the process locale.
@@ -108,8 +108,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DESKTOP_EXIT_OK` | macro / define | [frontend/common/player.h:16](../frontend/common/player.h#L16) |
 | `FVM_DESKTOP_EXIT_PLAYBACK` | macro / define | [frontend/common/player.h:17](../frontend/common/player.h#L17) |
 | `fvm_desktop_main` | function | [frontend/common/player.h:74](../frontend/common/player.h#L74) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../frontend/common/options.h#L53) |
-| `fvm_desktop_options_validate` | function | [frontend/common/options.h:58](../frontend/common/options.h#L58) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../frontend/common/options.h#L56) |
+| `fvm_desktop_options_validate` | function | [frontend/common/options.h:61](../frontend/common/options.h#L61) |
 | `fvm_desktop_run` | function | [frontend/common/player.h:46](../frontend/common/player.h#L46) |
-| `FVM_DesktopOptions` | struct | [frontend/common/options.h:30](../frontend/common/options.h#L30) |
+| `FVM_DesktopOptions` | struct | [frontend/common/options.h:32](../frontend/common/options.h#L32) |
 <!-- source-links:end -->

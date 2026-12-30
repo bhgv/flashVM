@@ -1,0 +1,98 @@
+# Copyright (c) 2026 bhgv
+# EN: Read-only workspace file pages and UTF-8 models for the AS3 viewer.
+# RU: Чтение страниц каталога и моделей UTF-8 для просмотрщика AS3.
+
+ViewerPage: con 10; # Entries visible at once / Записей на странице.
+ViewerMaxOffset: con 65536; # Directory cursor bound in entries / Предел смещения в записях.
+ViewerMaxBatches: con 1024; # Bounded directory read attempts / Число порций чтения каталога.
+ViewerMaxBytes: con 131072; # 32 Ki UTF-16 units with room for UTF-8 / Бюджет UTF-8.
+
+
+# EN: Preserve exact visible names. Newlines and control characters cannot
+# occupy the line-delimited transport; directories end in a slash.
+# RU: Сохранять точные имена. Переводы строк и управляющие символы
+# исключаются из построчного протокола; каталог заканчивается косой чертой.
+viewerentry(entry: Sys->Dir): string
+{
+    name := entry.name;
+    if (!choosername(name)) {
+        return "";
+    }
+    for (i := 0; i < len name; i++) {
+        if (name[i] < ' ') {
+            return "";
+        }
+    }
+    if (entry.mode & Sys->DMDIR) {
+        return name + "/";
+    }
+    return name;
+}
+
+
+# EN: Read a page from the VFS namespace. The FD belongs to the service call
+# and is released on return. A leading 1 indicates another page, 0 the end,
+# and ! a refusal. Offset counts admitted entries, including directories.
+# RU: Прочитать страницу VFS. Дескриптор принадлежит вызову службы.
+# Начальная 1 означает следующую страницу, 0 конец, ! отказ.
+# Смещение считает принятые записи, включая каталоги.
+viewerlist(sys: Sys, path: string, offset: int): string
+{
+    if (!chooserpath(path) || offset < 0 || offset > ViewerMaxOffset) {
+        return "!";
+    }
+    dir := sys->open(path, Sys->OREAD);
+    if (dir == nil) {
+        return "!";
+    }
+    (status, info) := sys->fstat(dir);
+    if (status < 0 || !(info.mode & Sys->DMDIR)) {
+        return "!";
+    }
+    listing := "";
+    count := 0;
+    for (batch := 0; batch < ViewerMaxBatches; batch++) {
+        (n, entries) := sys->dirread(dir);
+        if (n < 0 || n != len entries) {
+            break;
+        }
+        if (n == 0) {
+            return "0\n" + listing;
+        }
+        for (i := 0; i < n; i++) {
+            child := viewerentry(entries[i]);
+            if (child == "") {
+                continue;
+            }
+            if (count == offset + ViewerPage) {
+                return "1\n" + listing;
+            }
+            if (count >= offset) {
+                listing += child + "\n";
+            }
+            count++;
+        }
+    }
+    return "!";
+}
+
+
+# EN: Read a bounded strict UTF-8 snapshot through the standard file service.
+# Prefix success with k. Never borrow an editor draft or modify a file.
+# RU: Прочитать ограниченный UTF-8 через штатную службу файлов.
+# Префикс k означает успех. Не брать черновик редактора и не менять файл.
+viewerread(sys: Sys, files: Idefileops, path: string): string
+{
+    if (!chooserpath(path) || path == "/" || files == nil) {
+        return "!";
+    }
+    (status, info) := sys->stat(path);
+    if (status < 0 || (info.mode & Sys->DMDIR)) {
+        return "!";
+    }
+    (result, contents) := files->read(sys, path, ViewerMaxBytes);
+    if (result != Idefileops->Ok) {
+        return "!";
+    }
+    return "k" + contents;
+}

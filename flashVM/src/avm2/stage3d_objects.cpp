@@ -146,7 +146,7 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind, int policy
         return result;
     }
     fvm_graphics_accelerate(device, policy);
-    if (hardware && !device->renderer.hardware)
+    if ((hardware || policy == FVM_STAGE3D_GLES3) && !device->renderer.hardware)
     {
         fvm_graphics_device_destroy(device);
         return FVM_UNSUPPORTED;
@@ -386,7 +386,8 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     const bool unavailable = kind == RequestHardwareMatch || kind == RequestStandardExtended ||
         (constrained && constrained_busy(*plane)) || ((extended || standard) && !budget);
     const bool reusable = lease && lease->hardware_only == hardware &&
-        (!hardware || (lease->device->renderer.hardware && lease->device->renderer.policy == policy)) &&
+        (!(hardware || policy == FVM_STAGE3D_GLES3) ||
+            (lease->device->renderer.hardware && lease->device->renderer.policy == policy)) &&
         lease->constrained == constrained && lease->extended == extended &&
         lease->standard == standard && lease->device->standard_constrained == limited &&
         (!budget || lease->device->config.byte_limit == budget);

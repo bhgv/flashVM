@@ -14,6 +14,7 @@ extern "C"
 #define FVM_STAGE3D_AUTO 0 /* Hardware when verified, CPU otherwise / Проверенный GPU либо CPU. */
 #define FVM_STAGE3D_CPU 1 /* Deterministic reference, no probing / Эталон без опроса. */
 #define FVM_STAGE3D_ALLOW_SOFTWARE_GL 2 /* Also admit software GLES / Допустить и программный GLES. */
+#define FVM_STAGE3D_GLES3 3 /* Explicit EGL/GLES hardware / Явный аппаратный GLES. */
 #define FVM_STAGE3D_LABEL_SIZE 160 /* NUL included, bytes / Байт вместе с нулём. */
 
 
@@ -45,6 +46,21 @@ FVM_API FVM_Result fvm_stage3d_set_renderer(FVM_Context *context, int policy);
  * с заданным размером. Без контекста FVM_NOT_FOUND. При отказе out неизменен. */
 FVM_API FVM_Result fvm_stage3d_renderer_info(FVM_Context *context, unsigned int index,
     FVM_Stage3DRendererInfo *out);
+
+/* EN: Probe one selectable policy without an SWF/context, on the calling thread.
+ * RU: Проверить режим без SWF/контекста в вызывающем потоке. */
+FVM_API FVM_Result fvm_stage3d_probe_renderer(int policy, FVM_Stage3DRendererInfo *out);
+
+/* EN: Read the default policy for future requests. / RU: Режим будущих запросов. */
+FVM_API FVM_Result fvm_stage3d_get_renderer(FVM_Context *context, int *policy);
+
+/* EN: Switch one live baseline plane, preserving logical buffers and counters.
+ * Explicit GLES3 fails if unavailable; AUTO and software-GL may fall back.
+ * CPU-only extended profiles and hardware-only matches retain their guarantees.
+ * RU: Переключить живой базовый слой, сохраняя буферы и счётчики.
+ * Явный GLES3 при отсутствии GPU даёт отказ; auto и software-GL допускают CPU.
+ * Гарантии расширенных CPU-профилей и hardware-only сохраняются. */
+FVM_API FVM_Result fvm_stage3d_switch_renderer(FVM_Context *context, unsigned int index, int policy);
 
 #ifdef __cplusplus
 }

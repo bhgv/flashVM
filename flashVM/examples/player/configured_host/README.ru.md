@@ -32,7 +32,7 @@ cmake --build build-player --target flashvm_example_configured_host --parallel
 
 | API | Назначение и владение |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Инициализирует структуру [FVM_DesktopOptions](../../../frontend/common/options.h#L30) приложения, включая 100 процентов авторской частоты. Null возвращает 0; ресурсы не создаются |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Инициализирует структуру [FVM_DesktopOptions](../../../frontend/common/options.h#L32) приложения, включая 100 процентов авторской частоты. Null возвращает 0; ресурсы не создаются |
 | [fvm_desktop_run](../../../frontend/common/player.h#L46) | Проверяет весь плейлист, затем синхронно загружает, играет и освобождает ресурсы. Массив и неизменные пути заимствуются до возврата. Коды 0/1/2 описаны в контракте |
 | [FVM_DESKTOP_EXIT_ARGUMENT](../../../frontend/common/player.h#L18) | Ошибка аргументов/конфигурации до запуска |
 
@@ -65,8 +65,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_DESKTOP_EXIT_ARGUMENT` | macro / define | [frontend/common/player.h:18](../../../frontend/common/player.h#L18) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_run` | function | [frontend/common/player.h:46](../../../frontend/common/player.h#L46) |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../../../frontend/common/player.h#L65) |
-| `FVM_DesktopOptions` | struct | [frontend/common/options.h:30](../../../frontend/common/options.h#L30) |
+| `FVM_DesktopOptions` | struct | [frontend/common/options.h:32](../../../frontend/common/options.h#L32) |
 <!-- source-links:end -->

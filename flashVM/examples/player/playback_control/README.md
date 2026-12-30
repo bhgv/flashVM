@@ -88,7 +88,7 @@ output pointers without allocation or native service startup.
 
 | C API | Purpose, lifetime and blocking; guide |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Fill caller-owned scalar playback defaults; no I/O. [PLAYER_CONFIGURATION.md](../../../doc/PLAYER_CONFIGURATION.md). |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Fill caller-owned scalar playback defaults; no I/O. [PLAYER_CONFIGURATION.md](../../../doc/PLAYER_CONFIGURATION.md). |
 | [fvm_desktop_playback_control_init](../../../frontend/common/playback.h#L68) | Fill exact control ABI size, running state and null callback/userdata; no I/O. [PLAYBACK_CONTROL.md](../../../doc/PLAYBACK_CONTROL.md). |
 | [fvm_desktop_background_loader_init](../../../frontend/common/background.h#L22) | Fill borrowed provider policy without starting workers. [BACKGROUND_TRANSFER.md](../../../doc/BACKGROUND_TRANSFER.md). |
 | [fvm_desktop_load_monitor_init](../../../frontend/common/load_monitor.h#L53) | Fill asynchronous observation/deadline defaults without creating jobs. [LOAD_MONITOR.md](../../../doc/LOAD_MONITOR.md). |
@@ -125,7 +125,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_background_loader_init` | function | [frontend/common/background.h:22](../../../frontend/common/background.h#L22) |
 | `fvm_desktop_http_transfer_fetch` | function | [frontend/common/http.h:52](../../../frontend/common/http.h#L52) |
 | `fvm_desktop_load_monitor_init` | function | [frontend/common/load_monitor.h:53](../../../frontend/common/load_monitor.h#L53) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_playback_control_init` | function | [frontend/common/playback.h:68](../../../frontend/common/playback.h#L68) |
 | `fvm_desktop_run_source_background_controlled` | function | [frontend/common/playback.h:89](../../../frontend/common/playback.h#L89) |
 | `fvm_desktop_run_source_controlled` | function | [frontend/common/playback.h:79](../../../frontend/common/playback.h#L79) |

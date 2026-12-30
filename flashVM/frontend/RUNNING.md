@@ -33,3 +33,7 @@ their presence is not a claim of supported video decoding.
 Automated validation uses SDL dummy video/audio where physical devices are not
 available. Such tests verify frame execution/presentation and queued sound, but
 physical X11 windows, keyboard, mouse and speakers must also be tried on the target.
+
+For Stage3D, run `flashvm --list-renderers`, then use `--renderer auto`,
+`cpu`, `gles3` (verified GPU required), or `gles3-software` with the movie.
+See [runtime renderer selection](../doc/STAGE3D_RUNTIME_RENDERERS.md).

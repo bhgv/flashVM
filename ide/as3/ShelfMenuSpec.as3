@@ -17,7 +17,6 @@ package desktop {
             if (section == "help") {
                 return [[ru ? "Справка" : "Help", "00000006", true],
                         [ru ? "Уроки" : "Tutorials", "tutorials", true],
-                        [ru ? "Просмотр 3D" : "3D viewer", "viewer-3d", true],
                         [ru ? "Свои расширения C" : "Native C", "native-c-start", true],
                         [ru ? "API своих расширений C" : "Native C API", "native-c-api-callback", true],
                         [ru ? "AIR ANE и FRE на C" : "AIR ANE and FRE in C", "fre-c-start", true],
@@ -39,6 +38,7 @@ package desktop {
             }
             var slot:Number = 0;
             var cells:* = [[ru ? "Открыть" : "Open", "00000001", true],
+                           [ru ? "Просм. 3D" : "3D viewer", "viewer-3d", true],
                            ["Limbo", "0000001c", true], ["AS1", "0000001d", true],
                            ["AS2", "0000001e", true], ["AS3", "0000001f", true], ["SVG", "00000011", true],
                            [ru ? "Сохр." : "Save", "00000002", editable],

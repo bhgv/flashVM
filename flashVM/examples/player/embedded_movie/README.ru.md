@@ -25,7 +25,7 @@ cmake --build build-player --target flashvm_example_embedded_movie
 
 | API | Назначение |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Общие значения по умолчанию; структура принадлежит приложению |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Общие значения по умолчанию; структура принадлежит приложению |
 | [fvm_desktop_run_memory](../../../frontend/common/player.h#L56) | Заимствует двоичные байты и имя до возврата; точный sizeof, не strlen |
 | [fvm_desktop_shutdown](../../../frontend/common/player.h#L65) | Хост завершает свой полный сеанс SDL после освобождения ресурсов плеера |
 
@@ -80,7 +80,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_run_memory` | function | [frontend/common/player.h:56](../../../frontend/common/player.h#L56) |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../../../frontend/common/player.h#L65) |
 <!-- source-links:end -->

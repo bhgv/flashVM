@@ -39,7 +39,7 @@ bytes and GC pins. The caller ends the matching player library session afterward
 
 | API | Purpose and ownership/blocking behavior |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Initialize caller-owned scalar player options; no allocation or display access. |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Initialize caller-owned scalar player options; no allocation or display access. |
 | [fvm_desktop_loader_init](../../../frontend/common/source.h#L64) | Initialize caller-owned callback policy with no transport and one load. |
 | [fvm_desktop_socket_options_init](../../../frontend/common/socket_http.h#L38) | Initialize caller-owned native transport deadlines; opens no sockets. |
 | [fvm_desktop_socket_fetch](../../../frontend/common/socket_http.h#L47) | Synchronously resolve/connect/fetch each resource through a borrowed sink; closes owned sockets and retains no pointers. |
@@ -71,7 +71,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_desktop_loader_init` | function | [frontend/common/source.h:64](../../../frontend/common/source.h#L64) |
 | `fvm_desktop_network_capabilities` | function | [frontend/common/network.h:22](../../../frontend/common/network.h#L22) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_run_source` | function | [frontend/common/source.h:76](../../../frontend/common/source.h#L76) |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../../../frontend/common/player.h#L65) |
 | `fvm_desktop_socket_fetch` | function | [frontend/common/socket_http.h:47](../../../frontend/common/socket_http.h#L47) |

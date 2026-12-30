@@ -34,7 +34,7 @@ package desktop {
                     return SourceExchange.word(entry[1]);
                 }
             }
-            if (name == "source-link" || name == "source-search") {
+            if (name == "source-link" || name == "source-search" || name == "viewer-3d") {
                 return name;
             }
             if (name == "english" || name == "russian") {
@@ -44,10 +44,10 @@ package desktop {
         }
 
 
-        // EN: Accept only these Help commands, identified by the first lesson or the viewer.
-        // RU: Разрешить только эти команды справки по ключу первого урока или просмотрщика.
+        // EN: Accept only these Help commands, identified by the first lesson.
+        // RU: Разрешить только эти команды справки по ключу первого урока.
         public static function learning(name:String):Boolean {
-            return name == "tutorials" || name == "viewer-3d" ||
+            return name == "tutorials" ||
                 name == "native-c-start" || name == "native-c-api-callback" ||
                 name == "fre-c-start" || name == "fre-c-api-context" ||
                 name == "flash-3d-start" || name == "flash-3d-api-camera";

@@ -15,7 +15,7 @@ FVM_Result fvm_game_input_control_at(FVM_Context *context, FVM_GameInputHandle h
 
 ## Аргументы
 
-context: живой [FVM_Context](../src/core/runtime.hpp#L380), принадлежащий вызывающему потоку. handle обозначает это подключение; index с нуля и меньше control_count; out обязателен с точным struct_size. Пределы и значение в единицах описания хоста (нет неявной нормализации).
+context: живой [FVM_Context](../src/core/runtime.hpp#L381), принадлежащий вызывающему потоку. handle обозначает это подключение; index с нуля и меньше control_count; out обязателен с точным struct_size. Пределы и значение в единицах описания хоста (нет неявной нормализации).
 
 ## Результат и ошибки
 
@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:381](../src/core/runtime.hpp#L381) |
 | `fvm_game_input_control_at` | function | [include/flashvm/game_input.h:104](../include/flashvm/game_input.h#L104) |
 | `FVM_GameInputControlInfo` | struct | [include/flashvm/game_input.h:38](../include/flashvm/game_input.h#L38) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

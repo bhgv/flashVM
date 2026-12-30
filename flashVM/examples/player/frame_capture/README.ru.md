@@ -101,7 +101,7 @@ consumer хост должен сам синхронизировать свою 
 
 | C API | Назначение, владение и блокирование |
 | --- | --- |
-| [fvm_desktop_options_init](../../../frontend/common/options.h#L53) | Заполняет скалярные defaults без старта. [PLAYER_CONFIGURATION.ru.md](../../../doc/PLAYER_CONFIGURATION.ru.md). |
+| [fvm_desktop_options_init](../../../frontend/common/options.h#L56) | Заполняет скалярные defaults без старта. [PLAYER_CONFIGURATION.ru.md](../../../doc/PLAYER_CONFIGURATION.ru.md). |
 | [fvm_desktop_playback_control_init](../../../frontend/common/playback.h#L68) | Заполняет политику команд владельца без памяти; callback штатно останавливает после копии. [PLAYBACK_CONTROL.ru.md](../../../doc/PLAYBACK_CONTROL.ru.md). |
 | [fvm_desktop_frame_observer_init](../../../frontend/common/frame.h#L55) | Заполняет точный размер ABI observer и нули без старта. [FRAME_CAPTURE.ru.md](../../../doc/FRAME_CAPTURE.ru.md). |
 | [fvm_desktop_frame_copy](../../../frontend/common/frame.h#L65) | Проверяет оба диапазона до записи видимых RGBA-строк; padding прежний, без памяти. [FRAME_CAPTURE.ru.md](../../../doc/FRAME_CAPTURE.ru.md). |
@@ -235,7 +235,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_http_transfer_fetch` | function | [frontend/common/http.h:52](../../../frontend/common/http.h#L52) |
 | `fvm_desktop_load_monitor_init` | function | [frontend/common/load_monitor.h:53](../../../frontend/common/load_monitor.h#L53) |
 | `fvm_desktop_loader_init` | function | [frontend/common/source.h:64](../../../frontend/common/source.h#L64) |
-| `fvm_desktop_options_init` | function | [frontend/common/options.h:53](../../../frontend/common/options.h#L53) |
+| `fvm_desktop_options_init` | function | [frontend/common/options.h:56](../../../frontend/common/options.h#L56) |
 | `fvm_desktop_playback_control_init` | function | [frontend/common/playback.h:68](../../../frontend/common/playback.h#L68) |
 | `fvm_desktop_resource_control_init` | function | [frontend/common/resource_control.h:31](../../../frontend/common/resource_control.h#L31) |
 | `fvm_desktop_resource_control_notify` | function | [frontend/common/resource_control.h:42](../../../frontend/common/resource_control.h#L42) |

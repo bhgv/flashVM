@@ -66,7 +66,8 @@ const EventSpelling Events[] = {
     {"touchOver", "TOUCH_OVER"}, {"touchOut", "TOUCH_OUT"}, {"touchRollOver", "TOUCH_ROLL_OVER"}, {"touchRollOut", "TOUCH_ROLL_OUT"},
     {"gestureTwoFingerTap", "GESTURE_TWO_FINGER_TAP"}, {"gesturePan", "GESTURE_PAN"},
     {"gestureRotate", "GESTURE_ROTATE"}, {"gestureSwipe", "GESTURE_SWIPE"},
-    {"gestureZoom", "GESTURE_ZOOM"}, {"gesturePressAndTap", "GESTURE_PRESS_AND_TAP"}
+    {"gestureZoom", "GESTURE_ZOOM"}, {"gesturePressAndTap", "GESTURE_PRESS_AND_TAP"},
+    {"middleMouseDown", "MIDDLE_MOUSE_DOWN"}, {"middleMouseUp", "MIDDLE_MOUSE_UP"}
 }; /* Same order as LoaderEvent. */
 
 const EventSpelling BaseEventConstants[] = {
@@ -87,7 +88,7 @@ GlobalNative event_class(LoaderEvent event)
         return NativeProgressEvent;
     }
     if ((event >= MouseDown && event <= MouseWheel) || (event >= MouseRollOut && event <= MouseDoubleClick) ||
-        event == MouseRightClick)
+        event == MouseRightClick || event == MouseMiddleDown || event == MouseMiddleUp)
     {
         return NativeMouseEvent;
     }

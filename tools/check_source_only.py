@@ -30,7 +30,15 @@ def binary(path, data):
     Распознать бинарные файлы по расширению, сигнатурам и кодировке.
     """
     lower = path.lower()
-    if Path(lower).suffix in PRODUCTS or ".so." in Path(lower).name:
+    # EN: Wavefront OBJ model sources are text, unlike COFF objects.
+    # RU: Исходный Wavefront OBJ текстовый, в отличие от объектного COFF.
+    model = (lower.startswith("ide/as3/models/") and lower.endswith(".obj") and
+             all(not row.strip() or row.lstrip().startswith(b"#") or
+                 row.split()[0] in {b"v", b"vt", b"vn", b"f", b"o", b"g", b"s", b"usemtl", b"mtllib"}
+                 for row in data.splitlines()) and
+             any(row.startswith(b"v ") for row in data.splitlines()) and
+             any(row.startswith(b"f ") for row in data.splitlines()))
+    if (Path(lower).suffix in PRODUCTS and not model) or ".so." in Path(lower).name:
         return True
     if data.startswith((b"FWS", b"CWS", b"ZWS", b"\x7fELF", b"PK\x03\x04")) and (
             data[:3] not in (b"FWS", b"CWS", b"ZWS") or len(data) >= 8 and data[3] < 64):
