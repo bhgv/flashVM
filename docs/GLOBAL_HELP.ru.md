@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[R55 · Сохранение значений ActionScript между вызовами FRE](../flashVM/doc/FRE_ADAPTER.ru.md#script-data).
+
 [R55 · Обработчики FRE и отзыв функций](../flashVM/doc/FRE_ADAPTER.ru.md) · [C89](../flashVM/tests/fre_example.c).
 
 [Поверхность GLB и пять карт PBR](../common/modelio/doc/modelio_gltf_decode_surface.ru.md). Сетка принадлежит вызывающему, встроенные изображения заимствуют исходный GLB. Поддержан TEXCOORD_0. Декодирование пикселей и отображение остаются открытыми.

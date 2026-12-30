@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R55 · Retain ActionScript values across FRE calls](FRE_ADAPTER.md#script-data) · [FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.md)
+
 [R55 · FRE callbacks and revocable functions](FRE_ADAPTER.md)
 
 [fvm_fre_extension_open](FVM_FRE_EXTENSION_OPEN.md) · [fvm_fre_context_create](FVM_FRE_CONTEXT_CREATE.md) · [fvm_fre_context_function](FVM_FRE_CONTEXT_FUNCTION.md) · [fvm_fre_context_dispose](FVM_FRE_CONTEXT_DISPOSE.md) · [fvm_fre_extension_close](FVM_FRE_EXTENSION_CLOSE.md) · [FREGetContextNativeData](FREGETCONTEXTNATIVEDATA.md) · [FRESetContextNativeData](FRESETCONTEXTNATIVEDATA.md) · [FREGetObjectType](FREGETOBJECTTYPE.md) · [FREGetObjectAsDouble](FREGETOBJECTASDOUBLE.md) · [FRENewObjectFromDouble](FRENEWOBJECTFROMDOUBLE.md) · [FREGetObjectAsBool](FREGETOBJECTASBOOL.md) · [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.md) · [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.md) · [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.md)

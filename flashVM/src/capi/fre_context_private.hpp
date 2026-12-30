@@ -45,8 +45,44 @@ struct FVM_FREContext
     FVM_FREExtension *extension;                   /* Required parent / Расширение. */
     FREContext token;                              /* Opaque identity / Идентичность. */
     void *data;                                    /* Host-defined context data / Данные хоста. */
+    FVM_Value script;                             /* Private primitive copy / Копия примитива. */
+    size_t budget;                                /* Bytes saved before detach / Лимит в байтах. */
     FRETable functions;                            /* Immutable keys / Неизменные имена. */
     fvm_detail::vector<FVM_NativeLease> leases;    /* Atomic revoke set / Группа отзыва. */
+
+
+    /* EN: Prepare the empty script slot before any operation can fail.
+     * RU: Подготовить пустой слот скрипта до возможных ошибок. */
+    FVM_FREContext()
+    {
+        fvm_value_undefined(&script);
+        script.type = FVM_VALUE_NULL;
+    }
+
+
+    /* EN: Only strings have backing allocations, independent of the owner.
+     * RU: Только у строк есть буфер, не зависящий от владельца VM. */
+    ~FVM_FREContext()
+    {
+        if (script.type == FVM_VALUE_STRING)
+        {
+            delete[] script.string;
+        }
+    }
+
+  private:
+
+    /* EN: Do not duplicate owned buffers. RU: Не дублировать владение буфером. */
+    FVM_FREContext(const FVM_FREContext &);
+
+
+    /* EN: Prevent shallow copies. RU: Запретить поверхностное копирование. */
+    FVM_FREContext &operator=(const FVM_FREContext &);
 };
+
+
+/* EN: Borrow the active context on this thread, or NULL outside a callback.
+ * RU: Заимствовать текущий контекст потока или NULL вне обработчика. */
+FVM_FREContext *fvm_fre_active_context();
 
 #endif

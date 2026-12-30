@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R55 · Сохранение значений ActionScript между вызовами FRE](FRE_ADAPTER.ru.md#script-data) · [FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.ru.md)
+
 [R55 · Обработчики FRE и отзыв функций](FRE_ADAPTER.ru.md)
 
 [fvm_fre_extension_open](FVM_FRE_EXTENSION_OPEN.ru.md) · [fvm_fre_context_create](FVM_FRE_CONTEXT_CREATE.ru.md) · [fvm_fre_context_function](FVM_FRE_CONTEXT_FUNCTION.ru.md) · [fvm_fre_context_dispose](FVM_FRE_CONTEXT_DISPOSE.ru.md) · [fvm_fre_extension_close](FVM_FRE_EXTENSION_CLOSE.ru.md) · [FREGetContextNativeData](FREGETCONTEXTNATIVEDATA.ru.md) · [FRESetContextNativeData](FRESETCONTEXTNATIVEDATA.ru.md) · [FREGetObjectType](FREGETOBJECTTYPE.ru.md) · [FREGetObjectAsDouble](FREGETOBJECTASDOUBLE.ru.md) · [FRENewObjectFromDouble](FRENEWOBJECTFROMDOUBLE.ru.md) · [FREGetObjectAsBool](FREGETOBJECTASBOOL.ru.md) · [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.ru.md) · [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.ru.md) · [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.ru.md)

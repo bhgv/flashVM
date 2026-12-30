@@ -5,6 +5,7 @@
  * Малый бюджет владельца позволяет проверить границы каждой затраты.
  */
 #include "../src/capi/fre_values_private.hpp"
+#include "flashvm/fre.h"
 #include <cstdio>
 #include <cstring>
 #include <new>
@@ -14,6 +15,85 @@ namespace
 const char sample[] = "abc"; /* Four charged bytes including NUL / Четыре байта с нулём. */
 const size_t budget = sizeof(FREObject) + sizeof(FVM_Value) + sizeof(sample); /* One string argument / Одна строка. */
 const unsigned int max_args = budget / sizeof(FREObject); /* All-null arguments / Только null. */
+
+
+bool stored = false; /* Exact copy accepted / Копия помещается. */
+bool read_back = false; /* Finalizer saw original / Финализатор прочёл исходное. */
+
+
+/* EN: Spend exactly the frame budget on a string and its persistent copy.
+ * A second save must fail without resetting the slot. Return an empty table.
+ * RU: Исчерпать бюджет кадра строкой и её сохранением. Повторная запись
+ * не должна стереть слот. Вернуть пустую таблицу через count и table. */
+void setup_slot(void *, const uint8_t *, FREContext ctx, uint32_t *count, const FRENamedFunction **table)
+{
+    FREObject value = 0;
+    const uint8_t *bytes = reinterpret_cast<const uint8_t *>(sample);
+    *count = 0;
+    *table = 0;
+    stored = FRENewObjectFromUTF8(sizeof(sample), bytes, &value) == FRE_OK &&
+        FRESetContextActionScriptData(ctx, value) == FRE_OK &&
+        FRESetContextActionScriptData(ctx, value) == FRE_INSUFFICIENT_MEMORY;
+}
+
+
+/* EN: Confirm a fresh budget in the finalizer and preserve the output on
+ * a failed second read from ctx. The first token stays usable.
+ * RU: Проверить новый бюджет в финализаторе и сохранность результата при
+ * отказе второго чтения из ctx. Первый токен остаётся пригодным. */
+void finish_slot(FREContext ctx)
+{
+    FREObject value = 0;
+    const uint8_t *bytes = 0;
+    uint32_t length = 0;
+    read_back = FREGetContextActionScriptData(ctx, &value) == FRE_OK &&
+        FREGetContextActionScriptData(ctx, &value) == FRE_INSUFFICIENT_MEMORY &&
+        FREGetObjectAsUTF8(value, &length, &bytes) == FRE_OK &&
+        length == sizeof(sample) && !std::memcmp(bytes, sample, length);
+}
+
+
+/* EN: Install context callbacks without extension data.
+ * RU: Задать обработчики init и finish без данных расширения. */
+void slot_extension(void **data, FREContextInitializer *init, FREContextFinalizer *finish)
+{
+    *data = 0;
+    *init = setup_slot;
+    *finish = finish_slot;
+}
+
+
+/* EN: On a fresh runtime, allow only one token and two copies of sample.
+ * RU: В отдельной VM разрешить лишь один токен и две копии sample. */
+bool slot_budget(FVM_Config config)
+{
+    FVM_Runtime *runtime = 0;
+    FVM_Context *owner = 0;
+    FVM_FREExtension *extension = 0;
+    FVM_FREContext *instance = 0;
+    config.memory_limit_bytes = sizeof(FVM_Value) + 2 * sizeof(sample);
+    if (fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return false;
+    }
+    bool ok = fvm_context_create(runtime, &owner) == FVM_OK &&
+        fvm_fre_extension_open(owner, slot_extension, 0, &extension) == FVM_OK &&
+        fvm_fre_context_create(extension, 0, &instance) == FVM_OK;
+    if (instance)
+    {
+        ok = fvm_fre_context_dispose(instance) == FVM_OK && ok;
+    }
+    if (extension)
+    {
+        ok = fvm_fre_extension_close(extension) == FVM_OK && ok;
+    }
+    if (owner)
+    {
+        fvm_context_destroy(owner);
+    }
+    fvm_runtime_destroy(runtime);
+    return ok && stored && read_back;
+}
 
 
 /* EN: Keep the owner available for a reentry probe, and count actual entries.
@@ -194,6 +274,11 @@ int main()
         fvm_context_destroy(owner);
     }
     fvm_runtime_destroy(runtime);
+    if (!slot_budget(config))
+    {
+        std::fputs("FRE script slot budget failed\n", stderr);
+        return 1;
+    }
     if (!ready || !admitted || !recovered)
     {
         std::fprintf(stderr, "FRE budget setup=%d inputs=%d recovery=%d\n",

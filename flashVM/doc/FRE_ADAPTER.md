@@ -44,6 +44,15 @@ Operations run synchronously on the owner thread. Reentering a callback or closi
 
 The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 and AIR SWF 51. [Table tests](../tests/fre_tables.cpp) and [budget tests](../tests/fre_budget.cpp) cover failure paths. ExtensionContext binding, asynchronous events, ByteArray, BitmapData and loading arbitrary binary extensions remain open. Compare the [AIR context model](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
 
+<a id="script-data"></a>
+## R55 · Retain ActionScript values across FRE calls
+
+[FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.md)
+
+Each context keeps a private copy of one primitive. Each callback receives a fresh token, including the finalizer after VM teardown. The native pointer is independent. Objects and arrays remain unsupported. Call the setter before returning, then the getter on the next invocation. The initial value is null. Passing NULL clears it. Never retain the FREObject itself. Each non-null read costs a fresh token. Saving a string also charges its copy including the terminator. Each initializer and finalizer receives a separate budget. Failed replacements keep the old value.
+
+[UTF-8, GC, rollback](../tests/fre_script_data.cpp) · [API](../src/capi/fre_script_data.cpp).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

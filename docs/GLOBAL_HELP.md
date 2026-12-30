@@ -1,5 +1,7 @@
 # Global project help
 
+[R55 · Retain ActionScript values across FRE calls](../flashVM/doc/FRE_ADAPTER.md#script-data).
+
 [R55 · FRE callbacks and revocable functions](../flashVM/doc/FRE_ADAPTER.md) · [C89](../flashVM/tests/fre_example.c).
 
 [GLB surface and five PBR maps](../common/modelio/doc/modelio_gltf_decode_surface.md). The caller owns the mesh and borrows embedded images from the GLB. TEXCOORD_0 is supported. Pixel decoding and rendering remain open.

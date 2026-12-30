@@ -44,6 +44,15 @@ cmake --build . --target flashvm_tests_fre_example
 
 [Тест AVM2](../tests/fre_context.cpp) передаёт Function в ABC для SWF 9 и AIR SWF 51. [Таблицы](../tests/fre_tables.cpp) и [бюджеты](../tests/fre_budget.cpp) отдельно проверяют отказы. Привязка класса ExtensionContext, асинхронные события, ByteArray, BitmapData и загрузка произвольных бинарных расширений остаются открытыми. Сравните с [моделью контекстов AIR](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
 
+<a id="script-data"></a>
+## R55 · Сохранение значений ActionScript между вызовами FRE
+
+[FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.ru.md)
+
+Контекст хранит собственную копию одного примитива. Каждый обработчик получает свежий токен, включая финализатор после удаления VM. Нативный указатель хранится отдельно. Объекты и массивы пока не поддерживаются. Вызовите setter до возврата из функции, затем getter в следующем вызове. Начальное значение null, передача NULL очищает его. Никогда не сохраняйте сам FREObject. Каждое чтение ненулевого значения занимает память нового токена. При записи строки дополнительно учитывается её копия с конечным нулём. Каждый вход в инициализатор и финализатор получает отдельный бюджет. При ошибке замены прежнее значение сохраняется.
+
+[UTF-8, GC, rollback](../tests/fre_script_data.cpp) · [API](../src/capi/fre_script_data.cpp).
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

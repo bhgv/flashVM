@@ -10,7 +10,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/userdata.h"
 #include "flashvm/utf8.h"
-#include "fre_values_private.hpp"
+#include "fre_frame.hpp"
 #include "../core/runtime.hpp"
 #include <cstring>
 #include <new>
@@ -144,6 +144,8 @@ FVM_Result finalize(FVM_FREContext *context)
     {
         if (context->extension->finish)
         {
+            fvm_fre::Frame frame(context->budget);
+            fvm_fre::Activation scope(frame);
             context->extension->finish(context->token);
         }
         return FVM_OK;
@@ -270,6 +272,7 @@ extern "C" FVM_Result fvm_fre_context_create(FVM_FREExtension *extension,
         return FVM_OUT_OF_MEMORY;
     }
     context->extension = extension;
+    context->budget = fvm_fre::budget_for(extension->owner);
     context->data = 0;
     context->token = reinterpret_cast<FREContext>(fvm_fre_next_token());
     if (!context->token)
@@ -284,8 +287,12 @@ extern "C" FVM_Result fvm_fre_context_create(FVM_FREExtension *extension,
         uint32_t count = 0;
         try
         {
-            extension->init(extension->data, reinterpret_cast<const uint8_t *>(type),
-                context->token, &count, &table);
+            {
+                fvm_fre::Frame frame(context->budget);
+                fvm_fre::Activation scope(frame);
+                extension->init(extension->data, reinterpret_cast<const uint8_t *>(type),
+                    context->token, &count, &table);
+            }
             status = copy_table(context, count, table);
         }
         catch (const std::bad_alloc &)
@@ -463,4 +470,12 @@ extern "C" FREResult FRESetContextNativeData(FREContext context, void *data)
     }
     active->data = data;
     return FRE_OK;
+}
+
+
+/* EN: Borrow the context only while guarded by Operation on this thread.
+ * RU: Заимствовать контекст только под защитой Operation в этом потоке. */
+FVM_FREContext *fvm_fre_active_context()
+{
+    return active;
 }
