@@ -8,6 +8,7 @@
 
 #define FVM_GC_CAPTURE_ROW_LIMIT 128U     /* Heap rows considered per owner turn. */
 #define FVM_GC_CAPTURE_ENTRY_LIMIT 2048U  /* Variable-sized entries copied per owner turn. */
+#define FVM_GC_EXACT_TAIL_LIMIT 128U     /* Newborn objects appended at exact publication. */
 
 #ifdef __cplusplus
 extern "C" {
@@ -31,6 +32,7 @@ typedef struct FVM_GCBackgroundStats
 {
     unsigned long submitted;  /* Snapshots queued for native tracing. */
     unsigned long completed;  /* Snapshot results committed by this owner. */
+    unsigned long exact;      /* Exact results installed without owner-side marking. */
     unsigned long detached;   /* Objects handed to the native retirement queue. */
     unsigned long released;   /* Physical object frees across the attached runtime. */
     unsigned long omitted_rows; /* Wide rows deferred to current-heap validation. */

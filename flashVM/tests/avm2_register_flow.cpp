@@ -19,7 +19,7 @@ using namespace avm2_test;
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 const unsigned long BenchmarkIterations = 30001;
 const size_t SampleCount = 24;
-enum Scenario { Integer, MixedNaN, MixedOrdered };
+enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed };
 
 template <size_t Size>
 void append(Bytes &bytes, const unsigned char (&op)[Size])
@@ -92,6 +92,26 @@ void mixed(Bytes &code)
     patch(code, leave, code.size());
 }
 
+
+/* EN: Check both masked shift counts and a signed result. The mixed version
+ * also converts NaN to a zero shift count and returns a high unsigned word.
+ * RU: Проверить маски сдвигов и знаковый результат. Смешанный вариант также
+ * приводит NaN к нулевому сдвигу и возвращает большое беззнаковое слово. */
+void shifts(Bytes &code, bool wide)
+{
+    const size_t head = code.size();
+    const unsigned char signed_shifts[] = {0xd1, 0x97, 0x24, 33, 0xa5, 0x24, 0xe1, 0xa6}; /* (~i << 33) >> -31 */
+    append(code, signed_shifts);
+    if (wide)
+    {
+        const unsigned char unsigned_shift[] = {0x2f, 2, 0xa7}; /* >>> NaN (effective count zero) */
+        append(code, unsigned_shift);
+    }
+    const unsigned char next[] = {0xd6, 0xc3, 1, 0xd1};
+    append(code, next);
+    patch(code, jump(code, 0x11), head);
+}
+
 void number(Bytes &abc, double value)
 {
     uint64_t bits;
@@ -138,6 +158,10 @@ Bytes image(Scenario scenario, unsigned long iterations, size_t calls)
     if (scenario == Integer)
     {
         integer(code);
+    }
+    else if (scenario == ShiftWord || scenario == ShiftMixed)
+    {
+        shifts(code, scenario == ShiftMixed);
     }
     else
     {
@@ -275,7 +299,8 @@ bool benchmark(Scenario scenario, unsigned long work, const char *answer, const 
             }
         }
         std::sort(result.milliseconds.begin() + 1, result.milliseconds.end());
-        std::printf("%s %s %.3f ms work=%lu result=%s native=%lu\n", scenario == Integer ? "Int32" : "mixed",
+        const char *labels[] = {"Int32", "mixed", "mixed-ordered", "shift-Int32", "shift-Number"};
+        std::printf("%s %s %.3f ms work=%lu result=%s native=%lu\n", labels[scenario],
             names[mode], result.milliseconds[SampleCount / 2], work, answer, result.native.back());
     }
     return true;
@@ -286,6 +311,11 @@ int main(int argc, char **argv)
 {
     const bool measure = argc == 2 && std::strcmp(argv[1], "--benchmark") == 0;
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-flow") == 0;
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-shifts") == 0)
+    {
+        return fvm_jit_available() && benchmark(ShiftWord, 300013, "-2", "0") &&
+            benchmark(ShiftMixed, 360015, "4294967294", "0") ? 0 : 1;
+    }
     if (measure)
     {
         return fvm_jit_available() && benchmark(Integer, 375015, "75015", "2") &&
@@ -293,7 +323,9 @@ int main(int argc, char **argv)
     }
     if (!verify(Integer, require, 1, 0, "15", "17") || !verify(Integer, require, 5, 0, "25", "2") ||
         !verify(MixedNaN, require, 5, 0, "3", "2") || !verify(MixedOrdered, require, 5, 0, "-0.25", "2") ||
-        !verify(MixedNaN, require, 1, 0, "0", "1"))
+        !verify(MixedNaN, require, 1, 0, "0", "1") ||
+        !verify(ShiftWord, require, 5, 0, "-2", "0") ||
+        !verify(ShiftMixed, require, 5, 0, "4294967294", "0"))
     {
         return 1;
     }

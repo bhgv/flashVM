@@ -165,6 +165,11 @@ void to_word(Bytes &bytes, unsigned int xmm);
 void word_arithmetic(Bytes &bytes, RegisterOpcode opcode);
 
 
+/* EN: Shift eax by the low five bits of cl. Return false for another opcode.
+ * RU: Сдвинуть eax на младшие пять бит cl. Для другой команды вернуть false. */
+bool shift_word(Bytes &bytes, RegisterOpcode opcode);
+
+
 /* EN: Read or write an indexed Number in cell. Return the guard failure offset.
  * RU: Выпустить чтение или запись Number по индексу в cell. Вернуть смещение отказа. */
 size_t indexed_number(Bytes &bytes, size_t cell, bool store);

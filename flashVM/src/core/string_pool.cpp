@@ -53,6 +53,7 @@ typedef char FVM_StringPointerWidth[sizeof(size_t) >= sizeof(void *) ? 1 : -1];
 /* [GC:] Register both ownership indexes atomically; buffer cleanup stays with caller on failure. */
 void fvm_context_adopt_string(FVM_Context *c, char *data, size_t length)
 { /* [GC:] Index exact allocation starts without reading external or resource-owned memory. */
+    c->gc_background.frame = 0;
     size_t address = reinterpret_cast<size_t>(data);
     /* [GC:] Publish the future descriptor index before vector growth can fail. */
     c->string_allocations[address] = c->strings.size();

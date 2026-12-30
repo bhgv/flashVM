@@ -2,28 +2,8 @@
  */
 #include "strings.hpp"
 #include "flashvm/gc.h"
-#include <cstdlib>
 #include <cstring>
 #include <climits>
-
-
-/* [GC:] Compare flat allocation addresses without subtraction overflow or pointer ordering UB. */
-static int compare_string_ranges(const void *left, const void *right)
-{ /* [GC:] Read only copied allocation metadata; no callbacks or string bytes are accessed. */
-    size_t a = ((const FVM_StringGCRange *)left)->offset;
-    size_t b = ((const FVM_StringGCRange *)right)->offset;
-    return a < b ? -1 : a > b ? 1 : 0;
-}
-
-
-/* [GC:] EN/RU: See string_ranges.hpp. / См. string_ranges.hpp. */
-void fvm_gc_sort_ranges(FVM_StringGCRanges &ranges)
-{
-    if (ranges.size() > 1)
-    {
-        std::qsort(ranges.begin(), ranges.size(), sizeof(FVM_StringGCRange), compare_string_ranges);
-    }
-}
 
 
 /* [GC:] Preserve the legacy arena policy unless the embedding application explicitly opts in. */
@@ -38,6 +18,7 @@ extern "C" FVM_Result fvm_gc_string_mode(FVM_Context *c, int mode)
         return FVM_INVALID_ARGUMENT;
     }
     /* [GC:] Enabling tracing does not immediately collect existing borrowed buffers. */
+    c->gc_background.frame = 0;
     c->gc_strings_traced = mode == FVM_GC_STRINGS_TRACED;
     return FVM_OK;
 }
@@ -92,34 +73,6 @@ void FVM_StringGCPlan::reset()
 }
 
 
-/* [GC:] EN: Find an exact or interior view including the trailing NUL,
- * without dereferencing any string. Search each disjoint index separately.
- * RU: Найти начало строки или часть вплоть до завершающего нуля, не читая
- * саму строку. Поиск выполняется отдельно в двух частях индекса. */
-static bool mark_view(const FVM_StringGCRanges &ranges, size_t offset, fvm_detail::vector<unsigned char> &live)
-{
-    size_t low = 0, high = ranges.size();
-    while (low < high)
-    {
-        const size_t middle = low + (high - low) / 2;
-        if (ranges[middle].offset <= offset)
-        {
-            low = middle + 1;
-        }
-        else
-        {
-            high = middle;
-        }
-    }
-    if (low && offset - ranges[low - 1].offset <= ranges[low - 1].length)
-    {
-        live[ranges[low - 1].index] = 1;
-        return true;
-    }
-    return false;
-}
-
-
 /* [GC:] EN/RU: See strings.hpp. / См. strings.hpp. */
 void FVM_StringGCPlan::mark(const char *text)
 {
@@ -128,9 +81,9 @@ void FVM_StringGCPlan::mark(const char *text)
         return;
     }
     const size_t offset = reinterpret_cast<size_t>(text) - origin_;
-    if (!prefix_ || !mark_view(*prefix_, offset, live_))
+    if (!prefix_ || !fvm_gc_mark_string_range(*prefix_, offset, live_))
     {
-        mark_view(tail_, offset, live_);
+        fvm_gc_mark_string_range(tail_, offset, live_);
     }
 }
 

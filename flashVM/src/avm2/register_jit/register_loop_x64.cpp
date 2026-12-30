@@ -54,6 +54,14 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail:
         move(bytes, accumulator, values[ins.left]);
         move(bytes, values[ins.output], accumulator);
         return;
+    case RegisterNot:
+    {
+        move(bytes, accumulator, values[ins.left]);
+        const unsigned char complement[] = {0xf7, 0xd0}; /* not eax */
+        append(bytes, complement);
+        move(bytes, values[ins.output], accumulator);
+        return;
+    }
     case RegisterRead:
         move(bytes, accumulator, home(ins.home));
         move(bytes, values[ins.output], accumulator);
@@ -67,6 +75,11 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail:
     }
     move(bytes, accumulator, values[ins.left]);
     move(bytes, right, values[ins.right]);
+    if (shift_word(bytes, ins.opcode))
+    {
+        move(bytes, values[ins.output], accumulator);
+        return;
+    }
     switch (ins.opcode)
     {
     case RegisterAdd: bytes.push_back(0x01); break;      /* add eax,ecx */

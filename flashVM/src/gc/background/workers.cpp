@@ -193,9 +193,12 @@ void fvm_gc_workers_destroy(FVM_GCWorkers *workers)
 
 
 /* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
-void fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph)
+bool fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph)
 {
-    fvm_port_sync_lock(workers->sync);
+    if (!fvm_port_sync_try_lock(workers->sync))
+    {
+        return false;
+    }
     if (workers->graph_tail)
     {
         workers->graph_tail->next = graph;
@@ -208,14 +211,18 @@ void fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph)
     graph->submitted = true;
     fvm_port_sync_signal_all(workers->sync);
     fvm_port_sync_unlock(workers->sync);
+    return true;
 }
 
 
 /* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
-bool fvm_gc_workers_ready(FVM_GCWorkers *workers, const FVM_GCGraph *graph)
+int fvm_gc_workers_ready(FVM_GCWorkers *workers, const FVM_GCGraph *graph)
 {
-    fvm_port_sync_lock(workers->sync);
-    bool ready = graph->done;
+    if (!fvm_port_sync_try_lock(workers->sync))
+    {
+        return -1;
+    }
+    const bool ready = graph->done;
     fvm_port_sync_unlock(workers->sync);
     return ready;
 }
@@ -238,9 +245,12 @@ void fvm_gc_workers_cancel(FVM_GCWorkers *workers, FVM_GCGraph *graph)
 
 
 /* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
-void fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch)
+bool fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch)
 {
-    fvm_port_sync_lock(workers->sync);
+    if (!fvm_port_sync_try_lock(workers->sync))
+    {
+        return false;
+    }
     if (workers->retire_tail)
     {
         workers->retire_tail->next = batch;
@@ -252,6 +262,7 @@ void fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch)
     workers->retire_tail = batch;
     fvm_port_sync_signal_all(workers->sync);
     fvm_port_sync_unlock(workers->sync);
+    return true;
 }
 
 

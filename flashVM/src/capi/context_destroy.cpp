@@ -82,7 +82,7 @@ void fvm_context_destroy(FVM_Context *context)
     context->destroying = true;
     fvm_sampler_stop(*context);
     /* [GC:] Cancel its copied result and native wake before tearing down the heap. */
-    fvm_gc_background_cancel(context);
+    fvm_gc_background_shutdown(context);
     fvm_audio_context_cleanup(context); /* Host userdata remains borrowed through final output stopping. */
     /* [GC:] Release the native drag root before finalization destroys the object graph. */
     context->drag_clip = 0;

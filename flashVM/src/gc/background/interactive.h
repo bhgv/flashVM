@@ -20,6 +20,14 @@ extern "C" {
 FVM_Result fvm_gc_background_interactive(FVM_Context *context, int *more);
 
 
+/* [GC:] EN: Advance automatic GC for an audited activation. Frame identifies
+ * the current owner scope. Revoke its certificate before a write that can
+ * publish a heap edge, a root from outside the frame, or an opaque call.
+ * RU: Продвинуть GC в проверенной активации frame. Отозвать допуск до записи
+ * ребра кучи, добавления внешнего корня или неизвестного вызова. */
+FVM_Result fvm_gc_background_activation(FVM_Context *context, const void *frame);
+
+
 /* [GC:] EN: Check whether an allocation-free native slice can proceed on this
  * owner without delaying mandatory GC work. Never wait for a worker.
  * RU: Проверить, может ли владелец выполнить машинный участок без выделений,

@@ -209,14 +209,14 @@ FVM_Result Activation::stack(const Instruction &ins)
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::checkpoint(bool poll)
+FVM_Result Activation::checkpoint(bool poll, const void *frame)
 {
     FVM_Result result = script_.work.step();
     if (result == FVM_OK && poll && script_.context->worker)
     {
         result = fvm_worker_checkpoint(script_.context, script_.context->worker);
     }
-    return result == FVM_OK && poll ? fvm_gc_background_interactive(script_.context, 0) : result;
+    return result == FVM_OK && poll ? fvm_gc_background_activation(script_.context, frame) : result;
 }
 
 

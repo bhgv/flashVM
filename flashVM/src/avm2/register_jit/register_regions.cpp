@@ -172,6 +172,7 @@ bool register_region_candidate(const FVM_AVM2Movie &movie, const Instruction &in
     {
     case Add: case Subtract: case Multiply: case Divide: case Negate:
     case AddInt: case SubtractInt: case MultiplyInt: case BitAnd: case BitOr: case BitXor:
+    case ShiftLeft: case ShiftRight: case ShiftUnsigned: case BitNot:
     case Increment: case Decrement: case IncrementInt: case DecrementInt:
     case IncLocal: case DecLocal: case IncLocalInt: case DecLocalInt:
         return true;

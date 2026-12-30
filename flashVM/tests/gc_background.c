@@ -189,6 +189,27 @@ static void submit(FVM_Context *context, unsigned long previous)
 }
 
 
+/* [GC:] EN: Accept the first result through a normal or pressured owner turn.
+ * The harness retries when another owner holds the runtime queue metadata.
+ * RU: Принять первый результат в обычном проходе или под давлением выделений.
+ * Тест повторяет попытку, если метаданные очереди заняты другим владельцем. */
+static void accept_first(FVM_Context *context, int pressured, FVM_GCBackgroundStats *stats)
+{
+    unsigned int turn;
+    for (turn = 0; turn < 3000; ++turn)
+    {
+        REQUIRE((pressured ? fvm_gc_background_interactive(context, NULL) :
+            fvm_gc_background_step(context, NULL)) == FVM_OK);
+        fvm_gc_background_stats(context, stats);
+        if (stats->completed)
+        {
+            return;
+        }
+        fvm_port_thread_sleep_us(1000);
+    }
+}
+
+
 /* [GC:] EN: Check both retirement phases and mutations after trace completion.
  * RU: Проверить обе фазы освобождения и изменения после завершения обхода. */
 static void exercise(Probe *probe)
@@ -228,8 +249,7 @@ static void exercise(Probe *probe)
     REQUIRE(fvm_gc_pin(context, pinned) == FVM_OK);
     fresh = object(context);
     edge(context, fresh, "new_target", new_target);
-    REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
-    fvm_gc_background_stats(context, &stats);
+    accept_first(context, 0, &stats);
     REQUIRE(stats.completed == 1 && stats.detached == 321 && stats.omitted_rows == 1 && !stats.pending);
     REQUIRE(probe->finalized == 1 && probe->released == 1);
     REQUIRE(child(context, NULL, "revived") == revived);
@@ -244,6 +264,7 @@ static void exercise(Probe *probe)
     for (turn = 0; turn < 3000 && stats.released < stats.detached; ++turn)
     {
         fvm_port_thread_sleep_us(1000);
+        REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
         fvm_gc_background_stats(context, &stats);
     }
     REQUIRE(stats.released >= stats.detached);
@@ -357,8 +378,7 @@ static void pressure(Probe *probe)
     fill(context);
     fill(context);
     REQUIRE(!fvm_gc_background_slice_allowed(context));
-    REQUIRE(fvm_gc_background_interactive(context, NULL) == FVM_OK);
-    fvm_gc_background_stats(context, &stats);
+    accept_first(context, 1, &stats);
     REQUIRE(stats.completed == 1 && stats.detached == 320 && !stats.pending);
     for (turn = 0; turn < 3000 && stats.completed == 1; ++turn)
     {

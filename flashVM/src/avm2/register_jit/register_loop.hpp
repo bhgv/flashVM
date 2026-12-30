@@ -21,7 +21,8 @@ enum RegisterOpcode
 {
     RegisterLiteral, RegisterRead, RegisterWrite,
     RegisterAdd, RegisterSubtract, RegisterMultiply, RegisterAnd, RegisterOr, RegisterXor,
-    RegisterSignedWord, RegisterUnsignedWord, RegisterNumberAdd, RegisterNumberSubtract,
+    RegisterShiftLeft, RegisterShiftRight, RegisterNot, RegisterSignedWord,
+    RegisterShiftUnsigned, RegisterUnsignedWord, RegisterNumberAdd, RegisterNumberSubtract,
     RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall, RegisterAsciiChar,
     RegisterIndexRead, RegisterIndexWrite,
     RegisterInlineLabel, RegisterInlineJump, RegisterInlineBranch, RegisterInlineDebit
@@ -253,6 +254,7 @@ struct RegisterLoopHeader
     size_t work_expressions; /* Number of reservation expressions following the ranges. */
     unsigned int first_mark; /* First one-based debugline index in the region, zero if absent. */
     unsigned int last_mark;  /* Inclusive final mark, excluding the continuation. */
+    bool indexed;            /* Indexed helpers can initialize owner-local lookup state. */
 };
 
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.

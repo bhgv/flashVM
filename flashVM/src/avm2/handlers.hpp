@@ -25,6 +25,16 @@ struct Invocation : FVM_JitInvocation
     /* EN: Prepare one invocation over frame and verified operations owned by owner.
      * RU: Подготовить вызов с frame и проверенными operations владельца owner. */
     Invocation(Activation &frame, FVM_Context *owner, const Instruction *instructions);
+
+
+    /* [GC:] EN: Revoke any certificate before destroying the rooted activation.
+     * RU: Отозвать допуск перед уничтожением кадра с корнями. */
+    ~Invocation();
+
+
+    /* [GC:] EN: Identify this activation if no external poll can enter the VM.
+     * RU: Вернуть идентификатор кадра, если нет входа через внешний опрос. */
+    const void *gc_frame() const;
 };
 
 

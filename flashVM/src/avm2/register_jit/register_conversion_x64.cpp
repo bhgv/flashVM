@@ -61,10 +61,34 @@ void to_word(Bytes &bytes, unsigned int xmm)
     relocate(bytes, negative, bytes.size());
 }
 
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+bool shift_word(Bytes &bytes, RegisterOpcode opcode)
+{
+    unsigned char operand;
+    switch (opcode)
+    {
+    case RegisterShiftLeft: operand = 0xe0; break;     /* shl eax,cl */
+    case RegisterShiftRight: operand = 0xf8; break;    /* sar eax,cl */
+    case RegisterShiftUnsigned: operand = 0xe8; break; /* shr eax,cl */
+    default: return false;
+    }
+    bytes.push_back(0xd3);
+    bytes.push_back(operand);
+    return true;
+}
+
+
 /* EN: Apply one word operator with the two operands held in r10d and eax.
  * RU: Выполнить операцию над словами, хранящимися в r10d и eax. */
 void word_arithmetic(Bytes &bytes, RegisterOpcode opcode)
 {
+    if (opcode == RegisterShiftLeft || opcode == RegisterShiftRight || opcode == RegisterShiftUnsigned)
+    {
+        const unsigned char operands[] = {0x89, 0xc1, 0x44, 0x89, 0xd0}; /* mov ecx,eax; mov eax,r10d */
+        append(bytes, operands);
+        shift_word(bytes, opcode);
+        return;
+    }
     if (opcode == RegisterMultiply)
     {
         const unsigned char multiply[] = {0x41, 0x0f, 0xaf, 0xc2}; /* imul eax,r10d */

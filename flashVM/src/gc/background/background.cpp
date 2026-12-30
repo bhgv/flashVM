@@ -5,12 +5,37 @@
 #include "state.hpp"
 #include "interactive.h"
 #include "workers.hpp"
-#include "../common/edges.hpp"
+#include "capture.hpp"
+#include "replacement.hpp"
 #include "../mark_sweep/collect.hpp"
 #include "../../core/runtime.hpp"
 #include "../../../ports/monotonic_port.h"
 #include "flashvm/gc.h"
 #include <limits.h>
+
+
+/* [GC:] EN: Install an exact worker result while its owner certificate still
+ * holds. Heap and retirement descriptors were prepared off this thread.
+ * RU: Принять точный результат при действующем допуске владельца.
+ * Таблицы живых объектов и освобождения подготовлены в фоне. */
+static void accept_exact(FVM_Context *context, FVM_GCGraph &graph)
+{
+    FVM_GCBackground &background = context->gc_background;
+    if (graph.retirement)
+    {
+        FVM_GCRetirement *batch = graph.retirement;
+        graph.retirement = 0;
+        fvm_gc_install_replacement(context, graph, *batch);
+        background.stats.detached += static_cast<unsigned long>(batch->objects.size());
+        if (!fvm_gc_workers_retire(background.workers, batch))
+        {
+            background.retirement = batch;
+        }
+    }
+    context->gc_allocations -= graph.debt;
+    ++background.stats.completed;
+    ++background.stats.exact;
+}
 
 
 /* [GC:] EN: Record time only for a turn that actually does GC work.
@@ -45,110 +70,11 @@ public:
 };
 
 
-/* [GC:] EN: Adapt one owner traversal to a copied root or adjacency vector.
- * RU: Передать результаты обхода владельцем в копию списка корней или рёбер. */
-struct CopyEdges
-{
-    const FVM_Context *context;          /* Borrowed only while the owner copies. */
-    const size_t limit;                  /* Stable prefix in this snapshot. */
-    fvm_detail::vector<size_t> *output;  /* Destination of copied slot indices. */
-};
-
-
-/* [GC:] EN: Copy object's slot if it belongs to the captured prefix. Later
- * objects are kept and their current edges checked at publication.
- * RU: Скопировать номер object из префикса. Более новые объекты сохраняются,
- * а их ссылки проверяются при принятии результата. */
-static void copy_slot(void *state, FVM_Object *object)
-{
-    const CopyEdges &copy = *static_cast<const CopyEdges *>(state);
-    if (object && object->owner == copy.context && object->gc_slot < copy.limit)
-    {
-        copy.output->push_back(object->gc_slot);
-    }
-}
-
-
-/* [GC:] EN: Copy at most one slice of stable string descriptors per object
- * slice. Later appends stay in the owner tail. Any rollback cancels the draft.
- * RU: За одну порцию объектов скопировать не больше одной порции описаний
- * строк. Остаток обработает владелец. Откат отменяет снимок. */
-static void copy_ranges(const FVM_Context &context, FVM_GCGraph &graph)
-{
-    FVM_StringGCRanges &ranges = graph.ranges;
-    if (ranges.size() == graph.string_count)
-    {
-        return;
-    }
-    const size_t origin = reinterpret_cast<size_t>(context.strings[0].data);
-    const size_t count = graph.string_count;
-    size_t left = FVM_GC_CAPTURE_ENTRY_LIMIT;
-    for (size_t i = ranges.size(); i < count && left; ++i, --left)
-    {
-        const FVM_ContextString &item = context.strings[i];
-        const FVM_StringGCRange range = {reinterpret_cast<size_t>(item.data) - origin, item.length, i};
-        ranges.push_back(range);
-    }
-}
-
-
-/* [GC:] EN: Extend the owner-local draft. Set more when another safe point
- * can advance it. The last slice also publishes copied activation roots.
- * RU: Дополнить черновик владельца. Установить more, когда нужна следующая
- * безопасная точка. Последняя порция копирует и корни вызовов. */
-static void copy_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
-{
-    copy_ranges(*context, graph);
-    CopyEdges copy = {context, graph.count, &graph.edges};
-    const FVM_GCVisitor visitor = {&copy, copy_slot, 0};
-    const size_t first = graph.ends.size();
-    const size_t left = graph.count - first;
-    const size_t end = first + (left < FVM_GC_CAPTURE_ROW_LIMIT ? left : FVM_GC_CAPTURE_ROW_LIMIT);
-    size_t entries_left = FVM_GC_CAPTURE_ENTRY_LIMIT;
-    for (size_t i = first; i < end; ++i)
-    {
-        FVM_Object *object = context->objects[i];
-        const size_t entries = fvm_gc_edge_entries(object);
-        if (entries > FVM_GC_CAPTURE_ENTRY_LIMIT)
-        {
-            /* [GC:] Missing edges can only add candidates. The owner checks all
-             * retained objects again before detaching anything.
-             * RU: Пропущенные ссылки лишь добавляют кандидатов. Перед отсоединением
-             * владелец заново проверит все сохранённые объекты. */
-            ++context->gc_background.stats.omitted_rows;
-        }
-        else
-        {
-            if (entries > entries_left)
-            {
-                break;
-            }
-            entries_left -= entries;
-            fvm_gc_visit_edges(object, visitor);
-        }
-        graph.ends.push_back(graph.edges.size());
-        if (object->gc_pins)
-        {
-            graph.roots.push_back(i);
-        }
-    }
-    if (graph.ends.size() == graph.count && graph.ranges.size() == graph.string_count)
-    {
-        copy.output = &graph.roots;
-        fvm_gc_visit_roots(context, visitor);
-    }
-    else if (more)
-    {
-        *more = 1;
-    }
-}
-
-
 /* [GC:] EN: Revalidate a completed graph at a safe point. Transfer detached
  * storage to the retirement lane. context and graph belong to this caller.
  * RU: Перепроверить готовый граф в безопасной точке. Передать отсоединённую
  * память очереди освобождения. context и graph принадлежат вызывающему. */
-static FVM_Result commit(FVM_Context *context, FVM_GCGraph *graph)
+static FVM_Result commit(FVM_Context *context, FVM_GCGraph *graph, bool certified)
 {
     FVM_GCBackground &background = context->gc_background;
     if (graph->result != FVM_OK)
@@ -156,23 +82,53 @@ static FVM_Result commit(FVM_Context *context, FVM_GCGraph *graph)
         delete graph;
         return fvm_gc_collect(context, 0);
     }
+    if (certified && graph->exact)
+    {
+        accept_exact(context, *graph);
+        delete graph;
+        return FVM_OK;
+    }
     FVM_GCRetirement *batch = new (std::nothrow) FVM_GCRetirement;
     if (!batch)
     {
         delete graph;
         return fvm_gc_collect(context, 0);
     }
+    if (graph->retirement)
+    {
+        batch->replacement = graph->retirement->replacement;
+        graph->retirement->replacement = 0;
+    }
     FVM_Result result = fvm_gc_run(context, graph, batch, 0);
     delete graph;
-    if (!batch->objects.empty() || !batch->strings.empty())
+    if (!batch->objects.empty() || !batch->strings.empty() || batch->replacement)
     {
-        fvm_gc_workers_retire(background.workers, batch);
+        if (!fvm_gc_workers_retire(background.workers, batch))
+        {
+            background.retirement = batch;
+        }
     }
     else
     {
         delete batch;
     }
     return result;
+}
+
+
+/* [GC:] EN: Leave an unaccepted retirement batch on its owner until a later turn.
+ * RU: Оставить непринятый пакет освобождения у владельца до следующего прохода. */
+static bool publish_retirement(FVM_GCBackground &background)
+{
+    if (background.retirement)
+    {
+        if (!fvm_gc_workers_retire(background.workers, background.retirement))
+        {
+            return false;
+        }
+        background.retirement = 0;
+    }
+    return true;
 }
 
 
@@ -255,7 +211,7 @@ extern "C" FVM_Result fvm_gc_collect_if_imminent(FVM_Context *context, double im
 /* [GC:] EN/RU: See background.h. / См. background.h. */
 extern "C" int fvm_gc_background_idle(FVM_Context *context)
 {
-    return !context->gc_background.graph && !due(context);
+    return !context->gc_background.graph && !context->gc_background.retirement && !due(context);
 }
 
 
@@ -272,10 +228,19 @@ static bool can_defer(FVM_Context *context)
     {
         return false;
     }
+    if (background.graph && background.graph->urgent)
+    {
+        return false;
+    }
     const unsigned long threshold = allocation_threshold(context);
     const unsigned long start = background.graph ? background.graph->debt : threshold;
     return context->gc_allocations < start || context->gc_allocations - start < threshold;
 }
+
+
+/* [GC:] EN: Advance an owner pass with optional certification and pressure.
+ * RU: Продвинуть проход с необязательным допуском и признаком давления. */
+static FVM_Result background_step(FVM_Context *context, int *more, const void *frame, bool urgent);
 
 
 /* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
@@ -295,20 +260,28 @@ extern "C" int fvm_gc_background_slice_allowed(FVM_Context *context)
 /* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
 extern "C" FVM_Result fvm_gc_background_interactive(FVM_Context *context, int *more)
 {
+    if (context)
+    {
+        context->gc_background.frame = 0;
+    }
     if (context && can_defer(context))
     {
+        publish_retirement(context->gc_background);
         if (more)
         {
-            *more = !fvm_gc_background_idle(context);
+            *more = context->gc_background.retirement || !fvm_gc_background_idle(context);
         }
         return FVM_OK;
     }
-    return fvm_gc_background_step(context, more);
+    return background_step(context, more, 0, true);
 }
 
 
-/* [GC:] EN/RU: See background.h. / См. background.h. */
-extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
+/* [GC:] EN: Advance the automatic pass. A non-null frame certifies that edges
+ * can only disappear until the caller revokes it. A general owner turn revokes it.
+ * RU: Продвинуть автоматическую сборку. При ненулевом frame ссылки могут
+ * только исчезать до отзыва допуска. Обычный проход отзывает допуск. */
+static FVM_Result background_step(FVM_Context *context, int *more, const void *frame, bool urgent)
 {
     if (more)
     {
@@ -318,25 +291,44 @@ extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
     {
         return FVM_INVALID_ARGUMENT;
     }
+    FVM_GCBackground &background = context->gc_background;
+    if (background.frame != frame)
+    {
+        background.frame = 0;
+    }
+    if (!publish_retirement(background))
+    {
+        if (more)
+        {
+            *more = 1;
+        }
+        return FVM_OK;
+    }
     if (context->destroying || context->gc_collecting || context->gc_native_depth ||
         context->gc_mode == FVM_GC_SUSPENDED)
     {
         return FVM_OK;
     }
-    FVM_GCBackground &background = context->gc_background;
     if (background.graph && background.graph->submitted)
     {
-        if (!fvm_gc_workers_ready(background.workers, background.graph))
+        const int ready = fvm_gc_workers_ready(background.workers, background.graph);
+        if (ready <= 0)
         {
+            if (more && ready < 0)
+            {
+                *more = 1;
+            }
             return FVM_OK;
         }
         FVM_GCGraph *graph = background.graph;
         background.graph = 0;
+        const bool certified = background.frame != 0;
+        background.frame = 0;
         const OwnerTimer timing(background.stats.commit);
-        FVM_Result result = commit(context, graph);
+        FVM_Result result = commit(context, graph, certified);
         if (result == FVM_OK && more)
         {
-            *more = due(context);
+            *more = background.retirement || due(context);
         }
         return result;
     }
@@ -350,14 +342,25 @@ extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
     {
         if (!background.graph)
         {
+            /* [GC:] Weak observers, sampling and debugger allocations require
+             * owner-side cleanup. / Для них нужна обработка у владельца. */
+            const bool exact = frame && !context->gc_weak_objects && !context->avm2_sampler &&
+                context->crash.blocks.empty();
             background.graph = new FVM_GCGraph(context->objects.size(),
-                context->gc_strings_traced ? context->strings.size() : 0, context->gc_allocations);
+                context->objects.empty() ? 0 : context->objects.back()->gc_slot,
+                context->gc_strings_traced ? context->strings.size() : 0, context->gc_allocations, exact);
+            background.frame = exact ? frame : 0;
+            background.graph->urgent = urgent;
             background.graph->ranges.reserve(background.graph->string_count);
             background.graph->ends.reserve(background.graph->count);
         }
         FVM_GCGraph &graph = *background.graph;
-        copy_slice(context, graph, more);
-        if (graph.ends.size() != graph.count || graph.ranges.size() != graph.string_count)
+        graph.exact = graph.exact && background.frame;
+        if (!graph.captured)
+        {
+            fvm_gc_capture_slice(context, graph, more);
+        }
+        if (!graph.captured)
         {
             return FVM_OK;
         }
@@ -371,8 +374,14 @@ extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
         }
         graph.wake = background.wake;
         graph.wake_state = background.wake_state;
-        fvm_gc_workers_submit(background.workers, &graph);
-        ++background.stats.submitted;
+        if (fvm_gc_workers_submit(background.workers, &graph))
+        {
+            ++background.stats.submitted;
+        }
+        else if (more)
+        {
+            *more = 1;
+        }
         return FVM_OK;
     }
     catch (const std::bad_alloc &)
@@ -381,6 +390,29 @@ extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
          * progress with the existing precise pass. */
         return fvm_gc_collect(context, 0);
     }
+}
+
+
+/* [GC:] EN/RU: See background.h. / См. background.h. */
+extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
+{
+    return background_step(context, more, 0, false);
+}
+
+
+/* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
+extern "C" FVM_Result fvm_gc_background_activation(FVM_Context *context, const void *frame)
+{
+    if (context->gc_background.frame != frame)
+    {
+        context->gc_background.frame = 0;
+    }
+    if (can_defer(context) && !context->gc_background.frame)
+    {
+        publish_retirement(context->gc_background);
+        return FVM_OK;
+    }
+    return background_step(context, 0, frame, true);
 }
 
 
@@ -411,6 +443,7 @@ extern "C" void fvm_gc_background_stats(const FVM_Context *context, FVM_GCBackgr
 void fvm_gc_background_cancel(FVM_Context *context)
 {
     FVM_GCBackground &background = context->gc_background;
+    background.frame = 0;
     FVM_GCGraph *graph = background.graph;
     if (!graph)
     {
@@ -424,5 +457,18 @@ void fvm_gc_background_cancel(FVM_Context *context)
     else
     {
         delete graph;
+    }
+}
+
+
+/* [GC:] EN/RU: See state.hpp. / См. state.hpp. */
+void fvm_gc_background_shutdown(FVM_Context *context)
+{
+    fvm_gc_background_cancel(context);
+    FVM_GCRetirement *retirement = context->gc_background.retirement;
+    if (retirement)
+    {
+        context->gc_background.retirement = 0;
+        fvm_gc_free_retirement(retirement);
     }
 }

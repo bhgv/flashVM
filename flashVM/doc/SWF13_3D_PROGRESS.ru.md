@@ -3427,7 +3427,7 @@ AVM2 принимает инструкции Player 10 `sxi1` (0x50), `sxi8` (0x
 маскирует младшие биты и вычисляет знаковый результат определённой
 беззнаковой арифметикой. Преобразования примитивов и объектов идут
 существующим числовым путём. Оба движка вызывают один C ABI
-[`fvm_abc_numeric`](../src/avm2/handlers.cpp#L107) из [handlers.cpp](../src/avm2/handlers.cpp);
+[`fvm_abc_numeric`](../src/avm2/handlers.cpp#L111) из [handlers.cpp](../src/avm2/handlers.cpp);
 отдельные реализации инструкций для каждого процессора не нужны.
 
 [Тест](../tests/avm2_swf10_scalar_hints.cpp) проверяет 17 случаев
@@ -3574,7 +3574,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:107](../src/avm2/handlers.cpp#L107) |
+| `fvm_abc_numeric` | function | [src/avm2/handlers.cpp:111](../src/avm2/handlers.cpp#L111) |
 | `fvm_fte_line_layout_dispose` | function | [src/avm2/fte_line_layout.h:102](../src/avm2/fte_line_layout.h#L102) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

@@ -331,11 +331,18 @@ class Activation
     static FVM_Result invoke_core(Script &script, const FVM_Value &receiver, const FVM_Value &key, GlobalNative prototype,
                                   size_t count, const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out);
 
-    /* [GC:] EN: Charge one instruction. poll services the shared background collector
-     * with this activation's locals, operand stack and scopes already rooted.
-     * RU: Учесть одну инструкцию. poll обслуживает общий фоновый сборщик после
-     * регистрации корней локальных переменных, стека и областей активации. */
-    FVM_Result checkpoint(bool poll);
+    /* [GC:] EN: Charge one instruction. At poll, service background GC with
+     * these locals, operands and scopes rooted. Frame identifies an audited owner scope.
+     * RU: Учесть команду. При poll продвинуть фоновую сборку с корнями
+     * локальных слотов, операндов и областей. Frame обозначает проверенный кадр. */
+    FVM_Result checkpoint(bool poll, const void *frame);
+
+
+    /* [GC:] EN: Check whether ins can only retain or discard existing frame
+     * roots, without publishing an edge or calling an opaque handler.
+     * RU: Проверить, может ли ins лишь копировать или удалять корни кадра
+     * без публикации ребра кучи или неизвестного вызова. */
+    bool preserves_gc_epoch(const Instruction &ins) const;
 
 
     /* EN: Apply a verified stack, scope or register operation in ins.

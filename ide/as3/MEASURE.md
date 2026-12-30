@@ -545,6 +545,27 @@ sample outside the interval was 17.038 ms. Input arriving during validation
 can still wait. The legacy JIT median increased slightly. The replay does
 not isolate other causes of latency or establish a worst-case bound.
 
+### Certified GC on the source-tabs replay
+
+Ran the same `check_as3_source_tabs.py --measure-tabs` replay on Linux x86-64,
+CPUs 0–3, SDL dummy, with DisVM in JIT mode. The comparison uses `8601ef223`
+and the certified collector build. Three interleaved sessions per build and
+mode yielded 96 warm switches per cell. Optional media, SQLite and STEPcode
+were disabled in both builds. Times are in milliseconds.
+
+| Player mode | Tab median | Tab p95 | GC acceptance p95, whole session | Longest acceptance sample |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 7.543 → 8.061 | 10.476 → 13.794 | 47.880 → 31.708 | 50.158 → 42.908 |
+| Legacy JIT | 7.014 → 8.176 | 19.585 → 15.750 | 39.828 → 36.533 | 42.820 → 99.605 |
+| Register JIT | 6.724 → 7.294 | 8.801 → 11.745 | 38.783 → 25.809 | 42.481 → 43.851 |
+
+There were zero acceptance samples during the warm switches in either build.
+The GC columns use the 39–42 positive dispatch samples per cell across the
+whole session. A sample can include several acceptances since the last dispatch
+sample and includes scheduling delays. Warm tab medians rose in all three
+modes. This replay still exercises owner validation and does not establish a
+pause-free IDE.
+
 ### Grouped source scrolling
 
 The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis

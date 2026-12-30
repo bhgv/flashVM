@@ -330,6 +330,9 @@ bool binary(Opcode opcode, RegisterOpcode &kind)
     case BitAnd: kind = RegisterAnd; return true;
     case BitOr: kind = RegisterOr; return true;
     case BitXor: kind = RegisterXor; return true;
+    case ShiftLeft: kind = RegisterShiftLeft; return true;
+    case ShiftRight: kind = RegisterShiftRight; return true;
+    case ShiftUnsigned: kind = RegisterShiftUnsigned; return true;
     case Add: kind = RegisterNumberAdd; return true;
     case Subtract: kind = RegisterNumberSubtract; return true;
     case Multiply: kind = RegisterNumberMultiply; return true;
@@ -452,6 +455,14 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
             return true;
         }
         return false;
+    case BitNot:
+        if (register_scalar_operands(state, 1))
+        {
+            const size_t operand = take(state);
+            state.stack.push_back(operation(loop, RegisterNot, operand));
+            return true;
+        }
+        return false;
     case Coerce:
         return depth && coerce_register_operand(state, state.stack.back(), static_cast<Type>(ins.index), ins.arguments);
     case Dup:
@@ -481,7 +492,7 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
         }
         const size_t right = take(state);
         const size_t left = take(state);
-        loop.binary64 = loop.binary64 || kind >= RegisterNumberAdd;
+        loop.binary64 = loop.binary64 || kind == RegisterShiftUnsigned || kind >= RegisterNumberAdd;
         state.stack.push_back(operation(loop, kind, left, right));
         return true;
     }

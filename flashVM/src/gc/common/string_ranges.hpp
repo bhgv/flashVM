@@ -24,4 +24,12 @@ typedef fvm_detail::vector<FVM_StringGCRange> FVM_StringGCRanges;
 /* [GC:] EN: Sort only detached numeric records, without consulting the VM.
  * RU: Упорядочить только отдельные числовые записи без обращения к ВМ. */
 void fvm_gc_sort_ranges(FVM_StringGCRanges &ranges);
+
+
+/* [GC:] EN: Mark the descriptor for offset in sorted ranges, including an
+ * interior view or the trailing NUL. Return false for a foreign address.
+ * RU: Пометить запись для offset в отсортированных ranges, включая срез или
+ * завершающий ноль. Вернуть false для постороннего адреса. */
+bool fvm_gc_mark_string_range(const FVM_StringGCRanges &ranges, size_t offset,
+                             fvm_detail::vector<unsigned char> &live);
 #endif

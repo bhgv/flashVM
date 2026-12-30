@@ -257,7 +257,7 @@ struct FVM_Object
     bool finalized;                     /* [GC:] Whether finalization has already run. */
     /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
     bool gc_marked; /* Reachability mark for the current collection. */
-    size_t gc_slot; /* [GC:] Index in the owner's object table, stable during snapshot work. */
+    size_t gc_slot; /* [GC:] Ordered identity, stable across exact heap publication. */
     /* [GC:] Проверяем или инициализируем количество явных корней объекта. */
     unsigned long gc_pins;           /* Explicit host roots retaining this object. */
     FVM_ScriptBodyEntry script_body; /* [GC:] Optional native body and retained capture. */

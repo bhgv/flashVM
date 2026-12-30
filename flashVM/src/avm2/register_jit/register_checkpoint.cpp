@@ -42,12 +42,24 @@ bool has_offset_point(const Invocation &state, size_t first, size_t exit)
 
 
 /* EN/RU: See register_checkpoint.hpp. / См. register_checkpoint.hpp. */
+const void *register_gc_frame(const Invocation &state, const RegisterLoopHeader &header)
+{
+    return !header.indexed && !header.calls && !header.fields && !header.borrows && !header.texts && !header.math ?
+        state.gc_frame() : 0;
+}
+
+
+/* EN/RU: See register_checkpoint.hpp. / См. register_checkpoint.hpp. */
 bool register_slice_allowed(const Invocation &state, const RegisterLoopHeader &header, size_t first)
 {
     const FVM_Context &context = *state.context;
     const FVM_ExecutionModeState &mode = context.execution_mode;
     if (context.exception_pending || context.fault_pending || mode.breakpoint_busy || mode.replay_depth ||
-        mode.breakpoint_step || context.crash.source_step.armed || !fvm_gc_background_slice_allowed(state.context))
+        mode.breakpoint_step || context.crash.source_step.armed)
+    {
+        return false;
+    }
+    if (!fvm_gc_background_slice_allowed(state.context) && !register_gc_frame(state, header))
     {
         return false;
     }
@@ -62,7 +74,7 @@ bool register_slice_allowed(const Invocation &state, const RegisterLoopHeader &h
 
 
 /* EN/RU: See register_checkpoint.hpp. / См. register_checkpoint.hpp. */
-FVM_Result register_slice_checkpoint(Invocation &state, size_t next)
+FVM_Result register_slice_checkpoint(Invocation &state, size_t next, const void *frame)
 try
 {
     FVM_Context *context = state.context;
@@ -74,7 +86,7 @@ try
     FVM_Result result = context->worker ? fvm_worker_checkpoint(context, context->worker) : FVM_OK;
     if (result == FVM_OK)
     {
-        result = fvm_gc_background_interactive(context, 0);
+        result = fvm_gc_background_activation(context, frame);
     }
     FVM_ExecutionModeState &mode = context->execution_mode;
     if (result == FVM_OK && mode.breakpoint_probe)

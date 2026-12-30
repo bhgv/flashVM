@@ -21,6 +21,8 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../core/runtime.hpp"
+#include "../gc/background/epoch.hpp"
+#include "../gc/background/work.hpp"
 #include "../core/optional_method.hpp"
 #include "../core/prototype_data.hpp"
 #include "../core/exception_internal.hpp"
@@ -938,8 +940,11 @@ FVM_Result fvm_value_string(FVM_Value *v, const char *s)
 /* Create object. */
 
 
-/* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
+/* [GC:] EN: Allocate on the owner c and return the new object in out. newborn
+ * admits only an audited empty literal into the reserved exact-result tail.
+ * RU: Выделить объект у владельца c и вернуть в out. newborn допускает
+ * только проверенный пустой литерал в резерв хвоста точного результата. */
+static FVM_Result object_create(FVM_Context *c, FVM_Object **out, bool newborn)
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     FVM_Object *o;
@@ -950,6 +955,15 @@ FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
     }
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     *out = 0;
+    FVM_GCBackground &gc = c->gc_background;
+    if (!newborn || (gc.frame && c->objects.size() - gc.graph->count >= FVM_GC_EXACT_TAIL_LIMIT))
+    {
+        gc.frame = 0;
+    }
+    if (!c->objects.empty() && c->objects.back()->gc_slot == static_cast<size_t>(-1))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
     /* [GC:] Сохраняем корректное состояние сборщика при исключениях. */
     try
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -988,7 +1002,7 @@ FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
     o->finalized = false;
     /* [GC:] Сбрасываем метку перед очередным проходом достижимости. */
     o->gc_marked = false;
-    o->gc_slot = c->objects.size(); /* [GC:] The slot is published with the object. */
+    o->gc_slot = c->objects.empty() ? 0 : c->objects.back()->gc_slot + 1;
     /* [GC:] Проверяем или инициализируем количество явных корней объекта. */
     o->gc_pins = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
@@ -1039,6 +1053,20 @@ FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
     /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
     return FVM_OK;
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+}
+
+
+/* [GC:] EN/RU: See flashvm/value.h. / См. flashvm/value.h. */
+FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
+{
+    return object_create(c, out, false);
+}
+
+
+/* [GC:] EN/RU: See epoch.hpp. / См. epoch.hpp. */
+FVM_Result fvm_gc_create_newborn(FVM_Context *c, FVM_Object **out)
+{
+    return object_create(c, out, true);
 }
 
 

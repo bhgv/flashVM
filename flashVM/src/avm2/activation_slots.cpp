@@ -10,6 +10,7 @@
 #include "prepare.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../capi/table_index_binding.hpp"
+#include "../gc/background/epoch.hpp"
 #include "../standard/movieclip_storage.hpp"
 
 namespace fvm_avm2

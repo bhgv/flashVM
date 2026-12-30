@@ -56,6 +56,7 @@ FVM_Result fvm_gc_pin(FVM_Context *context, FVM_Object *object)
     {
         return FVM_INVALID_ARGUMENT;
     }
+    context->gc_background.frame = 0;
     ++object->gc_pins;
     return FVM_OK;
 }

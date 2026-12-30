@@ -14,6 +14,7 @@
 #include "../../avm1/encoding_constants.h"
 #include "../../core/sampler_state.hpp"
 #include "../../core/string_internal.hpp"
+#include "../../gc/background/interactive.h"
 #include <algorithm>
 #include <cstring>
 #include <limits>
@@ -380,14 +381,21 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     const FVM_JitCode &child = *block.code;
     RegisterLoopHeader header;
     std::memcpy(&header, child.source.begin(), sizeof(header));
-    const bool observed = state.diagnostic || context->execution_mode.breakpoint_probe || context->worker;
-    FVM_Result status = FVM_OK;
-    if (observed && register_slice_allowed(state, header, block.offset))
+    const void *const gc_frame = register_gc_frame(state, header);
+    if (!gc_frame)
     {
-        status = register_slice_checkpoint(state, block.offset);
+        context->gc_background.frame = 0;
+    }
+    const bool external_poll = state.diagnostic || context->execution_mode.breakpoint_probe || context->worker;
+    FVM_Result status = FVM_OK;
+    if ((external_poll || !fvm_gc_background_slice_allowed(context)) &&
+        register_slice_allowed(state, header, block.offset))
+    {
+        status = register_slice_checkpoint(state, block.offset, gc_frame);
     }
     while (status == FVM_OK && register_slice_allowed(state, header, block.offset))
     {
+        const bool observed = external_poll || !fvm_gc_background_slice_allowed(context);
         const unsigned long limit = context->runtime->config.instruction_limit;
         const unsigned long ceiling = limit ? limit : std::numeric_limits<unsigned long>::max();
         const unsigned long previous = context->avm1_steps;
@@ -408,7 +416,7 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
         {
             break;
         }
-        status = register_slice_checkpoint(state, state.condition ? header.exit : block.offset);
+        status = register_slice_checkpoint(state, state.condition ? header.exit : block.offset, gc_frame);
         if (state.condition)
         {
             break;

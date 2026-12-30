@@ -1,0 +1,309 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Exercise reference publication during capture and stale-result rejection.
+ * RU: Проверить публикацию ссылок при копировании и отклонение устаревшего результата.
+ */
+#include "../src/core/runtime.hpp"
+#include "../src/gc/background/epoch.hpp"
+#include "../src/gc/background/interactive.h"
+#include "../src/gc/background/workers.hpp"
+#include "../ports/channel_sync.h"
+#include "../ports/thread_port.h"
+#include "flashvm/gc.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+namespace
+{
+
+
+/* [GC:] EN: Keep the worker's publication lock busy until the owner probes it.
+ * RU: Удержать мьютекс публикации потока до проверки владельцем. */
+struct Gate
+{
+    FVM_PortSync *sync; /* Guards entered and leave. */
+    bool entered;      /* Trace worker is inside its wake. */
+    bool leave;        /* Owner has probed all three queue operations. */
+};
+
+
+/* [GC:] EN: Stall a test wake with a bounded escape for a blocking regression.
+ * RU: Задержать тестовый сигнал с тайм-аутом на случай блокировки. */
+void hold_wake(void *state)
+{
+    Gate &gate = *static_cast<Gate *>(state);
+    fvm_port_sync_lock(gate.sync);
+    gate.entered = true;
+    fvm_port_sync_signal_all(gate.sync);
+    for (unsigned int attempt = 0; !gate.leave && attempt < 30; ++attempt)
+    {
+        fvm_port_sync_wait_ms(gate.sync, 100);
+    }
+    fvm_port_sync_unlock(gate.sync);
+}
+
+
+/* [GC:] EN: Verify that polling, submission and retirement return while the
+ * trace lane still owns the queue lock.
+ * RU: Проверить возврат опроса, отправки и освобождения, пока очередь
+ * заблокирована потоком обхода. */
+bool queue_contention(FVM_Runtime *runtime)
+{
+    Gate gate = {fvm_port_sync_create(), false, false};
+    if (!gate.sync)
+    {
+        return false;
+    }
+    FVM_GCWorkers *workers = fvm_gc_runtime_workers(runtime);
+    if (!workers)
+    {
+        fvm_port_sync_destroy(gate.sync);
+        return false;
+    }
+    FVM_GCGraph *probe = new FVM_GCGraph(0, 0, 0, 0, false);
+    probe->wake = hold_wake;
+    probe->wake_state = &gate;
+    bool submitted = false;
+    for (unsigned int attempt = 0; !submitted && attempt < 3000; ++attempt)
+    {
+        submitted = fvm_gc_workers_submit(workers, probe);
+        if (!submitted)
+        {
+            fvm_port_thread_sleep_us(1000);
+        }
+    }
+    bool passed = false;
+    if (submitted)
+    {
+        fvm_port_sync_lock(gate.sync);
+        for (unsigned int attempt = 0; !gate.entered && attempt < 30; ++attempt)
+        {
+            fvm_port_sync_wait_ms(gate.sync, 100);
+        }
+        const bool entered = gate.entered;
+        fvm_port_sync_unlock(gate.sync);
+        if (entered)
+        {
+            FVM_GCGraph *next = new FVM_GCGraph(0, 0, 0, 0, false);
+            FVM_GCRetirement *batch = new FVM_GCRetirement;
+            const int status = fvm_gc_workers_ready(workers, probe);
+            const bool queued = fvm_gc_workers_submit(workers, next);
+            const bool retired = fvm_gc_workers_retire(workers, batch);
+            passed = status < 0 && !queued && !retired;
+            if (!queued)
+            {
+                delete next;
+            }
+            if (!retired)
+            {
+                delete batch;
+            }
+            fvm_port_sync_lock(gate.sync);
+            gate.leave = true;
+            fvm_port_sync_signal_all(gate.sync);
+            fvm_port_sync_unlock(gate.sync);
+            if (queued)
+            {
+                fvm_gc_workers_cancel(workers, next);
+            }
+        }
+        fvm_gc_workers_cancel(workers, probe);
+    }
+    else
+    {
+        delete probe;
+    }
+    fvm_port_sync_destroy(gate.sync);
+    return passed;
+}
+
+
+/* [GC:] EN: Create one same-context object and return its tagged value.
+ * RU: Создать объект context и вернуть значение с его ссылкой. */
+FVM_Value object(FVM_Context *context)
+{
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    if (fvm_object_create(context, &value.object) != FVM_OK)
+    {
+        std::fputs("could not create fixture object\n", stderr);
+        std::exit(EXIT_FAILURE);
+    }
+    value.type = FVM_VALUE_OBJECT;
+    return value;
+}
+
+
+/* [GC:] EN: Drive the audited checkpoint while the trace lane works. Only the
+ * harness yields between attempts. Return once the desired result is installed.
+ * RU: Продвигать проверенные точки, пока идёт обход. Между попытками ждёт
+ * только тест. Вернуть управление после принятия нужного результата. */
+bool finish(FVM_Context *context, const void *frame, unsigned long completed, FVM_GCBackgroundStats &stats)
+{
+    for (unsigned int attempt = 0; attempt < 3000; ++attempt)
+    {
+        if (fvm_gc_background_activation(context, frame) != FVM_OK)
+        {
+            return false;
+        }
+        fvm_gc_background_stats(context, &stats);
+        if (stats.completed >= completed)
+        {
+            return true;
+        }
+        fvm_port_thread_sleep_us(1000);
+    }
+    return false;
+}
+
+
+/* [GC:] EN: Move the only edge to target from an uncopied row to a copied row.
+ * Keep neither a host pin nor an activation root for the moved value. In the
+ * stale case revoke the frame and rely on current-heap validation instead.
+ * RU: Перенести единственную ссылку на target из нескопированной записи в
+ * скопированную, без удержания снаружи. В режиме отзыва проверить обычную приёмку. */
+bool exercise(FVM_Context *context, bool audited)
+{
+    if (fvm_gc_mode(context, 100) != FVM_OK || fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) != FVM_OK)
+    {
+        return false;
+    }
+    const FVM_Value early = object(context);
+    for (unsigned int i = 0; i < FVM_GC_CAPTURE_ROW_LIMIT * 3 / 2; ++i)
+    {
+        const FVM_Value first = object(context);
+        const FVM_Value second = object(context);
+        first.object->indexed[0] = second;
+        second.object->indexed[0] = first;
+    }
+    const FVM_Value late = object(context);
+    const FVM_Value target = object(context);
+    if (fvm_set_global(context, "early", &early) != FVM_OK || fvm_set_global(context, "late", &late) != FVM_OK ||
+        fvm_gc_pin(context, late.object) != FVM_OK)
+    {
+        return false;
+    }
+    late.object->indexed[0] = target;
+    FVM_Value text;
+    const unsigned short units[] = {'s', 'a', 0, 'f', 'e'};
+    if (fvm_value_string_utf16(context, units, sizeof(units) / sizeof(*units), &text) != FVM_OK)
+    {
+        return false;
+    }
+    ++text.string;
+    --text.string_size;
+    target.object->indexed[0] = text;
+    const unsigned int token = 0;
+    if (fvm_gc_background_activation(context, &token) != FVM_OK || context->gc_background.frame != &token)
+    {
+        return false;
+    }
+    FVM_Object *newborn = 0;
+    if (fvm_gc_create_newborn(context, &newborn) != FVM_OK)
+    {
+        return false;
+    }
+    if (audited)
+    {
+        fvm_gc_background_store(context, target);
+    }
+    else
+    {
+        context->gc_background.frame = 0;
+    }
+    early.object->indexed[0] = target;
+    late.object->indexed.erase(0);
+    FVM_GCBackgroundStats stats;
+    if (!finish(context, &token, 1, stats) || stats.exact != (audited ? 1UL : 0UL) ||
+        stats.detached != FVM_GC_CAPTURE_ROW_LIMIT * 3)
+    {
+        return false;
+    }
+    const FVM_Value retained = early.object->indexed.find(0)->second.object->indexed.find(0)->second;
+    if (retained.type != FVM_VALUE_STRING || retained.string_size != 4 || std::memcmp(retained.string, "a\0fe", 4))
+    {
+        return false;
+    }
+    if (!audited)
+    {
+        return true;
+    }
+    /* A newborn stays in the heap beyond the sampled prefix. Use it through
+     * the normal owner API only after replacing the heap descriptor. */
+    FVM_Value keep;
+    fvm_value_undefined(&keep);
+    keep.type = FVM_VALUE_OBJECT;
+    keep.object = newborn;
+    if (fvm_set_global(context, "newborn", &keep) != FVM_OK)
+    {
+        return false;
+    }
+    FVM_Value undefined;
+    fvm_value_undefined(&undefined);
+    if (fvm_set_global(context, "late", &undefined) != FVM_OK)
+    {
+        return false;
+    }
+    for (unsigned int i = 0; i < FVM_GC_CAPTURE_ROW_LIMIT; ++i)
+    {
+        object(context);
+    }
+    /* The retained pin lies above a gap left by exact publication. */
+    if (!finish(context, &token, 2, stats) || stats.exact != 2 ||
+        stats.detached != FVM_GC_CAPTURE_ROW_LIMIT * 4 || fvm_gc_unpin(context, late.object) != FVM_OK)
+    {
+        return false;
+    }
+    for (unsigned int i = 0; i < FVM_GC_CAPTURE_ROW_LIMIT * 2; ++i)
+    {
+        object(context);
+    }
+    if (fvm_gc_background_activation(context, &token) != FVM_OK)
+    {
+        return false;
+    }
+    for (unsigned int i = 0; i < FVM_GC_EXACT_TAIL_LIMIT; ++i)
+    {
+        if (fvm_gc_create_newborn(context, &newborn) != FVM_OK || context->gc_background.frame != &token)
+        {
+            return false;
+        }
+    }
+    return fvm_gc_create_newborn(context, &newborn) == FVM_OK && !context->gc_background.frame &&
+        finish(context, &token, 3, stats) && stats.exact == 2;
+}
+}
+
+
+/* [GC:] EN: Use both accepted and revoked certificates in separate Contexts.
+ * RU: Проверить сохранённый и отозванный допуск в отдельных контекстах. */
+int main()
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return EXIT_FAILURE;
+    }
+    bool passed = queue_contention(runtime);
+    if (!passed)
+    {
+        std::fputs("background queue contention regression\n", stderr);
+    }
+    for (unsigned int audited = 0; audited < 2; ++audited)
+    {
+        FVM_Context *context = 0;
+        const bool ran = fvm_context_create(runtime, &context) == FVM_OK && exercise(context, audited != 0);
+        if (!ran)
+        {
+            std::fprintf(stderr, "background publication regression (audited=%u)\n", audited);
+        }
+        passed = passed && ran;
+        if (context)
+        {
+            fvm_context_destroy(context);
+        }
+    }
+    fvm_runtime_destroy(runtime);
+    return passed ? EXIT_SUCCESS : EXIT_FAILURE;
+}

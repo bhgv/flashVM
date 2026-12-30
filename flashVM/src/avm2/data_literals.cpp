@@ -14,6 +14,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/property_key.hpp"
 #include "../core/numeric_constants.h"
+#include "../gc/background/epoch.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/standard.h"
@@ -25,11 +26,13 @@ namespace
 {
 
 
-/* [GC:] EN: Allocate the same native Object and prototype used by object literals.
- * RU: Выделить такой же нативный Object с прототипом, как у объектных литералов. */
-FVM_Result create_object(FVM_Context *context, FVM_Object **out)
+/* [GC:] EN: Allocate the native Object with its rooted prototype. Only an
+ * empty literal can use the newborn reservation of the current epoch.
+ * RU: Выделить нативный Object с удерживаемым прототипом. Резерв новых объектов
+ * текущего прохода используется только для пустого литерала. */
+FVM_Result create_object(FVM_Context *context, FVM_Object **out, bool newborn = false)
 {
-    const FVM_Result status = fvm_object_create(context, out);
+    const FVM_Result status = newborn ? fvm_gc_create_newborn(context, out) : fvm_object_create(context, out);
     if (status == FVM_OK)
     {
         (*out)->resource_kind = FVM_RESOURCE_OBJECT;
@@ -171,7 +174,7 @@ FVM_Result Activation::data_literal(const Instruction &ins)
     const size_t first = stack_.size() - count * width;
     FVM_Object *object = NULL;
     FVM_Result status = array ? fvm_array_create_like(context, NULL, static_cast<unsigned long>(count), &object, true) :
-        create_object(context, &object);
+        create_object(context, &object, !count);
     if (status != FVM_OK)
     {
         return status;

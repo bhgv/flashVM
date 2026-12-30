@@ -7,6 +7,7 @@
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::fixed_slot(const Instruction &ins)
 {
+    FVM_GCBackground &gc = script_.context->gc_background;
     const bool read = ins.opcode == GetSlot || ins.opcode == GetGlobalSlot;
     const bool explicit_receiver = ins.opcode == GetSlot || ins.opcode == SetSlot;
     const size_t used = static_cast<size_t>(explicit_receiver) + static_cast<size_t>(!read);
@@ -31,6 +32,7 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         }
         if (slot == FVM_AVM2_NO_SLOT && target.storage)
         {
+            gc.frame = 0;
             const ForeignSlot inherited = foreign_instance_slot(script_.movie, target.index, id);
             if (!inherited.movie)
             {
@@ -64,12 +66,27 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
         else
         {
             FVM_Object *storage = target.storage ? target.storage : stack_[first].object;
+            if (gc.frame)
+            {
+                const FVM_Value *current = stored_field(storage, slot);
+                const Slot &field = script_.movie.fields[slot].slot;
+                if (!target.storage || !current || fvm_table_index_binding(*current) ||
+                    (!read && (field.constant || field.type != AnyType)))
+                {
+                    gc.frame = 0;
+                }
+                else if (!read)
+                {
+                    fvm_gc_background_store(script_.context, stack_.back());
+                }
+            }
             result = read ? read_field(script_.movie, storage, slot, value) :
                 set_field(script_, storage, slot, stack_.back(), false);
         }
     }
     else if (explicit_receiver && activation_scope(script_.movie, stack_[first]))
     {
+        gc.frame = 0;
         FVM_Object *scope = stack_[first].object;
         size_t slot;
         result = activation_slot(script_, scope, ins.index, 0, slot);
@@ -89,6 +106,7 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
     }
     else
     {
+        gc.frame = 0;
         const size_t slot = explicit_receiver ? ins.arguments : ins.index;
         if (explicit_receiver && (slot == FVM_AVM2_NO_SLOT || !script_.owns(stack_[first])))
         {

@@ -450,6 +450,32 @@ invocation for the interpreter, legacy JIT and default JIT. Each test loop
 runs 30,001 iterations with matching results and guest instruction counts
 across the three modes. The first call compiles and warms the method.
 
+#### Native word shifts
+
+The AMD64 register JIT emits shifts and complement directly in both loops
+and straight-line regions. The low five bits of the converted shift count
+select the distance. Left and arithmetic right shifts return signed Int32.
+Logical right shift widens the zero-extended result to Number, including
+values above INT32_MAX. Mixed regions keep the existing Number-to-word
+conversion for fractions, NaN and out-of-range operands.
+
+[Three-mode fixture](../tests/avm2_register_flow.cpp) ·
+[Shift encoding](../src/avm2/register_jit/register_conversion_x64.cpp)
+
+The `--benchmark-shifts` fixture compares the same work in all three modes.
+On Linux x86-64, nine interleaved batches per build each timed 23 passages
+after one warm-up, on one logical CPU. These are medians of batch medians in
+milliseconds, from baseline `8601ef223` to the new emitter.
+
+| Loop | Interpreter | Legacy JIT | Register JIT |
+| --- | ---: | ---: | ---: |
+| Complement and signed shifts | 8.443 → 9.200 | 8.403 → 9.268 | 8.689 → 0.053 |
+| Logical right shift with Number conversion | 11.770 → 10.661 | 9.518 → 10.466 | 10.042 → 0.079 |
+
+Each passage charges 300,013 or 360,015 guest instructions respectively,
+including the result trace. The fixtures return −2 and 4,294,967,294.
+
+
 #### Instance fields and virtual calls
 
 The Linux AMD64 register compiler supports numeric fields of authored classes

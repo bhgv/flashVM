@@ -7,6 +7,7 @@
 #include "background.h"
 
 struct FVM_GCGraph;
+struct FVM_GCRetirement;
 struct FVM_GCWorkers;
 
 
@@ -15,6 +16,8 @@ struct FVM_GCWorkers;
 struct FVM_GCBackground
 {
     FVM_GCGraph *graph;           /* Detached job handle or owner-local draft. */
+    FVM_GCRetirement *retirement; /* Detached storage awaiting a nonblocking enqueue. */
+    const void *frame;            /* Owner-only: activation still certifying this captured graph. */
     FVM_GCWorkers *workers;       /* Borrowed from the runtime through context teardown. */
     void (*wake)(void *);         /* Native wake copied into each submitted job. */
     void *wake_state;             /* Borrowed until cancellation or publication. */
@@ -23,7 +26,7 @@ struct FVM_GCBackground
 
     /* [GC:] EN: Start without worker admission, pending work or a host wake.
      * RU: Начать без допуска к потокам, заданий и сигнала хоста. */
-    FVM_GCBackground() : graph(0), workers(0), wake(0), wake_state(0), stats()
+    FVM_GCBackground() : graph(0), retirement(0), frame(0), workers(0), wake(0), wake_state(0), stats()
     {
     }
 };
@@ -34,4 +37,11 @@ struct FVM_GCBackground
  * RU: Отменить черновик или результат context перед уплотнением или удалением
  * кучи. Выполняемая задача может закончить работу отдельно. */
 void fvm_gc_background_cancel(FVM_Context *context);
+
+
+/* [GC:] EN: On context teardown, cancel the wake and dispose of any batch still
+ * owned by context. Accepted batches are drained by the runtime.
+ * RU: При завершении context отменить сигнал и освободить ещё локальный пакет.
+ * Уже принятые пакеты освобождают потоки среды. */
+void fvm_gc_background_shutdown(FVM_Context *context);
 #endif

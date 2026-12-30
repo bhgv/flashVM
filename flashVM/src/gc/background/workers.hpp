@@ -24,15 +24,17 @@ void fvm_gc_workers_destroy(FVM_GCWorkers *workers);
 
 
 /* [GC:] EN: Publish a complete graph. The owner keeps its handle and may
- * read the result only after ready returns true. Uses only queue metadata lock.
+ * read the result only after ready returns true. Return false on queue contention.
  * RU: Опубликовать граф. Владелец хранит handle и читает результат после ready.
- * Блокировка защищает только метаданные очереди. */
-void fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph);
+ * Вернуть false, если очередь занята. */
+bool fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph);
 
 
-/* [GC:] EN: Check whether graph has been returned to its owner. No thread join.
- * RU: Проверить, возвращён ли graph владельцу. Ожидания потока нет. */
-bool fvm_gc_workers_ready(FVM_GCWorkers *workers, const FVM_GCGraph *graph);
+/* [GC:] EN: Poll graph without waiting. Return zero while tracing, one for a
+ * published result, or minus one if the caller should retry after contention.
+ * RU: Проверить graph без ожидания. Ноль во время обхода, единица для готового
+ * результата, минус один, если очередь занята и нужно повторить попытку. */
+int fvm_gc_workers_ready(FVM_GCWorkers *workers, const FVM_GCGraph *graph);
 
 
 /* [GC:] EN: Cancel the submitted graph and its borrowed wake. Dispose of the
@@ -42,9 +44,11 @@ bool fvm_gc_workers_ready(FVM_GCWorkers *workers, const FVM_GCGraph *graph);
 void fvm_gc_workers_cancel(FVM_GCWorkers *workers, FVM_GCGraph *graph);
 
 
-/* [GC:] EN: Transfer all of batch to the retirement queue without allocation.
- * RU: Передать batch целиком очереди освобождения без выделения памяти. */
-void fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch);
+/* [GC:] EN: Try to transfer batch without waiting or allocating. On false the
+ * owner retains the batch and must retry or dispose of it at shutdown.
+ * RU: Попытаться передать batch без ожидания и выделений. При false пакет
+ * остаётся у владельца до повторной попытки или завершения контекста. */
+bool fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch);
 
 
 /* [GC:] EN: Read the runtime's completed physical object frees under its lock.

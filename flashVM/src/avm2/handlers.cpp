@@ -65,7 +65,7 @@ FVM_Result execute(FVM_JitInvocation *frame, unsigned int index,
             state.diagnostic->locate(ins);
         }
         const bool poll = (state.steps++ & FVM_JIT_POLL_MASK) == 0;
-        FVM_Result result = state.activation.checkpoint(poll);
+        FVM_Result result = state.activation.checkpoint(poll, poll ? state.gc_frame() : 0);
         if (result == FVM_OK && (state.diagnostic || (poll && state.context->execution_mode.breakpoint_probe)))
         {
             result = fvm_debug_breakpoint_poll(state.context, 0);
@@ -73,6 +73,10 @@ FVM_Result execute(FVM_JitInvocation *frame, unsigned int index,
         if (result != FVM_OK)
         {
             return result;
+        }
+        if (state.context->gc_background.frame && !state.activation.preserves_gc_epoch(ins))
+        {
+            state.context->gc_background.frame = 0;
         }
         result = operation(state, ins);
         if (result == FVM_OK && state.returned && state.diagnostic)

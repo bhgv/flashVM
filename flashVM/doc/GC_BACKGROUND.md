@@ -43,7 +43,40 @@ in owner acceptance time since the preceding dispatch sample. The flags
 describe the dispatch and view at sampling time. The first sample includes
 work since movie creation.
 
-### Acceptance
+### Certified AVM2 collections
+
+During an audited activation the interpreter and the x64 JIT can put an exact
+collection on the existing tracing lane. The final capture turn publishes
+references from the tagged AVM2 locals, operand stack and scopes. At an x64
+scheduling point the numerical leaf has already written its results back to
+those rooted homes. Managed values borrowed by native code remain in the
+activation throughout the leaf.
+
+The [positional slot handler](../src/avm2/activation_fixed_slot.inc) admits a
+write to an existing, unbound, mutable `*` instance slot. The [write barrier](../src/gc/background/epoch.hpp)
+records the already rooted input as an extra root while capture is in progress.
+After publication the admitted operations can only copy references already
+reachable in the captured graph. Empty `Object` literals can append up to 128
+newborn objects, whose prototype is an existing context root. Those objects
+stay in the owner tail. A journal of more than 2048 reference writes, a larger
+tail, an omitted row or an opaque operation requires regular validation. A
+new managed string allocation also revokes the exact result.
+
+The worker traces object edges and owned string views, including interior
+views and the terminator. It builds the replacement heap and string address
+index. The owner installs the descriptors at a checkpoint and transfers the
+bounded newborn tail. Acceptance does no reachability traversal. Shells,
+string buffers, displaced tables and audited path and TextField storage are
+freed in the retirement lane. Submission, completion polling and retirement
+enqueue each try the queue once and retry on a subsequent turn if it is busy.
+
+Capture still uses owner slices, including the final root copy. Weak handles,
+sampler hooks, debugger allocation records and arbitrary finalizers or release
+callbacks use regular validation. AVM1 and host turns outside an audited
+activation also use that path. The current collector therefore reduces owner
+work on certified passes and still has pauses on compatibility passes.
+
+### Regular acceptance
 
 At an eligible safe point the context owner checks the current roots and
 references from all objects outside the candidate set, including objects
@@ -79,6 +112,21 @@ retirement queue and joins both threads. Allocation or thread startup
 failure during snapshot preparation uses the synchronous collector.
 String buffer reclamation follows the [selected string mode](GC_TRACED_STRINGS.md).
 
+## AVM2 fixture
+
+The AVM2 fixture keeps three distinct references in an operand, a local and
+a domain slot during a numeric loop. It checks traced string reclamation and
+both forms of acceptance. In six interleaved x86-64 Release runs per version,
+each run detached 258 objects. The median of each run's longest acceptance
+turn fell from 0.153 to 0.006 ms in the interpreter, 0.128 to 0.075 ms in the
+legacy JIT, and 0.169 to 0.038 ms in the register JIT. Capture is measured
+separately. This workload compares `8601ef223` with the exact path and does
+not put a bound on pauses in a hosted movie.
+
+[AVM2 fixture](../tests/avm2_background_gc.cpp) ·
+[Write barrier and queue regression](../tests/gc_background_exact.cpp) ·
+[Installed desktop replay](../../ide/as3/MEASURE.md)
+
 ## Observe a running player
 
 Read `.state` on a [paired player](STYX_RPC_PLAYER.md). Counters describe the
@@ -89,6 +137,7 @@ current finished or pending work.
 | `gc.workers` | Native lanes attached to this context, 0 before its first submission and 2 afterwards. |
 | `gc.submitted` | Copied graphs this context queued. |
 | `gc.completed` | Completed results committed to this heap. |
+| `gc.exact` | Certified results installed without owner-side marking. |
 | `gc.detached` | Objects removed from this heap and handed to retirement. |
 | `gc.released` | Objects physically freed by the retirement thread across this runtime. |
 | `gc.in_flight` | 1 during capture or while the owner awaits or holds a result, otherwise 0. |

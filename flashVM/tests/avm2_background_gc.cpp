@@ -4,7 +4,9 @@
  */
 #include "avm2_gc_probe.hpp"
 #include "flashvm/execution_mode.h"
+#include "../ports/monotonic_port.h"
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 
 namespace
@@ -16,7 +18,7 @@ using namespace avm2_test;
  * in a persistent script slot. Read all three after the worker wakes.
  * RU: Удержать разные Table на стеке, в регистре и слоте скрипта.
  * Прочитать все три таблицы после сигнала сборщика. */
-Bytes collector_script()
+Bytes collector_script(bool exact)
 {
     const unsigned char header[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(header, header + sizeof(header));
@@ -42,8 +44,26 @@ Bytes collector_script()
     };
     Bytes code(prepare, prepare + sizeof(prepare));
     code.insert(code.end(), 1024, 0x02); /* Natural checkpoint polls for snapshot preparation. */
-    const unsigned char await[] = {0x5d, 1, 0x2c, 6, 0x4f, 1, 1};
-    code.insert(code.end(), await, await + sizeof(await));
+    if (exact)
+    {
+        const unsigned char literal[] = {0x55, 0, 0x29}; /* newobject 0; pop */
+        for (size_t i = 0; i < 16; ++i)
+        {
+            code.insert(code.end(), literal, literal + sizeof(literal));
+        }
+        /* decLocal_i and iftrue run a callback-free loop with the three references live. */
+        code.push_back(0x25);
+        u30(code, 2000);
+        code.push_back(0x25);
+        u30(code, 2000);
+        const unsigned char loop[] = {0xc7, 0xd6, 0xc3, 2, 0xd2, 0x11, 0xf9, 0xff, 0xff};
+        code.insert(code.end(), loop, loop + sizeof(loop));
+    }
+    else
+    {
+        const unsigned char await[] = {0x5d, 1, 0x2c, 6, 0x4f, 1, 1};
+        code.insert(code.end(), await, await + sizeof(await));
+    }
     code.insert(code.end(), 128, 0x02); /* The owner can accept the worker result at the next poll. */
     const unsigned char read[] = {
         0x66, 3, 0x5d, 1, 0x2b, 0x4f, 1, 1,
@@ -51,14 +71,40 @@ Bytes collector_script()
         0x5d, 1, 0x6e, 1, 0x66, 3, 0x4f, 1, 1, 0x47
     };
     code.insert(code.end(), read, read + sizeof(read));
-    body(abc, 0, 4, 2, 0, 1, &code[0], code.size());
+    body(abc, 0, 4, exact ? 3 : 2, 0, 1, &code[0], code.size());
     return abc;
+}
+
+
+/* [GC:] EN: Add dead counted strings before entering the audited guest loop,
+ * then pass the trace arguments through the common observer.
+ * RU: Создать недостижимые строки до входа в проверенный цикл и передать
+ * параметры trace общему обработчику. */
+FVM_Result observe_exact(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args,
+                         FVM_Value *out, void *data)
+{
+    const char request[] = "allocate";
+    if (count == 1 && args[0].type == FVM_VALUE_STRING && fvm_value_string_size(args) == sizeof(request) - 1 &&
+        !std::memcmp(args[0].string, request, sizeof(request) - 1))
+    {
+        const unsigned short units[] = {'G', 'C', 0, 'd', 'e', 'a', 'd'};
+        for (size_t i = 0; i < FVM_GC_CAPTURE_ROW_LIMIT * 8; ++i)
+        {
+            FVM_Value value;
+            const FVM_Result status = fvm_value_string_utf16(context, units, sizeof(units) / sizeof(*units), &value);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+    }
+    return observe(context, self, count, args, out, data);
 }
 
 
 /* [GC:] EN: Run the ABC at the stage root or as nested content under mode and check the worker result.
  * RU: Запустить ABC в mode на корне либо во вложенном клипе и проверить результат фоновой сборки. */
-bool exercise(FVM_Runtime *runtime, const Bytes &image, FVM_ExecutionMode mode, bool nested)
+bool exercise(FVM_Runtime *runtime, const Bytes &image, FVM_ExecutionMode mode, bool nested, bool exact = false)
 {
     Probe probe;
     probe.sync = fvm_port_sync_create();
@@ -76,7 +122,7 @@ bool exercise(FVM_Runtime *runtime, const Bytes &image, FVM_ExecutionMode mode, 
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
         (nested ? fvm_load_memory(context, avm1, sizeof(avm1)) : fvm_load_memory(context, &image[0], image.size())) == FVM_OK &&
         fvm_standard_install(context) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK &&
-        fvm_avm1_set_trace_rooted(context, observe, &probe, 0) == FVM_OK;
+        fvm_avm1_set_trace_rooted(context, exact ? observe_exact : observe, &probe, 0) == FVM_OK;
     if (passed && nested)
     {
         FVM_Object *child = 0;
@@ -84,13 +130,27 @@ bool exercise(FVM_Runtime *runtime, const Bytes &image, FVM_ExecutionMode mode, 
     }
     if (passed)
     {
-        fvm_gc_background_notify(context, wake, &probe);
+        if (!exact)
+        {
+            fvm_gc_background_notify(context, wake, &probe);
+        }
+        double start = 0, end = 0;
+        fvm_port_monotonic_ms(&start);
         const FVM_Result result = fvm_movieclip_advance(context, root, 1);
+        fvm_port_monotonic_ms(&end);
         FVM_GCBackgroundStats stats;
         fvm_gc_background_stats(context, &stats);
         passed = result == FVM_OK && stats.completed > 0 && stats.detached >= FVM_GC_CAPTURE_ROW_LIMIT * 2 &&
             probe.lines.size() == 3 && probe.lines[0] == "on stack" && probe.lines[1] == "in local" &&
             probe.lines[2] == "in domain";
+        if (exact)
+        {
+            FVM_GCStringStats strings;
+            passed = passed && stats.exact && fvm_gc_string_stats(context, &strings) == FVM_OK &&
+                strings.buffers < FVM_GC_CAPTURE_ROW_LIMIT * 8;
+            std::printf("AVM2 GC mode=%d %.3f ms, exact=%lu, detached=%lu, capture max=%.3f ms, commit max=%.3f ms\n",
+                        mode, end - start, stats.exact, stats.detached, stats.capture.max_ms, stats.commit.max_ms);
+        }
         if (!passed)
         {
             std::fprintf(stderr, "AVM2 collector mode %d returned %d, submitted %lu, committed %lu with %lu detached\n",
@@ -117,15 +177,24 @@ int main()
 {
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    if (fvm_config_init(&config) != FVM_OK)
     {
         return EXIT_FAILURE;
     }
-    const Bytes image = movie(collector_script(), 0);
+    config.instruction_limit = 0;
+    if (fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return EXIT_FAILURE;
+    }
+    const Bytes image = movie(collector_script(false), 0);
+    const Bytes exact = movie(collector_script(true), 0);
     const bool success = exercise(runtime, image, FVM_EXECUTION_INTERPRETER, false) &&
         exercise(runtime, image, FVM_EXECUTION_JIT, false) &&
         exercise(runtime, image, FVM_EXECUTION_INTERPRETER, true) &&
-        exercise(runtime, image, FVM_EXECUTION_JIT, true);
+        exercise(runtime, image, FVM_EXECUTION_JIT, true) &&
+        exercise(runtime, exact, FVM_EXECUTION_INTERPRETER, false, true) &&
+        exercise(runtime, exact, FVM_EXECUTION_LEGACY_JIT, false, true) &&
+        exercise(runtime, exact, FVM_EXECUTION_JIT, false, true);
     fvm_runtime_destroy(runtime);
     return success ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -5,10 +5,9 @@
 #include "../../core/sampler_state.hpp"
 #include "collect.hpp"
 #include "strings.hpp"
-#include "../../standard/movieclip_path_hull.hpp"
-#include "../../standard/text_state.hpp"
 #include "../background/work.hpp"
 #include "../common/edges.hpp"
+#include "../common/leaf_release.hpp"
 #include "../common/weak_object.hpp"
 #include "flashvm/metamethod.h"
 
@@ -214,8 +213,7 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
              * RU: Только известные деструкторы внутренних границ и текстовых
              * полей не публикуют ссылок. Сохранить повторный обход для прочих
              * обработчиков, включая смешанные пакеты. */
-            if (object->release_resource && !release_can_publish &&
-                !fvm_movieclip_path::retained_hull(*object) && !fvm_textfield_leaf_release(*object))
+            if (!release_can_publish && !fvm_gc_leaf_release(*object))
             {
                 release_can_publish = true;
             }
@@ -233,6 +231,12 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
     }
 
     FVM_WeakObjectRef::sweep(*context);
+    if (!context->objects.empty() && context->objects.back()->gc_slot != context->objects.size() - 1)
+    {
+        /* [GC:] Exact publication kept the old identities. A regular pass can
+         * rebase them while compacting. / При штатном проходе уплотнить номера. */
+        first_dead = 0;
+    }
     unsigned long freed = 0;
     size_t kept = first_dead;
     for (size_t i = first_dead; i < context->objects.size(); ++i)
@@ -240,9 +244,9 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
         FVM_Object *object = context->objects[i];
         if (object->gc_marked)
         {
+            object->gc_slot = kept;
             if (kept != i)
             {
-                object->gc_slot = kept;
                 context->objects[kept] = object;
             }
             ++kept;
