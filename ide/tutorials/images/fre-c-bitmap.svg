@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 244">
+  <title>BitmapData: acquire, mark, release</title>
+  <path d="M 0 0 L 640 0 L 640 244 L 0 244 Z" fill="#F6F9FC" stroke="none"/>
+  <text x="22" y="28" font-family="DejaVu Sans Mono,monospace" font-size="17" fill="#16314B">BitmapData 2 × 1 · ARGB32</text>
+  <text x="22" y="57" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">VM / original</text>
+  <path d="M 24 72 L 115 72 L 115 139 L 24 139 Z" fill="#004080" stroke="#16314B" stroke-width="1"/>
+  <path d="M 115 72 L 206 72 L 206 139 L 115 139 Z" fill="#004080" stroke="#16314B" stroke-width="1"/>
+  <text x="27" y="158" font-family="DejaVu Sans Mono,monospace" font-size="12" fill="#16314B">FF004080</text>
+  <text x="118" y="158" font-family="DejaVu Sans Mono,monospace" font-size="12" fill="#16314B">FF004080</text>
+  <path d="M 208 106 L 226 106 L 220 100 M 226 106 L 220 112" fill="none" stroke="#496179" stroke-width="2"/>
+  <text x="228" y="57" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">C / snapshot</text>
+  <path d="M 230 72 L 321 72 L 321 139 L 230 139 Z" fill="#E89030" stroke="#16314B" stroke-width="3"/>
+  <path d="M 321 72 L 412 72 L 412 139 L 321 139 Z" fill="#79A5C9" stroke="#16314B" stroke-width="1"/>
+  <text x="235" y="158" font-family="DejaVu Sans Mono,monospace" font-size="12" fill="#16314B">FFE89030</text>
+  <text x="328" y="158" font-family="DejaVu Sans Mono,monospace" font-size="12" fill="#16314B">FF79A5C9</text>
+  <path d="M 230 168 L 230 183 L 321 183 L 321 168" fill="none" stroke="#096D62" stroke-width="3"/>
+  <text x="236" y="202" font-family="DejaVu Sans Mono,monospace" font-size="13" fill="#096D62">mark 1×1</text>
+  <text x="330" y="183" font-family="DejaVu Sans Mono,monospace" font-size="12" fill="#496179">unmarked</text>
+  <path d="M 414 106 L 432 106 L 426 100 M 432 106 L 426 112" fill="none" stroke="#496179" stroke-width="2"/>
+  <text x="434" y="57" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">VM / release</text>
+  <path d="M 436 72 L 527 72 L 527 139 L 436 139 Z" fill="#E89030" stroke="#16314B" stroke-width="1"/>
+  <path d="M 527 72 L 618 72 L 618 139 L 527 139 Z" fill="#004080" stroke="#16314B" stroke-width="1"/>
+  <text x="440" y="158" font-family="DejaVu Sans Mono,monospace" font-size="12" fill="#16314B">FFE89030</text>
+  <text x="532" y="158" font-family="DejaVu Sans Mono,monospace" font-size="12" fill="#16314B">FF004080</text>
+  <text x="22" y="228" font-family="DejaVu Sans Mono,monospace" font-size="13" fill="#16314B">FREAcquireBitmapData2 → FREInvalidateBitmapDataRect → FREReleaseBitmapData</text>
+</svg>

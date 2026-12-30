@@ -2,6 +2,8 @@
 
 [Русский](AIR_RUNTIME.ru.md) · [Roadmap](AIR_COMPATIBILITY_ROADMAP.md) · [Player](SWF43_SUBSET.md)
 
+**0.2923 · R55.** [BitmapData acquisition](FRE_ADAPTER.md#bitmap) from C: ARGB32 with exact rectangle marking and no direct VM pointer. AIR SWF 51 tests cover JIT, interpreter, memory budget, rollback and lock/unlock. Full AIR ExtensionContext and arbitrary ANE compatibility remain open.
+
 **0.2921 · R55.** [Edit an AVM2 ByteArray in a local FRE callback](FRE_ADAPTER.md#byte-array). Fixed-size copy and explicit release. Shared Worker storage, arbitrary objects and foreign SDK binaries remain outside this adapter.
 
 **0.2902** · [R55 · Retain ActionScript values across FRE calls](FRE_ADAPTER.md#script-data). Each context keeps a private copy of one primitive. Each callback receives a fresh token, including the finalizer after VM teardown. The native pointer is independent. Objects and arrays remain unsupported.

@@ -30,6 +30,11 @@ size_t budget_for(const FVM_Context *owner);
 bool byte_argument(FVM_Context *owner, const FVM_Value &value);
 
 
+/* [GC:] EN: Recognize a local BitmapData argument without retaining storage.
+ * RU: Распознать локальный аргумент BitmapData без сохранения адреса памяти. */
+bool bitmap_argument(FVM_Context *owner, const FVM_Value &value);
+
+
 /* [GC:] EN: Own independent primitive snapshots for one callback. The null
  * value has no token and can be returned directly by native code.
  * RU: Владеть независимыми снимками примитивов одного вызова. Для null
@@ -40,6 +45,12 @@ struct Frame
     FVM_Context *owner;   /* NULL for lifecycle calls / NULL при создании и удалении. */
     FREObject acquired;   /* Sole live view token / Единственный токен захвата. */
     uint8_t *scratch;     /* Private writable copy / Изменяемая копия. */
+    uint32_t *bitmap;    /* Straight ARGB32 copy / Копия ARGB32. */
+    uint8_t *dirty;       /* One bit per pixel / Бит на пиксель. */
+    uint32_t width;       /* Acquired dimensions / Размер захвата. */
+    uint32_t height;      /* Acquired dimensions / Размер захвата. */
+    bool alpha;           /* Acquired transparency / Прозрачность захвата. */
+    bool marked;          /* At least one dirty pixel / Есть отмеченные пиксели. */
     size_t extent;        /* Copy size independent of caller / Размер независимо от вызывающего. */
     FVM_Value null_value; /* AS null / Значение null AS. */
     size_t available;     /* Remaining logical bytes / Остаток бюджета в байтах. */
@@ -48,7 +59,8 @@ struct Frame
     /* EN: Set the remaining budget and optional borrower context after argv charges.
      * RU: Установить остаток budget после учёта argv и необязательный context. */
     explicit Frame(size_t budget, FVM_Context *context = 0)
-        : owner(context), acquired(0), scratch(0), extent(0), available(budget)
+        : owner(context), acquired(0), scratch(0), bitmap(0), dirty(0), width(0), height(0),
+          alpha(false), marked(false), extent(0), available(budget)
     {
         fvm_value_undefined(&null_value);
         null_value.type = FVM_VALUE_NULL;
@@ -60,6 +72,8 @@ struct Frame
     ~Frame()
     {
         delete[] scratch;
+        delete[] bitmap;
+        delete[] dirty;
         for (Values::iterator it = values.begin(); it != values.end(); ++it)
         {
             if (it->second.type == FVM_VALUE_STRING)
@@ -85,9 +99,9 @@ struct Frame
     }
 
 
-    /* [GC:] EN: Copy primitive input or borrow a rooted ByteArray in a fresh
+    /* [GC:] EN: Copy primitive input or borrow a rooted ByteArray or BitmapData in a fresh
      * token out. Give strings a private NUL. Keep out unchanged on failure.
-     * RU: Скопировать примитив input или заимствовать удерживаемый ByteArray
+     * RU: Скопировать примитив input или заимствовать удерживаемый ByteArray или BitmapData
      * в токен out. Строки получают свой ноль. При отказе out не меняется. */
     FREResult store(const FVM_Value &input, FREObject *out)
     {
@@ -114,7 +128,7 @@ struct Frame
         {
             fvm_value_number(&value, input.number);
         }
-        else if (input.type == FVM_VALUE_OBJECT && owner && byte_argument(owner, input))
+        else if (input.type == FVM_VALUE_OBJECT && owner && (byte_argument(owner, input) || bitmap_argument(owner, input)))
         {
             value = input;
         }
@@ -178,9 +192,9 @@ struct Frame
 extern FVM_FRE_TLS Frame *current; /* Active callback on this thread / Текущий вызов потока. */
 
 
-/* EN: While the current callback owns a byte view only its release is legal.
- * RU: Пока обработчик владеет байтами, допустимо только их освобождение. */
-inline bool holding_bytes()
+/* EN: While the current callback owns a view only its matching mark/release is legal.
+ * RU: Пока обработчик владеет представлением, допустимы только его отметка и освобождение. */
+inline bool holding_view()
 {
     return current && current->acquired;
 }

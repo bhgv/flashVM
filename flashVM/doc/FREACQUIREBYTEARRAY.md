@@ -26,7 +26,7 @@ and read other arguments before acquisition.
 | Failure | Reason |
 | --- | --- |
 | `FRE_WRONG_THREAD` | No callback on this thread. |
-| `FRE_ILLEGAL_STATE` | An existing view, shared Worker storage or a private stream buffer. |
+| `FRE_ILLEGAL_STATE` | An existing ByteArray or BitmapData view, shared Worker storage or a private stream buffer. |
 | `FRE_INVALID_ARGUMENT` | NULL output descriptor. |
 | `FRE_INVALID_OBJECT` | A stale or foreign non-null token. |
 | `FRE_TYPE_MISMATCH` | A primitive, including null. |

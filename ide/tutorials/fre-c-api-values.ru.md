@@ -26,9 +26,11 @@ FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value, FREObject 
 
 ## Допустимые значения
 
-**[Тип](../../flashVM/doc/FREGETOBJECTTYPE.ru.md)** для NULL равен `FRE_TYPE_NULL`. Остальные поддержанные типы — `FRE_TYPE_NUMBER`, `FRE_TYPE_BOOLEAN`, `FRE_TYPE_STRING` и `FRE_TYPE_BYTEARRAY`. Если хост передаёт неподдерживаемый объект или undefined, он получит `FVM_UNSUPPORTED` до входа в обработчик. Возврат NULL из обработчика передаёт null ActionScript.
+**[Тип](../../flashVM/doc/FREGETOBJECTTYPE.ru.md)** для NULL равен `FRE_TYPE_NULL`. Остальные поддержанные типы — `FRE_TYPE_NUMBER`, `FRE_TYPE_BOOLEAN`, `FRE_TYPE_STRING`, `FRE_TYPE_BYTEARRAY` и `FRE_TYPE_BITMAPDATA`. Если хост передаёт неподдерживаемый объект или undefined, он получит `FVM_UNSUPPORTED` до входа в обработчик. Возврат NULL из обработчика передаёт null ActionScript.
 
 **ByteArray.** [Получите](../../flashVM/doc/FREACQUIREBYTEARRAY.ru.md) временную копию для записи и [освободите](../../flashVM/doc/FRERELEASEBYTEARRAY.ru.md) по тому же дескриптору для фиксации. Во время правки доступно только освобождение. Ячейка контекста принимает примитивы. [Перестановка цветов](fre-c-bytes.ru.md).
+
+**BitmapData.** [Захват](../../flashVM/doc/FREACQUIREBITMAPDATA2.ru.md), [отметка](../../flashVM/doc/FREINVALIDATEBITMAPDATARECT.ru.md) и [освобождение](../../flashVM/doc/FRERELEASEBITMAPDATA.ru.md). [Урок](fre-c-bitmap.ru.md).
 
 **Number.** [AsDouble](../../flashVM/doc/FREGETOBJECTASDOUBLE.ru.md) требует Number. [FromDouble](../../flashVM/doc/FRENEWOBJECTFROMDOUBLE.ru.md) создаёт Number. [AsInt32](../../flashVM/doc/FREGETOBJECTASINT32.ru.md) принимает целые от −2147483648 до 2147483647. [AsUint32](../../flashVM/doc/FREGETOBJECTASUINT32.ru.md) принимает от 0 до 4294967295. Обе целочисленные функции чтения принимают Boolean как 0 или 1 и отклоняют дроби, NaN и бесконечность. [FromInt32](../../flashVM/doc/FRENEWOBJECTFROMINT32.ru.md) и [FromUint32](../../flashVM/doc/FRENEWOBJECTFROMUINT32.ru.md) создают Number.
 

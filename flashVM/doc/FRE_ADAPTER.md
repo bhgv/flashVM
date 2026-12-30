@@ -39,8 +39,9 @@ Inspect the type with [FREGetObjectType](FREGETOBJECTTYPE.md). NULL represents A
 | Boolean | [FREGetObjectAsBool](FREGETOBJECTASBOOL.md) | [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.md) |
 | String | [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.md) | [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.md) |
 | ByteArray | [FREAcquireByteArray](FREACQUIREBYTEARRAY.md) | Supply from AVM2 |
+| BitmapData | [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.md) | Supply from AVM2 |
 
-FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects other than ByteArray, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
+FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects other than ByteArray and BitmapData, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
 
 A [context](../src/capi/fre_context.cpp) accepts up to 4096 unique functions and up to 1024 UTF-8 bytes per name or type excluding the terminator. The [value store](../src/capi/fre_values.cpp) limits each invocation to 64 MiB or a smaller nonzero memory_limit_bytes. It counts the argc × sizeof(FREObject) array, sizeof([FVM_Value](../include/flashvm/value.h#L26)) per non-null token and copied strings including the terminator. This is a payload limit excluding container overhead. One nonrecycling counter supplies context and value tokens through UINTPTR_MAX.
 
@@ -101,6 +102,16 @@ and JIT when available.
 cmake --build . --target flashvm_tests_fre_byte_array
 ./flashvm_tests_fre_byte_array
 ```
+
+<a name="bitmap"></a>
+
+## R55 · Editing a BitmapData from C
+
+[FREAcquireBitmapData](FREACQUIREBITMAPDATA.md) · [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.md) · [FREInvalidateBitmapDataRect](FREINVALIDATEBITMAPDATARECT.md) · [FREReleaseBitmapData](FRERELEASEBITMAPDATA.md)
+
+One active ByteArray or BitmapData view at a time. Straight ARGB32 in a separate buffer; rectangle marks form an exact union, with writeback only on release. Temporary cost 4N + ceil(N/8) bytes for N pixels within the shared callback budget. An unclosed view discards edits. The context slot still admits only primitives. [Tutorial](../../ide/tutorials/fre-c-bitmap.md).
+
+Regression: [flashvm_tests_fre_bitmap_data](../tests/fre_bitmap_data.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

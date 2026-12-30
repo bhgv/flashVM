@@ -28,7 +28,7 @@ FREResult FREAcquireByteArray(FREObject object, FREByteArray *out);
 | Отказ | Причина |
 | --- | --- |
 | `FRE_WRONG_THREAD` | В этом потоке нет активного вызова. |
-| `FRE_ILLEGAL_STATE` | Уже есть захват, память общая для Worker или буфер служит внутренним хранилищем потока данных. |
+| `FRE_ILLEGAL_STATE` | Уже есть захват ByteArray или BitmapData, память общая для Worker или буфер служит внутренним хранилищем потока данных. |
 | `FRE_INVALID_ARGUMENT` | Нулевой указатель на результат. |
 | `FRE_INVALID_OBJECT` | Устаревший или чужой ненулевой токен. |
 | `FRE_TYPE_MISMATCH` | Примитив, в том числе null. |

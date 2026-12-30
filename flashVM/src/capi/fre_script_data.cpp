@@ -19,7 +19,7 @@ extern "C" FREResult FREGetContextActionScriptData(FREContext context, FREObject
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -45,7 +45,7 @@ extern "C" FREResult FRESetContextActionScriptData(FREContext context, FREObject
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }

@@ -4,7 +4,7 @@
 
 ![An AIR call and a FlashVM host reach the same C operation through different entry points](images/fre-c-start.svg)
 
-A Flex dashboard needs a counter per window. If the first window adds 7 and then 5, it should show 12. The second window must still start at zero. In the first six lessons you will inspect an AIR descriptor, implement the counter in C, receive a status and disconnect a retained Function. Lessons 3–6 form one complete program. In [lesson 7](fre-c-bytes.md) you edit a ByteArray from C.
+A Flex dashboard needs a counter per window. If the first window adds 7 and then 5, it should show 12. The second window must still start at zero. In the first six lessons you will inspect an AIR descriptor, implement the counter in C, receive a status and disconnect a retained Function. Lessons 3–6 form one complete program. In [lesson 7](fre-c-bytes.md) you edit a ByteArray from C. In [lesson 8](fre-c-bitmap.md) you edit a BitmapData raster from C.
 
 ## Which part belongs to AIR?
 

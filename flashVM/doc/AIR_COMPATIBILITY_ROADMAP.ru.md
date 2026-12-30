@@ -2,6 +2,8 @@
 
 [English](AIR_COMPATIBILITY_ROADMAP.md) · [Полный роадмап](SWF13_3D_ROADMAP.ru.md) · [Глобальная справка](../../docs/GLOBAL_HELP.ru.md) · [История SWF/Player](SWF_HISTORY.ru.md) · [Журнал ограничений](SWF_HOST_LIMITS.ru.md)
 
+**0.2923 · R55.** [Захват BitmapData](FRE_ADAPTER.ru.md#bitmap) из C: ARGB32 с точной маской прямоугольников, без прямого указателя в VM. Проверки AIR SWF 51: JIT, интерпретатор, лимит памяти, отмена и lock/unlock. Полный AIR ExtensionContext и совместимость произвольных ANE ещё не реализованы.
+
 **0.2921 · R55.** [Правка ByteArray AVM2 в локальном обработчике FRE](FRE_ADAPTER.ru.md#byte-array). Копия фиксированной длины с явным освобождением. Общая память Worker, произвольные объекты и чужие бинарные модули SDK остаются за пределами адаптера.
 
 Результаты по R49–R51 приведены в [описании среды AIR](AIR_RUNTIME.ru.md#roots). Таблицы ниже описывают полный план. Допуск Player и AIR разделён.

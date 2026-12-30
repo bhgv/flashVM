@@ -39,8 +39,9 @@ cmake --build . --target flashvm_tests_fre_example
 | Boolean | [FREGetObjectAsBool](FREGETOBJECTASBOOL.ru.md) | [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.ru.md) |
 | String | [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.ru.md) | [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.ru.md) |
 | ByteArray | [FREAcquireByteArray](FREACQUIREBYTEARRAY.ru.md) | Передать из AVM2 |
+| BitmapData | [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.ru.md) | Передать из AVM2 |
 
-У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Функции Double, Bool и UTF-8 требуют точного соответствия типа. Объекты, кроме ByteArray, а также undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
+У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Функции Double, Bool и UTF-8 требуют точного соответствия типа. Объекты, кроме ByteArray и BitmapData, а также undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
 
 [Контекст](../src/capi/fre_context.cpp) допускает до 4096 уникальных функций, имя или тип занимает до 1024 байтов UTF-8 без завершающего нуля. [Хранилище значений](../src/capi/fre_values.cpp) ограничивает вызов 64 МиБ либо меньшим ненулевым memory_limit_bytes. Учитываются массив argc × sizeof(FREObject), sizeof([FVM_Value](../include/flashvm/value.h#L26)) на каждый ненулевой токен и копии строк с конечным нулём. Это лимит полезных данных без накладных расходов контейнеров. Токены контекстов и значений выдаются из одного счётчика до UINTPTR_MAX без повторений.
 
@@ -100,6 +101,16 @@ cmake --build . --target flashvm_tests_fre_example
 cmake --build . --target flashvm_tests_fre_byte_array
 ./flashvm_tests_fre_byte_array
 ```
+
+<a name="bitmap"></a>
+
+## R55 · Изменение BitmapData из C
+
+[FREAcquireBitmapData](FREACQUIREBITMAPDATA.ru.md) · [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.ru.md) · [FREInvalidateBitmapDataRect](FREINVALIDATEBITMAPDATARECT.ru.md) · [FREReleaseBitmapData](FRERELEASEBITMAPDATA.ru.md)
+
+Один захват ByteArray или BitmapData на вызов одновременно. Прямой ARGB32 в отдельном буфере, отметки образуют точное объединение областей; запись только при освобождении. Временная память 4N + ceil(N/8) байт для N пикселей в общем бюджете вызова. При незакрытом захвате правки отбрасываются. Слот контекста по-прежнему принимает только примитивы. [Урок](../../ide/tutorials/fre-c-bitmap.ru.md).
+
+Проверка: [flashvm_tests_fre_bitmap_data](../tests/fre_bitmap_data.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -64,7 +64,7 @@ extern "C" FREResult FREAcquireByteArray(FREObject object, FREByteArray *out)
     {
         return FRE_INVALID_OBJECT;
     }
-    if (entry->type != FVM_VALUE_OBJECT)
+    if (entry->type != FVM_VALUE_OBJECT || !fvm_fre::byte_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -114,7 +114,7 @@ extern "C" FREResult FREReleaseByteArray(FREObject object)
     {
         return FRE_INVALID_OBJECT;
     }
-    if (entry->type != FVM_VALUE_OBJECT)
+    if (entry->type != FVM_VALUE_OBJECT || !fvm_fre::byte_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }

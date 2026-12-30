@@ -35,8 +35,8 @@ typedef enum FREResult
 } FREResult;
 
 
-/* EN: FRE type codes. Admit Number, String, Boolean, null and ByteArray.
- * RU: Коды типов FRE. Допускаются Number, String, Boolean, null и ByteArray. */
+/* EN: FRE type codes. Admit Number, String, Boolean, null, ByteArray and BitmapData.
+ * RU: Коды типов FRE. Допускаются Number, String, Boolean, null, ByteArray и BitmapData. */
 typedef enum FREObjectType
 {
     FRE_TYPE_OBJECT = 0,            /* Object, reserved / Объект, резерв. */
@@ -45,7 +45,7 @@ typedef enum FREObjectType
     FRE_TYPE_BYTEARRAY = 3,         /* Callback-local ByteArray / ByteArray в вызове. */
     FRE_TYPE_ARRAY = 4,             /* Array, reserved / Array, резерв. */
     FRE_TYPE_VECTOR = 5,            /* Vector, reserved / Vector, резерв. */
-    FRE_TYPE_BITMAPDATA = 6,        /* BitmapData, reserved / BitmapData, резерв. */
+    FRE_TYPE_BITMAPDATA = 6,        /* Callback-local BitmapData / BitmapData в вызове. */
     FRE_TYPE_BOOLEAN = 7,           /* Boolean / Логический тип. */
     FRE_TYPE_NULL = 8,              /* ActionScript null / null ActionScript. */
     FREObjectType_ENUMPADDING = 0xfffff /* Keep enum width / Сохранить ширину enum. */
@@ -147,6 +147,58 @@ FVM_API FREResult FREAcquireByteArray(FREObject object, FREByteArray *out);
  * токеном в том же потоке. Незакрытый захват прерывает вызов и теряет изменения
  * при выходе, в том числе при исключении. */
 FVM_API FREResult FREReleaseByteArray(FREObject object);
+
+
+/* EN: Native-endian straight ARGB32 words, top scanline first.
+ * RU: Слова ARGB32 без premultiply в порядке байтов хоста, первая строка сверху. */
+typedef struct FREBitmapData
+{
+    uint32_t width;           /* Pixels per row / Пикселей в строке. */
+    uint32_t height;          /* Rows / Строки. */
+    uint32_t hasAlpha;        /* Nonzero for transparent BitmapData / Признак прозрачности. */
+    uint32_t isPremultiplied; /* Zero in FlashVM / Ноль во FlashVM. */
+    uint32_t lineStride32;    /* Words per row / Слов в строке. */
+    uint32_t *bits32;         /* Adapter-owned writable words / Изменяемые слова адаптера. */
+} FREBitmapData;
+
+
+/* EN: Extended descriptor adds the scanline direction before the pointer.
+ * RU: Расширенная запись добавляет направление строк перед указателем. */
+typedef struct FREBitmapData2
+{
+    uint32_t width;           /* Pixels per row / Пикселей в строке. */
+    uint32_t height;          /* Rows / Строки. */
+    uint32_t hasAlpha;        /* Nonzero for transparent BitmapData / Признак прозрачности. */
+    uint32_t isPremultiplied; /* Zero in FlashVM / Ноль во FlashVM. */
+    uint32_t lineStride32;    /* Words per row / Слов в строке. */
+    uint32_t isInvertedY;     /* Zero, top row first / Ноль, сверху вниз. */
+    uint32_t *bits32;         /* Adapter-owned writable words / Изменяемые слова адаптера. */
+} FREBitmapData2;
+
+
+/* [GC:] EN: Acquire a live local bitmap object on the callback thread. Publish
+ * the complete descriptor only on success. Use invalidate and release to commit.
+ * RU: Захватить живой локальный объект bitmap в потоке вызова. Заполнить всю
+ * запись только при успехе. Для записи использовать invalidate и release. */
+FVM_API FREResult FREAcquireBitmapData(FREObject object, FREBitmapData *out);
+
+
+/* [GC:] EN: Acquire the same view in out with explicit scanline order.
+ * RU: Захватить то же представление в out с явным направлением строк. */
+FVM_API FREResult FREAcquireBitmapData2(FREObject object, FREBitmapData2 *out);
+
+
+/* EN: Mark one rectangle in the acquired bitmap, in top-left pixel coordinates.
+ * No writeback before release. Reject out-of-range rectangles without changes.
+ * RU: Отметить прямоугольник захваченного изображения в пикселях от левого верха.
+ * До release запись отложена. Отказать при выходе за границы. */
+FVM_API FREResult FREInvalidateBitmapDataRect(FREObject object, uint32_t x, uint32_t y,
+    uint32_t width, uint32_t height);
+
+
+/* [GC:] EN: Commit only marked pixels to object and end its view on the same thread.
+ * RU: Записать только отмеченные пиксели object и закрыть представление в том же потоке. */
+FVM_API FREResult FREReleaseBitmapData(FREObject object);
 
 #ifdef __cplusplus
 }

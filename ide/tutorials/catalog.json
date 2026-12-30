@@ -51,7 +51,8 @@
       "fre-c-state",
       "fre-c-notify",
       "fre-c-dispose",
-      "fre-c-bytes"
+      "fre-c-bytes",
+      "fre-c-bitmap"
     ]
   ],
   [

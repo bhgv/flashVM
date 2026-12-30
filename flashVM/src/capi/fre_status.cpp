@@ -117,7 +117,7 @@ void fvm_fre_status_withdraw(FVM_FREExtension *extension, FVM_FREContext *contex
 extern "C" FREResult FREDispatchStatusEventAsync(FREContext context,
     const uint8_t *code, const uint8_t *level)
 {
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }

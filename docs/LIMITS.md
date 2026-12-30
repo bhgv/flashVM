@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-30 | **0.2923** · [FRE BitmapData](../flashVM/doc/FREACQUIREBITMAPDATA2.md): one active view shared with ByteArray; N pixels, 4N + ceil(N/8) bytes of shared callback budget, dimensions ≤2880 × 2880. | Budget rejection creates no view. [Tests](../flashVM/tests/fre_bitmap_data.cpp). |
 | 2026-12-30 | **0.2921** · [Mesh batch](../flashVM/src/avm2/bitmap_mesh.cpp) 1–4096 triangles × 10 Numbers, pixel coordinates within ±1048576, Z in [0,1], RGB24. | Bound transient uploads. [Test](../ide/tests/viewer3d/DesktopView.as3) accepts 4096 and rejects 4097 without publishing. |
 | 2026-12-30 | **0.2921** · [OBJ](../ide/as3/Polygon3D.as3) up to 32 corners per simple planar face. [ASCII STL](../ide/as3/AsciiStl3D.as3) one solid, 384 facets (1152 corners), 131072 text units. [SMD](../ide/as3/RigPose3D.as3) up to 256 ordered full poses including time 0, times 0–1000000, absolute translation and rotation ≤1000000. | Bound synchronous CPU and storage. Invalid loads keep the previous model. [Mesh checks](../ide/tests/check_viewer3d.py) and [pose checks](../ide/tests/check_rig3d.py). |
 | 2026-12-30 | **0.2921** · One [FRE ByteArray copy](../flashVM/doc/FREACQUIREBYTEARRAY.md) within the remaining callback budget. | Prevent overlapping writes. A second acquisition fails. [Tests](../flashVM/tests/fre_byte_array.cpp). |

@@ -211,4 +211,4 @@ Read other arguments first. While holding a view, all other FRE operations excep
 
 The [AIR SWF 51 regression test](../../flashVM/tests/fre_byte_array.cpp) exercises this API from compiled ActionScript bytecode, including stale handles, failed releases and recovery. In the build directory from lesson 1, build and run `flashvm_tests_fre_byte_array`.
 
-[Previous](fre-c-dispose.md) · [Next](fre-c-api-context.md)
+[Previous](fre-c-dispose.md) · [Next](fre-c-bitmap.md)

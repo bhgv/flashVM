@@ -25,7 +25,7 @@ FREResult read_integer(FREObject object, Integer *value, double lower, double up
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }

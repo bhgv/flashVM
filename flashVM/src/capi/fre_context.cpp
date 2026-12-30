@@ -450,7 +450,7 @@ extern "C" FREResult FREGetContextNativeData(FREContext context, void **out)
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -471,7 +471,7 @@ extern "C" FREResult FRESetContextNativeData(FREContext context, void *data)
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }

@@ -64,7 +64,7 @@ FREResult read_as(FREObject object, const void *output, FVM_ValueType type, cons
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -95,7 +95,7 @@ extern "C" FREResult FREGetObjectType(FREObject object, FREObjectType *objectTyp
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -111,7 +111,7 @@ extern "C" FREResult FREGetObjectType(FREObject object, FREObjectType *objectTyp
     switch (entry->type)
     {
         case FVM_VALUE_OBJECT:
-            *objectType = FRE_TYPE_BYTEARRAY;
+            *objectType = fvm_fre::bitmap_argument(current->owner, *entry) ? FRE_TYPE_BITMAPDATA : FRE_TYPE_BYTEARRAY;
             break;
         case FVM_VALUE_NULL:
             *objectType = FRE_TYPE_NULL;
@@ -154,7 +154,7 @@ extern "C" FREResult FRENewObjectFromDouble(double value, FREObject *object)
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -186,7 +186,7 @@ extern "C" FREResult FRENewObjectFromBool(uint32_t value, FREObject *object)
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -223,7 +223,7 @@ extern "C" FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value,
     {
         return FRE_WRONG_THREAD;
     }
-    if (fvm_fre::holding_bytes())
+    if (fvm_fre::holding_view())
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -249,10 +249,10 @@ extern "C" FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value,
 
 
 /* [GC:] EN: Invoke function with borrowed ctx and function_data on owner.
- * Copy primitives and borrow caller-rooted ByteArrays in argc argv. Retain the result
+ * Copy primitives and borrow caller-rooted ByteArrays and BitmapData in argc argv. Retain the result
  * before local handles expire. Publish only successful results to out.
  * RU: Вызвать function с заимствованными ctx и function_data у owner.
- * Из argc аргументов argv копировать примитивы и заимствовать ByteArray. Сохранить результат
+ * Из argc аргументов argv копировать примитивы и заимствовать ByteArray и BitmapData. Сохранить результат
  * до истечения токенов. Публиковать в out только при успехе. */
 FVM_Result fvm_fre_invoke(FVM_Context *owner, FREContext ctx, FREFunction function,
     void *function_data, unsigned int argc, const FVM_Value *argv, FVM_Value *out)

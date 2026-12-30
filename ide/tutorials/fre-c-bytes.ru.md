@@ -211,4 +211,4 @@ cmake --build . --target pixels
 
 [Регрессионный тест AIR SWF 51](../../flashVM/tests/fre_byte_array.cpp) вызывает API из байткода ActionScript и проверяет устаревшие токены, ошибочные освобождения и восстановление после отказа. В каталоге сборки из урока 1 соберите и запустите `flashvm_tests_fre_byte_array`.
 
-[Назад](fre-c-dispose.ru.md) · [Дальше](fre-c-api-context.ru.md)
+[Назад](fre-c-dispose.ru.md) · [Дальше](fre-c-bitmap.ru.md)
