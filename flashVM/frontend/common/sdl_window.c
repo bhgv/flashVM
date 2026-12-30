@@ -73,6 +73,7 @@ struct FVM_DesktopWindow
     FVM_Result event_error;         /* Latched overflow, never silently reported as successful delivery. */
     int pumping_events;             /* Reject recursive host pumping from a script/native handler. */
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
+    int guest_input_blocked;        /* DisVM delegated input is exclusive. */
     int stage_close;                /* The paired Stage owns the native close request. */
     int stage_shortcuts;            /* The paired stage handles Escape and clipboard shortcuts. */
     unsigned int clipboard_key;     /* Clipboard shortcut being delivered to the paired stage. */
@@ -774,6 +775,10 @@ static void window_text_input(FVM_DesktopWindow *view, int enabled)
 /* EN/RU: See window.h. / См. window.h. */
 void fvm_desktop_window_host_input(FVM_DesktopWindow *view, int enabled)
 {
+    if (view && view->guest_input_blocked)
+    {
+        enabled = 0;
+    }
     if (!view || !view->window || view->direct_input == enabled)
     {
         return;
@@ -1013,6 +1018,23 @@ static void release_cursor(FVM_DesktopWindow *view)
 }
 
 
+/* EN/RU: See window.h. / См. window.h. */
+void fvm_desktop_window_block_guest_input(FVM_DesktopWindow *view, int enabled)
+{
+    if (view && view->guest_input_blocked != (enabled != 0))
+    {
+        view->guest_input_blocked = enabled != 0;
+        view->touch_active = 0;
+        view->drag_motion = 0;
+        memset(&view->touch, 0, sizeof(view->touch));
+        reset_pending_input(view);
+        memset(&view->input, 0, sizeof(view->input));
+        view->input.keyboard.struct_size = sizeof(view->input.keyboard);
+        window_text_input(view, 0);
+    }
+}
+
+
 /* Handle OS events without advancing the VM. Expose/resize can repaint during a slow frame. */
 static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
 {
@@ -1027,7 +1049,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
 #if SDL_VERSION_ATLEAST(2, 0, 22)
     if (event->type == SDL_TEXTEDITING_EXT)
     {
-        if (belongs_to_window(view, event) && accepts_composition(view))
+        if (!view->guest_input_blocked && belongs_to_window(view, event) && accepts_composition(view))
         {
             queue_composition(view, NULL, event->editExt.text);
         }
@@ -1044,12 +1066,20 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     }
     if (event->type == SDL_QUIT || (event->type == SDL_WINDOWEVENT && event->window.event == SDL_WINDOWEVENT_CLOSE))
     {
-        if (view->direct_input || view->stage_close)
+        if (!view->guest_input_blocked && (view->direct_input || view->stage_close))
         {
             queue_input(view, FVM_DESKTOP_EVENT_CLOSE, FVM_MOUSE_EVENT_MOVE, 0, 0);
             return 1;
         }
         return 0;
+    }
+    if (view->guest_input_blocked && (event->type == SDL_KEYDOWN || event->type == SDL_KEYUP ||
+        event->type == SDL_TEXTINPUT || event->type == SDL_TEXTEDITING ||
+        event->type == SDL_MOUSEMOTION || event->type == SDL_MOUSEBUTTONDOWN ||
+        event->type == SDL_MOUSEBUTTONUP || event->type == SDL_MOUSEWHEEL ||
+        event->type == SDL_FINGERDOWN || event->type == SDL_FINGERMOTION || event->type == SDL_FINGERUP))
+    {
+        return 1;
     }
     if (event->type == SDL_WINDOWEVENT)
     {
@@ -1106,7 +1136,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         memset(&view->touch, 0, sizeof(view->touch));
         memset(&view->input.keyboard, 0, sizeof(view->input.keyboard));
         view->input.keyboard.struct_size = sizeof(view->input.keyboard);
-        if (view->direct_input)
+        if (view->direct_input && !view->guest_input_blocked)
         {
             queue_input(view, FVM_DESKTOP_EVENT_FOCUS, FVM_MOUSE_EVENT_MOVE, 0, 0);
         }
@@ -1162,7 +1192,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
             queued->text[sizeof(queued->text) - 1] = '\0';
         }
     }
-    if (view->direct_input && event->type == SDL_WINDOWEVENT && event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+    if (view->direct_input && !view->guest_input_blocked && event->type == SDL_WINDOWEVENT && event->window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
     {
         queue_input(view, FVM_DESKTOP_EVENT_FOCUS, FVM_MOUSE_EVENT_MOVE, 1, 0);
     }

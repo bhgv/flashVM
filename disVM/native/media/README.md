@@ -140,3 +140,5 @@ produces a deterministic byte sequence; no physical audio is claimed.
 The existing wrapper fetched and verified pinned SDL2 2.32.10; the native SDL
 dummy capture, playback and bounded-overflow test also passed (6 tests total, including the real StyxRPC FlashVM C-adapter test).
 Windows, macOS, Android builds and all physical devices remain unverified.
+
+- [DVI1 input through VFS](INPUT.md)

@@ -60,7 +60,7 @@ VM effects follow the core dispatch contracts. The regular player reports the
 error and closes the movie. A latched collection error prevents pumping until
 window teardown. The pump restores its reentry flag on every normal status path.
 Callbacks must not destroy/reenter the host presentation lifecycle or throw
-across C. [`fvm_desktop_window_pump_keyboard`](../frontend/common/window.h#L253) remains an internal compatibility
+across C. [`fvm_desktop_window_pump_keyboard`](../frontend/common/window.h#L260) remains an internal compatibility
 wrapper over the same shared FIFO with zero stage origin.
 
 Mouse cursor namespace installation is explicit for SWF5–8; listeners remain
@@ -125,8 +125,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_DESKTOP_PENDING_EVENTS` | macro / define | [frontend/common/window.h:10](../frontend/common/window.h#L10) |
-| `fvm_desktop_window_pump_input` | function | [frontend/common/window.h:249](../frontend/common/window.h#L249) |
-| `fvm_desktop_window_pump_keyboard` | function | [frontend/common/window.h:253](../frontend/common/window.h#L253) |
+| `fvm_desktop_window_pump_input` | function | [frontend/common/window.h:256](../frontend/common/window.h#L256) |
+| `fvm_desktop_window_pump_keyboard` | function | [frontend/common/window.h:260](../frontend/common/window.h#L260) |
 | `FVM_DesktopAudio` | struct | [frontend/common/audio.h:74](../frontend/common/audio.h#L74) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../include/flashvm/mouse.h#L37) |

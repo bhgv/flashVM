@@ -8,6 +8,7 @@
 
 #include "window_touch.inc"
 #include "window_resize.inc"
+#include "window_block_input.inc"
 
 
 int main(void)
@@ -138,7 +139,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!check_contacts(view) || !check_filtered_resize(view) || !check_classic_stage(view))
+    if (!check_contacts(view) || !check_delegated_input(view) || !check_filtered_resize(view) || !check_classic_stage(view))
     {
         fvm_desktop_window_close(view);
         return EXIT_FAILURE;

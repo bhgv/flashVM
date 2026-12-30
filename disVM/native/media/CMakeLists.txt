@@ -49,6 +49,10 @@ if(DVM_MEDIA_HOSTED)
     if(NOT TARGET StyxRpc::serve)
         find_package(StyxRpc CONFIG REQUIRED)
     endif()
+    add_library(disvm_input_tree STATIC input_tree.c)
+    target_include_directories(disvm_input_tree PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(disvm_input_tree PUBLIC StyxRpc::serve)
+    set_target_properties(disvm_input_tree PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
     add_library(disvm_camera_tree STATIC camera_tree.c)
     target_include_directories(disvm_camera_tree PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(disvm_camera_tree PUBLIC StyxRpc::serve)
@@ -99,6 +103,11 @@ if(BUILD_TESTING)
         else()
             set(pcm_test_port linux)
         endif()
+        add_executable(disvm-input-wire-test tests/input_wire.c tests/input_fixture.c)
+        target_link_libraries(disvm-input-wire-test PRIVATE disvm_input_tree StyxRpc::launch)
+        set_target_properties(disvm-input-wire-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+        add_test(NAME disvm-input-wire COMMAND disvm-input-wire-test)
+        set_tests_properties(disvm-input-wire PROPERTIES TIMEOUT 20)
         add_executable(disvm-camera-wire-test tests/camera_wire.c tests/camera_fixture.c)
         target_link_libraries(disvm-camera-wire-test PRIVATE disvm_camera_tree StyxRpc::launch)
         set_target_properties(disvm-camera-wire-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
@@ -170,6 +179,13 @@ if(BUILD_TESTING)
                 if(mode STREQUAL "jit")
                     set(mode_args --jit)
                 endif()
+                add_test(NAME "disvm-input-mounted-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"
+                    --provider "$<TARGET_FILE:disvm-input-wire-test>" --runtime "${DVM_MEDIA_DISVM}"
+                    --limbo "${DVM_MEDIA_LIMBO}" --module "${CMAKE_CURRENT_SOURCE_DIR}/../../upstream/module"
+                    --source "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted_input.b"
+                    --marker "PASS mounted DVI1 input" ${mode_args})
+                set_tests_properties("disvm-input-mounted-${mode}" PROPERTIES TIMEOUT 35)
                 add_test(NAME "disvm-camera-mounted-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"
                     --provider "$<TARGET_FILE:disvm-camera-wire-test>" --runtime "${DVM_MEDIA_DISVM}"

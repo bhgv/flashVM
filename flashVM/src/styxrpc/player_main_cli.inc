@@ -14,6 +14,7 @@ int main(int argc, char **argv)
     FVM_PairedMicSource microphone = {0};
     FVM_PairedAudioSource audio = {0};
     FVM_PairedCameraSource camera = {0};
+    FVM_PairedInputSource input = {0};
     unsigned serve_lane = PLAYER_SERVE_FORWARD;
     int flash_peer = 0;
     int windowed = 0, mode_seen = 0;
@@ -28,7 +29,7 @@ int main(int argc, char **argv)
              "       [--peer forward|reverse [--movie FILE]] [--symbols FILE.swd|FILE.sources]\n"
              "       [--symbols-for MOVIE.swf MOVIE.swd]...\n"
              "       [--microphone DATA CTL RATE CHANNELS] [--audioqueue PATH RATE CHANNELS] (DisVM only)\n"
-             "       [--camera DATA CTL WIDTH HEIGHT] (DisVM only)\n"
+             "       [--camera DATA CTL WIDTH HEIGHT] [--input DATA CTL CONTACTS] (DisVM only)\n"
              "       [--jit | --legacy-jit | --no-jit] [--window] [--capture PATH]");
         return 0;
     }
@@ -93,6 +94,15 @@ int main(int argc, char **argv)
             }
             i += 4;
         }
+        else if (!input.data && !strcmp(argv[i], "--input") && i + 3 < argc)
+        {
+            if (!fvm_paired_input_parse(&input, argv + i + 1))
+            {
+                fputs("flashvm_styx_player: invalid DisVM input grant\n", stderr);
+                return 2;
+            }
+            i += 3;
+        }
         else if (!audio.path && !strcmp(argv[i], "--audioqueue") && i + 3 < argc)
         {
             if (!fvm_paired_audio_parse(&audio, argv + i + 1))
@@ -128,9 +138,9 @@ int main(int argc, char **argv)
         fputs("flashvm_styx_player: too many SWD bundles\n", stderr);
         return 2;
     }
-    if ((microphone.data || audio.path || camera.data) && flash_peer)
+    if ((microphone.data || audio.path || camera.data || input.data) && flash_peer)
     {
-        fputs("flashvm_styx_player: --microphone, --audioqueue and --camera require a DisVM peer\n", stderr);
+        fputs("flashvm_styx_player: --microphone, --audioqueue, --camera and --input require a DisVM peer\n", stderr);
         return 2;
     }
     if (movie && !flash_peer)
@@ -149,7 +159,7 @@ int main(int argc, char **argv)
         {
             return 1;
         }
-        result = run_daemon(argv[2], mode, windowed, capture, &symbols, &microphone, &audio, &camera);
+        result = run_daemon(argv[2], mode, windowed, capture, &symbols, &microphone, &audio, &camera, &input);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
         return result;
@@ -188,7 +198,7 @@ int main(int argc, char **argv)
     }
     else
     {
-        result = run(fd, mode, view, serve_lane, flash_peer, movie, &symbols, &microphone, &audio, &camera, NULL);
+        result = run(fd, mode, view, serve_lane, flash_peer, movie, &symbols, &microphone, &audio, &camera, &input, NULL);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
     }

@@ -81,7 +81,7 @@ FVM_Result fvm_desktop_window_sync_stage(FVM_DesktopWindow *view, FVM_Context *c
         view->input.keyboard.struct_size = sizeof(view->input.keyboard);
         view->input.left = view->input.right = view->input.up = view->input.down = view->input.space = 0;
         view->input.key_code = view->input.key_down = 0;
-        result = fvm_input_reset_keyboard(context);
+        result = view->guest_input_blocked ? FVM_OK : fvm_input_reset_keyboard(context);
         if (result != FVM_OK)
         {
             return result;

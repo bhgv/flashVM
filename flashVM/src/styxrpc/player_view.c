@@ -69,6 +69,7 @@ struct FVM_PairedView
     FVM_DesktopWindow *window; /* Owned on the same thread as the VM. */
     ViewWake wake;            /* Native waiter for the server lane and worker completions. */
     int windowed;             /* Open a window after the first movie arrives. */
+    int remote_input;         /* Exclusive DisVM grant; no native guest events. */
     int trace_frames;         /* Opt-in capture-to-present timestamps on the SDL owner. */
     int painted;              /* The current canvas has an initial frame. */
     unsigned long seen_input; /* Native input serial applied to this movie. */
@@ -270,6 +271,7 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         {
             return -1;
         }
+        fvm_desktop_window_block_guest_input(view->window, view->remote_input);
         wake->event = SDL_RegisterEvents(1);
         if (!wake->mux || wake->event == (Uint32)-1 || pthread_create(&wake->thread, NULL, forward_wake, wake))
         {
@@ -298,13 +300,32 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     view->seen_input = input;
     if (fvm_desktop_window_status(view->window) != FVM_OK ||
         fvm_desktop_window_sync_stage(view->window, context) != FVM_OK ||
-        (!direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK))
+        (!view->remote_input && !direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK))
     {
         return -1;
     }
     return 1;
 }
 #endif
+
+
+/* EN/RU: See player_view.h. / См. player_view.h. */
+void fvm_paired_view_remote_input(FVM_PairedView *view, int enabled)
+{
+#ifdef FVM_STYXRPC_WINDOW
+    if (view)
+    {
+        view->remote_input = enabled != 0;
+        if (view->window)
+        {
+            fvm_desktop_window_block_guest_input(view->window, view->remote_input);
+        }
+    }
+#else
+    (void)view;
+    (void)enabled;
+#endif
+}
 
 
 /* EN/RU: See player_view.h. / См. player_view.h. */

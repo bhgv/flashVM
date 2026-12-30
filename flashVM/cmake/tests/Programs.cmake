@@ -470,6 +470,10 @@ if(FVM_BUILD_TESTS)
                  COMMAND flashvm_tests_avm2_register_dictionary --require-register-dictionary)
         add_test(NAME flashvm_tests_avm2_register_containers_native
                  COMMAND flashvm_tests_avm2_register_containers --require-register-containers)
+        # EN: The exhaustive container fixture exceeds 30 s on shared CPUs.
+        # RU: Полный тест контейнеров занимает более 30 с на общих CPU.
+        set_tests_properties(flashvm_tests_avm2_register_containers
+            flashvm_tests_avm2_register_containers_native PROPERTIES TIMEOUT 120)
         add_test(NAME flashvm_tests_avm2_register_strings_native
                  COMMAND flashvm_tests_avm2_register_strings --require-register-strings)
         add_test(NAME flashvm_tests_avm2_register_checkpoints_native

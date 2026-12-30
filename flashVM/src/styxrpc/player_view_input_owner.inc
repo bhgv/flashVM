@@ -51,12 +51,13 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         cancel_drag(view, 0);
 #endif
     }
+    direct = direct && !view->remote_input;
     fvm_desktop_window_host_input(view->window, direct);
     shortcuts = fvm_get_global(c, "styxTerminal", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
         fvm_object_get(c, object.object, "onTerminalEvent", &callback) == FVM_OK &&
         fvm_styxrpc_player_avm2_callback(c, &callback);
     closes = shortcuts && fvm_object_get(c, object.object, "windowCloseInStage", &enabled) == FVM_OK &&
         enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean;
-    fvm_desktop_window_stage_shortcuts(view->window, shortcuts, closes);
+    fvm_desktop_window_stage_shortcuts(view->window, shortcuts && !view->remote_input, closes && !view->remote_input);
     return direct;
 }

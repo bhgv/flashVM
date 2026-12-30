@@ -108,7 +108,7 @@ static int daemon_listener(const char *path, struct stat *identity)
  * RU: Запускать отдельный контекст и окно для каждого подключения. */
 static int run_daemon(const char *path, FVM_ExecutionMode mode, int windowed, const char *capture,
     const PlayerSymbolFiles *symbols, const FVM_PairedMicSource *microphone, const FVM_PairedAudioSource *audio,
-    const FVM_PairedCameraSource *camera)
+    const FVM_PairedCameraSource *camera, const FVM_PairedInputSource *input)
 {
     PlayerDaemon daemon;
     struct stat identity, current;
@@ -186,7 +186,7 @@ static int run_daemon(const char *path, FVM_ExecutionMode mode, int windowed, co
                     FVM_PairedView *view = fvm_paired_view_create(windowed, capture);
                     if (view)
                     {
-                        if (run(fd, mode, view, PLAYER_SERVE_FORWARD, 0, NULL, symbols, microphone, audio, camera, &daemon.stop))
+                        if (run(fd, mode, view, PLAYER_SERVE_FORWARD, 0, NULL, symbols, microphone, audio, camera, input, &daemon.stop))
                         {
                             fputs("flashvm_styx_player: local Styx session failed\n", stderr);
                         }

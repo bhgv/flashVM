@@ -75,6 +75,7 @@ typedef struct PlayerHost
     FVM_PairedMicrophone microphone; /* Explicit remote capture; owned per session. */
     FVM_PairedAudio audio; /* Explicit remote playback; owned per session. */
     FVM_PairedCamera camera; /* Explicit remote camera; owned per session. */
+    FVM_PairedInput input; /* Explicit remote input; owned per session. */
 } PlayerHost;
 
 
@@ -150,7 +151,7 @@ static void wake_raster_owner(void *lane)
 static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned serve_lane,
     int flash_peer, const char *movie, const PlayerSymbolFiles *symbols,
     const FVM_PairedMicSource *microphone, const FVM_PairedAudioSource *audio, const FVM_PairedCameraSource *camera,
-    const volatile sig_atomic_t *stopping)
+    const FVM_PairedInputSource *input, const volatile sig_atomic_t *stopping)
 {
     FVM_Config config;
     StyxRpcMessageType exchange_type;
@@ -186,6 +187,8 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     host.symbols = symbols;
     host.microphone.source = *microphone;
     host.camera.source = *camera;
+    host.input.source = *input;
+    fvm_paired_view_remote_input(view, input->data != NULL);
     host.audio.source = *audio;
     if (mux && (root || flash_peer) && fvm_config_init(&config) == FVM_OK &&
         fvm_runtime_create(&config, &runtime) == FVM_OK)
@@ -245,6 +248,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         host.session = root;
         host.microphone.session = root;
         host.camera.session = root;
+        host.input.session = root;
         host.audio.session = root;
         if (!root)
         {
@@ -260,10 +264,11 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         }
         else
         {
-            status = fvm_styxrpc_player_loop(server, playback, host.view, &host.terminal, &host.microphone, &host.audio, &host.camera, stopping);
+            status = fvm_styxrpc_player_loop(server, playback, host.view, &host.terminal, &host.microphone, &host.audio, &host.camera, &host.input, stopping);
             fvm_paired_audio_cancel(&host.audio);
             fvm_paired_mic_stop(host.microphone.worker);
             fvm_paired_camera_stop(host.camera.worker);
+            fvm_paired_input_stop(host.input.worker);
             if (!status && (!stopping || !__atomic_load_n(stopping, __ATOMIC_ACQUIRE)) &&
                 !fvm_paired_view_capture(view, playback))
             {
@@ -289,6 +294,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     styxclientshutdown(root);
     fvm_paired_mic_destroy(host.microphone.worker);
     fvm_paired_camera_destroy(host.camera.worker);
+    fvm_paired_input_destroy(host.input.worker);
     fvm_paired_audio_destroy(&host.audio);
     styxclientfree(root);
     phybidirfree(mux);

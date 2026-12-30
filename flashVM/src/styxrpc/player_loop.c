@@ -305,7 +305,7 @@ static int advance(FVM_StyxRpcPlayback *playback, double *deadline, double *sche
 
 /* EN/RU: See player_loop.h. / См. player_loop.h. */
 int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback, FVM_PairedView *view,
-    StyxRpcTerminal *terminal, FVM_PairedMicrophone *microphone, FVM_PairedAudio *audio, FVM_PairedCamera *camera,
+    StyxRpcTerminal *terminal, FVM_PairedMicrophone *microphone, FVM_PairedAudio *audio, FVM_PairedCamera *camera, FVM_PairedInput *input,
     const volatile sig_atomic_t *stopping)
 {
     unsigned long previous = 0;
@@ -347,6 +347,16 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         {
             fputs("flashvm_styx_player: camera dispatch failed\n", stderr);
             return 1;
+        }
+        if (fvm_paired_input_poll(input, playback, &wait_ms, &advanced) != FVM_OK)
+        {
+            fputs("flashvm_styx_player: input dispatch failed\n", stderr);
+            return 1;
+        }
+        if (advanced)
+        {
+            fvm_paired_view_invalidate(view);
+            events.due = 0;
         }
         if (!advance(playback, &deadline, &scheduled_period, &previous, &wait_ms, &advanced))
         {
@@ -399,6 +409,17 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         {
             fputs("flashvm_styx_player: camera dispatch failed\n", stderr);
             return 1;
+        }
+        advanced = 0;
+        if (fvm_paired_input_poll(input, playback, &wait_ms, &advanced) != FVM_OK)
+        {
+            fputs("flashvm_styx_player: input dispatch failed\n", stderr);
+            return 1;
+        }
+        if (advanced)
+        {
+            fvm_paired_view_invalidate(view);
+            events.due = 0;
         }
         presentation = fvm_paired_view_wait(view, wait_ms);
         if (presentation <= 0)

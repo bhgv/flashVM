@@ -19,3 +19,5 @@
 - [dvm_camera_tree_create](reference/dvm_camera_tree_create.ru.md)
 - [dvm_camera_tree_serve](reference/dvm_camera_tree_serve.ru.md)
 - [dvm_camera_tree_destroy](reference/dvm_camera_tree_destroy.ru.md)
+
+- [Ввод DVI1 через VFS](INPUT.ru.md) · [dvm_input_tree_create](reference/dvm_input_tree_create.ru.md) · [dvm_input_tree_serve](reference/dvm_input_tree_serve.ru.md) · [dvm_input_tree_destroy](reference/dvm_input_tree_destroy.ru.md)

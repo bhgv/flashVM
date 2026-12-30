@@ -303,3 +303,5 @@ revocation to the issuing fid. Use `StyxRpc::serve` on the publisher and
 [Format provenance](SOURCES.jsonl)
 
 [PCM queue status codec](PCM_QUEUE.md).
+
+[DVI1 input event codec](INPUT_STREAM.md).

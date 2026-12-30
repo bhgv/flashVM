@@ -1,5 +1,7 @@
 # Native paired Styx player
 
+
+[Keyboard, mouse and touch through DisVM](STYX_RPC_PLAYER_INPUT.md).
 [Русский](STYX_RPC_PLAYER.ru.md) · [Playback protocol](STYX_RPC_MODULES.md) · [File and module APIs](STYX_RPC.md)
 
 Explicit DisVM media grants: [SWF event, progressive and timeline audio output](STYX_RPC_PLAYER_AUDIO.md), [microphone](STYX_RPC_PLAYER_MICROPHONE.md), [camera](STYX_RPC_PLAYER_CAMERA.md). No local device fallback. `--audioqueue PATH RATE CHANNELS` also enables the retained root timeline PCM import policy.

@@ -106,6 +106,13 @@ typedef struct FVM_DesktopHostEvent
 } FVM_DesktopHostEvent;
 
 
+/* EN: Suppress native guest key/pointer/text/touch events. Keep window
+ * lifecycle and presentation. Owner only; clear pending transitions on change.
+ * RU: Запретить нативные события клавиш/мыши/текста/касания гостя.
+ * Сохранить lifecycle и показ; у владельца сбросить очередь при смене. */
+void fvm_desktop_window_block_guest_input(FVM_DesktopWindow *, int enabled);
+
+
 /* EN: Select script-polled input on this window, clearing old-mode transitions on change.
  * RU: Выбрать опрос событий сценой, сбросив события прошлого режима при переключении. */
 void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);

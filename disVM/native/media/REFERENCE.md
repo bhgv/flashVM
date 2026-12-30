@@ -19,3 +19,5 @@
 - [dvm_camera_tree_create](reference/dvm_camera_tree_create.md)
 - [dvm_camera_tree_serve](reference/dvm_camera_tree_serve.md)
 - [dvm_camera_tree_destroy](reference/dvm_camera_tree_destroy.md)
+
+- [DVI1 input through VFS](INPUT.md) · [dvm_input_tree_create](reference/dvm_input_tree_create.md) · [dvm_input_tree_serve](reference/dvm_input_tree_serve.md) · [dvm_input_tree_destroy](reference/dvm_input_tree_destroy.md)

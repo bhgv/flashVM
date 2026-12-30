@@ -15,6 +15,13 @@ struct StyxClient;
 FVM_PairedView *fvm_paired_view_create(int windowed, const char *capture);
 
 
+/* EN: Enable exclusive DisVM guest input before a window is created.
+ * Local close, expose and resize remain host responsibilities.
+ * RU: Подключить исключительный ввод DisVM до открытия окна.
+ * Закрытие, показ и размер окна остаются у хоста. */
+void fvm_paired_view_remote_input(FVM_PairedView *, int enabled);
+
+
 /* EN: Install window services and borrow the asset VFS for the movie's lifetime.
  * RU: Подключить оконные службы и заимствовать VFS ресурсов на время жизни фильма. */
 FVM_Result fvm_paired_view_install_input(FVM_PairedView *, FVM_Context *, struct StyxClient *);
