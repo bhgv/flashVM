@@ -19,6 +19,7 @@ struct FVM_GCPublishedRow
 {
     size_t row;                 /* Heap position, or graph.count for roots. */
     FVM_GCReferencePages pages; /* Retained immutable references in this row. */
+    bool strings_covered;      /* Worker resolved every string address against its prefix. */
 };
 
 

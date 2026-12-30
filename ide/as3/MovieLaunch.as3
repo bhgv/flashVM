@@ -14,7 +14,8 @@ package desktop {
         // RU: Копировать последовательные части отдельного запроса Test Movie или Debug Movie.
         public function receive(frame:*):* {
             var mode:String = frame.substr(29, 8);
-            if (mode != "00000002" && mode != "00000003" && mode != "00000006") {
+            if (mode != "00000001" && mode != "00000002" && mode != "00000003" &&
+                mode != "00000004" && mode != "00000006") {
                 return null;
             }
             var offset:Number = Number("0x" + frame.substr(37, 8));

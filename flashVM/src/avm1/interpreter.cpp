@@ -210,7 +210,7 @@ static FVM_Object *local_activation(FVM_Context *c, fvm_detail::map<fvm_detail::
         for (size_t at = c->lexical_scopes.size(); at; --at)
         {
             FVM_Object *scope = c->lexical_scopes[at - 1];
-            if (scope && &scope->properties == locals)
+            if (scope && &static_cast<FVM_GCPropertyValues<fvm_detail::string>::Map &>(scope->properties) == locals)
             {
                 return scope;
             }
@@ -701,7 +701,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                         }
                         activation->prototype = c->lexical_scopes.empty() ? 0 : c->lexical_scopes.back();
                         catch_scope.publish(activation);
-                        bindings = &activation->properties;
+                        bindings = &static_cast<FVM_GCPropertyValues<fvm_detail::string>::Map &>(activation->properties);
                     }
                     bool had_binding = false;
                     if (record.flags & FVM_AVM1_TRY_CATCH_REGISTER)

@@ -7,11 +7,14 @@
 #include "../../avm2/vector_value.hpp"
 #include "../../standard/movieclip_path_hull.hpp"
 #include "../../standard/text_state.hpp"
+#include "../../standard/bitmap_state.hpp"
+#include "../../core/movie_debug/preview_jobs.hpp"
 
 
 /* [GC:] EN/RU: See leaf_release.hpp. / См. leaf_release.hpp. */
 bool fvm_gc_leaf_release(const FVM_Object &object)
 {
     return !object.release_resource || fvm_movieclip_path::retained_hull(object) ||
-        fvm_textfield_leaf_release(object) || fvm_avm2::vector_leaf_release(object);
+        fvm_textfield_leaf_release(object) || fvm_avm2::vector_leaf_release(object) ||
+        fvm_bitmap_leaf_release(object) || fvm_preview_leaf_release(object) || fvm_debug_preview_leaf_release(object);
 }

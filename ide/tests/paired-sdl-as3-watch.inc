@@ -75,6 +75,11 @@ static int check_watch(SDL_Renderer *renderer)
         }
         if (!copied_watch("[47]  1047"))
         {
+            if (copied_watch("Reading fields"))
+            {
+                inspector_action(5, SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
+                return 0;
+            }
             if (++watch_pages > 8)
             {
                 fputs("Watch did not copy the final array field\n", stderr);

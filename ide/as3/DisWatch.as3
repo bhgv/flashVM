@@ -85,6 +85,34 @@ package desktop {
         }
 
 
+        // EN: Return the exact stop and selected frame for commands originating in source.
+        // RU: Вернуть точные остановку и кадр для команд из исходника.
+        public function sourceToken():String {
+            var data:* = this.data;
+            return data.stopKey == "" ? "" : data.stopKey + "/" + data.frame;
+        }
+
+
+        // EN: Pin a copied named path in the current Dis frame and reveal its Watch pane.
+        // RU: Закрепить именованный путь в копии кадра Dis и открыть его Watch.
+        public function pinSourceName(name:String):void {
+            var path:* = name.split(".");
+            var data:* = this.data;
+            var memory:* = this.memory;
+            var panel:* = this;
+            for (var index:Number = 0; index < path.length; index = index + 1) {
+                path[index] = MovieDebugData.hex(path[index]);
+            }
+            memory.pin(data.frame, path.join("/"));
+            if (!panel.visible) {
+                this.toggle();
+            } else {
+                panel.parent.reveal();
+                this.paint();
+            }
+        }
+
+
         // EN: Attach one native field with a background, position and height in stage pixels.
         // RU: Присоединить нативное поле с фоном, смещением и высотой в пикселях сцены.
         private function field(top:Number, height:Number, color:Number):* {

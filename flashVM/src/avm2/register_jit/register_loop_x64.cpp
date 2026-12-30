@@ -42,72 +42,34 @@ Location home(size_t index)
  * RU: Выбрать код арифметики AMD64 и поместить результат в назначенную позицию. */
 void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail::vector<Location> &values)
 {
-    const Location accumulator = {Accumulator, 0}, right = {RightWord, 0};
     switch (ins.opcode)
     {
     case RegisterLiteral:
+    {
         if (ins.output == NoRegisterValue)
         {
             return;
         }
-        bytes.push_back(0xb8); /* mov eax,imm32 */
+        const Location output = values[ins.output];
+        const Location target = {output.reg == NoMachineRegister ? Accumulator : output.reg, 0};
+        rex(bytes, 0, target.reg);
+        bytes.push_back(static_cast<unsigned char>(0xb8 + (target.reg & 7))); /* mov reg,imm32 */
         word(bytes, static_cast<uint32_t>(static_cast<int32_t>(ins.literal)));
-        move(bytes, values[ins.output], accumulator);
-        return;
-    case RegisterSignedWord:
-        move(bytes, accumulator, values[ins.left]);
-        move(bytes, values[ins.output], accumulator);
-        return;
-    case RegisterNot: case RegisterNegateWord:
-    {
-        move(bytes, accumulator, values[ins.left]);
-        word_unary(bytes, ins.opcode);
-        move(bytes, values[ins.output], accumulator);
+        move(bytes, output, target);
         return;
     }
+    case RegisterSignedWord:
+        move(bytes, values[ins.output], values[ins.left]);
+        return;
     case RegisterRead:
-        move(bytes, accumulator, home(ins.home));
-        move(bytes, values[ins.output], accumulator);
+        move(bytes, values[ins.output], home(ins.home));
         return;
     case RegisterWrite:
-        move(bytes, accumulator, values[ins.left]);
-        move(bytes, home(ins.home), accumulator);
+        move(bytes, home(ins.home), values[ins.left]);
         return;
     default:
-        break;
+        word_operation(bytes, ins, values.begin(), sizeof(int32_t));
     }
-    move(bytes, accumulator, values[ins.left]);
-    if (ins.right == NoRegisterValue)
-    {
-        if (word_literal(bytes, ins.opcode, static_cast<uint32_t>(ins.literal)))
-        {
-            move(bytes, values[ins.output], accumulator);
-        }
-        return;
-    }
-    move(bytes, right, values[ins.right]);
-    if (shift_word(bytes, ins.opcode))
-    {
-        move(bytes, values[ins.output], accumulator);
-        return;
-    }
-    switch (ins.opcode)
-    {
-    case RegisterAdd: bytes.push_back(0x01); break;      /* add eax,ecx */
-    case RegisterSubtract: bytes.push_back(0x29); break; /* sub eax,ecx */
-    case RegisterMultiply:
-        bytes.push_back(0x0f);
-        bytes.push_back(0xaf); /* imul eax,ecx */
-        bytes.push_back(0xc1);
-        move(bytes, values[ins.output], accumulator);
-        return;
-    case RegisterAnd: bytes.push_back(0x21); break;
-    case RegisterOr: bytes.push_back(0x09); break;
-    case RegisterXor: bytes.push_back(0x31); break;
-    default: return;
-    }
-    bytes.push_back(0xc8);
-    move(bytes, values[ins.output], accumulator);
 }
 
 /* EN: Emit an integer condition without binding its destinations.
@@ -119,19 +81,32 @@ PredicateJumps compare(Bytes &bytes, const RegisterCondition &condition, const f
         const PredicateJumps absent = {NoRegisterValue, NoRegisterValue};
         return absent;
     }
-    const Location accumulator = {Accumulator, 0}, right = {RightWord, 0};
-    move(bytes, accumulator, values[condition.left]);
+    Location left = values[condition.left];
+    if (left.reg == NoMachineRegister)
+    {
+        const Location accumulator = {Accumulator, 0};
+        move(bytes, accumulator, left);
+        left = accumulator;
+    }
+    Location right = left;
     if (condition.right == NoRegisterValue)
     {
-        bytes.push_back(0x85); /* test eax,eax */
-        bytes.push_back(0xc0);
+        rex(bytes, right.reg, left.reg);
+        bytes.push_back(0x85); /* test reg,reg */
     }
     else
     {
-        move(bytes, right, values[condition.right]);
-        bytes.push_back(0x39); /* cmp eax,ecx */
-        bytes.push_back(0xc8);
+        right = values[condition.right];
+        if (right.reg == NoMachineRegister)
+        {
+            const Location scratch = {RightWord, 0};
+            move(bytes, scratch, right);
+            right = scratch;
+        }
+        rex(bytes, right.reg, left.reg);
+        bytes.push_back(0x39); /* cmp r/m32,reg */
     }
+    bytes.push_back(static_cast<unsigned char>(0xc0 + (right.reg & 7) * 8 + (left.reg & 7)));
     const unsigned char conditions[] = {0x85, 0x84, 0x8c, 0x8e, 0x8f, 0x8d, 0x84, 0x85};
     const PredicateJumps jumps = {conditional(bytes, conditions[condition.predicate]), NoRegisterValue};
     return jumps;

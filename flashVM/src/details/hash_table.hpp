@@ -15,14 +15,22 @@ namespace fvm_detail
 
 
 /* Compute and return hash key. */
-inline unsigned long hash_key(const fvm_detail::string &s)
+inline unsigned long hash_bytes(const char *data, size_t size)
 {
     unsigned long h = 2166136261UL;
-    for (size_t i = 0; i < s.size(); ++i)
+    for (size_t i = 0; i < size; ++i)
     {
-        h = (h ^ (unsigned char)s[i]) * 16777619UL;
+        h = (h ^ (unsigned char)data[i]) * 16777619UL;
     }
     return h;
+}
+
+
+/* EN: Hash the owned string exactly as its counted borrowed key.
+ * RU: Хешировать строку так же, как её заимствованный ключ с длиной. */
+inline unsigned long hash_key(const fvm_detail::string &s)
+{
+    return hash_bytes(s.data(), s.size());
 }
 
 
@@ -347,6 +355,11 @@ template <class K, class V> class map
     }
 
 
+    /* EN: Borrow the first entry for a read-only traversal.
+     * RU: Заимствовать первую запись для обхода только на чтение. */
+    const entry *read_entries() const { return head_; }
+
+
     /* Return the iterator past the last element. */
     iterator end() const
     {
@@ -364,6 +377,30 @@ template <class K, class V> class map
         for (entry *e = buckets_[hash_key(key) % capacity_]; e; e = e->bucket_next)
         {
             if (e->first == key)
+            {
+                return iterator(e);
+            }
+        }
+        return end();
+    }
+
+
+    /* EN: Borrow an entry without mutable access, or return null if key is absent.
+     * RU: Заимствовать запись только для чтения либо вернуть null при отсутствии ключа. */
+    const entry *get_entry(const K &key) const { return find(key).operator->(); }
+
+
+    /* EN: For string keys, find counted bytes without allocating a temporary key.
+     * RU: Для строковых ключей найти байты с длиной без выделения временного ключа. */
+    iterator find_bytes(const char *data, size_t size) const
+    {
+        if (!capacity_)
+        {
+            return end();
+        }
+        for (entry *e = buckets_[hash_bytes(data, size) % capacity_]; e; e = e->bucket_next)
+        {
+            if (e->first.size() == size && std::memcmp(e->first.data(), data, size) == 0)
             {
                 return iterator(e);
             }

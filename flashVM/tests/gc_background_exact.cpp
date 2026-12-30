@@ -11,6 +11,8 @@
 #include "../ports/channel_sync.h"
 #include "../ports/thread_port.h"
 #include "flashvm/gc.h"
+#include "flashvm/stack.h"
+#include "flashvm/userdata.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -424,6 +426,8 @@ bool published_vectors(FVM_Context *context, bool audited)
         context->string_allocations.find(reinterpret_cast<size_t>(late_text.string)) != context->string_allocations.end();
 }
 
+#include "gc_background_properties.inc"
+
 }
 
 
@@ -475,6 +479,17 @@ int main()
             fvm_context_destroy(context);
         }
     }
+    FVM_Context *context = 0;
+    FVM_Stack *stack = 0;
+    const bool properties = fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_stack_create(context, &stack) == FVM_OK && published_properties(context, stack);
+    if (!properties)
+    {
+        std::fputs("published property and native stack regression\n", stderr);
+    }
+    fvm_stack_destroy(stack);
+    fvm_context_destroy(context);
+    passed = passed && properties;
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

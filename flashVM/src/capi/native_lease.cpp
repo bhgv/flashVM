@@ -182,6 +182,8 @@ static FVM_Result bind_lease(FVM_Context *context, const char *name, size_t leng
     try
     {
         context->native_leases[id] = anchor;
+        const FVM_GCReferences roots = {anchor, 0, 0};
+        context->native_lease_refs.store(id, roots);
         status = function ? fvm_function_create_native(context, forward, anchor, anchor, &created) :
             fvm_register_function_rooted_bytes(context, name, length, forward, anchor, anchor);
     }
@@ -192,6 +194,8 @@ static FVM_Result bind_lease(FVM_Context *context, const char *name, size_t leng
     if (status != FVM_OK)
     {
         context->native_leases.erase(id);
+        const FVM_GCReferences roots = {0, 0, 0};
+        context->native_lease_refs.store(id, roots);
         anchor->resource_result_valid = false;
         fvm_value_undefined(&anchor->resource_result);
         fvm_release_object_resource(context, anchor);
@@ -224,8 +228,10 @@ extern "C" FVM_Result fvm_native_lease_create(FVM_Context *context, FVM_NativeFu
 }
 
 
-/* [GC:] EN: Detach a preflighted anchor without calling the host or allocating.
- * RU: Отсоединить проверенную запись без вызова хоста и выделения памяти. */
+/* [GC:] EN: Detach a preflighted anchor without calling the host. A failed
+ * reference-page allocation leaves the lease removed and invalidates only its version.
+ * RU: Отсоединить проверенную запись без вызова хоста. Отказ выделения страницы
+ * не мешает отмене привязки и отключает только её версию. */
 static void detach(FVM_Context *context, FVM_NativeLease id, FVM_Object *anchor, Binding *binding)
 {
     binding->call = 0;
@@ -237,6 +243,8 @@ static void detach(FVM_Context *context, FVM_NativeLease id, FVM_Object *anchor,
         forget(context, anchor);
     }
     context->native_leases.erase(id);
+    const FVM_GCReferences roots = {0, 0, 0};
+    context->native_lease_refs.store(id, roots);
 }
 
 

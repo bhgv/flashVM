@@ -65,6 +65,10 @@ advanceDesktopSVGDebug = function(editor) {
         if (alive) {
             var loading = _root.pumpDesktopMovieAsset(editor, guest);
             var mapped = _root.acceptDesktopMovieAssetSources(editor, guest);
+            var edit = desktopDebugCondition;
+            if (edit && edit.pending && edit.guest == guest) {
+                var accepted = _root.pollDesktopMovieWatchValue(edit);
+            }
             if (editor.movieLeavingStop != guest.debugStop) {
                 editor.movieLeavingStop = 0;
             }
@@ -120,6 +124,9 @@ advanceDesktopSVGDebug = function(editor) {
                         var shown = _root.presentDesktopEditor(watch.window.pane);
                     }
                 }
+            }
+            if (editor.movieWatch && editor.movieWatch.pagePending) {
+                var page = _root.pollDesktopMovieWatchPage(editor.movieWatch);
             }
             var tree = editor.movieClipTree;
             if (tree.openScript) {

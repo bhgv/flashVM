@@ -611,6 +611,36 @@ Legacy tabs took 28.6% longer. Acceptance p95 rose in all modes, with a large
 register-mode acceptance outside the warm interval. The replay still
 exercises owner validation of mutable, unversioned parts of the graph.
 
+### Property and native root publication in the tab replay
+
+The same `check_as3_source_tabs.py --measure-tabs` replay alternated five
+sessions of each build and mode on Linux x86-64 Release, logical CPUs 0–3,
+SDL dummy, DisVM in JIT mode. The control already had independent guest
+clocks and published C stack roots. The published build adds property and
+lease versions, audited release and reuse during resource remark. Both
+players used the same desktop assets. Each cell has 160 warm clicks across
+1- and 151-line sources. Owner times are for individual ordinary acceptances
+across the whole session, including startup and shutdown. Times are in ms.
+
+| FlashVM mode | Click median | Click p95 | Click median speed ratio | Owner GC p95 / max |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 6.978 → 5.864 | 10.168 → 8.936 | 1.19× | 33.918 / 62.240 → 25.344 / 46.112 |
+| Legacy stack JIT | 7.986 → 6.886 | 10.958 → 9.733 | 1.16× | 25.704 / 33.762 → 25.853 / 44.389 |
+| Register JIT | 7.208 → 7.074 | 11.720 → 11.905 | 1.02× | 31.409 / 246.552 → 25.612 / 161.240 |
+
+Both builds reported zero capture and acceptance samples during the warm
+switch interval in all modes. The earlier 153.873 ms dispatch sample was
+outside that interval and did not time individual phases. In an intermediate
+control run an individual 126.410 ms acceptance spent 52.029 ms in release
+and remark and 52.885 ms in sweep. The intermediate candidate also produced
+401.394 ms before the additional reuse during resource remark. The largest
+final acceptance was 161.240 ms wall time and 133.726 ms owner CPU time. Its
+validation, finalization, release and sweep took 112.749, 25.384,
+18.651 and 4.456 ms. Ordinary validation and owner callbacks can still
+stall the display outside the warm interval. The longest warm register-JIT
+click took 273.927 ms with zero recorded GC capture or acceptance in that
+interval.
+
 ### Grouped source scrolling
 
 The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis

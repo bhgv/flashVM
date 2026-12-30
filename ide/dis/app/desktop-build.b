@@ -155,7 +155,11 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                         if (mode == 2) {
                             symbols = nil;
                         }
-                        publishrun(desktop, mode, session, name, result.launchsource, symbols, result.artifact);
+                        if (mode == 3 && desktop.snapshotmode == "paired-as3" && domains->suffix(name) != ".as3") {
+                            publishstandalonedebug(desktop, source, name, result.launchsource, symbols, result.artifact);
+                        } else {
+                            publishrun(desktop, mode, session, name, result.launchsource, symbols, result.artifact);
+                        }
                         return (0, "");
                     }
                     panecall(console, panes->SetText, "ActionScript playback needs the paired graphical player.", nil);
@@ -233,7 +237,23 @@ runhex(bytes: array of byte): string
 }
 
 
-RunBoundDebug: con 6; # AVM1 scene with a source index and SWD / сцена AVM1 с индексом исходников и SWD.
+RunBoundDebug: con 6; # Debug launch with an explicit source index / запуск с явным индексом исходников.
+
+
+# EN: Hand the ordinary AVM1 editor the same source index used for scene scripts.
+# Its captured slot identifies an untitled draft until the view admits the launch.
+# RU: Передать обычному редактору AVM1 тот же индекс, что используется для сцен.
+# Скопированный номер окна связывает безымянный черновик до приёма запуска.
+publishstandalonedebug(desktop: ref DesktopState, slot: int, path, source: string, symbols, image: array of byte)
+{
+    pathname := runhex(array of byte path);
+    compiled := swdstandalonesource(symbols, source);
+    index := "ABC1\n" + pathname + " " + runhex(array of byte compiled) + "\n";
+    metadata := "E|" + string slot + "|" + pathname + "\n";
+    data := pathname + "\n" + runhex(array of byte index) + "\n" + runhex(symbols) + "\n" +
+        runhex(image) + "\n" + runhex(array of byte metadata);
+    sendrun(desktop, RunBoundDebug, data);
+}
 
 
 # EN: Read the exact standalone source embedded by the SWD linker. Expanded

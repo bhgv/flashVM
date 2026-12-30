@@ -77,10 +77,10 @@ FVM_Result stored_watch_value(FVM_Context *c, FVM_Object *object, const fvm_deta
         {
             continue;
         }
-        fvm_detail::map<fvm_detail::string, FVM_Value>::iterator property = fvm_property_find(c, o->properties, name);
-        if (property != o->properties.end())
+        const FVM_Value *property = fvm_property_data(c, o->properties, name);
+        if (property)
         {
-            *out = property->second;
+            *out = *property;
             return FVM_OK;
         }
         if (o->resource_kind == FVM_RESOURCE_ARRAY && o->resource_result_valid &&
@@ -101,10 +101,10 @@ FVM_Result stored_watch_value(FVM_Context *c, FVM_Object *object, const fvm_deta
         }
         if (indexed && (o->resource_kind == FVM_RESOURCE_ARRAY || o->resource_kind == FVM_RESOURCE_OBJECT))
         {
-            fvm_detail::map<unsigned long, FVM_Value>::iterator slot = o->indexed.find(index);
-            if (slot != o->indexed.end())
+            const FVM_Value *slot = o->indexed.get(index);
+            if (slot)
             {
-                *out = slot->second;
+                *out = *slot;
                 return FVM_OK;
             }
         }

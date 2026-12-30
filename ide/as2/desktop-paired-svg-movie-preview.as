@@ -144,8 +144,8 @@ failDesktopSVGTest = function(editor, message) {
 };
 
 
-// EN: Request a guest tick and display only completed frames at the frozen rate.
-// RU: Запросить такт гостя и показывать готовые кадры с частотой снимка ролика.
+// EN: Poll the guest and display its latest completed frame.
+// RU: Опросить гостя и показать его последний готовый кадр.
 advanceDesktopSVGTest = function(editor) {
     var guest = editor.sceneMovie;
     if (!!guest * !editor.closed) {

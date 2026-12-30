@@ -64,7 +64,7 @@ void to_word(Bytes &bytes, unsigned int xmm)
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count)
+bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count, unsigned int target)
 {
     unsigned char operand;
     switch (opcode)
@@ -76,8 +76,9 @@ bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count)
     }
     if (count)
     {
+        rex(bytes, 0, target);
         bytes.push_back(count < 0 ? 0xd3 : count == 1 ? 0xd1 : 0xc1);
-        bytes.push_back(operand);
+        bytes.push_back(static_cast<unsigned char>(operand + (target & 7)));
         if (count > 1)
         {
             bytes.push_back(static_cast<unsigned char>(count));
@@ -88,31 +89,33 @@ bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count)
 
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-bool word_unary(Bytes &bytes, RegisterOpcode opcode)
+bool word_unary(Bytes &bytes, RegisterOpcode opcode, unsigned int target)
 {
     if (opcode != RegisterNot && opcode != RegisterNegateWord)
     {
         return false;
     }
+    rex(bytes, 0, target);
     bytes.push_back(0xf7);
-    bytes.push_back(opcode == RegisterNot ? 0xd0 : 0xd8); /* not or neg eax */
+    bytes.push_back(static_cast<unsigned char>((opcode == RegisterNot ? 0xd0 : 0xd8) + (target & 7)));
     return true;
 }
 
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-bool word_literal(Bytes &bytes, RegisterOpcode opcode, uint32_t value)
+bool word_literal(Bytes &bytes, RegisterOpcode opcode, uint32_t value, unsigned int target)
 {
     if (opcode == RegisterShiftLeft || opcode == RegisterShiftRight || opcode == RegisterShiftUnsigned)
     {
-        return shift_word(bytes, opcode, static_cast<int>(value));
+        return shift_word(bytes, opcode, static_cast<int>(value), target);
     }
     const uint32_t signed_byte_max = 127; /* Largest positive value encoded by a sign-extended byte. */
     const bool short_form = value <= signed_byte_max || value >= FVM_UINT32_MASK - signed_byte_max;
     if (opcode == RegisterMultiply)
     {
-        bytes.push_back(short_form ? 0x6b : 0x69); /* imul eax,eax,imm */
-        bytes.push_back(0xc0);
+        rex(bytes, target, target);
+        bytes.push_back(short_form ? 0x6b : 0x69); /* imul reg,reg,imm */
+        bytes.push_back(static_cast<unsigned char>(0xc0 + (target & 7) * 9));
     }
     else
     {
@@ -126,10 +129,11 @@ bool word_literal(Bytes &bytes, RegisterOpcode opcode, uint32_t value)
         case RegisterXor: arithmetic = 6; break;      /* xor */
         default: return false;
         }
-        if (short_form)
+        if (short_form || target)
         {
-            bytes.push_back(0x83);
-            bytes.push_back(static_cast<unsigned char>(0xc0 + arithmetic * 8));
+            rex(bytes, 0, target);
+            bytes.push_back(short_form ? 0x83 : 0x81);
+            bytes.push_back(static_cast<unsigned char>(0xc0 + arithmetic * 8 + (target & 7)));
         }
         else
         {
@@ -145,6 +149,83 @@ bool word_literal(Bytes &bytes, RegisterOpcode opcode, uint32_t value)
         word(bytes, value);
     }
     return true;
+}
+
+
+/* EN: Emit a two-register operation whose result stays in target.
+ * RU: Выпустить операцию двух регистров с результатом в target. */
+void word_registers(Bytes &bytes, RegisterOpcode opcode, unsigned int target, unsigned int source)
+{
+    unsigned char operation;
+    switch (opcode)
+    {
+    case RegisterAdd: operation = 0x01; break;
+    case RegisterSubtract: operation = 0x29; break;
+    case RegisterAnd: operation = 0x21; break;
+    case RegisterOr: operation = 0x09; break;
+    case RegisterXor: operation = 0x31; break;
+    case RegisterMultiply:
+        rex(bytes, target, source);
+        bytes.push_back(0x0f);
+        bytes.push_back(0xaf); /* imul reg,r/m32 */
+        bytes.push_back(static_cast<unsigned char>(0xc0 + (target & 7) * 8 + (source & 7)));
+        return;
+    default:
+        return;
+    }
+    rex(bytes, source, target);
+    bytes.push_back(operation);
+    bytes.push_back(static_cast<unsigned char>(0xc0 + (source & 7) * 8 + (target & 7)));
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void word_operation(Bytes &bytes, const RegisterInstruction &ins, const Location *values, size_t stride)
+{
+    const Location output = values[ins.output];
+    const Location scratch = {0, 0}, count = {1, 0};
+    Location dst = output.reg == NoMachineRegister ? scratch : output;
+    Location lhs = values[ins.left];
+    if (ins.right == NoRegisterValue)
+    {
+        move_word(bytes, dst, lhs, stride);
+        if (!word_unary(bytes, ins.opcode, dst.reg))
+        {
+            word_literal(bytes, ins.opcode, static_cast<uint32_t>(ins.literal), dst.reg);
+        }
+    }
+    else
+    {
+        Location rhs = values[ins.right];
+        if (ins.opcode == RegisterShiftLeft || ins.opcode == RegisterShiftRight || ins.opcode == RegisterShiftUnsigned)
+        {
+            move_word(bytes, count, rhs, stride);
+            move_word(bytes, dst, lhs, stride);
+            shift_word(bytes, ins.opcode, -1, dst.reg);
+        }
+        else
+        {
+            if (dst.reg == rhs.reg && lhs.reg != rhs.reg)
+            {
+                if (ins.opcode == RegisterSubtract)
+                {
+                    dst = scratch;
+                }
+                else
+                {
+                    std::swap(lhs, rhs);
+                }
+            }
+            if (rhs.reg == NoMachineRegister)
+            {
+                move_word(bytes, count, rhs, stride);
+                rhs = count;
+            }
+            move_word(bytes, dst, lhs, stride);
+            word_registers(bytes, ins.opcode, dst.reg, rhs.reg);
+        }
+    }
+    move_word(bytes, output, dst, stride);
 }
 
 

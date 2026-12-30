@@ -31,6 +31,38 @@ typename Entries::iterator fvm_property_find(FVM_Context *context, Entries &entr
 }
 
 
+/* EN: Borrow read-only own data, preserving Flash case folding in SWF4–6.
+ * RU: Заимствовать собственное значение для чтения с учётом регистра SWF4–6. */
+inline const FVM_GCPropertyValues<fvm_detail::string>::entry *fvm_property_data_entry(
+    FVM_Context *context, const FVM_GCPropertyValues<fvm_detail::string> &entries, const fvm_detail::string &name)
+{
+    typedef FVM_GCPropertyValues<fvm_detail::string>::entry Entry;
+    const Entry *found = entries.get_entry(name);
+    if (found || !context->swf_loaded || context->swf_info.version >= FVM_SWF_VERSION_7)
+    {
+        return found;
+    }
+    for (const Entry *entry = entries.read_entries(); entry; entry = entry->next)
+    {
+        if (fvm_avm1_folded_name_equal(entry->first, name))
+        {
+            return entry;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Borrow the value of a visible candidate; caller checks flags if needed.
+ * RU: Заимствовать значение найденного имени. Флаги при необходимости проверяет вызывающий. */
+inline const FVM_Value *fvm_property_data(
+    FVM_Context *context, const FVM_GCPropertyValues<fvm_detail::string> &entries, const fvm_detail::string &name)
+{
+    const FVM_GCPropertyValues<fvm_detail::string>::entry *entry = fvm_property_data_entry(context, entries, name);
+    return entry ? &entry->second : 0;
+}
+
+
 /* EN: Select the loaded context's AVM1 exclusion mask. AVM2 services use the
  * last AVM1 generation even when a newer container calls the native bridge.
  * RU: Выбрать маску AVM1 загруженного контекста. Для сервисов AVM2 действует
@@ -159,9 +191,9 @@ inline bool fvm_property_select_own_name(FVM_Context *context, FVM_Object *objec
     {
         return false;
     }
-    fvm_detail::map<fvm_detail::string, FVM_Value>::iterator data =
-        fvm_property_find(context, object->properties, name);
-    if (data != object->properties.end())
+    const FVM_GCPropertyValues<fvm_detail::string>::entry *data =
+        fvm_property_data_entry(context, object->properties, name);
+    if (data)
     {
         name = data->first;
         return true;

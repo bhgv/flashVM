@@ -60,13 +60,27 @@ sendDesktopWatchPage = function(watch, id, path, goal, skipped) {
         watch.pagePending = [query, id, path, cursor, goal, skipped, getTimer() + 3000];
         watch.pageNote = "Reading fields…";
         if (watch.localEditor) {
-            var reply = watch.localEditor.sceneMovie.watchPage(query);
-            if (!reply) {
-                reply = query + " 0 -1\t";
-            }
-            var received = _root.recvDesktopWatchPage(watch, reply);
+            var requested = _root.pollDesktopMovieWatchPage(watch);
         } else {
             var sent = desktopChromeCommands.push([1, 58, query]);
+        }
+    }
+};
+
+
+// EN: Consume the exact outstanding page on this guest's normal polling turn.
+// RU: Принять точную ожидающую страницу за обычный такт опроса этого гостя.
+pollDesktopMovieWatchPage = function(watch) {
+    var pending = watch.pagePending;
+    if (pending && watch.localEditor.sceneMovie) {
+        var reply = watch.localEditor.sceneMovie.pollWatchPage(pending[0]);
+        if (reply == true) {
+            var awake = _root.wakeDesktopSVGDebug(watch.localEditor);
+        } else {
+            if (!reply) {
+                reply = pending[0] + " 0 -1\t";
+            }
+            var received = _root.recvDesktopWatchPage(watch, reply);
         }
     }
 };

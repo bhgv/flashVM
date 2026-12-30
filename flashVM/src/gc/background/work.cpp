@@ -66,18 +66,19 @@ struct AddressSlot
  * Даже после отмены сравниваются только адреса и номера. */
 struct TracePublished
 {
-    const FVM_GCGraph &graph;                     /* Borrowed immutable job metadata. */
+    FVM_GCGraph &graph;                           /* Retained job and worker-completed coverage flags. */
     fvm_detail::vector<unsigned char> &live;      /* Worker-local object marks. */
     fvm_detail::vector<size_t> &pending;           /* Worker-local object stack. */
     fvm_detail::vector<unsigned char> &strings;   /* Worker-local string marks. */
     fvm_detail::vector<AddressSlot> addresses;     /* Opaque addresses in the sampled heap. */
+    bool strings_covered;                         /* Every string of the current source matched a range. */
 
 
     /* [GC:] EN: Initialize marks and pending borrowed from the tracing pass.
      * RU: Принять заимствованные метки и очередь из прохода сборки. */
-    TracePublished(const FVM_GCGraph &job, fvm_detail::vector<unsigned char> &objects,
+    TracePublished(FVM_GCGraph &job, fvm_detail::vector<unsigned char> &objects,
                    fvm_detail::vector<size_t> &stack, fvm_detail::vector<unsigned char> &strings)
-        : graph(job), live(objects), pending(stack), strings(strings)
+        : graph(job), live(objects), pending(stack), strings(strings), strings_covered(false)
     {
     }
 
@@ -124,7 +125,10 @@ struct TracePublished
     {
         TracePublished &trace = *static_cast<TracePublished *>(state);
         const size_t offset = reinterpret_cast<size_t>(text) - trace.graph.string_origin;
-        fvm_gc_mark_string_range(trace.graph.ranges, offset, trace.strings);
+        if (trace.strings.empty() || !fvm_gc_mark_string_range(trace.graph.ranges, offset, trace.strings))
+        {
+            trace.strings_covered = false;
+        }
     }
 
 
@@ -136,12 +140,14 @@ struct TracePublished
         {
             return;
         }
-        const FVM_GCVisitor visitor = {this, object, strings.empty() ? 0 : string, 0};
-        const FVM_GCPublishedRow *const end = graph.published.end();
-        const FVM_GCPublishedRow *item = std::lower_bound(graph.published.begin(), end, row, fvm_gc_before_published_row);
+        const FVM_GCVisitor visitor = {this, object, string, 0};
+        FVM_GCPublishedRow *const end = graph.published.end();
+        FVM_GCPublishedRow *item = std::lower_bound(graph.published.begin(), end, row, fvm_gc_before_published_row);
         for (; item != end && item->row == row; ++item)
         {
+            strings_covered = true;
             item->pages.visit(visitor);
+            item->strings_covered = strings_covered;
         }
     }
 };
@@ -253,8 +259,8 @@ void fvm_gc_free_retirement(FVM_GCRetirement *batch)
         FVM_Object *object = batch->objects[i];
         if (object->release_resource)
         {
-            /* [GC:] Only exact publication can leave an audited built-in
-             * release attached. / Точная приёмка оставляет лишь встроенный деструктор. */
+            /* [GC:] The owner detaches only audited callbacks with the batch.
+             * RU: С пакетом отделяются только проверенные функции освобождения. */
             object->release_resource(object->resource);
         }
         delete object;

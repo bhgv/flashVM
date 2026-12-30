@@ -78,7 +78,7 @@ extern "C"
  * RU: Привязать новый числовой слот к ref. При ошибке слот остаётся отсутствующим. */
 static FVM_Result bind_index(FVM_Context *c, FVM_Object *owner, unsigned long key, const FVM_Value *ref)
 {
-    if (owner->indexed.find(key) != owner->indexed.end())
+    if (owner->indexed.get(key))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -98,7 +98,7 @@ static FVM_Result bind_index(FVM_Context *c, FVM_Object *owner, unsigned long ke
         binding.type = FVM_VALUE_OBJECT;
         binding.object = holder;
         holder->resource_kind = FVM_RESOURCE_TABLE_INDEX_BINDING;
-        owner->indexed[key] = binding;
+        owner->indexed.set(key, binding);
     }
     return status;
 }
@@ -245,8 +245,7 @@ static FVM_Result set_index(FVM_Context *c, FVM_Object *o, unsigned long key, co
             }
             /* Only own data blocks loaded virtual dispatch; inherited data is skipped. */
             if (c->swf_loaded ? cursor == o && fvm_property_own_write_data(c, cursor, fvm_detail::string(name))
-                              : cursor->indexed.find(key) != cursor->indexed.end() ||
-                                    cursor->properties.find(name) != cursor->properties.end())
+                              : cursor->indexed.get(key) || cursor->properties.get(name))
             {
                 break;
             }
@@ -273,10 +272,10 @@ static FVM_Result set_index(FVM_Context *c, FVM_Object *o, unsigned long key, co
             return r;
         }
     }
-    fvm_detail::map<unsigned long, FVM_Value>::const_iterator current = o->indexed.find(key);
-    if (current != o->indexed.end())
+    const FVM_Value *current = o->indexed.get(key);
+    if (current)
     {
-        FVM_Object *holder = fvm_table_index_binding(current->second);
+        FVM_Object *holder = fvm_table_index_binding(*current);
         if (holder)
         {
             FVM_ObjectRootScope keep_holder(c, holder);
@@ -290,7 +289,7 @@ static FVM_Result set_index(FVM_Context *c, FVM_Object *o, unsigned long key, co
     }
     try
     {
-        o->indexed[key] = x;
+        o->indexed.set(key, x);
         fvm_property_clear_versions(c, o, watched_name);
         fvm_array_note_index(o, key);
     }
@@ -340,12 +339,12 @@ static FVM_Result get_index(FVM_Context *c, FVM_Object *o, unsigned long key, FV
                 cursor = cursor->prototype;
                 continue;
             }
-            fvm_detail::map<unsigned long, FVM_Value>::iterator i = cursor->indexed.find(key);
-            if (i != cursor->indexed.end())
+            const FVM_Value *value = cursor->indexed.get(key);
+            if (value)
             {
-                return fvm_table_read_entry(c, receiver, i->second, out);
+                return fvm_table_read_entry(c, receiver, *value, out);
             }
-            if (cursor->properties.find(name) != cursor->properties.end() ||
+            if (cursor->properties.get(name) ||
                 cursor->accessors.find(name) != cursor->accessors.end() ||
                 cursor->methods.find(name) != cursor->methods.end())
             {
@@ -370,10 +369,10 @@ static FVM_Result get_index(FVM_Context *c, FVM_Object *o, unsigned long key, FV
                 continue;
             }
         }
-        fvm_detail::map<unsigned long, FVM_Value>::const_iterator it = o->indexed.find(key);
-        if (it != o->indexed.end())
+        const FVM_Value *value = o->indexed.get(key);
+        if (value)
         {
-            return fvm_table_read_entry(c, receiver, it->second, out);
+            return fvm_table_read_entry(c, receiver, *value, out);
         }
         o = o->metatable;
     }

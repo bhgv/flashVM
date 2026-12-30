@@ -9,6 +9,7 @@
 #include "flashvm/table.h"
 #include "flashvm/function.h"
 #include "../core/styxrpc_view_hooks.h"
+#include "../gc/common/finalizer.hpp"
 #include <cstring>
 #include <cstdio>
 #include <new>
@@ -54,6 +55,13 @@ FVM_Result fvm_meta_register(FVM_Context *c, FVM_Object *m, const char *name, FV
 
 /* [GC:] Вызываем финализатор; он может сделать объект снова достижимым. */
 FVM_Result fvm_meta_finalize(FVM_Context *c, FVM_Object *o)
+{
+    return fvm_gc_finalize(c, o, 0);
+}
+
+
+/* [GC:] EN/RU: See finalizer.hpp. / См. finalizer.hpp. */
+FVM_Result fvm_gc_finalize(FVM_Context *c, FVM_Object *o, bool *dispatched)
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (!c || !o || o->owner != c)
@@ -75,34 +83,26 @@ FVM_Result fvm_meta_finalize(FVM_Context *c, FVM_Object *o)
         return FVM_OK;
     }
 
-    /* [GC:] Resolve the reserved key without allocating a temporary fvm_detail::string. */
-    fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::iterator it = m->metamethods.begin();
-    /* [GC:] Match the counted key exactly, excluding embedded-NUL or suffix lookalikes. */
-    while (it != m->metamethods.end() && (it->first.size() != 4 || std::memcmp(it->first.c_str(), "__gc", 4)))
-    {
-        ++it;
-    }
-    /* [GC:] Script finalizer resolution must also be safe when the allocator rejects every
-         * request. */
-    fvm_detail::map<fvm_detail::string, FVM_Value>::iterator script = m->properties.begin();
-    /* [GC:] Inspect existing property metadata without allocating or invoking user code. */
-    while (script != m->properties.end() &&
-           (script->first.size() != 4 || std::memcmp(script->first.c_str(), "__gc", 4)))
-    {
-        ++script;
-    }
+    const char name[] = "__gc"; /* Exact reserved key, including neither suffixes nor embedded NUL. */
+    fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::iterator it = m->metamethods.find_bytes(name, sizeof(name) - 1);
+    const FVM_Value *script = it != m->metamethods.end() ? 0 : m->properties.get_bytes(name, sizeof(name) - 1);
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (it == m->metamethods.end() &&
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        (script == m->properties.end() ||
-         (script->second.type != FVM_VALUE_STRING &&
+        (!script ||
+         (script->type != FVM_VALUE_STRING &&
           /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-          (script->second.type != FVM_VALUE_OBJECT ||
+          (script->type != FVM_VALUE_OBJECT ||
            /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-           !script->second.object->invocable.callback))))
+           !script->object || !script->object->invocable.callback))))
     { /* [GC:] A missing or noncallable handler consumes finalization without user code. */
         o->finalized = true;
         return FVM_OK;
+    }
+
+    if (dispatched)
+    {
+        *dispatched = true;
     }
 
     /* Initialization / Инициализация локального состояния. */
@@ -138,15 +138,15 @@ FVM_Result fvm_meta_finalize(FVM_Context *c, FVM_Object *o)
         {
             /* [GC:] Dispatch the previously resolved script finalizer without another key
                  * lookup. */
-            FVM_Result status = script->second.type == FVM_VALUE_OBJECT
+            FVM_Result status = script->type == FVM_VALUE_OBJECT
                                     /* [GC:] Операция в блоке управления достижимостью и временем жизни
                          * объектов.
                          */
-                                    ? fvm_function_invoke(c, script->second.object, o, 3, args, &result)
+                                    ? fvm_function_invoke(c, script->object, o, 3, args, &result)
                                     /* [GC:] Операция в блоке управления достижимостью и временем жизни
                          * объектов.
                          */
-                                    : fvm_avm1_call(c, script->second.string, o, 3, args, &result);
+                                    : fvm_avm1_call(c, script->string, o, 3, args, &result);
             /* [GC:] Pre-entry OOM leaves the object eligible for a later collection. */
             return invocation.complete(status);
         }

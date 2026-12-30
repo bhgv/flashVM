@@ -60,24 +60,24 @@ FVM_Result parent(FVM_Context *c, FVM_Object *clip, FVM_Object *&out)
 }
 
 /* Find the existing property spelling so accessor/method dispatch retains its owner contract. */
-template <class T>
+template <class Entries>
 
 
-bool key(fvm_detail::map<fvm_detail::string, T> &entries,
+bool key(const Entries &entries,
          const fvm_detail::string &name,
          bool sensitive,
          fvm_detail::string &out)
 {
     if (sensitive)
     {
-        if (entries.find(name) == entries.end())
+        if (!entries.get_entry(name))
         {
             return false;
         }
         out = name;
         return true;
     }
-    for (typename fvm_detail::map<fvm_detail::string, T>::iterator i = entries.begin(); i != entries.end(); ++i)
+    for (const typename Entries::entry *i = entries.read_entries(); i; i = i->next)
     {
         if (fvm_avm1_folded_name_equal(i->first, name))
         {

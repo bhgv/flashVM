@@ -83,10 +83,10 @@ FVM_Result fvm_property_resolve(FVM_Context *c,
         FVM_Value resolver;
         fvm_value_undefined(&resolver);
         bool stored = false;
-        fvm_detail::map<fvm_detail::string, FVM_Value>::iterator data = fvm_property_find(c, owner->properties, key);
-        if (data != owner->properties.end())
+        const FVM_Value *data = fvm_property_data(c, owner->properties, key);
+        if (data)
         {
-            resolver = data->second;
+            resolver = *data;
             stored = true;
         }
         else

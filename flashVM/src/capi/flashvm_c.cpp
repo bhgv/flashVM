@@ -12,6 +12,7 @@
 #include "../core/cursor_image.hpp"
 #include "../core/source_origin.hpp"
 #include "../gc/background/workers.hpp"
+#include "../core/movie_debug/preview_jobs.hpp"
 #include "../core/filesystem_internal.h"
 #include "../core/call_scope_constants.h"
 #include "../core/random_constants.h"
@@ -100,6 +101,7 @@ FVM_Result fvm_runtime_create_with_compute(const FVM_Config *config,
     runtime->copy_backend = fvm_port_select_copy_backend(runtime->acceleration_backend);
     runtime->compute = fvm_compute_start(provider, runtime->acceleration_backend);
     runtime->gc_workers = 0;
+    runtime->preview_jobs = 0;
     *out_runtime = runtime;
     return FVM_OK;
 }
@@ -110,6 +112,8 @@ void fvm_runtime_destroy(FVM_Runtime *runtime)
 {
     if (runtime)
     {
+        /* EN: Guests may still collect while retiring. RU: Завершающиеся гости ещё могут пользоваться GC. */
+        fvm_preview_jobs_destroy(runtime->preview_jobs);
         fvm_gc_workers_destroy(runtime->gc_workers);
         fvm_compute_stop(runtime->compute);
     }

@@ -516,6 +516,30 @@ x86-64 Release, one logical CPU. The values in ms are medians of batch medians.
 | Int32 branching | 15.542 → 14.665 | 10.321 → 11.909 | 0.076 → 0.057 | 1.33× / 257× / 209× |
 | Mixed Number/Int32 branching | 14.093 → 16.613 | 14.385 → 15.630 | 0.184 → 0.152 | 1.21× / 109× / 103× |
 
+#### Physical registers for Int32 on x64
+
+Word arithmetic, bitwise operations and comparisons now use the assigned
+machine registers directly. A shift with a variable count still uses `CL`.
+The emitter preserves the right operand when it shares the destination of a
+subtraction. A spilled value uses its existing slot. Mixed numeric regions
+use the same emitter when every operand and the result are proven Int32.
+[Word emitter](../src/avm2/register_jit/register_conversion_x64.cpp) ·
+[Control flow test](../tests/avm2_register_flow.cpp)
+
+Linux x86-64 Release, pinned to one logical CPU. Each build ran 13 series
+of 23 warm calls per scenario and mode, alternating with the retained
+v0.2906 binary. Times are medians of series medians in milliseconds.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT | Register speedup vs interpreter / legacy |
+| --- | ---: | ---: | ---: | ---: |
+| Int32 shifts | 15.673 | 14.476 | 0.049 | 320× / 295× |
+| Shifts with Number | 18.764 | 18.205 | 0.063 | 298× / 289× |
+| Int32 branching | 16.893 | 15.093 | 0.078 | 217× / 194× |
+| Mixed Number/Int32 branching | 21.786 | 20.727 | 0.160 | 136× / 130× |
+
+The retained register JIT medians were 0.053, 0.098, 0.129 and 0.170 ms
+in the same order. These microbenchmarks measure the loops after compilation.
+
 #### Instance fields and virtual calls
 
 The Linux AMD64 register compiler supports numeric fields of authored classes

@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 PROGRAMS = {
     "as1": "var value = 40;\nvalue = value + 2;\ntrace(value);\n",
+    "as2": "var value:Number = 40;\nvalue = value + 2;\ntrace(value);\n",
     "as3": """package {
     import flash.display.Sprite;
     public class Preview extends Sprite {
@@ -25,7 +26,7 @@ PROGRAMS = {
     }
 }
 """,
-}  # EN/RU: Exact guest output for both language profiles / точный вывод обоих профилей.
+}  # EN/RU: Exact guest output for all three language profiles / точный вывод трёх профилей.
 
 
 # EN: Start one installed desktop with an unchanged multi-fragment source and
@@ -42,11 +43,11 @@ def replay(args, work, language, mode, debug):
     environment = dict(os.environ, LD_PRELOAD=str(args.native_events),
                        SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
     environment.pop("FVM_REPLAY_MOVIE_DEBUG", None)
-    environment.pop("FVM_REPLAY_MOVIE_AS1", None)
+    environment.pop("FVM_REPLAY_MOVIE_AVM1", None)
     if debug:
         environment["FVM_REPLAY_MOVIE_DEBUG"] = "1"
-    if language == "as1":
-        environment["FVM_REPLAY_MOVIE_AS1"] = "1"
+    if language in ("as1", "as2"):
+        environment["FVM_REPLAY_MOVIE_AVM1"] = "1"
     entry = args.assets / "desktop-paired.dis"
     command = (args.disvm, "--styx-local-pair", args.player, mode, "--window", "--", "--at", "/rpc",
                "--assets", args.assets, "--document", "/" + name, "--", "--native-spawn", mode, entry)
@@ -56,7 +57,8 @@ def replay(args, work, language, mode, debug):
     except subprocess.TimeoutExpired as error:
         output = (error.stdout or b"") + (error.stderr or b"")
         raise RuntimeError(f"{name} {mode} did not finish\n{output.decode(errors='replace')}") from error
-    expected = ("stopped at entry", "reached a new stop after Step") if debug else ("presented guest output",)
+    expected = ("stopped at entry", "confirmed a breakpoint in the ordinary editor",
+                "reached a new stop after Step") if debug else ("presented guest output",)
     markers = tuple(f"PASS launch {attempt} {event}" for attempt in (1, 2) for event in expected)
     if (result.returncode or "independent panes and acknowledged shutdown" not in result.stdout or
             any(marker not in result.stdout for marker in markers)):
@@ -66,8 +68,8 @@ def replay(args, work, language, mode, debug):
     print(result.stdout, end="", flush=True)
 
 
-# EN: Exercise both guest languages and execution modes through Test and Debug.
-# RU: Проверить оба языка и оба режима исполнения через Test и Debug.
+# EN: Exercise three guest languages in both execution modes through Test and Debug.
+# RU: Проверить три языка в обоих режимах исполнения через Test и Debug.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "assets", "native-events"):

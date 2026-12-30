@@ -4,13 +4,14 @@
  */
 #include "../../core/sampler_state.hpp"
 #include "collect.hpp"
+#include "owner_phases.hpp"
 #include "strings.hpp"
 #include "../background/work.hpp"
 #include "../common/edges.hpp"
+#include "../common/finalizer.hpp"
 #include "../common/leaf_release.hpp"
 #include "../common/weak_object.hpp"
 #include "flashvm/metamethod.h"
-#include <algorithm>
 
 
 /* [GC:] EN: The pending stack contains only this owner's objects.
@@ -21,6 +22,7 @@ struct LiveTrace
     FVM_StringGCPlan *strings;                  /* Borrowed optional string ownership plan. */
     const FVM_GCGraph *graph;                   /* Borrowed worker reasoning for kept rows. */
     size_t row;                                /* Current kept row in the sampled heap. */
+    size_t published_row;                      /* First version at or after the last checked row. */
     fvm_detail::vector<FVM_Object *> pending;   /* Marked objects whose outgoing edges remain. */
 };
 
@@ -52,17 +54,22 @@ static void mark_string(void *data, const char *string)
  * сохранены, а её строки помечены. */
 static bool already_traced(void *data, const FVM_GCReferencePages &pages)
 {
-    const LiveTrace &trace = *static_cast<const LiveTrace *>(data);
+    LiveTrace &trace = *static_cast<LiveTrace *>(data);
     const fvm_detail::vector<FVM_GCPublishedRow> &published = trace.graph->published;
-    const FVM_GCPublishedRow *const end = published.end();
-    if (trace.row >= trace.graph->count || published.empty())
+    if (trace.row > trace.graph->count)
     {
         return false;
     }
-    const FVM_GCPublishedRow *item = std::lower_bound(published.begin(), end, trace.row, fvm_gc_before_published_row);
-    for (; item != end && item->row == trace.row; ++item)
+    const size_t count = published.size();
+    size_t &first = trace.published_row;
+    while (first < count && published[first].row < trace.row)
     {
-        if (pages.same_version(item->pages))
+        ++first;
+    }
+    for (size_t i = first; i < count && published[i].row == trace.row; ++i)
+    {
+        const FVM_GCPublishedRow &item = published[i];
+        if ((!trace.context->gc_strings_traced || item.strings_covered) && pages.same_version(item.pages))
         {
             ++trace.context->gc_background.stats.reused_versions;
             return true;
@@ -72,12 +79,14 @@ static bool already_traced(void *data, const FVM_GCReferencePages &pages)
 }
 
 
-/* [GC:] EN: Start with the worker's kept slots and the newborn tail. Walk
- * their current edges, including any wide rows omitted from the snapshot.
- * RU: Сохранить оставленные потоком и новые объекты. Обойти их текущие
- * ссылки, включая строки графа, пропущенные при копировании. */
+/* [GC:] EN: Start with the worker's kept slots and the newborn tail. A
+ * resource callback remark keeps rescued candidates from the previous pass.
+ * Those candidates are walked in full since the worker never traced them.
+ * RU: Начать с сохранённых потоком и новых объектов. После колбэка ресурса
+ * сохранить спасённых кандидатов прошлого прохода. Они обходятся полностью,
+ * поскольку фоновый поток их не обошёл. */
 static void mark_kept(FVM_Context *context, const FVM_GCGraph &graph, LiveTrace &trace,
-                      const FVM_GCVisitor &visitor)
+                      const FVM_GCVisitor &visitor, size_t newborn, bool preserve)
 {
     FVM_GCVisitor checked = visitor;
     if (!graph.published.empty())
@@ -85,13 +94,16 @@ static void mark_kept(FVM_Context *context, const FVM_GCGraph &graph, LiveTrace 
         checked.version = already_traced;
     }
     const size_t count = context->objects.size();
-    for (size_t i = 0; i < count; ++i)
+    for (size_t i = preserve ? newborn : 0; i < count; ++i)
     {
         context->objects[i]->gc_marked = true;
     }
-    for (size_t i = 0; i < graph.candidates.size(); ++i)
+    if (!preserve)
     {
-        context->objects[graph.candidates[i]]->gc_marked = false;
+        for (size_t i = 0; i < graph.candidates.size(); ++i)
+        {
+            context->objects[graph.candidates[i]]->gc_marked = false;
+        }
     }
     size_t kept = 0;
     for (size_t i = 0; i < graph.candidates.size(); ++i)
@@ -101,6 +113,11 @@ static void mark_kept(FVM_Context *context, const FVM_GCGraph &graph, LiveTrace 
         {
             trace.row = kept;
             fvm_gc_visit_edges(context->objects[kept], checked);
+        }
+        FVM_Object *object = context->objects[candidate];
+        if (preserve && object->gc_marked)
+        {
+            fvm_gc_visit_edges(object, visitor);
         }
         ++kept;
     }
@@ -128,10 +145,11 @@ static void mark_live(FVM_Context *context, FVM_StringGCPlan &strings, size_t ne
     trace.context = context;
     trace.strings = &strings;
     trace.graph = graph;
+    trace.published_row = 0;
     const FVM_GCVisitor visitor = {&trace, mark_object, context->gc_strings_traced ? mark_string : 0, 0};
     if (graph)
     {
-        mark_kept(context, *graph, trace, visitor);
+        mark_kept(context, *graph, trace, visitor, newborn, preserve);
         for (size_t i = 0; i < graph->candidates.size(); ++i)
         {
             FVM_Object *object = context->objects[graph->candidates[i]];
@@ -160,7 +178,13 @@ static void mark_live(FVM_Context *context, FVM_StringGCPlan &strings, size_t ne
             }
         }
     }
-    fvm_gc_visit_roots(context, visitor);
+    FVM_GCVisitor roots = visitor;
+    if (graph && !graph->published.empty())
+    {
+        trace.row = graph->count;
+        roots.version = already_traced;
+    }
+    fvm_gc_visit_roots(context, roots);
     while (!trace.pending.empty())
     {
         FVM_Object *object = trace.pending.back();
@@ -177,6 +201,26 @@ static void finish_background_pass(FVM_Context *context, const FVM_GCGraph &grap
     context->gc_allocations -= graph.debt;
     ++context->gc_background.stats.completed;
     context->gc_background.stats.detached += detached;
+}
+
+
+/* [GC:] EN: Defer physical resource cleanup only in a batch with no callback
+ * that can access VM state or resurrect a neighbour. Mixed batches retain
+ * their previous owner-side release order.
+ * RU: Отложить освобождение ресурсов только для пакета без колбэков, которые
+ * могут обратиться к VM или воскресить соседний объект. В смешанном пакете
+ * сохранить прежний порядок освобождения у владельца. */
+static bool defer_resources(const FVM_Context &context, const FVM_GCGraph &graph)
+{
+    for (size_t i = 0; i < graph.candidates.size(); ++i)
+    {
+        const FVM_Object *object = context.objects[graph.candidates[i]];
+        if (!object->gc_marked && !fvm_gc_leaf_release(*object))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 
@@ -201,6 +245,7 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
         ++context->gc_background.stats.validation_passes;
     }
     const size_t slots = graph ? graph->candidates.size() : original_count;
+    FVM_GCOwnerPhases phases(graph != 0);
     FVM_StringGCPlan strings(context, graph ? &graph->ranges : 0, graph ? &graph->string_marks : 0);
     mark_live(context, strings, original_count, graph, false);
     if (retired)
@@ -211,6 +256,7 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
             retired->strings.reserve(context->strings.size());
         }
     }
+    phases.done(FVM_GCOwnerPhases::Validate);
 
     FVM_Result status = FVM_OK;
     bool remark = false;
@@ -219,8 +265,7 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
         FVM_Object *object = context->objects[graph ? graph->candidates[i] : i];
         if (!object->gc_marked)
         {
-            remark = remark || (!object->finalized && object->metatable);
-            FVM_Result result = fvm_meta_finalize(context, object);
+            FVM_Result result = fvm_gc_finalize(context, object, &remark);
             if (result == FVM_OUT_OF_MEMORY && !object->finalized)
             {
                 /* [GC:] Retry a finalizer that could not even enter its callback. */
@@ -237,8 +282,10 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
         strings.reset();
         mark_live(context, strings, original_count, 0, graph != 0);
     }
+    phases.done(FVM_GCOwnerPhases::Finalize);
 
     bool release_can_publish = false;
+    const bool deferred = graph && retired && defer_resources(*context, *graph);
     size_t first_dead = context->objects.size();
     for (size_t i = 0; i < (graph ? slots : context->objects.size()); ++i)
     {
@@ -256,22 +303,26 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
              * RU: Проверенные деструкторы освобождают только частное
              * хранилище. Сохранить повторный обход для прочих
              * обработчиков, включая смешанные пакеты. */
-            if (!release_can_publish && !fvm_gc_leaf_release(*object))
+            if (!deferred)
             {
-                release_can_publish = true;
-            }
-            FVM_Result result = fvm_release_object_resource(context, object);
-            if (status == FVM_OK)
-            {
-                status = result;
+                if (!release_can_publish && !fvm_gc_leaf_release(*object))
+                {
+                    release_can_publish = true;
+                }
+                const FVM_Result result = fvm_release_object_resource(context, object);
+                if (status == FVM_OK)
+                {
+                    status = result;
+                }
             }
         }
     }
     if (release_can_publish)
     {
         /* [GC:] Resource callbacks can publish new edges to released shells. */
-        mark_live(context, strings, original_count, 0, true);
+        mark_live(context, strings, original_count, graph, true);
     }
+    phases.done(FVM_GCOwnerPhases::Release);
 
     FVM_WeakObjectRef::sweep(*context);
     if (!context->objects.empty() && context->objects.back()->gc_slot != context->objects.size() - 1)
@@ -311,6 +362,8 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     }
     context->objects.resize(kept);
     strings.sweep(retired ? &retired->strings : 0);
+    phases.done(FVM_GCOwnerPhases::Sweep);
+    phases.report(original_count, slots, remark, release_can_publish);
     if (reclaimed)
     {
         *reclaimed = freed;

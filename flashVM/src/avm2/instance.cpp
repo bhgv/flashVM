@@ -166,14 +166,14 @@ FVM_Result prototype_membership(const FVM_AVM2Movie &movie, const FVM_Value &val
         matches = native_prototype(movie, value, native);
         return FVM_OK;
     }
-    const Properties::const_iterator prototype = right->properties.find("prototype");
+    const FVM_Value *prototype = right->properties.get("prototype");
     matches = false;
-    if (prototype == right->properties.end() || prototype->second.type != FVM_VALUE_OBJECT ||
+    if (!prototype || prototype->type != FVM_VALUE_OBJECT ||
         value.type != FVM_VALUE_OBJECT || !value.object)
     {
         return FVM_OK;
     }
-    return has_native_prototype(*value.object, prototype->second.object, work, matches);
+    return has_native_prototype(*value.object, prototype->object, work, matches);
 }
 
 
@@ -209,8 +209,8 @@ FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &o
     {
         return status;
     }
-    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator member = storage->properties.find(key);
-    if (member == storage->properties.end())
+    const FVM_Value *member = storage->properties.get(key);
+    if (!member)
     {
         if (storage->resource_kind == FVM_RESOURCE_AVM2_INSTANCE && storage->accessors.find(key) != storage->accessors.end())
         {
@@ -219,7 +219,7 @@ FVM_Result read_dynamic(FVM_Object *storage, const FVM_Value &name, FVM_Value &o
         fvm_value_undefined(&out);
         return FVM_NOT_FOUND;
     }
-    out = member->second;
+    out = *member;
     return FVM_OK;
 }
 
@@ -241,7 +241,7 @@ FVM_Result write_dynamic(FVM_Context *context, FVM_Object *storage, const FVM_Va
     }
     if (status == FVM_OK)
     {
-        storage->properties[key] = retained;
+        storage->properties.set(key, retained);
     }
     return status;
 }
@@ -302,7 +302,7 @@ FVM_Result initialize_fields(const FVM_AVM2Movie &movie, FVM_Object *storage, co
             {
                 return result;
             }
-            storage->indexed[field_key(storage, i)] = value;
+            storage->indexed.set(field_key(storage, i), value);
         }
     }
     return FVM_OK;
@@ -312,8 +312,7 @@ FVM_Result initialize_fields(const FVM_AVM2Movie &movie, FVM_Object *storage, co
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
 const FVM_Value *stored_field(const FVM_Object *storage, size_t slot)
 {
-    const Slots::const_iterator match = storage->indexed.find(field_key(storage, slot));
-    return match == storage->indexed.end() ? 0 : &match->second;
+    return storage->indexed.get(field_key(storage, slot));
 }
 
 
@@ -364,7 +363,7 @@ FVM_Result capture_field(const FVM_AVM2Movie &movie, FVM_Object &storage, size_t
 /* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
 void restore_field(FVM_Object *storage, size_t slot, const FVM_Value &value)
 {
-    storage->indexed[field_key(storage, slot)] = value;
+    storage->indexed.set(field_key(storage, slot), value);
 }
 
 
@@ -396,7 +395,7 @@ FVM_Result set_field(Script &script, FVM_Object *storage, size_t slot, const FVM
     FVM_AVM2Movie &movie = script.movie;
     const Slot &field = movie.fields[slot].slot;
     const size_t key = field_key(storage, slot);
-    if (field.constant && (!init || storage->indexed.find(key) != storage->indexed.end()))
+    if (field.constant && (!init || storage->indexed.get(key)))
     {
         return raise_error(script.context, NativeReferenceError, "Cannot write read-only property",
                            FVM_AVM2_READ_ONLY_ERROR);
@@ -412,7 +411,7 @@ FVM_Result set_field(Script &script, FVM_Object *storage, size_t slot, const FVM
             FVM_ObjectRootScope retain(script.context, holder);
             return fvm_object_set(script.context, holder, FVM_TABLE_INDEX_VALUE, &converted);
         }
-        storage->indexed[key] = converted;
+        storage->indexed.set(key, converted);
         const size_t index = isolated_class(movie, storage);
         if (index != FVM_AVM2_NO_CLASS)
         {

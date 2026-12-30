@@ -169,17 +169,24 @@ void word_arithmetic(Bytes &bytes, RegisterOpcode opcode);
  * Return false for a non-shift opcode. A zero immediate emits no instruction.
  * RU: Сдвинуть eax на count (0–31) или на значение cl при отрицательном count.
  * Вернуть false для другой операции. При нулевой константе ничего не выпускать. */
-bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count = -1);
+bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count = -1, unsigned int target = 0);
 
 
 /* EN: Emit an operation on eax with an immediate word. Return false for another opcode.
  * RU: Выпустить операцию над eax и константой. Вернуть false для другой операции. */
-bool word_literal(Bytes &bytes, RegisterOpcode opcode, uint32_t value);
+bool word_literal(Bytes &bytes, RegisterOpcode opcode, uint32_t value, unsigned int target = 0);
 
 
 /* EN: Emit complement or wrapping negation of eax. Return false for any other opcode.
  * RU: Выпустить дополнение или отрицание eax по модулю. Вернуть false для другой операции. */
-bool word_unary(Bytes &bytes, RegisterOpcode opcode);
+bool word_unary(Bytes &bytes, RegisterOpcode opcode, unsigned int target = 0);
+
+
+/* EN: Emit an operation on proved Int32 values directly into its assigned home.
+ * The caller reserves eax and ecx and supplies the transfer cell stride.
+ * RU: Выпустить операцию проверенных Int32 прямо в назначенное место результата.
+ * Вызывающий резервирует eax и ecx и передаёт шаг ячеек обмена. */
+void word_operation(Bytes &bytes, const RegisterInstruction &ins, const Location *values, size_t stride);
 
 
 /* EN: Read or write an indexed Number in cell. Return the guard failure offset.

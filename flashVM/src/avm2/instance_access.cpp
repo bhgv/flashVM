@@ -31,7 +31,7 @@ FVM_Result has_dynamic(FVM_Object *storage, const FVM_Value &name, bool &present
     const FVM_Result status = fvm_property_key(name.string, fvm_value_string_size(&name), key);
     if (status == FVM_OK)
     {
-        present = storage->properties.find(key) != storage->properties.end() ||
+        present = storage->properties.get(key) ||
             (storage->resource_kind == FVM_RESOURCE_AVM2_INSTANCE && storage->accessors.find(key) != storage->accessors.end());
     }
     return status;

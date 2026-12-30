@@ -38,15 +38,32 @@ applyDesktopWatchValue = function(field) {
             var sent = _root.submitDesktopDisWatchValue(field);
         }
     } else {
-        var watch = field.valueWatch;
-        var guest = watch.localEditor.sceneMovie;
-        var member = field.member;
-        var parent = member[0];
-        if (watch.ready && guest == field.guest && guest.debugStop == field.stop &&
-            guest.setWatchValue(field.stop, parent.charAt(0), parent.substr(1) * 1, member[3], field.text)) {
-            var refreshed = _root.wakeDesktopSVGDebug(watch.localEditor);
+        if (!field.pending) {
+            var queued = _root.pollDesktopMovieWatchValue(field);
+        }
+    }
+};
+
+
+// EN: Poll a queued edit on the same guest, retaining rejected text for correction.
+// RU: Опросить правку у того же гостя, оставив отклонённый текст для исправления.
+pollDesktopMovieWatchValue = function(field) {
+    var watch = field.valueWatch;
+    var guest = watch.localEditor.sceneMovie;
+    var member = field.member;
+    var parent = member[0];
+    var reply = false;
+    if (guest && guest == field.guest && (field.pending || (watch.ready && guest.debugStop == field.stop))) {
+        reply = guest.pollWatchValue(field.stop, parent.charAt(0), parent.substr(1) * 1, member[3], field.text);
+    }
+    if (reply == null) {
+        field.pending = true;
+        var awake = _root.wakeDesktopSVGDebug(watch.localEditor);
+    } else {
+        if (reply) {
             var done = _root.clearDesktopDebugCondition();
         } else {
+            field.pending = false;
             field.problem = "Value rejected. Check its type and the current stop.";
             var painted = _root.paintDesktopDebugCondition(field);
         }

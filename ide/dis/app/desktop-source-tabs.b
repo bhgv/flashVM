@@ -30,7 +30,7 @@ sourcemovieroot(desktop: ref DesktopState, slot: int): int
 
 # EN: Find an existing group containing only these editors, or reserve an empty group.
 # RU: Найти группу только с этими редакторами либо зарезервировать пустую.
-sourcetabgroup(membership: Idemdi->Reply, members: int): int
+sourcetabgroup(membership: Idemdi->Reply, members, family: int): int
 {
     free := 0;
     for (group := 1; group <= len membership.tools; group++) {
@@ -38,7 +38,7 @@ sourcetabgroup(membership: Idemdi->Reply, members: int): int
             if (!free) {
                 free = group;
             }
-        } else if (membership.tools[group-1] == Idemdi->ActionScript) {
+        } else if (membership.tools[group-1] == family) {
             mask := 0;
             for (slot := 0; slot < len membership.containers; slot++) {
                 if (membership.containers[slot] == group) {
@@ -72,7 +72,7 @@ movesourcetab(desktop: ref DesktopState, slot, group: int, name: string): Idemdi
     desktop.request.operation = desk->SetSourceContainer;
     desktop.request.window = slot;
     desktop.request.phase = group;
-    desktop.request.x = mdi->ActionScript;
+    desktop.request.x = desktop.families[slot-1];
     desktop.request.title = name;
     desktop.view = deskcall(desktop.layout, desktop.request);
     if (desktop.view.status != desk->Ok) {
@@ -84,19 +84,19 @@ movesourcetab(desktop: ref DesktopState, slot, group: int, name: string): Idemdi
 
 # EN: Join existing editor owners without touching their buffers or undo histories.
 # RU: Объединить существующих владельцев редакторов, сохранив тексты и историю правок.
-groupmoviesources(desktop: ref DesktopState, members: int, name: string): int
+groupeditors(desktop: ref DesktopState, members: int, name: string, family: int): int
 {
     if (!members || !(members & (members - 1))) {
         return 0;
     }
     mdi := desktop.mdi;
     before := mdicall(desktop.membership, desktop.mdirevision, mdi->Snapshot, 0, 0);
-    group := sourcetabgroup(before, members);
+    group := sourcetabgroup(before, members, family);
     if (!group) {
         return 0;
     }
     if (before.tools[group-1] == 0) {
-        made := mdigroupcall(desktop.membership, desktop.mdirevision, mdi->Create, 0, group, mdi->ActionScript);
+        made := mdigroupcall(desktop.membership, desktop.mdirevision, mdi->Create, 0, group, family);
         if (made.status != mdi->Ok) {
             return 0;
         }
@@ -120,6 +120,47 @@ groupmoviesources(desktop: ref DesktopState, members: int, name: string): int
         }
     }
     return group;
+}
+
+
+# EN: Group authored or project ActionScript sources through the ordinary tab owner.
+# RU: Собрать исходники сцены или проекта AS у обычного владельца вкладок.
+groupmoviesources(desktop: ref DesktopState, members: int, name: string): int
+{
+    return groupeditors(desktop, members, name, Idemdi->ActionScript);
+}
+
+
+# EN: Group already-open Limbo sources listed by the current local debug image.
+# RU: Собрать уже открытые исходники Limbo из каталога текущего образа отладки.
+groupdissources(desktop: ref DesktopState, catalog: string)
+{
+    if (desktop.snapshotmode != "paired-as3" || desktop.localdebug == nil ||
+        len catalog < 4 || catalog[:4] != "dis:") {
+        return;
+    }
+    (count, rows) := desktop.sys->tokenize(catalog, "\n");
+    if (count < 2) {
+        return;
+    }
+    members := 0;
+    for (slot := 0; slot < len desktop.windows; ++slot) {
+        if (desktop.windows[slot] == nil || desktop.families[slot] != Idemdi->Source) {
+            continue;
+        }
+        path := sourcetabpath(desktop, slot+1);
+        if (desktop.windows[slot] == desktop.localeditor) {
+            path = desktop.localpath;
+        }
+        key := runhex(array of byte path);
+        for (paths := tl rows; paths != nil; paths = tl paths) {
+            if (hd paths == key) {
+                members |= 1 << slot;
+                break;
+            }
+        }
+    }
+    groupeditors(desktop, members, desktop.localpath, Idemdi->Source);
 }
 
 

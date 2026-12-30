@@ -379,10 +379,18 @@ package desktop {
         // EN: On a local guest tick, admit at most one page and repaint the retained inspector.
         // RU: За такт локального гостя прочитать не более одной страницы и обновить инспектор.
         public function pollPage(port:*, guest:*, repaint:*, canvas:* = null):Boolean {
+            var request:String = this.pagePending;
+            var reply:* = null;
             if (guest == null || port == null || port.readMovieDebugPage == null) {
                 return false;
             }
-            if (this.needsPage()) {
+            if (request != "") {
+                reply = port.readMovieDebugPage(guest, request);
+                if (reply === true) {
+                    return false;
+                }
+                this.acceptPage(reply, request);
+            } else if (this.needsPage()) {
                 this.page(port, guest);
             } else if (canvas == null || !this.restoreCardPage(port, guest, canvas.restorePages())) {
                 return false;
@@ -479,7 +487,7 @@ package desktop {
         // EN: Admit only an exact outstanding task, stop, object and cursor reply.
         // RU: Принять ответ только для точной ожидающей задачи, остановки, объекта и смещения.
         public function acceptPage(reply:*, request:*):void {
-            if (request == "" || request != this.pagePending) {
+            if (request == "" || request != this.pagePending || reply === true) {
                 return;
             }
             this.pagePending = "";

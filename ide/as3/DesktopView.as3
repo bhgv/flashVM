@@ -107,6 +107,10 @@ package {
             var movieDebug:* = movie.editorDebug;
             workspace.reference = menu.reference;
             workspace.movieDebug = movieDebug;
+            var commands:* = this.commands;
+            var dis:* = commands.disEditor;
+            workspace.disDebug = dis;
+            dis.point = this.sourceGutterPoint;
             movieDebug.sources = workspace;
             this.sources = workspace;
             this.gesture = new PaneGesture();
@@ -592,11 +596,11 @@ package {
                 sources.caretPoint(event, this.sourceGutterPoint)) {
                 return;
             }
-            var movieDebug:* = movie.editorDebug;
             var focusedSource:* = sources.sourceAt(event.target);
-            if (this.fileTicket == "" && !confirm.visible && focusedSource != null &&
+            var shortcutSlot:Number = focusedSource == null ? layout.front : event.target.parent.slot;
+            if (this.fileTicket == "" && !confirm.visible &&
                 (event.keyCode == 116 || event.keyCode == 117 || event.keyCode == 122) &&
-                movieDebug.editorUnit(focusedSource) > 0) {
+                sources.movieUnit(shortcutSlot) > 0) {
                 movie.controlKey(event);
                 return;
             }
@@ -701,7 +705,7 @@ package {
                 }
                 count = count + 1;
                 if (count == 16) {
-                    return this.redraw && !gesture.movingWindow() ? true : 0;
+                    break;
                 }
                 packet = port.recv();
             }
@@ -797,7 +801,8 @@ package {
             if (gesture.movingWindow()) {
                 return -1;
             }
-            return this.paintTerminalTurn(sourceChanged, cameraChanged, selectedRetainedTab, count == 0);
+            var next:* = this.paintTerminalTurn(sourceChanged, cameraChanged, selectedRetainedTab, count == 0);
+            return count == 16 && next !== true ? 0 : next;
         }
 
 

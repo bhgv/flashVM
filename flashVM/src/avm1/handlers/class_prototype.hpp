@@ -8,11 +8,11 @@
 
 
 /* Select the prototype field under an explicit source-movie policy or the ambient context. */
-template <class T>
-inline typename fvm_detail::map<fvm_detail::string, T>::iterator
-fvm_avm1_prototype_slot(FVM_Context *c, fvm_detail::map<fvm_detail::string, T> &entries, unsigned int movie_version)
+template <class Entries>
+inline typename Entries::iterator
+fvm_avm1_prototype_slot(FVM_Context *c, Entries &entries, unsigned int movie_version)
 {
-    typename fvm_detail::map<fvm_detail::string, T>::iterator found = entries.find(FVM_CLASS_PROTOTYPE_NAME);
+    typename Entries::iterator found = entries.find(FVM_CLASS_PROTOTYPE_NAME);
     bool folded =
         movie_version ? movie_version < FVM_SWF_VERSION_7 : c->swf_loaded && c->swf_info.version < FVM_SWF_VERSION_7;
     if (found != entries.end() || !folded)

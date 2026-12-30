@@ -37,6 +37,7 @@
 #include "flashvm/avm1_connections.h"
 #include "flashvm/avm1_movie_loader.h"
 #include "../details/hash_table.hpp"
+#include "../gc/common/property_values.hpp"
 #include "../details/string.hpp"
 #include "../details/vector.hpp"
 #include "xml_settings.hpp"
@@ -233,11 +234,11 @@ struct FVM_ScriptBodyEntry
 struct FVM_Object
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 {
-    fvm_detail::map<fvm_detail::string, FVM_Value> properties; /* [GC:] Named own property values. */
+    FVM_GCPropertyValues<fvm_detail::string> properties; /* [GC:] Named own property values. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_detail::map<fvm_detail::string, unsigned int> attributes; /* [GC:] Named property attribute flags. */
     fvm_detail::map<fvm_detail::string, FVM_AccessorEntry> accessors; /* [GC:] Named native getter/setter pairs. */
-    fvm_detail::map<unsigned long, FVM_Value> indexed;                /* [GC:] Numeric own property values. */
+    FVM_GCPropertyValues<unsigned long> indexed;                      /* [GC:] Numeric own property values. */
     uint64_t array_insertion_order; /* EN: Array data insertion counter. RU: Счётчик вставок данных в Array. */
     FVM_Object *metatable;          /* [GC:] Metadata object used for metamethod dispatch. */
     FVM_Context *owner;             /* [GC:] Owner responsible for the lifetime of this resource. */

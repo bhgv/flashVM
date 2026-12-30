@@ -3,11 +3,14 @@
  * RU: Исполнять отлаживаемый ролик в его потоке и останавливать на действиях AVM1 с корнями.
  */
 #include "player_preview_debug_state.hpp"
+#include "preview_clock.hpp"
+#include "flashvm/swf.h"
 #include "../../../ports/monotonic_port.h"
 #include "../../gc/background/background.h"
 #include "../../jit/mode_internal.hpp"
 #include "../source_debug_view.h"
 #include "../crash_internal.hpp"
+#include "../debug_watch_mailbox.hpp"
 #include "flashvm/property.h"
 #include "../../../../common/debug/abc_source.h"
 #include <cfloat>
@@ -111,13 +114,17 @@ void apply_scene(Session &session)
 }
 
 
-/* EN: Apply a queued source point with the mailbox locked, on the VM owner only.
- * RU: Применить ожидающую точку под блокировкой очереди только у владельца VM. */
+/* EN: Dequeue with the latch held. Scan the guest's source and change its point
+ * outside the latch, then reacquire it to acknowledge the same pending command.
+ * RU: Забрать команду под замком. Поиск исходника и установка точки выполняются
+ * вне замка, затем под ним подтверждается та же команда. */
 void apply_point(Session &session)
 {
-    MoviePoint &point = session.movie.point;
+    MovieDebug &movie = session.movie;
+    MoviePoint point = movie.point;
     if (point.pending)
     {
+        fvm_port_sync_unlock(movie.sync);
         const char *path = session.movie.abc.path(point.unit);
         if (!path && session.movie.symbols.empty() && session.movie.start_at_source && point.unit == 1)
         {
@@ -145,8 +152,10 @@ void apply_point(Session &session)
                     point.condition_size) :
                 fvm_debug_set_source_breakpoint(session.guest.context, point.unit, point.line, point.enabled);
         }
-        point.pending = false;
-        ++point.ack;
+        fvm_port_sync_lock(movie.sync);
+        movie.point.status = point.status;
+        movie.point.pending = false;
+        ++movie.point.ack;
     }
 }
 
@@ -161,11 +170,11 @@ FVM_Result checkpoint(void *borrowed, bool &pause)
     {
         return FVM_OK;
     }
-    const bool closing = movie.cancel;
-    if (!closing)
+    if (!movie.cancel)
     {
         apply_point(session);
     }
+    const bool closing = movie.cancel;
     pause = movie.command == MoviePause;
     if (pause)
     {
@@ -223,104 +232,7 @@ FVM_Result resume(Session &session, MovieCommand command)
 }
 
 
-/* EN: Copy locals and stack at a stop before exposing its token. Keep the last
- * completed raster, because the renderer may run getters and alter the stopped context.
- * RU: Скопировать локальные значения и стек перед публикацией номера остановки.
- * Оставить последний готовый растр: отрисовка может вызвать getter и изменить VM. */
-FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, void *borrowed)
-{
-    Session &session = *static_cast<Session *>(borrowed);
-    MovieDebug &movie = session.movie;
-    if (session.enter_source)
-    {
-        session.enter_source = false;
-        if (!point->line && fvm_debug_step_source(context, 0) == FVM_OK)
-        {
-            return FVM_OK;
-        }
-    }
-    FVM_DebugSourcePosition source;
-    const bool mapped = point->line && fvm_debug_current_source(context, &source) == FVM_OK;
-    FVM_DebugSnapshot copied = {};
-    FVM_DebugWatchIndex index;
-    copied.stop = fvm_debug_stop_id(movie.tasks);
-    if (!copied.stop || !fvm_debug_capture_snapshot(&copied, context, point, &index))
-    {
-        return FVM_ERROR;
-    }
-    copied.stopped = 1;
-    fvm_detail::vector<char> scene_rows;
-    fvm_detail::vector<unsigned char> scene_pixels;
-    if (session.scene.stopped(session.guest) && session.scene.draw(session.guest) == FVM_OK)
-    {
-        changed_pixels(session, scene_pixels);
-    }
-    session.scene.encode(scene_rows);
-    fvm_port_sync_lock(movie.sync);
-    movie.sample = copied;
-    movie.watch.pending = 0;
-    movie.source_unit = mapped ? source.module_id : 0;
-    if (mapped && !movie.source_unit)
-    {
-        movie.source_unit = movie.abc.unit(source.source, source.source_size);
-        if (!movie.source_unit && movie.symbols.empty() && movie.start_at_source &&
-            source.source_size == sizeof(FVM_ABC_IDE_SOURCE) - 1 &&
-            !std::memcmp(source.source, FVM_ABC_IDE_SOURCE, source.source_size))
-        {
-            movie.source_unit = 1;
-        }
-    }
-    movie.source_line = mapped ? source.line : 0;
-    movie.command = MovieIdle;
-    copy_trace(session);
-    commit_scene(session, scene_rows, scene_pixels);
-    while (!movie.cancel)
-    {
-        apply_point(session);
-        apply_scene(session);
-        if (movie.cancel || movie.command != MovieIdle)
-        {
-            break;
-        }
-        if (movie.watch.pending)
-        {
-            movie.watch.accepted = fvm_debug_watch_page(context, &index, &movie.watch.query, &movie.watch.page);
-            movie.watch.pending = 0;
-            fvm_port_sync_signal_all(movie.sync);
-        }
-        if (movie.edit.pending)
-        {
-            FVM_DebugSnapshot updated = {};
-            if (movie.edit.stop == movie.sample.stop)
-            {
-                updated.stop = fvm_debug_stop_id(movie.tasks);
-            }
-            movie.edit.accepted = updated.stop && apply_value_edit(context, index, movie.edit);
-            movie.edit.pending = false;
-            if (movie.edit.accepted)
-            {
-                fvm_debug_watch_release(&index);
-                std::memset(&index, 0, sizeof(index));
-                if (!fvm_debug_capture_snapshot(&updated, context, point, &index))
-                {
-                    updated.length = 0;
-                }
-                updated.stopped = 1;
-                movie.sample = updated;
-            }
-            fvm_port_sync_signal_all(movie.sync);
-        }
-        fvm_port_sync_wait(movie.sync);
-    }
-    const bool closing = movie.cancel;
-    const MovieCommand command = movie.command;
-    movie.sample.stopped = 0;
-    fvm_port_sync_signal_all(movie.sync);
-    movie.command = MovieIdle;
-    fvm_port_sync_unlock(movie.sync);
-    fvm_debug_watch_release(&index);
-    return closing ? FVM_ERROR : resume(session, command);
-}
+#include "player_preview_debug_run_stop.inc"
 
 
 /* EN: Render only between VM calls. Prepare the copy before taking the mailbox latch.
@@ -396,11 +308,21 @@ void run(Session &session)
 {
     MovieDebug &movie = session.movie;
     const fvm_detail::vector<unsigned char> &symbols = movie.symbols;
-    double deadline;
     if (!session.guest.open(movie.swf, movie.mode, movie.font) || session.assets.bind() != FVM_OK)
     {
         return;
     }
+    FVM_SWFInfo info;
+    info.struct_size = sizeof(info);
+    if (fvm_swf_info(session.guest.context, &info) != FVM_OK)
+    {
+        return;
+    }
+    const double authored = info.frame_rate_fixed8 ? info.frame_rate_fixed8 / 256.0 : 12.0;
+    const double rate = movie.requested_rate ? movie.requested_rate : authored;
+    fvm_port_sync_lock(movie.sync);
+    movie.rate = rate;
+    fvm_port_sync_unlock(movie.sync);
     const int indexed = movie.abc_index;
     if (indexed < 0 || (!indexed && !symbols.empty() &&
             fvm_debug_load_swd(session.guest.context, movie.swf.begin(), movie.swf.size(),
@@ -418,37 +340,38 @@ void run(Session &session)
     workers.state = movie.tasks;
     fvm_async_worker_setup(session.guest.context, &workers);
     session.enter_source = movie.start_at_source;
+    double now;
     if (!publish(session) ||
         fvm_debug_set_breakpoint_handler(session.guest.context, breakpoint, &session) != FVM_OK ||
-        fvm_debug_step_action(session.guest.context) != FVM_OK || !fvm_port_monotonic_ms(&deadline))
+        fvm_debug_step_action(session.guest.context) != FVM_OK || !fvm_port_monotonic_ms(&now))
     {
         return;
     }
+    FVM_PreviewClock clock(now, rate);
     fvm_debug_set_checkpoint_probe(session.guest.context, checkpoint, &session);
     for (;;)
     {
-        double now;
         bool handled;
         if (!dispatch(session, handled) || !fvm_port_monotonic_ms(&now))
         {
             return;
         }
-        if (now >= deadline)
+        if (clock.due(now))
         {
-            if (session.guest.advance() != FVM_OK || !fvm_port_monotonic_ms(&now))
+            clock.advance(now);
+            if (session.guest.advance() != FVM_OK)
             {
                 return;
             }
-            deadline = now + movie.period;
             handled = true;
         }
-        if (handled && !publish(session))
+        if ((handled && !publish(session)) || !fvm_port_monotonic_ms(&now))
         {
             return;
         }
         fvm_port_sync_lock(movie.sync);
-        const bool wait = movie.cancel || movie.input_count || movie.point.pending || movie.scene_input.pending || movie.assets.answered ||
-            fvm_port_sync_wait_ms(movie.sync, static_cast<unsigned long>(deadline - now + 1)) != 0;
+        const bool wait = movie.cancel || movie.input_count || movie.point.pending || movie.scene_input.pending ||
+            movie.assets.answered || clock.due(now) || fvm_port_sync_wait_ms(movie.sync, clock.wait(now));
         fvm_port_sync_unlock(movie.sync);
         if (!wait)
         {
@@ -463,16 +386,20 @@ void run(Session &session)
 void fvm_paired_run_debug_movie(void *borrowed)
 {
     MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
-    Session session(movie);
-    try
     {
-        run(session);
+        Session session(movie);
+        try
+        {
+            run(session);
+        }
+        catch (const std::bad_alloc &)
+        {
+        }
+        fvm_debug_tasks_cancel(movie.tasks);
+        fvm_port_sync_lock(movie.sync);
+        copy_trace(session);
+        movie.failed = !movie.cancel;
+        fvm_port_sync_unlock(movie.sync);
     }
-    catch (const std::bad_alloc &)
-    {
-    }
-    fvm_port_sync_lock(movie.sync);
-    copy_trace(session);
-    movie.failed = !movie.cancel;
-    fvm_port_sync_unlock(movie.sync);
+    fvm_paired_relinquish_debug(movie);
 }

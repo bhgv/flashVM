@@ -148,6 +148,11 @@ static void advance_watch_step(SDL_Renderer *renderer)
         }
         if (!copied_watch("[47]  1047"))
         {
+            if (copied_watch("Reading fields"))
+            {
+                copy_watch_graph();
+                return;
+            }
             if (!copied_watch("Page Down reads more") || ++pages > 6)
             {
                 char *clipboard = SDL_GetClipboardText();

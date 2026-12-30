@@ -562,16 +562,16 @@ FVM_Result sort_indices(fvm_detail::vector<unsigned long> &values, FVM_ArrayWork
 }
 
 /* Collect complete numeric names without truncating embedded NULs. */
-template <class T>
+template <class Entries>
 
 
-FVM_Result names(fvm_detail::map<fvm_detail::string, T> &entries,
+FVM_Result names(const Entries &entries,
                  unsigned long start,
                  unsigned long end,
                  fvm_detail::map<unsigned long, bool> &indices,
                  FVM_ArrayWorkScope &work)
 {
-    for (typename fvm_detail::map<fvm_detail::string, T>::iterator i = entries.begin(); i != entries.end(); ++i)
+    for (const typename Entries::entry *i = entries.read_entries(); i; i = i->next)
     {
         FVM_Result status = work.step();
         if (status != FVM_OK)

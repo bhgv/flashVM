@@ -75,6 +75,7 @@
     fvm_detail::map<fvm_detail::string, FVM_Object *>
         function_objects;                            /* [GC:] Registered script Function instances. */
     fvm_detail::map<unsigned long, FVM_Object *> native_leases; /* [GC:] Revocable callback roots / Отзываемые вызовы. */
+    FVM_GCReferencePages native_lease_refs; /* [GC:] Published lease anchors / Опубликованные ссылки привязок. */
     struct FVM_NativeModule *native_modules; /* Intrusive host handle list / Список handle хоста. */
     bool native_module_busy; /* Host module operation prevents teardown / Операция модуля блокирует завершение. */
     fvm_detail::vector<FVM_Object *> lexical_scopes; /* [GC:] Captured lexical scope chain. */
@@ -107,7 +108,7 @@
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_detail::map<fvm_detail::string, FVM_StackEntry> stack_functions; /* [GC:] Registered stack API functions. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    fvm_detail::vector<fvm_detail::vector<FVM_Value> *>
+    fvm_detail::vector<class FVM_GCValueBuffer *>
         /* [GC:] Регистрируем временный стек значений среди корней контекста. */
         gc_stacks;                                      /* Temporary value stacks exposed to the collector. */
     FVM_Object *global;                                 /* [GC:] Global ActionScript object of this context. */

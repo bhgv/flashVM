@@ -40,20 +40,28 @@ package desktop {
             var row:* = null;
             var identity:String = "";
             var layers:* = [];
+            var scene:Boolean = false;
             for (var i:Number = 0; i < rows.length; i = i + 1) {
                 row = rows[i];
                 row = row.split("|");
                 if (row[0] == "D" && row.length >= 2 && sources != null) {
+                    scene = true;
                     identity = sources.boundIdentity(Number(row[1]));
                     if (identity != "") {
                         bound[identity] = row.length == 2 ? "" : row[2];
                     }
+                } else if (row[0] == "E" && row.length >= 3 && sources != null) {
+                    identity = sources.sourceTarget(Number(row[1]));
+                    if (identity != "") {
+                        bound[identity] = MovieDebugData.text(row[2]);
+                    }
                 } else if (row[0] == "L" && row.length >= 4) {
+                    scene = true;
                     layers.push(row);
                 }
             }
             this.bound = bound;
-            this.scene = metadata != "";
+            this.scene = scene;
             this.cache = {};
             index.replace(symbols);
             inspector.sceneLayers(layers);
@@ -121,7 +129,10 @@ package desktop {
             }
             var bound:* = this.bound;
             var index:* = this.index;
-            var path:* = this.scene ? bound[buffer.identity] : buffer.documentPath;
+            var path:* = bound[buffer.identity];
+            if (path == null && !this.scene) {
+                path = buffer.documentPath;
+            }
             return path != null && path.charAt(0) == "/" ? index.namedUnit(path) : this.editorUnit(buffer);
         }
 
@@ -156,6 +167,13 @@ package desktop {
         // EN: Capture a clicked source line and a simple named property path, without evaluating code.
         // RU: Скопировать строку щелчка и простой путь свойства без выполнения кода.
         public function target(event:*, unit:Number, watchUnit:Number = 0):* {
+            return MovieEditorDebug.captureTarget(event, this.retainedStop, unit, watchUnit);
+        }
+
+
+        // EN: Build a shared source menu selection from a stop token and one source row.
+        // RU: Собрать общий выбор меню по токену остановки и строке исходника.
+        public static function captureTarget(event:*, stop:*, unit:Number, watchUnit:Number):* {
             var field:* = event.target;
             var point:* = field.globalToLocal(new Point(event.stageX, event.stageY));
             var scalar:Number = field.getCharIndexAtPoint(point.x, point.y);
@@ -165,12 +183,12 @@ package desktop {
                 return null;
             }
             var name:String = "";
-            if (this.retainedStop > 0 && (unit > 0 || watchUnit > 0)) {
+            if (stop && (unit > 0 || watchUnit > 0)) {
                 name = MovieEditorDebug.expression(contents, at);
             }
             var pane:* = field.parent;
             var caption:String = pane is DesktopPane ? pane.documentTitle() : "";
-            return [this.retainedStop, unit, contents.substr(0, at).split("\n").length, name,
+            return [stop, unit, contents.substr(0, at).split("\n").length, name,
                 watchUnit > 0 ? watchUnit : unit, caption];
         }
 

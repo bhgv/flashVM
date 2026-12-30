@@ -1,0 +1,99 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Route copied Limbo debug positions and actions to the ordinary editor.
+ * RU: Направлять копии позиций и команды отладки Limbo в обычный редактор.
+ */
+package desktop {
+    public final class DisEditorDebug {
+        public var point:*; // EN/RU: Shared gutter command / общая команда колонки.
+        private var watch:*; // EN/RU: Current Dis inspector / текущий инспектор Dis.
+        private var copies:* = {}; // EN/RU: Accepted source bytes / принятые исходники.
+        private var entry:String = ""; // EN/RU: Compiled entry path / путь точки входа.
+        private var identity:String = ""; // EN/RU: Entry editor generation / поколение редактора точки входа.
+        private var path:String = ""; // EN/RU: Exact path of stopped frame / точный путь остановленного кадра.
+        private var line:Number = 0; // EN/RU: One-based reported row / строка остановки с единицы.
+
+
+        // EN: Borrow the existing inspector for all Limbo Watch commands.
+        // RU: Использовать существующий инспектор для всех команд Watch Limbo.
+        public function DisEditorDebug(watch:*) {
+            this.watch = watch;
+        }
+
+
+        // EN: Admit exact accepted entry and include copies delivered by the local build owner.
+        // RU: Принять точные копии точки входа и включений владельца локальной сборки.
+        public function source(fields:*, main:Boolean, sources:*):void {
+            var file:String = MovieDebugData.text(fields[0]);
+            if (main) {
+                this.copies = {};
+                this.entry = file;
+                this.identity = sources.sourceTarget(Number(fields[2]));
+            }
+            var copies:* = this.copies;
+            copies[file] = MovieDebugData.text(fields[1]);
+        }
+
+
+        // EN: Record a stopped Dis frame from the same symbolic header as Watch.
+        // RU: Запомнить остановленный кадр Dis из того же заголовка символов, что у Watch.
+        public function status(active:Boolean, header:*):void {
+            var parts:* = active && header is String ? header.split(" ") : [];
+            this.path = parts.length == 5 && parts[2] != "-" ? MovieDebugData.text(parts[2]) : "";
+            this.line = this.path == "" ? 0 : Number(parts[0]);
+        }
+
+
+        // EN: Match the current stopped source to the same compiled text, including an untitled entry.
+        // RU: Сверить остановку с тем же собранным текстом, включая безымянную точку входа.
+        public function editorUnit(buffer:*):Number {
+            var copies:* = this.copies;
+            var field:* = buffer.field;
+            var path:String = buffer.identity == this.identity ? this.entry : buffer.documentPath;
+            if (path == "" || this.line <= 0 || field == null) {
+                return 0;
+            }
+            if (path.charAt(0) != "/") {
+                path = "/" + path;
+            }
+            var source:* = copies[path];
+            var text:* = field.text;
+            if (path != this.path || source == null || text != source) {
+                return 0;
+            }
+            return Number("0x" + buffer.identity.substr(0, 8));
+        }
+
+
+        // EN: Return the current execution row only for the matching editable source.
+        // RU: Вернуть строку исполнения лишь для совпавшего редактируемого исходника.
+        public function execution(buffer:*):Number {
+            return this.editorUnit(buffer) > 0 ? this.line : 0;
+        }
+
+
+        // EN: Use the common source context-menu coordinate and current frame token.
+        // RU: Использовать общую координату меню исходника и токен текущего кадра.
+        public function target(event:*, unit:Number):* {
+            var watch:* = this.watch;
+            return MovieEditorDebug.captureTarget(event, watch.sourceToken(), unit, unit);
+        }
+
+
+        // EN: Use the same command that the ordinary gutter and its key send.
+        // RU: Отправить ту же команду, что колонка и её клавиша в обычном редакторе.
+        public function toggle(slot:Number, line:Number):void {
+            var send:* = this.point;
+            send(slot, line);
+        }
+
+
+        // EN: Pin a copied path only while the context menu's stop and frame still match.
+        // RU: Закрепить скопированный путь, пока совпадают кадр и остановка меню.
+        public function addWatch(target:*):void {
+            var watch:* = this.watch;
+            if (target[0] != "" && target[0] == watch.sourceToken()) {
+                watch.pinSourceName(target[3]);
+            }
+        }
+    }
+}

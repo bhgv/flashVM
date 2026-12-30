@@ -37,6 +37,11 @@ struct FVM_BitmapState
 FVM_BitmapState *fvm_bitmap_pixels(FVM_Object *);
 
 
+/* [GC:] EN: Check whether this bitmap's native storage can be retired independently.
+ * RU: Проверить возможность независимо освободить нативное хранилище изображения. */
+bool fvm_bitmap_leaf_release(const FVM_Object &object);
+
+
 /* EN: Borrow a renderable bitmap resource from the protected owner object.
  * RU: Заимствовать изображение для отрисовки из защищённого объекта владельца. */
 FVM_BitmapState *fvm_bitmap_paint_source(FVM_Object *);

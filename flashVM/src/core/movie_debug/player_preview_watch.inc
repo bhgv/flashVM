@@ -27,18 +27,21 @@ bool timeline_watch(MovieDebug &movie, const FVM_DebugWatchQuery &query, FVM_Deb
         {
             out = movie.watch.page;
         }
+        if (!movie.watch.pending)
+        {
+            movie.watch.query.stop = 0;
+        }
     }
     fvm_port_sync_unlock(movie.sync);
     return accepted;
 }
 
 
-/* EN: Accept one counted query string from the AS handle and return copied text or false.
- * RU: Принять строку запроса с длиной от AS и вернуть текст-копию либо false. */
-FVM_Result watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *borrowed)
+/* EN: Return a copied page, true when a polled request is still in flight, or false on refusal.
+ * RU: Вернуть копию страницы, true при незавершённом опросе либо false при отказе. */
+FVM_Result read_watch(FVM_Context *owner, MovieDebug &movie, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, bool poll)
 {
-    MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
     FVM_DebugWatchQuery query;
     FVM_DebugWatchPage page;
     fvm_value_boolean(out, false);
@@ -47,9 +50,32 @@ FVM_Result watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM
     {
         return FVM_OK;
     }
-    const bool accepted = query.task ? fvm_debug_tasks_watch(movie.tasks, &query, &page) != 0 :
-        timeline_watch(movie, query, page);
-    if (accepted)
+    FVM_WatchExchange status = FVM_WATCH_REFUSED;
+    if (!poll)
+    {
+        const bool accepted = query.task ? fvm_debug_tasks_watch(movie.tasks, &query, &page) != 0 :
+            timeline_watch(movie, query, page);
+        status = accepted ? FVM_WATCH_READY : FVM_WATCH_REFUSED;
+    }
+    else if (query.task)
+    {
+        status = fvm_debug_tasks_poll_watch(movie.tasks, query, page);
+    }
+    else
+    {
+        fvm_port_sync_lock(movie.sync);
+        if (!movie.cancel && movie.command == MovieIdle && movie.sample.stopped && movie.sample.stop == query.stop &&
+            fvm_debug_task_command(movie.tasks, FVM_DEBUG_TASK_IDLE, 0, &query.task) < 0)
+        {
+            status = fvm_debug_watch_exchange(movie.watch, movie.sync, query, page);
+        }
+        fvm_port_sync_unlock(movie.sync);
+    }
+    if (status == FVM_WATCH_PENDING)
+    {
+        fvm_value_boolean(out, true);
+    }
+    else if (status == FVM_WATCH_READY)
     {
         char bytes[FVM_DEBUG_WATCH_HEADER_MAX + FVM_DEBUG_WATCH_PAGE_MAX];
         size_t used = fvm_debug_watch_page_text(&query, &page, bytes, sizeof(bytes));
@@ -62,12 +88,38 @@ FVM_Result watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM
 }
 
 
-/* EN: Send a bounded value edit to the paused timeline and wait for its owner to acknowledge it.
- * RU: Отправить ограниченную правку остановленному таймлайну и дождаться ответа владельца. */
-FVM_Result watch_value(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
+/* EN: Retain the standalone request/reply method for direct host clients.
+ * RU: Сохранить прямой синхронный вызов для самостоятельных клиентов хоста. */
+FVM_Result watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *borrowed)
 {
-    MovieDebug &movie = *static_cast<MovieDebug *>(borrowed);
+    return read_watch(owner, *static_cast<MovieDebug *>(borrowed), argc, args, out, false);
+}
+
+
+/* EN: Submit or poll a page on an IDE owner without waiting for VM work.
+ * RU: Отправить запрос или опросить страницу из IDE без ожидания VM. */
+FVM_Result poll_watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *borrowed)
+{
+    return read_watch(owner, *static_cast<MovieDebug *>(borrowed), argc, args, out, true);
+}
+
+
+/* EN: Compare exact edit identities and bytes, ignoring mutable status flags.
+ * RU: Сравнить точные идентификаторы и байты, оставив в стороне флаги обработки. */
+bool same_edit(const MovieValueEdit &left, const MovieValueEdit &right)
+{
+    return left.stop == right.stop && left.parent == right.parent && left.kind == right.kind &&
+        left.name_size == right.name_size && left.value_size == right.value_size &&
+        !std::memcmp(left.name, right.name, left.name_size) && !std::memcmp(left.value, right.value, left.value_size);
+}
+
+
+/* EN: Submit or receive a bounded edit. For polling callers null means in flight.
+ * RU: Отправить правку или получить ответ. При опросе null означает, что правка выполняется. */
+FVM_Result edit_watch(MovieDebug &movie, unsigned argc, const FVM_Value *args, FVM_Value *out, bool poll)
+{
     MovieValueEdit edit = {};
     fvm_value_boolean(out, false);
     if (argc != 5 || args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_STRING ||
@@ -95,19 +147,54 @@ FVM_Result watch_value(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Val
     fvm_port_sync_lock(movie.sync);
     const unsigned long timeline = 0;
     if (!movie.cancel && movie.command == MovieIdle && movie.sample.stopped &&
-        movie.sample.stop == edit.stop && !movie.edit.pending &&
         fvm_debug_task_command(movie.tasks, FVM_DEBUG_TASK_IDLE, 0, &timeline) < 0)
     {
-        movie.edit = edit;
-        movie.edit.pending = true;
-        fvm_port_sync_signal_all(movie.sync);
-        for (unsigned attempt = 0; attempt < 4 && movie.edit.pending && movie.sample.stopped; ++attempt)
+        const bool same = poll && same_edit(movie.edit, edit);
+        if (same || (movie.sample.stop == edit.stop && !movie.edit.pending))
         {
-            fvm_port_sync_wait_ms(movie.sync, 25);
+            if (!same)
+            {
+                movie.edit = edit;
+                movie.edit.pending = true;
+                fvm_port_sync_signal_all(movie.sync);
+            }
+            if (poll && movie.edit.pending)
+            {
+                fvm_value_undefined(out);
+                out->type = FVM_VALUE_NULL;
+            }
+            else
+            {
+                for (unsigned attempt = 0; attempt < 4 && movie.edit.pending && movie.sample.stopped; ++attempt)
+                {
+                    fvm_port_sync_wait_ms(movie.sync, 25);
+                }
+                fvm_value_boolean(out, !movie.edit.pending && movie.edit.accepted);
+                if (!movie.edit.pending)
+                {
+                    movie.edit.stop = 0;
+                }
+            }
         }
-        fvm_value_boolean(out, !movie.edit.pending && movie.edit.accepted);
-        movie.edit.pending = false;
     }
     fvm_port_sync_unlock(movie.sync);
     return FVM_OK;
+}
+
+
+/* EN: Retain the standalone edit call for direct host clients.
+ * RU: Сохранить прямую синхронную запись для самостоятельных клиентов хоста. */
+FVM_Result watch_value(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *borrowed)
+{
+    return edit_watch(*static_cast<MovieDebug *>(borrowed), argc, args, out, false);
+}
+
+
+/* EN: Submit or poll a write from the IDE without waiting for the guest.
+ * RU: Отправить правку или опросить результат в IDE без ожидания гостя. */
+FVM_Result poll_watch_value(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *borrowed)
+{
+    return edit_watch(*static_cast<MovieDebug *>(borrowed), argc, args, out, true);
 }

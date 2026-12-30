@@ -353,6 +353,7 @@ static const char *advance_watch_containers(SDL_Renderer *renderer, int phase, u
         if (!copied_watch("[\"1\"] #") || !copied_watch("[Object #") ||
             !select_first_card_row("\n[1] #", &first_card_top))
         {
+            copy_watch_graph();
             return NULL;
         }
         next = "open the numeric pair with a positional array value";
@@ -360,6 +361,7 @@ static const char *advance_watch_containers(SDL_Renderer *renderer, int phase, u
     case 40:
         if (!copied_watch("key = 1") || !select_first_card_row("\nvalue #", &first_card_top))
         {
+            copy_watch_graph();
             return NULL;
         }
         next = "expand the positional tuple nested in the dictionary";
@@ -367,6 +369,7 @@ static const char *advance_watch_containers(SDL_Renderer *renderer, int phase, u
     case 41:
         if (!copied_watch("[1] = 17"))
         {
+            copy_watch_graph();
             return NULL;
         }
         puts("PASS AS3 Watch expanded typed Dictionary keys and their copied values");

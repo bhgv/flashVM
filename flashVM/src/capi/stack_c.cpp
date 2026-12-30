@@ -10,6 +10,7 @@
 #include "flashvm/callable.h"
 #include "../core/runtime.hpp"
 #include "../core/property_key.hpp"
+#include "../gc/common/value_buffer.hpp"
 #include <new>
 #include <cstring>
 
@@ -18,7 +19,7 @@
 struct FVM_Stack
 {
     FVM_Context *context;
-    fvm_detail::vector<FVM_Value> values;
+    FVM_GCValueBuffer values; /* [GC:] Owned values and write-time root projection. */
 };
 
 
@@ -335,7 +336,12 @@ FVM_Result fvm_stack_call_bytes(FVM_Context *c,
             {
                 /* [GC:] Stack results may borrow foreign userdata bytes that later GC will
                      * release. */
-                r = fvm_native_result(c, r, &s->values[0]);
+                FVM_Value value = s->values[0];
+                r = fvm_native_result(c, r, &value);
+                if (r == FVM_OK)
+                {
+                    s->values.set(0, value);
+                }
             }
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }
@@ -495,7 +501,12 @@ FVM_Result fvm_callable_invoke(FVM_Context *c,
             {
                 /* [GC:] Copy foreign strings and validate primitive/object ownership before
                      * return. */
-                r = fvm_native_result(c, r, &stack->values[0]);
+                FVM_Value value = stack->values[0];
+                r = fvm_native_result(c, r, &value);
+                if (r == FVM_OK)
+                {
+                    stack->values.set(0, value);
+                }
             }
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }
@@ -786,7 +797,9 @@ FVM_Result fvm_stack_remove(FVM_Stack *stack, int index)
     {
         return result;
     }
-    stack->values.erase(stack->values.begin() + position);
+    const size_t count = stack->values.size();
+    stack->values.move(position + 1, count - position - 1, position);
+    stack->values.pop_back();
     return FVM_OK;
 }
 
@@ -803,11 +816,8 @@ FVM_Result fvm_stack_insert(FVM_Stack *stack, int index)
         return result;
     }
     FVM_Value top = stack->values.back();
-    for (size_t i = stack->values.size() - 1; i > position; --i)
-    {
-        stack->values[i] = stack->values[i - 1];
-    }
-    stack->values[position] = top;
+    stack->values.move(position, stack->values.size() - position - 1, position + 1);
+    stack->values.set(position, top);
     return FVM_OK;
 }
 
@@ -825,7 +835,7 @@ FVM_Result fvm_stack_replace(FVM_Stack *stack, int index)
     }
 
     /* Computation / Вычисление и обновление состояния. */
-    stack->values[position] = stack->values.back();
+    stack->values.set(position, stack->values.back());
     stack->values.pop_back();
     return FVM_OK;
 }

@@ -82,7 +82,7 @@ FVM_Result initialize_instance_lineage(FVM_AVM2Movie &movie, size_t index, FVM_O
         {
             return result;
         }
-        storage.indexed[BaseStorage] = fvm_movieclip_storage::object(table);
+        storage.indexed.set(BaseStorage, fvm_movieclip_storage::object(table));
     }
     while (count)
     {

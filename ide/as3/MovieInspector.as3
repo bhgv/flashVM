@@ -11,7 +11,7 @@ package desktop {
         private var graph:* = new WatchGraph(); // EN/RU: Stop-local links / связи текущей остановки.
         private var stack:*; // EN/RU: Stack caption field / список кадров стека.
         private var valueInput:*; // EN/RU: Draft scalar input / поле черновика скаляра.
-        private var valueAccepted:Boolean = false; // EN/RU: Guest accepted edit; await its replacement stop / правка принята, ждём новый снимок.
+        private var valueAccepted:Boolean = false; // EN/RU: Edit sent; await the guest reply / правка отправлена, ждём ответ.
         private var valueTarget:* = null; // EN/RU: Copied coordinate for the pending edit / координата редактируемого значения.
         private var task:Number = 0; // EN/RU: Current stopped task / текущая остановленная задача.
         private var watch:*; // EN/RU: Copied Watch graph / копия графа Watch.
@@ -158,6 +158,9 @@ package desktop {
             var rows:* = null;
             var restore:Boolean = this.live && this.task == task;
             if (this.live == live && this.retainedStop == stop && this.raw == raw && this.task == task) {
+                if (live && this.valueAccepted && this.pollEdit(port, guest)) {
+                    return true;
+                }
                 return stop > 0 && this.visible && this.watchShown && watch.pollPage(port, guest, this.paint, canvas.visible ? canvas : null);
             }
             this.live = live;
@@ -454,15 +457,31 @@ package desktop {
                 }
                 return true;
             }
-            if (guest != null && port.editMovieDebugValue(guest, target[0], target[1], target[2], target[3], input.text)) {
+            this.pollEdit(port, guest);
+            return true;
+        }
+
+
+        // EN: Submit or poll the exact edit; retain rejected text for correction.
+        // RU: Отправить или опросить правку, оставив отклонённый текст для исправления.
+        private function pollEdit(port:*, guest:*):Boolean {
+            var input:* = this.valueInput;
+            var title:* = this.location;
+            var target:* = this.valueTarget;
+            var pending:Boolean = this.valueAccepted;
+            var result:* = guest == null ? false :
+                port.editMovieDebugValue(guest, target[0], target[1], target[2], target[3], input.text);
+            if (result === null || result === true) {
                 this.valueAccepted = true;
                 input.type = "dynamic";
                 title.text = "Reading edited Watch values";
-            } else {
-                InspectorShelf.clipboard(input, port, 65);
-                input.backgroundColor = 0x623b36;
-                title.text = "Value refused   F7 retry   Esc cancel";
+                return !pending;
             }
+            this.valueAccepted = false;
+            input.type = "input";
+            InspectorShelf.clipboard(input, port, 65);
+            input.backgroundColor = 0x623b36;
+            title.text = "Value refused   F7 retry   Esc cancel";
             return true;
         }
 

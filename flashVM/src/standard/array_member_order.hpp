@@ -47,10 +47,10 @@ inline void fvm_array_track_member_order(FVM_Object *array, size_t position = 0)
 
 /* EN: Assign ranks in restored storage order, advancing position across tables.
  * RU: Назначить номера в порядке хранения, продолжая счёт между таблицами. */
-template <class Key, class Value>
-void fvm_array_restore_table_order(fvm_detail::map<Key, Value> &table, size_t &position)
+template <class Entries>
+void fvm_array_restore_table_order(Entries &table, size_t &position)
 {
-    for (typename fvm_detail::map<Key, Value>::iterator entry = table.begin();
+    for (typename Entries::iterator entry = table.begin();
          entry != table.end();
          ++entry)
     {
@@ -74,13 +74,13 @@ inline void fvm_array_restore_member_order(FVM_Object *array)
 
 /* EN: Append keys from one named table using borrowed member names.
  * RU: Добавить ключи одной таблицы, заимствуя имена. */
-template <class Value>
-void fvm_array_named_members(const fvm_detail::map<fvm_detail::string, Value> &table,
+template <class Entries>
+void fvm_array_named_members(const Entries &table,
                              fvm_detail::vector<FVM_ArrayMemberOrder> &slots)
 {
-    for (typename fvm_detail::map<fvm_detail::string, Value>::const_iterator entry = table.begin();
-         entry != table.end();
-         ++entry)
+    for (const typename Entries::entry *entry = table.read_entries();
+         entry;
+         entry = entry->next)
     {
         FVM_ArrayMemberOrder slot = {entry->insertion_order, slots.size(), &entry->first, 0};
         slots.push_back(slot);
@@ -93,9 +93,9 @@ void fvm_array_named_members(const fvm_detail::map<fvm_detail::string, Value> &t
 inline void fvm_array_sorted_members(const FVM_Object *array, fvm_detail::vector<FVM_ArrayMemberOrder> &slots)
 {
     slots.reserve(array->indexed.size() + array->properties.size() + array->methods.size() + array->accessors.size());
-    for (fvm_detail::map<unsigned long, FVM_Value>::const_iterator entry = array->indexed.begin();
-         entry != array->indexed.end();
-         ++entry)
+    for (const FVM_GCPropertyValues<unsigned long>::entry *entry = array->indexed.read_entries();
+         entry;
+         entry = entry->next)
     {
         FVM_ArrayMemberOrder slot = {entry->insertion_order, slots.size(), 0, entry->first};
         slots.push_back(slot);
@@ -112,12 +112,10 @@ inline void fvm_array_sorted_members(const FVM_Object *array, fvm_detail::vector
 
 /* EN: Recognize the original indexed-then-named order without allocating a snapshot.
  * RU: Определить обычный порядок «индексы, затем имена» без выделения снимка. */
-template <class Key, class Value>
-bool fvm_array_ordered_table(const fvm_detail::map<Key, Value> &table, uint64_t &previous)
+template <class Entries>
+bool fvm_array_ordered_table(const Entries &table, uint64_t &previous)
 {
-    for (typename fvm_detail::map<Key, Value>::const_iterator entry = table.begin();
-         entry != table.end();
-         ++entry)
+    for (const typename Entries::entry *entry = table.read_entries(); entry; entry = entry->next)
     {
         const uint64_t rank = entry->insertion_order ? entry->insertion_order : (uint64_t)-1;
         if (rank < previous)
@@ -148,10 +146,9 @@ inline uint64_t fvm_array_member_position(const FVM_Object *object, const fvm_de
     {
         return 0;
     }
-    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator data = object->properties.find(name);
-    if (data != object->properties.end())
+    if (object->properties.get(name))
     {
-        return data->insertion_order;
+        return object->properties.insertion_order(name);
     }
     const fvm_detail::map<fvm_detail::string, FVM_AccessorEntry>::const_iterator accessor = object->accessors.find(name);
     if (accessor != object->accessors.end())
@@ -166,11 +163,7 @@ inline uint64_t fvm_array_member_position(const FVM_Object *object, const fvm_de
     unsigned long index = 0;
     if (fvm_property_terminated(name) && fvm_as_index(name.c_str(), &index))
     {
-        const fvm_detail::map<unsigned long, FVM_Value>::const_iterator slot = object->indexed.find(index);
-        if (slot != object->indexed.end())
-        {
-            return slot->insertion_order;
-        }
+        return object->indexed.insertion_order(index);
     }
     return 0;
 }

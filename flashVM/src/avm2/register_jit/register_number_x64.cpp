@@ -301,6 +301,12 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
     }
     else
     {
+        if (registers.word[ins.output] && registers.word[ins.left] &&
+            (ins.right == NoRegisterValue || registers.word[ins.right]))
+        {
+            word_operation(bytes, ins, registers.values.begin(), sizeof(double));
+            return;
+        }
         if (ins.right != NoRegisterValue)
         {
             read_word(bytes, LeftWord, registers, ins.left);

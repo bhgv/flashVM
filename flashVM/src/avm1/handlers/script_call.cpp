@@ -152,7 +152,7 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
             /* [GC:] Trace temporary receiver, callee and preload values. */
             values.stack = roots;
             /* [GC:] Trace parameter bindings retained by the activation. */
-            values.locals = &activation->properties;
+            values.locals = &static_cast<FVM_GCPropertyValues<fvm_detail::string>::Map &>(activation->properties);
             /* [GC:] Retain the activation and its captured lexical scope. */
             values.receiver = activation;
             /* [GC:] Chain the private-register frame after the construction values. */

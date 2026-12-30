@@ -132,7 +132,7 @@ FVM_Result fvm_lookup_native_method(FVM_Object *object, const fvm_detail::string
             }
             /* Function-valued data/accessor dispatch is still unsupported. A data
              * assignment must nevertheless shadow a previously registered method. */
-            if (fvm_property_find(object->owner, object->properties, key) != object->properties.end() ||
+            if (fvm_property_data(object->owner, object->properties, key) ||
                 fvm_property_find(object->owner, object->accessors, key) != object->accessors.end())
             {
                 return FVM_UNSUPPORTED;
@@ -188,20 +188,20 @@ FVM_Result fvm_object_get_from(FVM_Context *c,
             /* Selected ancestor reads, including super, share ordinary indexed precedence. */
             if (indexed_name && (o->resource_kind == FVM_RESOURCE_ARRAY || o->resource_kind == FVM_RESOURCE_OBJECT))
             {
-                fvm_detail::map<unsigned long, FVM_Value>::iterator slot = o->indexed.find(index);
-                if (slot != o->indexed.end())
+                const FVM_Value *slot = o->indexed.get(index);
+                if (slot)
                 {
-                    *out = slot->second;
+                    *out = *slot;
                     return FVM_OK;
                 }
             }
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            fvm_detail::map<fvm_detail::string, FVM_Value>::iterator it = fvm_property_find(c, o->properties, name);
+            const FVM_Value *data = fvm_property_data(c, o->properties, name);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-            if (it != o->properties.end())
+            if (data)
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                *out = it->second;
+                *out = *data;
                 /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
                 return FVM_OK;
                 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -437,12 +437,12 @@ FVM_Result fvm_object_get_from(FVM_Context *c,
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             o = m->second.object;
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            fvm_detail::map<fvm_detail::string, FVM_Value>::iterator it = o->properties.find(name);
+            const FVM_Value *stored = o->properties.get(name);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-            if (it != o->properties.end())
+            if (stored)
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                *out = it->second;
+                *out = *stored;
                 /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
                 return FVM_OK;
                 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -663,7 +663,7 @@ FVM_Result fvm_object_set_from(FVM_Context *c,
         /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
         if (c->swf_loaded && (start == o || loaded_super)
                 ? cursor == o && fvm_property_own_write_data(c, cursor, name)
-                : fvm_property_find(c, cursor->properties, name) != cursor->properties.end())
+                : fvm_property_data(c, cursor->properties, name) != 0)
         {
             break;
         }
@@ -745,7 +745,7 @@ FVM_Result fvm_object_set_from(FVM_Context *c,
         return write.finish(FVM_OK);
     }
     /* An existing own property is always written directly. */
-    if (allow_meta && o->properties.find(name) == o->properties.end())
+    if (allow_meta && !o->properties.get(name))
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     { /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
         while (o->metatable && depth++ < FVM_PROTOTYPE_MAX_DEPTH)
@@ -836,7 +836,7 @@ FVM_Result fvm_object_set_from(FVM_Context *c,
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             o = m->second.object;
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-            if (o->properties.find(name) != o->properties.end())
+            if (o->properties.get(name))
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 break;
             }
@@ -857,10 +857,10 @@ FVM_Result fvm_object_set_from(FVM_Context *c,
     try
     {
         const uint64_t previous_order = fvm_array_member_position(o, name);
-        o->properties[name] = copy;
+        o->properties.set(name, copy);
         if (previous_order)
         {
-            o->properties.find(name)->insertion_order = previous_order;
+            o->properties.set_insertion_order(name, previous_order);
         }
         fvm_property_clear_versions(c, o, name);
         /* [GC:] Published own data replaces the hidden method and lazy wrapper roots. */
@@ -1159,7 +1159,7 @@ FVM_Result fvm_object_has_own_bytes(FVM_Context *c, FVM_Object *o, const char *n
         if ((o->resource_kind == FVM_RESOURCE_ARRAY || o->resource_kind == FVM_RESOURCE_OBJECT) &&
             fvm_property_terminated(key) && fvm_as_index(key.c_str(), &index))
         {
-            if (o->indexed.find(index) != o->indexed.end())
+            if (o->indexed.get(index))
             {
                 *out = 1;
                 return FVM_OK;
@@ -1177,7 +1177,7 @@ FVM_Result fvm_object_has_own_bytes(FVM_Context *c, FVM_Object *o, const char *n
             fvm_property_find(c, o->accessors, key);
         bool visible_accessor =
             accessor != o->accessors.end() && !fvm_movieclip_hidden_path_accessor(c, accessor->second);
-        *out = fvm_property_find(c, o->properties, key) != o->properties.end() || visible_accessor ||
+        *out = fvm_property_data(c, o->properties, key) || visible_accessor ||
                fvm_property_find(c, o->methods, key) != o->methods.end();
         return FVM_OK;
     }
@@ -1531,13 +1531,13 @@ static FVM_Result call_method_dispatch(FVM_Context *c,
                 cursor = cursor->prototype;
                 continue;
             }
-            if (fvm_property_find(c, cursor->properties, key) != cursor->properties.end() ||
+            if (fvm_property_data(c, cursor->properties, key) ||
                 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 fvm_property_find(c, cursor->accessors, key) != cursor->accessors.end() ||
                 /* Canonical numeric members use indexed storage on standard objects. */
                 (indexed_name &&
                  (cursor->resource_kind == FVM_RESOURCE_ARRAY || cursor->resource_kind == FVM_RESOURCE_OBJECT) &&
-                 cursor->indexed.find(index) != cursor->indexed.end()))
+                 cursor->indexed.get(index)))
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
 
@@ -1790,7 +1790,7 @@ FVM_Result fvm_object_define_method_rooted_bytes(
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
 
         /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-        if (fvm_table_locked_name(c, *object, key) || object->properties.find(key) != object->properties.end() ||
+        if (fvm_table_locked_name(c, *object, key) || object->properties.get(key) ||
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             object->accessors.find(key) != object->accessors.end())
         { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
@@ -1892,7 +1892,7 @@ FVM_Result fvm_object_define_accessor_rooted_bytes(
         fvm_property_select_own_name(c, object, key);
 
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        if (fvm_table_locked_name(c, *object, key) || object->properties.find(key) != object->properties.end())
+        if (fvm_table_locked_name(c, *object, key) || object->properties.get(key))
         {
             return FVM_INVALID_ARGUMENT;
         }

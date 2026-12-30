@@ -130,11 +130,19 @@ package desktop {
         public function receive(frame:*):Boolean {
             var launch:* = this.launch;
             var record:* = launch.receive(frame);
+            var editor:* = this.editorDebug;
+            var sources:* = editor.sources;
+            var dis:* = null;
             if (record == null) {
                 return false;
             }
             var mode:String = record[0];
             var fields:* = record[1];
+            if (mode == "00000001" || mode == "00000004") {
+                dis = sources.disDebug;
+                dis.source(fields, mode == "00000001", sources);
+                return false;
+            }
             this.artifact = fields[3];
             this.launchDebug = mode != "00000002";
             this.symbols = this.launchDebug ? fields[2] : "";
@@ -310,8 +318,8 @@ package desktop {
         }
 
 
-        // EN: Start or join the exact guest and copy any newly published raster and trace.
-        // RU: Запустить или завершить конкретного гостя и скопировать новые кадр и trace.
+        // EN: Start or retire the exact guest and receive its newly published raster and trace.
+        // RU: Запустить или закрыть конкретного гостя и принять новые кадр и trace.
         public function turn(port:*):Boolean {
             var guest:* = this.guest;
             var image:* = this.image;
@@ -325,6 +333,7 @@ package desktop {
             var snapshot:* = null;
             var version:Number = 0;
             var rate:Number = 0;
+            var interval:Number = 0;
             var scale:Number = 0;
             var changed:Boolean = false;
             this.previewPaint = false;
@@ -360,7 +369,7 @@ package desktop {
                 if (this.visible) {
                     if (this.debugging) {
                         if (port.openMovieDebug != null) {
-                            guest = port.openMovieDebug(this.artifact, 12, this.symbols, true);
+                            guest = port.openMovieDebug(this.artifact, 0, this.symbols, true);
                         }
                         status.text = "Debug Movie";
                         status.backgroundColor = 0x335144;
@@ -402,12 +411,19 @@ package desktop {
                     return true;
                 }
                 rate = Number(snapshot[0]);
-                this.nextTick = now + (rate > 0 ? Math.max(8, 1000 / rate) : 20);
+                interval = rate > 0 ? Math.max(8, 1000 / rate) : 20;
+                if (this.debugging) {
+                    interval = Math.min(33, interval);
+                }
+                this.nextTick = this.nextTick + interval;
+                if (this.nextTick <= now) {
+                    this.nextTick = now + interval;
+                }
                 version = Number(snapshot[1]);
                 if (version > this.version) {
                     this.version = version;
                     surface = snapshot[2];
-                    this.previewPaint = !this.debugging && image.bitmapData != null &&
+                    this.previewPaint = image.bitmapData != null &&
                         image.bitmapData.width == surface.width && image.bitmapData.height == surface.height;
                     image.bitmapData = surface;
                     scale = Math.min(1, Math.min(620 / surface.width, 338 / surface.height));
@@ -417,7 +433,7 @@ package desktop {
                 }
                 if (snapshot[3] != null && transcript.text != snapshot[3]) {
                     transcript.text = snapshot[3];
-                    this.outputPaint = !this.debugging;
+                    this.outputPaint = true;
                     changed = !this.outputPaint || changed;
                 }
             }
@@ -425,8 +441,8 @@ package desktop {
         }
 
 
-        // EN: Join an uncommitted replacement without retiring the displayed guest.
-        // RU: Дождаться неподтверждённой замены, оставив показанного гостя.
+        // EN: Cancel an uncommitted replacement without retiring the displayed guest.
+        // RU: Отменить неподтверждённую замену, оставив показанного гостя.
         private function closeCandidate(port:*):void {
             if (this.candidate != null) {
                 port.closeMoviePreview(this.candidate);
@@ -451,7 +467,7 @@ package desktop {
             }
             if (pair != null && this.guest != null) {
                 this.candidateSymbols = pair[0];
-                this.candidate = port.openMovieDebug(pair[1], 12, pair[0], true);
+                this.candidate = port.openMovieDebug(pair[1], 0, pair[0], true);
                 this.candidateDeadline = now + 10000;
                 inspector.breakpoints.remap(source.paths(""), source.paths(pair[0]));
                 if (this.candidate == null) {
@@ -492,8 +508,8 @@ package desktop {
         }
 
 
-        // EN: Let the player sleep to the current guest's next frame deadline.
-        // RU: Разрешить проигрывателю спать до срока следующего кадра гостя.
+        // EN: Let the display owner sleep until its next mailbox poll.
+        // RU: Разрешить потоку отображения спать до следующего опроса очереди.
         public function delay():Number {
             return this.guest == null ? -1 : Math.max(1, this.nextTick - this.clock);
         }

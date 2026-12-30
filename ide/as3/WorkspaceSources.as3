@@ -35,6 +35,7 @@ package desktop {
         private var restoreFocus:String = ""; // EN/RU: Pending keyboard focus by identity / получатель фокуса по привязке.
         public var breakpoints:* = new SourceBreakpoints(); // EN/RU: Debugger-confirmed rows / подтверждённые отладчиком строки.
         public var movieDebug:*; // EN/RU: Active movie source binding / активная привязка ролика к исходнику.
+        public var disDebug:*; // EN/RU: Active local Dis source binding / активная привязка локального Dis к исходнику.
         public var search:* = new ProjectSearch(); // EN/RU: Cross-file cursor / межфайловый поиск.
         public var reference:*; // EN/RU: Desktop help dispatcher / обработчик справки стола.
         public var vectors:*; // EN/RU: Vector pane owners and staged geometry / владельцы окон и подготовленная геометрия.
@@ -512,6 +513,7 @@ package desktop {
             var gutter:* = null;
             var points:* = this.breakpoints;
             var movie:* = this.movieDebug;
+            var dis:* = this.disDebug;
             var marks:* = null;
             var unit:Number = 0;
             var slot:Number = 0;
@@ -561,7 +563,7 @@ package desktop {
                         paneChanged = pane.showSourceSuggestion(suggestion) || paneChanged;
                         paneChanged = buffer.diagnostic(pane, frame, editable && slot == active, this.pointer) || paneChanged;
                         unit = movie.editorUnit(buffer);
-                        gutter.execution = movie.execution(unit);
+                        gutter.execution = unit > 0 ? movie.execution(unit) : dis.execution(buffer);
                         paneChanged = buffer.paintGutter(pane,
                             unit > 0 ? movie.points(unit) : points.lines(buffer.documentPath), gutterWidth) || paneChanged;
                         marks = buffer.lineMarks;
@@ -805,6 +807,13 @@ package desktop {
             var pane:* = field.parent;
             var unit:Number = movie.editorUnit(buffer);
             var watchUnit:Number = movie.watchUnit(buffer);
+            var dis:* = this.disDebug;
+            var disUnit:Number = unit == 0 && watchUnit == 0 ? dis.editorUnit(buffer) : 0;
+            if (disUnit > 0) {
+                buffer.sourceMenu(pane, pane.globalToLocal(new Point(event.stageX, event.stageY)), port, this.russian,
+                    dis, dis.target(event, disUnit));
+                return true;
+            }
             if (debugOnly && unit == 0 && watchUnit == 0) {
                 return false;
             }
@@ -824,13 +833,21 @@ package desktop {
         }
 
 
-        // EN: Route a source row to the movie only when the editor still shows its compiled text.
-        // RU: Передать строку ролику, только когда редактор показывает точный собранный текст.
-        public function moviePoint(slot:Number, line:Number):Boolean {
+        // EN: Resolve the selected editor's exact source unit in the running movie.
+        // RU: Найти точную единицу исходника выбранного редактора в выполняемом ролике.
+        public function movieUnit(slot:Number):Number {
             var buffers:* = this.buffers;
             var buffer:* = buffers[slot];
             var movie:* = this.movieDebug;
-            var unit:Number = buffer is WorkspaceSource ? movie.editorUnit(buffer) : 0;
+            return buffer is WorkspaceSource ? movie.editorUnit(buffer) : 0;
+        }
+
+
+        // EN: Route a source row to the movie only when the editor still shows its compiled text.
+        // RU: Передать строку ролику, только когда редактор показывает точный собранный текст.
+        public function moviePoint(slot:Number, line:Number):Boolean {
+            var movie:* = this.movieDebug;
+            var unit:Number = this.movieUnit(slot);
             if (unit == 0) {
                 return false;
             }
@@ -859,8 +876,8 @@ package desktop {
         public function caretPoint(event:*, callback:*):Boolean {
             var field:* = event.target;
             var buffer:* = this.sourceAt(field);
-            if (buffer == null || !buffer.debuggable() || event.keyCode != 113 ||
-                event.ctrlKey || event.shiftKey) {
+            if (buffer == null || !buffer.debuggable() || event.ctrlKey || event.shiftKey ||
+                (event.keyCode != 113 && (event.keyCode != 120 || this.movieUnit(field.parent.slot) == 0))) {
                 return false;
             }
             callback(field.parent.slot, field.text.substr(0, field.caretIndex).split("\n").length);

@@ -3,6 +3,8 @@
  * RU: Выполнять Test Movie в своём потоке VM и копировать завершённые результаты.
  */
 #include "player_preview_state.hpp"
+#include "preview_clock.hpp"
+#include "../../../ports/monotonic_port.h"
 #include "../../gc/background/background.h"
 #include "../../jit/mode_internal.hpp"
 #include "flashvm/swf.h"
@@ -44,23 +46,26 @@ void copy_trace(State &preview, const PairedMovieGuest &guest)
 }
 
 
-/* EN: Take the FIFO and one pending tick, sleeping until input or cancellation.
- * Copy into inputs outside the VM heap and return false on close.
- * RU: Дождаться ввода либо отмены, забрать очередь и один назначенный такт.
- * Скопировать ввод в inputs вне кучи VM. При закрытии вернуть false. */
-bool take(State &preview, Pointer *inputs, size_t &count, bool &advance)
+/* EN: Take copied input or reach the next guest deadline. Return false on close or clock failure.
+ * RU: Забрать копии ввода либо дождаться срока гостя. При закрытии или сбое часов вернуть false. */
+bool take(State &preview, Pointer *inputs, size_t &count, FVM_PreviewClock &clock, bool &advance)
 {
     fvm_port_sync_lock(preview.sync);
-    while (!preview.cancelled && !preview.advance && !preview.input_count)
+    double now;
+    bool timed = fvm_port_monotonic_ms(&now) != 0;
+    while (timed && !preview.cancelled && !preview.input_count && !clock.due(now))
     {
-        fvm_port_sync_wait(preview.sync);
+        timed = fvm_port_sync_wait_ms(preview.sync, clock.wait(now)) && fvm_port_monotonic_ms(&now);
     }
-    const bool active = !preview.cancelled;
+    const bool active = timed && !preview.cancelled;
     count = preview.input_count;
-    advance = preview.advance;
+    advance = active && clock.due(now);
+    if (advance)
+    {
+        clock.advance(now);
+    }
     std::memcpy(inputs, preview.inputs, count * sizeof(*inputs));
     preview.input_count = 0;
-    preview.advance = false;
     fvm_port_sync_unlock(preview.sync);
     return active;
 }
@@ -97,8 +102,8 @@ bool publish(State &preview, PairedMovieGuest &guest, fvm_detail::vector<unsigne
 }
 
 
-/* [GC:] EN: Drive an owner-local guest only for copied input or requested ticks.
- * RU: Продвигать гостя только по скопированному вводу или запросам такта. */
+/* [GC:] EN: Drive the guest from copied input and its own authored clock.
+ * RU: Продвигать гостя по копиям ввода и его собственной частоте кадров. */
 void play(State &preview, PairedMovieGuest &guest)
 {
     {
@@ -111,23 +116,26 @@ void play(State &preview, PairedMovieGuest &guest)
     }
     FVM_SWFInfo info;
     info.struct_size = sizeof(info);
-    if (fvm_swf_info(guest.context, &info) != FVM_OK)
+    double now;
+    if (fvm_swf_info(guest.context, &info) != FVM_OK || !fvm_port_monotonic_ms(&now))
     {
         return;
     }
     fvm_debug_set_checkpoint_probe(guest.context, checkpoint, &preview);
     guest.enable_layers();
+    const double rate = info.frame_rate_fixed8 ? info.frame_rate_fixed8 / 256.0 : 50.0;
+    FVM_PreviewClock clock(now, rate);
     fvm_port_sync_lock(preview.sync);
     preview.width = guest.surface.width;
     preview.height = guest.surface.height;
-    preview.rate = info.frame_rate_fixed8 / 256.0;
+    preview.rate = rate;
     fvm_port_sync_unlock(preview.sync);
 
     fvm_detail::vector<unsigned char> previous;
     Pointer inputs[PointerCapacity];
     size_t count = 0;
     bool advance = false;
-    while (take(preview, inputs, count, advance))
+    while (take(preview, inputs, count, clock, advance))
     {
         for (size_t i = 0; i < count; ++i)
         {
@@ -149,17 +157,20 @@ void play(State &preview, PairedMovieGuest &guest)
 void run(void *state)
 {
     State &preview = *static_cast<State *>(state);
-    PairedMovieGuest guest;
-    try
     {
-        play(preview, guest);
+        PairedMovieGuest guest;
+        try
+        {
+            play(preview, guest);
+        }
+        catch (const std::bad_alloc &)
+        {
+        }
+        fvm_port_sync_lock(preview.sync);
+        copy_trace(preview, guest);
+        preview.failed = !preview.cancelled;
+        fvm_port_sync_unlock(preview.sync);
     }
-    catch (const std::bad_alloc &)
-    {
-    }
-    fvm_port_sync_lock(preview.sync);
-    copy_trace(preview, guest);
-    preview.failed = !preview.cancelled;
-    fvm_port_sync_unlock(preview.sync);
+    relinquish(preview);
 }
 }

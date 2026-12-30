@@ -11,7 +11,33 @@ static int phase;                /* Next visible transition / следующий
 static int launched;             /* Guests already started / число запущенных роликов. */
 static double submitted;         /* Command submission time, ms / время команды в мс. */
 static double requested_output;  /* Latest copy request, ms / время запроса копирования в мс. */
-static unsigned entry;           /* Raster stamp of the entry stop / отпечаток первой остановки. */
+static int stopped_row;          /* Ordinary source execution marker / метка строки обычного исходника. */
+
+
+/* EN: Find a debugger color in the ordinary editor's source gutter, excluding the movie panes.
+ * RU: Найти цвет отладчика в колонке обычного редактора вне окон ролика. */
+static int gutter_row(SDL_Renderer *renderer, unsigned color)
+{
+    enum { Width = 27, Height = 200 };
+    const SDL_Rect region = {264, 33, Width, Height};
+    unsigned char data[Width * Height * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, Width * 3) != 0)
+    {
+        return 0;
+    }
+    for (int row = 0; row < Height; ++row)
+    {
+        for (int column = 0; column < Width; ++column)
+        {
+            const unsigned char *p = data + (row * Width + column) * 3;
+            if (((unsigned)p[0] << 16 | (unsigned)p[1] << 8 | p[2]) == color)
+            {
+                return region.y + row;
+            }
+        }
+    }
+    return 0;
+}
 
 
 /* EN: Return monotonic milliseconds for an input-to-output sample.
@@ -49,7 +75,7 @@ static int copied_output(SDL_Renderer *renderer, const char *expected)
  * RU: Выполнить каждое действие после видимого результата предыдущего.
  * В Debug сделать шаг и закрыть гостя на новой остановке.
  */
-static void advance_launch(SDL_Renderer *renderer, int debug, int as1)
+static void advance_launch(SDL_Renderer *renderer, int debug, int avm1)
 {
     const int source = pixel(renderer, 267, 40) == 0xfff3cf;
     const unsigned stop = phase >= 2 ? movie_stop_stamp(renderer) : 0;
@@ -84,13 +110,14 @@ static void advance_launch(SDL_Renderer *renderer, int debug, int as1)
             {
                 return;
             }
-            entry = stop;
             printf("PASS launch %d stopped at entry in %.1f ms\n", launched + 1, milliseconds() - submitted);
-            chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
-            break;
+            click(332, 22);
+            phase = 5;
+            fflush(stdout);
+            return;
         }
-        if ((!as1 && pixel(renderer, 227, 140) != 0x24b892) ||
-            !copied_output(renderer, as1 ? "42\n" : "movie launch fixture\n"))
+        if ((!avm1 && pixel(renderer, 227, 140) != 0x24b892) ||
+            !copied_output(renderer, avm1 ? "42\n" : "movie launch fixture\n"))
         {
             return;
         }
@@ -100,15 +127,18 @@ static void advance_launch(SDL_Renderer *renderer, int debug, int as1)
         fflush(stdout);
         return;
     case 3:
-        if (!stop || stop == entry)
+    {
+        const int row = gutter_row(renderer, 0x785210);
+        if (!row || row == stopped_row)
         {
             return;
         }
         printf("PASS launch %d reached a new stop after Step\n", launched + 1);
         chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
+    }
     case 4:
-        if (stop || pixel(renderer, 227, 140) == 0x24b892)
+        if (stop || pixel(renderer, 227, 140) == 0x24b892 || (debug && gutter_row(renderer, 0x785210)))
         {
             return;
         }
@@ -123,6 +153,34 @@ static void advance_launch(SDL_Renderer *renderer, int debug, int as1)
             click(332, 22);
             phase = 0;
         }
+        return;
+    case 5:
+    {
+        const int row = gutter_row(renderer, 0x785210);
+        if (!row)
+        {
+            return;
+        }
+        click(310, row + 3);
+        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
+        break;
+    }
+    case 6:
+        if (!gutter_row(renderer, 0xc92e42))
+        {
+            return;
+        }
+        printf("PASS launch %d confirmed a breakpoint in the ordinary editor\n", launched + 1);
+        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
+        break;
+    case 7:
+        stopped_row = gutter_row(renderer, 0x785210);
+        if (!stopped_row || gutter_row(renderer, 0xc92e42))
+        {
+            return;
+        }
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        phase = 3;
         return;
     default:
         return;
@@ -147,6 +205,6 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
     }
     advance_launch(renderer, getenv("FVM_REPLAY_MOVIE_DEBUG") != NULL,
-                   getenv("FVM_REPLAY_MOVIE_AS1") != NULL);
+                   getenv("FVM_REPLAY_MOVIE_AVM1") != NULL);
     present(renderer);
 }

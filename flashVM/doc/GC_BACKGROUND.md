@@ -18,8 +18,8 @@ owner traversals of a large display tree. The explicit collection policy is
 described below. One capture turn examines up to [`FVM_GC_CAPTURE_ROW_LIMIT`](../src/gc/background/background.h#L9) (128)
 object rows and copies the references from up to [`FVM_GC_CAPTURE_ENTRY_LIMIT`](../src/gc/background/background.h#L10)
 (2048) variable entries, such as properties and array elements. A row larger
-than that entry limit is left for owner validation. The final turn also copies
-the current roots. The worker traces the copied indices while ActionScript
+than that entry limit is left for owner validation. The final turn publishes
+retained root versions and copies roots without versions. The worker traces while ActionScript
 can keep running. A paired player wakes when the candidate list is ready.
 
 ### Input and presentation
@@ -42,6 +42,10 @@ With `FVM_PAIRED_FRAME_TIMING=1`, `FVM_PAIRED_GC_CAPTURE` and
 `FVM_PAIRED_GC_ACCEPT` report the increases in owner capture and acceptance
 time since the preceding dispatch sample. The flags describe the dispatch
 and view at sampling time. The first sample includes work since movie creation.
+`FVM_GC_OWNER_TIMING=1` records each regular background acceptance separately.
+`FVM_GC_OWNER` reports elapsed and owner CPU milliseconds and the elapsed
+times for validation, finalizers, resource release and sweep. A CPU value of
+`-1` means the per-thread CPU clock is unavailable.
 
 ### Published reference versions
 
@@ -56,11 +60,13 @@ its addresses against the sampled heap. The tracing thread reads neither
 mutable VM values nor object fields. A writer copies only a shared radix
 page it modifies, even when a background job still holds the previous version.
 
-The owner still enumerates object rows and copies outgoing references and
-roots whose storage has no version publication, including general named
-and indexed properties, AVM1 registers and native borrowed frame values.
-A version disabled by insufficient memory or unavailable native atomics
-uses the ordinary owner visitor.
+Ordinary named and indexed writes through the [property barrier](../src/gc/common/property_values.hpp)
+also maintain versions. The [C argument stack](../src/capi/stack_c.cpp) and
+[native callback leases](../src/capi/native_lease.cpp) publish root versions.
+The worker walks these property and root references. A table whose callers
+receive mutable storage falls back to the owner visitor. AVM1 registers and
+borrowed native frame values still use that visitor, as do versions disabled
+by allocation failure or unavailable native atomics.
 
 ### Certified AVM2 collections
 
@@ -97,8 +103,10 @@ host turns outside an audited activation also use that path.
 At an eligible safe point the owner checks current roots and the outgoing
 references of objects outside the candidate set, including newborn objects.
 For a retained row with an unchanged published version, the worker already
-checked its object targets and supplied string marks. The owner skips that
-version and visits changed versions and sources without a version. This
+checked its object targets. The owner can skip the version when the worker
+also found each string view within the sampled prefix. The same check applies
+to published roots. The owner visits changed versions, unmatched string views
+and sources without a version. This
 protects late pins and writes and recovers candidates behind omitted rows.
 
 The owner runs ActionScript finalizers and arbitrary native resource callbacks
@@ -122,11 +130,15 @@ copy. Synchronous collection builds its range index on the owner. Regular
 compaction refreshes the pages when collecting strings, and exact
 compaction builds replacement pages on the tracing thread.
 
-The built-in path hull and TextField destructors only release private
-storage. The collector identifies their exact release callbacks and skips
-the additional trace after these releases. One other callback in the batch
-preserves the full additional trace for new references. Tests include mixed
-batches, late roots and string views on both sides of the snapshot boundary.
+The retirement lane releases batches containing only audited private
+resources. These include path hulls, TextField, Vector, BitmapData and the
+native holders for Test and Debug. Mixed batches preserve the owner's
+release order and repeat validation for callbacks that can create references.
+That validation keeps the rescued candidates from the first pass and walks
+their live edges. It reuses worker versions for retained rows and roots that
+have stayed unchanged and whose string marks are available.
+Tests cover mixed batches, native stack roots, wide property tables and
+strings allocated after capture started.
 
 An explicit `gc.collect()`, `gc.step()` above the threshold, or
 [`FVM_GC_FULL`](../include/flashvm/gc.h#L26) runs one synchronous owner pass.

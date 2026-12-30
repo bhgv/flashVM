@@ -6,3 +6,4 @@
     unsigned int copy_backend; /* Calibrated copy backend / Выбранное копирование. */
     struct FVM_ComputeState *compute; /* Owned admitted accelerators / Допущенные ускорители. */
     FVM_GCWorkers *gc_workers; /* [GC:] Lazily created queues, joined at teardown / Очереди GC. */
+    struct FVM_PreviewJobs *preview_jobs; /* Reaps guests outside display turns / завершает гостей вне такта IDE. */

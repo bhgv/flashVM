@@ -744,6 +744,13 @@ FVM_BitmapState *fvm_bitmap_pixels(FVM_Object *object)
 }
 
 
+/* [GC:] EN/RU: See bitmap_state.hpp. / См. bitmap_state.hpp. */
+bool fvm_bitmap_leaf_release(const FVM_Object &object)
+{
+    return object.resource_kind == bitmap_kind && object.release_resource == release;
+}
+
+
 /* EN: Borrow pixels or native snapshot commands for rendering or serialization.
  * RU: Заимствовать пиксели или команды растера для отрисовки и сериализации. */
 FVM_BitmapState *fvm_bitmap_paint_source(FVM_Object *object)

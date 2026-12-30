@@ -78,6 +78,7 @@ applydesktopnotices(desktop: ref DesktopState)
         }
         if (desktop.paired && desktop.debuganswer.catalog != nil) {
             desktop.debugcatalog = desktop.debuganswer.catalog;
+            groupdissources(desktop, desktop.debugcatalog);
         }
         watchslot := desktop.debugpanes[WatchPanel];
         if (desktop.paired && (desktop.debuganswer.changed || desktop.debuganswer.id != 0)) {

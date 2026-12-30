@@ -14,6 +14,30 @@ floating window for **Pause**, **Continue**, stepping, breakpoints and
 attachment. Drag its title to move it. **Stop** ends an IDE-owned debug run
 or detaches an external target. **Restart** is for IDE-owned programs.
 
+## Debug from an ordinary source tab
+
+Open the AS1, AS2, AS3 or Limbo source in the paired desktop and select
+**Debug → Start**. The ordinary editor and source opened from a scene share
+the tab, source gutter and context menu. Right-click the gutter or press **F9** to
+set or clear a point. At a stop, the gutter shows the current line in the
+matching compiled source. Right-click a variable and choose **Add to Watch**.
+The selection belongs to the displayed stop and frame. Edited text is kept
+in its existing editor. The execution marker follows the compiled copy
+until a new build is accepted. Open Limbo sources listed by one local debug
+image can share a tab group, retaining each editor's draft and undo history.
+
+**Test Movie** and **Debug Movie** each run their SWF timeline and raster on
+a separate native guest thread with the SWF's frame rate. The debugger UI
+uses copied stop data and polls Watch and breakpoint replies from the guest.
+When input or repaint delays the IDE, it can present the newest completed
+guest frame on its next turn. SDL presentation stays on the display owner.
+Closing a guest requests cancellation. A runtime thread joins the completed
+guest after it releases its own VM.
+
+[Guest clock test](../flashVM/tests/movie_preview_clock.cpp) ·
+[Launch replay](tests/check_as3_movie_launch.py) ·
+[Limbo Watch replay](tests/check_as3_desktop_dis_debug.py)
+
 ## Debug a movie in the graphics editor
 
 1. Open a scene and choose **Scene → Movie → Edit AS2** to enter the frame
@@ -54,10 +78,9 @@ owner and the guest thread. The SDL player exposes it through
 uses the same guest through `hostInput.openMovieDebug`. StyxRPC carries the
 commands and snapshots for a separate, attached FlashVM target.
 
-This path covers AS2 frame code compiled to AVM1, including named MovieClip
-scopes. Use the attached player for independent `asinc` worker control and
-an existing SWF with an external SWD. AVM2 source debugging is outside
-this implementation.
+SWD maps frame Actions compiled to AVM1, including named MovieClip scopes.
+AS3 builds supply their own source index. Use the attached player to debug an
+existing SWF with an external SWD or to control `asinc` workers independently.
 
 ### Browse live MovieClip instances
 

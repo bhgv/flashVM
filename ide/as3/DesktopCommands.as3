@@ -28,6 +28,7 @@ package desktop {
         private var report:*; // EN/RU: Recovered crash report / восстановленный отчёт о сбое.
         private var condition:*; // EN/RU: Captured source condition / условие для строки исходника.
         private var disWatch:*; // EN/RU: Local Dis values and edits / значения и правки локальной задачи Dis.
+        public var disEditor:*; // EN/RU: Editable source binding for local Dis / привязка редактора к локальной задаче Dis.
 
 
         // EN: Create debugger controls that use the desktop's shared command dispatcher.
@@ -63,6 +64,7 @@ package desktop {
             this.addChild(this.inspector);
             this.disWatch = new DisWatch(dispatch);
             this.addChild(this.disWatch);
+            this.disEditor = new DisEditorDebug(this.disWatch);
             this.condition = new SourceCondition();
             this.addChild(this.condition);
         }
@@ -409,6 +411,8 @@ package desktop {
             archive.pointReply(frame.substr(37, 8), source.indexOf("Debugger command failed") != 0);
             inspect.status(this.flashDebug);
             dis.status(this.localDebug, (flags & 4) != 0);
+            var editor:* = this.disEditor;
+            editor.status(this.localDebug && (flags & 4) != 0, value[2]);
             if (source.indexOf("Debugger command failed") == 0) {
                 note.text = source;
             }

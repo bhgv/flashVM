@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Request Test Movie ticks and publish copied results in the IDE's display context.
- * RU: Запрашивать такты Test Movie и публиковать копии в контексте отображения IDE.
+ * [GC:] EN: Publish completed Test Movie frames in the IDE's display context.
+ * RU: Публиковать готовые кадры Test Movie в контексте отображения IDE.
  */
 #include "flashvm/movie_preview.h"
 #include "player_preview_state.hpp"
+#include "preview_jobs.hpp"
 #include "../runtime.hpp"
 #include "../../../ports/monotonic_port.h"
 #include "flashvm/gc_roots.h"
@@ -12,23 +13,43 @@
 #include <cstring>
 #include <new>
 
+namespace fvm_preview
+{
+
+
+/* [GC:] EN/RU: See player_preview_state.hpp. / См. player_preview_state.hpp. */
+void relinquish(State &preview)
+{
+    if (preview.sync)
+    {
+        fvm_port_sync_lock(preview.sync);
+        const bool last = --preview.owners == 0;
+        fvm_port_sync_unlock(preview.sync);
+        if (!last)
+        {
+            return;
+        }
+        fvm_port_sync_destroy(preview.sync);
+    }
+    delete &preview;
+}
+}
+
 namespace
 {
 using namespace fvm_preview;
 
 
-/* [GC:] EN: Cancel, wake and join the exact guest. Repeated close is safe.
- * RU: Отменить, разбудить и присоединить поток гостя. Повторный вызов безопасен. */
+/* [GC:] EN: Request cancellation without joining the guest. Repeated close is safe.
+ * RU: Запросить отмену без ожидания потока гостя. Повторный вызов безопасен. */
 void stop(State &preview)
 {
-    if (preview.thread)
+    if (preview.sync)
     {
         fvm_port_sync_lock(preview.sync);
         preview.cancelled = true;
         fvm_port_sync_signal_all(preview.sync);
         fvm_port_sync_unlock(preview.sync);
-        fvm_port_thread_join(preview.thread);
-        preview.thread = 0;
     }
 }
 
@@ -41,11 +62,7 @@ void release(void *state)
     if (preview)
     {
         stop(*preview);
-        if (preview->sync)
-        {
-            fvm_port_sync_destroy(preview->sync);
-        }
-        delete preview;
+        relinquish(*preview);
     }
 }
 
@@ -60,9 +77,9 @@ FVM_Result number(FVM_Context *owner, FVM_Object *handle, const char *key, doubl
 }
 
 
-/* [GC:] EN: Poll copied results and request a tick. The latch covers only
+/* [GC:] EN: Poll copied results. The latch covers only
  * mailbox fields and never the work of advancing or rendering the guest.
- * RU: Забрать копии результатов и запросить такт. Блокировка защищает только
+ * RU: Забрать копии результатов. Блокировка защищает только
  * поля почтового ящика. Исполнение и растер гостя выполняются без неё. */
 FVM_Result tick(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM_Value *,
     FVM_Value *out, void *state)
@@ -89,11 +106,6 @@ FVM_Result tick(FVM_Context *owner, FVM_Object *handle, unsigned argc, const FVM
         std::memcpy(trace, preview.trace, trace_size);
     }
     pixels.swap(preview.pixels);
-    if (running && !preview.advance)
-    {
-        preview.advance = true;
-        fvm_port_sync_signal_all(preview.sync);
-    }
     fvm_port_sync_unlock(preview.sync);
 
     FVM_Result result = FVM_OK;
@@ -210,8 +222,12 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
             preview->font.capture(*owner);
             preview->mode = execution.mode;
             preview->sync = fvm_port_sync_create();
-            preview->thread = preview->sync ? fvm_port_thread_start(run, preview) : 0;
-            ready = preview->thread != 0;
+            preview->owners = 2;
+            ready = preview->sync && fvm_preview_start(*owner->runtime, run, preview);
+            if (!ready)
+            {
+                --preview->owners;
+            }
         }
     }
     catch (const std::bad_alloc &)
@@ -267,169 +283,21 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
 }
 
 
-/* [GC:] EN: Dispatch only a native preview operation rooted on the supplied guest handle.
- * RU: Вызвать только штатную операцию предпросмотра или отладки данного дескриптора. */
-FVM_Result preview_command(FVM_Context *owner, unsigned argc, const FVM_Value *args,
-    unsigned operands, const char *name, FVM_NativeFunction expected, FVM_Value *out,
-    bool *debug_guest = NULL)
-{
-    if (argc != operands + 1 || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
-        args[0].object->owner != owner)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_NativeEntry entry;
-    FVM_Object *handle = args[0].object;
-    if (fvm_lookup_native_method(handle, name, &entry) != FVM_OK ||
-        entry.root != handle || !entry.callback ||
-        (entry.callback != expected && entry.callback != fvm_paired_debug_movie_callback(name)))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (debug_guest)
-    {
-        *debug_guest = entry.callback != expected;
-    }
-    return entry.callback(owner, handle, operands, args + 1, out, entry.userdata);
-}
+#include "player_preview_terminal.inc"
 
-
-/* EN: Poll the retained isolated guest from the paired AS3 owner's turn.
- * RU: Опросить сохранённого гостя из такта владельца AS3. */
-FVM_Result terminal_tick(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *)
-{
-    FVM_Value running;
-    bool debug_guest;
-    FVM_Result result = preview_command(owner, argc, args, 0, "tick", tick, &running, &debug_guest);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (!debug_guest && (running.type != FVM_VALUE_BOOLEAN || !running.boolean))
-    {
-        fvm_value_undefined(out);
-        out->type = FVM_VALUE_NULL;
-        return FVM_OK;
-    }
-
-    const char *const fields[] = {"rate", "revision", "image", "output", "debugStop",
-        "debugLine", "debugText", 0, "debugUnit", "debugPointAck", "debugPointStatus", "debugTasks"};
-    const size_t count = debug_guest ? sizeof(fields) / sizeof(*fields) : 4;
-    FVM_Value values[sizeof(fields) / sizeof(*fields)];
-    for (size_t field = 0; field < count; ++field)
-    {
-        FVM_Value &value = values[field];
-        if (!fields[field])
-        {
-            value = running;
-            continue;
-        }
-        result = fvm_object_get(owner, args[0].object, fields[field], &value);
-        if (result != FVM_OK && result != FVM_NOT_FOUND)
-        {
-            return result;
-        }
-        if (result == FVM_NOT_FOUND || value.type == FVM_VALUE_UNDEFINED)
-        {
-            if (field <= 1 || field == 4 || field == 5 || (field > 7 && field < 11))
-            {
-                fvm_value_number(&value, 0);
-            }
-            else
-            {
-                fvm_value_undefined(&value);
-                value.type = FVM_VALUE_NULL;
-            }
-        }
-    }
-    return fvm_exec_literal_array(owner, count, values, out);
-}
-
-
-/* EN: Join the retained guest thread through the preview's existing retirement path.
- * RU: Присоединить поток гостя, используя штатное завершение предпросмотра. */
-FVM_Result terminal_close(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *)
-{
-    return preview_command(owner, argc, args, 0, "close", close, out);
-}
-
-
-/* EN: Forward a guest-local pointer transition using its existing mailbox.
- * RU: Передать событие указателя в координатах гостя через штатный почтовый ящик. */
-FVM_Result terminal_pointer(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *)
-{
-    return preview_command(owner, argc, args, 3, "pointer", pointer, out);
-}
-
-
-/* EN: Submit a control and the acknowledged stop token to the exact debug guest.
- * RU: Передать команду и подтверждённый номер остановки конкретному гостю отладки. */
-FVM_Result terminal_control(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *)
-{
-    return preview_command(owner, argc, args, 2, "control", 0, out);
-}
-
-
-/* EN: Queue a source point on the caller's rooted debug guest with unit and line operands.
- * RU: Поставить точку исходника в очередь удерживаемого гостя по номеру модуля и строки. */
-FVM_Result terminal_source_point(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *)
-{
-    const unsigned operands = argc == 5 ? 4 : 3;
-    return preview_command(owner, argc, args, operands, "point", 0, out);
-}
-
-
-/* EN: Fetch one bounded Watch page from the exact retained guest and stop in query.
- * RU: Прочитать ограниченную страницу Watch у указанного гостя на остановке из query. */
-FVM_Result terminal_watch_page(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *)
-{
-    return preview_command(owner, argc, args, 1, "watchPage", 0, out);
-}
-
-
-/* EN: Select a live debugger task by the ID from the last copied task list.
- * RU: Выбрать живую задачу по ID из последнего снимка списка задач. */
-FVM_Result terminal_select_task(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *)
-{
-    return preview_command(owner, argc, args, 1, "selectTask", 0, out);
-}
-
-
-/* EN: Request replacement of a scalar belonging to the displayed timeline stop.
- * RU: Запросить замену скаляра, принадлежащего показанной остановке таймлайна. */
-FVM_Result terminal_watch_value(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *)
-{
-    return preview_command(owner, argc, args, 5, "setWatchValue", 0, out);
-}
-
-
-/* EN: Return the platform's monotonic clock in milliseconds for preview pacing.
- * RU: Вернуть монотонное время платформы в миллисекундах для тактов предпросмотра. */
-FVM_Result terminal_clock(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *,
-    FVM_Value *out, void *)
-{
-    double now = 0;
-    if (argc || !fvm_port_monotonic_ms(&now))
-    {
-        return FVM_ERROR;
-    }
-    fvm_value_number(out, now);
-    return FVM_OK;
-}
 
 
 }
 
 
 /* EN/RU: See player_preview.h. / См. player_preview.h. */
+bool fvm_preview_leaf_release(const FVM_Object &object)
+{
+    return object.release_resource == release;
+}
+
+
+/* EN/RU: See movie_preview.h. / См. movie_preview.h. */
 extern "C" FVM_Result fvm_paired_preview_install(FVM_Context *context, FVM_Object *input)
 {
     FVM_Result result = fvm_object_define_method_rooted(context, input, "openMoviePreview", open, 0, 0);

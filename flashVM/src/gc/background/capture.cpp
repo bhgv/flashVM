@@ -52,7 +52,7 @@ static void copy_string(void *state, const char *string)
 static bool publish_row(void *state, const FVM_GCReferencePages &pages)
 {
     const CopyEdges &copy = *static_cast<const CopyEdges *>(state);
-    const FVM_GCPublishedRow row = {copy.row, pages};
+    const FVM_GCPublishedRow row = {copy.row, pages, false};
     copy.graph.published.push_back(row);
     FVM_GCBackgroundStats &stats = copy.context->gc_background.stats;
     if (copy.row == copy.graph.count)

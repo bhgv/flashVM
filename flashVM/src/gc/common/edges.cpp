@@ -4,6 +4,7 @@
  */
 #include "edges.hpp"
 #include "reference_pages.hpp"
+#include "value_buffer.hpp"
 #include "../../core/runtime.hpp"
 #include "../../core/resource_kinds.h"
 #include "../../standard/text_state.hpp"
@@ -85,6 +86,30 @@ static void captures(const fvm_detail::map<fvm_detail::string, Entry> &table, co
 }
 
 
+/* [GC:] EN: Publish the checked table's current reference version instead of
+ * visiting any entries. The fallback runs only on the owning VM thread.
+ * RU: Опубликовать текущую версию проверенной таблицы без обхода записей.
+ * Запасной обход выполняется только владельцем VM. */
+template <typename Key>
+static void properties(const FVM_GCPropertyValues<Key> &table, const FVM_GCVisitor &visitor)
+{
+    if (table.versioned())
+    {
+        const FVM_GCReferencePages *refs = table.references();
+        if (refs && !visitor.publish(*refs))
+        {
+            refs->visit(visitor);
+        }
+        return;
+    }
+    typedef typename FVM_GCPropertyValues<Key>::entry Entry;
+    for (const Entry *entry = table.read_entries(); entry; entry = entry->next)
+    {
+        visitor.value(entry->second);
+    }
+}
+
+
 /* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
 void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor)
 {
@@ -129,10 +154,13 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     objects(context->lexical_scopes, visitor);
     objects(context->watch_running, visitor);
     /* [GC:] EN: Retain active leases across name replacement. RU: Сохранить привязки при замене имён. */
-    typedef fvm_detail::map<unsigned long, FVM_Object *>::const_iterator Lease;
-    for (Lease binding = context->native_leases.begin(); binding != context->native_leases.end(); ++binding)
+    if (!visitor.publish(context->native_lease_refs))
     {
-        object_edge(visitor, binding->second);
+        typedef fvm_detail::map<unsigned long, FVM_Object *>::const_iterator Lease;
+        for (Lease binding = context->native_leases.begin(); binding != context->native_leases.end(); ++binding)
+        {
+            object_edge(visitor, binding->second);
+        }
     }
     typedef fvm_detail::map<fvm_detail::string, FVM_Object *>::const_iterator Function;
     for (Function entry = context->function_objects.begin(); entry != context->function_objects.end(); ++entry)
@@ -148,7 +176,11 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     captures(context->constructors, visitor);
     for (size_t i = 0; i < context->gc_stacks.size(); ++i)
     {
-        values(*context->gc_stacks[i], visitor);
+        const FVM_GCValueBuffer &stack = *context->gc_stacks[i];
+        if (!visitor.publish(stack.references()))
+        {
+            values(stack.values(), visitor);
+        }
     }
     typedef fvm_detail::map<unsigned long, FVM_ScheduledCall *>::const_iterator Timer;
     for (Timer entry = context->scheduled_calls.begin(); entry != context->scheduled_calls.end(); ++entry)
@@ -181,7 +213,8 @@ size_t fvm_gc_edge_entries(const FVM_Object *object, bool versions)
     const size_t domain = object->resource_kind == FVM_RESOURCE_AVM2_DOMAIN ? fvm_avm2_domain_edges(object, versions) : 0;
     return domain + fvm_avm2::vector_edges(object, versions) + (fvm_avm2::array_instance_fields(object) != 0) + object->method_values.size() + object->watchers.size() + object->accessors.size() +
         object->implemented_interfaces.size() + object->methods.size() + object->metamethods.size() +
-        object->properties.size() + object->indexed.size();
+        (versions && object->properties.versioned() ? 0 : object->properties.size()) +
+        (versions && object->indexed.versioned() ? 0 : object->indexed.size());
 }
 
 
@@ -228,14 +261,6 @@ void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor)
     object_edge(visitor, object->metatable);
     captures(object->methods, visitor);
     captures(object->metamethods, visitor);
-    typedef fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator Property;
-    for (Property entry = object->properties.begin(); entry != object->properties.end(); ++entry)
-    {
-        visitor.value(entry->second);
-    }
-    typedef fvm_detail::map<unsigned long, FVM_Value>::const_iterator Index;
-    for (Index entry = object->indexed.begin(); entry != object->indexed.end(); ++entry)
-    {
-        visitor.value(entry->second);
-    }
+    properties(object->properties, visitor);
+    properties(object->indexed, visitor);
 }

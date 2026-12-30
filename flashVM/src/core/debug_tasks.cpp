@@ -3,6 +3,7 @@
  * RU: Выбирать рабочие контексты AS и передавать владельцу копии остановок.
  */
 #include "debug_tasks.h"
+#include "debug_watch_mailbox.hpp"
 #include "worker_context.h"
 #include "source_debug_view.h"
 #include "../jit/abc_debug_points.hpp"
@@ -168,11 +169,10 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     {
         if (watch.pending)
         {
-            watch.accepted = fvm_debug_watch_page(context, &index, &watch.query, &watch.page);
-            watch.pending = 0;
-            fvm_port_sync_signal_all(tasks->sync);
+            fvm_debug_watch_answer(context, index, watch, tasks->sync);
         }
-        if (fvm_worker_stop_requested(task->worker, &cancelled) != FVM_OK || cancelled ||
+        if (tasks->closing || task->command != FVM_DEBUG_TASK_IDLE ||
+            fvm_worker_stop_requested(task->worker, &cancelled) != FVM_OK || cancelled ||
             !fvm_port_sync_wait_ms(tasks->sync, FVM_DEBUG_TASK_CANCEL_WAIT_MS))
         {
             break;
@@ -355,9 +355,25 @@ int fvm_debug_tasks_watch(FVM_DebugTasks *tasks, const FVM_DebugWatchQuery *quer
             *out = watch->page;
             ok = 1;
         }
+        if (watch && !watch->pending)
+        {
+            watch->query.stop = 0;
+        }
     }
     fvm_port_sync_unlock(tasks->sync);
     return ok;
+}
+
+
+/* EN/RU: See debug_watch_mailbox.hpp. / См. debug_watch_mailbox.hpp. */
+FVM_WatchExchange fvm_debug_tasks_poll_watch(FVM_DebugTasks *tasks, const FVM_DebugWatchQuery &query,
+    FVM_DebugWatchPage &out)
+{
+    fvm_port_sync_lock(tasks->sync);
+    FVM_DebugWatchMailbox *watch = watch_at(tasks, &query);
+    const FVM_WatchExchange result = watch ? fvm_debug_watch_exchange(*watch, tasks->sync, query, out) : FVM_WATCH_REFUSED;
+    fvm_port_sync_unlock(tasks->sync);
+    return result;
 }
 
 

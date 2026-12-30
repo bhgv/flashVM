@@ -7,7 +7,6 @@
 
 #include "player_movie_guest.hpp"
 #include "../../../ports/channel_sync.h"
-#include "../../../ports/thread_port.h"
 
 namespace fvm_preview
 {
@@ -31,7 +30,7 @@ struct Pointer
 struct State
 {
     FVM_PortSync *sync;                     /* Short native mailbox lock and wake condition. */
-    FVM_PortThread *thread;                 /* Owned by the editor; joined once on close. */
+    unsigned int owners;                    /* Editor handle and running guest hold separate references. */
     fvm_detail::vector<unsigned char> swf;  /* Owned SWF bytes, immutable until moved by the worker. */
     PairedMovieFont font;                   /* Font bytes copied before the isolated owner starts. */
     FVM_ExecutionMode mode;                 /* Editor's dispatch mode, copied before startup. */
@@ -39,7 +38,6 @@ struct State
     size_t input_count;                     /* Number of queued transitions. */
     bool cancelled;                         /* Wake the guest and end its current operation. */
     bool failed;                            /* Startup, execution or rendering ended with an error. */
-    bool advance;                           /* At most one requested tick waiting for the worker. */
     double rate;                            /* Authored frames per second, zero until startup. */
     unsigned long frame;                    /* Last completed timeline frame, zero until first tick. */
     unsigned width;                         /* Copied surface width in pixels. */
@@ -52,10 +50,13 @@ struct State
 };
 
 
-/* [GC:] EN: Open, advance and destroy the VM owned by this thread. Borrow
- * state until the editor observes termination and joins the thread.
- * RU: Открыть, продвигать и освободить VM в потоке владельца. Заимствовать
- * state до завершения и присоединения потока редактором. */
+/* [GC:] EN: Run the guest VM and relinquish its reference at worker exit.
+ * RU: Исполнить гостевую VM и отпустить её ссылку при завершении потока. */
 void run(void *state);
+
+
+/* [GC:] EN: Drop one reference to preview. The last caller releases native buffers.
+ * RU: Отпустить ссылку preview. Последний владелец освобождает нативные буферы. */
+void relinquish(State &preview);
 }
 #endif

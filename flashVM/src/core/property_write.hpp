@@ -10,7 +10,7 @@
  * prototype setter search. Inherited data does not prevent that search. */
 inline bool fvm_property_own_write_data(FVM_Context *c, FVM_Object *object, const fvm_detail::string &name)
 {
-    if (fvm_property_find(c, object->properties, name) != object->properties.end() ||
+    if (fvm_property_data(c, object->properties, name) ||
         fvm_property_find(c, object->methods, name) != object->methods.end())
     {
         return true;

@@ -9,7 +9,6 @@
 #include "player_debug_assets.hpp"
 #include "preview_abc_sources.hpp"
 #include "../../../ports/channel_sync.h"
-#include "../../../ports/thread_port.h"
 
 #include "../debug_tasks.h"
 #include "flashvm/source_debug.h"
@@ -79,7 +78,7 @@ struct MovieDebug
 {
     FVM_PortSync *sync;                     /* Latch for mutable fields shared by both threads. */
     FVM_DebugTasks *tasks;                  /* Shared native worker stop registry. */
-    FVM_PortThread *thread;                 /* Owned by the editor; joined once before destruction. */
+    unsigned int owners;                    /* Editor handle and running guest hold separate references. */
     fvm_detail::vector<unsigned char> swf;  /* Owned by the debug thread once it starts. */
     fvm_detail::vector<unsigned char> symbols; /* Copied SWD or native ABC project index. */
     FVM_AbcPreviewSources abc;              /* Copied unit names, immutable after thread startup. */
@@ -87,7 +86,8 @@ struct MovieDebug
     PairedMovieFont font;                   /* Font bytes copied before the isolated owner starts. */
     FVM_ExecutionMode mode;                 /* Copied editor dispatch preference. */
     bool start_at_source;                   /* The AS controller requests a mapped first stop. */
-    unsigned long period;                   /* Guest frame interval, milliseconds. */
+    double requested_rate;                  /* Explicit override in FPS, zero uses the SWF rate. */
+    double rate;                            /* Actual guest frame rate once startup succeeds. */
     MovieCommand command;                   /* One control waiting for the guest. */
     FVM_DebugSnapshot sample;                   /* Latest committed stop, copied from the VM owner. */
     FVM_DebugWatchMailbox watch;            /* One on-demand page on a retained timeline stop. */
@@ -114,6 +114,8 @@ struct MovieDebug
     unsigned long seen_trace;               /* Last published output revision, editor thread only. */
     unsigned long seen_task;                /* Last selected task, editor thread only. */
     unsigned long seen_stop;                /* Last published stop token, editor thread only. */
+    const char *seen_status;                 /* Last running or failure message, editor thread only. */
+    double seen_rate;                       /* Last published frame rate, editor thread only. */
     bool seen_stopped;                      /* Last published paused state, editor thread only. */
     bool ready;                             /* Guest startup and first action admission succeeded. */
     bool cancel;                            /* Always releases a held breakpoint. */
@@ -125,6 +127,11 @@ struct MovieDebug
 /* EN: Create, run and destroy a normal guest on the thread that owns it.
  * RU: Создать, исполнить и освободить штатную VM в потоке её владельца. */
 void fvm_paired_run_debug_movie(void *);
+
+
+/* [GC:] EN: Drop one reference to movie; the last owner releases its native state.
+ * RU: Отпустить ссылку movie. Последний владелец освобождает нативное состояние. */
+void fvm_paired_relinquish_debug(MovieDebug &movie);
 
 /* EN: Attach an owner-local stop handler and register its teardown.
  * RU: Установить обработчик остановки и зарегистрировать очистку владельца. */
