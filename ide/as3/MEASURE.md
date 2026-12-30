@@ -591,7 +591,7 @@ to faster warm tab switching in this run.
 ### Published reference versions on the source-tabs replay
 
 The same `check_as3_source_tabs.py --measure-tabs` compared v0.2906 and
-v0.2908 on Linux x86-64 Release, logical CPUs 0–3, SDL dummy and DisVM in JIT.
+v0.2910 on Linux x86-64 Release, logical CPUs 0–3, SDL dummy and DisVM in JIT.
 Three interleaved sessions per build and mode provided 96 warm switches
 between the 1- and 151-line files. Media, SQLite and STEPcode were disabled
 in both players. Times are in ms.

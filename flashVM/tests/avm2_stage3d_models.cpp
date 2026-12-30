@@ -263,13 +263,13 @@ bool draw(FVM_Object *root, FVM_Object *device, const Mesh &mesh, bool reverse)
             (rgb>>16)/255.0, ((rgb>>8)&255)/255.0, (rgb&255)/255.0, 1};
         for (unsigned int j = 0; j < 8; ++j)
         {
-            vector_value(context, args[1])->elements[8 * i + j] = number(row[j]);
+            vector_value(context, args[1])->elements.set(8 * i + j, number(row[j]));
         }
     }
     for (unsigned int i = 0; i < indices; ++i)
     {
         const unsigned int face = reverse ? mesh.faceCount-1-i/3 : i/3;
-        vector_value(context, args[2])->elements[i] = number(mesh.order[face*3+i%3]);
+        vector_value(context, args[2])->elements.set(i, number(mesh.order[face*3+i%3]));
     }
     CHECK(shader(context, args[3], false));
     FVM_ObjectRootScope vs(context, args[3].object);

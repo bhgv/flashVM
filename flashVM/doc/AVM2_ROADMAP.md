@@ -497,7 +497,7 @@ logical CPU, Linux x86-64 Release. Values are medians of batch medians in ms.
 
 #### Direct word operands and wrapping negation on x64
 
-v0.2908 folds a literal right operand of Int32 add, subtract, multiply, and,
+v0.2910 folds a literal right operand of Int32 add, subtract, multiply, and,
 or and xor to an AMD64 immediate. A sign-extended byte is used when it
 represents the entire 32-bit operand. Other immediates use the 32-bit
 encoding. `negate_i` now emits `neg eax` after the normal AVM2 word
@@ -505,7 +505,7 @@ conversion, including the wrap at −2,147,483,648. A literal shared by
 another instruction retains its definition. [Code generator](../src/avm2/register_jit/register_conversion_x64.cpp) ·
 [Flow and work fixture](../tests/avm2_register_flow.cpp)
 
-Both existing benchmarks interleaved v0.2906 and v0.2908 for 13 batches per
+Both existing benchmarks interleaved v0.2906 and v0.2910 for 13 batches per
 build. Each batch timed 23 warmed invocations per loop and mode. Linux
 x86-64 Release, one logical CPU. The values in ms are medians of batch medians.
 
