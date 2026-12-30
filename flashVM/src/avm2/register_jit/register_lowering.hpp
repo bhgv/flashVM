@@ -169,6 +169,11 @@ size_t lower_register_text(RegisterLowering &state, const Instruction *operation
 void register_index_inputs(RegisterLowering &state, const Instruction *code, size_t first, size_t last);
 
 
+/* EN: Classify a pure operand opcode for checked indexed expressions.
+ * RU: Определить чистую команду операнда проверяемого индексного выражения. */
+bool register_index_operand(Opcode opcode);
+
+
 /* EN: Consume an indexed operation in [pc,limit), return zero on no match or NoRegisterValue to reject the block.
  * RU: Обработать индексную операцию в [pc,limit), вернуть ноль без совпадения или NoRegisterValue при отказе от блока. */
 size_t lower_register_index(RegisterLowering &state, const Instruction *code, size_t pc, size_t limit);

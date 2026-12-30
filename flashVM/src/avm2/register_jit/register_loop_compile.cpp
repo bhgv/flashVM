@@ -318,7 +318,11 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     for (size_t i = 0; i < loop.index_exits.size(); ++i)
     {
         const unsigned int pc = static_cast<unsigned int>(loop.index_exits[i].pc);
-        if (resume_pcs.empty() || resume_pcs.back() != pc)
+        /* EN: A miss at entry falls through to the original instruction. A
+         * route to first would retry the same gate without guest progress.
+         * RU: При отказе на входе выполняется исходная команда. Переход на
+         * first повторил бы вход в участок без выполнения гостевых команд. */
+        if (pc != first && (resume_pcs.empty() || resume_pcs.back() != pc))
         {
             resume_pcs.push_back(pc);
         }

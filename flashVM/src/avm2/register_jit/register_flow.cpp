@@ -116,9 +116,12 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     }
     // EN: A skipped store must leave the original value available through the join and exit.
     // RU: Пропущенная запись должна сохранить исходное значение на слиянии ветвей и выходе.
-    for (size_t i = 0; i < loop.homes.size(); ++i)
+    if (count > 1 || !loop.once)
     {
-        loop.homes[i].read_before_write = true;
+        for (size_t i = 0; i < loop.homes.size(); ++i)
+        {
+            loop.homes[i].read_before_write = true;
+        }
     }
     return true;
 }

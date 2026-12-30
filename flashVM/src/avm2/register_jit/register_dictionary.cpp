@@ -150,7 +150,7 @@ static void index_store(RegisterLowering &state, size_t receiver, size_t pc)
  * operands and any indexed sources still need the regular guards.
  * RU: Определить команды, которые можно выполнить повторно перед записью.
  * Числовые операнды и индексные источники проходят обычные проверки. */
-static bool store_operand(Opcode opcode)
+bool register_index_operand(Opcode opcode)
 {
     switch (opcode)
     {
@@ -174,7 +174,7 @@ static bool store_operand(Opcode opcode)
 static size_t store_end(const Instruction *code, size_t pc, size_t limit)
 {
     size_t i = pc + 1;
-    while (i < limit && store_operand(code[i].opcode))
+    while (i < limit && register_index_operand(code[i].opcode))
     {
         ++i;
     }

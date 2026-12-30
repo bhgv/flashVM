@@ -210,6 +210,69 @@ bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const 
     reset_register_locals(loop, by_local);
     return gate.exit != 0;
 }
+
+
+/* EN: Identify a checked read whose result is assigned to a real local.
+ * RU: Найти проверяемое чтение с присваиванием результата локальной переменной. */
+bool staged_read(const Instruction *code, size_t first, size_t limit)
+{
+    return limit - first >= 4 && code[first].opcode == GetLocal &&
+        code[first + 2].opcode == GetPublicLate && code[first + 3].opcode == SetLocal;
+}
+
+
+/* EN: Find the first indexed store after a read and scalar local operations
+ * in a single-entry range. Charge the search to the ordinary scan budget.
+ * RU: Найти первую индексную запись после чтения и скалярных операций
+ * с локальными в участке с одним входом. Учесть поиск в обычном бюджете. */
+size_t staged_end(const Instruction *code, size_t first, size_t limit,
+                  const fvm_detail::vector<unsigned char> &entries,
+                  const fvm_detail::vector<RegisterLoopGate> &gates, size_t &scan_left)
+{
+    for (size_t pc = first + 1; pc < limit && pc - first < FVM_AVM2_REGISTER_POLL_WORK && scan_left; ++pc)
+    {
+        --scan_left;
+        if (entries[pc] || gates[pc].exit)
+        {
+            break;
+        }
+        const Opcode opcode = code[pc].opcode;
+        if (opcode == SetPublicLate)
+        {
+            return pc + 1;
+        }
+        if ((!register_index_operand(opcode) || (opcode == GetPublicLate && pc != first + 2)) &&
+            opcode != SetLocal)
+        {
+            break;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Use a precise exit for a linear indexed update. The first read miss
+ * charges no work; every local write precedes the final store check.
+ * RU: Использовать точный выход для прямого индексного обновления. Отказ
+ * первого чтения не списывает команды; все записи локальных предшествуют
+ * последней проверке записи. */
+bool emit_staged_update(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
+                        FVM_JitCode &parent, RegisterLoopGate &gate, fvm_detail::vector<size_t> &by_local,
+                        size_t first, size_t end, size_t &scan_left, size_t &available_actions, size_t &code_left)
+{
+    RegisterLoop loop = RegisterLoop();
+    loop.once = true;
+    RegisterLowering state(movie, method, loop, by_local, scan_left);
+    register_index_inputs(state, operations, first, end);
+    if (lower_register_flow(state, operations, first, end) && loop.index_exits.size() == 2 &&
+        loop.index_exits.front().pc == first && loop.instructions.back().opcode == RegisterIndexWrite &&
+        loop.borrows.empty() && stable_register_inputs(state))
+    {
+        emit_register_region(state, parent, gate, first, end, available_actions, code_left);
+    }
+    reset_register_locals(loop, by_local);
+    return gate.exit != 0;
+}
 }
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
@@ -230,6 +293,16 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
             first = gates[first].exit;
             continue;
         }
+        if (staged_read(operations, first, method.length - 1))
+        {
+            const size_t update = staged_end(operations, first, method.length - 1, entries, gates, scan_left);
+            if (update && emit_staged_update(movie, method, operations, parent, gates[first], by_local,
+                    first, update, scan_left, available_actions, code_left))
+            {
+                first = update;
+                continue;
+            }
+        }
         RegisterLoop loop = RegisterLoop();
         loop.once = true;
         RegisterLowering state(movie, method, loop, by_local, scan_left);
@@ -243,6 +316,10 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
              (end == first || (!entries[end] && !gates[end].exit)); ++end)
         {
             const Instruction &ins = operations[end];
+            if (end != first && state.stack.empty() && staged_read(operations, end, method.length - 1))
+            {
+                break;
+            }
             const size_t text = ins.opcode == GetLocal ? lower_register_text(state, operations + end,
                 text_window(end, method.length - 1, scan_left, entries, gates)) : 0;
             if (text)
@@ -314,7 +391,7 @@ bool register_region_candidate(const FVM_AVM2Movie &movie, const Instruction &in
     case Increment: case Decrement: case IncrementInt: case DecrementInt:
     case IncLocal: case DecLocal: case IncLocalInt: case DecLocalInt:
         return true;
-    case GetSlot: case SetSlot:
+    case GetSlot: case SetSlot: case GetPublicLate: case SetPublicLate:
         return true;
     case GetProperty: case SetProperty:
         return register_public_binding(movie, movie.properties[ins.index]);

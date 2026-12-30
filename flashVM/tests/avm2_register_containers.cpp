@@ -12,7 +12,8 @@ enum Action { Read, Update, Constant, Hole, Text, Alias, Append, Convert, AfterW
     BranchReadTaken, BranchReadFallthrough, BranchSkippedBounds, BranchTakenBounds, BranchMoving, BranchHole,
     BranchMovingChain, BranchMovingMiss, BranchMovingBounds,
     BranchStoreChain, BranchStoreReadMiss, BranchStoreWriteMiss, BranchStoreBounds, BranchStoreSkipped,
-    BranchComputed, BranchComputedReadMiss, BranchComputedWriteMiss, BranchComputedEffect };
+    BranchComputed, BranchComputedReadMiss, BranchComputedWriteMiss, BranchComputedEffect,
+    LinearUpdate, LinearReadMiss, LinearWriteMiss };
 
 
 /* EN: These methods take a scalar selector as their third argument.
@@ -59,7 +60,8 @@ void initialize(Bytes &entry, Kind kind, Action action, unsigned long count)
     repeat(entry, head, length);
     if (action == Hole || action == BranchHole || action == BranchMovingMiss ||
         action == BranchStoreReadMiss || action == BranchStoreWriteMiss ||
-        action == BranchComputedReadMiss || action == BranchComputedWriteMiss)
+        action == BranchComputedReadMiss || action == BranchComputedWriteMiss ||
+        action == LinearReadMiss || action == LinearWriteMiss)
     {
         const unsigned char index = action == Hole ? 2 : action == BranchHole ? 1 : 4;
         const unsigned char erase[] = {0xd1, 0x24, index, 0x6a, 3, 0x29};
@@ -279,6 +281,25 @@ Bytes indexed_branch(Action action)
 }
 
 
+/* EN: Stage the read and arithmetic in locals like the native AS3 compiler.
+ * RU: Сохранить чтение и арифметику в локальных, как нативный компилятор AS3. */
+Bytes staged_update(Action action)
+{
+    const unsigned char read[] = {0xd2, 0x24, static_cast<unsigned char>(action == LinearReadMiss ? 4 : 1),
+                                  0x66, 3, 0x63, 4};
+    Bytes code(read, read + sizeof(read));
+    for (size_t i = 0; i < 8; ++i)
+    {
+        const unsigned char add[] = {0x62, 4, 0x24, 1, 0xa0, 0x63, 4};
+        append(code, add);
+    }
+    const unsigned char slot = action == LinearWriteMiss ? 4 : 2;
+    const unsigned char write[] = {0xd1, 0x24, slot, 0x62, 4, 0x61, 3, 0xd2, 0x24, slot, 0x66, 3, 0x48};
+    append(code, write);
+    return code;
+}
+
+
 /* EN: Run a warmup, then time rounds calls when requested. Observe the last result via trace.
  * RU: При необходимости прогреть и измерить rounds вызовов. Получить итог через trace. */
 Bytes program(Kind kind, Action action, unsigned long count, unsigned long rounds)
@@ -335,7 +356,8 @@ Bytes program(Kind kind, Action action, unsigned long count, unsigned long round
     entry.insert(entry.end(), call.begin(), call.end());
     append(entry, done);
     body(abc, 0, branched ? 5 : 4, 4, 0, 1, &entry[0], entry.size());
-    const Bytes code = branched ? indexed_branch(action) : method(action, count);
+    const Bytes code = action >= LinearUpdate ? staged_update(action) :
+        branched ? indexed_branch(action) : method(action, count);
     body(abc, 1, 4, 5, 0, 0, &code[0], code.size());
     return movie(abc, 0, false, 10);
 }
@@ -347,7 +369,8 @@ bool check(Kind kind, Action action, const char *expected, bool require)
 {
     const unsigned long count = action == BranchMovingChain || action == BranchStoreChain || action == BranchComputed ? 64 :
         action == BranchMovingMiss || action == BranchStoreReadMiss || action == BranchStoreWriteMiss ||
-        action == BranchComputedReadMiss || action == BranchComputedWriteMiss ? 6 :
+        action == BranchComputedReadMiss || action == BranchComputedWriteMiss ||
+        action == LinearReadMiss || action == LinearWriteMiss ? 6 :
         action == BranchMovingBounds || action == BranchStoreBounds ? 4 : 3;
     const Bytes swf = program(kind, action, count, 0);
     const Outcome base = play(swf, Modes[0], 0);
@@ -369,7 +392,8 @@ bool check(Kind kind, Action action, const char *expected, bool require)
             const Outcome out = play(swf, Modes[i], limit);
             const unsigned long loops = i == 2 && action != AfterWrite && !branch_action(action) ? 1 : 0;
             const unsigned long regions = i == 2 && (action == BranchReadTaken || action == BranchReadFallthrough ||
-                moving_branch(action) || (action >= BranchStoreChain && action != BranchComputedEffect)) ? 1 : 0;
+                moving_branch(action) || (action >= BranchStoreChain &&
+                    action != BranchComputedEffect && action != LinearReadMiss)) ? 1 : 0;
             if (out.status != ref.status || out.error != ref.error || out.work != ref.work || out.lines != ref.lines ||
                 (require && !limit && (out.native - out.regions != 2 + loops ||
                     (branch_action(action) && out.regions != regions))))
@@ -403,7 +427,9 @@ int main(int argc, char **argv)
             measure(program(Array, BranchStoreReadMiss, 6, calls), "post-store-read-miss", "9", "2048 calls") &&
             measure(program(Typed, BranchComputed, 64, calls), "computed-vector-store", "50", "2048 calls") &&
             measure(program(Array, BranchComputed, 64, calls), "computed-array-store", "50", "2048 calls") &&
-            measure(program(Array, BranchComputedReadMiss, 6, calls), "computed-read-miss", "2053", "2048 calls") ? 0 : 1;
+            measure(program(Array, BranchComputedReadMiss, 6, calls), "computed-read-miss", "2053", "2048 calls") &&
+            measure(program(Typed, LinearUpdate, 3, calls), "staged-vector-store", "9", "2048 calls") &&
+            measure(program(Array, LinearUpdate, 3, calls), "staged-array-store", "9", "2048 calls") ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
     {
@@ -441,7 +467,9 @@ int main(int argc, char **argv)
         !check(Typed, BranchStoreBounds, "range", require) || !check(Typed, BranchStoreSkipped, "3", require) ||
         !check(Typed, BranchComputed, "50", require) || !check(Array, BranchComputed, "50", require) ||
         !check(Array, BranchComputedReadMiss, "5", require) || !check(Array, BranchComputedWriteMiss, "8", require) ||
-        !check(Typed, BranchComputedEffect, "3", require))
+        !check(Typed, BranchComputedEffect, "3", require) || !check(Typed, LinearUpdate, "9", require) ||
+        !check(Array, LinearUpdate, "9", require) || !check(Array, LinearReadMiss, "NaN", require) ||
+        !check(Array, LinearWriteMiss, "9", require))
     {
         return 1;
     }

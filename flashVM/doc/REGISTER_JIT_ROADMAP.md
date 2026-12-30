@@ -365,6 +365,73 @@ the earlier Array miss after a store. All 38 targeted checks passed.
 
 [Tabs in three modes](../../ide/as3/MEASURE.md#computed-indexed-updates-in-the-x64-register-jit)
 
+### v0.2948. Indexed updates through local temporaries on x64
+
+A straight-line region can load a checked numeric element into a local,
+compute through scalar locals, and store the result through another local.
+The source and destination may refer to the same container. The region
+ends at the store. Its two exits preserve separate bytecode positions:
+an initial read miss falls through to the original read, and a store miss
+publishes the computed locals and resumes at the store expression.
+The machine charges only the completed bytecode on each path.
+
+The native AS3 compiler emits local temporaries for an Array assignment
+such as `a[i + 1] = alias[i] + 2`. Replaying the same SWF with and
+without FIR optimization produced the trace `4` after 191 guest
+instructions in each mode. The x64 register mode executed the indexed
+update as one native region. The source branch selects this region
+through ordinary dispatch.
+
+[Region selection](../src/avm2/register_jit/register_regions.cpp) ·
+[Precise resume routes](../src/avm2/register_jit/register_loop_compile.cpp) ·
+[Container fixtures](../tests/avm2_register_containers.cpp)
+
+#### Release timings on the v0.2946 base
+
+Alternating Release builds of v0.2946 and the same base with the v0.2948
+JIT changes ran on Linux x86‑64 on an AMD EPYC 9V74.
+Each container scenario used 41 batches of seven samples of 2,048 warm
+calls. The native AS3 workload times a complete call containing one
+staged Array update and the surrounding comparison and instructions.
+Field controls used 41 batches of eight timed warm calls. Loop controls
+used 41 batches of 23 warm calls, and scalar branches used 41 batches of
+nine samples of 12,000 calls. Timings are medians of batch medians in ms.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Array from the native AS3 compiler | 7.0849 | 6.4180 | 5.9750 → 5.7526 | 1.23× | 1.12× |
+| Vector update through locals | 3.9312 | 3.9663 | 2.7485 → 1.1816 | 3.33× | 3.36× |
+| Array update through locals | 2.8300 | 2.9394 | 2.7508 → 1.4639 | 1.93× | 2.01× |
+| Computed Vector update | 22.1965 | 23.2652 | 1.7270 → 1.6621 | 13.35× | 14.00× |
+| Computed Array update | 28.7757 | 24.8404 | 2.3245 → 2.1869 | 13.16× | 11.36× |
+| Computed Array update with a read miss | 10.5500 | 10.1548 | 9.0861 → 10.1503 | 1.04× | 1.00× |
+| Moving Vector store | 9.4443 | 9.9748 | 1.4036 → 1.7946 | 5.26× | 5.56× |
+| Moving Array store | 13.9314 | 10.9049 | 1.7866 → 1.5992 | 8.71× | 6.82× |
+| Array read miss after a store | 8.7415 | 9.0526 | 9.1644 → 8.9973 | 0.97× | 1.01× |
+| Moving Vector index | 12.1691 | 11.7774 | 1.6216 → 1.6033 | 7.59× | 7.35× |
+| Moving Array index | 14.4061 | 12.9501 | 2.7807 → 2.7773 | 5.19× | 4.66× |
+| Moving Array index with a miss | 8.6552 | 9.3281 | 8.5459 → 9.9699 | 0.87× | 0.94× |
+| Invariant Array index | 1.2923 | 1.3386 | 1.0485 → 0.9510 | 1.36× | 1.41× |
+| Invariant Vector index | 1.2519 | 1.2967 | 1.1982 → 0.8868 | 1.41× | 1.46× |
+| Fields, executed stores | 0.0361 | 0.0348 | 0.0027 → 0.0038 | 9.50× | 9.16× |
+| Fields, skipped stores | 0.0105 | 0.0111 | 0.0035 → 0.0026 | 4.04× | 4.27× |
+| Linear Int32 loop | 5.431 | 5.058 | 0.017 → 0.017 | 319.47× | 297.53× |
+| Int32 loop with branches | 8.440 | 7.749 | 0.033 → 0.033 | 255.76× | 234.82× |
+| Mixed Int32/Number loop | 10.835 | 9.936 | 0.054 → 0.054 | 200.65× | 184.00× |
+| Linear Number loop | 4.779 | 4.460 | 0.053 → 0.053 | 90.17× | 84.15× |
+| Number loop with spills | 18.744 | 16.749 | 0.226 → 0.227 | 82.57× | 73.78× |
+| Scalar forward branch taken | 4.466 | 4.339 | 3.830 → 3.870 | 1.15× | 1.12× |
+| Scalar forward branch fallthrough | 4.568 | 4.410 | 3.839 → 3.876 | 1.18× | 1.14× |
+
+The standalone container workloads entered the new region 2,049 times
+per sample including warmup. The full AS3 workload logged 2,049 → 4,098
+register entries, including the other existing region, and equal guest
+work of 280,800 instructions across builds and modes. The full-AS3
+benchmark compiles the Array example and calls the update 2,048 times
+between two trace markers. All 38 targeted checks passed.
+
+[Tabs in three modes](../../ide/as3/MEASURE.md#indexed-updates-through-locals-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions
