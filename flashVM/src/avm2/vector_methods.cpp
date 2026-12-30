@@ -104,7 +104,7 @@ FVM_Result copy_sequence(Script &script, const VectorValue &source, size_t start
     size_t position = 0;
     for (size_t i = start; i < end; ++i)
     {
-        copy.elements[position++] = source.elements[i];
+        copy.elements.set(position++, source.elements[i]);
     }
     for (size_t i = 0; i < count; ++i)
     {
@@ -114,7 +114,7 @@ FVM_Result copy_sequence(Script &script, const VectorValue &source, size_t start
         const VectorValue &other = *vector_value(script.context, args[index]);
         for (size_t j = 0; j < other.elements.size(); ++j)
         {
-            copy.elements[position++] = other.elements[j];
+            copy.elements.set(position++, other.elements[j]);
         }
     }
     return FVM_OK;
@@ -215,7 +215,7 @@ FVM_Result VectorOperation::sequence(const FVM_Value &receiver, VectorValue &vec
         {
             if (vector.elements.size() > 1)
             {
-                std::reverse(vector.elements.begin(), vector.elements.end());
+                vector.elements.reverse();
             }
             out = receiver;
         }

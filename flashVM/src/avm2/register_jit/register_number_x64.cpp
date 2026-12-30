@@ -310,14 +310,9 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         else
         {
             read_word(bytes, AccumulatorWord, registers, ins.left);
-            if (ins.opcode == RegisterNot)
+            if (!word_unary(bytes, ins.opcode))
             {
-                const unsigned char complement[] = {0xf7, 0xd0}; /* not eax */
-                append(bytes, complement);
-            }
-            else
-            {
-                shift_word(bytes, ins.opcode, static_cast<int>(ins.literal));
+                word_literal(bytes, ins.opcode, static_cast<uint32_t>(ins.literal));
             }
         }
         if (registers.word[ins.output])

@@ -13,6 +13,7 @@
 #include "loader_state.hpp"
 #include "events.hpp"
 #include "instance.hpp"
+#include "domain_references.hpp"
 #include "simple_button.hpp"
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
@@ -124,7 +125,7 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
                 i + 1 == captured ? token : local[i - outer_count];
             if (primary)
             {
-                klass.scope[i] = scope;
+                store_class_scope(movie, index, i, scope);
             }
             else
             {
@@ -152,8 +153,7 @@ FVM_Result Script::new_class(size_t index, const FVM_Value &base, const FVM_Valu
     }
     else if (primary)
     {
-        fvm_detail::vector<FVM_Value> empty;
-        klass.scope.swap(empty);
+        clear_class_scopes(movie, index);
         movie.state_bytes -= captured * sizeof(FVM_Value) + klass.statics.field_count * sizeof(Slots::entry);
     }
     else
@@ -239,7 +239,7 @@ FVM_Result Activation::class_operation(const Instruction &ins)
                                                available_, depth_ + 1, klass);
     if (result == FVM_OK)
     {
-        stack_.back() = klass;
+        stack_.set_back(klass);
     }
     return result;
 }

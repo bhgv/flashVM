@@ -5,6 +5,7 @@
 #include "worker_classes.hpp"
 #include "activation.hpp"
 #include "domain_resource.hpp"
+#include "domain_references.hpp"
 #include "instance.hpp"
 #include "loader.hpp"
 #include "loader_scope.hpp"
@@ -289,7 +290,9 @@ FVM_Result WorkerClasses::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Ob
             {
                 return step;
             }
-            const FVM_Result result = restore_worker_scope(script, scopes_[image.first_scope + n], klass.scope[n], &plans);
+            FVM_Value value = klass.scope[n];
+            const FVM_Result result = restore_worker_scope(script, scopes_[image.first_scope + n], value, &plans);
+            store_class_scope(movie, image.index, n, value);
             if (result != FVM_OK)
             {
                 return result;

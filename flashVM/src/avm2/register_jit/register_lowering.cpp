@@ -455,11 +455,12 @@ bool lower_register_scalar(RegisterLowering &state, const Instruction &ins)
             return true;
         }
         return false;
-    case BitNot:
+    case BitNot: case NegateInt:
         if (register_scalar_operands(state, 1))
         {
             const size_t operand = take(state);
-            state.stack.push_back(operation(loop, RegisterNot, operand));
+            const RegisterOpcode kind = ins.opcode == BitNot ? RegisterNot : RegisterNegateWord;
+            state.stack.push_back(operation(loop, kind, operand));
             return true;
         }
         return false;

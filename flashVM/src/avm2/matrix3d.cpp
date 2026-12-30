@@ -250,7 +250,7 @@ FVM_Result Matrix3DOperation::read(const Matrix3DData &matrix, const FVM_Value &
         }
         for (size_t i = 0; i < FVM_MATRIX3D_ELEMENTS; ++i)
         {
-            fvm_value_number(&copy->elements[i], matrix.values[i]);
+            copy->elements.set_number(i, matrix.values[i]);
         }
     }
     return status;
@@ -317,9 +317,9 @@ FVM_Result Matrix3DOperation::vertices(const Matrix3DData &matrix, const FVM_Val
         const Vector3DData point = {input->elements[i].number, input->elements[i + 1].number,
             input->elements[i + 2].number, 0};
         const Vector3DData transformed = matrix.transform(point, false, true);
-        fvm_value_number(&output->elements[i], transformed.x);
-        fvm_value_number(&output->elements[i + 1], transformed.y);
-        fvm_value_number(&output->elements[i + 2], transformed.z);
+        output->elements.set_number(i, transformed.x);
+        output->elements.set_number(i + 1, transformed.y);
+        output->elements.set_number(i + 2, transformed.z);
     }
     return FVM_OK;
 }

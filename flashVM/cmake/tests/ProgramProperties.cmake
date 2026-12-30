@@ -63,6 +63,7 @@ if(target STREQUAL "flashvm_tests_avm2_bitmaps" OR
       target STREQUAL "flashvm_tests_avm2_remove_children" OR
     target STREQUAL "flashvm_tests_avm2_stage3d" OR
     target STREQUAL "flashvm_tests_avm2_stage3d_draw" OR
+    target STREQUAL "flashvm_tests_avm2_stage3d_atf" OR
     target STREQUAL "flashvm_tests_avm2_stage3d_multisample" OR
       target STREQUAL "flashvm_tests_avm2_net_stream_dispose" OR
       target STREQUAL "flashvm_tests_avm2_gc_hint" OR
@@ -89,6 +90,7 @@ endif()
 if((target STREQUAL "flashvm_tests_avm2_output_progress" OR
     target STREQUAL "flashvm_tests_avm2_stage3d" OR
     target STREQUAL "flashvm_tests_avm2_stage3d_draw" OR
+    target STREQUAL "flashvm_tests_avm2_stage3d_atf" OR
     target STREQUAL "flashvm_tests_avm2_stage3d_multisample" OR
     target STREQUAL "flashvm_tests_avm2_cursor" OR
       target STREQUAL "flashvm_tests_avm2_microphone_enhanced" OR

@@ -63,7 +63,12 @@ FVM_Result copy_fte_tabs(FVM_Context *context, const FVM_Value &input, FVM_Value
         {
             return status;
         }
-        status = clone_fte_config(*source->elements[i].object, target.elements[i]);
+        FVM_Value value = target.elements[i];
+        status = clone_fte_config(*source->elements[i].object, value);
+        if (status == FVM_OK)
+        {
+            target.elements.set(i, value);
+        }
         if (status != FVM_OK)
         {
             return status;

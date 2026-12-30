@@ -86,6 +86,7 @@ FVM_Result Activation::handle_exception(Invocation &state)
         {
             stack_.clear();
             scopes_.clear();
+            scope_references_.clear();
             with_scopes_.clear();
             stack_.push_back(thrown);
             state.next = handler.target;

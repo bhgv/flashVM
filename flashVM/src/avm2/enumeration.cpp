@@ -267,10 +267,11 @@ FVM_Result Activation::enumerate(const Instruction &ins)
         result = ProxyOperation(*this).call(receiver, hook, index, 0, 0, value);
         if (result == FVM_OK && next && local)
         {
-            locals_[ins.arguments] = value;
+            store_local(ins.arguments, value);
             if (!value.number)
             {
-                default_value(ObjectType, locals_[ins.index]);
+                default_value(ObjectType, receiver);
+                store_local(ins.index, receiver);
             }
             fvm_value_boolean(&value, value.number != 0);
         }
@@ -289,9 +290,11 @@ FVM_Result Activation::enumerate(const Instruction &ins)
             {
                 if (!cursor)
                 {
-                    default_value(ObjectType, locals_[ins.index]);
+                    default_value(ObjectType, receiver);
+                    store_local(ins.index, receiver);
                 }
-                fvm_value_number(&locals_[ins.arguments], static_cast<double>(cursor));
+                fvm_value_number(&index, static_cast<double>(cursor));
+                store_local(ins.arguments, index);
                 fvm_value_boolean(&value, cursor != 0);
             }
             else
@@ -329,9 +332,11 @@ FVM_Result Activation::enumerate(const Instruction &ins)
             {
                 if (!cursor)
                 {
-                    default_value(ObjectType, locals_[ins.index]);
+                    default_value(ObjectType, receiver);
+                    store_local(ins.index, receiver);
                 }
-                fvm_value_number(&locals_[ins.arguments], static_cast<double>(cursor));
+                fvm_value_number(&index, static_cast<double>(cursor));
+                store_local(ins.arguments, index);
                 fvm_value_boolean(&value, cursor != 0);
             }
             else
@@ -369,8 +374,9 @@ FVM_Result Activation::enumerate(const Instruction &ins)
         result = advance_enumeration(ins, receiver, cursor);
         if (local)
         {
-            locals_[ins.index] = receiver;
-            fvm_value_number(&locals_[ins.arguments], static_cast<double>(cursor));
+            store_local(ins.index, receiver);
+            fvm_value_number(&index, static_cast<double>(cursor));
+            store_local(ins.arguments, index);
             fvm_value_boolean(&value, cursor != 0);
         }
         else

@@ -81,11 +81,7 @@ double *element(FVM_Object &owner, double key)
     else
     {
         VectorValue &vector = *static_cast<VectorValue *>(owner.resource);
-        if (index >= vector.elements.size())
-        {
-            return 0;
-        }
-        slot = &vector.elements[index];
+        return vector.elements.number_at(index);
     }
     return slot->type == FVM_VALUE_NUMBER && !slot->metatable ? &slot->number : 0;
 }

@@ -6,36 +6,11 @@
 #include "interactive.h"
 #include "workers.hpp"
 #include "capture.hpp"
-#include "replacement.hpp"
-#include "../mark_sweep/collect.hpp"
+#include "accept.hpp"
 #include "../../core/runtime.hpp"
 #include "../../../ports/monotonic_port.h"
 #include "flashvm/gc.h"
 #include <limits.h>
-
-
-/* [GC:] EN: Install an exact worker result while its owner certificate still
- * holds. Heap and retirement descriptors were prepared off this thread.
- * RU: Принять точный результат при действующем допуске владельца.
- * Таблицы живых объектов и освобождения подготовлены в фоне. */
-static void accept_exact(FVM_Context *context, FVM_GCGraph &graph)
-{
-    FVM_GCBackground &background = context->gc_background;
-    if (graph.retirement)
-    {
-        FVM_GCRetirement *batch = graph.retirement;
-        graph.retirement = 0;
-        fvm_gc_install_replacement(context, graph, *batch);
-        background.stats.detached += static_cast<unsigned long>(batch->objects.size());
-        if (!fvm_gc_workers_retire(background.workers, batch))
-        {
-            background.retirement = batch;
-        }
-    }
-    context->gc_allocations -= graph.debt;
-    ++background.stats.completed;
-    ++background.stats.exact;
-}
 
 
 /* [GC:] EN: Record time only for a turn that actually does GC work.
@@ -68,52 +43,6 @@ public:
         }
     }
 };
-
-
-/* [GC:] EN: Revalidate a completed graph at a safe point. Transfer detached
- * storage to the retirement lane. context and graph belong to this caller.
- * RU: Перепроверить готовый граф в безопасной точке. Передать отсоединённую
- * память очереди освобождения. context и graph принадлежат вызывающему. */
-static FVM_Result commit(FVM_Context *context, FVM_GCGraph *graph, bool certified)
-{
-    FVM_GCBackground &background = context->gc_background;
-    if (graph->result != FVM_OK)
-    {
-        delete graph;
-        return fvm_gc_collect(context, 0);
-    }
-    if (certified && graph->exact)
-    {
-        accept_exact(context, *graph);
-        delete graph;
-        return FVM_OK;
-    }
-    FVM_GCRetirement *batch = new (std::nothrow) FVM_GCRetirement;
-    if (!batch)
-    {
-        delete graph;
-        return fvm_gc_collect(context, 0);
-    }
-    if (graph->retirement)
-    {
-        batch->replacement = graph->retirement->replacement;
-        graph->retirement->replacement = 0;
-    }
-    FVM_Result result = fvm_gc_run(context, graph, batch, 0);
-    delete graph;
-    if (!batch->objects.empty() || !batch->strings.empty() || batch->replacement)
-    {
-        if (!fvm_gc_workers_retire(background.workers, batch))
-        {
-            background.retirement = batch;
-        }
-    }
-    else
-    {
-        delete batch;
-    }
-    return result;
-}
 
 
 /* [GC:] EN: Leave an unaccepted retirement batch on its owner until a later turn.
@@ -332,7 +261,7 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
         const bool certified = background.frame != 0;
         background.frame = 0;
         const OwnerTimer timing(background.stats.commit);
-        FVM_Result result = commit(context, graph, certified);
+        FVM_Result result = fvm_gc_commit_snapshot(context, graph, certified);
         if (result == FVM_OK && more)
         {
             *more = background.retirement || due(context);
@@ -359,6 +288,7 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
             background.frame = exact ? frame : 0;
             background.graph->urgent = urgent;
             FVM_GCGraph &graph = *background.graph;
+            graph.pins = background.pins;
             if (graph.string_count)
             {
                 graph.string_origin = reinterpret_cast<size_t>(context->strings[0].data);

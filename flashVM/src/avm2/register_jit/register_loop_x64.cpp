@@ -58,11 +58,10 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail:
         move(bytes, accumulator, values[ins.left]);
         move(bytes, values[ins.output], accumulator);
         return;
-    case RegisterNot:
+    case RegisterNot: case RegisterNegateWord:
     {
         move(bytes, accumulator, values[ins.left]);
-        const unsigned char complement[] = {0xf7, 0xd0}; /* not eax */
-        append(bytes, complement);
+        word_unary(bytes, ins.opcode);
         move(bytes, values[ins.output], accumulator);
         return;
     }
@@ -78,12 +77,16 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail:
         break;
     }
     move(bytes, accumulator, values[ins.left]);
-    if (ins.right != NoRegisterValue)
+    if (ins.right == NoRegisterValue)
     {
-        move(bytes, right, values[ins.right]);
+        if (word_literal(bytes, ins.opcode, static_cast<uint32_t>(ins.literal)))
+        {
+            move(bytes, values[ins.output], accumulator);
+        }
+        return;
     }
-    const int count = ins.right == NoRegisterValue ? static_cast<int>(ins.literal) : -1;
-    if (shift_word(bytes, ins.opcode, count))
+    move(bytes, right, values[ins.right]);
+    if (shift_word(bytes, ins.opcode))
     {
         move(bytes, values[ins.output], accumulator);
         return;

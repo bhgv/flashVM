@@ -74,16 +74,16 @@
                 require(converted == FVM_OK, converted);
                 /* A nested readExternal can reach and resize this Vector by reference. */
                 require(vector.elements.size() == count);
-                vector.elements[i] = child;
+                vector.elements.set(i, child);
             }
             else if (type == VectorNumberType)
             {
-                fvm_value_number(&vector.elements[i], real());
+                vector.elements.set_number(i, real());
             }
             else
             {
                 const unsigned long bits = static_cast<unsigned long>(read_byte_word(take(width), width, false));
-                fvm_value_number(&vector.elements[i], type == VectorIntType ? fvm_numeric_signed_word(bits) : bits);
+                vector.elements.set_number(i, type == VectorIntType ? fvm_numeric_signed_word(bits) : bits);
             }
         }
         return out;

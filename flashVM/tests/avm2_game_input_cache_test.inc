@@ -99,8 +99,8 @@ bool cached_samples(FVM_Object *clip,FVM_Object *old,const FVM_Value &klass)
         new_vector(context,VectorStringType,2,false,ids)==FVM_OK);
     FVM_ObjectRootScope ids_root(context,ids.object);
     VectorValue *selected=vector_value(context,ids);
-    CHECK(selected && fvm_value_string(&selected->elements[0],"AXIS_1")==FVM_OK &&
-        fvm_value_string(&selected->elements[1],"AXIS_0")==FVM_OK);
+    CHECK(selected && selected->elements.set_string(0, "AXIS_1")==FVM_OK &&
+        selected->elements.set_string(1, "AXIS_0")==FVM_OK);
     CHECK(new_byte_array(context,3,data)==FVM_OK);
     FVM_ObjectRootScope data_root(context,data.object);
     ByteArray *bytes=byte_array(context,data);
@@ -120,9 +120,9 @@ bool cached_samples(FVM_Object *clip,FVM_Object *old,const FVM_Value &klass)
     row[0]=0.5;
     CHECK(fvm_game_input_offer(context,handle,30,2,row)==FVM_OK);
     CHECK(fault(context,start_cache(clip,device,2001,ids),NativeMemoryError));
-    CHECK(fvm_value_string(&selected->elements[1],"NO_SUCH_CONTROL")==FVM_OK &&
+    CHECK(selected->elements.set_string(1, "NO_SUCH_CONTROL")==FVM_OK &&
         fault(context,start_cache(clip,device,3,ids),NativeArgumentError) &&
-        fvm_value_string(&selected->elements[1],"AXIS_0")==FVM_OK);
+        selected->elements.set_string(1, "AXIS_0")==FVM_OK);
     FVM_Value bad[]={device,number(8)};
     CHECK(fault(context,call(clip,ReadCache,2,bad,out),NativeTypeError));
     fvm_value_undefined(&bad[1]);

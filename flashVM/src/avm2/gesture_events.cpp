@@ -141,7 +141,7 @@ FVM_Result gesture_capability_vector(FVM_Context *context, unsigned long mask, F
     {
         if (mask & Specs[i].kind)
         {
-            result = fvm_value_string(&items.elements[count++], loader_event_name(Specs[i].event));
+            result = items.elements.set_string(count++, loader_event_name(Specs[i].event));
             if (result != FVM_OK)
             {
                 return result;

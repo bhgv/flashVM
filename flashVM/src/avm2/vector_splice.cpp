@@ -23,24 +23,17 @@ namespace
  * проверен и учтён вызывающим кодом. Перенос хвоста не исполняет код скрипта. */
 void open_gap(VectorValue &vector, size_t first, size_t removed, size_t inserted)
 {
-    fvm_detail::vector<FVM_Value> &items = vector.elements;
-    const size_t length = items.size();
+    const size_t length = vector.elements.size();
     const size_t tail = first + removed;
     if (inserted > removed)
     {
-        items.resize(length - removed + inserted);
-        if (tail < length)
-        {
-            std::copy_backward(items.begin() + tail, items.begin() + length, items.end());
-        }
+        vector.elements.resize(length - removed + inserted);
+        vector.elements.move(tail, length - tail, first + inserted);
     }
     else if (inserted < removed)
     {
-        if (tail < length)
-        {
-            std::copy(items.begin() + tail, items.end(), items.begin() + first + inserted);
-        }
-        items.resize(length - removed + inserted);
+        vector.elements.move(tail, length - tail, first + inserted);
+        vector.elements.resize(length - removed + inserted);
     }
     if (inserted)
     {
@@ -53,7 +46,10 @@ void open_gap(VectorValue &vector, size_t first, size_t removed, size_t inserted
         {
             fvm_value_number(&initial, 0);
         }
-        std::fill(items.begin() + first, items.begin() + first + inserted, initial);
+        for (size_t i = 0; i < inserted; ++i)
+        {
+            vector.elements.set(first + i, initial);
+        }
     }
 }
 }
@@ -116,7 +112,7 @@ FVM_Result VectorOperation::edit(VectorValue &vector, bool insert, size_t count,
     if (insert)
     {
         open_gap(vector, first, 0, 1);
-        vector.elements[first] = values[1];
+        vector.elements.set(first, values[1]);
         fvm_value_undefined(&out);
     }
     else
@@ -185,7 +181,7 @@ FVM_Result VectorOperation::splice(VectorValue &vector, size_t count, const FVM_
     VectorValue &deleted = *vector_value(script.context, result);
     for (size_t i = 0; i < removed; ++i)
     {
-        deleted.elements[i] = vector.elements[first + i];
+        deleted.elements.set(i, vector.elements[first + i]);
     }
     /* EN: AVM+ VectorClass-impl.h documents the legacy splice exception to
      * fixed-length checks. The receiver keeps its fixed flag after resizing.
@@ -207,7 +203,7 @@ FVM_Result VectorOperation::splice(VectorValue &vector, size_t count, const FVM_
             return raise_error(script.context, NativeRangeError, "Vector index out of range",
                                FVM_AVM2_VECTOR_INDEX_ERROR);
         }
-        vector.elements[first + i] = values[0];
+        vector.elements.set(first + i, values[0]);
     }
     out = result;
     return FVM_OK;

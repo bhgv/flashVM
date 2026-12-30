@@ -10,6 +10,7 @@
 #include "instance.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
+#include "../gc/common/value_buffer.hpp"
 
 namespace fvm_avm2
 {
@@ -61,9 +62,11 @@ class Activation
     fvm_detail::string default_xml_uri_;          /* Owned counted default namespace for this activation. */
     FVM_Object *initial_receiver_;               /* Constructor receiver retained by the caller. */
     fvm_detail::vector<FVM_Value> locals_;        /* [GC:] Indexed registers. */
-    fvm_detail::vector<FVM_Value> stack_;         /* [GC:] Operand stack. */
+    FVM_GCValueBuffer stack_;                     /* [GC:] Operands with write-time reference publication. */
     fvm_detail::vector<FVM_Value> scopes_;        /* [GC:] Local scope entries. */
     fvm_detail::vector<size_t> with_scopes_;      /* One-based depths of local dynamic entries. */
+    FVM_GCReferencePages local_references_;       /* [GC:] Reference projection of active locals_. */
+    FVM_GCReferencePages scope_references_;       /* [GC:] Reference projection of active scopes_. */
     FVM_ValueVectorRootScope local_roots_;         /* [GC:] Roots for locals_. */
     FVM_ValueVectorRootScope operand_roots_;       /* [GC:] Roots for stack_. */
     FVM_ValueVectorRootScope scope_roots_;         /* [GC:] Roots for scopes_. */
@@ -91,7 +94,6 @@ class Activation
     /* [GC:] Step an own or prototype enumeration, updating its receiver and index.
      * RU: Продвинуть перечисление собственных свойств или прототипов и обновить операнды. */
     FVM_Result advance_enumeration(const Instruction &ins, FVM_Value &receiver, size_t &cursor);
-
 
 
     /* EN: Allocate one verified frame. Parameters are populated by invoke.
@@ -423,6 +425,10 @@ class Activation
     /* [GC:] EN: Materialize the arguments local from count actuals and the active function.
      * RU: Создать локальный arguments из count фактических аргументов и активной функции. */
     FVM_Result make_arguments(size_t count, const FVM_Value *args, FVM_Object *active);
+
+    /* [GC:] EN: Write local index and update its reference projection.
+     * RU: Записать локальную ячейку index и обновить её отражение. */
+    void store_local(size_t index, const FVM_Value &value);
 
 
     /* [GC:] EN: Resolve the active callee or reconstruct it from this verified frame.

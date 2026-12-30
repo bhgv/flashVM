@@ -44,8 +44,9 @@ bool has_offset_point(const Invocation &state, size_t first, size_t exit)
 /* EN/RU: See register_checkpoint.hpp. / См. register_checkpoint.hpp. */
 const void *register_gc_frame(const Invocation &state, const RegisterLoopHeader &header)
 {
-    return !header.indexed && !header.calls && !header.fields && !header.borrows && !header.texts && !header.math ?
-        state.gc_frame() : 0;
+    /* [GC:] Number-only fields and invariant string borrows preserve the epoch.
+     * RU: Числовые поля и неизменяемые строковые операнды сохраняют допуск. */
+    return !header.indexed && !header.calls && !header.math ? state.gc_frame() : 0;
 }
 
 

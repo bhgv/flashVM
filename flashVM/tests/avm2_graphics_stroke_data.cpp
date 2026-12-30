@@ -76,7 +76,7 @@ bool exercise(FVM_Context *context, FVM_Context *foreign)
     const double points[] = {0, 0, 40, 0, 0, 40};
     for (size_t i = 0; i < 6; ++i)
     {
-        vector_value(context, vertices)->elements[i] = number(points[i]);
+        vector_value(context, vertices)->elements.set(i, number(points[i]));
     }
     mesh.object->indexed[LibraryFirst] = vertices;
     FVM_Value culling;

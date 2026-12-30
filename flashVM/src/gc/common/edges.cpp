@@ -3,6 +3,7 @@
  * RU: Единый обход сильных корней и ссылок для всех проходов сборщика.
  */
 #include "edges.hpp"
+#include "reference_pages.hpp"
 #include "../../core/runtime.hpp"
 #include "../../core/resource_kinds.h"
 #include "../../standard/text_state.hpp"
@@ -35,6 +36,17 @@ void FVM_GCVisitor::value(const FVM_Value &value) const
     {
         string(state, value.string);
     }
+}
+
+
+/* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
+bool FVM_GCVisitor::publish(const FVM_GCReferencePages &pages) const
+{
+    if (!version || !pages.valid())
+    {
+        return false;
+    }
+    return !pages.has_references() || version(state, pages);
 }
 
 
@@ -146,7 +158,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     for (const FVM_GCRootFrame *frame = context->gc_frames; frame; frame = frame->previous)
     {
         object_edge(visitor, frame->receiver);
-        if (frame->stack)
+        if (frame->stack && (!frame->published || !visitor.publish(*frame->published)))
         {
             values(*frame->stack, visitor);
         }
@@ -164,10 +176,10 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
 
 
 /* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
-size_t fvm_gc_edge_entries(const FVM_Object *object)
+size_t fvm_gc_edge_entries(const FVM_Object *object, bool versions)
 {
-    const size_t domain = object->resource_kind == FVM_RESOURCE_AVM2_DOMAIN ? fvm_avm2_domain_edges(object) : 0;
-    return domain + fvm_avm2::vector_edges(object) + (fvm_avm2::array_instance_fields(object) != 0) + object->method_values.size() + object->watchers.size() + object->accessors.size() +
+    const size_t domain = object->resource_kind == FVM_RESOURCE_AVM2_DOMAIN ? fvm_avm2_domain_edges(object, versions) : 0;
+    return domain + fvm_avm2::vector_edges(object, versions) + (fvm_avm2::array_instance_fields(object) != 0) + object->method_values.size() + object->watchers.size() + object->accessors.size() +
         object->implemented_interfaces.size() + object->methods.size() + object->metamethods.size() +
         object->properties.size() + object->indexed.size();
 }

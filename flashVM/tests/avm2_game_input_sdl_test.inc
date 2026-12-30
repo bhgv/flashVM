@@ -131,8 +131,8 @@ bool sdl_guest_samples(FVM_Object *clip, FVM_AVM2Movie &plan, SdlGuestInput &inp
     CHECK(new_vector(context, VectorStringType, 2, false, ids) == FVM_OK);
     FVM_ObjectRootScope ids_root(context, ids.object);
     VectorValue *selected = vector_value(context, ids);
-    CHECK(selected && fvm_value_string(&selected->elements[0], "AXIS_0") == FVM_OK &&
-        fvm_value_string(&selected->elements[1], "BUTTON_0") == FVM_OK);
+    CHECK(selected && selected->elements.set_string(0, "AXIS_0") == FVM_OK &&
+        selected->elements.set_string(1, "BUTTON_0") == FVM_OK);
     CHECK(new_byte_array(context, 0, data) == FVM_OK);
     FVM_ObjectRootScope data_root(context, data.object);
     ByteArray *bytes = byte_array(context, data);

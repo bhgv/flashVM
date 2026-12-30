@@ -73,9 +73,9 @@ FVM_Result project_vertices(Activation &frame, Script &script, const Matrix3DDat
         const Vector3DData point = {input.elements[base].number, input.elements[base + 1].number,
             input.elements[base + 2].number, 1};
         const Vector3DData projected = project_point(matrix, point);
-        fvm_value_number(&screen.elements[i * 2], projected.x);
-        fvm_value_number(&screen.elements[i * 2 + 1], projected.y);
-        fvm_value_number(&uvt.elements[base + 2], 1.0 / projected.w);
+        screen.elements.set_number(i * 2, projected.x);
+        screen.elements.set_number(i * 2 + 1, projected.y);
+        uvt.elements.set_number(base + 2, 1.0 / projected.w);
     }
     return FVM_OK;
 }

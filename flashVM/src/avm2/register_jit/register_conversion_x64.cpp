@@ -87,6 +87,67 @@ bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count)
 }
 
 
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+bool word_unary(Bytes &bytes, RegisterOpcode opcode)
+{
+    if (opcode != RegisterNot && opcode != RegisterNegateWord)
+    {
+        return false;
+    }
+    bytes.push_back(0xf7);
+    bytes.push_back(opcode == RegisterNot ? 0xd0 : 0xd8); /* not or neg eax */
+    return true;
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+bool word_literal(Bytes &bytes, RegisterOpcode opcode, uint32_t value)
+{
+    if (opcode == RegisterShiftLeft || opcode == RegisterShiftRight || opcode == RegisterShiftUnsigned)
+    {
+        return shift_word(bytes, opcode, static_cast<int>(value));
+    }
+    const uint32_t signed_byte_max = 127; /* Largest positive value encoded by a sign-extended byte. */
+    const bool short_form = value <= signed_byte_max || value >= FVM_UINT32_MASK - signed_byte_max;
+    if (opcode == RegisterMultiply)
+    {
+        bytes.push_back(short_form ? 0x6b : 0x69); /* imul eax,eax,imm */
+        bytes.push_back(0xc0);
+    }
+    else
+    {
+        unsigned char arithmetic;
+        switch (opcode)
+        {
+        case RegisterAdd: arithmetic = 0; break;      /* add */
+        case RegisterOr: arithmetic = 1; break;       /* or */
+        case RegisterAnd: arithmetic = 4; break;      /* and */
+        case RegisterSubtract: arithmetic = 5; break; /* sub */
+        case RegisterXor: arithmetic = 6; break;      /* xor */
+        default: return false;
+        }
+        if (short_form)
+        {
+            bytes.push_back(0x83);
+            bytes.push_back(static_cast<unsigned char>(0xc0 + arithmetic * 8));
+        }
+        else
+        {
+            bytes.push_back(static_cast<unsigned char>(0x05 + arithmetic * 8)); /* op eax,imm32 */
+        }
+    }
+    if (short_form)
+    {
+        bytes.push_back(static_cast<unsigned char>(value));
+    }
+    else
+    {
+        word(bytes, value);
+    }
+    return true;
+}
+
+
 /* EN: Apply one word operator with the two operands held in r10d and eax.
  * RU: Выполнить операцию над словами, хранящимися в r10d и eax. */
 void word_arithmetic(Bytes &bytes, RegisterOpcode opcode)
@@ -124,11 +185,11 @@ namespace
 {
 
 
-/* EN: Identify the three AVM2 word shifts eligible for immediate operands.
- * RU: Определить три сдвига слова AVM2, допускающих константный операнд. */
-bool word_shift(RegisterOpcode opcode)
+/* EN: Identify word operations lowered to an AMD64 immediate.
+ * RU: Определить операции над словом с непосредственным операндом AMD64. */
+bool accepts_literal(RegisterOpcode opcode)
 {
-    return opcode == RegisterShiftLeft || opcode == RegisterShiftRight || opcode == RegisterShiftUnsigned;
+    return (opcode >= RegisterAdd && opcode <= RegisterShiftRight) || opcode == RegisterShiftUnsigned;
 }
 
 
@@ -149,10 +210,10 @@ void keep_inputs(fvm_detail::vector<unsigned char> &used, size_t left, size_t ri
 
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
-void fold_shift_counts(RegisterLoop &loop)
+void fold_word_literals(RegisterLoop &loop)
 {
     size_t first = 0;
-    for (; first < loop.instructions.size() && !word_shift(loop.instructions[first].opcode); ++first)
+    for (; first < loop.instructions.size() && !accepts_literal(loop.instructions[first].opcode); ++first)
     {
     }
     if (first == loop.instructions.size())
@@ -169,10 +230,13 @@ void fold_shift_counts(RegisterLoop &loop)
         {
             definitions[ins.output] = i;
         }
-        else if (word_shift(ins.opcode) && definitions[ins.right] != NoRegisterValue)
+        else if (accepts_literal(ins.opcode) && ins.right != NoRegisterValue && definitions[ins.right] != NoRegisterValue)
         {
             const RegisterInstruction &constant = loop.instructions[definitions[ins.right]];
-            ins.literal = fvm_numeric_word(constant.literal) & FVM_UINT32_SHIFT_MASK;
+            const unsigned long word = fvm_numeric_word(constant.literal);
+            const bool shift = ins.opcode == RegisterShiftLeft || ins.opcode == RegisterShiftRight ||
+                ins.opcode == RegisterShiftUnsigned;
+            ins.literal = shift ? word & FVM_UINT32_SHIFT_MASK : word;
             ins.right = NoRegisterValue;
         }
         keep_inputs(used, ins.left, ins.right);

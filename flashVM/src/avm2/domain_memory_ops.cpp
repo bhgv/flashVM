@@ -186,7 +186,7 @@ FVM_Result Activation::memory(const Instruction &ins)
     }
     else
     {
-        fvm_value_number(&stack_.back(), loaded);
+        stack_.set_number(stack_.size() - 1, loaded);
     }
     return FVM_OK;
 }

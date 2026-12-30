@@ -19,7 +19,7 @@ using namespace avm2_test;
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 const unsigned long BenchmarkIterations = 30001;
 const size_t SampleCount = 24;
-enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed, ShiftVariant };
+enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed, ShiftVariant, NegateMixed };
 
 template <size_t Size>
 void append(Bytes &bytes, const unsigned char (&op)[Size])
@@ -117,6 +117,24 @@ void shifts(Bytes &code, Scenario scenario)
     patch(code, jump(code, 0x11), head);
 }
 
+
+/* EN: Wrap modulo 2^32, use an imm32 and an imm8, and keep a literal
+ * shared by the multiply and the traced local. All work stays in the loop.
+ * RU: Проверить переполнение по модулю 2³², imm32, imm8 и литерал,
+ * общий для умножения и выводимого локального значения. */
+void negate_mixed(Bytes &code)
+{
+    const size_t head = code.size();
+    const unsigned char calculate[] = {
+        0x2f, 3, 0xc4,                /* negate_i 2147483648.75 */
+        0x25, 0xac, 2, 0xc5,          /* add_i 300 */
+        0x24, 3, 0x2a, 0xd7, 0xc7,    /* save and multiply_i by 3 */
+        0xd6, 0xc3, 1, 0xd1
+    };
+    append(code, calculate);
+    patch(code, jump(code, 0x11), head);
+}
+
 void number(Bytes &abc, double value)
 {
     uint64_t bits;
@@ -129,10 +147,15 @@ void number(Bytes &abc, double value)
 
 Bytes image(Scenario scenario, unsigned long iterations, size_t calls)
 {
-    const unsigned char header[] = {16, 0, 46, 0, 0, 0, 3};
+    const unsigned char numbers = scenario == NegateMixed ? 4 : 3;
+    const unsigned char header[] = {16, 0, 46, 0, 0, 0, numbers};
     Bytes abc(header, header + sizeof(header));
     number(abc, 0.125);
     number(abc, std::numeric_limits<double>::quiet_NaN());
+    if (scenario == NegateMixed)
+    {
+        number(abc, 2147483648.75);
+    }
     const unsigned char tables[] = {
         3, 5, 't', 'r', 'a', 'c', 'e', 5, 's', 't', 'a', 'r', 't',
         2, 0x16, 0, 1, 2, 7, 1, 1,
@@ -168,12 +191,16 @@ Bytes image(Scenario scenario, unsigned long iterations, size_t calls)
     {
         shifts(code, scenario);
     }
+    else if (scenario == NegateMixed)
+    {
+        negate_mixed(code);
+    }
     else
     {
         mixed(code);
     }
     const unsigned char output[] = {0x5d, 1, 0xd2, 0x4f, 1, 1, 0x5d, 1,
-        static_cast<unsigned char>(scenario == Integer ? 0xd3 : 0xd1), 0x4f, 1, 1, 0x47};
+        static_cast<unsigned char>((scenario == Integer || scenario == NegateMixed) ? 0xd3 : 0xd1), 0x4f, 1, 1, 0x47};
     append(code, output);
     body(abc, 1, 3, 4, 0, 1, &code[0], code.size());
     return movie(abc, 0);
@@ -331,7 +358,8 @@ int main(int argc, char **argv)
         !verify(MixedNaN, require, 1, 0, "0", "1") ||
         !verify(ShiftWord, require, 5, 0, "-2", "0") ||
         !verify(ShiftMixed, require, 5, 0, "4294967294", "0") ||
-        !verify(ShiftVariant, require, 5, 0, "1073741822", "0"))
+        !verify(ShiftVariant, require, 5, 0, "1073741822", "0") ||
+        !verify(NegateMixed, require, 5, 0, "-2147482748", "3"))
     {
         return 1;
     }

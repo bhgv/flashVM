@@ -295,7 +295,7 @@ bool programs(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,bool standar
     {
         for(unsigned int lane=0;lane<4;++lane)
         {
-            vector_value(context,vec)->elements[lane]=number(lane+1+stage);
+            vector_value(context,vec)->elements.set(lane, number(lane+1+stage));
         }
         fvm_value_string(&args[1],stage?"fragment":"vertex");
         args[2]=number(stage?63:249);

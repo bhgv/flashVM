@@ -8,6 +8,7 @@
 #include "events.hpp"
 #include "amf_contracts.hpp"
 #include "instance.hpp"
+#include "domain_references.hpp"
 #include "instance_lineage.hpp"
 #include "../core/property_key.hpp"
 #include "class_layout.hpp"

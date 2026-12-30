@@ -329,18 +329,18 @@ struct FVM_QueuedInput
 };
 
 
-/* [GC:] Define FVM_GCRootFrame struct and its representation. */
-/* [GC:] Объявляем представление состояния сборщика или корней. */
-struct FVM_GCRootFrame
-/* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-{ /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
-    FVM_GCRootFrame *previous;            /* [GC:] Previous frame in the root chain. */
-    fvm_detail::vector<FVM_Value> *stack; /* [GC:] Execution stack or stack API handle. */
-    /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    fvm_detail::map<fvm_detail::string, FVM_Value> *locals; /* [GC:] Local variables traced as collector roots. */
-    FVM_Object *receiver;                                   /* [GC:] Receiver retained during the call. */
-    /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-};
+/* [GC:] EN: The live collector borrows the current owner frame chain.
+ * The owner links each scope before calling code that can collect and
+ * unlinks it before destroying its storage, including during unwinding.
+ * The background collector can keep a published reference version beyond
+ * the frame's lifetime. It never keeps the frame or its ordinary vectors.
+ * RU: Синхронный сборщик заимствует цепочку кадров текущего владельца.
+ * Область связывается до вызова кода, который может начать сборку,
+ * и отвязывается до удаления её данных, в том числе при исключении.
+ * Фоновый сборщик может удерживать опубликованную версию после выхода
+ * из кадра. Сам кадр и его обычные векторы остаются у владельца. */
+
+#include "../gc/common/root_frame.hpp"
 
 
 /* Define FVM_SourceLocation struct and its representation. */

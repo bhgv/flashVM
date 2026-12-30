@@ -108,7 +108,9 @@ FVM_Result Activation::contains_property()
     if (result == FVM_OK)
     {
         stack_.pop_back();
-        fvm_value_boolean(&stack_.back(), present != 0);
+        FVM_Value contained;
+        fvm_value_boolean(&contained, present != 0);
+        stack_.set_back(contained);
     }
     return result;
 }

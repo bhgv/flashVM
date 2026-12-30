@@ -13,10 +13,11 @@
  * RU: Передать результаты обхода владельцем в копию списка корней или рёбер. */
 struct CopyEdges
 {
-    const FVM_Context *context;          /* Borrowed only while the owner copies. */
-    const FVM_GCGraph &graph;            /* Draft defining sampled bounds and storage. */
+    FVM_Context *context;          /* Borrowed only while the owner copies. */
+    FVM_GCGraph &graph;                 /* Draft defining sampled bounds and storage. */
     fvm_detail::vector<size_t> *output;  /* Destination of copied slot indices. */
-    fvm_detail::vector<size_t> *strings; /* Destination of copied string views, when exact. */
+    fvm_detail::vector<size_t> *strings; /* Destination of copied string views. */
+    size_t row;                         /* Current heap row, or count for roots. */
 };
 
 
@@ -43,6 +44,26 @@ static void copy_string(void *state, const char *string)
     {
         copy.strings->push_back(reinterpret_cast<size_t>(string) - copy.graph.string_origin);
     }
+}
+
+
+/* [GC:] EN: Retain the immutable version for the worker. The owner never
+ * visits its entries. / Удержать версию для GC без обхода записей владельцем. */
+static bool publish_row(void *state, const FVM_GCReferencePages &pages)
+{
+    const CopyEdges &copy = *static_cast<const CopyEdges *>(state);
+    const FVM_GCPublishedRow row = {copy.row, pages};
+    copy.graph.published.push_back(row);
+    FVM_GCBackgroundStats &stats = copy.context->gc_background.stats;
+    if (copy.row == copy.graph.count)
+    {
+        ++stats.versioned_roots;
+    }
+    else
+    {
+        ++stats.versioned_edges;
+    }
+    return true;
 }
 
 
@@ -79,8 +100,8 @@ static void copy_ranges(const FVM_Context &context, FVM_GCGraph &graph)
 void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
 {
     copy_ranges(*context, graph);
-    CopyEdges copy = {context, graph, &graph.edges, &graph.string_edges};
-    const FVM_GCVisitor visitor = {&copy, copy_slot, graph.exact && graph.string_count ? copy_string : 0};
+    CopyEdges copy = {context, graph, &graph.edges, &graph.string_edges, 0};
+    const FVM_GCVisitor visitor = {&copy, copy_slot, graph.string_count ? copy_string : 0, publish_row};
     const size_t first = graph.ends.size();
     const size_t left = graph.count - first;
     const size_t end = first + (left < FVM_GC_CAPTURE_ROW_LIMIT ? left : FVM_GC_CAPTURE_ROW_LIMIT);
@@ -88,7 +109,8 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
     for (size_t i = first; i < end; ++i)
     {
         FVM_Object *object = context->objects[i];
-        const size_t entries = fvm_gc_edge_entries(object);
+        copy.row = i;
+        const size_t entries = fvm_gc_edge_entries(object, true);
         if (entries > FVM_GC_CAPTURE_ENTRY_LIMIT)
         {
             /* [GC:] Missing edges can only add candidates. The owner checks all
@@ -111,9 +133,9 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
         {
             graph.identities.push_back(object->gc_slot);
         }
+        graph.heap.push_back(object);
         if (graph.exact)
         {
-            graph.heap.push_back(object);
             graph.callbacks.push_back(!fvm_gc_leaf_release(*object) || (object->metatable && !object->finalized));
             if (graph.string_count)
             {
@@ -121,7 +143,7 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
             }
         }
         graph.ends.push_back(graph.edges.size());
-        if (object->gc_pins)
+        if (!graph.pins.valid() && object->gc_pins)
         {
             graph.roots.push_back(object->gc_slot);
         }
@@ -131,6 +153,9 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
     {
         copy.output = &graph.roots;
         copy.strings = &graph.string_roots;
+        copy.row = graph.count;
+        visitor.publish(graph.pins);
+        graph.pins.clear();
         fvm_gc_visit_roots(context, visitor);
         graph.captured = true;
     }
@@ -162,8 +187,8 @@ void fvm_gc_background_store(FVM_Context *context, const FVM_Value &value)
     }
     try
     {
-        CopyEdges copy = {context, graph, &graph.roots, &graph.string_roots};
-        const FVM_GCVisitor visitor = {&copy, copy_slot, copy_string};
+        CopyEdges copy = {context, graph, &graph.roots, &graph.string_roots, graph.count};
+        const FVM_GCVisitor visitor = {&copy, copy_slot, copy_string, 0};
         visitor.value(value);
     }
     catch (const std::bad_alloc &)

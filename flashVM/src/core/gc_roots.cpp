@@ -4,6 +4,7 @@
 
 /* [GC:] Подключаем объявления, используемые сборщиком и защитой корней. */
 #include "runtime.hpp"
+#include "../gc/common/value_buffer.hpp"
 
 /* [GC:] Подключаем объявления, используемые сборщиком и защитой корней. */
 #include "flashvm/gc_roots.h"
@@ -24,7 +25,7 @@ struct FVM_GCRootScope
     /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
     FVM_GCRootFrame frame;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    fvm_detail::vector<FVM_Value> values;
+    FVM_GCValueBuffer values;
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 };
 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
@@ -57,7 +58,8 @@ FVM_Result fvm_gc_roots_begin(FVM_Context *context, FVM_GCRootScope **out)
     /* [GC:] Сохраняем предыдущий корень для восстановления цепочки после выхода. */
     scope->frame.previous = context->gc_frames;
     /* [GC:] Подключаем стек, локальные значения или получателя к активному корню вызова. */
-    scope->frame.stack = &scope->values;
+    scope->frame.stack = &scope->values.values();
+    scope->frame.published = &scope->values.references();
     /* [GC:] Подключаем стек, локальные значения или получателя к активному корню вызова. */
     scope->frame.locals = 0;
     /* [GC:] Подключаем стек, локальные значения или получателя к активному корню вызова. */

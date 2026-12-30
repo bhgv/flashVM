@@ -220,7 +220,12 @@ FVM_Result read_stage3ds(FVM_Object &stage, FVM_Object *caller, FVM_Value &out)
     VectorValue *vector = vector_value(context, list);
     for (unsigned int index = 0; index < count && result == FVM_OK; ++index)
     {
-        result = plane_handle(stage, index, vector->elements[index]);
+        FVM_Value plane = vector->elements[index];
+        result = plane_handle(stage, index, plane);
+        if (result == FVM_OK)
+        {
+            vector->elements.set(index, plane);
+        }
     }
     if (result == FVM_OK)
     {

@@ -3,12 +3,15 @@
  * RU: Проверить публикацию ссылок при копировании и отклонение устаревшего результата.
  */
 #include "../src/core/runtime.hpp"
+#include "../src/core/value_vector_root_scope.hpp"
+#include "../src/avm2/vector_value.hpp"
 #include "../src/gc/background/epoch.hpp"
 #include "../src/gc/background/interactive.h"
 #include "../src/gc/background/workers.hpp"
 #include "../ports/channel_sync.h"
 #include "../ports/thread_port.h"
 #include "flashvm/gc.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -325,6 +328,102 @@ bool exercise(FVM_Context *context, bool audited)
     return fvm_gc_create_newborn(context, &newborn) == FVM_OK && !context->gc_background.frame &&
         finish(context, &token, 3, stats) && stats.exact == 2;
 }
+
+/* [GC:] EN: Reach a wide Vector solely through a published frame root. On a
+ * revoked epoch, preserve the old string in one unchanged vector and discover
+ * both late references in the changed vector through current-heap validation.
+ * RU: Удержать широкий Vector только через опубликованный корень кадра. После
+ * отзыва допуска сохранить строку в неизменном векторе и найти обе поздние
+ * ссылки в изменённом векторе через проверку текущей кучи. */
+bool published_vectors(FVM_Context *context, bool audited)
+{
+    using namespace fvm_avm2;
+    FVM_GCValueBuffer registers;
+    if (!registers.references().valid())
+    {
+        return true;
+    }
+    if (fvm_gc_mode(context, 100) != FVM_OK || fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) != FVM_OK)
+    {
+        return false;
+    }
+    const size_t length = FVM_GC_CAPTURE_ENTRY_LIMIT + 5;
+    FVM_Value stable, changing, garbage;
+    if (new_vector(context, VectorObjectType, length, false, stable) != FVM_OK ||
+        new_vector(context, VectorObjectType, length, false, changing) != FVM_OK ||
+        new_vector(context, VectorObjectType, length, false, garbage) != FVM_OK)
+    {
+        return false;
+    }
+    FVM_ValueVectorRootScope roots(context, registers.values());
+    roots.publish(registers.references());
+    registers.push_back(stable);
+    registers.push_back(changing);
+    VectorValue &unchanged = *vector_value(context, stable);
+    VectorValue &writer = *vector_value(context, changing);
+    FVM_Value owned, late_text;
+    const unsigned short units[] = {'a', 'b', 'c'};
+    if (fvm_value_string_utf16(context, units, 3, &owned) != FVM_OK ||
+        fvm_value_string_utf16(context, units, 3, &late_text) != FVM_OK)
+    {
+        return false;
+    }
+    ++owned.string;
+    --owned.string_size;
+    unchanged.elements.set(length - 1, owned);
+    unchanged.elements.set(1, object(context));
+    const FVM_Value late = object(context);
+    const FVM_Value marker = object(context);
+    late.object->indexed[0] = marker;
+    writer.elements.set(1, stable);
+    for (size_t i = 0; i < FVM_GC_CAPTURE_ROW_LIMIT * 2; ++i)
+    {
+        object(context);
+    }
+
+    const int token = 0;
+    for (size_t i = 0; i < 1000 && (!context->gc_background.graph || !context->gc_background.graph->submitted); ++i)
+    {
+        if (fvm_gc_background_activation(context, &token) != FVM_OK)
+        {
+            return false;
+        }
+    }
+    if (!context->gc_background.graph || !context->gc_background.graph->submitted)
+    {
+        return false;
+    }
+    if (!audited)
+    {
+        context->gc_background.frame = 0;
+        writer.elements.set(length - 1, late);
+        writer.elements.set(length - 2, late_text);
+    }
+    FVM_GCBackgroundStats stats;
+    if (!finish(context, &token, 1, stats) || stats.omitted_rows || stats.versioned_roots == 0 ||
+        stats.versioned_edges < 2 || stats.exact != (audited ? 1UL : 0UL) ||
+        stats.validation_passes != (audited ? 0UL : 1UL) || (!audited && stats.reused_versions == 0))
+    {
+        return false;
+    }
+    const FVM_Value &text = unchanged.elements[length - 1];
+    if (text.type != FVM_VALUE_STRING || text.string_size != 2 ||
+        context->string_allocations.find(reinterpret_cast<size_t>(owned.string - 1)) == context->string_allocations.end() ||
+        std::memcmp(text.string, "bc", 2))
+    {
+        return false;
+    }
+    if (audited)
+    {
+        return true;
+    }
+    const fvm_detail::vector<FVM_Object *> &heap = context->objects;
+    return std::find(heap.begin(), heap.end(), late.object) != heap.end() &&
+        std::find(heap.begin(), heap.end(), marker.object) != heap.end() &&
+        writer.elements[length - 1].object == late.object &&
+        context->string_allocations.find(reinterpret_cast<size_t>(late_text.string)) != context->string_allocations.end();
+}
+
 }
 
 
@@ -355,6 +454,20 @@ int main()
         if (!ran)
         {
             std::fprintf(stderr, "background publication regression (audited=%u)\n", audited);
+        }
+        passed = passed && ran;
+        if (context)
+        {
+            fvm_context_destroy(context);
+        }
+    }
+    for (unsigned int audited = 0; audited < 2; ++audited)
+    {
+        FVM_Context *context = 0;
+        const bool ran = fvm_context_create(runtime, &context) == FVM_OK && published_vectors(context, audited != 0);
+        if (!ran)
+        {
+            std::fprintf(stderr, "published Vector regression (audited=%u)\n", audited);
         }
         passed = passed && ran;
         if (context)

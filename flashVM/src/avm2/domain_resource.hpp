@@ -51,6 +51,6 @@ size_t fvm_avm2_domain_bytes(const FVM_AVM2Movie &movie);
 
 /* [GC:] EN: Count and visit rooted script values in a domain resource on its owner.
  * RU: Посчитать и обойти удерживаемые значения скриптов домена у владельца. */
-size_t fvm_avm2_domain_edges(const FVM_Object *domain);
+size_t fvm_avm2_domain_edges(const FVM_Object *domain, bool versions);
 void fvm_avm2_visit_domain(const FVM_Object *domain, const FVM_GCVisitor &visitor);
 #endif

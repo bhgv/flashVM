@@ -27,7 +27,8 @@ bool Activation::preserves_gc_epoch(const Instruction &ins) const
     case Nop: case Label: case Jump: case CoerceAny:
     case Pop: case Dup: case Swap: case PopScope:
     case GetLocal: case SetLocal: case Kill: case GetScopeObject:
-    case GetSlot: case SetSlot: /* The positional handler checks the resolved slot before use. */
+    case GetSlot: case SetSlot: case GetGlobalSlot: case SetGlobalSlot:
+        /* Slot handlers revoke certification before coercions or callbacks. */
     case PushNull: case PushUndefined: case PushTrue: case PushFalse: case PushNaN:
     case PushByte: case PushShort: case PushInt: case PushUInt: case PushDouble: case PushString:
         return true;

@@ -5,6 +5,8 @@
 #include "library_values.hpp"
 #include "activation.hpp"
 #include "instance.hpp"
+#include "domain_references.hpp"
+#include "../gc/background/epoch.hpp"
 #include "../core/value_compare.hpp"
 #include "../avm1/encoding_constants.h"
 #include "../standard/movieclip_storage.hpp"
@@ -85,8 +87,7 @@ FVM_Result Script::prepare_global(size_t available)
     {
         return result;
     }
-    state.values[0].type = FVM_VALUE_OBJECT;
-    state.values[0].object = object;
+    store_script_value(movie, index, 0, fvm_movieclip_storage::object(object));
     if (movie.resource)
     {
         object->resource_result = fvm_movieclip_storage::object(movie.resource);
@@ -95,8 +96,8 @@ FVM_Result Script::prepare_global(size_t available)
     for (size_t i = 0; i < entry_.slot_count; ++i)
     {
         const Slot &slot = movie.slots[entry_.slots + i];
-        FVM_Value &value = state.values[i + 1];
-        value = slot.initial;
+        FVM_Value value = slot.initial;
+        store_script_value(movie, index, i + 1, value);
         if (slot.initialized)
         {
             result = slot.namespace_initial ? namespace_constant(context, value) : FVM_OK;
@@ -104,6 +105,7 @@ FVM_Result Script::prepare_global(size_t available)
             {
                 result = fvm_native_result(context, coerce_linked(movie, value, slot.type, slot.value_class), &value);
             }
+            store_script_value(movie, index, i + 1, value);
             if (result != FVM_OK)
             {
                 return result;
@@ -192,6 +194,10 @@ FVM_Result Script::get(size_t slot, FVM_Value &out) const
 FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
 {
     Slot &slot = movie.slots[entry_.slots + index];
+    if (slot.type != AnyType || slot.constant)
+    {
+        context->gc_background.frame = 0;
+    }
     if (slot.constant && (!init || slot.initialized))
     {
         // EN: Flex can repeat a trait's pool default in its script initializer.
@@ -209,7 +215,8 @@ FVM_Result Script::set(size_t index, const FVM_Value &value, bool init)
     const FVM_Result result = coerce_slot(*this, slot, converted);
     if (result == FVM_OK)
     {
-        entry_.state.values[index + 1] = converted;
+        fvm_gc_background_store(context, converted);
+        store_script_value(movie, this->index, index + 1, converted);
         if (!entry_.state.isolated.empty())
         {
             entry_.state.isolated[index] = false;

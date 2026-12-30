@@ -115,7 +115,7 @@ FVM_Result publish_vector(FVM_Context *context, FVM_ExecutionWorkScope &work,
     {
         staged[i] = number(output[i]);
     }
-    target.elements.swap(staged);
+    target.elements.replace_numbers(staged);
     return FVM_OK;
 }
 

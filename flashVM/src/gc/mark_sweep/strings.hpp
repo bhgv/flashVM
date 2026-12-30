@@ -20,7 +20,8 @@ class FVM_StringGCPlan
 
 
     /* [GC:] Capture allocation metadata before finalization, or allocate nothing in arena mode. */
-    FVM_StringGCPlan(FVM_Context *, const FVM_StringGCRanges *);
+    FVM_StringGCPlan(FVM_Context *, const FVM_StringGCRanges *,
+                     fvm_detail::vector<unsigned char> *);
 
 
     /* [GC:] Clear string marks before initial tracing and resurrection tracing. */

@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_VECTOR_VALUE_HPP
 #define FVM_AVM2_VECTOR_VALUE_HPP
 #include "vector_types.hpp"
+#include "../gc/common/value_buffer.hpp"
 #include "flashvm/avm2_api_profile.h"
 
 struct FVM_GCVisitor; /* Visitor common to all collectors. */
@@ -15,11 +16,13 @@ class Activation; /* Rooted call frame. */
 class Script; /* Current domain and work budget. */
 
 
+/* [GC:] EN: Authoritative Vector elements and its specialization.
+ * RU: Хранить значения Vector и тип специализации. */
 struct VectorValue
 {
-    fvm_detail::vector<FVM_Value> elements; /* Packed owned elements; visited by GC. */
-    Type type; /* Exact specialization, not the element coercion type. */
-    bool fixed; /* True when length-changing operations are prohibited. */
+    FVM_GCValueBuffer elements; /* Packed elements with a separate tracing projection. */
+    Type type;                  /* Exact specialization, not the element coercion type. */
+    bool fixed;                 /* True when length-changing operations are prohibited. */
 
 
     /* EN: Make an empty variable-length vector of specialization kind.
@@ -42,7 +45,12 @@ FVM_Result new_vector(FVM_Context *context, Type type, size_t length, bool fixed
 
 /* [GC:] EN: Report the number of dense entries and visit their strong edges.
  * RU: Вернуть число плотных записей и обойти их сильные ссылки. */
-size_t vector_edges(const FVM_Object *object);
+size_t vector_edges(const FVM_Object *object, bool versions);
+
+
+/* [GC:] EN: Check whether object has the audited, context-independent vector destructor.
+ * RU: Убедиться, что object использует проверенный деструктор без доступа к контексту. */
+bool vector_leaf_release(const FVM_Object &object);
 void visit_vector(const FVM_Object *object, const FVM_GCVisitor &visitor);
 
 

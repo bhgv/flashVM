@@ -42,7 +42,8 @@ extern "C" FVM_Result fvm_gc_string_state(FVM_Context *c, int *out)
  * tracing enabled after submission build the missing index on the owner.
  * RU: Использовать неизменяемое начало из фонового потока. При явной сборке
  * и позднем включении учёта владелец строит недостающую часть индекса. */
-FVM_StringGCPlan::FVM_StringGCPlan(FVM_Context *c, const FVM_StringGCRanges *prefix)
+FVM_StringGCPlan::FVM_StringGCPlan(FVM_Context *c, const FVM_StringGCRanges *prefix,
+                                     fvm_detail::vector<unsigned char> *marks)
     : context_(c), enabled_(c->gc_strings_traced), origin_(0), prefix_(prefix)
 {
     if (!enabled_ || c->strings.empty())
@@ -52,6 +53,10 @@ FVM_StringGCPlan::FVM_StringGCPlan(FVM_Context *c, const FVM_StringGCRanges *pre
     const size_t count = c->strings.size();
     origin_ = reinterpret_cast<size_t>(c->strings[0].data);
     const size_t first = prefix_ ? prefix_->size() : 0;
+    if (marks)
+    {
+        live_.swap(*marks);
+    }
     live_.resize(count);
     tail_.reserve(count - first);
     for (size_t i = first; i < count; ++i)

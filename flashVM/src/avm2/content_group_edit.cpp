@@ -36,7 +36,7 @@ FVM_Result group_vector(FVM_Context *context, const FVM_Value *values, size_t co
     VectorValue &vector = *vector_value(context, created);
     for (size_t i = 0; i < count; ++i)
     {
-        vector.elements[i] = values[i];
+        vector.elements.set(i, values[i]);
     }
     out = created;
     return FVM_OK;
@@ -76,15 +76,15 @@ FVM_Result stage_group_edit(FVM_Object &group, size_t begin, size_t end,
     VectorValue &prepared = *vector_value(context, staged);
     for (size_t i = 0; i < begin; ++i)
     {
-        prepared.elements[i] = old->elements[i];
+        prepared.elements.set(i, old->elements[i]);
     }
     for (size_t i = 0; i < count; ++i)
     {
-        prepared.elements[begin + i] = values[i];
+        prepared.elements.set(begin + i, values[i]);
     }
     for (size_t i = end; i < size; ++i)
     {
-        prepared.elements[begin + count + i - end] = old->elements[i];
+        prepared.elements.set(begin + count + i - end, old->elements[i]);
     }
     if (removed)
     {

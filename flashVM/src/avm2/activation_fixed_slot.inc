@@ -106,7 +106,6 @@ FVM_Result Activation::fixed_slot(const Instruction &ins)
     }
     else
     {
-        gc.frame = 0;
         const size_t slot = explicit_receiver ? ins.arguments : ins.index;
         if (explicit_receiver && (slot == FVM_AVM2_NO_SLOT || !script_.owns(stack_[first])))
         {

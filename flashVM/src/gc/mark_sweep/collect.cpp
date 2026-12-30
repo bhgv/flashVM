@@ -10,6 +10,7 @@
 #include "../common/leaf_release.hpp"
 #include "../common/weak_object.hpp"
 #include "flashvm/metamethod.h"
+#include <algorithm>
 
 
 /* [GC:] EN: The pending stack contains only this owner's objects.
@@ -18,6 +19,8 @@ struct LiveTrace
 {
     FVM_Context *context;                      /* Borrowed throughout this safe point. */
     FVM_StringGCPlan *strings;                  /* Borrowed optional string ownership plan. */
+    const FVM_GCGraph *graph;                   /* Borrowed worker reasoning for kept rows. */
+    size_t row;                                /* Current kept row in the sampled heap. */
     fvm_detail::vector<FVM_Object *> pending;   /* Marked objects whose outgoing edges remain. */
 };
 
@@ -43,12 +46,44 @@ static void mark_string(void *data, const char *string)
 }
 
 
+/* [GC:] EN: A kept row whose published pages are unchanged was already
+ * traversed. Its object targets are kept and its string targets are marked.
+ * RU: Удерживаемая запись с прежними страницами уже обойдена. Её объекты
+ * сохранены, а её строки помечены. */
+static bool already_traced(void *data, const FVM_GCReferencePages &pages)
+{
+    const LiveTrace &trace = *static_cast<const LiveTrace *>(data);
+    const fvm_detail::vector<FVM_GCPublishedRow> &published = trace.graph->published;
+    const FVM_GCPublishedRow *const end = published.end();
+    if (trace.row >= trace.graph->count || published.empty())
+    {
+        return false;
+    }
+    const FVM_GCPublishedRow *item = std::lower_bound(published.begin(), end, trace.row, fvm_gc_before_published_row);
+    for (; item != end && item->row == trace.row; ++item)
+    {
+        if (pages.same_version(item->pages))
+        {
+            ++trace.context->gc_background.stats.reused_versions;
+            return true;
+        }
+    }
+    return false;
+}
+
+
 /* [GC:] EN: Start with the worker's kept slots and the newborn tail. Walk
  * their current edges, including any wide rows omitted from the snapshot.
  * RU: Сохранить оставленные потоком и новые объекты. Обойти их текущие
  * ссылки, включая строки графа, пропущенные при копировании. */
-static void mark_kept(FVM_Context *context, const FVM_GCGraph &graph, const FVM_GCVisitor &visitor)
+static void mark_kept(FVM_Context *context, const FVM_GCGraph &graph, LiveTrace &trace,
+                      const FVM_GCVisitor &visitor)
 {
+    FVM_GCVisitor checked = visitor;
+    if (!graph.published.empty())
+    {
+        checked.version = already_traced;
+    }
     const size_t count = context->objects.size();
     for (size_t i = 0; i < count; ++i)
     {
@@ -64,13 +99,15 @@ static void mark_kept(FVM_Context *context, const FVM_GCGraph &graph, const FVM_
         const size_t candidate = graph.candidates[i];
         for (; kept < candidate; ++kept)
         {
-            fvm_gc_visit_edges(context->objects[kept], visitor);
+            trace.row = kept;
+            fvm_gc_visit_edges(context->objects[kept], checked);
         }
         ++kept;
     }
     for (; kept < count; ++kept)
     {
-        fvm_gc_visit_edges(context->objects[kept], visitor);
+        trace.row = kept;
+        fvm_gc_visit_edges(context->objects[kept], checked);
     }
 }
 
@@ -90,10 +127,11 @@ static void mark_live(FVM_Context *context, FVM_StringGCPlan &strings, size_t ne
     LiveTrace trace;
     trace.context = context;
     trace.strings = &strings;
-    const FVM_GCVisitor visitor = {&trace, mark_object, context->gc_strings_traced ? mark_string : 0};
+    trace.graph = graph;
+    const FVM_GCVisitor visitor = {&trace, mark_object, context->gc_strings_traced ? mark_string : 0, 0};
     if (graph)
     {
-        mark_kept(context, *graph, visitor);
+        mark_kept(context, *graph, trace, visitor);
         for (size_t i = 0; i < graph->candidates.size(); ++i)
         {
             FVM_Object *object = context->objects[graph->candidates[i]];
@@ -148,17 +186,22 @@ static void finish_background_pass(FVM_Context *context, const FVM_GCGraph &grap
  * RU: Вызвать колбэки и уплотнить таблицу владельца. Зарезервировать пакет до
  * колбэков. Фоновая перемаркировка только расширяет множество живых, поэтому
  * объект, отсоединённый финализатором, ждёт следующего прохода. */
-static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GCRetirement *retired,
+static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetirement *retired,
     unsigned long *reclaimed)
 {
     const size_t original_count = context->objects.size();
-    if (graph && graph->candidates.empty() && (!context->gc_strings_traced || context->strings.empty()))
+    if (graph && graph->candidates.empty() && (!context->gc_strings_traced || context->strings.empty() ||
+        (graph->all_strings_live && graph->string_count == context->strings.size())))
     {
         finish_background_pass(context, *graph, 0);
         return FVM_OK;
     }
+    if (graph)
+    {
+        ++context->gc_background.stats.validation_passes;
+    }
     const size_t slots = graph ? graph->candidates.size() : original_count;
-    FVM_StringGCPlan strings(context, graph ? &graph->ranges : 0);
+    FVM_StringGCPlan strings(context, graph ? &graph->ranges : 0, graph ? &graph->string_marks : 0);
     mark_live(context, strings, original_count, graph, false);
     if (retired)
     {
@@ -207,11 +250,11 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
             {
                 first_dead = slot;
             }
-            /* [GC:] EN: Only exact built-in destructors for private geometry
-             * and text storage cannot publish references. Keep the extra trace
-             * for arbitrary callbacks, including mixed retirement batches.
-             * RU: Только известные деструкторы внутренних границ и текстовых
-             * полей не публикуют ссылок. Сохранить повторный обход для прочих
+            /* [GC:] EN: Audited built-in destructors release only private
+             * storage. Keep the extra trace for arbitrary callbacks, including
+             * mixed retirement batches.
+             * RU: Проверенные деструкторы освобождают только частное
+             * хранилище. Сохранить повторный обход для прочих
              * обработчиков, включая смешанные пакеты. */
             if (!release_can_publish && !fvm_gc_leaf_release(*object))
             {
@@ -285,7 +328,7 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
 
 
 /* [GC:] EN/RU: See collect.hpp. / См. collect.hpp. */
-FVM_Result fvm_gc_run(FVM_Context *context, const FVM_GCGraph *graph, FVM_GCRetirement *retired,
+FVM_Result fvm_gc_run(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetirement *retired,
     unsigned long *reclaimed)
 {
     if (reclaimed)

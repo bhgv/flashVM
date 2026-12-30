@@ -39,7 +39,7 @@ bool check_graph(FVM_Context *context, const FVM_Value &decoded)
     {
         return false;
     }
-    const fvm_detail::vector<FVM_Value> &items = root->elements;
+    const FVM_GCValueBuffer &items = root->elements;
     const VectorValue *ints = vector_value(context, items[0]);
     const VectorValue *uints = vector_value(context, items[1]);
     const VectorValue *numbers = vector_value(context, items[2]);

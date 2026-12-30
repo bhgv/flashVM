@@ -29,11 +29,18 @@ namespace fvm_avm2
 Activation::Activation(Script &script, Method &method, const FVM_Value *outer, size_t outer_count,
                        size_t available, unsigned int depth)
     : script_(script), method_(method), outer_(outer), outer_count_(outer_count), available_(available), depth_(depth), initial_receiver_(0), locals_(method.locals),
-      local_roots_(script.context, locals_), operand_roots_(script.context, stack_), scope_roots_(script.context, scopes_),
+      local_roots_(script.context, locals_), operand_roots_(script.context, stack_.values()), scope_roots_(script.context, scopes_),
       enum_roots_(script.context, enumeration_roots_)
 {
     stack_.reserve(method.stack);
     scopes_.reserve(method.scopes);
+}
+
+
+/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
+void Activation::store_local(size_t index, const FVM_Value &value)
+{
+    fvm_gc_store_ref(local_references_, index, locals_[index], value);
 }
 
 
@@ -53,6 +60,10 @@ FVM_Result Activation::stack(const Instruction &ins)
             with_scopes_.pop_back();
         }
         scopes_.pop_back();
+        {
+            const FVM_GCReferences empty = {0, 0, 0};
+            scope_references_.store(scopes_.size(), empty);
+        }
         break;
     case PushWith:
     case PushScope:
@@ -74,6 +85,7 @@ FVM_Result Activation::stack(const Instruction &ins)
             with_scopes_.push_back(scopes_.size() + 1);
         }
         scopes_.push_back(receiver);
+        scope_references_.store(scopes_.size() - 1, fvm_gc_references(receiver));
         stack_.pop_back();
         break;
     }
@@ -85,8 +97,8 @@ FVM_Result Activation::stack(const Instruction &ins)
         break;
     case Swap:
         value = stack_.back();
-        stack_.back() = stack_[stack_.size() - 2];
-        stack_[stack_.size() - 2] = value;
+        stack_.set_back(stack_[stack_.size() - 2]);
+        stack_.set(stack_.size() - 2, value);
         break;
     case PushNull:
         default_value(ObjectType, value);
@@ -111,8 +123,15 @@ FVM_Result Activation::stack(const Instruction &ins)
         stack_.push_back(value);
         break;
     case TypeOf:
-        return fvm_value_string(&stack_.back(),
+    {
+        const FVM_Result result = fvm_value_string(&value,
             xml_value(script_.context, stack_.back()) ? "xml" : value_type_name(stack_.back()));
+        if (result == FVM_OK)
+        {
+            stack_.set_back(value);
+        }
+        return result;
+    }
     case CheckFilter:
         return xml_value(script_.context, stack_.back()) ? FVM_OK :
             raise_error(script_.context, NativeTypeError, "E4X filter requires XML or XMLList", FVM_AVM2_XML_FILTER_TYPE_ERROR);
@@ -122,7 +141,7 @@ FVM_Result Activation::stack(const Instruction &ins)
         const FVM_Result result = XmlOperation(*this).escape(stack_.back(), ins.opcode == EscapeXmlAttribute, value);
         if (result == FVM_OK)
         {
-            stack_.back() = value;
+            stack_.set_back(value);
         }
         return result;
     }
@@ -130,7 +149,8 @@ FVM_Result Activation::stack(const Instruction &ins)
         stack_.push_back(locals_[ins.index]);
         break;
     case Kill:
-        fvm_value_undefined(&locals_[ins.index]);
+        fvm_value_undefined(&value);
+        store_local(ins.index, value);
         break;
     case GetScopeObject:
         stack_.push_back(scopes_[ins.index]);
@@ -198,7 +218,7 @@ FVM_Result Activation::stack(const Instruction &ins)
         break;
     }
     case SetLocal:
-        locals_[ins.index] = stack_.back();
+        store_local(ins.index, stack_.back());
         stack_.pop_back();
         break;
     default:
@@ -241,14 +261,22 @@ FVM_Result Activation::control(const Instruction &ins, Invocation &state)
          * RU: Привести удерживаемый операнд либо undefined при возврате без значения.
          * Ошибка преобразования возникает в области текущей команды. */
         const bool bare = ins.opcode == ReturnVoid;
-        FVM_Value &value = bare ? state.result : stack_.back();
+        FVM_Value value;
         if (bare)
         {
             fvm_value_undefined(&value);
         }
+        else
+        {
+            value = stack_.back();
+        }
         const FVM_Result result = coerce_operand(value, method_.result, method_.result_class);
         if (result == FVM_OK)
         {
+            if (!bare)
+            {
+                stack_.set_back(value);
+            }
             state.result = value;
             state.returned = true;
         }
@@ -356,7 +384,7 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
             fvm_value_string_size(&active->resource_result));
     }
     activation.initial_receiver_ = receiver.type == FVM_VALUE_OBJECT ? receiver.object : 0;
-    activation.locals_[0] = receiver;
+    activation.store_local(0, receiver);
     for (size_t i = 0; i < method.parameter_count; ++i)
     {
         const Parameter &parameter = script.movie.parameters[method.parameters + i];
@@ -371,6 +399,7 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         {
             return result;
         }
+        activation.local_references_.store(i + 1, fvm_gc_references(local));
     }
     if (method.arguments_object)
     {
@@ -383,13 +412,18 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
     else if (method.rest)
     {
         const size_t extra = count > method.parameter_count ? count - method.parameter_count : 0;
+        const size_t slot = 1 + method.parameter_count;
         const FVM_Result result = activation.copy_arguments(extra, extra ? args + method.parameter_count : 0,
-            activation.locals_[1 + method.parameter_count]);
+            activation.locals_[slot]);
         if (result != FVM_OK)
         {
             return result;
         }
+        activation.local_references_.store(slot, fvm_gc_references(activation.locals_[slot]));
     }
+    activation.local_roots_.publish(activation.local_references_);
+    activation.operand_roots_.publish(activation.stack_.references());
+    activation.scope_roots_.publish(activation.scope_references_);
     if (fvm_sampler_active(*script.context) && method.invocations != static_cast<unsigned long>(-1))
     {
         ++method.invocations;

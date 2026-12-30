@@ -19,7 +19,7 @@ class FVM_ValueVectorRootScope
 
     /* [GC:] Link the prepared vector. A null context leaves the frame unlinked.
      * RU: Укоренить подготовленный вектор. Нулевой контекст не связывает кадр. */
-    FVM_ValueVectorRootScope(FVM_Context *context, fvm_detail::vector<FVM_Value> &values) : context_(context)
+    FVM_ValueVectorRootScope(FVM_Context *context, const fvm_detail::vector<FVM_Value> &values) : context_(context)
     {
         if (context)
         {
@@ -32,7 +32,17 @@ class FVM_ValueVectorRootScope
     }
 
 
-    /* [GC:] Unlink before the caller destroys storage, including during C++ unwinding. */
+    /* [GC:] EN: Attach an initialized mirror for background capture. The
+     * caller owns it for the remaining lifetime of this root scope.
+     * RU: Подключить готовое отражение для фонового снимка. Владелец
+     * сохраняет его до конца этой области корней. */
+    void publish(const FVM_GCReferencePages &values)
+    {
+        frame_.published = &values;
+    }
+
+
+    /* [GC:] EN: Unlink before the owner vector dies. / RU: Отвязать до удаления вектора. */
     ~FVM_ValueVectorRootScope()
     {
         if (context_)

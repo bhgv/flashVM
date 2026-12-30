@@ -161,7 +161,7 @@ FVM_Result VectorOperation::callbacks(const FVM_Value &receiver, VectorValue &ve
             {
                 return status;
             }
-            copy->elements[i] = returned;
+            copy->elements.set(i, returned);
         }
         else if (method == FilterValues && selected)
         {

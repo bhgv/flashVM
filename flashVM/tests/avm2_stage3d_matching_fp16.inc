@@ -22,7 +22,7 @@ bool fp16_profiles(FVM_Object *clip,FVM_Object *plane,FVM_Value vector,
     args[1]=vector;
     VectorValue *names=vector_value(context,vector);
     CHECK(names && names->elements.size()==2);
-    fvm_value_string(&names->elements[0],"standardConstrained");
+    names->elements.set_string(0, "standardConstrained");
     CHECK(call(clip,Match,2,args,out)==FVM_OK && fvm_stage_prepare_render(context)==FVM_OK &&
         events.failed==before.failed+2 && load_object(plane,PlaneContext)==current);
     fvm_value_string(&args[1],"auto");
@@ -66,7 +66,7 @@ bool fp17_requests(FVM_Object *clip,FVM_Object *plane,FVM_Value vector,Events &e
             args[1]=vector;
             VectorValue *names=vector_value(context,vector);
             CHECK(names && names->elements.size()==2);
-            names->elements[0]=args[2];
+            names->elements.set(0, args[2]);
             CHECK(call(clip,Match,2,args,out)==FVM_OK);
         }
         else

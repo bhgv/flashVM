@@ -1,0 +1,147 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Keep packed VM values and their separately published reference versions.
+ * RU: Хранить плотные значения VM и независимо публикуемые версии их ссылок.
+ */
+#ifndef FVM_GC_VALUE_BUFFER_HPP
+#define FVM_GC_VALUE_BUFFER_HPP /* Packed owner values and GC projection. */
+
+#include "reference_pages.hpp"
+#include "../../details/vector.hpp"
+
+
+/* [GC:] EN: Owner-local packed storage with explicitly tracked writes. Raw
+ * managed addresses stay in the authoritative values and the page projection.
+ * A worker can only borrow the pages. Mutable value references do not escape.
+ * RU: Плотное хранилище владельца с явным учётом записей. Ссылки есть в
+ * значениях и их страницах. Поток GC заимствует только страницы.
+ * Изменяемые ячейки наружу не выдаются. */
+class FVM_GCValueBuffer
+{
+    fvm_detail::vector<FVM_Value> values_; /* Authoritative values, visible only to the owner. */
+    FVM_GCReferencePages references_;     /* [GC:] Versions of the managed components. */
+
+    FVM_GCValueBuffer(const FVM_GCValueBuffer &);            /* Keep one stable root scope per buffer. */
+    FVM_GCValueBuffer &operator=(const FVM_GCValueBuffer &); /* Use resize and set for new contents. */
+
+public:
+
+    /* EN: Make an empty buffer. / RU: Создать пустое хранилище. */
+    FVM_GCValueBuffer() {}
+
+
+    /* EN: Borrow the owner-only values. / RU: Заимствовать значения владельца. */
+    const fvm_detail::vector<FVM_Value> &values() const { return values_; }
+
+
+    /* [GC:] EN: Borrow the tracing projection. / RU: Заимствовать отражение для обхода. */
+    const FVM_GCReferencePages &references() const { return references_; }
+
+
+    /* EN: Borrow value at index. / RU: Заимствовать значение с индексом index. */
+    const FVM_Value &operator[](size_t index) const { return values_[index]; }
+
+
+    /* EN: Borrow the last value. / RU: Заимствовать последнее значение. */
+    const FVM_Value &back() const { return values_.back(); }
+
+
+    /* EN: Report the number of used values. / RU: Вернуть число значений. */
+    size_t size() const { return values_.size(); }
+
+
+    /* EN: Report the allocated capacity. / RU: Вернуть выделенную ёмкость. */
+    size_t capacity() const { return values_.capacity(); }
+
+
+    /* EN: Check whether there are values. / RU: Проверить наличие значений. */
+    bool empty() const { return values_.empty(); }
+
+
+    /* EN: Borrow the owner-only start pointer. / RU: Заимствовать указатель на начало. */
+    const FVM_Value *begin() const { return values_.begin(); }
+
+
+    /* EN: Reserve space for count without changing values. / RU: Резервировать count ячеек. */
+    void reserve(size_t count) { values_.reserve(count); }
+
+
+    /* [GC:] EN: Write value to an existing index and publish its references.
+     * RU: Записать value в существующий индекс и опубликовать ссылки. */
+    void set(size_t index, const FVM_Value &value)
+    {
+        fvm_gc_store_ref(references_, index, values_[index], value);
+    }
+
+
+    /* [GC:] EN: Write the last value. / RU: Записать последнее значение. */
+    void set_back(const FVM_Value &value)
+    {
+        set(values_.size() - 1, value);
+    }
+
+
+    /* [GC:] EN: Store a plain Number at index. / RU: Записать простое число в index. */
+    void set_number(size_t index, double number);
+
+
+    /* [GC:] EN: Set the borrowed string text at index, preserving the old value on error.
+     * RU: Записать заимствованную строку text в index либо сохранить прежнее значение при ошибке. */
+    FVM_Result set_string(size_t index, const char *text);
+
+
+    /* [GC:] EN: Append value and publish any references. / RU: Дописать value и опубликовать ссылки. */
+    void push_back(const FVM_Value &value)
+    {
+        const size_t index = values_.size();
+        values_.push_back(value);
+        if (fvm_gc_has_reference(values_[index]))
+        {
+            references_.store(index, fvm_gc_references(values_[index]));
+        }
+    }
+
+
+    /* [GC:] EN: Remove the last value and its references. / RU: Удалить последнее значение и ссылки. */
+    void pop_back()
+    {
+        if (!values_.empty() && fvm_gc_has_reference(values_.back()))
+        {
+            const FVM_GCReferences empty = {0, 0, 0};
+            references_.store(values_.size() - 1, empty);
+        }
+        values_.pop_back();
+    }
+
+
+    /* [GC:] EN: Resize to count, clearing removed references, or leave unchanged on allocation failure.
+     * RU: Изменить длину на count и убрать удалённые ссылки либо сохранить буфер при отказе выделения. */
+    void resize(size_t count);
+
+
+    /* [GC:] EN: Remove all values and their references. / RU: Удалить значения и их ссылки. */
+    void clear()
+    {
+        values_.clear();
+        references_.clear();
+    }
+
+
+    /* [GC:] EN: Copy count existing elements to target from source with overlap allowed.
+     * RU: Копировать count существующих элементов из source в target с допустимым перекрытием. */
+    void move(size_t source, size_t count, size_t target);
+
+
+    /* [GC:] EN: Reverse elements and their projected positions. / RU: Обратить порядок элементов и ссылок. */
+    void reverse();
+
+
+    /* [GC:] EN: Exchange storage with a vector of plain numeric values.
+     * RU: Обменяться хранилищем с вектором простых числовых значений. */
+    void replace_numbers(fvm_detail::vector<FVM_Value> &values);
+
+
+    /* [GC:] EN: Borrow only the numeric payload of an unadorned Number at index.
+     * RU: Заимствовать только число из простой ячейки Number с индексом index. */
+    double *number_at(size_t index);
+};
+#endif

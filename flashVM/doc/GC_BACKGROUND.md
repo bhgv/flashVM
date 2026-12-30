@@ -43,53 +43,70 @@ With `FVM_PAIRED_FRAME_TIMING=1`, `FVM_PAIRED_GC_CAPTURE` and
 time since the preceding dispatch sample. The flags describe the dispatch
 and view at sampling time. The first sample includes work since movie creation.
 
+### Published reference versions
+
+AVM2 locals, operands and lexical scopes maintain [reference pages](../src/gc/common/reference_pages.cpp)
+on writes. Explicit C root scopes and pins publish through the same format.
+[Domain state](../src/avm2/domain_references.cpp) publishes script slots,
+primary class scopes and imported-domain edges. [Typed Vectors](../src/avm2/vector_gc.cpp)
+publish the managed components of dense elements, including string views
+and primitive metatables. A small version stores one reference triple inline.
+The owner retains a version at a safe point and the tracing thread resolves
+its addresses against the sampled heap. The tracing thread reads neither
+mutable VM values nor object fields. A writer copies only a shared radix
+page it modifies, even when a background job still holds the previous version.
+
+The owner still enumerates object rows and copies outgoing references and
+roots whose storage has no version publication, including general named
+and indexed properties, AVM1 registers and native borrowed frame values.
+A version disabled by insufficient memory or unavailable native atomics
+uses the ordinary owner visitor.
+
 ### Certified AVM2 collections
 
-During an audited activation the interpreter and the x64 JIT can put an exact
-collection on the existing tracing lane. The final capture turn publishes
-references from the tagged AVM2 locals, operand stack and scopes. At an x64
-scheduling point the numerical leaf has already written its results back to
-those rooted homes. Managed values borrowed by native code remain in the
-activation throughout the leaf.
+During an audited activation the interpreter and x64 JIT can put an exact
+collection on the existing tracing lane. At an x64 scheduling point the
+numerical leaf has written its results back to the tagged register homes.
+Borrowed string and object values remain rooted throughout the leaf.
+Checked numeric field stores and invariant string borrows preserve the
+certificate.
 
-The [positional slot handler](../src/avm2/activation_fixed_slot.inc) admits a
-write to an existing, unbound, mutable `*` instance slot. The [write barrier](../src/gc/background/epoch.hpp)
-records the already rooted input as an extra root while capture is in progress.
-After publication the admitted operations can only copy references already
-reachable in the captured graph. Empty `Object` literals can append up to 128
-newborn objects, whose prototype is an existing context root. Those objects
-stay in the owner tail. A journal of more than 2048 reference writes, a larger
-tail, an omitted row or an opaque operation requires regular validation. A
-new managed string allocation also revokes the exact result.
+The [positional slot handler](../src/avm2/activation_fixed_slot.inc) and
+[script slots](../src/avm2/script.cpp) admit writes to existing mutable
+unbound `*` slots or mutable `*` script slots. The
+[write barrier](../src/gc/background/epoch.hpp) records the already rooted
+input during capture. After publication these operations can copy references
+already reachable in the snapshot. Empty `Object` literals can append up to
+128 newborn objects with an existing rooted prototype. More than 2048
+recorded reference writes, a larger tail, an omitted row, an opaque operation
+or allocation of a managed string revokes the exact path.
 
-The worker traces object edges and owned string views, including interior
-views and the terminator. It builds the replacement heap and string address
-index. The owner installs the descriptors at a checkpoint and transfers the
-bounded newborn tail. Acceptance does no reachability traversal. Shells,
-string buffers, displaced tables and audited path and TextField storage are
-freed in the retirement lane. Submission, completion polling and retirement
-enqueue each try the queue once and retry on a subsequent turn if it is busy.
+The worker determines reachability and prepares replacement heap and string
+tables. The owner installs them at a checkpoint and transfers the bounded
+newborn tail without a liveness walk. The retirement lane frees the detached
+shells, audited private geometry, TextField and Vector storage, string buffers,
+and displaced versions. Submission, completion polling and retirement enqueue
+try the queue once and retry on a subsequent turn if it is busy.
 
-Capture still uses owner slices, including the final root copy. Weak handles,
-sampler hooks, debugger allocation records and arbitrary finalizers or release
-callbacks use regular validation. AVM1 and host turns outside an audited
-activation also use that path. The current collector therefore reduces owner
-work on certified passes and still has pauses on compatibility passes.
+Weak observers, sampler hooks, debugger allocation records and arbitrary
+finalizers or release callbacks still require regular validation. AVM1 and
+host turns outside an audited activation also use that path.
 
 ### Regular acceptance
 
-At an eligible safe point the context owner checks the current roots and
-references from all objects outside the candidate set, including objects
-created since capture started. This keeps late pins and writes valid and
-recovers reachable candidates behind omitted rows. The worker returns
-candidates in heap order for the owner to run ActionScript finalizers and
-native resource callbacks. It skips object validation when there are no
-candidates and no traced string buffers to sweep. The owner otherwise
-checks reachability again when callbacks can change it. Then it removes
-dead entries from the heap and gives their storage to the retirement thread.
-Validation still scales with the current live graph. A string sweep with
-all original buffers marked skips arena compaction. An explicit pass skips
-the second root walk when there is no possible finalizer.
+At an eligible safe point the owner checks current roots and the outgoing
+references of objects outside the candidate set, including newborn objects.
+For a retained row with an unchanged published version, the worker already
+checked its object targets and supplied string marks. The owner skips that
+version and visits changed versions and sources without a version. This
+protects late pins and writes and recovers candidates behind omitted rows.
+
+The owner runs ActionScript finalizers and arbitrary native resource callbacks
+for unreachable candidates. It repeats the live traversal if a callback
+can publish references. It can accept an empty reclamation plan immediately
+when every traced string is retained. A string sweep with all original
+buffers marked skips arena compaction. An explicit pass skips the second
+root walk when there is no possible finalizer.
 
 
 The owner appends a buffer address and length to [descriptor pages](../src/gc/common/string_pages.cpp)

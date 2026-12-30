@@ -24,6 +24,8 @@ namespace
 {
 using namespace avm2_test;
 using namespace fvm_avm2;
+
+
 using fvm_movieclip_storage::object;
 
 enum Closure
@@ -285,8 +287,8 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     FVM_ObjectRootScope vector_root(context,vector.object);
     VectorValue *profiles = vector_value(context,vector);
     CHECK(profiles);
-    fvm_value_string(&profiles->elements[0],"baselineExtended");
-    fvm_value_string(&profiles->elements[1],"baseline");
+    profiles->elements.set_string(0, "baselineExtended");
+    profiles->elements.set_string(1, "baseline");
     args[1] = vector;
     CHECK(absent(context,call(old,Match,2,args,out)));
     if (!matched)
@@ -299,24 +301,24 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     fvm_value_string(&args[1],"baseline");
     CHECK(fault(context,call(modern,Match,2,args,out),1034));
     args[1] = vector;
-    fvm_value_string(&profiles->elements[1],future ? "StandardExtended" :
+    profiles->elements.set_string(1, future ? "StandardExtended" :
         limited ? "standardExtended" : standard ? "standardConstrained" : "standard");
     CHECK(fault(context,call(modern,Match,2,args,out),2008) && requests(*plane).count == 0);
     profiles->elements.clear();
     CHECK(fault(context,call(modern,Match,2,args,out),2008) && requests(*plane).count == 0);
     profiles->elements.resize(2);
-    fvm_value_string(&profiles->elements[0],"baselineConstrained");
-    fvm_value_string(&profiles->elements[1],"baseline");
+    profiles->elements.set_string(0, "baselineConstrained");
+    profiles->elements.set_string(1, "baseline");
     args[0] = object(empty);
     CHECK(fault(context,call(modern,Match,2,args,out)) && requests(*empty).count == 0);
     CHECK(listen(modern,empty,"context3DCreate") && call(modern,Match,2,args,out) == FVM_OK &&
         requests(*empty).count == 1 && !load_object(empty,PlaneContext));
     // No software fallback even though baseline CPU exists. Snapshot is independent.
     // Нет подмены GPU программным baseline; снимок независим.
-    fvm_value_string(&profiles->elements[0],"bad");
+    profiles->elements.set_string(0, "bad");
     CHECK(fvm_gc_collect(context,0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
         events.failed == 2 && events.created == 1 && !load_object(empty,PlaneContext));
-    fvm_value_string(&profiles->elements[0],"baselineExtended");
+    profiles->elements.set_string(0, "baselineExtended");
     args[0] = object(plane);
     CHECK(call(modern,Match,2,args,out) == FVM_OK &&
         fault(context,call(modern,Match,2,args,out)) && requests(*plane).count == 1);
@@ -381,16 +383,16 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
                 events.created == before.created && load_object(plane,PlaneContext) == current && context3d_live(*current));
         }
         args[1] = vector;
-        fvm_value_string(&profiles->elements[0],"standard");
-        fvm_value_string(&profiles->elements[1],"baseline");
+        profiles->elements.set_string(0, "standard");
+        profiles->elements.set_string(1, "baseline");
         CHECK(call(modern,Match,2,args,out) == FVM_OK && requests(*plane).count == 1);
-        fvm_value_string(&profiles->elements[0],"baselineExtended");
+        profiles->elements.set_string(0, "baselineExtended");
         CHECK(fvm_gc_collect(context,0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             events.failed == before.failed + 3 && events.created == before.created &&
             load_object(plane,PlaneContext) == current && context3d_live(*current));
         CHECK(call(modern,Profile,1,&handle,out) == FVM_OK && load_name(out,"baselineExtended"));
         CHECK(fvm_stage3d_configure_standard_reference(context,budget) == FVM_OK);
-        fvm_value_string(&profiles->elements[0],"standard");
+        profiles->elements.set_string(0, "standard");
         CHECK(call(modern,Match,2,args,out) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
             events.failed == before.failed + 4 && events.created == before.created && context3d_live(*current));
         fvm_value_string(&args[1],"auto");

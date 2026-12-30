@@ -21,7 +21,7 @@ enum RegisterOpcode
 {
     RegisterLiteral, RegisterRead, RegisterWrite,
     RegisterAdd, RegisterSubtract, RegisterMultiply, RegisterAnd, RegisterOr, RegisterXor,
-    RegisterShiftLeft, RegisterShiftRight, RegisterNot, RegisterSignedWord,
+    RegisterShiftLeft, RegisterShiftRight, RegisterNot, RegisterNegateWord, RegisterSignedWord,
     RegisterShiftUnsigned, RegisterUnsignedWord, RegisterNumberAdd, RegisterNumberSubtract,
     RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall, RegisterAsciiChar,
     RegisterIndexRead, RegisterIndexWrite,
@@ -257,9 +257,9 @@ struct RegisterLoopHeader
     bool indexed;            /* Indexed helpers can initialize owner-local lookup state. */
 };
 
-/* EN: Precompute AVM2 literal shift counts in loop before assigning machine locations.
- * RU: Вычислить литеральные счётчики сдвигов AVM2 в loop до назначения машинных регистров. */
-void fold_shift_counts(RegisterLoop &loop);
+/* EN: Fold AVM2 literal word operands before assigning machine locations in loop.
+ * RU: Свернуть литеральные операнды целочисленных операций до размещения регистров loop. */
+void fold_word_literals(RegisterLoop &loop);
 
 
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.

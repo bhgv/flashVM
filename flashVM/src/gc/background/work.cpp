@@ -4,6 +4,7 @@
  */
 #include "replacement.hpp"
 #include "../../core/runtime.hpp"
+#include "../common/edges.hpp"
 #include <algorithm>
 
 
@@ -39,6 +40,114 @@ static void mark(fvm_detail::vector<unsigned char> &live, fvm_detail::vector<siz
 }
 
 
+namespace
+{
+
+
+/* [GC:] EN: One opaque address in the sorted worker index.
+ * RU: Непрозрачный адрес в упорядоченном индексе потока GC. */
+struct AddressSlot
+{
+    size_t address; /* Opaque address of an object in the captured heap prefix. */
+    size_t row;     /* Corresponding heap row. */
+
+
+    /* [GC:] EN: Order entries by address. / RU: Упорядочить записи по адресу. */
+    bool operator<(const AddressSlot &other) const
+    {
+        return address < other.address;
+    }
+};
+
+
+/* [GC:] EN: Resolve addresses from retained pages against the job's heap
+ * prefix. Only addresses and ordinals are compared, even after cancellation.
+ * RU: Сопоставлять адреса из удерживаемых страниц с префиксом кучи задания.
+ * Даже после отмены сравниваются только адреса и номера. */
+struct TracePublished
+{
+    const FVM_GCGraph &graph;                     /* Borrowed immutable job metadata. */
+    fvm_detail::vector<unsigned char> &live;      /* Worker-local object marks. */
+    fvm_detail::vector<size_t> &pending;           /* Worker-local object stack. */
+    fvm_detail::vector<unsigned char> &strings;   /* Worker-local string marks. */
+    fvm_detail::vector<AddressSlot> addresses;     /* Opaque addresses in the sampled heap. */
+
+
+    /* [GC:] EN: Initialize marks and pending borrowed from the tracing pass.
+     * RU: Принять заимствованные метки и очередь из прохода сборки. */
+    TracePublished(const FVM_GCGraph &job, fvm_detail::vector<unsigned char> &objects,
+                   fvm_detail::vector<size_t> &stack, fvm_detail::vector<unsigned char> &strings)
+        : graph(job), live(objects), pending(stack), strings(strings)
+    {
+    }
+
+
+    /* [GC:] EN: Build a compact index from the job's opaque object handles.
+     * RU: Построить плотный индекс из непрозрачных указателей задания. */
+    void index()
+    {
+        addresses.resize(graph.heap.size());
+        for (size_t i = 0; i < graph.heap.size(); ++i)
+        {
+            const AddressSlot entry = {reinterpret_cast<size_t>(graph.heap[i]), i};
+            addresses[i] = entry;
+        }
+        if (!addresses.empty())
+        {
+            std::sort(addresses.begin(), addresses.end());
+        }
+    }
+
+
+    /* [GC:] EN: Mark one opaque object address if it occurs in the sampled heap.
+     * RU: Пометить непрозрачный адрес объекта, если он входит в снимок. */
+    static void object(void *state, FVM_Object *object)
+    {
+        TracePublished &trace = *static_cast<TracePublished *>(state);
+        if (trace.addresses.empty())
+        {
+            return;
+        }
+        const AddressSlot key = {reinterpret_cast<size_t>(object), 0};
+        const AddressSlot *const end = trace.addresses.end();
+        const AddressSlot *slot = std::lower_bound(trace.addresses.begin(), trace.addresses.end(), key);
+        if (slot != end && slot->address == key.address)
+        {
+            mark(trace.live, trace.pending, slot->row);
+        }
+    }
+
+
+    /* [GC:] EN: Mark the descriptor containing the string address text.
+     * RU: Пометить описание, содержащее адрес строки text. */
+    static void string(void *state, const char *text)
+    {
+        TracePublished &trace = *static_cast<TracePublished *>(state);
+        const size_t offset = reinterpret_cast<size_t>(text) - trace.graph.string_origin;
+        fvm_gc_mark_string_range(trace.graph.ranges, offset, trace.strings);
+    }
+
+
+    /* [GC:] EN: Visit published sources of row or the roots at graph.count.
+     * RU: Обойти опубликованные источники row либо корни в graph.count. */
+    void visit(size_t row)
+    {
+        if (graph.published.empty())
+        {
+            return;
+        }
+        const FVM_GCVisitor visitor = {this, object, strings.empty() ? 0 : string, 0};
+        const FVM_GCPublishedRow *const end = graph.published.end();
+        const FVM_GCPublishedRow *item = std::lower_bound(graph.published.begin(), end, row, fvm_gc_before_published_row);
+        for (; item != end && item->row == row; ++item)
+        {
+            item->pages.visit(visitor);
+        }
+    }
+};
+}
+
+
 /* [GC:] EN/RU: See work.hpp. / См. work.hpp. */
 void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
 {
@@ -58,7 +167,14 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
         {
             mark(live, pending, slot_index(graph, graph.roots[i]));
         }
-        fvm_detail::vector<unsigned char> string_live(graph.exact ? graph.string_count : 0);
+        fvm_detail::vector<unsigned char> string_live(
+            graph.exact || !graph.published.empty() ? graph.string_count : 0);
+        TracePublished published(graph, live, pending, string_live);
+        if (!graph.published.empty())
+        {
+            published.index();
+            published.visit(graph.count);
+        }
         for (size_t i = 0; i < graph.string_roots.size() && !string_live.empty(); ++i)
         {
             fvm_gc_mark_string_range(graph.ranges, graph.string_roots[i], string_live);
@@ -73,7 +189,8 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
             {
                 mark(live, pending, slot_index(graph, graph.edges[i]));
             }
-            if (!string_live.empty())
+            published.visit(slot);
+            if (graph.exact && !string_live.empty())
             {
                 const size_t string_begin = slot ? graph.string_ends[slot - 1] : 0;
                 for (size_t i = string_begin; i < graph.string_ends[slot]; ++i)
@@ -89,14 +206,21 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
                 graph.candidates.push_back(i);
             }
         }
+        graph.all_strings_live = string_live.size() == graph.string_count &&
+            (string_live.empty() || std::find(string_live.begin(), string_live.end(), 0) == string_live.end());
         try
         {
             fvm_gc_prepare_replacement(graph, live, string_live);
+            if (graph.exact && !graph.retirement && !graph.published.empty())
+            {
+                graph.retirement = new FVM_GCRetirement;
+            }
         }
         catch (const std::bad_alloc &)
         {
             graph.exact = false;
         }
+        graph.string_marks.swap(string_live);
     }
     catch (const std::bad_alloc &)
     {

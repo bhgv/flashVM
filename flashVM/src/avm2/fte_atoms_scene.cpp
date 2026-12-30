@@ -114,15 +114,15 @@ FVM_Result make_fte_atom_vector(FVM_Context *context, const FVM_FTEAtomTable *at
         {
             return status;
         }
-        FVM_Value *row = vector->elements.begin() + i * AtomFields;
-        row[AtomBegin] = number(static_cast<double>(atom.begin));
-        row[AtomEnd] = number(static_cast<double>(atom.end));
-        row[AtomX] = number(atom.x);
-        row[AtomY] = number(atom.y);
-        row[AtomWidth] = number(atom.width);
-        row[AtomHeight] = number(atom.height);
-        row[AtomWord] = number(atom.word_boundary);
-        row[AtomLevel] = number(atom.bidi_level);
+        const size_t first = i * AtomFields;
+        vector->elements.set_number(first + AtomBegin, static_cast<double>(atom.begin));
+        vector->elements.set_number(first + AtomEnd, static_cast<double>(atom.end));
+        vector->elements.set_number(first + AtomX, atom.x);
+        vector->elements.set_number(first + AtomY, atom.y);
+        vector->elements.set_number(first + AtomWidth, atom.width);
+        vector->elements.set_number(first + AtomHeight, atom.height);
+        vector->elements.set_number(first + AtomWord, atom.word_boundary);
+        vector->elements.set_number(first + AtomLevel, atom.bidi_level);
     }
     out = created;
     return FVM_OK;

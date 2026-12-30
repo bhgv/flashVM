@@ -315,7 +315,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     {
         assign_word_homes(loop);
     }
-    fold_shift_counts(loop);
+    fold_word_literals(loop);
     const size_t child_index = parent.blocks.size();
     parent.blocks.push_back(FVM_JitBlock(0, first));
     FVM_JitCode *child = new FVM_JitCode;

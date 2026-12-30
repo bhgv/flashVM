@@ -495,6 +495,27 @@ logical CPU, Linux x86-64 Release. Values are medians of batch medians in ms.
 | Int32 shifts | 9.940 → 9.716 | 9.416 → 9.279 | 0.062 → 0.053 | 1.17× / 183× / 175× |
 | Shifts with Number | 12.579 → 12.105 | 11.796 → 11.466 | 0.100 → 0.053 | 1.89× / 228× / 216× |
 
+#### Direct word operands and wrapping negation on x64
+
+v0.2908 folds a literal right operand of Int32 add, subtract, multiply, and,
+or and xor to an AMD64 immediate. A sign-extended byte is used when it
+represents the entire 32-bit operand. Other immediates use the 32-bit
+encoding. `negate_i` now emits `neg eax` after the normal AVM2 word
+conversion, including the wrap at −2,147,483,648. A literal shared by
+another instruction retains its definition. [Code generator](../src/avm2/register_jit/register_conversion_x64.cpp) ·
+[Flow and work fixture](../tests/avm2_register_flow.cpp)
+
+Both existing benchmarks interleaved v0.2906 and v0.2908 for 13 batches per
+build. Each batch timed 23 warmed invocations per loop and mode. Linux
+x86-64 Release, one logical CPU. The values in ms are medians of batch medians.
+
+| Loop | Interpreter | Legacy stack JIT | Register JIT | Register ratio vs prior register / interpreter / legacy |
+| --- | ---: | ---: | ---: | ---: |
+| Int32 shifts | 13.115 → 15.222 | 12.716 → 14.403 | 0.053 → 0.047 | 1.13× / 324× / 306× |
+| Shifts with Number | 15.081 → 15.602 | 15.377 → 16.585 | 0.099 → 0.075 | 1.32× / 208× / 221× |
+| Int32 branching | 15.542 → 14.665 | 10.321 → 11.909 | 0.076 → 0.057 | 1.33× / 257× / 209× |
+| Mixed Number/Int32 branching | 14.093 → 16.613 | 14.385 → 15.630 | 0.184 → 0.152 | 1.21× / 109× / 103× |
+
 #### Instance fields and virtual calls
 
 The Linux AMD64 register compiler supports numeric fields of authored classes

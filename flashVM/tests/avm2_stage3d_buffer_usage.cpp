@@ -239,7 +239,7 @@ bool buffer(FVM_Object *clip,FVM_GraphicsDevice *device,const FVM_Value &created
     {
         for (size_t i = 0; i < info.components; ++i)
         {
-            v->elements[i] = number((pass ? 4 : 1)+i);
+            v->elements.set(i, number((pass ? 4 : 1)+i));
         }
         CHECK(call(clip,Upload,4,args,out) == FVM_OK && fvm_gc_collect(context,0) == FVM_OK);
         CHECK(fvm_graphics_buffer_read_elements(device,token,1,1,actual,info.stride) == FVM_OK &&

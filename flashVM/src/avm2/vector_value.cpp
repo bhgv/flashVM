@@ -11,7 +11,6 @@
 #include "loader.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
-#include "../gc/common/edges.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include <algorithm>
 #include <memory>
@@ -114,9 +113,11 @@ FVM_Result resize_vector(Script &script, VectorValue &vector, size_t length)
         vector.elements.reserve(std::max(length, capacity + growth));
     }
     vector.elements.resize(length);
+    FVM_Value initial;
+    initial_element(vector.type, initial);
     for (size_t i = prior; i < length; ++i)
     {
-        initial_element(vector.type, vector.elements[i]);
+        vector.elements.set(i, initial);
     }
     return FVM_OK;
 }
@@ -133,21 +134,9 @@ VectorValue *vector_value(FVM_Context *context, const FVM_Value &value)
 
 
 /* [GC:] EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
-size_t vector_edges(const FVM_Object *object)
+bool vector_leaf_release(const FVM_Object &object)
 {
-    return object->resource_kind == FVM_RESOURCE_AVM2_VECTOR ?
-        static_cast<const VectorValue *>(object->resource)->elements.size() : 0;
-}
-
-
-/* [GC:] EN/RU: See vector_value.hpp. / См. vector_value.hpp. */
-void visit_vector(const FVM_Object *object, const FVM_GCVisitor &visitor)
-{
-    const VectorValue &vector = *static_cast<const VectorValue *>(object->resource);
-    for (size_t i = 0; i < vector.elements.size(); ++i)
-    {
-        visitor.value(vector.elements[i]);
-    }
+    return object.resource_kind == FVM_RESOURCE_AVM2_VECTOR && object.release_resource == release_vector;
 }
 
 
@@ -315,9 +304,11 @@ FVM_Result new_vector(FVM_Context *context, Type type, size_t length, bool fixed
     }
     std::auto_ptr<VectorValue> vector(new VectorValue(type));
     vector->elements.resize(length);
+    FVM_Value initial;
+    initial_element(type, initial);
     for (size_t i = 0; i < length; ++i)
     {
-        initial_element(type, vector->elements[i]);
+        vector->elements.set(i, initial);
     }
     vector->fixed = fixed;
     FVM_Object *object = 0;
@@ -381,7 +372,7 @@ FVM_Result VectorOperation::write(VectorValue &vector, const FVM_Value &key, con
             return grown;
         }
     }
-    vector.elements[index] = converted[0];
+    vector.elements.set(index, converted[0]);
     return FVM_OK;
 }
 
@@ -426,13 +417,13 @@ FVM_Result VectorOperation::method(VectorValue &vector, const FVM_Value &key, si
                     return charged;
                 }
                 out = vector.elements[0];
-                std::copy(vector.elements.begin() + 1, vector.elements.end(), vector.elements.begin());
+                vector.elements.move(1, vector.elements.size() - 1, 0);
             }
             else
             {
                 out = vector.elements.back();
             }
-            vector.elements.pop_back();
+            vector.elements.resize(vector.elements.size() - 1);
         }
         return FVM_OK;
     }
@@ -483,11 +474,11 @@ FVM_Result VectorOperation::method(VectorValue &vector, const FVM_Value &key, si
     }
     if (front && count && prior)
     {
-        std::copy_backward(vector.elements.begin(), vector.elements.begin() + prior, vector.elements.end());
+        vector.elements.move(0, prior, count);
     }
     for (size_t i = 0; i < count; ++i)
     {
-        vector.elements[(front ? 0 : prior) + i] = converted[i];
+        vector.elements.set((front ? 0 : prior) + i, converted[i]);
     }
     fvm_value_number(&out, static_cast<double>(vector.elements.size()));
     return FVM_OK;

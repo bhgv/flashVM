@@ -26,11 +26,11 @@ bool triangle(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,bool reject=
     const double position[]={-1,-1,0,1, 3,-1,0,1, -1,3,0,1};
     for(size_t i=0;i<12;++i)
     {
-        vector_value(context,points)->elements[i]=number(position[i]);
+        vector_value(context,points)->elements.set(i, number(position[i]));
     }
     for(size_t i=0;i<3;++i)
     {
-        vector_value(context,indices)->elements[i]=number(i);
+        vector_value(context,indices)->elements.set(i, number(i));
     }
     args[0]=vertex;
     args[1]=points;

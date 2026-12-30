@@ -289,7 +289,7 @@ static FVM_Result list_workers(FVM_Context *context, StandardWorkers &session, F
         {
             return result;
         }
-        vector->elements[i] = value;
+        vector->elements.set(i, value);
     }
     return FVM_OK;
 }

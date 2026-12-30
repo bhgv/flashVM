@@ -372,29 +372,32 @@ FVM_Result Activation::numeric(const Instruction &ins)
     const bool local = is_local_numeric(ins.opcode);
     if (local || scalar_arity(ins.opcode) == 1)
     {
-        FVM_Value &operand = local ? locals_[ins.index] : stack_.back();
-        if (operand.type != FVM_VALUE_OBJECT)
-        {
-            return unary(script_.context, ins.opcode, operand);
-        }
-        FVM_Value number = operand;
-        FVM_Result status = coerce_operand(number, NumberType, FVM_AVM2_NO_CLASS);
+        FVM_Value number = local ? locals_[ins.index] : stack_.back();
+        FVM_Result status = number.type == FVM_VALUE_OBJECT ?
+            coerce_operand(number, NumberType, FVM_AVM2_NO_CLASS) : FVM_OK;
         if (status == FVM_OK)
         {
             status = unary(script_.context, ins.opcode, number);
             if (status == FVM_OK)
             {
-                operand = number;
+                if (local)
+                {
+                    store_local(ins.index, number);
+                }
+                else
+                {
+                    stack_.set_back(number);
+                }
             }
         }
         return status;
     }
-    FVM_Value &left = stack_[stack_.size() - 2];
+    const size_t left = stack_.size() - 2;
     FVM_Value out;
-    const FVM_Result result = scalar_pair(ins.opcode, left, stack_.back(), out);
+    const FVM_Result result = scalar_pair(ins.opcode, stack_[left], stack_.back(), out);
     if (result == FVM_OK)
     {
-        left = out;
+        stack_.set(left, out);
         stack_.pop_back();
     }
     return result;
@@ -408,7 +411,7 @@ FVM_Result Activation::conditional(const Instruction &ins, Invocation &state)
     bool taken;
     if (ins.opcode == IfTrue || ins.opcode == IfFalse)
     {
-        FVM_Value &operand = stack_.back();
+        FVM_Value operand = stack_.back();
         result = coerce(script_.context, operand, BooleanType);
         if (result != FVM_OK)
         {

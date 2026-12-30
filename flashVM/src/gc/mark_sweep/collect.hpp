@@ -20,6 +20,6 @@ struct FVM_GCRetirement;
  * добавить отсоединённые объекты и строки в пакет освобождения. Необязательный
  * reclaimed получает число исключённых объектов. Все колбэки идут у владельца.
  * При входе граф и пакет принадлежат вызывающему. */
-FVM_Result fvm_gc_run(FVM_Context *context, const FVM_GCGraph *graph, FVM_GCRetirement *retired,
+FVM_Result fvm_gc_run(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetirement *retired,
     unsigned long *reclaimed);
 #endif

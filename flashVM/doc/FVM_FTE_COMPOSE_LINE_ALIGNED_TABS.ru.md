@@ -84,7 +84,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_AVM2Movie` | struct | [src/avm2/initializer.hpp:332](../src/avm2/initializer.hpp#L332) |
+| `FVM_AVM2Movie` | struct | [src/avm2/initializer.hpp:333](../src/avm2/initializer.hpp#L333) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `fvm_fte_atom_table_destroy` | function | [src/avm2/fte_atoms.h:138](../src/avm2/fte_atoms.h#L138) |
 | `fvm_fte_compose_line_aligned_tabs` | function | [src/avm2/fte_atoms.h:82](../src/avm2/fte_atoms.h#L82) |

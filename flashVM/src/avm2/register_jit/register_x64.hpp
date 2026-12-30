@@ -172,6 +172,16 @@ void word_arithmetic(Bytes &bytes, RegisterOpcode opcode);
 bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count = -1);
 
 
+/* EN: Emit an operation on eax with an immediate word. Return false for another opcode.
+ * RU: Выпустить операцию над eax и константой. Вернуть false для другой операции. */
+bool word_literal(Bytes &bytes, RegisterOpcode opcode, uint32_t value);
+
+
+/* EN: Emit complement or wrapping negation of eax. Return false for any other opcode.
+ * RU: Выпустить дополнение или отрицание eax по модулю. Вернуть false для другой операции. */
+bool word_unary(Bytes &bytes, RegisterOpcode opcode);
+
+
 /* EN: Read or write an indexed Number in cell. Return the guard failure offset.
  * RU: Выпустить чтение или запись Number по индексу в cell. Вернуть смещение отказа. */
 size_t indexed_number(Bytes &bytes, size_t cell, bool store);

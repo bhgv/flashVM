@@ -203,7 +203,12 @@ FVM_Result read_stage_videos(FVM_Object &stage, FVM_Object *caller, FVM_Value &o
     VectorValue *vector = vector_value(context, list);
     for (unsigned int i = 0; i < count; ++i)
     {
-        result = plane_handle(stage, i, vector->elements[i]);
+        FVM_Value plane = vector->elements[i];
+        result = plane_handle(stage, i, plane);
+        if (result == FVM_OK)
+        {
+            vector->elements.set(i, plane);
+        }
         if (result != FVM_OK)
         {
             return result;

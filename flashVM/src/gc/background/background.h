@@ -35,6 +35,10 @@ typedef struct FVM_GCBackgroundStats
     unsigned long exact;      /* Exact results installed without owner-side marking. */
     unsigned long detached;   /* Objects handed to the native retirement queue. */
     unsigned long released;   /* Physical object frees across the attached runtime. */
+    unsigned long versioned_roots; /* Published root versions, with no owner traversal of their values. */
+    unsigned long versioned_edges; /* Published heap versions, with no owner traversal of their values. */
+    unsigned long reused_versions; /* Unchanged versions skipped in owner validation. */
+    unsigned long validation_passes; /* Background results that needed a current-heap mark. */
     unsigned long omitted_rows; /* Wide rows deferred to current-heap validation. */
     FVM_GCPhaseTime capture;   /* Owner time preparing and submitting graph slices. */
     FVM_GCPhaseTime commit;    /* Owner time accepting a completed job. */

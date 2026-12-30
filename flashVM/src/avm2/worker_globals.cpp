@@ -4,6 +4,7 @@
  */
 #include "worker_globals.hpp"
 #include "activation.hpp"
+#include "domain_references.hpp"
 #include "worker_classes.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/execution.h"
@@ -106,13 +107,15 @@ FVM_Result WorkerGlobals::restore(FVM_AVM2Movie &movie, FVM_Object *root, FVM_Ob
         for (size_t slot = 0; slot < entry.slot_count; ++slot)
         {
             const unsigned char flags = flags_[flag++];
-            FVM_Value &value = entry.state.values[slot + 1];
+            FVM_Value value = entry.state.values[slot + 1];
             FVM_Result result = fvm_table_get_index(movie.owner, packet, cursor++, &value);
+            store_script_value(movie, index, slot + 1, value);
             if (result == FVM_OK && (flags & (ClassAlias | BuiltinAlias)))
             {
                 const WorkerScope alias = {flags & ClassAlias ? ClassScope : BuiltinScope,
                     static_cast<size_t>(value.number), 0, 0};
                 result = restore_worker_scope(script, alias, value);
+                store_script_value(movie, index, slot + 1, value);
             }
             if (result != FVM_OK)
             {

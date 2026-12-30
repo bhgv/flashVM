@@ -62,7 +62,7 @@ FVM_Result Activation::property(const Instruction &ins)
                 binding, true, false, 0, deleted);
             if (result == FVM_OK)
             {
-                stack_.back() = deleted;
+                stack_.set_back(deleted);
             }
             return result;
         }
@@ -78,7 +78,7 @@ FVM_Result Activation::property(const Instruction &ins)
                 remove_property(receiver, binding.member, fixed, deleted);
             if (result == FVM_OK)
             {
-                stack_.back() = deleted;
+                stack_.set_back(deleted);
             }
         }
         return result;
@@ -117,7 +117,7 @@ FVM_Result Activation::property(const Instruction &ins)
                 ProxyOperation(*this).property(receiver, ProxyDescendants, binding, 0, 0, value) : FVM_UNSUPPORTED;
         if (result == FVM_OK)
         {
-            stack_.back() = value;
+            stack_.set_back(value);
         }
         return result;
     }
@@ -127,7 +127,7 @@ FVM_Result Activation::property(const Instruction &ins)
         const FVM_Result result = read_property(stack_.back(), binding, value, ins.opcode == GetSuper);
         if (result == FVM_OK)
         {
-            stack_.back() = value;
+            stack_.set_back(value);
         }
         return result;
     }

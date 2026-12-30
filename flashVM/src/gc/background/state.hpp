@@ -5,6 +5,7 @@
 #ifndef FVM_GC_BACKGROUND_STATE_HPP
 #define FVM_GC_BACKGROUND_STATE_HPP /* Private per-context state. */
 #include "background.h"
+#include "../common/reference_pages.hpp"
 
 struct FVM_GCGraph;
 struct FVM_GCRetirement;
@@ -17,6 +18,7 @@ struct FVM_GCBackground
 {
     FVM_GCGraph *graph;           /* Detached job handle or owner-local draft. */
     FVM_GCRetirement *retirement; /* Detached storage awaiting a nonblocking enqueue. */
+    FVM_GCReferencePages pins;   /* [GC:] Roots maintained by zero-to-one and one-to-zero transitions. */
     const void *frame;            /* Owner-only: activation still certifying this captured graph. */
     FVM_GCWorkers *workers;       /* Borrowed from the runtime through context teardown. */
     void (*wake)(void *);         /* Native wake copied into each submitted job. */

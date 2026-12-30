@@ -67,7 +67,12 @@ FVM_Result pack(Activation &frame, FVM_Context *context, const Matrix3DComponent
     const Vector3DData *values[] = {&parts.position, &parts.rotation, &parts.scale};
     for (size_t i = 0; i < FVM_MATRIX3D_PARTS; ++i)
     {
-        status = new_vector3d_value(context, *values[i], target->elements[i]);
+        FVM_Value value = target->elements[i];
+        status = new_vector3d_value(context, *values[i], value);
+        if (status == FVM_OK)
+        {
+            target->elements.set(i, value);
+        }
         if (status != FVM_OK)
         {
             return status;

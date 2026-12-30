@@ -13,6 +13,7 @@
 #include "flashvm/avm2_api_profile.h"
 #include "../details/vector.hpp"
 #include "../details/hash_table.hpp"
+#include "../gc/common/reference_pages.hpp"
 
 
 class FVM_ExecutionWorkScope; /* Shared budget and worker cancellation. */
@@ -379,6 +380,8 @@ struct FVM_AVM2Movie
     FVM_Context *owner;                                   /* Owner for resource lifetime accounting. */
     FVM_Object *resource;                                 /* [GC:] Managed anchor for authored class values. */
     FVM_Object *library;                                  /* [GC:] Native dictionary for instances. */
+    FVM_GCReferencePages linked_references;               /* [GC:] Library and declared imported domains. */
+    FVM_GCReferencePages live_references;                 /* [GC:] Fixed globals and primary class scopes. */
 
 
     /* EN: Prepare an empty unpublished plan. RU: Подготовить пустой план до публикации. */

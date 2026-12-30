@@ -155,7 +155,7 @@ FVM_Result allocate_class(FVM_AVM2Movie &movie, size_t index, size_t count, size
     if (primary)
     {
         klass.scope.resize(count);
-        klass.scope.back() = object(out);
+        store_class_scope(movie, index, count - 1, object(out));
         movie.state_bytes += scope_bytes + klass.statics.field_count * sizeof(Slots::entry);
     }
     else

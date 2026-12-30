@@ -137,7 +137,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                                unsigned long budget, unsigned long text_work, size_t required)
 {
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
-    fvm_detail::vector<FVM_Value> &stack = state.activation.stack_;
+    FVM_GCValueBuffer &stack = state.activation.stack_;
     const unsigned char *const homes = child.source.begin() + sizeof(header);
     if (header.math && (stack.empty() || !intrinsic_receiver(state.context, stack.back()) ||
         builtin_class_id(state.context, stack.back()) != NativeMath))
@@ -172,7 +172,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             {
                 return;
             }
-            FVM_Value *base = vector->elements.begin();
+            const FVM_Value *base = vector->elements.begin();
             const size_t count = vector->elements.size();
             std::memcpy(words + i + 1, &base, sizeof(base));
             std::memcpy(words + i + 2, &count, sizeof(count));
@@ -285,9 +285,13 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             {
                 stack.push_back(value);
             }
+            else if (home.source == FieldSource)
+            {
+                *fields[home.slot].value = value;
+            }
             else
             {
-                (home.source == FieldSource ? *fields[home.slot].value : locals[home.slot]) = value;
+                fvm_gc_store_ref(state.activation.local_references_, home.slot, locals[home.slot], value);
             }
         }
     }

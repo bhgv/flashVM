@@ -193,7 +193,7 @@ bool drawing_batch(FVM_Context *context, FVM_Context *foreign)
     VectorValue *numbers = vector_value(context, vertices);
     for (size_t i = 0; i < 6; ++i)
     {
-        numbers->elements[i] = number(xy[i]);
+        numbers->elements.set(i, number(xy[i]));
     }
     fill.object->indexed[LibraryFirst] = number(0x224466);
     fill.object->indexed[LibrarySecond] = number(0.75);
@@ -230,10 +230,10 @@ bool drawing_batch(FVM_Context *context, FVM_Context *foreign)
      * ошибиться на последней записи. Прежняя геометрия и стили сохраняются. */
     for (size_t i = 0; i < 6; i += 2)
     {
-        numbers->elements[i] = number(xy[i] + 60);
+        numbers->elements.set(i, number(xy[i] + 60));
     }
     fill.object->indexed[LibraryFirst] = number(0xff0000);
-    records->elements[2] = object(0);
+    records->elements.set(2, object(0));
     if (fvm_graphics_clip_draw_data(context, clip, list.object, 10) != FVM_INVALID_ARGUMENT)
     {
         return false;

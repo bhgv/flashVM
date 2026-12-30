@@ -5,11 +5,29 @@
 #ifndef FVM_GC_BACKGROUND_WORK_HPP
 #define FVM_GC_BACKGROUND_WORK_HPP /* Private trace and retirement messages. */
 #include "../common/string_ranges.hpp"
+#include "../common/reference_pages.hpp"
 #include "../../core/string_storage.hpp"
 #include "flashvm/flashvm.h"
 
 struct FVM_GCReplacement;
 struct FVM_GCRetirement;
+
+
+/* [GC:] EN: An immutable edge source for one heap row or for the roots.
+ * RU: Неизменяемый источник ссылок одной записи кучи или корней. */
+struct FVM_GCPublishedRow
+{
+    size_t row;                 /* Heap position, or graph.count for roots. */
+    FVM_GCReferencePages pages; /* Retained immutable references in this row. */
+};
+
+
+/* [GC:] EN: Order reference versions by the corresponding heap row.
+ * RU: Сравнить версии ссылок по номеру соответствующей записи кучи. */
+inline bool fvm_gc_before_published_row(const FVM_GCPublishedRow &entry, size_t row)
+{
+    return entry.row < row;
+}
 
 
 /* [GC:] EN: Copied reachability graph using ordered heap identities and string
@@ -22,10 +40,12 @@ struct FVM_GCGraph
 {
     fvm_detail::vector<size_t> ends;         /* Exclusive edge ends per captured slot. */
     fvm_detail::vector<size_t> edges;        /* Contiguous adjacency lists. */
+    fvm_detail::vector<FVM_GCPublishedRow> published; /* Reference versions retained in row order. */
+    FVM_GCReferencePages pins;              /* Pin roots as of admission; later additions revoke certification. */
     fvm_detail::vector<size_t> roots;        /* Copied root indices. */
     fvm_detail::vector<size_t> candidates;   /* Unmarked slots in heap order for owner validation. */
     fvm_detail::vector<size_t> identities;   /* Ordered slot identities when the sampled heap has gaps. */
-    fvm_detail::vector<FVM_Object *> heap;    /* Opaque handles copied only for an exact object pass. */
+    fvm_detail::vector<FVM_Object *> heap;    /* Opaque handles used for address lookup and exact publication. */
     fvm_detail::vector<unsigned char> callbacks; /* Per-row requirement for owner callbacks. */
     FVM_GCStringPages string_pages;             /* Fixed prefix borrowed by the tracing worker. */
     size_t string_origin;                       /* Numeric start of the sampled first string. */
@@ -35,6 +55,7 @@ struct FVM_GCGraph
     fvm_detail::vector<size_t> string_roots; /* String views in frame and context roots. */
     size_t stores;                          /* Owner-only: number of audited reference writes recorded. */
     FVM_GCRetirement *retirement;            /* Draft only until the owner accepts the exact result. */
+    fvm_detail::vector<unsigned char> string_marks; /* Worker marks for reuse during ordinary validation. */
     FVM_StringGCRanges ranges;             /* [GC:] Numeric offsets sorted by the tracing worker. */
     size_t count;                           /* Stable prefix until cancellation or commit. */
     size_t last_identity;                   /* Last identity in the sampled allocation prefix. */
@@ -46,6 +67,7 @@ struct FVM_GCGraph
     bool captured;                          /* Owner-only: all rows and roots have been copied. */
     bool urgent;                            /* Owner-only: pressure forced this collection during input. */
     bool exact;                             /* Certified edges and an eligible batch. */
+    bool all_strings_live;                  /* Worker saw every sampled string through a live edge. */
     bool submitted;                         /* Owner-only: job is registered with the workers. */
     bool done;                              /* Result published under the worker mutex. */
     bool abandoned;                         /* Worker owns disposal if canceled before done. */
@@ -58,7 +80,7 @@ struct FVM_GCGraph
      * При exact подготовить план замены, если результат удовлетворяет условиям. */
     FVM_GCGraph(size_t count, size_t last_identity, size_t strings, unsigned long debt, bool exact)
         : string_origin(0), stores(0), retirement(0), count(count), last_identity(last_identity), string_count(strings), debt(debt),
-          next(0), wake(0), wake_state(0), captured(false), urgent(false), exact(exact), submitted(false),
+          next(0), wake(0), wake_state(0), captured(false), urgent(false), exact(exact), all_strings_live(false), submitted(false),
           done(false), abandoned(false), result(FVM_OK)
     {
     }
@@ -78,6 +100,7 @@ struct FVM_GCRetirement
 {
     fvm_detail::vector<FVM_Object *> objects; /* Shells with only audited worker releases, if any. */
     fvm_detail::vector<char *> strings;       /* Buffers no longer in the context arena. */
+    fvm_detail::vector<FVM_GCPublishedRow> published; /* Displaced reference versions released on retirement. */
     FVM_GCReplacement *replacement;         /* Exact result, then displaced owner metadata. */
     FVM_GCRetirement *next;                  /* Queue linkage under the worker mutex. */
 
@@ -98,7 +121,8 @@ struct FVM_GCRetirement
 
 
 /* [GC:] EN: Trace the submitted graph and publish the ordered candidate slots.
- * No VM objects are accessed. Allocation failure sets graph.result.
+ * Published reference pages are read as addresses, without accessing VM objects.
+ * Allocation failure sets graph.result.
  * RU: Обойти переданный граф и записать упорядоченные номера кандидатов. Доступа
  * к объектам VM нет. Ошибка выделения записывается в graph.result. */
 void fvm_gc_trace_snapshot(FVM_GCGraph &graph);

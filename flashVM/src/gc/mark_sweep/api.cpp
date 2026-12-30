@@ -57,7 +57,11 @@ FVM_Result fvm_gc_pin(FVM_Context *context, FVM_Object *object)
         return FVM_INVALID_ARGUMENT;
     }
     context->gc_background.frame = 0;
-    ++object->gc_pins;
+    if (!object->gc_pins++)
+    {
+        const FVM_GCReferences refs = {object, 0, 0};
+        context->gc_background.pins.store(reinterpret_cast<size_t>(object), refs);
+    }
     return FVM_OK;
 }
 
@@ -85,7 +89,11 @@ FVM_Result fvm_gc_unpin(FVM_Context *context, FVM_Object *object)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    --object->gc_pins;
+    if (!--object->gc_pins)
+    {
+        const FVM_GCReferences empty = {0, 0, 0};
+        context->gc_background.pins.store(reinterpret_cast<size_t>(object), empty);
+    }
     return FVM_OK;
 }
 

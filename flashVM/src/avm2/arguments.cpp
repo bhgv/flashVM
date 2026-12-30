@@ -16,14 +16,13 @@ namespace fvm_avm2
 FVM_Result Activation::make_arguments(size_t count, const FVM_Value *args, FVM_Object *active)
 {
     const size_t formals = method_.parameter_count;
-    FVM_Value &list = locals_[formals + 1];
     FVM_Object *array = 0;
     FVM_Result status = fvm_array_create_like(script_.context, 0, static_cast<unsigned long>(count), &array, true);
     if (status != FVM_OK)
     {
         return status;
     }
-    list = fvm_movieclip_storage::object(array);
+    store_local(formals + 1, fvm_movieclip_storage::object(array));
     for (size_t i = 0; i < count; ++i)
     {
         status = script_.work.step();

@@ -268,7 +268,7 @@ bool run(FVM_Context *context, FVM_AIRProfile profile, unsigned char version)
     FVM_Value vector;
     CHECK(new_vector(context,VectorIntType,1,false,vector)==FVM_OK);
     FVM_ObjectRootScope keepVector(context,vector.object);
-    vector_value(context,vector)->elements[0]=number(1);
+    vector_value(context,vector)->elements.set(0, number(1));
     CHECK(collection(context,root,old,vector,exposed));
     CHECK(fvm_array_create_like(context,0,0,&empty,true)==FVM_OK);
     FVM_ObjectRootScope keepEmpty(context,empty);
@@ -288,7 +288,7 @@ bool run(FVM_Context *context, FVM_AIRProfile profile, unsigned char version)
         FVM_Value nanVector;
         CHECK(new_vector(context,VectorNumberType,1,true,nanVector)==FVM_OK);
         FVM_ObjectRootScope keepNaN(context,nanVector.object);
-        vector_value(context,nanVector)->elements[0]=number(std::numeric_limits<double>::quiet_NaN());
+        vector_value(context,nanVector)->elements.set(0, number(std::numeric_limits<double>::quiet_NaN()));
         CHECK(boolean(root,Includes,nanVector,vector_value(context,nanVector)->elements[0],false));
     }
     /* EN: New traits must not hide a dynamic user method in either profile.

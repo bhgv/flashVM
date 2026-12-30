@@ -9,10 +9,12 @@ FVM_Result Activation::convert(const Instruction &ins)
 {
     if (ins.opcode == Not)
     {
-        const FVM_Result result = coerce(script_.context, stack_.back(), BooleanType);
+        FVM_Value operand = stack_.back();
+        const FVM_Result result = coerce(script_.context, operand, BooleanType);
         if (result == FVM_OK)
         {
-            fvm_value_boolean(&stack_.back(), !stack_.back().boolean);
+            fvm_value_boolean(&operand, !operand.boolean);
+            stack_.set_back(operand);
         }
         return result;
     }
@@ -29,13 +31,17 @@ FVM_Result Activation::convert(const Instruction &ins)
         }
         return FVM_OK;
     }
-    if (ins.opcode == ConvertString)
+    if (ins.opcode == ConvertString || ins.opcode == Coerce)
     {
-        return coerce_operand(stack_.back(), StringType, FVM_AVM2_NO_CLASS, true);
-    }
-    if (ins.opcode == Coerce)
-    {
-        return coerce_operand(stack_.back(), static_cast<Type>(ins.index), ins.arguments);
+        FVM_Value operand = stack_.back();
+        const FVM_Result result = ins.opcode == ConvertString ?
+            coerce_operand(operand, StringType, FVM_AVM2_NO_CLASS, true) :
+            coerce_operand(operand, static_cast<Type>(ins.index), ins.arguments);
+        if (result == FVM_OK)
+        {
+            stack_.set_back(operand);
+        }
+        return result;
     }
     if (ins.opcode == InstanceOf)
     {
@@ -45,7 +51,9 @@ FVM_Result Activation::convert(const Instruction &ins)
         if (result == FVM_OK)
         {
             stack_.pop_back();
-            fvm_value_boolean(&stack_.back(), matches);
+            FVM_Value value;
+            fvm_value_boolean(&value, matches);
+            stack_.set_back(value);
         }
         return result;
     }
@@ -96,15 +104,17 @@ FVM_Result Activation::convert(const Instruction &ins)
         domain = declaring ? declaring : domain;
         stack_.pop_back();
     }
-    FVM_Value &value = stack_.back();
+    FVM_Value value = stack_.back();
     const bool compatible = matches_type(*domain, value, type, klass);
     if (ins.opcode == IsType || ins.opcode == IsTypeLate)
     {
         fvm_value_boolean(&value, compatible);
+        stack_.set_back(value);
     }
     else if (!compatible)
     {
         default_value(ObjectType, value);
+        stack_.set_back(value);
     }
     return FVM_OK;
 }

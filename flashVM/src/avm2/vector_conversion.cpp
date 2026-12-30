@@ -73,7 +73,7 @@ FVM_Result VectorOperation::convert(GlobalNative id, size_t count, const FVM_Val
         {
             return status;
         }
-        target.elements[i] = item[0];
+        target.elements.set(i, item[0]);
     }
     out = result;
     return FVM_OK;

@@ -188,7 +188,7 @@ bool collections(FVM_Object *root, State &state, FVM_Object *receiver,
     {
         if (vector)
         {
-            vector_value(context,source)->elements[i]=number(initial[i]);
+            vector_value(context,source)->elements.set(i, number(initial[i]));
         }
         else
         {

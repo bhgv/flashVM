@@ -16,6 +16,7 @@ namespace
 {
 
 const unsigned long DomainSlot = 0; /* Domain edge in private clip content or dictionary. */
+const size_t LibraryReference = 0;  /* Reserved position before imported domains in GC metadata. */
 uint64_t last_transfer_id = 0;      /* Last unique plan identity, protected by the port registry lock. */
 
 
@@ -129,10 +130,23 @@ FVM_Result fvm_avm2_make_domain(FVM_Context *context, FVM_AVM2Movie &plan, FVM_O
     movie->handlers.swap(plan.handlers);
     movie->switch_targets.swap(plan.switch_targets);
     movie->classes.swap(plan.classes);
+    size_t reference = LibraryReference + 1;
     for (size_t i = 0; i < movie->classes.size(); ++i)
     {
-        own_members(movie->classes[i].instance, *movie);
-        own_members(movie->classes[i].statics, *movie);
+        fvm_avm2::Class &klass = movie->classes[i];
+        own_members(klass.instance, *movie);
+        own_members(klass.statics, *movie);
+        if (klass.external_base.movie)
+        {
+            const FVM_GCReferences refs = {klass.external_base.movie->resource, 0, 0};
+            movie->linked_references.store(reference++, refs);
+        }
+        const fvm_avm2::ExternalInterfaces &interfaces = klass.external_interfaces;
+        for (fvm_avm2::ExternalInterfaces::const_iterator j = interfaces.begin(); j != interfaces.end(); ++j)
+        {
+            const FVM_GCReferences refs = {j->first.movie->resource, 0, 0};
+            movie->linked_references.store(reference++, refs);
+        }
     }
     movie->fields.swap(plan.fields);
     movie->protected_spaces.swap(plan.protected_spaces);
@@ -154,6 +168,8 @@ void fvm_avm2_bind_domain(FVM_Object *content, FVM_Object *library, FVM_Object *
     fvm_avm2_bind_timeline(content, domain);
     library->indexed[DomainSlot] = fvm_movieclip_storage::object(domain);
     movie.library = library;
+    const FVM_GCReferences refs = {library, 0, 0};
+    movie.linked_references.store(LibraryReference, refs);
 }
 
 
@@ -216,9 +232,13 @@ size_t fvm_avm2_domain_bytes(const FVM_AVM2Movie &movie)
 
 
 /* [GC:] EN/RU: See domain_resource.hpp. / См. domain_resource.hpp. */
-size_t fvm_avm2_domain_edges(const FVM_Object *domain)
+size_t fvm_avm2_domain_edges(const FVM_Object *domain, bool versions)
 {
     const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
+    if (movie && versions && movie->linked_references.valid() && movie->live_references.valid())
+    {
+        return 2;
+    }
     return movie ? 1 + movie->state_bytes / sizeof(FVM_Value) +
         (movie->external_bases ? movie->classes.size() : 0) + movie->external_interface_edges : 0;
 }
@@ -230,6 +250,12 @@ void fvm_avm2_visit_domain(const FVM_Object *domain, const FVM_GCVisitor &visito
     const FVM_AVM2Movie *movie = fvm_avm2_domain_plan(domain);
     if (!movie)
     {
+        return;
+    }
+    if (movie->linked_references.valid() && movie->live_references.valid() &&
+        visitor.publish(movie->linked_references))
+    {
+        visitor.publish(movie->live_references);
         return;
     }
     visitor.value(fvm_movieclip_storage::object(movie->library));
