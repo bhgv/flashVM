@@ -258,9 +258,9 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     FVM_ExecutionModeState &mode = state.context->execution_mode;
     ++mode.stats.native_entries;
     mode.abc_register_regions += header.once;
-    int32_t completed;
-    std::memcpy(&completed, words, sizeof(completed)); /* Both leaves write the low 32 bits of cell zero. */
-    if (header.math && completed)
+    uint32_t outcome;
+    std::memcpy(&outcome, words, sizeof(outcome)); /* Zero for suspension, one for exit, or a resume PC plus two. */
+    if (header.math && outcome == 1)
     {
         stack.pop_back();
     }
@@ -311,10 +311,14 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     }
     state.context->avm1_steps += work;
     state.steps += work - inline_work - consumed * text_work;
-    state.condition = completed != 0;
+    state.condition = outcome == 1;
     if (state.condition)
     {
         state.next = header.exit;
+    }
+    else if (outcome > 1)
+    {
+        state.next = outcome - 2;
     }
 }
 
@@ -382,6 +386,7 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     FVM_Context *context = state.context;
     state.condition = false;
     const FVM_JitBlock &block = state.code->blocks[child_index];
+    state.next = block.offset;
     const FVM_JitCode &child = *block.code;
     RegisterLoopHeader header;
     std::memcpy(&header, child.source.begin(), sizeof(header));
@@ -420,8 +425,8 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
         {
             break;
         }
-        status = register_slice_checkpoint(state, state.condition ? header.exit : block.offset, gc_frame);
-        if (state.condition)
+        status = register_slice_checkpoint(state, state.next, gc_frame);
+        if (state.condition || state.next != block.offset)
         {
             break;
         }

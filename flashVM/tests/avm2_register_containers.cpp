@@ -9,7 +9,8 @@ namespace
 {
 enum Kind { Array, Numbers, Signed, Unsigned, Typed };
 enum Action { Read, Update, Constant, Hole, Text, Alias, Append, Convert, AfterWrite, Fraction, Bounds, NumberIndex, Negative,
-    BranchReadTaken, BranchReadFallthrough, BranchSkippedBounds, BranchTakenBounds, BranchMoving, BranchHole };
+    BranchReadTaken, BranchReadFallthrough, BranchSkippedBounds, BranchTakenBounds, BranchMoving, BranchHole,
+    BranchMovingChain, BranchMovingMiss, BranchMovingBounds };
 
 
 /* EN: These methods take a scalar selector as their third argument.
@@ -17,6 +18,14 @@ enum Action { Read, Update, Constant, Hole, Text, Alias, Append, Convert, AfterW
 bool branch_action(Action action)
 {
     return action >= BranchReadTaken;
+}
+
+
+/* EN: Identify arms that update the key before reading.
+ * RU: Определить ветви, которые меняют ключ до чтения. */
+bool moving_branch(Action action)
+{
+    return action == BranchMoving || action >= BranchMovingChain;
 }
 
 
@@ -46,9 +55,9 @@ void initialize(Bytes &entry, Kind kind, Action action, unsigned long count)
     const unsigned char fill[] = {0xd1, 0xd3, 0xd3, 0xc2, 3, 0x61, 3, 0xd3};
     append(entry, fill);
     repeat(entry, head, length);
-    if (action == Hole || action == BranchHole)
+    if (action == Hole || action == BranchHole || action == BranchMovingMiss)
     {
-        const unsigned char erase[] = {0xd1, 0x24, static_cast<unsigned char>(action == BranchHole ? 1 : 2), 0x6a, 3, 0x29};
+        const unsigned char erase[] = {0xd1, 0x24, static_cast<unsigned char>(action == BranchMovingMiss ? 4 : action == BranchHole ? 1 : 2), 0x6a, 3, 0x29};
         append(entry, erase);
     }
     if (action == Text)
@@ -162,25 +171,29 @@ Bytes indexed_branch(Action action)
 {
     const unsigned char gate[] = {0xd3, 0x24, 0, 0x16}; /* if selector <= 0, take the second arm */
     Bytes code(gate, gate + sizeof(gate));
-    const unsigned char test[] = {static_cast<unsigned char>(action == BranchMoving ? 14 : 13), 0, 0};
-    append(code, test);
-    if (action == BranchMoving)
+    const size_t branch = code.size();
+    code.insert(code.end(), 3, 0);
+    if (moving_branch(action))
     {
-        const unsigned char move[] = {0xc2, 3}; /* Change the key before reading; preflight must not hoist it. */
-        append(code, move);
-    }
-    code.push_back(0xd1);
-    if (action == BranchMoving)
-    {
-        code.push_back(0xd3);
+        const unsigned int reads = action == BranchMovingChain ? 24 : action == BranchMoving ? 1 : 2;
+        for (unsigned int i = 0; i < reads; ++i)
+        {
+            const unsigned char read[] = {0xc2, 3, 0xd1, 0xd3, 0x66, 3, 0x24, 1, 0xa0, 0xd7};
+            append(code, read);
+        }
     }
     else
     {
-        const unsigned char fixed[] = {0x24, 0};
+        const unsigned char fixed[] = {0xd1, 0x24, 0, 0x66, 3, 0x24, 1, 0xa0, 0xd7};
         append(code, fixed);
     }
-    const unsigned char first[] = {0x66, 3, 0x24, 1, 0xa0, 0xd7, 0x10, 9, 0, 0};
-    append(code, first);
+    const unsigned char join[] = {0x10, 9, 0, 0};
+    append(code, join);
+    const size_t distance = code.size() - (branch + 3);
+    for (size_t byte = 0; byte < 3; ++byte)
+    {
+        code[branch + byte] = static_cast<unsigned char>(distance >> (8 * byte));
+    }
     const unsigned char second[] = {0xd2, 0x24,
         static_cast<unsigned char>(action == BranchSkippedBounds || action == BranchTakenBounds ? 7 : 1),
         0x66, 3, 0x24, 2, 0xa0, 0xd7, 0xd3, 0x48};
@@ -222,7 +235,7 @@ Bytes program(Kind kind, Action action, unsigned long count, unsigned long round
     if (branched)
     {
         const unsigned char selector[] = {0x24,
-            static_cast<unsigned char>(action == BranchReadFallthrough || action == BranchSkippedBounds || action == BranchMoving)};
+            static_cast<unsigned char>(action == BranchReadFallthrough || action == BranchSkippedBounds || moving_branch(action))};
         append(call, selector);
     }
     const unsigned char callstatic[] = {0x44, 1, static_cast<unsigned char>(branched ? 3 : 2)};
@@ -254,9 +267,11 @@ Bytes program(Kind kind, Action action, unsigned long count, unsigned long round
  * RU: Сверить статус, вывод и точный учёт на каждой границе инструкций. */
 bool check(Kind kind, Action action, const char *expected, bool require)
 {
-    const Bytes swf = program(kind, action, 3, 0);
+    const unsigned long count = action == BranchMovingChain ? 64 :
+        action == BranchMovingMiss ? 6 : action == BranchMovingBounds ? 4 : 3;
+    const Bytes swf = program(kind, action, count, 0);
     const Outcome base = play(swf, Modes[0], 0);
-    const int error = action == Bounds || action == BranchTakenBounds ? FVM_AVM2_VECTOR_INDEX_ERROR :
+    const int error = action == Bounds || action == BranchTakenBounds || action == BranchMovingBounds ? FVM_AVM2_VECTOR_INDEX_ERROR :
         action == Fraction || action == Negative ? FVM_AVM2_SEALED_WRITE_ERROR : 0;
     if (error ? base.status != FVM_EXCEPTION || base.error != error || !base.lines.empty() :
         base.status != FVM_OK || base.lines != std::vector<std::string>(1, expected))
@@ -272,7 +287,7 @@ bool check(Kind kind, Action action, const char *expected, bool require)
         {
             const Outcome out = play(swf, Modes[i], limit);
             const unsigned long loops = i == 2 && action != AfterWrite && !branch_action(action) ? 1 : 0;
-            const unsigned long regions = i == 2 && (action == BranchReadTaken || action == BranchReadFallthrough) ? 1 : 0;
+            const unsigned long regions = i == 2 && (action == BranchReadTaken || action == BranchReadFallthrough || moving_branch(action)) ? 1 : 0;
             if (out.status != ref.status || out.error != ref.error || out.work != ref.work || out.lines != ref.lines ||
                 (require && !limit && (out.native - out.regions != 2 + loops ||
                     (branch_action(action) && out.regions != regions))))
@@ -297,7 +312,10 @@ int main(int argc, char **argv)
     {
         const unsigned long calls = 2048;
         return measure(program(Array, BranchReadTaken, 3, calls), "branch-array", "3", "2048 calls") &&
-            measure(program(Typed, BranchReadFallthrough, 3, calls), "branch-vector", "1", "2048 calls") ? 0 : 1;
+            measure(program(Typed, BranchReadFallthrough, 3, calls), "branch-vector", "1", "2048 calls") &&
+            measure(program(Typed, BranchMovingChain, 64, calls), "varying-vector", "49", "2048 calls") &&
+            measure(program(Array, BranchMovingChain, 64, calls), "varying-array", "49", "2048 calls") &&
+            measure(program(Array, BranchMovingMiss, 6, calls), "varying-array-miss", "NaN", "2048 calls") ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
     {
@@ -326,7 +344,9 @@ int main(int argc, char **argv)
         !check(Numbers, Bounds, "range", require) || !check(Typed, NumberIndex, "6", require) ||
         !check(Array, BranchReadTaken, "3", require) || !check(Typed, BranchReadFallthrough, "1", require) ||
         !check(Typed, BranchSkippedBounds, "1", require) || !check(Typed, BranchTakenBounds, "range", require) ||
-        !check(Typed, BranchMoving, "3", require) || !check(Array, BranchHole, "NaN", require))
+        !check(Typed, BranchMoving, "3", require) || !check(Array, BranchHole, "NaN", require) ||
+        !check(Typed, BranchMovingChain, "49", require) || !check(Array, BranchMovingChain, "49", require) ||
+        !check(Array, BranchMovingMiss, "NaN", require) || !check(Typed, BranchMovingBounds, "range", require))
     {
         return 1;
     }

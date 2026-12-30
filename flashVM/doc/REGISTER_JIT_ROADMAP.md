@@ -163,6 +163,63 @@ and passed on retry. Six alternating repeats passed on both builds.
 
 [Tab timings in three modes](../../ide/as3/MEASURE.md#shared-field-checks-in-the-x64-register-jit)
 
+### v0.2937. Moving indices and precise exits on x64
+
+An AVM2 forward region can read a numeric Array or Vector element or an
+indexed Dictionary value after updating the key in the region. The receiver
+still needs a stable rooted local. If a checked read fails, the machine code
+writes back the executed prefix and refunds the unexecuted suffix of its
+basic block. The ordinary handler resumes at the GetLocal that starts the
+read sequence. This preserves the already executed writes and charges each
+guest instruction once. A successful passage skips the cold resume routes.
+
+The restart is admitted at a neutral operand-stack boundary. For each
+potential miss the compiler reserves a resume action from the same
+method-wide JIT budget. Tests cover a successful first read followed by a
+hole or a Vector bounds exception, and compare the result, status, and
+instruction count with the interpreter at every configured budget boundary.
+
+[Indexed lowering](../src/avm2/register_jit/register_dictionary.cpp) ·
+[Machine exits](../src/avm2/register_jit/register_dictionary_x64.cpp) ·
+[Resume routing](../src/avm2/native.cpp) ·
+[Container fixtures](../tests/avm2_register_containers.cpp)
+
+
+#### Release timings for v0.2936 and v0.2937
+
+Alternating Release builds ran on Linux x86‑64 on an AMD EPYC 9V74.
+Each container scenario used 31 batches of seven samples of 2,048 warm
+calls. The successful moving-index cases performed 24 checked reads in
+each call. In the miss case the second read used the precise ABC exit.
+Field controls used 31 batches of eight timed warm calls. Loop controls
+used 41 batches of 23 warm calls, and scalar branches used 41 batches of
+nine samples of 12,000 calls. Timings are medians of batch medians in ms.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Moving Vector index | 10.7192 | 10.0083 | 11.4835 → 1.6296 | 6.58× | 6.14× |
+| Moving Array index | 12.1516 | 11.3541 | 11.8551 → 3.0810 | 3.94× | 3.69× |
+| Moving Array index with a miss | 7.8358 | 8.0362 | 8.6466 → 7.6760 | 1.02× | 1.05× |
+| Invariant Array index | 1.2229 | 1.2580 | 0.8588 → 0.8755 | 1.40× | 1.44× |
+| Invariant Vector index | 1.1654 | 1.2201 | 0.8729 → 0.7925 | 1.47× | 1.54× |
+| Fields, executed stores | 0.0219 | 0.0210 | 0.0026 → 0.0026 | 8.42× | 8.08× |
+| Fields, skipped stores | 0.0081 | 0.0077 | 0.0026 → 0.0026 | 3.12× | 2.96× |
+| Linear Int32 loop | 5.611 | 5.368 | 0.017 → 0.017 | 330.06× | 315.76× |
+| Int32 loop with branches | 8.957 | 8.305 | 0.033 → 0.030 | 298.57× | 276.83× |
+| Mixed Int32/Number loop | 11.801 | 10.937 | 0.054 → 0.054 | 218.54× | 202.54× |
+| Linear Number loop | 6.023 | 4.622 | 0.053 → 0.053 | 113.64× | 87.21× |
+| Number loop with spills | 19.745 | 18.128 | 0.294 → 0.285 | 69.28× | 63.61× |
+| Scalar forward branch taken | 4.952 | 4.553 | 4.121 → 4.358 | 1.14× | 1.04× |
+| Scalar forward branch fallthrough | 4.808 | 4.809 | 3.897 → 4.663 | 1.03× | 1.03× |
+
+The new register mode entered the moving-index region 2,049 times per
+container sample including warmup. Scalar and invariant-index control leaves
+were byte-identical across builds. A separate 21-batch run of the scalar
+branches measured 4.032 → 4.043 ms on the taken path and 3.998 → 3.980 ms
+on the fallthrough path in the register mode. All 37 targeted checks passed.
+
+[Tabs in three modes](../../ide/as3/MEASURE.md#precise-index-exits-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions

@@ -310,6 +310,11 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                  size_t first, size_t exit, size_t &available_actions, size_t &code_left)
 {
     RegisterLoop &loop = state.loop;
+    const size_t resumes = loop.index_exits.size();
+    if (resumes >= available_actions)
+    {
+        return;
+    }
     prepare_register_fields(loop);
     if (loop.binary64)
     {
@@ -351,7 +356,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
         return;
     }
     code_left -= child->bytes;
-    --available_actions;
+    available_actions -= resumes + 1;
     const size_t homes = loop.homes.size() * sizeof(RegisterHome);
     const size_t fields = loop.fields.size() * sizeof(RegisterField);
     const size_t uses = loop.field_uses.size() * sizeof(RegisterFieldUse);
@@ -361,7 +366,8 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     const size_t ranges = loop.count_ranges.size() * sizeof(RegisterCountRange);
     const size_t prices = loop.work_expressions.size() * sizeof(RegisterWorkExpression);
     const size_t fixed = sizeof(header) + homes + fields + uses + calls + borrows + texts;
-    child->source.resize(fixed + ranges + prices);
+    const size_t resume_offset = fixed + ranges + prices;
+    child->source.resize(resume_offset + resumes * sizeof(unsigned int));
     unsigned char *const source = child->source.begin();
     std::memcpy(source, &header, sizeof(header));
     if (homes)
@@ -396,6 +402,12 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     {
         std::memcpy(source + fixed + ranges, loop.work_expressions.begin(), prices);
     }
+    for (size_t i = 0; i < resumes; ++i)
+    {
+        const unsigned int pc = static_cast<unsigned int>(loop.index_exits[i].pc);
+        std::memcpy(source + resume_offset + i * sizeof(pc), &pc, sizeof(pc));
+    }
+    gate.resumes = resumes;
     gate.exit = header.exit;
     gate.child = child_index;
 }

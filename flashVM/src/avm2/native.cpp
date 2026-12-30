@@ -91,6 +91,10 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
         compile_register_regions(movie, method, operations, code, gates, FVM_JIT_MAX_ACTIONS - actions - code.blocks.size());
     }
     actions += code.blocks.size();
+    for (size_t i = 0; i < gates.size(); ++i)
+    {
+        actions += gates[i].resumes;
+    }
 #else
     (void)registers;
 #endif
@@ -101,7 +105,10 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     {
         labels[i] = body++;
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
-        body += !gates.empty() && gates[i].exit;
+        if (!gates.empty() && gates[i].exit)
+        {
+            body += 1 + gates[i].resumes;
+        }
 #endif
     }
     size_t next = 0;
@@ -128,6 +135,21 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
             gate.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_loop>, static_cast<unsigned int>(gates[i].child)));
             gate.branch = FVM_JIT_CONDITIONAL;
             gate.target = labels[gates[i].exit];
+            if (gates[i].resumes)
+            {
+                const FVM_JitCode &child = *code.blocks[gates[i].child].code;
+                const unsigned char *targets = child.source.end() - gates[i].resumes * sizeof(unsigned int);
+                for (size_t resume = 0; resume < gates[i].resumes; ++resume)
+                {
+                    unsigned int target;
+                    std::memcpy(&target, targets + resume * sizeof(target), sizeof(target));
+                    FVM_JitAction &route = code.actions[index];
+                    route.offset = index++;
+                    route.calls.push_back(FVM_JitCall(fvm_abc_resume, target));
+                    route.branch = FVM_JIT_CONDITIONAL;
+                    route.target = labels[target];
+                }
+            }
         }
 #endif
         FVM_JitAction &action = code.actions[index];

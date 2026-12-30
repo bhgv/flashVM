@@ -190,8 +190,18 @@ struct RegisterInlineCycle
     size_t back_edge;
 };
 
-/* EN: A register region with dense virtual values and either bounded repetition or one passage.
- * RU: Регистровый участок с плотной нумерацией значений, выполняемый циклически или однократно. */
+/* EN: Exact fallback to a rooted ABC boundary after an index guard fails.
+ * RU: Точный возврат к границе ABC с сохранёнными корнями при отказе проверки индекса. */
+struct RegisterIndexExit
+{
+    size_t instruction; /* Index read in the machine instruction stream. */
+    size_t pc;          /* First ABC instruction of the stack-neutral read. */
+    size_t refund;      /* Guest instructions from pc to the end of its block. */
+};
+
+
+/* EN: Numeric IR, shared homes and control edges for one native region.
+ * RU: Числовое представление, общие слоты и переходы машинного участка. */
 struct RegisterLoop
 {
     fvm_detail::vector<RegisterInstruction> instructions;
@@ -215,7 +225,8 @@ struct RegisterLoop
     RegisterWork maximum_work; /* Work reservation for one complete iteration. */
     fvm_detail::vector<RegisterCountRange> count_ranges; /* Invariant endpoints read during admission. */
     fvm_detail::vector<RegisterWorkExpression> work_expressions; /* Dynamic work graph in evaluation order. */
-    bool indexed;        /* Uses guarded numeric indexing inside a linear loop. */
+    fvm_detail::vector<RegisterIndexExit> index_exits; /* Ordered in-region fallback points. */
+    bool indexed;        /* Uses guarded numeric indexing. */
     bool once;           /* A forward fragment without an internal back edge. */
     MathUnary unary;     /* Optional pure C ABI Number kernel taking one argument. */
     MathBinary binary;   /* Optional pure C ABI Number kernel taking two arguments. */
@@ -227,6 +238,7 @@ struct RegisterLoopGate
 {
     size_t exit;
     size_t child;
+    size_t resumes; /* Count of ABC resume targets at the end of the child metadata. */
 };
 
 /* EN: Serialized header followed by scalar homes, guarded fields and guarded calls.

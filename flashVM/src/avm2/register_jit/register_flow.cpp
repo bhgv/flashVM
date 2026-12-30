@@ -88,11 +88,18 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const bool conditional = branches && last.opcode != Jump;
         RegisterBlock block = RegisterBlock();
         const size_t before_calls = loop.inline_work;
+        const size_t before_exits = loop.index_exits.size();
         loop.routed_work = RegisterWork();
         if (!lower_register_block(state, operations, leaders[i], end + (branches ? 0 : 1),
                                   conditional, block.condition))
         {
             return false;
+        }
+        /* EN: Charge only the part before the failing ABC sequence.
+         * RU: Списать только команды до последовательности, не прошедшей проверку. */
+        for (size_t exit = before_exits; exit < loop.index_exits.size(); ++exit)
+        {
+            loop.index_exits[exit].refund = end + 1 - loop.index_exits[exit].pc;
         }
         block.end = loop.instructions.size();
         block.taken = branches ? labels[last.index - first] : i + 1;

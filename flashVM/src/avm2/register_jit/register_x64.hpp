@@ -105,6 +105,30 @@ private:
     size_t inline_offset_;            /* Transfer offset for callee work, or NoRegisterValue. */
 };
 
+/* EN: Collect index guard branches and bind them to normal writeback or an exact ABC exit.
+ * RU: Собирать отказы проверок индекса и связывать с обычной записью или точным выходом ABC. */
+class IndexExits
+{
+public:
+    /* EN: Borrow the ordered exit map during assembly.
+     * RU: Использовать упорядоченную карту выходов при сборке. */
+    explicit IndexExits(const fvm_detail::vector<RegisterIndexExit> &exits);
+
+    /* EN: Associate new guard branches with the exit for instruction, if present.
+     * RU: Связать новые переходы с выходом инструкции, если он предусмотрен. */
+    void record(size_t instruction);
+
+    /* EN: Emit cold exits after the hot return, reusing writeback at its machine offset.
+     * RU: Выпустить холодные выходы после горячего возврата, используя общую запись. */
+    void finish(Bytes &bytes, size_t writeback) const;
+
+    fvm_detail::vector<size_t> branches; /* rel32 fixups collected by index instructions. */
+
+private:
+    const fvm_detail::vector<RegisterIndexExit> &exits_; /* Ordered IR exit map. */
+    fvm_detail::vector<size_t> ends_; /* Guard range end for each recorded exit. */
+};
+
 /* EN: Bind intra-callee edges in the mixed AMD64 emitter.
  * RU: Связывать переходы внутри встроенного метода в генераторе AMD64. */
 class InlineFlow

@@ -409,7 +409,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
     Flow flow(bytes, loop, words, sizeof(double));
     InlineFlow inlined(bytes, loop.inline_labels);
     const size_t start = bytes.size();
-    fvm_detail::vector<size_t> misses;
+    IndexExits exits(loop.index_exits);
     size_t cursor = 0;
     const bool branching = !loop.blocks.empty();
     const size_t blocks = branching ? loop.blocks.size() : 1;
@@ -430,7 +430,8 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
             }
             else if (!inlined.emit(op))
             {
-                instruction(bytes, op, registers, loop, misses);
+                instruction(bytes, op, registers, loop, exits.branches);
+                exits.record(cursor);
             }
             if (bytes.size() > available_bytes)
             {
@@ -456,10 +457,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
     {
         flow.finish();
     }
-    for (size_t i = 0; i < misses.size(); ++i)
-    {
-        relocate(bytes, misses[i], bytes.size());
-    }
+    const size_t writeback = bytes.size();
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         const Location home = registers.homes[i];
@@ -479,6 +477,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
     const unsigned char exit[] = {0x48, 0x89, 0xf0, /* mov rax,rsi */
         0x41, 0x5f, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c, 0x5b, FVM_JIT_RET};
     append(bytes, exit);
+    exits.finish(bytes, writeback);
     if (bytes.size() > available_bytes ||
         fvm_port_code_create(bytes.begin(), bytes.size(), &child.memory, &child.mapped) != FVM_OK)
     {

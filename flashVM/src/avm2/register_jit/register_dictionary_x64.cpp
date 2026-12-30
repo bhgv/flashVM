@@ -58,6 +58,48 @@ size_t indexed_number(Bytes &bytes, size_t cell, bool store)
     }
     return miss;
 }
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+IndexExits::IndexExits(const fvm_detail::vector<RegisterIndexExit> &exits) : exits_(exits)
+{
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void IndexExits::record(size_t instruction)
+{
+    if (ends_.size() < exits_.size() && exits_[ends_.size()].instruction == instruction)
+    {
+        ends_.push_back(branches.size());
+    }
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void IndexExits::finish(Bytes &bytes, size_t writeback) const
+{
+    size_t i = 0;
+    for (size_t site = 0; site < ends_.size(); ++site)
+    {
+        const RegisterIndexExit &exit = exits_[site];
+        for (; i < ends_[site]; ++i)
+        {
+            relocate(bytes, branches[i], bytes.size());
+        }
+        const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi], pc+2 */
+        append(bytes, marker);
+        word(bytes, static_cast<uint32_t>(exit.pc + 2));
+        const unsigned char refund[] = {0x48, 0x81, 0xc6}; /* add rsi, imm32 */
+        append(bytes, refund);
+        word(bytes, static_cast<uint32_t>(exit.refund));
+        relocate(bytes, jump(bytes), writeback);
+    }
+    for (; i < branches.size(); ++i)
+    {
+        relocate(bytes, branches[i], writeback);
+    }
+}
 }
 }
 #endif

@@ -92,13 +92,19 @@ static bool lower_read(RegisterLowering &state, const Instruction *code, size_t 
         state.stack.push_back(register_read(state, loop.homes.size() - 1));
         return true;
     }
-    if (!lower_register_scalar(state, key) || !register_scalar_operands(state, 1))
+    if ((loop.once && !state.stack.empty()) ||
+        !lower_register_scalar(state, key) || !register_scalar_operands(state, 1))
     {
         return false;
     }
     const size_t index = index_home(state, receiver.index, MovingKeySource);
     const RegisterInstruction read = {RegisterIndexRead, loop.values++, state.stack.back().word,
                                       NoRegisterValue, index, 0};
+    if (loop.once)
+    {
+        const RegisterIndexExit exit = {loop.instructions.size(), pc, 0};
+        loop.index_exits.push_back(exit);
+    }
     loop.instructions.push_back(read);
     state.stack.back().word = read.output;
     return true;
@@ -117,7 +123,7 @@ size_t lower_register_index(RegisterLowering &state, const Instruction *code, si
         state.stack.push_back(target);
         return 1;
     }
-    if (ins.opcode == SetPublicLate && state.stack.size() == 3 &&
+    if (!state.loop.once && ins.opcode == SetPublicLate && state.stack.size() == 3 &&
         state.stack[0].receiver != NoRegisterValue && register_scalar_operands(state, 2))
     {
         const size_t slot = state.stack[0].receiver;

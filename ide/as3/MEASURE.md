@@ -865,6 +865,31 @@ switches, owner acceptance peaked at 223.000 ms. GC work on the owner
 took 221.499 ms elapsed and 149.513 ms CPU. The liveness phase took
 219.065 ms elapsed.
 
+### Precise index exits in the x64 register JIT
+
+Release players v0.2936 and v0.2937 used the same SWFs, DisVM and SDL
+dummy driver. Twelve alternating batches of 32 warm switches per build
+and mode produced 2,304 timings. The two groups used different CPU sets
+and ran alongside the numeric tests. The speedup compares medians in
+each row.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 4.367 → 4.429 | 6.425 → 6.692 | 8.822 → 74.711 | 0.99× |
+| Legacy stack JIT | 4.579 → 4.300 | 7.434 → 6.659 | 71.333 → 19.140 | 1.06× |
+| x64 register JIT | 4.551 → 4.588 | 6.802 → 7.181 | 82.001 → 100.675 | 0.99× |
+
+The interpreter median divided by the register-mode median was 0.97×.
+The stack JIT median divided by the register-mode median was 0.94×.
+The warm interval recorded 0 GC captures and 0 acceptances.
+The slowest register-mode switch took 100.675 ms. Its frame took
+12.855 ms, with 7.216 ms of pane capture. At least 87.820 ms elapsed
+before that frame began. Peak owner GC
+acceptance took 87.143 ms. The owner pass took 84.492 ms elapsed and
+80.109 ms CPU. Liveness validation took 72.729 ms elapsed.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with
