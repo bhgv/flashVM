@@ -1,0 +1,8 @@
+model 40 53 true
+model 73 142 true
+vertices true false
+CR true
+faces true false
+length true false
+coordinate true false
+reject false false false false

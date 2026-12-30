@@ -1,0 +1,180 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse a small triangle OBJ snapshot for the desktop, without opening files or libraries.
+ * RU: Разобрать небольшой снимок треугольного OBJ без открытия файлов или библиотек.
+ */
+package desktop {
+
+
+    // EN: Publish only a fully validated, centred mesh. A failed candidate is disposable.
+    // RU: Публиковать только проверенную сетку с центром в начале координат.
+    public final class Mesh3D {
+        public var points:* = [];  // EN/RU: XYZ vertices / вершины XYZ.
+        public var faces:* = [];   // EN/RU: Three indices and RGB / три индекса и RGB.
+        public var line:Number;    // EN/RU: One-based input row / строка ввода с единицы.
+        private var color:Number = 0x55c6cb; // EN/RU: Current material / текущий материал.
+
+
+        // EN: Associate a local palette with usemtl. Unknown names get the default turquoise.
+        // RU: Связать usemtl с локальной палитрой. Для прочих имён использовать бирюзовый.
+        private function material(name:String):Number {
+            if (name == "ink") {
+                return 0x426184;
+            }
+            if (name == "ocean") {
+                return 0x28bfc4;
+            }
+            if (name == "coral") {
+                return 0xff694e;
+            }
+            if (name == "gold") {
+                return 0xffc857;
+            }
+            if (name == "sand") {
+                return 0xffdcaa;
+            }
+            return name == "ivory" ? 0xf3faff : 0x55c6cb;
+        }
+
+
+        // EN: Split a line on spaces and tabs. A hash starts a comment, including after a face.
+        // RU: Разделить строку по пробелам и табуляциям. Решётка начинает комментарий.
+        private function words(row:String):* {
+            var fields:* = [];
+            var start:Number = -1;
+            var ch:String = "";
+            for (var i:Number = 0; i <= row.length; i = i + 1) {
+                ch = row.charAt(i);
+                if (i == row.length || ch == "#" || ch == " " || ch == "\t" || ch == "\r") {
+                    if (start >= 0) {
+                        fields.push(row.substring(start, i));
+                        start = -1;
+                    }
+                    if (ch == "#") {
+                        break;
+                    }
+                } else if (start < 0) {
+                    start = i;
+                }
+            }
+            return fields;
+        }
+
+
+        // EN: Validate a positive or relative index against preceding vertices. Return -1 on failure.
+        // RU: Проверить прямой или относительный индекс по предыдущим вершинам. Ошибка даёт -1.
+        private function indexOfPoint(token:String, count:Number):Number {
+            var index:Number = Number(token);
+            if (index < 0) {
+                index = count + index + 1;
+            }
+            if (index >= 1 && index <= count && Math.floor(index) == index) {
+                return index - 1;
+            }
+            return -1;
+        }
+
+
+        // EN: Consume one record. Refuse out-of-range numbers, missing vertices and unsupported shapes.
+        // RU: Принять запись. Отвергнуть недопустимые числа, ссылки и неподдерживаемые примитивы.
+        private function record(fields:*):Boolean {
+            var vertices:* = this.points;
+            var triangles:* = this.faces;
+            var x:Number = 0;
+            var y:Number = 0;
+            var z:Number = 0;
+            var a:Number = 0;
+            var b:Number = 0;
+            var c:Number = 0;
+            var kind:String = fields[0];
+            if (kind == "usemtl" && fields.length == 2) {
+                this.color = this.material(fields[1]);
+                return true;
+            }
+            if (kind == "o" || kind == "g" || kind == "s" || kind == "mtllib") {
+                return true;
+            }
+            if (fields.length != 4) {
+                return false;
+            }
+            if (kind == "v" && vertices.length < 256) {
+                x = Number(fields[1]);
+                y = Number(fields[2]);
+                z = Number(fields[3]);
+                if (Math.abs(x) <= 1000000 && Math.abs(y) <= 1000000 && Math.abs(z) <= 1000000) {
+                    vertices.push([x, y, z]);
+                    return true;
+                }
+            } else if (kind == "f" && triangles.length < 384) {
+                a = this.indexOfPoint(fields[1], vertices.length);
+                b = this.indexOfPoint(fields[2], vertices.length);
+                c = this.indexOfPoint(fields[3], vertices.length);
+                if (a >= 0 && b >= 0 && c >= 0 && a != b && b != c && c != a) {
+                    triangles.push([a, b, c, this.color]);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+
+        // EN: Bound work before splitting the snapshot. False leaves line at the error, zero for size.
+        // RU: Ограничить работу до разбиения снимка. При отказе line укажет строку или ноль для размера.
+        public function parse(text:String):Boolean {
+            this.line = 0;
+            this.points = [];
+            this.faces = [];
+            this.color = 0x55c6cb;
+            if (text.length > 32768) {
+                return false;
+            }
+            var rows:* = text.split(text.indexOf("\n") < 0 ? "\r" : "\n");
+            var fields:* = null;
+            for (var i:Number = 0; i < rows.length; i = i + 1) {
+                this.line = i + 1;
+                fields = this.words(rows[i]);
+                if (fields.length > 0 && !this.record(fields)) {
+                    return false;
+                }
+            }
+            var triangles:* = this.faces;
+            return triangles.length > 0 && this.fit();
+        }
+
+
+        // EN: Translate the bounding box centre to the origin and scale to the unit ball.
+        // RU: Перенести центр габаритной коробки в начало координат и вписать в единичный шар.
+        private function fit():Boolean {
+            var vertices:* = this.points;
+            var low:* = [1000000, 1000000, 1000000];
+            var high:* = [-1000000, -1000000, -1000000];
+            var p:* = null;
+            var radius:Number = 0;
+            var k:Number = 0;
+            var i:Number = 0;
+            for (i = 0; i < vertices.length; i = i + 1) {
+                p = vertices[i];
+                for (k = 0; k < 3; k = k + 1) {
+                    low[k] = Math.min(low[k], p[k]);
+                    high[k] = Math.max(high[k], p[k]);
+                }
+            }
+            for (i = 0; i < vertices.length; i = i + 1) {
+                p = vertices[i];
+                for (k = 0; k < 3; k = k + 1) {
+                    p[k] = p[k] - (low[k] + high[k]) * 0.5;
+                }
+                radius = Math.max(radius, Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]));
+            }
+            if (radius <= 0) {
+                return false;
+            }
+            for (i = 0; i < vertices.length; i = i + 1) {
+                p = vertices[i];
+                for (k = 0; k < 3; k = k + 1) {
+                    p[k] = p[k] / radius;
+                }
+            }
+            return true;
+        }
+    }
+}

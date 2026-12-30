@@ -1,0 +1,28 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Standalone SWF entry for the same model viewer used by the desktop.
+ * RU: Отдельный SWF с тем же просмотрщиком моделей, что и в IDE.
+ */
+package {
+    import flash.display.Sprite;
+    import desktop.Viewer3D;
+
+
+    // EN: Supply a tiny draft in place of a desktop editor. No file service is needed.
+    // RU: Передать маленький черновик вместо редактора IDE. Файловая служба не нужна.
+    public final class DesktopView extends Sprite {
+
+
+        // EN: Start with the sailboat. The Triangle button selects a third, one-face test.
+        // RU: Сначала показать парусник. Кнопка Triangle выбирает третью проверку с одной гранью.
+        public function DesktopView() {
+            super();
+            var preview:* = new Viewer3D(true);
+            var source:* = {};
+            var field:* = {};
+            field.text = "v -1 -1 0\nv 1 -1 0\nv 0 1 0\nusemtl gold\nf -3 -2 -1\n";
+            source.field = field;
+            this.addChild(preview);
+            preview.open(false, source);
+        }
+    }
+}

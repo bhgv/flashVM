@@ -1,0 +1,140 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Rotate a normalised OBJ mesh, project it and paint flat-shaded triangles in SWF 9.
+ * RU: Повернуть нормированную сетку OBJ, спроецировать и закрасить треугольники в SWF 9.
+ */
+package desktop {
+
+
+    // EN: Transform in view space before dividing by distance. Positive Z faces the camera.
+    // RU: Преобразовать в координаты камеры перед делением на расстояние. Ось Z идёт к камере.
+    public final class MeshProjection {
+
+
+        // EN: Apply yaw and pitch in degrees. Project the unit sphere from z=4 to the panel centre.
+        // RU: Применить поворот и наклон в градусах. Спроецировать единичную сферу из z=4 в центр.
+        public static function project(points:*, yaw:Number, pitch:Number, size:Number):* {
+            var cy:Number = Math.cos(yaw * Math.PI / 180);
+            var sy:Number = Math.sin(yaw * Math.PI / 180);
+            var cp:Number = Math.cos(pitch * Math.PI / 180);
+            var sp:Number = Math.sin(pitch * Math.PI / 180);
+            var screen:* = [];
+            var p:* = null;
+            var x:Number = 0;
+            var y:Number = 0;
+            var z:Number = 0;
+            var depth:Number = 0;
+            var scale:Number = 0;
+            for (var i:Number = 0; i < points.length; i = i + 1) {
+                p = points[i];
+                x = p[0] * cy + p[2] * sy;
+                z = p[2] * cy - p[0] * sy;
+                y = p[1] * cp - z * sp;
+                depth = p[1] * sp + z * cp;
+                scale = 4 * size / (4 - depth);
+                screen.push([310 + x * scale, 213 - y * scale, depth, x, y]);
+            }
+            return screen;
+        }
+
+
+        // EN: Derive a two-sided diffuse term from view-space edges. Thin sails have no back wall.
+        // RU: Получить двустороннее рассеянное освещение по рёбрам. У паруса нет задней стенки.
+        private static function shade(a:*, b:*, c:*, color:Number):Number {
+            var u:Number = b[3] - a[3];
+            var v:Number = b[4] - a[4];
+            var w:Number = b[2] - a[2];
+            var x:Number = c[3] - a[3];
+            var y:Number = c[4] - a[4];
+            var z:Number = c[2] - a[2];
+            var nx:Number = v * z - w * y;
+            var ny:Number = w * x - u * z;
+            var nz:Number = u * y - v * x;
+            var length:Number = Math.sqrt(nx * nx + ny * ny + nz * nz);
+            var light:Number = 0.53;
+            if (length > 0) {
+                light = light + 0.47 * Math.abs(-2 * nx + 3 * ny + 4 * nz) / (Math.sqrt(29) * length);
+            }
+            var red:Number = Math.floor(((color >> 16) & 255) * light);
+            var green:Number = Math.floor(((color >> 8) & 255) * light);
+            var blue:Number = Math.floor((color & 255) * light);
+            return red * 65536 + green * 256 + blue;
+        }
+
+
+        // EN: Stable merge by mean Z, from far to near. Intersecting faces need a real depth buffer.
+        // RU: Устойчивое слияние по средней Z от дальних к ближним. Для пересечений нужен буфер глубины.
+        private static function order(faces:*, screen:*):* {
+            var queue:* = [];
+            var next:* = [];
+            var face:* = null;
+            var a:* = null;
+            var b:* = null;
+            var c:* = null;
+            var i:Number = 0;
+            var j:Number = 0;
+            var start:Number = 0;
+            var mid:Number = 0;
+            var end:Number = 0;
+            for (i = 0; i < faces.length; i = i + 1) {
+                face = faces[i];
+                a = screen[face[0]];
+                b = screen[face[1]];
+                c = screen[face[2]];
+                queue.push([a[2] + b[2] + c[2], a, b, c, face[3]]);
+            }
+            for (var width:Number = 1; width < queue.length; width = width * 2) {
+                next = [];
+                for (start = 0; start < queue.length; start = start + width * 2) {
+                    mid = Math.min(start + width, queue.length);
+                    end = Math.min(mid + width, queue.length);
+                    i = start;
+                    j = mid;
+                    while (i < mid || j < end) {
+                        a = queue[i];
+                        b = queue[j];
+                        if (j >= end || (i < mid && a[0] <= b[0])) {
+                            next.push(a);
+                            i = i + 1;
+                        } else {
+                            next.push(b);
+                            j = j + 1;
+                        }
+                    }
+                }
+                queue = next;
+            }
+            return queue;
+        }
+
+
+        // EN: Replace only the mesh layer. Draw either edges or solid faces on the borrowed Graphics.
+        // RU: Обновить лишь слой сетки. Вывести рёбра или закрашенные грани в переданный Graphics.
+        public static function draw(ink:*, faces:*, screen:*, wire:Boolean):void {
+            var queue:* = MeshProjection.order(faces, screen);
+            var entry:* = null;
+            var a:* = null;
+            var b:* = null;
+            var c:* = null;
+            ink.clear();
+            if (wire) {
+                ink.lineStyle(1, 0x7be6ed);
+            }
+            for (var i:Number = 0; i < queue.length; i = i + 1) {
+                entry = queue[i];
+                a = entry[1];
+                b = entry[2];
+                c = entry[3];
+                if (!wire) {
+                    ink.beginFill(MeshProjection.shade(a, b, c, entry[4]));
+                }
+                ink.moveTo(a[0], a[1]);
+                ink.lineTo(b[0], b[1]);
+                ink.lineTo(c[0], c[1]);
+                ink.lineTo(a[0], a[1]);
+                if (!wire) {
+                    ink.endFill();
+                }
+            }
+        }
+    }
+}

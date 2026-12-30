@@ -1,0 +1,232 @@
+/* Copyright (c) 2026 bhgv
+ * EN: A retained SWF 9 model viewer. Only opening or changing a control repaints the mesh.
+ * RU: Просмотрщик моделей в SWF 9. Сетка обновляется при открытии или изменении параметра.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+
+
+    // EN: Keep the preview independent of the editor. Never write to the source buffer.
+    // RU: Отделить просмотр от редактора. Исходный буфер остаётся без изменений.
+    public final class Viewer3D extends Sprite {
+        private var standalone:Boolean = false; // EN/RU: Demo without editor / пример без редактора.
+        private var buttons:* = [];  // EN/RU: Input targets / кнопки управления.
+        private var layer:*;         // EN/RU: Projected polygons / проекции граней.
+        private var status:*;        // EN/RU: Mesh counts or parse error / размеры или ошибка.
+        private var mesh:* = null;   // EN/RU: Last valid geometry / последняя корректная сетка.
+        private var current:String = ""; // EN/RU: Exact displayed source / текст показанной модели.
+        private var draft:String = ""; // EN/RU: Snapshot on open / снимок при открытии.
+        private var ru:Boolean;      // EN/RU: Caption language / язык подписей.
+        private var model:Number;    // EN/RU: Built-in or editor / образец или редактор.
+        private var yaw:Number;      // EN/RU: Horizontal angle in degrees / азимут в градусах.
+        private var pitch:Number;    // EN/RU: Vertical angle in degrees / наклон в градусах.
+        private var size:Number;     // EN/RU: Projected radius in pixels / радиус в пикселях.
+        private var wire:Boolean;    // EN/RU: Draw all edges / показать рёбра.
+
+
+        // EN: Select the standalone controls for demo or the desktop editor controls by default.
+        // RU: Выбрать кнопки отдельного примера для demo или кнопки редактора по умолчанию.
+        public function Viewer3D(demo:Boolean = false) {
+            super();
+            this.standalone = demo;
+            this.visible = false;
+        }
+
+
+        // EN: Defer widget creation and grid drawing until the first request.
+        // RU: Отложить создание виджетов и сетки до первого открытия.
+        private function build():void {
+            var ink:* = this.graphics;
+            ink.beginFill(0x102338);
+            ink.drawRect(0, 0, 620, 438);
+            ink.endFill();
+            ink.lineStyle(1, 0x203950);
+            for (var x:Number = 22; x < 608; x = x + 36) {
+                ink.moveTo(x, 54);
+                ink.lineTo(x, 372);
+            }
+            for (var y:Number = 69; y < 373; y = y + 36) {
+                ink.moveTo(12, y);
+                ink.lineTo(608, y);
+            }
+            var layer:* = new Sprite();
+            layer.mouseEnabled = false;
+            this.layer = layer;
+            this.addChild(layer);
+            var label:* = new TextField();
+            label.x = 14;
+            label.y = 374;
+            label.width = 592;
+            label.height = 23;
+            label.selectable = false;
+            label.mouseEnabled = false;
+            this.status = label;
+            this.addChild(label);
+            this.button(12, 12, 118);
+            this.button(138, 12, 110);
+            this.button(256, 12, 212);
+            this.button(476, 12, 132);
+            for (var i:Number = 0; i < 6; i = i + 1) {
+                this.button(12 + i * 78, 399, 70);
+            }
+            this.button(480, 399, 128);
+        }
+
+
+        // EN: Add a toolbar button at local x,y with width in pixels, ordered by command.
+        // RU: Добавить кнопку с локальными x,y и шириной в пикселях в порядке команд.
+        private function button(x:Number, y:Number, width:Number):void {
+            var buttons:* = this.buttons;
+            var button:* = new ToolbarButton("", y);
+            button.x = x;
+            button.setWidth(width);
+            button.paper();
+            button.addEventListener("click", this.clickControl);
+            buttons.push(button);
+            this.addChild(button);
+        }
+
+
+        // EN: Borrow the active editor only long enough to copy its draft. Preserve a visible camera.
+        // RU: Взять из активного редактора копию текста. Сохранить камеру видимого окна.
+        public function open(russian:Boolean, source:*):void {
+            var field:* = source == null ? null : source.field;
+            if (this.layer == null) {
+                this.build();
+            }
+            this.draft = field == null ? "" : field.text;
+            this.ru = russian;
+            this.visible = true;
+            if (this.mesh == null) {
+                this.selectModel(0);
+            } else {
+                this.paint();
+            }
+        }
+
+
+        // EN: Forget the draft, geometry and drawing when the auxiliary window is closed.
+        // RU: Освободить снимок, геометрию и рисунок при закрытии вспомогательного окна.
+        public function close():void {
+            var layer:* = this.layer;
+            this.visible = false;
+            this.draft = "";
+            this.current = "";
+            this.mesh = null;
+            var ink:* = layer.graphics;
+            ink.clear();
+        }
+
+
+        // EN: Handle Ctrl+C on the display owner using the existing clipboard port.
+        // RU: Выполнить Ctrl+C в потоке интерфейса через штатный порт буфера.
+        public function copy(port:*):Boolean {
+            var label:* = this.status;
+            if (!this.visible || this.mesh == null || port == null || port.editorClipboard == null) {
+                return false;
+            }
+            if (port.editorClipboard(this.current)) {
+                label.text = this.ru ? "Текст OBJ скопирован" : "OBJ text copied";
+                label.textColor = 0xbce5ed;
+            } else {
+                label.text = this.ru ? "Буфер обмена недоступен" : "Clipboard unavailable";
+                label.textColor = 0xffb49a;
+            }
+            return true;
+        }
+
+
+        // EN: Load one of the two models or the copied editor text. Keep the last good view on error.
+        // RU: Загрузить образец или текст редактора. При ошибке оставить прежнюю модель.
+        private function selectModel(id:Number):void {
+            var text:String = id == 0 ? ViewerModels.boat() : id == 1 ? ViewerModels.beacon() : this.draft;
+            var candidate:* = new Mesh3D();
+            var label:* = this.status;
+            if (text == "" || !candidate.parse(text)) {
+                label.textColor = 0xffb49a;
+                if (text == "") {
+                    label.text = this.ru ? "Откройте просмотр из вкладки с текстом OBJ." : "Open the viewer from an editor containing OBJ text.";
+                } else if (candidate.line == 0) {
+                    label.text = this.ru ? "OBJ длиннее 32768 символов." : "OBJ exceeds 32768 characters.";
+                } else {
+                    label.text = (this.ru ? "Ошибка OBJ, строка " : "Invalid OBJ at line ") + candidate.line;
+                }
+                return;
+            }
+            this.current = text;
+            this.mesh = candidate;
+            this.model = id;
+            this.resetCamera();
+        }
+
+
+        // EN: Restore the initial oblique view and solid faces after model changes or Reset.
+        // RU: Вернуть исходный ракурс и заливку после смены модели или сброса.
+        private function resetCamera():void {
+            this.yaw = -28;
+            this.pitch = 14;
+            this.size = 135;
+            this.wire = false;
+            this.paint();
+        }
+
+
+        // EN: Resolve a button click on the display owner. Clamp the sphere inside the grid.
+        // RU: Обработать нажатие в потоке интерфейса. Ограничить проекцию сферой внутри сетки.
+        private function clickControl(event:*):void {
+            var buttons:* = this.buttons;
+            var index:Number = buttons.indexOf(event.currentTarget);
+            if (index < 0 || !this.visible) {
+                return;
+            }
+            if (index < 3) {
+                this.selectModel(index);
+                return;
+            }
+            if (index == 3) {
+                this.wire = !this.wire;
+            } else if (index < 6) {
+                this.yaw = (this.yaw + (index == 4 ? -15 : 15)) % 360;
+            } else if (index < 8) {
+                this.pitch = Math.max(-90, Math.min(90, this.pitch + (index == 6 ? 10 : -10)));
+            } else if (index < 10) {
+                this.size = Math.max(45, Math.min(150, this.size + (index == 8 ? -15 : 15)));
+            } else {
+                this.resetCamera();
+                return;
+            }
+            this.paint();
+        }
+
+
+        // EN: Label the active model, counts and angles. Draw with the SWF Graphics path.
+        // RU: Показать выбранную модель, счётчики и углы. Нарисовать через Graphics в SWF.
+        private function paint():void {
+            var labels:* = this.ru ?
+                ["Парусник", "Маяк", "OBJ из редактора", "Каркас", "Влево", "Вправо", "Вверх", "Вниз", "−", "+", "Сброс"] :
+                ["Sailboat", "Beacon", "OBJ from editor", "Wireframe", "Left", "Right", "Up", "Down", "−", "+", "Reset"];
+            if (this.standalone) {
+                labels[2] = this.ru ? "Треугольник" : "Triangle";
+            }
+            var buttons:* = this.buttons;
+            var button:* = null;
+            for (var i:Number = 0; i < buttons.length; i = i + 1) {
+                button = buttons[i];
+                button.setCaption(labels[i]);
+                button.showSelection(i == this.model || (i == 3 && this.wire));
+            }
+            var mesh:* = this.mesh;
+            var vertices:* = mesh.points;
+            var faces:* = mesh.faces;
+            var layer:* = this.layer;
+            var label:* = this.status;
+            var screen:* = MeshProjection.project(vertices, this.yaw, this.pitch, this.size);
+            MeshProjection.draw(layer.graphics, faces, screen, this.wire);
+            label.textColor = 0xbce5ed;
+            label.text = "OBJ    " + vertices.length + (this.ru ? " вершин    " : " vertices    ") +
+                faces.length + (this.ru ? " треугольников    " : " triangles    ") +
+                this.yaw + "°  /  " + this.pitch + "°     " + Math.round(100 * this.size / 135) + (this.standalone ? "%" : "%     Ctrl+C");
+        }
+    }
+}

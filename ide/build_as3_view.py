@@ -3,6 +3,7 @@
 Собрать DesktopIDE SWF 9 штатным сервисом компиляции DisVM.
 """
 import argparse
+import json
 from pathlib import Path
 import re
 import shutil
@@ -77,6 +78,17 @@ def desktop_art(path, output):
     output.write_text(desktop_skin(path, source), encoding="utf-8")
 
 
+# EN: Embed original OBJ text in small AS3 tokens. Runtime imports use the same parser.
+# RU: Встроить исходные OBJ короткими литералами AS3. Импорт использует тот же разбор.
+def viewer_models(sources, output):
+    code = ["// Copyright (c) 2026 bhgv", "package desktop { public final class ViewerModels {"]
+    for name in ("boat", "beacon"):
+        text = (sources / "models" / (name + ".obj.txt")).read_text(encoding="utf-8")
+        tokens = [json.dumps(text[i:i + 80], ensure_ascii=False) for i in range(0, len(text), 80)]
+        code.append("public static function " + name + "():String { return " + " + ".join(tokens) + "; }")
+    output.write_text("\n".join(code + ["} }"]), encoding="utf-8")
+
+
 # EN: Compile staged AS3 and scene snapshots, then publish only a successful movie.
 # RU: Собрать снимки AS3 и сцены, затем опубликовать только успешно собранный фильм.
 def main():
@@ -84,6 +96,7 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--disvm", type=Path, required=True,
                         help="DisVM executable built with DVM_RUNTIME_COMPILER enabled")
+    parser.add_argument("--viewer", action="store_true", help="Build just the 3D viewer as a standalone SWF 9")
     parser.add_argument("--no-jit", action="store_true", help="Run the build module in the DisVM interpreter")
     args = parser.parse_args()
     output = args.output.resolve()
@@ -94,7 +107,9 @@ def main():
     sources = Path(__file__).resolve().with_name("as3")
     with TemporaryDirectory(prefix="desktop-as3-", dir=output.parent) as temp:
         work = Path(temp)
-        for name in ("DesktopView.as3", "DesktopView.swlp", "ToolbarButton.as3",
+        viewer_models(sources, work / "ViewerModels.as3")
+        for name in ("Viewer3D.as3", "Mesh3D.as3", "MeshProjection.as3",
+                     "DesktopView.as3", "DesktopView.swlp", "ToolbarButton.as3",
                      "DesktopPane.as3", "WorkspaceDialog.as3", "WorkspaceSources.as3", "SourceDiagnostic.as3",
                      "SourceDiagnosticBalloon.as3",
                      "PaneGesture.as3", "WorkspaceLayout.as3", "AuxiliaryWindow.as3", "DesktopMenu.as3", "DesktopWelcome.as3",
@@ -107,6 +122,8 @@ def main():
                      "DisWatch.as3", "DisWatchData.as3", "VectorEditPreview.as3",
                      "RightShelf.as3", "ShelfMenuSpec.as3", "ShelfActions.as3", "WorkspaceFrame.as3", "SceneObjectMenu.as3", "VectorRasters.as3", "VectorScope.as3", "WorkspaceCrashReport.as3", "CrashSource.as3", "InspectorShelf.as3", "InspectorHelp.as3", "WatchValueFormat.as3", "VectorGuides.as3", "VectorGuideControls.as3", "VectorGeometry.as3", "VectorBoolean.as3", "WatchPaths.as3", "SourceCondition.as3", "SourceSymbols.as3", "SourceNavigation.as3", "SourceNavigationIndex.as3", "SourceEditorKeys.as3", "SourceTabHistory.as3", "SourceTabMenu.as3", "SourceTabCloseBatch.as3", "ProjectShelf.as3", "ProjectResultRows.as3", "ProjectShelfScan.as3", "SourceGutter.as3", "SourceLineMarks.as3", "SourceEditHistory.as3", "SourceBreakpoints.as3", "SourceDivider.as3", "SourceChoices.as3", "SourceCompletion.as3", "SourceCatalog.as3", "SourceReferenceMenu.as3", "SourceEditMenu.as3", "MovieLaunch.as3", "MovieEditorDebug.as3", "MovieWatchTabs.as3", "MovieWatchCanvas.as3", "MovieWatchCard.as3", "MovieWatchHistory.as3", "MovieWatchViewport.as3", "WatchDragLayers.as3", "MovieWatchTools.as3", "SourceTextDrag.as3", "WheelPreview.as3", "ShapePicker.as3", "WatchFormula.as3", "WatchGraph.as3", "ProjectSearch.as3", "DesktopAtlas.as3", "DesktopSkin.as3", "ScenePalette.as3", "ScenePaletteDrawing.as3", "VectorPath.as3", "VectorTransform.as3"):
             shutil.copyfile(sources / name, work / name)
+        if args.viewer:
+            shutil.copyfile(sources / "viewer/DesktopView.as3", work / "DesktopView.as3")
         desktop_art(sources.parent / "assets/fvm-welcome.svg", work / "DesktopSkin.as3")
         shutil.copytree(sources / "shelf", work / "shelf")
         mode = "--no-jit" if args.no_jit else "--jit"

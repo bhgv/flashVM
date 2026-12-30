@@ -1,0 +1,68 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Execute the shipped OBJ parser, projection and geometry in a headless document class.
+ * RU: Исполнить разбор OBJ, проекцию и геометрию поставки в классе документа без окна.
+ */
+package {
+    import flash.display.Sprite;
+    import desktop.Mesh3D;
+    import desktop.MeshProjection;
+    import desktop.ViewerModels;
+
+
+    // EN: A trace oracle independent of fonts, SDL and the editor service.
+    // RU: Эталонный вывод без шрифтов, SDL и службы редактора.
+    public final class DesktopView extends Sprite {
+
+
+        // EN: Run both examples, then exercise the exact budgets and one excess item in each case.
+        // RU: Запустить оба примера, затем проверить точные границы и превышение на единицу.
+        public function DesktopView() {
+            super();
+            var mesh:* = new Mesh3D();
+            var tri:String = "v 0 0 0\r\nv\t1 0 0\nv 0 1 0\nf -3 -2 -1 # XYZ\n";
+            var many:String = tri;
+            var padding:String = "#";
+            var i:Number = 0;
+            this.drawModel(ViewerModels.boat());
+            this.drawModel(ViewerModels.beacon());
+            for (i = 3; i < 256; i = i + 1) {
+                many = many + "v 0 0 0\n";
+            }
+            trace("vertices " + mesh.parse(many) + " " + mesh.parse(many + "v 1 2 3\n"));
+            trace("CR " + mesh.parse("v 0 0 0\rv 1 0 0\rv 0 1 0\rf 1 2 3"));
+            many = tri;
+            for (i = 1; i < 384; i = i + 1) {
+                many = many + "f 1 2 3\n";
+            }
+            trace("faces " + mesh.parse(many) + " " + mesh.parse(many + "f 1 2 3\n"));
+            while (padding.length < 32768) {
+                padding = padding + padding;
+            }
+            many = tri + padding.substr(0, 32768 - tri.length);
+            trace("length " + mesh.parse(many) + " " + mesh.parse(many + "#"));
+            trace("coordinate " + mesh.parse(tri + "v 1000000 0 0") + " " + mesh.parse(tri + "v -1000001 0 0"));
+            trace("reject " + mesh.parse(tri + "f 0 2 3") + " " + mesh.parse(tri + "f 1 2 4") +
+                " " + mesh.parse(tri + "v bad 0 1") + " " + mesh.parse(tri + "f 1 2 3 4"));
+        }
+
+
+        // EN: Project and draw the original text at two angles. Detect an inert camera.
+        // RU: Вывести исходную сетку в двух ракурсах. Обнаружить неподвижную камеру.
+        private function drawModel(text:String):void {
+            var mesh:* = new Mesh3D();
+            if (!mesh.parse(text)) {
+                trace("error " + mesh.line);
+                return;
+            }
+            var vertices:* = mesh.points;
+            var faces:* = mesh.faces;
+            var first:* = MeshProjection.project(vertices, -28, 14, 135);
+            var second:* = MeshProjection.project(vertices, 60, 30, 150);
+            var a:* = first[0];
+            var b:* = second[0];
+            MeshProjection.draw(this.graphics, faces, first, false);
+            MeshProjection.draw(this.graphics, faces, second, true);
+            trace("model " + vertices.length + " " + faces.length + " " + (a[0] != b[0]));
+        }
+    }
+}

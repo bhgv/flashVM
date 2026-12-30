@@ -190,7 +190,7 @@ if(DVM_DESKTOP_BYTECODE)
             set(as3_glob_options CONFIGURE_DEPENDS)
         endif()
         file(GLOB as3_desktop_sources ${as3_glob_options} "${root}/ide/as3/*.as3" "${root}/ide/as3/*.swlp"
-            "${root}/ide/as3/shelf/*.xml")
+            "${root}/ide/as3/shelf/*.xml" "${root}/ide/as3/models/*.obj.txt")
         set(as3_desktop_movie "${CMAKE_CURRENT_BINARY_DIR}/desktop-view-as3.swf")
         add_custom_command(OUTPUT "${as3_desktop_movie}"
             COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_as3_view.py" "${as3_desktop_movie}"
