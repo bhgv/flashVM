@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-30 | **0.2900** · Shared max_bytes peak for parser and mesh. Five PBR maps, TEXCOORD_0 and embedded PNG/JPEG only. LIMIT one byte below the minimum, UNSUPPORTED for other UV/URI, MALFORMED for missing mapped UV. | [API](../common/modelio/doc/modelio_gltf_decode_surface.md) · [GLB](../common/modelio/tests/gltf_surface_test.c). |
 | 2026-12-30 | **0.2899** · ANE library up to 64 MiB, 65 MiB packed with DEFLATE overhead, ZIP name up to 65,535 bytes. Separate 64 MiB SWF budget. ELF64 without extended indexes, PE with up to 96 sections and 512–65,536 byte file alignment. | ERROR on excess size, UNSUPPORTED for architecture mismatch, outputs preserved. [API](../flashVM/doc/FVM_ANE_READ_LIBRARY.md) · [ZIP/SWF](../flashVM/tests/ane_library.cpp) · [ELF/PE](../flashVM/tests/ane_binary.c). |
 | 2026-12-30 | **0.2898:** ANE XML: up to 256 KiB, 128 unique exact platform names; selector up to 256 KiB. Spans borrow input; no tree or entity expansion. | Invalid selector INVALID_ARGUMENT; XML/platform cap or duplicate ERROR; output unchanged. [Contract](../flashVM/doc/FVM_ANE_SELECT_PLATFORM.md) · [Test](../flashVM/tests/ane_metadata.c). |
 | 2026-12-30 | **0.2897:** ANE ZIP32: descriptor 256 KiB decoded, 512 KiB encoded, at most 65,534 entries and 65,535 comment bytes. | Descriptor caps return ERROR; ZIP64/split unsupported; outputs unchanged. [Contract](../flashVM/doc/FVM_ANE_READ_DESCRIPTOR.md) · [Test](../flashVM/tests/ane_archive.c). |

@@ -62,6 +62,7 @@ typedef struct GltfBudget {
 #define MODELIO_GLTF_CHECK_TEXTURE 4 /* Strict material, texture and sampler metadata / Строгие метаданные. */
 
 #define MODELIO_GLTF_CHECK_IMAGE 5 /* Embedded image records / Встроенные изображения. */
+#define MODELIO_GLTF_CHECK_SURFACE 6 /* Shared primitive and material checks / Примитив с материалом. */
 
 
 /* EN: Check the embedded buffer and its zero padding before reading BIN.
@@ -81,4 +82,29 @@ modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,
  * budget: same parser budget / тот же бюджет парсера.
  */
 void modelio_gltf_budget_clear(GltfBudget *budget);
+
+
+/* EN: Copy preflighted doc material at valid index to out, or reject bad alpha.
+ * RU: Скопировать проверенный материал doc по индексу index в out либо отклонить неверный alpha. */
+modelio_glb_status modelio_gltf_copy_material(const cgltf_data *doc, size_t index,
+    modelio_gltf_material *out);
+
+
+/* EN: Copy preflighted doc texture at valid index into out without allocation.
+ * RU: Скопировать параметры проверенной текстуры doc по индексу index в out без выделений. */
+void modelio_gltf_copy_texture(const cgltf_data *doc, size_t index, modelio_gltf_texture *out);
+
+
+/* EN: Check doc image index and return a borrowed view into bin of size bytes in out.
+ * RU: Проверить индекс изображения doc и вернуть в out срез из bin длиной size байтов. */
+modelio_glb_status modelio_gltf_locate_image(const cgltf_data *doc, const unsigned char *bin,
+    size_t size, size_t index, modelio_gltf_image_view *out);
+
+
+/* EN: Borrow the checked doc and bin of size bytes. Set out only on success,
+ * transferring mesh ownership. Caller still owns mesh on failure.
+ * RU: Заимствовать проверенный doc и bin длиной size байтов. Записать out и
+ * передать владение mesh только при успехе. При ошибке mesh остаётся у вызывающего. */
+modelio_glb_status modelio_gltf_bind_surface(const cgltf_data *doc, const unsigned char *bin,
+    size_t size, modelio_gltf_mesh *mesh, modelio_gltf_surface *out);
 #endif

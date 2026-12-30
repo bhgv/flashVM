@@ -271,13 +271,17 @@ static modelio_glb_status extract(const cgltf_data *doc, const unsigned char *bi
     return status;
 }
 
-/* EN/RU: Synchronous GLB extraction, no I/O / Извлечение GLB без I/O.
- * data,size: stable input / стабильный вход; mesh_index,primitive_index:
- * selectors / индексы; max_bytes: bytes / бюджет в байтах; out: owned result
- * at success, unchanged error / владеющий результат, при ошибке неизменен. */
-modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
-    size_t mesh_index, size_t primitive_index, size_t max_bytes, modelio_gltf_mesh **out)
+
+/* EN: Parse data of size bytes with max_bytes peak budget. Select mesh_index
+ * and primitive_index. Publish one owned mesh in out, or in surface with
+ * material and borrowed maps if requested. No output changes on failure.
+ * RU: Разобрать data длиной size с общим бюджетом max_bytes. Выбрать mesh_index
+ * и primitive_index. Выдать сетку в out или в surface с материалом и срезами
+ * карт по запросу. Сохранить выходы при отказе. */
+static modelio_glb_status decode(const void *data, size_t size, size_t mesh_index,
+    size_t primitive_index, size_t max_bytes, modelio_gltf_mesh **out, modelio_gltf_surface *surface)
 {
+    modelio_gltf_mesh *mesh = NULL;
     const unsigned char *bytes = (const unsigned char *)data;
     modelio_glb_info info;
     GltfBudget budget;
@@ -285,7 +289,7 @@ modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
     modelio_glb_status status;
     const float one = 1.0f;
     uint32_t one_bits = 0;
-    if (!out) {
+    if (!out && !surface) {
         return MODELIO_GLB_ARGUMENT;
     }
     status = modelio_glb_probe(data, size, &info);
@@ -303,14 +307,45 @@ modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
     memset(&budget, 0, sizeof(budget));
     budget.limit = max_bytes;
     status = modelio_gltf_parse(&budget, (const char *)bytes + info.json_offset,
-        info.json_size, 0, &doc);
+        info.json_size, surface ? MODELIO_GLTF_CHECK_SURFACE : 0, &doc);
     if (status == MODELIO_GLB_OK) {
         status = extract(doc, bytes + info.bin_offset, info.bin_size, mesh_index,
-            primitive_index, budget.limit - budget.used, out);
+            primitive_index, budget.limit - budget.used, &mesh);
+    }
+    if (status == MODELIO_GLB_OK) {
+        if (surface) {
+            status = modelio_gltf_bind_surface(doc, bytes + info.bin_offset, info.bin_size, mesh, surface);
+            if (status != MODELIO_GLB_OK) {
+                modelio_gltf_free(mesh);
+            }
+        } else {
+            *out = mesh;
+        }
     }
     if (doc) {
         cgltf_free(doc);
     }
     modelio_gltf_budget_clear(&budget);
     return status;
+}
+
+
+/* EN: Decode one owned mesh from data and size at the two zero-based indices.
+ * max_bytes bounds peak allocations. See gltf.h for out ownership and failures.
+ * RU: Извлечь владеющую сетку из data длиной size по двум индексам с нуля.
+ * max_bytes ограничивает выделения. Владение out и отказы описаны в gltf.h. */
+modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
+    size_t mesh_index, size_t primitive_index, size_t max_bytes, modelio_gltf_mesh **out)
+{
+    return decode(data, size, mesh_index, primitive_index, max_bytes, out, NULL);
+}
+
+
+/* EN: Decode a mesh and resolve core material inputs from the same document.
+ * RU: Извлечь сетку и разрешить основные карты материала из того же документа.
+ * EN/RU: Parameters, ownership and results / Параметры, владение и результат — modelio/gltf.h. */
+modelio_glb_status modelio_gltf_decode_surface(const void *data, size_t size,
+    size_t mesh_index, size_t primitive_index, size_t max_bytes, modelio_gltf_surface *out)
+{
+    return decode(data, size, mesh_index, primitive_index, max_bytes, NULL, out);
 }

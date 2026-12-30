@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[GLB surface and five PBR maps](../../common/modelio/doc/modelio_gltf_decode_surface.md). The caller owns the mesh and borrows embedded images from the GLB. TEXCOORD_0 is supported. Pixel decoding and rendering remain open.
+
 [R55 · Read the selected ANE libraries](FVM_ANE_READ_LIBRARY.md).
 
 [R55: Select ANE platform metadata](FVM_ANE_SELECT_PLATFORM.md).

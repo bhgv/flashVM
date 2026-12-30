@@ -2,6 +2,8 @@
 
 [Заимствованный срез встроенного изображения GLB](doc/modelio_gltf_view_image.ru.md) — Объявленный тип PNG/JPEG и ограниченный диапазон BIN, без открытия URI и декодирования пикселей.
 
+Для просмотра примитива вместе с материалом используйте [modelio_gltf_decode_surface](doc/modelio_gltf_decode_surface.ru.md). Один вызов возвращает сетку и до пяти карт PBR со срезами встроенных изображений. [Пример сборки и запуска](examples/gltf_surface/README.ru.md).
+
 [English](README.md) · [Архитектура и форматы](doc/ARCHITECTURE.ru.md) · [Общая справка](../../docs/GLOBAL_HELP.ru.md)
 
 ModelIO — переносимая библиотека на C для чтения и записи трёхмерной

@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.2900** · [Поверхность GLB и пять карт PBR](../../common/modelio/doc/modelio_gltf_decode_surface.ru.md). Сетка принадлежит вызывающему, встроенные изображения заимствуют исходный GLB. Поддержан TEXCOORD_0. Декодирование пикселей и отображение остаются открытыми.
+
 [English](SWF13_3D_ROADMAP.md) · [Текущий статус](SWF13_3D_PROGRESS.ru.md) · [История SWF/FP](SWF_HISTORY.ru.md)
 
 Дата подготовки: 2026-12-25. База: `bhgv/flashVM`, `master`, FlashVM 0.2493 (по `flashVM/VERSION.txt`).

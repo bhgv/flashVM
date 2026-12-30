@@ -7,7 +7,7 @@
 
 /* EN: Copy fixed-up indices and exact sampling values after strict preflight.
  * RU: Скопировать проверенные индексы и точные параметры выборки. */
-static void copy_texture(const cgltf_data *doc, size_t index, modelio_gltf_texture *out)
+void modelio_gltf_copy_texture(const cgltf_data *doc, size_t index, modelio_gltf_texture *out)
 {
     const cgltf_texture *texture = doc->textures + index;
     const cgltf_sampler *sampler = texture->sampler;
@@ -46,7 +46,7 @@ modelio_glb_status modelio_gltf_decode_texture(const void *data, size_t size,
         } else if (texture_index >= doc->textures_count) {
             status = MODELIO_GLB_ARGUMENT;
         } else {
-            copy_texture(doc,texture_index,out);
+            modelio_gltf_copy_texture(doc,texture_index,out);
         }
     }
     if (doc) {

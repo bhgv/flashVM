@@ -252,6 +252,45 @@ typedef struct modelio_gltf_image_view {
 modelio_glb_status modelio_gltf_view_image(const void *data, size_t size,
     size_t image_index, size_t max_bytes, modelio_gltf_image_view *out);
 
+
+/* EN: Core sampler metadata and encoded image for one material input.
+ * A null image.data means no texture reference for this input.
+ * RU: Параметры выборки и закодированное изображение для одной карты.
+ * Нулевой image.data означает отсутствие ссылки на текстуру. */
+typedef struct modelio_gltf_map {
+    modelio_gltf_texture texture;   /* Copied sampler and indices / Параметры и индексы. */
+    modelio_gltf_image_view image;  /* Borrowed encoded bytes / Заимствованные байты. */
+} modelio_gltf_map;
+
+
+/* EN: One owned local mesh, effective material and its five core texture inputs.
+ * RU: Одна владеющая локальная сетка, материал и его пять основных карт. */
+typedef struct modelio_gltf_surface {
+    modelio_gltf_mesh *mesh;                /* Release with modelio_gltf_free / Освободить через modelio_gltf_free. */
+    modelio_gltf_material material;          /* Explicit or default / Явный либо стандартный материал. */
+    modelio_gltf_map base_color;             /* Base color and alpha / Базовый цвет и альфа. */
+    modelio_gltf_map metallic_roughness;     /* Metallic and roughness / Металличность и шероховатость. */
+    modelio_gltf_map normal;                 /* Normal map / Карта нормалей. */
+    modelio_gltf_map occlusion;              /* Occlusion map / Карта затенения. */
+    modelio_gltf_map emissive;               /* Emissive map / Карта свечения. */
+} modelio_gltf_surface;
+
+
+/* EN: Decode the zero-based mesh_index and primitive_index of a trusted GLB
+ * (data, size bytes) and resolve all its core PBR images in one parse. Only
+ * TEXCOORD_0 and embedded PNG/JPEG declarations are supported. max_bytes bounds
+ * parser plus owned mesh allocations. On success free out->mesh separately and
+ * keep data unchanged for the lifetime of the image spans. No I/O or pixel
+ * decoding. Synchronous, independent outputs. Failure leaves out unchanged.
+ * RU: По индексам mesh_index и primitive_index с нуля разобрать доверенный GLB
+ * (data, size байтов) и разрешить все основные карты PBR за один раз. Только
+ * TEXCOORD_0 и объявления встроенных PNG/JPEG. max_bytes ограничивает выделения
+ * парсера и сетки вместе. При успехе отдельно освободить out->mesh, хранить data
+ * неизменным всё время использования срезов. Без I/O или декодирования пикселей.
+ * Синхронно, с независимыми выходами. При ошибке out не меняется. */
+modelio_glb_status modelio_gltf_decode_surface(const void *data, size_t size,
+    size_t mesh_index, size_t primitive_index, size_t max_bytes, modelio_gltf_surface *out);
+
 #ifdef __cplusplus
 }
 #endif

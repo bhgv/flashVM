@@ -35,7 +35,7 @@ modelio_glb_status modelio_gltf_check_bin(const cgltf_data *doc, const unsigned 
  * borrowed bin after checking the declared length, excluding chunk padding.
  * RU: Разрешить только нужный индекс. Выдать срез заимствованного bin после
  * проверки объявленной длины, исключая дополнение чанка. */
-static modelio_glb_status locate(const cgltf_data *doc, const unsigned char *bin,
+modelio_glb_status modelio_gltf_locate_image(const cgltf_data *doc, const unsigned char *bin,
     size_t size, size_t index, modelio_gltf_image_view *out)
 {
     const cgltf_image *image;
@@ -97,7 +97,7 @@ modelio_glb_status modelio_gltf_view_image(const void *data, size_t size,
     status = modelio_gltf_parse(&budget, (const char *)data + info.json_offset,
         info.json_size, MODELIO_GLTF_CHECK_IMAGE, &doc);
     if (status == MODELIO_GLB_OK) {
-        status = locate(doc, (const unsigned char *)data + info.bin_offset,
+        status = modelio_gltf_locate_image(doc, (const unsigned char *)data + info.bin_offset,
             info.bin_size, image_index, out);
     }
     if (doc) {

@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Поверхность GLB и пять карт PBR](../common/modelio/doc/modelio_gltf_decode_surface.ru.md). Сетка принадлежит вызывающему, встроенные изображения заимствуют исходный GLB. Поддержан TEXCOORD_0. Декодирование пикселей и отображение остаются открытыми.
+
 [R55 · Библиотеки ANE для выбранной платформы](../flashVM/doc/FVM_ANE_READ_LIBRARY.ru.md).
 
 [R55: Выбор метаданных платформы ANE](../flashVM/doc/FVM_ANE_SELECT_PLATFORM.ru.md).

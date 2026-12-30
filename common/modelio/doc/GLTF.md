@@ -16,6 +16,10 @@ The C99 bridge compiles the vendored reader with prefixed symbols and no bgfx, C
 
 [Native regression](../tests/gltf_test.c) · [Limits](../../../docs/LIMITS.md).
 
+## Primitive with material and embedded maps
+
+[Surface extraction](modelio_gltf_decode_surface.md) connects a selected mesh primitive to its material and maps in one GLB parse. The host chooses the mesh from the [static scene](modelio_gltf_decode_scene.md) and applies the node matrix. The mesh owns its vertex and index arrays. Each bound map carries sampler metadata and an image range borrowed from the original GLB. [Tutorial](../examples/gltf_surface/README.md).
+
 ## Static scene metadata (0.2753)
 
 [Scene extraction](modelio_gltf_decode_scene.md) selects an explicit/default scene and returns reachable nodes in breadth-first order, original mesh/camera references, parent output indices and local/world affine matrices. Budget covers parser, two size_t arrays over all document nodes and exact reachable output. JSON-only GLB, TRS and explicit matrices, negative/zero scale admitted. Not full scene assembly or material/animation evaluation; no guest admission. [Example](../examples/gltf_scene/README.md) · [Regression](../tests/gltf_scene_test.c) · [Release](modelio_gltf_scene_free.md).

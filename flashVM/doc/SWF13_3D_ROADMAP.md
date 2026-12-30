@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2900** · [GLB surface and five PBR maps](../../common/modelio/doc/modelio_gltf_decode_surface.md). The caller owns the mesh and borrows embedded images from the GLB. TEXCOORD_0 is supported. Pixel decoding and rendering remain open.
+
 [Русский](SWF13_3D_ROADMAP.ru.md) · [Current progress](SWF13_3D_PROGRESS.md) · [SWF/FP history](SWF_HISTORY.md)
 
 Approved development direction, based on FlashVM 0.2493, 2026-12-25.

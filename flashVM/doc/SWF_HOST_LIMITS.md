@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.2900** · [GLB surface and five PBR maps](../../common/modelio/doc/modelio_gltf_decode_surface.md). The caller owns the mesh and borrows embedded images from the GLB. TEXCOORD_0 is supported. Pixel decoding and rendering remain open.
+
 **0.2899** · [R55 · Read the selected ANE libraries](FVM_ANE_READ_LIBRARY.md). The host matches an ID and platform against the descriptor in the same archive, then obtains the ActionScript library or native image. SWF inspection checks the AVM2 profile and ABC. ELF64 and PE checks cover header structure and target architecture. Success does not establish trust, exports or FRE compatibility.
 
 Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md).

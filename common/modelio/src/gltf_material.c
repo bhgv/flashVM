@@ -21,7 +21,7 @@ static modelio_gltf_texture_ref copy_texture(const cgltf_data *doc, const cgltf_
 
 /* EN: Copy only core fields. Vendor initializes default factors even when the
  * PBR object is absent. RU: Только поля ядра; defaults и без объекта PBR. */
-static modelio_glb_status copy_material(const cgltf_data *doc, size_t index,
+modelio_glb_status modelio_gltf_copy_material(const cgltf_data *doc, size_t index,
     modelio_gltf_material *out)
 {
     const cgltf_material *source = doc->materials+index;
@@ -84,7 +84,7 @@ modelio_glb_status modelio_gltf_decode_material(const void *data, size_t size,
         } else if (material_index >= doc->materials_count) {
             status = MODELIO_GLB_ARGUMENT;
         } else {
-            status = copy_material(doc,material_index,out);
+            status = modelio_gltf_copy_material(doc,material_index,out);
         }
     }
     if (doc) {

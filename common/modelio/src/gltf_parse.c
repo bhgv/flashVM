@@ -337,6 +337,7 @@ static modelio_glb_status scene_objects(const char *json, const jsmntok_t *token
 #include "gltf_camera_preflight.inc"
 #include "gltf_material_preflight.inc"
 #include "gltf_image_preflight.inc"
+#include "gltf_surface_preflight.inc"
 
 /* EN: Strict scene selector and node/scene array preflight before cgltf.
  * RU: Строгая проверка индекса сцены и массивов узлов/сцен до cgltf. */
@@ -415,7 +416,9 @@ modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,
     jsmn_init(&parser);
     parsed = jsmn_parse(&parser, json, size, tokens, (size_t)count);
     status = parsed == count ? preflight(json, tokens, count) : MODELIO_GLB_MALFORMED;
-    if (status == MODELIO_GLB_OK && scene_checks == MODELIO_GLTF_CHECK_IMAGE) {
+    if (status == MODELIO_GLB_OK && scene_checks == MODELIO_GLTF_CHECK_SURFACE) {
+        status = surface_preflight(json, tokens);
+    } else if (status == MODELIO_GLB_OK && scene_checks == MODELIO_GLTF_CHECK_IMAGE) {
         status = image_preflight(json, tokens);
     } else if (status == MODELIO_GLB_OK && scene_checks) {
         status = scene_checks == MODELIO_GLTF_CHECK_MATERIAL || scene_checks == MODELIO_GLTF_CHECK_TEXTURE ?
