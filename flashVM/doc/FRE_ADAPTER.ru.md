@@ -11,9 +11,12 @@
 Из корня репозитория в Linux с CMake 3.10, компиляторами C и C++ и Make выполните команды ниже. Отдельный AIR SDK для этого примера не требуется.
 
 ```sh
-mkdir build-fre
-cd build-fre
-cmake -DFVM_BUILD_TESTS=ON -DFVM_ENABLE_RENDER=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF ../flashVM
+ROOT="$PWD"
+mkdir -p ../fre-lab
+cd ../fre-lab
+cmake -DFVM_DEFS_FILE="$ROOT/flashVM/cmake/profiles/minimal-jit.defs" \
+  -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_STEPCODE=OFF \
+  -DFVM_BUILD_MODELIO=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF "$ROOT/flashVM"
 cmake --build . --target flashvm_tests_fre_example
 ./flashvm_tests_fre_example
 ```

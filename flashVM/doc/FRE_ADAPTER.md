@@ -11,9 +11,12 @@ The host knows the address of a trusted extension initializer. It asks for a tab
 From the repository root on Linux with CMake 3.10, C and C++ compilers and Make, run the following commands. The example runs without a separate AIR SDK.
 
 ```sh
-mkdir build-fre
-cd build-fre
-cmake -DFVM_BUILD_TESTS=ON -DFVM_ENABLE_RENDER=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF ../flashVM
+ROOT="$PWD"
+mkdir -p ../fre-lab
+cd ../fre-lab
+cmake -DFVM_DEFS_FILE="$ROOT/flashVM/cmake/profiles/minimal-jit.defs" \
+  -DFVM_BUILD_TESTS=ON -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_STEPCODE=OFF \
+  -DFVM_BUILD_MODELIO=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF "$ROOT/flashVM"
 cmake --build . --target flashvm_tests_fre_example
 ./flashvm_tests_fre_example
 ```

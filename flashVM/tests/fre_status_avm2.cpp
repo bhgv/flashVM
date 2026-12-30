@@ -10,6 +10,7 @@
 #include "../src/avm2/payload_events.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/air.h"
+#include "flashvm/exception.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/fre.h"
 #include "flashvm/gc.h"
@@ -31,22 +32,22 @@ enum Key
 enum Slot
 {
     Subject = 1, Last, IsStatus, GotCode, GotLevel, GotType, GotTarget, GotCurrent,
-    DidBubble, CanCancel, Proxy, End
+    DidBubble, CanCancel, Proxy, Thrower, SeenBeforeThrow, End
 };
 
 
-/* EN: Register closures for StatusEvent.STATUS on a dispatcher and a
- * second dispatcher using the first as its delegated target.
- * Each stores the event, the result of "is StatusEvent" and its public fields.
- * RU: Подписаться на StatusEvent.STATUS у двух диспетчеров, первый
- * служит делегированной целью второго.
- * Каждое замыкание сохранит событие, результат "is StatusEvent" и открытые поля события. */
+/* EN: Build a SWF of the requested version with two observers of StatusEvent.STATUS
+ * (including a delegated target) and a third dispatcher whose listener records
+ * the code and then throws it. Return the complete movie bytes.
+ * RU: Собрать SWF заданной версии с двумя наблюдателями StatusEvent.STATUS
+ * (включая делегирование) и третьим диспетчером, чей слушатель сохраняет код
+ * и бросает его как исключение. Вернуть байты готового SWF. */
 Bytes film(unsigned char version)
 {
     const char *names[] = {"EventDispatcher", "StatusEvent", "STATUS", "addEventListener",
         "code", "level", "type", "target", "currentTarget", "bubbles", "cancelable",
         "subject", "last", "isStatus", "gotCode", "gotLevel", "gotType", "gotTarget",
-        "gotCurrent", "didBubble", "canCancel", "proxy", "flash.events"};
+        "gotCurrent", "didBubble", "canCancel", "proxy", "thrower", "seenBeforeThrow", "flash.events"};
     const unsigned char package = sizeof(names) / sizeof(*names);
     const unsigned char prefix[] = {16, 0, 46, 0, 0, 0, 0, package + 1};
     Bytes abc(prefix, prefix + sizeof(prefix));
@@ -61,18 +62,20 @@ Bytes film(unsigned char version)
         const unsigned char key[] = {7, static_cast<unsigned char>(i <= StatusClass ? 2 : 1), i};
         abc.insert(abc.end(), key, key + sizeof(key));
     }
-    const unsigned char script[] = {2, 0,0,0,0, 1,0,0,0,0, 0,0,1,0, End - 1};
+    const unsigned char script[] = {3, 0,0,0,0, 1,0,0,0,0, 1,0,0,0,0, 0,0,1,0, End - 1};
     abc.insert(abc.end(), script, script + sizeof(script));
     for (unsigned char i = 1; i < End; ++i)
     {
         const unsigned char trait[] = {static_cast<unsigned char>(FirstSlot + i - 1), 0, i, 0, 0};
         abc.insert(abc.end(), trait, trait + sizeof(trait));
     }
-    abc.push_back(2);
+    abc.push_back(3);
     const unsigned char init[] = {0xd0,0x30, 0xd0,0x60,Dispatcher,0x42,0,0x6d,Subject,
         0xd0,0x60,Dispatcher,0xd0,0x6c,Subject,0x42,1,0x6d,Proxy,
+        0xd0,0x60,Dispatcher,0x42,0,0x6d,Thrower,
         0xd0,0x6c,Subject,0x60,StatusClass,0x66,StatusConstant,0x40,1,0x4f,AddListener,2,
-        0xd0,0x6c,Proxy,0x60,StatusClass,0x66,StatusConstant,0x40,1,0x4f,AddListener,2,0x47};
+        0xd0,0x6c,Proxy,0x60,StatusClass,0x66,StatusConstant,0x40,1,0x4f,AddListener,2,
+        0xd0,0x6c,Thrower,0x60,StatusClass,0x66,StatusConstant,0x40,2,0x4f,AddListener,2,0x47};
     body(abc, 0, 3, 1, 0, 1, init, sizeof(init));
     const unsigned char head[] = {0x64,0xd1,0x6d,Last, 0x64,0xd1,0xb2,StatusClass,0x6d,IsStatus};
     Bytes listener(head, head + sizeof(head));
@@ -83,6 +86,8 @@ Bytes film(unsigned char version)
     }
     listener.push_back(0x47);
     body(abc, 1, 2, 2, 1, 1, &listener[0], listener.size());
+    const unsigned char throwing[] = {0x64,0xd1,0x66,Code,0x6d,SeenBeforeThrow,0x64,0x6c,SeenBeforeThrow,0x03};
+    body(abc, 2, 2, 2, 1, 1, throwing, sizeof(throwing));
     return movie(abc, 0, false, version);
 }
 
@@ -120,8 +125,10 @@ bool observed(const fvm_detail::vector<FVM_Value> &slots, const char *code, cons
 FREResult enqueued = FRE_INVALID_ARGUMENT; /* Initializer result / Результат инициализатора. */
 
 
-/* EN: Enqueue once from the initializer, then overwrite both input buffers.
- * RU: Поставить событие в очередь из инициализатора и перезаписать оба буфера. */
+/* EN: Publish an empty table and queue a copied status on context, followed
+ * by two distinct notifications for the exception case. No extension data or type.
+ * RU: Вернуть пустую таблицу, поставить в очередь context копию события и
+ * два разных уведомления для проверки исключения. Данные и тип не нужны. */
 extern "C" void send_status(void *, const uint8_t *, FREContext context,
     uint32_t *count, const FRENamedFunction **table)
 {
@@ -131,6 +138,14 @@ extern "C" void send_status(void *, const uint8_t *, FREContext context,
     *count = 0;
     enqueued = FREDispatchStatusEventAsync(context, code, level);
     code[0] = level[0] = '!';
+    if (enqueued == FRE_OK)
+    {
+        enqueued = FREDispatchStatusEventAsync(context, (const uint8_t *)"A", (const uint8_t *)"error");
+    }
+    if (enqueued == FRE_OK)
+    {
+        enqueued = FREDispatchStatusEventAsync(context, (const uint8_t *)"B", (const uint8_t *)"info");
+    }
 }
 
 
@@ -190,6 +205,19 @@ bool run(FVM_Context *owner, FVM_Context *other, unsigned char version, FVM_Exec
     CHECK(fvm_fre_context_dispatch_status(context, plain) == FVM_INVALID_ARGUMENT);
     CHECK(observed(slots, "ready \xd0\x91", "info"));
     CHECK(fvm_fre_context_dispatch_status(context, proxy) == FVM_OK);
+    /* [GC:] EN: A reached the listener. Clearing its exception must neither
+     * replay A nor discard B. Keep the listener's side effect across collection.
+     * RU: Событие A дошло до слушателя. Сброс исключения не должен повторить A
+     * или удалить B. Проверить запись слушателя после сборки мусора. */
+    CHECK(slots[SeenBeforeThrow].type == FVM_VALUE_UNDEFINED);
+    CHECK(fvm_fre_context_dispatch_status(context, slots[Thrower].object) == FVM_EXCEPTION);
+    FVM_Value thrown;
+    CHECK(fvm_exception_get(owner, &thrown) == FVM_OK && equal(thrown, "A"));
+    CHECK(fvm_exception_clear(owner) == FVM_OK);
+    CHECK(fvm_gc_collect(owner, 0) == FVM_OK && equal(slots[SeenBeforeThrow], "A"));
+    FVM_FREStatus pending;
+    CHECK(fvm_fre_context_poll_status(context, &pending) == FVM_OK);
+    CHECK(!std::strcmp(pending.code, "B") && !std::strcmp(pending.level, "info"));
     CHECK(fvm_fre_context_dispatch_status(context, proxy) == FVM_NOT_FOUND);
     CHECK(fvm_fre_context_dispose(context) == FVM_OK);
     CHECK(fvm_fre_extension_close(extension) == FVM_OK);
