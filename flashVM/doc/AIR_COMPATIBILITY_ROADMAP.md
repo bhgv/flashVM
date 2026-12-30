@@ -81,7 +81,9 @@ When DisVM is connected, DisVM/VFS is the authority for all guest file operation
 | Keyboard, mouse and touch | Reuse existing [paired input messages](STYX_RPC_HOST_INPUT.md) and DisVM event routing. Default to DisVM-authorized delivery in paired mode; local terminal input must enter the service as a provider stream rather than bypass it. Preserve per-kind control in the DisVM service. Test duplicate/stale events, device removal, focus, and disconnect; autonomous window rendering remains a host responsibility. |
 | Acceptance | For each route test standalone and paired modes independently, local and remote provider placements, absent/refused/disconnected device, cancellation, unchanged standalone behavior, and original SWF examples in interpreter and JIT. Physical device acceptance stays open until measured. |
 
-**0.2935 · R54.** [Asynchronous PCM output](STYX_RPC_PCM_ASYNC.md): bounded copied transport queue, existing FVM_MediaOutput callbacks, sticky refusal/error, cancellable exact fid and acknowledgement status. Eleven Linux media tests pass including backpressure, terminal write error and disconnect. Physical device queue/presentation clock, pause/clear and automatic SWF mixer integration are still open.
+**0.2938 · R54.** [DQP1](STYX_RPC_PCM_QUEUE.md): controllable PCM FIFO on one RDWR fid, actual software queue snapshot, acknowledged pause/resume/clear, atomic staging/commit and full-queue refusal. Legacy audio/audioctl unchanged; OSS does not advertise DQP1. 16 Linux media tests pass, including the C client, real Styx, mounted Limbo interpreter/JIT and pinned SDL2 dummy. Next: worker and SWF mixer integration, physical presentation clock, Sys.pread/pwrite and platform acceptance. No paired local device fallback.
+
+**0.2935 · R54.** [Asynchronous PCM output](STYX_RPC_PCM_ASYNC.md): bounded copied transport queue, existing [FVM_MediaOutput](../include/flashvm/multimedia.h#L80) callbacks, sticky refusal/error, cancellable exact fid and acknowledgement status. Eleven Linux media tests pass including backpressure, terminal write error and disconnect. Physical device queue/presentation clock, pause/clear and automatic SWF mixer integration are still open.
 
 **0.2934 · R54.** [Paired player microphone](STYX_RPC_PLAYER_MICROPHONE.md): explicit delegated paths, demand-driven cancellable reader, continuous mono conversion, bounded queue and movie-generation retirement. Eight native media tests (including the real-wire capture/overrun and deterministic owner lifecycle tests) pass on Linux. Remote mixer/output queue, scoped AVM2 capture, camera, input routing and physical acceptance remain open.
 
@@ -173,6 +175,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
+| `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |

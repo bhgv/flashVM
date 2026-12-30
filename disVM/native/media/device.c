@@ -59,6 +59,7 @@ int main(int argc, char **argv)
     }
     const DvmPcmDriver *driver = NULL;
     void *state = argv[3];
+    const DvmPcmQueueDriver *queue = NULL;
 #ifdef DVM_MEDIA_HAS_OSS
     if (!strcmp(argv[2], "oss"))
     {
@@ -75,13 +76,17 @@ int main(int argc, char **argv)
             return 1;
         }
         driver = &dvm_pcm_sdl;
+        if (directions & DVM_PCM_PLAYBACK)
+        {
+            queue = &dvm_pcm_sdl_queue;
+        }
         if (!strcmp(argv[3], "-"))
         {
             state = NULL;
         }
     }
 #endif
-    DvmPcmTree *tree = dvm_pcm_tree_create(driver, state, directions, format);
+    DvmPcmTree *tree = dvm_pcm_tree_create_queued(driver, state, directions, format, queue);
     if (!tree)
     {
         fputs("PCM provider unavailable or invalid grant\n", stderr);

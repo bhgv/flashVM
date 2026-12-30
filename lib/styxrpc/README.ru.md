@@ -304,3 +304,5 @@ Styx. Отправитель владеет временем жизни выда
 
 [Вызовы и профиль](include/styxrpc/rpc.h) · [Виртуальная ФС](include/styxrpc/vfs.h) ·
 [Происхождение форматов](SOURCES.jsonl)
+
+[Кодек состояния PCM-очереди](PCM_QUEUE.ru.md).

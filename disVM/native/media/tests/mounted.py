@@ -17,11 +17,13 @@ def main():
     parser.add_argument("--limbo", required=True, type=Path)
     parser.add_argument("--module", required=True, type=Path)
     parser.add_argument("--jit", action="store_true")
+    parser.add_argument("--source", type=Path, default=Path(__file__).with_suffix(".b"))
+    parser.add_argument("--marker", default="PASS mounted PCM")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="disvm-pcm-") as directory:
         image = Path(directory) / "mounted.dis"
         subprocess.run([args.limbo.resolve(), "-I", args.module.resolve(),
-                        "-o", image, Path(__file__).with_suffix(".b").resolve()], check=True, timeout=15)
+                        "-o", image, args.source.resolve()], check=True, timeout=15)
         client, server = socket.socketpair()
         with client, server:
             with subprocess.Popen([args.provider.resolve(), str(server.fileno())],
@@ -35,7 +37,7 @@ def main():
                                             capture_output=True, text=True, timeout=15)
                     client.close()
                     code = provider.wait(timeout=5)
-                    if result.returncode or code or "PASS mounted PCM" not in result.stdout:
+                    if result.returncode or code or args.marker not in result.stdout:
                         raise RuntimeError(result.stdout + result.stderr + " provider status=" + str(code))
                     print(result.stdout, end="")
                 finally:

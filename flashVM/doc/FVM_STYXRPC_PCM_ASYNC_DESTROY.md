@@ -21,3 +21,16 @@ Cancel, join and consume the owned writer. NULL is accepted. No return value.
 Cancels any pending wire operation, drops queued blocks, joins and releases copied paths, queue memory and synchronization. May wait; do not call from ActionScript or a synchronous owner while the worker is active. Call after observing finished or after shutting down the session. A disconnected peer's physical side effects cannot be acknowledged; no retry or fallback. Do not use any former output table or queue after return.
 
 Example: stop the table, unregister callbacks, poll finished outside script and call `fvm_styxrpc_pcm_async_destroy(queue)`; then release the session.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_StyxPcmAsync` | struct | [src/styxrpc/pcm_async.c:28](../src/styxrpc/pcm_async.c#L28) |
+| `fvm_styxrpc_pcm_async_destroy` | function | [include/flashvm/styxrpc_pcm_async.h:75](../include/flashvm/styxrpc_pcm_async.h#L75) |
+<!-- source-links:end -->

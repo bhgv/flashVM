@@ -6,6 +6,7 @@
 #define DVM_MEDIA_PCM_TREE_H
 
 #include "pcm.h"
+#include "pcm_queue_driver.h"
 #include "styxrpc/serve.h"
 
 #ifdef __cplusplus
@@ -21,6 +22,14 @@ typedef struct DvmPcmTree DvmPcmTree; /* Owned immutable device publication. */
  * Driver и state заимствованы до destroy; устройство ещё не открывается. */
 DvmPcmTree *dvm_pcm_tree_create(const DvmPcmDriver *driver, void *state,
     unsigned directions, DvmPcmFormat format);
+
+
+/* EN: Also publish audioqueue with a complete playback queue driver, or NULL
+ * for the original two-node tree. Driver/state borrowed until destroy.
+ * RU: Также публиковать audioqueue с полным драйвером очереди, либо NULL
+ * для исходного дерева из двух узлов. Driver/state заимствованы до destroy. */
+DvmPcmTree *dvm_pcm_tree_create_queued(const DvmPcmDriver *driver, void *state,
+    unsigned directions, DvmPcmFormat format, const DvmPcmQueueDriver *queue);
 
 
 /* EN: Start a server on the delegated owned phy; the server borrows tree.

@@ -131,3 +131,5 @@ These are integration requirements, not a finalized event wire layout.
 Input routing remains event/channel based. It does not require suspending a guest,
 global VM stop or cooperative polling. Resource permission decisions stay with
 DisVM/VFS; FlashVM owns application of the resulting authorized input/rendering.
+
+[Controllable per-fid queue](../native/media/PLAYBACK_QUEUE.md) / [Управляемая очередь на fid](../native/media/PLAYBACK_QUEUE.ru.md): optional DQP1 capability on the selected playback mount; software FIFO and acknowledged pause/clear, no host fallback, automatic SWF mixer still open.

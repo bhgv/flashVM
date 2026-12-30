@@ -42,6 +42,23 @@ int main(void)
         !dvm_pcm_recv(input, sizeof(pcm) + 3, pcm, 4, &used, NULL, NULL) && used == 0;
     dvm_pcm_close(input);
     dvm_pcm_close(output);
+    void *queue = NULL;
+    size_t pending = 0, capacity = 0;
+    int paused = 0;
+    good = good && dvm_pcm_sdl_queue.open(NULL, format, &queue) &&
+        dvm_pcm_sdl_queue.status(queue, &pending, &capacity, &paused) && paused && !pending &&
+        capacity == 32768 && dvm_pcm_sdl_queue.submit(queue, pcm, 256) &&
+        dvm_pcm_sdl_queue.status(queue, &pending, &capacity, &paused) && paused && pending == 256 &&
+        dvm_pcm_sdl_queue.pause(queue, 0);
+    SDL_Delay(100);
+    good = good && dvm_pcm_sdl_queue.status(queue, &pending, &capacity, &paused) && !paused && !pending &&
+        dvm_pcm_sdl_queue.pause(queue, 1) && dvm_pcm_sdl_queue.submit(queue, pcm, 256) &&
+        dvm_pcm_sdl_queue.clear(queue) &&
+        dvm_pcm_sdl_queue.status(queue, &pending, &capacity, &paused) && paused && !pending;
+    if (queue)
+    {
+        dvm_pcm_sdl_queue.close(queue);
+    }
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
     if (!good)
     {

@@ -301,3 +301,5 @@ revocation to the issuing fid. Use `StyxRpc::serve` on the publisher and
 
 [Calls and profiles](include/styxrpc/rpc.h) · [Virtual files](include/styxrpc/vfs.h) ·
 [Format provenance](SOURCES.jsonl)
+
+[PCM queue status codec](PCM_QUEUE.md).

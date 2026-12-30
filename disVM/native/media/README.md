@@ -3,6 +3,8 @@
 [Русский](README.ru.md) · [DisVM I/O authority](../../runtime/FLASHVM-IO-MODES.md) ·
 [Run the mounted example](TUTORIAL.md) · [API index](REFERENCE.md)
 
+[Controllable playback queue](PLAYBACK_QUEUE.md) · [Tutorial](QUEUE_TUTORIAL.md)
+
 ## Purpose
 
 This service supplies microphone capture and sound output as ordinary files in
@@ -84,11 +86,12 @@ protocol is created.
 ## File contract
 
 Mount the tree at the path authorized by DisVM; there is no hardcoded guest
-device directory. The two relative names are `audio` and `audioctl`.
+device directory. The two legacy names are `audio` and `audioctl`; supported playback providers also publish `audioqueue`.
 
 | Node | Mode | Semantics |
 | --- | --- | --- |
 | audio | read, write, or both permissions | Each open selects **one** direction. OREAD captures, OWRITE submits playback, ORDWR is refused. Unavailable device: open fails, with no fallback. |
+| audioqueue (optional) | ORDWR | [Controllable FIFO](PLAYBACK_QUEUE.md) with its own status and commands. |
 | audioctl | read-only | Positional ASCII text: enc pcm, rate Hz, bits 16, chans 1/2, endian little, directions bitmask 1 capture / 2 playback. Directions are the delegated configuration, not proof hardware is present. |
 
 Signed interleaved S16LE, 8–192 kHz, one or two channels. Fixed format for

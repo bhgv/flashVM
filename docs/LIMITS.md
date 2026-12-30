@@ -189,3 +189,5 @@ The inspected repositories contain the hosted, native, paired and
 standalone variants listed above. An independent source tree named
 StyxVM was not found there. Add limits identified by later review and
 include their enforcement sites.
+
+- [DQP1](../disVM/native/media/PLAYBACK_QUEUE.md): 4096 staging bytes, 40-byte snapshot, up to 262144 FIFO frames; SDL cap 32768 bytes. Not DAC time. Control offsets require 64-bit positional I/O; Linux64 uses Sys.seek, Sys.pread/pwrite not yet implemented.

@@ -3,6 +3,7 @@
  * RU: Обычные узлы audio/audioctl в StyxRPC, точный PCM-поток на fid.
  */
 #include "pcm_tree.h"
+#include "pcm_queue_fid.h"
 #include "phy.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +12,7 @@
 #define PCM_ROOT 0U /* Publication root Qid. */
 #define PCM_DATA 1U /* Nonseekable byte stream. */
 #define PCM_CTL 2U  /* Read-only format and direction metadata. */
+#define PCM_QUEUE 3U /* Optional per-fid playback FIFO. */
 
 
 /* EN: The owner publishes immutable metadata for all fids.
@@ -21,7 +23,8 @@ struct DvmPcmTree
     void *state;                /* Borrowed driver configuration. */
     unsigned directions;       /* Granted capture/playback bits. */
     DvmPcmFormat format;        /* Exact stream format. */
-    StyxRpcEntry entries[2];    /* Stable child nodes. */
+    const DvmPcmQueueDriver *queue_driver; /* Optional borrowed driver. */
+    StyxRpcEntry entries[3];    /* Stable child nodes. */
     char control[128];          /* Read-only format text. */
     size_t length;              /* Exact text byte count. */
 };
@@ -32,16 +35,17 @@ struct DvmPcmTree
 typedef struct PcmFid
 {
     const DvmPcmTree *tree; /* Borrowed publication; immutable. */
-    DvmPcmStream *stream;   /* Owned PCM stream, NULL for ctl. */
+    DvmPcmStream *stream;   /* Owned PCM stream, NULL for ctl/queue. */
+    DvmPcmQueueFid *queue;  /* Owned optional playback FIFO. */
 } PcmFid;
 
 
-/* EN: Enumerate the two stable children of root, by index.
- * RU: Перечислить двух устойчивых потомков корня по индексу. */
+/* EN: Enumerate the available stable children of root, by index.
+ * RU: Перечислить доступных устойчивых потомков корня по индексу. */
 static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t index)
 {
     DvmPcmTree *tree = context;
-    return directory == PCM_ROOT && index < 2 ? &tree->entries[index] : NULL;
+    return directory == PCM_ROOT && index < (tree->queue_driver ? 3U : 2U) ? &tree->entries[index] : NULL;
 }
 
 
@@ -55,7 +59,7 @@ static int node_stat(void *context, uint64_t id, StyxRpcNode *node)
     {
         node->entry = (StyxRpcEntry){PCM_ROOT, "/", 0555, 1};
     }
-    else if (id == PCM_DATA || id == PCM_CTL)
+    else if (id == PCM_DATA || id == PCM_CTL || (id == PCM_QUEUE && tree->queue_driver))
     {
         node->entry = tree->entries[id - 1U];
         node->length = id == PCM_CTL ? tree->length : 0;
@@ -68,15 +72,15 @@ static int node_stat(void *context, uint64_t id, StyxRpcNode *node)
 }
 
 
-/* EN: Open the authorized direction or read-only ctl; refuse read-write fids.
- * RU: Открыть разрешённое направление либо ctl только для чтения;
- * отклонить fid с одновременным чтением и записью. */
+/* EN: Open the authorized stream, read-only ctl or exact RDWR queue.
+ * RU: Открыть разрешённый поток, ctl для чтения либо точную RDWR очередь. */
 static int node_open(void *context, uint64_t id, unsigned access, void **cookie)
 {
     DvmPcmTree *tree = context;
     unsigned direction = access == STYXRPC_READ ? DVM_PCM_CAPTURE :
         (access == STYXRPC_WRITE ? DVM_PCM_PLAYBACK : 0);
-    if ((id != PCM_DATA && id != PCM_CTL) ||
+    if ((id != PCM_DATA && id != PCM_CTL && id != PCM_QUEUE) ||
+        (id == PCM_QUEUE && (!tree->queue_driver || access != (STYXRPC_READ | STYXRPC_WRITE))) ||
         (id == PCM_CTL && access != STYXRPC_READ) ||
         (id == PCM_DATA && (!direction || !(tree->directions & direction))))
     {
@@ -92,6 +96,15 @@ static int node_open(void *context, uint64_t id, unsigned access, void **cookie)
     {
         fid->stream = dvm_pcm_open(tree->driver, tree->state, direction, tree->format);
         if (!fid->stream)
+        {
+            free(fid);
+            return 0;
+        }
+    }
+    else if (id == PCM_QUEUE)
+    {
+        fid->queue = dvm_pcm_queue_fid_open(tree->queue_driver, tree->state, tree->format);
+        if (!fid->queue)
         {
             free(fid);
             return 0;
@@ -120,6 +133,10 @@ static int node_recv(void *cookie, uint64_t offset, void *bytes, size_t capacity
     {
         return dvm_pcm_recv(fid->stream, offset, bytes, capacity, used, cancelled, NULL);
     }
+    if (fid->queue)
+    {
+        return dvm_pcm_queue_fid_read(fid->queue, offset, bytes, capacity, used, cancelled, NULL);
+    }
     *used = 0;
     if (offset >= fid->tree->length)
     {
@@ -140,6 +157,10 @@ static int node_recv(void *cookie, uint64_t offset, void *bytes, size_t capacity
 static int node_send(void *cookie, uint64_t offset, const void *bytes, size_t count, size_t *used)
 {
     PcmFid *fid = cookie;
+    if (fid->queue)
+    {
+        return dvm_pcm_queue_fid_write(fid->queue, offset, bytes, count, used, cancelled, NULL);
+    }
     return dvm_pcm_send(fid->stream, offset, bytes, count, used, cancelled, NULL);
 }
 
@@ -150,6 +171,7 @@ static void node_close(void *cookie)
 {
     PcmFid *fid = cookie;
     dvm_pcm_close(fid->stream);
+    dvm_pcm_queue_fid_close(fid->queue);
     free(fid);
 }
 
@@ -159,6 +181,10 @@ static void node_close(void *cookie)
 static unsigned defer_audio(void *context, uint64_t id)
 {
     DvmPcmTree *tree = context;
+    if (id == PCM_QUEUE && tree->queue_driver)
+    {
+        return STYXRPC_READ | STYXRPC_WRITE;
+    }
     return id == PCM_DATA ?
         ((tree->directions & DVM_PCM_CAPTURE ? STYXRPC_READ : 0) |
         (tree->directions & DVM_PCM_PLAYBACK ? STYXRPC_WRITE : 0)) : 0;
@@ -173,7 +199,16 @@ static const StyxRpcTree callbacks = {{enumerate, node_open, node_recv, node_sen
 DvmPcmTree *dvm_pcm_tree_create(const DvmPcmDriver *driver, void *state,
     unsigned directions, DvmPcmFormat format)
 {
-    if (!driver || !driver->open || !driver->close || !directions ||
+    return dvm_pcm_tree_create_queued(driver, state, directions, format, NULL);
+}
+
+/* EN: Publish audioqueue only when explicitly granted and fully supported.
+ * RU: Публиковать audioqueue лишь при явном разрешении и полной поддержке. */
+DvmPcmTree *dvm_pcm_tree_create_queued(const DvmPcmDriver *driver, void *state,
+    unsigned directions, DvmPcmFormat format, const DvmPcmQueueDriver *queue)
+{
+    if ((queue && (!(directions & DVM_PCM_PLAYBACK) || !dvm_pcm_queue_driver_valid(queue))) ||
+        !driver || !driver->open || !driver->close || !directions ||
         (directions & ~(DVM_PCM_CAPTURE | DVM_PCM_PLAYBACK)) || !dvm_pcm_valid(format) ||
         ((directions & DVM_PCM_CAPTURE) && !driver->recv) ||
         ((directions & DVM_PCM_PLAYBACK) && !driver->send))
@@ -186,6 +221,7 @@ DvmPcmTree *dvm_pcm_tree_create(const DvmPcmDriver *driver, void *state,
         return NULL;
     }
     tree->driver = driver;
+    tree->queue_driver = queue;
     tree->state = state;
     tree->directions = directions;
     tree->format = format;
@@ -193,6 +229,7 @@ DvmPcmTree *dvm_pcm_tree_create(const DvmPcmDriver *driver, void *state,
         (directions & DVM_PCM_PLAYBACK ? 0222U : 0U);
     tree->entries[0] = (StyxRpcEntry){PCM_DATA, "audio", mode, 0};
     tree->entries[1] = (StyxRpcEntry){PCM_CTL, "audioctl", 0444, 0};
+    tree->entries[2] = (StyxRpcEntry){PCM_QUEUE, "audioqueue", 0666, 0};
     int length = snprintf(tree->control, sizeof(tree->control),
         "enc pcm\nrate %u\nbits 16\nchans %u\nendian little\ndirections %u\n",
         format.rate, format.channels, directions);

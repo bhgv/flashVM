@@ -19,3 +19,16 @@ void fvm_styxrpc_pcm_close(FVM_StyxPcm *stream);
 stream: handle во владении или NULL. Результата нет; clunk для живого fid, освобождение буфера/handle. Может ждать; сериализовать с передачами на I/O worker. Снять заимствованные callback вывода перед close; stop/state не освобождаются. Clunk не доказывает остановку физического устройства при разрыве.
 
 [Пример и ограничения платформ](STYX_RPC_PCM.ru.md) · [Исполняемый тест](../../disVM/native/media/TUTORIAL.ru.md)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_StyxPcm` | struct | [src/styxrpc/pcm.c:18](../src/styxrpc/pcm.c#L18) |
+| `fvm_styxrpc_pcm_close` | function | [include/flashvm/styxrpc_pcm.h:70](../include/flashvm/styxrpc_pcm.h#L70) |
+<!-- source-links:end -->

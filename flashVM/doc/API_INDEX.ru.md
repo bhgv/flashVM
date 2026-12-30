@@ -2,6 +2,8 @@
 
 [PCM через VFS DisVM](STYX_RPC_PCM.ru.md) · [open](FVM_STYXRPC_PCM_OPEN.ru.md) · [recv](FVM_STYXRPC_PCM_RECV.ru.md) · [send](FVM_STYXRPC_PCM_SEND.ru.md) · [output](FVM_STYXRPC_PCM_OUTPUT.ru.md) · [close](FVM_STYXRPC_PCM_CLOSE.ru.md)
 
+[Управляемая парная PCM-очередь](STYX_RPC_PCM_QUEUE.ru.md)
+
 [Асинхронный вывод PCM](STYX_RPC_PCM_ASYNC.ru.md) · [start](FVM_STYXRPC_PCM_ASYNC_START.ru.md) · [output](FVM_STYXRPC_PCM_ASYNC_OUTPUT.ru.md) · [status](FVM_STYXRPC_PCM_ASYNC_STATUS.ru.md) · [destroy](FVM_STYXRPC_PCM_ASYNC_DESTROY.ru.md)
 
 

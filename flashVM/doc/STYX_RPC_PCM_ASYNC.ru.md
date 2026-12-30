@@ -6,7 +6,7 @@
 
 Владелец, например плеер FlashVM или нативный фронтенд, не должен ждать
 медленный запрос вывода StyxRPC при исполнении ActionScript или показе
-кадра. Адаптер предоставляет существующую таблицу `FVM_MediaOutput` с
+кадра. Адаптер предоставляет существующую таблицу [`FVM_MediaOutput`](../include/flashvm/multimedia.h#L80) с
 ограниченной очередью и отменяемым нативным потоком записи через тот же
 выданный PCM-fid, что и синхронный адаптер. Локальное устройство ОС
 не открывается.
@@ -57,7 +57,7 @@ if (fvm_styxrpc_pcm_async_start(session, data, ctl, 48000, 2,
 
 Пример показывает жизненный цикл, а не полный цикл владельца. Не опрашивать
 в активном цикле, не вызывать destroy из живого callback ActionScript,
-не повторять блок после FVM_OK. Stop неблокирующий, прекращает весь
+не повторять блок после [FVM_OK](../include/flashvm/flashvm.h#L44). Stop неблокирующий, прекращает весь
 транспортный поток, а не управляет паузой/возобновлением.
 Новый поток требует явного запуска. Ошибка/отмена не переключает устройство.
 
@@ -87,3 +87,27 @@ CMake 3.10; парный вывод Windows/macOS/Android и физически�
 задачами приёмки. Тесты используют реальные копии S16 и отдельную
 фикстуру StyxRPC, в том числе отказ формата, переполнение очереди,
 точную отмену, терминальные ошибки устройства и соединения.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_AudioQueueBackend` | struct | [include/flashvm/swf_sound_output.h:18](../include/flashvm/swf_sound_output.h#L18) |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `FVM_STYX_PCM_ASYNC_READY` | enum constant | [include/flashvm/styxrpc_pcm_async.h:24](../include/flashvm/styxrpc_pcm_async.h#L24) |
+| `FVM_StyxPcmAsync` | struct | [src/styxrpc/pcm_async.c:28](../src/styxrpc/pcm_async.c#L28) |
+| `FVM_StyxPcmAsyncStatus` | struct | [include/flashvm/styxrpc_pcm_async.h:33](../include/flashvm/styxrpc_pcm_async.h#L33) |
+| `fvm_styxrpc_pcm_async_destroy` | function | [include/flashvm/styxrpc_pcm_async.h:75](../include/flashvm/styxrpc_pcm_async.h#L75) |
+| `fvm_styxrpc_pcm_async_output` | function | [include/flashvm/styxrpc_pcm_async.h:60](../include/flashvm/styxrpc_pcm_async.h#L60) |
+| `fvm_styxrpc_pcm_async_start` | function | [include/flashvm/styxrpc_pcm_async.h:47](../include/flashvm/styxrpc_pcm_async.h#L47) |
+| `fvm_styxrpc_pcm_async_status` | function | [include/flashvm/styxrpc_pcm_async.h:67](../include/flashvm/styxrpc_pcm_async.h#L67) |
+<!-- source-links:end -->

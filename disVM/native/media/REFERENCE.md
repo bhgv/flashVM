@@ -11,3 +11,5 @@
 - [dvm_pcm_tree_serve](reference/dvm_pcm_tree_serve.md) — Serve ordinary audio files over a delegated connection.
 - [dvm_pcm_tree_destroy](reference/dvm_pcm_tree_destroy.md) — Free an immutable publication after server teardown.
 - [disvm-pcm-device](reference/device.md)
+
+- [dvm_pcm_tree_create_queued](reference/dvm_pcm_tree_create_queued.md) — Publish the optional controllable queue.

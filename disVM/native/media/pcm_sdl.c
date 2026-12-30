@@ -48,7 +48,7 @@ static void SDLCALL capture(void *state, Uint8 *bytes, int length)
  * The embedding host initialized SDL audio and negotiated OS permissions.
  * RU: Открыть выбранное SDL-устройство одного направления без смены формата.
  * Хост инициализировал аудио SDL и обеспечил разрешения ОС. */
-static int sdl_open(void *state, unsigned direction, DvmPcmFormat format, void **handle)
+static int sdl_open_device(void *state, unsigned direction, DvmPcmFormat format, int paused, void **handle)
 {
     if (!(SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO))
     {
@@ -84,11 +84,18 @@ static int sdl_open(void *state, unsigned direction, DvmPcmFormat format, void *
         free(pcm);
         return 0;
     }
-    SDL_PauseAudioDevice(pcm->device, 0);
+    SDL_PauseAudioDevice(pcm->device, paused);
     *handle = pcm;
     return 1;
 }
 
+
+/* EN: Preserve the original streaming device's running start.
+ * RU: Сохранить исходный запуск потокового устройства без паузы. */
+static int sdl_open(void *state, unsigned direction, DvmPcmFormat format, void **handle)
+{
+    return sdl_open_device(state, direction, format, 0, handle);
+}
 
 /* EN: Read exactly count bytes from the locked ring, observing cancel and
  * device stop. Failure after partial effects retires the enclosing stream.
@@ -163,3 +170,61 @@ static void sdl_close(void *handle)
 }
 
 const DvmPcmDriver dvm_pcm_sdl = {sdl_open, sdl_recv, sdl_send, sdl_close};
+
+/* EN: Open the controllable FIFO paused, with no pending bytes.
+ * RU: Открыть управляемую FIFO на паузе, без ожидающих байтов. */
+static int queue_open(void *state, DvmPcmFormat format, void **handle)
+{
+    return sdl_open_device(state, DVM_PCM_PLAYBACK, format, 1, handle);
+}
+
+/* EN: Obtain the actual SDL software queue and device pause state.
+ * RU: Получить реальную программную очередь SDL и состояние паузы. */
+static int queue_status(void *handle, size_t *queued, size_t *capacity, int *paused)
+{
+    SdlPcm *pcm = handle;
+    SDL_AudioStatus state = SDL_GetAudioDeviceStatus(pcm->device);
+    if (state != SDL_AUDIO_PAUSED && state != SDL_AUDIO_PLAYING)
+    {
+        return 0;
+    }
+    *queued = SDL_GetQueuedAudioSize(pcm->device);
+    *capacity = PLAYBACK_BYTES;
+    *paused = state == SDL_AUDIO_PAUSED;
+    return *queued <= *capacity;
+}
+
+/* EN: Enqueue the whole block without waiting for playback.
+ * RU: Поставить весь блок в очередь без ожидания воспроизведения. */
+static int queue_submit(void *handle, const void *bytes, size_t count)
+{
+    SdlPcm *pcm = handle;
+    size_t queued, capacity;
+    int paused;
+    return queue_status(handle, &queued, &capacity, &paused) &&
+        count <= capacity - queued && SDL_QueueAudio(pcm->device, bytes, (Uint32)count) == 0;
+}
+
+/* EN: Acknowledge the actual device state after pause/resume.
+ * RU: Подтвердить реальное состояние устройства после pause/resume. */
+static int queue_pause(void *handle, int paused)
+{
+    SdlPcm *pcm = handle;
+    SDL_PauseAudioDevice(pcm->device, paused);
+    return SDL_GetAudioDeviceStatus(pcm->device) ==
+        (paused ? SDL_AUDIO_PAUSED : SDL_AUDIO_PLAYING);
+}
+
+/* EN: Discard native queued data, not samples already dequeued by SDL.
+ * RU: Отбросить данные нативной очереди, не уже извлечённые SDL семплы. */
+static int queue_clear(void *handle)
+{
+    SdlPcm *pcm = handle;
+    size_t queued, capacity;
+    int paused;
+    SDL_ClearQueuedAudio(pcm->device);
+    return queue_status(handle, &queued, &capacity, &paused) && !queued;
+}
+
+const DvmPcmQueueDriver dvm_pcm_sdl_queue =
+    {queue_open, queue_status, queue_submit, queue_pause, queue_clear, sdl_close};

@@ -55,8 +55,8 @@ if (status == FVM_OK)
 владеет очередью, жизненным циклом захвата и поколения, преобразованием
 формата и передачей у владельца. Этот низкоуровневый API автоматически
 не запускает поток захвата. Для вывода
-`fvm_styxrpc_pcm_output` выдаёт существующие синхронные callback
-`FVM_MediaOutput` для хоста с I/O-потоком. Stop выполняет clunk точного
+[`fvm_styxrpc_pcm_output`](../include/flashvm/styxrpc_pcm.h#L63) выдаёт существующие синхронные callback
+[`FVM_MediaOutput`](../include/flashvm/multimedia.h#L80) для хоста с I/O-потоком. Stop выполняет clunk точного
 fid и запрещает последующую запись; он не переоткрывает потенциально
 отозванное право. Не подключать к синхронному владельцу VM так, чтобы
 блокировать выполнение.
@@ -81,3 +81,26 @@ fid и запрещает последующую запись; он не пер�
 Автоматизация парного микшера вывода, захват AVM2 по URL, исключение обхода через все
 автономные фронтенды, камера, клавиатура/мышь/touch и физическая приёмка
 остаются открыты.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_avm1_microphone_frame` | function | [include/flashvm/avm1_microphone.h:64](../include/flashvm/avm1_microphone.h#L64) |
+| `FVM_MediaFrame` | struct | [include/flashvm/multimedia.h:40](../include/flashvm/multimedia.h#L40) |
+| `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `FVM_STYX_PCM_CAPTURE` | macro / define | [include/flashvm/styxrpc_pcm.h:14](../include/flashvm/styxrpc_pcm.h#L14) |
+| `FVM_StyxPcm` | struct | [src/styxrpc/pcm.c:18](../src/styxrpc/pcm.c#L18) |
+| `fvm_styxrpc_pcm_close` | function | [include/flashvm/styxrpc_pcm.h:70](../include/flashvm/styxrpc_pcm.h#L70) |
+| `fvm_styxrpc_pcm_open` | function | [include/flashvm/styxrpc_pcm.h:31](../include/flashvm/styxrpc_pcm.h#L31) |
+| `fvm_styxrpc_pcm_output` | function | [include/flashvm/styxrpc_pcm.h:63](../include/flashvm/styxrpc_pcm.h#L63) |
+| `fvm_styxrpc_pcm_recv` | function | [include/flashvm/styxrpc_pcm.h:44](../include/flashvm/styxrpc_pcm.h#L44) |
+| `fvm_styxrpc_pcm_send` | function | [include/flashvm/styxrpc_pcm.h:54](../include/flashvm/styxrpc_pcm.h#L54) |
+<!-- source-links:end -->

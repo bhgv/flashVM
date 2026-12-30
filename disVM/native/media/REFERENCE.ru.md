@@ -11,3 +11,5 @@
 - [dvm_pcm_tree_serve](reference/dvm_pcm_tree_serve.ru.md) — Обслужить обычные аудиофайлы через выданное соединение.
 - [dvm_pcm_tree_destroy](reference/dvm_pcm_tree_destroy.ru.md) — Освободить неизменяемую публикацию после закрытия сервера.
 - [disvm-pcm-device](reference/device.ru.md)
+
+- [dvm_pcm_tree_create_queued](reference/dvm_pcm_tree_create_queued.ru.md) — Опубликовать необязательную управляемую очередь.
