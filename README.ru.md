@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](docs/GLOBAL_HELP.ru.md)
 
+[R17 · Автоматический выбор GPU и проверка Stage3D](flashVM/doc/STAGE3D_GLES.ru.md).
+
 [R19: потеря и пересоздание Context3D по сигналу хоста](flashVM/doc/FVM_STAGE3D_LOSE.ru.md).
 
 [R18: единый C API кадра видео, 3D и 2D](flashVM/doc/FVM_STAGE_RENDER_FRAME.ru.md).
@@ -48,7 +50,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.2914**. [English](README.md).
+Версия разработки **0.2915**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 На правой полке IDE откройте **Справ.** → [Свои расширения C](ide/tutorials/native-c-start.ru.md) · [AIR ANE и FRE на C](ide/tutorials/fre-c-start.ru.md) · [3D во Flash](ide/tutorials/flash-3d-start.ru.md) · [Просмотр 3D](ide/tutorials/viewer-3d.ru.md). У каждого курса есть [отдельный справочник API](ide/as3/README.ru.md).

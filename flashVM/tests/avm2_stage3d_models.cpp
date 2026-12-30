@@ -8,7 +8,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/graphics_depth.h"
 #include "flashvm/stage.h"
-#include "flashvm/stage3d.h"
+#include "flashvm/stage3d_renderer.h"
 #include "../src/avm2/bound_method.hpp"
 #include "../src/avm2/byte_array.hpp"
 #include "../src/avm2/domain_resource.hpp"
@@ -136,11 +136,11 @@ bool readMesh(std::FILE *input, Mesh &mesh)
  * invocation, including allocation, upload, depth comparison and present.
  * RU: Вернуть байты SWF13 с двумя гостевыми замыканиями. Второе выполняет весь кадр за один вызов,
  * включая создание буферов, загрузку, проверку глубины и показ. */
-Bytes sceneMovie()
+Bytes sceneMovie(bool software)
 {
     const char *names[] = {"requestContext3D", "configureBackBuffer", "createVertexBuffer",
         "createIndexBuffer", "uploadFromVector", "setVertexBufferAt", "createProgram", "upload",
-        "setProgram", "setDepthTest", "clear", "drawTriangles", "present", "less", "open", "frame"};
+        "setProgram", "setDepthTest", "clear", "drawTriangles", "present", "less", "open", "frame", "software"};
     const unsigned char pool = 1 + sizeof(names)/sizeof(*names);
     const unsigned char prefix[] = {16,0,46,0,0,0,0,pool};
     Bytes abc(prefix, prefix+sizeof(prefix));
@@ -161,6 +161,7 @@ Bytes sceneMovie()
     };
     abc.insert(abc.end(), script, script+sizeof(script));
     const unsigned char init[] = {0xd0,0x30, 0xd0,0x40,1,0x6d,1, 0xd0,0x40,2,0x6d,2, 0x47};
+    const unsigned char cpu[] = {0xd1,0x2c,17,0x4f,1,1,0x47}; // plane.requestContext3D("software")
     const unsigned char open[] = {0xd1,0x4f,1,0,0x47}; // plane.requestContext3D()
     // EN: Locals 1..7 hold frame arguments. Locals 8..10 hold the vertex buffer, index buffer and program.
     // RU: В регистрах 1..7 аргументы кадра, в 8..10 буфер вершин, буфер индексов и программа.
@@ -181,7 +182,7 @@ Bytes sceneMovie()
         0xd1,0x4f,13,0,0x47                           // present()
     };
     avm2_test::body(abc, 0,2,1,0,1, init,sizeof(init));
-    avm2_test::body(abc, 1,1,2,1,1, open,sizeof(open));
+    avm2_test::body(abc, 1,2,2,1,1, software ? cpu : open, software ? sizeof(cpu) : sizeof(open));
     avm2_test::body(abc, 2,5,11,1,1, frame,sizeof(frame));
     return avm2_test::movie(abc, 0, false, 13);
 }
@@ -328,13 +329,22 @@ unsigned int pixel(const unsigned char *pixels, unsigned int x, unsigned int y)
 }
 
 
+#include "avm2_stage3d_models_compare.inc"
+
+
 /* [GC:] EN: Draw both meshes on one plane of context. Fail if setup fails
  * or reversing face order after collection changes colour or depth.
  * RU: Нарисовать обе модели на одном слое context. Вернуть false при ошибке
  * подготовки или изменении цвета или глубины при обратном обходе после сборки. */
-bool run(FVM_Context *context, const Mesh *meshes)
+bool run(FVM_Context *context, const Mesh *meshes, int policy, bool &skipped)
 {
-    const Bytes movie = sceneMovie();
+    FVM_Stage3DRendererInfo info;
+    info.struct_size = sizeof(info);
+    const bool software = policy == FVM_STAGE3D_CPU;
+    const Bytes movie = sceneMovie(software);
+    CHECK(fvm_stage3d_set_renderer(context, -1) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_stage3d_set_renderer(context, software ? FVM_STAGE3D_ALLOW_SOFTWARE_GL : policy) == FVM_OK);
+    CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_NOT_FOUND);
     avm2_test::Trace trace;
     CHECK(fvm_context_set_avm2_api_profile(context, FVM_AVM2_API_FP11_0) == FVM_OK);
     CHECK(avm2_test::first_frame(movie, trace, context) == FVM_OK);
@@ -345,16 +355,33 @@ bool run(FVM_Context *context, const Mesh *meshes)
     CHECK(plane);
     FVM_Value arg = object(plane);
     CHECK(guest(trace.root, 1, 1, &arg) && !load_object(plane, PlaneContext));
+    // EN: Changing policy cannot redirect a pending request, even before its first draw.
+    // RU: Смена политики не затрагивает уже поставленный запрос даже до первого кадра.
+    CHECK(fvm_stage3d_set_renderer(context, FVM_STAGE3D_CPU) == FVM_OK);
     CHECK(fvm_stage_prepare_render(context) == FVM_OK);
+    CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_OK && info.policy == policy);
+    std::printf("policy=%d GLES=%d hardware=%d renderer=%s status=%s\n",
+        policy, info.gles, info.hardware, info.renderer, info.status);
+    CHECK(!software || (!info.gles && !info.renderer[0]));
+    CHECK(policy != FVM_STAGE3D_AUTO || info.gles == info.hardware);
+    if (policy == FVM_STAGE3D_ALLOW_SOFTWARE_GL && !info.gles)
+    {
+        skipped = true;
+        return true;
+    }
     FVM_Object *device = load_object(plane, PlaneContext);
     CHECK(device);
-    Frame normal;
+    Frame images[2];
     Frame reversed;
     for (unsigned int scene = 0; scene < 2; ++scene)
     {
+        Frame &normal = images[scene];
         CHECK(draw(trace.root, device, meshes[scene], false) && capture(context, 2*scene+1, normal));
         CHECK(fvm_gc_collect(context, 0) == FVM_OK);
         CHECK(draw(trace.root, device, meshes[scene], true) && capture(context, 2*scene+2, reversed));
+        CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_OK);
+        std::printf("GLES=%lu CPU=%lu %s\n", info.gles_draws, info.cpu_draws, info.status);
+        CHECK((info.gles ? info.gles_draws : info.cpu_draws) == 2U * (scene + 1U));
         CHECK(!std::memcmp(normal.rgba, reversed.rgba, FrameSize));
         CHECK(!std::memcmp(normal.depth, reversed.depth, FrameSize));
         CHECK(pixel(normal.rgba, 0, 0) == 0);
@@ -371,6 +398,15 @@ bool run(FVM_Context *context, const Mesh *meshes)
             CHECK(pixel(normal.rgba, 35, 57) == 0 && pixel(normal.rgba, 48, 53) == 0xff694e);
         }
     }
+    if (info.gles)
+    {
+        CHECK(compareModels(trace.root, plane, device, meshes, images, policy));
+    }
+    CHECK(fvm_stage3d_lose(context, 0) == FVM_OK);
+    CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_NOT_FOUND);
+    CHECK(fvm_stage_prepare_render(context) == FVM_OK);
+    CHECK(fvm_stage3d_renderer_info(context, 0, &info) == FVM_OK && info.policy == policy);
+    CHECK(!info.gles_draws && !info.cpu_draws);
     return true;
 }
 }
@@ -382,7 +418,16 @@ bool run(FVM_Context *context, const Mesh *meshes)
  * проверок интерпретатора и доступного JIT без ASC, окна и GPU. */
 int main(int argc, char **argv)
 {
-    if (argc != 3)
+    int policy = FVM_STAGE3D_AUTO;
+    if (argc == 4 && !std::strcmp(argv[3], "--gles"))
+    {
+        policy = FVM_STAGE3D_ALLOW_SOFTWARE_GL;
+    }
+    else if (argc == 4 && !std::strcmp(argv[3], "--software"))
+    {
+        policy = FVM_STAGE3D_CPU;
+    }
+    else if (argc != 3)
     {
         return 1;
     }
@@ -409,21 +454,22 @@ int main(int argc, char **argv)
         return 1;
     }
     bool ok = true;
-    for (int jit = 0; ok && jit <= (fvm_jit_available() ? 1 : 0); ++jit)
+    bool skipped = false;
+    for (int jit = 0; ok && !skipped && jit <= (fvm_jit_available() ? 1 : 0); ++jit)
     {
         FVM_Context *context = 0;
         FVM_ExecutionStats stats;
         stats.struct_size = sizeof(stats);
         ok = fvm_context_create(runtime, &context) == FVM_OK &&
             fvm_execution_set_mode(context, jit ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER, 0) == FVM_OK &&
-            run(context, meshes) && fvm_execution_get_stats(context, &stats) == FVM_OK &&
+            run(context, meshes, policy, skipped) && fvm_execution_get_stats(context, &stats) == FVM_OK &&
             (jit ? stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
-        std::printf("Stage3D models %s %s\n", jit ? "JIT" : "interpreter", ok ? "PASS" : "FAIL");
+        std::printf("Stage3D models %s %s\n", jit ? "JIT" : "interpreter", skipped ? "SKIP" : ok ? "PASS" : "FAIL");
         if (context)
         {
             fvm_context_destroy(context);
         }
     }
     fvm_runtime_destroy(runtime);
-    return ok ? 0 : 1;
+    return ok ? (skipped ? 77 : 0) : 1;
 }

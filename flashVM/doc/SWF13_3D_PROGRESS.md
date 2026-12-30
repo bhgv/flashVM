@@ -1,5 +1,7 @@
 # SWF 10–43 progress
 
+**0.2915** · [R17 · Automatic GPU selection and Stage3D checks](STAGE3D_GLES.md). Baseline and baselineConstrained can use GLES 3 with CPU fallback. The probe and two-scene comparison passed on software Mesa. No physical adapter was available. Physical Linux, Android and Windows runs and measurements of frame time and resources are outstanding.
+
 Continuation / plan: [AIR and SWF 44–51: R49–R55, C ABI, DisVM and ANE/FRE](AIR_COMPATIBILITY_ROADMAP.md).
 
 [Русский](SWF13_3D_PROGRESS.ru.md) · [Roadmap R01–R55](SWF13_3D_ROADMAP.md)

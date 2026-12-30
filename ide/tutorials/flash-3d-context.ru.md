@@ -18,7 +18,7 @@ private function start3D():void {
     plane = stage.stage3Ds[0];
     plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
     plane.addEventListener(ErrorEvent.ERROR, failed);
-    plane.requestContext3D(Context3DRenderMode.SOFTWARE);
+    plane.requestContext3D(Context3DRenderMode.AUTO);
 }
 private function failed(e:ErrorEvent):void {
     trace("Stage3D", e.text);
@@ -41,6 +41,8 @@ private function ready(e:Event):void {
 ```
 
 Все двенадцать видимых пикселей остаются красными. Вторая очистка окрашивает рабочий буфер в зелёный. Чтобы увидеть зелёный, добавьте после неё второй `ctx.present()`. Для проверки на глаз замените в копии 4 и 3 на 320 и 240. Если область скрыта, проверьте plane.visible, положение слоя и непрозрачные объекты 2D поверх него.
+
+Сравните вывод с запуском в режиме `Context3DRenderMode.SOFTWARE`. Даже если driverInfo изменится, порядок цветов сохранится. Очистка и показ кадра не увеличивают счётчик рисования треугольников. Чтобы увидеть изменение [gles_draws или cpu_draws](flash-3d-api-host.ru.md), дойдите до [первого шейдера](flash-3d-agal.ru.md).
 
 ## 3. Повторите проверку с хостом
 

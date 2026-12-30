@@ -1,4 +1,4 @@
-# Stage3D: software context and owner boundary (FP11.0 / SWF 13)
+# Stage3D: context and owner boundary (FP11.0 / SWF 13)
 
 [AS3 programs (R14)](AVM2_STAGE3D_PROGRAMS.md).
 
@@ -15,7 +15,7 @@
 ## Architecture
 
 Stage3D introduces a presentation plane distinct from the ordinary display list.
-R13–R18 provide zero to four portable CPU planes on the active main Stage.
+R13–R18 provide zero to four portable planes on the active main Stage.
 An embedding context defaults to one; the desktop selects four.
 The plane and its Context3D are managed native values. The VM keeps their
 identities through GC; the Context3D owns an actual graphics device, not a
@@ -35,11 +35,11 @@ are introduced.
 | `Stage3D.context3D:Context3D` | Read-only; null until creation and after disposal. |
 | `Stage3D.x, y:Number` | Mutable placement in Stage pixels; starts at 0. Used by the host compositor for the presented layer. |
 | `Stage3D.visible:Boolean` | Initially true; stored independently of context and rendering. |
-| `Stage3D.requestContext3D(mode:String = "auto"):void` | Queue an owner request; auto and software select CPU; unknown mode raises ArgumentError. Every accepted request has its own completion boundary; each plane's pending queue is bounded to 1024. One request per render boundary, round-robin across planes. |
+| `Stage3D.requestContext3D(mode:String = "auto"):void` | Queue an owner request; auto [probes GLES](STAGE3D_GLES.md), software selects CPU; unknown mode raises ArgumentError. Every accepted request has its own completion boundary; each plane's pending queue is bounded to 1024. One request per render boundary, round-robin across planes. |
 | `Context3DRenderMode.AUTO, SOFTWARE` | Read-only strings auto and software. |
 | `Event.CONTEXT3D_CREATE` | String context3DCreate, delivered on the plane after a context exists. |
 | `ErrorEvent.ERROR` | Delivered on the plane on device-creation failure. |
-| `Context3D.driverInfo:String` | "Software (FlashVM CPU RGBA8)" for a live CPU device; "Disposed" for a retired handle. |
+| `Context3D.driverInfo:String` | [Driver and counters](FVM_STAGE3D_RENDERER_INFO.md). A live context reports CPU, hybrid OpenGL ES 3 or diagnostic software GLES. A retired handle reports "Disposed". |
 | [Context3D.configureBackBuffer](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) · [fvm_stage_set_display_scale](FVM_STAGE_SET_DISPLAY_SCALE.md) | Positive pixels ≤ 4096 and within the device's 32 MiB logical budget. [antiAlias](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) accepts 0, 2, 4 or 8; true (default) allocates D24S8 per sample, false allocates color only; other counts raise Error. Prior surfaces survive refused configuration. |
 | `Context3D.clear(red:Number=0,green:Number=0,blue:Number=0,alpha:Number=1,depth:Number=1,stencil:uint=0,mask:uint=0xffffffff):void` | Fill the active render target; components clamp to [0,1] and round to RGBA8, NaN to zero. Mask bits 0/1/2 select color/depth/stencil. Absent attachments have no effect. Requires configured surface. |
 | `Context3D.present():void` | Copy back to front, end a selected texture scope and advance the native presentation serial. Request a host redraw. |
@@ -65,7 +65,7 @@ are introduced.
 ## Current boundaries
 
 The four-plane limit and CPU backend are explicit portable FlashVM decisions,
-not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. [Shader texture sampling](GRAPHICS_AGAL_TEXTURE.md) is available in the CPU reference. [Reference AS3 targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) support 2D and cube faces, temporary D24S8 and a first-clear gate. No automatic LOD, hardware driver or physical GPU verification here. [Stage layer composition](FVM_STAGE3D_COMPOSITE.md) reads front above video and below the 2D display list.
+not a claim of Adobe desktop GPU equivalence. AGAL triangle drawing with optional D24S8, depth and [stencil](AVM2_CONTEXT3D_STENCIL.md) is available. [Shader texture sampling](GRAPHICS_AGAL_TEXTURE.md) is available in the CPU reference. [Reference AS3 targets](AVM2_CONTEXT3D_SET_RENDER_TO_TEXTURE.md) support 2D and cube faces, temporary D24S8 and a first-clear gate. See [driver support and remaining limits](STAGE3D_GLES.md). [Stage layer composition](FVM_STAGE3D_COMPOSITE.md) reads front above video and below the 2D display list.
 The second profile argument is admitted from FP11.4; later profiles and exact constrained presentation remain in their roadmap stages. The new host readback is a FlashVM extension, not an Adobe API.
 The logical budget is per device, not process RSS.
 
@@ -81,7 +81,7 @@ The logical budget is per device, not process RSS.
 
 [drawToBitmapData](AVM2_CONTEXT3D_DRAW_TO_BITMAP_DATA.md) captures the active surface without presenting.
 
-See the [C composition API](FVM_STAGE3D_COMPOSITE.md) for visibility, placement, stage-to-raster view and clipping. Up to four independent software planes; native GPU and physical host validation remain open.
+See the [C composition API](FVM_STAGE3D_COMPOSITE.md) for visibility, placement, stage-to-raster view and clipping. Up to four independent planes. Physical host validation remains open.
 
 ## Multiple planes and hosting
 

@@ -3,6 +3,7 @@
  * RU: Общие пределы устройства и жизнь ресурсов независимо от провайдера.
  */
 #include "graphics_device_internal.h"
+#include "graphics_acceleration.h"
 #include "graphics_stencil_private.h"
 #include "graphics_target_private.h"
 #include "graphics_multisample_private.h"
@@ -429,6 +430,7 @@ FVM_API FVM_Result fvm_graphics_device_lose(FVM_GraphicsDevice *device)
             fvm_graphics_device_release_storage(device, entry);
         }
     }
+    fvm_graphics_accelerator_drop(device);
     fvm_graphics_target_drop(device);
     device->backend.drop(device->state);
     device->backend.lose(device->state);

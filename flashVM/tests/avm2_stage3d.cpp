@@ -9,7 +9,7 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
-#include "flashvm/stage3d.h"
+#include "flashvm/stage3d_renderer.h"
 #include "flashvm/graphics_vertex.h"
 #include "../src/avm2/stage3d_objects.hpp"
 #include "../src/capi/graphics_device_internal.h"
@@ -316,6 +316,7 @@ bool run(FVM_Runtime *runtime, const Bytes &film, FVM_AVM2ApiProfile profile,
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_stage3d_set_renderer(context, FVM_STAGE3D_CPU) == FVM_OK &&
         fvm_context_set_avm2_api_profile(context, profile) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK;
@@ -376,6 +377,7 @@ bool run_host_loss(FVM_Runtime *runtime, const Bytes &film, FVM_ExecutionMode mo
     Trace output;
     int redraw = 0;
     bool ok = fvm_context_create(runtime, &context) == FVM_OK &&
+        fvm_stage3d_set_renderer(context, FVM_STAGE3D_CPU) == FVM_OK &&
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK &&
         first_frame(film, output, context) == FVM_OK &&

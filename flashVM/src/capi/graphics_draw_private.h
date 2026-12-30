@@ -35,6 +35,7 @@ typedef struct FvmDrawTarget
     const struct FVM_GraphicsMrtOptions *mrt; /* Borrowed per-slot state / Параметры целей. */
     unsigned int half_color_mask; /* RGBA16F attachment slots / Цели RGBA16F. */
     unsigned int color_mask; /* Exact attached/output masks / Точная маска целей/выходов. */
+    int measure; /* Bound work without touching pixels / Оценка работы без записи. */
     unsigned int shader_depth; /* Late depth test for od / Поздняя проверка od. */
     unsigned int derivative_quad; /* Aligned quad for derivatives or converged mip / Квадрат производных или mip. */
     unsigned int width;              /* Full backbuffer width / Ширина back. */

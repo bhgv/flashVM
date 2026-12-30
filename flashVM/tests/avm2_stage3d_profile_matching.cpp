@@ -15,7 +15,7 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
-#include "flashvm/stage3d.h"
+#include "flashvm/stage3d_renderer.h"
 #include <cstdio>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr,"Stage3D matching:%d: %s\n",__LINE__,#x); return false; } } while (0)
@@ -313,6 +313,7 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     CHECK(fault(context,call(modern,Match,2,args,out)) && requests(*empty).count == 0);
     CHECK(listen(modern,empty,"context3DCreate") && call(modern,Match,2,args,out) == FVM_OK &&
         requests(*empty).count == 1 && !load_object(empty,PlaneContext));
+    CHECK(requests(*empty).profiles[requests(*empty).head] == RequestConstrainedThenBaseline);
     // No software fallback even though baseline CPU exists. Snapshot is independent.
     // Нет подмены GPU программным baseline; снимок независим.
     profiles->elements.set_string(0, "bad");
@@ -454,6 +455,7 @@ int main()
                     FVM_ExecutionStats stats;
                     stats.struct_size = sizeof(stats);
                     const bool pass = fvm_context_create(runtime,&context) == FVM_OK &&
+                        fvm_stage3d_set_renderer(context, FVM_STAGE3D_CPU) == FVM_OK &&
                         fvm_execution_set_mode(context,modes[m],0) == FVM_OK &&
                         fvm_gc_string_mode(context,FVM_GC_STRINGS_TRACED) == FVM_OK &&
                         run(context,v,order != 0,caps[p]) && fvm_gc_collect(context,0) == FVM_OK &&

@@ -18,7 +18,7 @@ private function start3D():void {
     plane = stage.stage3Ds[0];
     plane.addEventListener(Event.CONTEXT3D_CREATE, ready);
     plane.addEventListener(ErrorEvent.ERROR, failed);
-    plane.requestContext3D(Context3DRenderMode.SOFTWARE);
+    plane.requestContext3D(Context3DRenderMode.AUTO);
 }
 private function failed(e:ErrorEvent):void {
     trace("Stage3D", e.text);
@@ -41,6 +41,8 @@ private function ready(e:Event):void {
 ```
 
 All twelve visible pixels stay red. The second clear turns the working buffer green. Add a second `ctx.present()` after it to publish green. For visual inspection change 4 and 3 to 320 and 240 in your copy. If the area stays hidden, check plane.visible, its position and any opaque 2D overlay.
+
+Compare this trace with a run using `Context3DRenderMode.SOFTWARE`. The colour sequence stays the same even if driverInfo changes. Clearing and presenting alone do not count as a triangle draw. To observe a change in [gles_draws or cpu_draws](flash-3d-api-host.md), continue to the [first shader](flash-3d-agal.md).
 
 ## 3. Repeat with the native runner
 

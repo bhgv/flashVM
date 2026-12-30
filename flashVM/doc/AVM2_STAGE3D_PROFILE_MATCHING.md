@@ -56,16 +56,8 @@ software baseline explicitly use the existing single-profile request instead.
   cannot overlap any queued request on that plane, in either direction.
   Rejection leaves the queue and live generation unchanged. Existing ordinary
   requests retain the 1024-entry per-plane FIFO and round-robin processing.
-- Admission copies no managed vector or string into the queue; the only
-  captured data is a request kind. Mutation or collection of the vector
-  cannot change the pending completion. This is sufficient for the
-  unavailable-provider path; a future GPU implementation must capture the
-  actual ordered list and negotiate according to the hardware contract.
-- Matching requires hardware. The current provider cannot satisfy it, even
-  if CPU baseline is live. It consumes the pending request, dispatches
-  ErrorEvent.error at the render boundary and keeps any live context.
-  A recognized single-profile baselineExtended request fails asynchronously by default.
-  [Explicit host opt-in](AVM2_STAGE3D_EXTENDED.md) enables the CPU reference subset, not GPU matching.
+- The queue captures the host policy, hardware requirement and the ordered choice among the two baseline profiles. If baselineConstrained comes first but is occupied on another plane, a later baseline becomes eligible. Mutating or collecting the vector after the request has no effect.
+- [GLES detection](STAGE3D_GLES.md) must find a hardware driver. Otherwise the event is ErrorEvent.error, including on diagnostic software GL, and any live context survives. [CPU reference budgets](AVM2_STAGE3D_EXTENDED.md) enable single requests only.
 - The concrete profile is recorded when a baseline/constrained generation is
   created. Context loss recreates the same concrete profile; historical
   handles retain their recorded name even after disposal (FlashVM diagnostic
@@ -82,7 +74,7 @@ and interpreter/native JIT (96 combinations). It checks reflection, immutable
 profile, argument errors, missing listener, queue exclusion, mutation/GC,
 asynchronous errors, preservation of a live generation and loss/recreation.
 
-Successful hardware negotiation, hardware baselineExtended, extended compressed textures, additional rectangle formats (BGRA/NPOT now covered by [RectangleTexture](AVM2_RECTANGLE_TEXTURE.md)), hardware-specific limits and historical
+Verification on a physical GPU, hardware baselineExtended, extended compressed textures, additional rectangle formats (BGRA/NPOT now covered by [RectangleTexture](AVM2_RECTANGLE_TEXTURE.md)), hardware-specific limits and historical
 exception/acceptance comparisons remain open. No R24 completion is claimed.
 
 [Profile decoder](../src/avm2/stage3d_profiles.cpp#L38) ·

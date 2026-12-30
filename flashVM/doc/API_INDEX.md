@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R17 · Automatic GPU selection and Stage3D checks](STAGE3D_GLES.md) · [fvm_stage3d_set_renderer](FVM_STAGE3D_SET_RENDERER.md) · [fvm_stage3d_renderer_info](FVM_STAGE3D_RENDERER_INFO.md)
+
 [R55 · Exact 32-bit integers in FRE](FRE_ADAPTER.md#integers) · [FREGetObjectAsInt32](FREGETOBJECTASINT32.md) · [FRENewObjectFromInt32](FRENEWOBJECTFROMINT32.md) · [FREGetObjectAsUint32](FREGETOBJECTASUINT32.md) · [FRENewObjectFromUint32](FRENEWOBJECTFROMUINT32.md)
 
 [R55 · Asynchronous FRE events for AVM2](FRE_ADAPTER.md#status) · [FREDispatchStatusEventAsync](FREDISPATCHSTATUSEVENTASYNC.md) · [fvm_fre_context_poll_status](FVM_FRE_CONTEXT_POLL_STATUS.md) · [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.md)
@@ -722,6 +724,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:88](../include/flashvm/stage3d.h#L88) |
 | `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:97](../include/flashvm/stage3d.h#L97) |
 | `fvm_stage3d_memory` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
+| `fvm_stage3d_renderer_info` | function | [include/flashvm/stage3d_renderer.h:46](../include/flashvm/stage3d_renderer.h#L46) |
+| `fvm_stage3d_set_renderer` | function | [include/flashvm/stage3d_renderer.h:39](../include/flashvm/stage3d_renderer.h#L39) |
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:61](../include/flashvm/stage.h#L61) |
 | `fvm_stage_get_quality` | function | [include/flashvm/stage.h:72](../include/flashvm/stage.h#L72) |
 | `fvm_stage_get_update` | function | [include/flashvm/stage.h:115](../include/flashvm/stage.h#L115) |

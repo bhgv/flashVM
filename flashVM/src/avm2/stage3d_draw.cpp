@@ -19,15 +19,7 @@ namespace
 FVM_Result charge(void *state, size_t units)
 {
     FVM_ExecutionWorkScope &work = *static_cast<FVM_ExecutionWorkScope *>(state);
-    while (units--)
-    {
-        const FVM_Result result = work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-    }
-    return FVM_OK;
+    return work.step(units);
 }
 }
 

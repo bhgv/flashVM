@@ -1,5 +1,7 @@
 [Global help for every component](docs/GLOBAL_HELP.md)
 
+[R17 · Automatic GPU selection and Stage3D checks](flashVM/doc/STAGE3D_GLES.md).
+
 [R19: host-reported Context3D loss and recreation](flashVM/doc/FVM_STAGE3D_LOSE.md).
 
 [R18: common C API for video, 3D and 2D frame](flashVM/doc/FVM_STAGE_RENDER_FRAME.md).
@@ -44,7 +46,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2914**. [Русская версия](README.ru.md).
+Development version **0.2915**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 On the IDE right shelf open **Help** → [Native C](ide/tutorials/native-c-start.md) · [AIR ANE and FRE in C](ide/tutorials/fre-c-start.md) · [Flash 3D](ide/tutorials/flash-3d-start.md) · [3D viewer](ide/tutorials/viewer-3d.md). Each course has a [separate API reference](ide/as3/README.md).

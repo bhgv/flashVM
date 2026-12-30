@@ -370,6 +370,10 @@ FVM_Result fvm_draw_raster(FvmDrawTarget *target,
         return FVM_UNSUPPORTED;
     }
     target->samples_left -= samples;
+    if (target->measure)
+    {
+        return FVM_OK;
+    }
     for (y = rect.y; y < rect.y + rect.height; ++y)
     {
         /* EN: Budget/cancellation check before each row, even uncovered pixels.

@@ -1,12 +1,12 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Own host-admitted software Stage3D planes per presented movie. Native data
+ * [GC:] EN: Own host-admitted Stage3D planes per presented movie. Native data
  * belongs to a managed Context3D, never to a generated code pointer.
- * RU: Владеть допущенными программными 3D-плоскостями фильма. Нативными данными
+ * RU: Владеть допущенными 3D-плоскостями фильма. Нативными данными
  * владеет управляемый Context3D, а не указатель сгенерированного кода.
  */
 #include "stage3d_private.hpp"
 #include "stage3d_requests.hpp"
-#include "../capi/graphics_device_internal.h"
+#include "../capi/graphics_acceleration.h"
 #include "stage.hpp"
 #include "abc_ids.h"
 #include "builtin_version.hpp"
@@ -29,8 +29,8 @@ namespace
 using namespace fvm_movieclip_storage;
 
 
-/* EN: Release a CPU device once, including all its native buffers and surfaces.
- * RU: Удалить CPU-устройство ровно один раз вместе с буферами и поверхностями. */
+/* EN: Release a graphics device once, including all its native buffers and surfaces.
+ * RU: Удалить графическое устройство ровно один раз вместе с буферами и поверхностями. */
 void release_device(void *opaque)
 {
     Stage3DDeviceLease *lease = static_cast<Stage3DDeviceLease *>(opaque);
@@ -77,11 +77,32 @@ FVM_Result plane_handle(FVM_Object &stage, unsigned int index, FVM_Value &out)
 }
 
 
-/* [GC:] EN: Allocate one managed context and transfer the CPU device only
+/* [GC:] EN: Check other planes at dequeue time. A constrained lease may
+ * have become free since a matching vector was copied into the queue.
+ * RU: Проверить другие слои при извлечении запроса. Ограниченный профиль
+ * мог освободиться с момента копирования вектора в очередь. */
+bool constrained_busy(FVM_Object &plane)
+{
+    FVM_Object *stage = load_object(&plane, PlaneStage);
+    for (unsigned int index = 0; index < plane.owner->stage3d_host.count; ++index)
+    {
+        FVM_Object *other = load_object(stage, Stage3DPlaneSlot + index);
+        FVM_Object *handle = other && other != &plane ? load_object(other, PlaneContext) : 0;
+        Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
+        if (lease && lease->constrained)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* [GC:] EN: Allocate one managed context and transfer the graphics device only
  * after all managed edges are installed. Failed creation leaves no live context.
- * RU: Выделить управляемый контекст и передать CPU-устройство после создания
+ * RU: Выделить управляемый контекст и передать устройство после создания
  * всех управляемых связей. Отказ не оставляет живого контекста. */
-FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
+FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind, int policy, bool hardware)
 {
     FVM_Context *context = plane.owner;
     const bool constrained = kind == RequestConstrained;
@@ -90,20 +111,6 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     const bool standard = limited || kind == RequestStandard;
     FVM_Object *old = load_object(&plane, PlaneContext);
     FVM_ObjectRootScope retained(context, old);
-    if (constrained)
-    {
-        FVM_Object *stage = load_object(&plane, PlaneStage);
-        for (unsigned int index = 0; index < context->stage3d_host.count; ++index)
-        {
-            FVM_Object *other = load_object(stage, Stage3DPlaneSlot + index);
-            FVM_Object *handle = other && other != &plane ? load_object(other, PlaneContext) : 0;
-            Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
-            if (lease && lease->constrained)
-            {
-                return FVM_UNSUPPORTED;
-            }
-        }
-    }
     FVM_Value value;
     FVM_Result result = new_library_value(context, NativeContext3D, value);
     if (result != FVM_OK)
@@ -138,6 +145,12 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     {
         return result;
     }
+    fvm_graphics_accelerate(device, policy);
+    if (hardware && !device->renderer.hardware)
+    {
+        fvm_graphics_device_destroy(device);
+        return FVM_UNSUPPORTED;
+    }
     Stage3DDeviceLease *lease = new (std::nothrow) Stage3DDeviceLease;
     if (!lease)
     {
@@ -153,6 +166,7 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind)
     lease->extended = extended;
     lease->standard = standard;
     lease->device = device;
+    lease->hardware_only = hardware;
     lease->atf = 0;
     lease->owners = 1;
     value.object->resource = lease;
@@ -335,7 +349,13 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     /* EN: Consume one request before callbacks and rotate to the next slot.
      * RU: Поглотить один запрос до callback, затем перейти к следующему слою. */
     PlaneRequests &queue = requests(*plane);
-    const Stage3DRequestKind kind = queue.profiles[queue.head];
+    Stage3DRequestKind kind = queue.profiles[queue.head];
+    if (kind == RequestConstrainedThenBaseline)
+    {
+        kind = constrained_busy(*plane) ? RequestBaseline : RequestConstrained;
+    }
+    const int requested = queue.renderer[queue.head];
+    const bool hardware = queue.hardware[queue.head];
     const bool constrained = kind == RequestConstrained;
     queue.head = (queue.head + 1U) % PlanePendingLimit;
     --queue.count;
@@ -357,26 +377,43 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     const bool extended = kind == RequestExtended;
     const bool limited = kind == RequestStandardConstrained;
     const bool standard = limited || kind == RequestStandard;
+    /* EN: Extended and Standard reference budgets explicitly select CPU.
+     * RU: Эталонные бюджеты Extended и Standard явно выбирают CPU. */
+    const int policy = extended || standard ? FVM_STAGE3D_CPU : requested;
     const unsigned long budget = standard ? host.standard_bytes : (extended ? host.extended_bytes : 0);
     /* EN: FP17 declares the name. No provider implements the required AGAL3 features.
      * RU: В FP17 имя объявлено. Провайдера с нужными возможностями AGAL3 пока нет. */
     const bool unavailable = kind == RequestHardwareMatch || kind == RequestStandardExtended ||
-        ((extended || standard) && !budget);
-    FVM_Result result = unavailable ? FVM_UNSUPPORTED :
-        (lease && lease->constrained == constrained && lease->extended == extended &&
-         lease->standard == standard && lease->device->standard_constrained == limited &&
-         (!budget || lease->device->config.byte_limit == budget) ? FVM_OK : create_context(*plane, kind));
+        (constrained && constrained_busy(*plane)) || ((extended || standard) && !budget);
+    const bool reusable = lease && lease->hardware_only == hardware &&
+        (!hardware || (lease->device->renderer.hardware && lease->device->renderer.policy == policy)) &&
+        lease->constrained == constrained && lease->extended == extended &&
+        lease->standard == standard && lease->device->standard_constrained == limited &&
+        (!budget || lease->device->config.byte_limit == budget);
+    FVM_Result result = FVM_UNSUPPORTED;
+    if (!unavailable && reusable)
+    {
+        if (lease->device->renderer.policy != policy)
+        {
+            fvm_graphics_accelerate(lease->device, policy);
+        }
+        result = FVM_OK;
+    }
+    else if (!unavailable)
+    {
+        result = create_context(*plane, kind, policy, hardware);
+    }
     if (result == FVM_OK)
     {
         return service_event(*plane, NativeEvent, "context3DCreate");
     }
     FVM_Value reason;
-    result = fvm_value_string(&reason, kind == RequestHardwareMatch ? "No matching hardware Stage3D profile" :
+    result = fvm_value_string(&reason, hardware ? "No matching hardware Stage3D profile" :
         kind == RequestExtended ? "The extended Stage3D profile is unavailable" :
         kind == RequestStandardExtended ? "The standardExtended Stage3D profile is unavailable" :
         limited ? "The standardConstrained Stage3D profile is unavailable" :
         kind == RequestStandard ? "The standard Stage3D profile is unavailable" :
-        "Unable to initialize the FlashVM software graphics context");
+        "Unable to initialize the FlashVM graphics context");
     return result == FVM_OK ? service_event(*plane, NativeErrorEvent, "error", &reason) : result;
 }
 
@@ -450,54 +487,6 @@ bool stage3d_placement(FVM_Context *context, unsigned int index, double &x, doub
     y = load_slot(plane, PlaneY).number;
     visible = load_slot(plane, PlaneVisible).boolean;
     return true;
-}
-
-/* [GC:] EN: Retire a single native device after the host reports loss.
- * The current plane and context remain rooted until the lease is dropped.
- * RU: Удалить отдельное устройство после сообщения хоста о потере.
- * Плоскость и контекст удерживаются до удаления записи владения. */
-FVM_Result stage3d_host_lose(FVM_Context *context, unsigned int index)
-{
-    if (!context || index >= context->stage3d_host.count)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Object *stage = 0;
-    FVM_Result result = main_stage(context, false, stage);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_Object *plane = stage ? load_object(stage, Stage3DPlaneSlot + index) : 0;
-    FVM_Object *handle = plane ? load_object(plane, PlaneContext) : 0;
-    FVM_GraphicsDevice *device = handle ? context3d_live(*handle) : 0;
-    if (!device)
-    {
-        return FVM_NOT_FOUND;
-    }
-    FVM_ObjectRootScope retained_plane(context, plane);
-    FVM_ObjectRootScope retained_handle(context, handle);
-    result = fvm_stage_request_update(context);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    const Stage3DDeviceLease *lease = context3d_live_lease(*handle);
-    const Stage3DRequestKind kind = device->standard_constrained ? RequestStandardConstrained :
-        lease->standard ? RequestStandard : lease->extended ? RequestExtended :
-        (lease->constrained ? RequestConstrained : RequestBaseline);
-    result = fvm_graphics_device_lose(device);
-    if (result == FVM_OK)
-    {
-        context3d_dispose(*handle);
-        /* EN: Collapse the lost generation's requests to a single recreate.
-         * RU: Заменить запросы потерянного поколения одним пересозданием. */
-        stage3d_clear_requests(*plane);
-        PlaneRequests &queue = requests(*plane);
-        queue.profiles[0] = kind;
-        queue.count = 1;
-    }
-    return result;
 }
 
 }

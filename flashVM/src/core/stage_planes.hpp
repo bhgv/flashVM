@@ -5,7 +5,7 @@
 #ifndef FVM_STAGE_PLANES_HPP
 #define FVM_STAGE_PLANES_HPP
 #include "stage_video.hpp"
-#include "flashvm/stage3d.h"
+#include "flashvm/stage3d_renderer.h"
 
 
 /* EN: Scalar owner-thread Stage3D policy, independent of managed plane roots.
@@ -18,13 +18,14 @@ struct FVM_Stage3DHostState
     unsigned long extended_bytes; /* Explicit reference budget / Явный бюджет. */
     double density;     /* Host pixels per logical unit / Плотность пикселей. */
     double zoom;        /* Independent browser zoom / Масштаб браузера. */
+    int renderer;       /* Future auto requests / Будущие запросы auto. */
     int alpha;          /* EN: 0 opaque, 1 source-over / RU: Режим альфы. */
 
 
-    /* EN: One lazy software plane and historical opaque presentation.
-     * RU: Один ленивый программный слой и непрозрачный исторический вывод. */
+    /* EN: One lazy automatic plane and historical opaque presentation.
+     * RU: Один ленивый автоматический слой и непрозрачный исторический вывод. */
     FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), standard_bytes(0), extended_bytes(0),
-        density(1), zoom(1), alpha(0)
+        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), alpha(0)
     {
     }
 };

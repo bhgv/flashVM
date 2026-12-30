@@ -1,5 +1,7 @@
 # Выбор графического провайдера: Clutter3D, Cogl и Stage3D
 
+**0.2915** · [R17 · Автоматический выбор GPU и проверка Stage3D](STAGE3D_GLES.ru.md). Для baseline и baselineConstrained подключён GLES 3 с возвратом на CPU. Пробная отрисовка и сравнение двух сцен прошли на программной Mesa. Физических адаптеров в среде нет. Нужны прогоны на GPU Linux, Android и Windows, а также проверка времени кадра и ресурсов.
+
 [English](GRAPHICS_BACKEND_CHOICES.md) · [ABI устройства](GRAPHICS_DEVICE.ru.md) ·
 [Роадмап R12–R18](SWF13_3D_ROADMAP.ru.md) ·
 [Фронтенд Clutter3D](../examples/frontends/clutter3d/README.md)

@@ -36,7 +36,9 @@ The [reader](../as3/Mesh3D.as3) accepts triangular faces with position indices, 
 
 ## 4. Compare the output paths
 
-The [IDE window](../as3/Viewer3D.as3) runs in SWF 9. The [projection code](../as3/MeshProjection.as3) fits the normalised mesh to the view, computes lighting and draws with Graphics from far to near. Sorting by average depth can misorder intersecting triangles. For per-pixel visibility, see the [depth buffer lesson](flash-3d-depth.md). The [SWF 13 check](flash-3d-api-host.md) feeds these same models to Stage3D with AGAL and verifies colour and depth. The current Stage3D path runs on the CPU.
+The [IDE window](../as3/Viewer3D.as3) runs in SWF 9. The [projection code](../as3/MeshProjection.as3) fits the normalised mesh to the view, computes lighting and draws with Graphics from far to near. Sorting by average depth can misorder intersecting triangles. For per-pixel visibility, see the [depth buffer lesson](flash-3d-depth.md).
+
+The separate [SWF 13 check](flash-3d-api-host.md) feeds these same models to Stage3D with AGAL and verifies colour and depth. In this test AUTO tries hardware GLES 3, while SOFTWARE forces CPU rendering. Use the [driver probe](../../flashVM/doc/STAGE3D_GLES.md) and check the test counters.
 
 To build a [standalone SWF](../as3/viewer/DesktopView.as3), build DisVM with the compiler service. From the repository root substitute your path to disvm with desktop-as3-build.dis alongside it.
 

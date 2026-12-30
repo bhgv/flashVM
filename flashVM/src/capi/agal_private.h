@@ -272,4 +272,11 @@ FVM_Result fvm_agal_lod(FVM_GraphicsDevice *device, const AgalSampler *sampler,
  * При выдаче вызывающий обеспечивает достаточный размер. */
 size_t fvm_agal_glsl(const AgalPlan *plan, FVM_GraphicsShaderDialect dialect, char *text);
 
+
+/* EN: Count or write a checked stage in ESSL3 for the internal GL device.
+ * Returns bytes including NUL. Pass NULL first, then an exact-size buffer.
+ * RU: Посчитать или написать проверенную стадию на ESSL3 для устройства GL.
+ * Возвращает размер с NUL. Передать NULL, затем буфер точного размера. */
+size_t fvm_agal_essl3(const AgalPlan *plan, char *text);
+
 #endif

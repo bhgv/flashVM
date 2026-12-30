@@ -2,7 +2,8 @@
  * EN: Host policy and read-only access to live Stage3D devices outside guest execution.
  * RU: Политика и доступ хоста к устройствам Stage3D вне исполнения гостя.
  */
-#include "flashvm/stage3d.h"
+#include "flashvm/stage3d_renderer.h"
+#include "graphics_device_internal.h"
 #include "../avm2/stage3d_private.hpp"
 #include "../avm2/stage.hpp"
 #include "../avm2/service_events.hpp"
@@ -272,4 +273,35 @@ extern "C" FVM_Result fvm_stage_set_display_scale(FVM_Context *context, double d
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_renderer.h. */
+extern "C" FVM_Result fvm_stage3d_set_renderer(FVM_Context *context, int policy)
+{
+    if (!usable(context) || (policy != FVM_STAGE3D_AUTO && policy != FVM_STAGE3D_CPU &&
+        policy != FVM_STAGE3D_ALLOW_SOFTWARE_GL))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->stage3d_host.renderer = policy;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — stage3d_renderer.h. */
+extern "C" FVM_Result fvm_stage3d_renderer_info(FVM_Context *context, unsigned int index,
+    FVM_Stage3DRendererInfo *out)
+{
+    if (!usable(context) || index >= context->stage3d_host.count || !out || out->struct_size != sizeof(*out))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_GraphicsDevice *device = fvm_avm2::stage3d_device(context, index);
+    if (!device)
+    {
+        return FVM_NOT_FOUND;
+    }
+    *out = device->renderer;
+    return FVM_OK;
 }

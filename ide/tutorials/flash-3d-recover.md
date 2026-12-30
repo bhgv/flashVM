@@ -30,6 +30,8 @@ private function ready(e:Event):void {
 
 The first surface is released immediately. At a later render boundary expect `previous Disposed` and the rebuilt green-on-blue frame. Repeated requests may also announce the same live context. The identity guard is appropriate for this static picture. Run animation updates separately.
 
+Put `trace(ctx.driverInfo)` just before `buildFrame(ctx)`. Recreation keeps the original renderer policy and probes again for AUTO. If hardware is no longer available, an ordinary AUTO request can now select the CPU. Compare [draw counters](flash-3d-api-host.md) only within one generation.
+
 ## 3. Test the host path and stop
 
 In a separate run disable replaceOnce and ask the host to call [fvm_stage3d_lose](../../flashVM/doc/FVM_STAGE3D_LOSE.md) on plane zero after the first frame. The next creation handler should rebuild without another AS3 request. Inspect lossZero and lossOne in [the three-plane test](../../flashVM/examples/actionscript/swf13_stage3d_draw/Stage3DDrawMovie.as) to see how another plane keeps drawing.

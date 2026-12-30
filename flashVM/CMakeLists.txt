@@ -59,6 +59,20 @@ file(GLOB_RECURSE FVM_CORE_SOURCES src/core/*.cpp src/core/*.c src/gc/*.cpp src/
                                                                   src/avm1/*.cpp src/avm2/*.cpp src/swf/*.cpp src/standard/*.cpp src/jit/*.cpp
                                                                   src/multimedia/*.cpp)
 list(REMOVE_ITEM FVM_CORE_SOURCES ${PROJECT_SOURCE_DIR}/src/capi/sqlite_c.cpp)
+# EN: GL entry points come from the runtime driver, declarations from our bgfx tree.
+# RU: Адреса GL предоставляет драйвер, объявления взяты из дерева bgfx.
+option(FVM_ENABLE_STAGE3D_GLES "Probe EGL and GLES 3 dynamically for Stage3D" ON)
+set(FVM_GL_HEADERS "${PROJECT_SOURCE_DIR}/../external/graphics/bgfx/upstream/3rdparty/khronos")
+set(FVM_STAGE3D_GL_AVAILABLE OFF)
+if(FVM_ENABLE_STAGE3D_GLES AND (WIN32 OR ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+   AND EXISTS "${FVM_GL_HEADERS}/EGL/egl.h" AND EXISTS "${FVM_GL_HEADERS}/GLES3/gl3.h")
+    set(FVM_STAGE3D_GL_AVAILABLE ON)
+    list(APPEND FVM_CORE_SOURCES ports/gles/egl_runtime.cpp ports/gles/egl_dispatch.cpp ports/gles/egl_probe.cpp)
+    set_source_files_properties(src/capi/graphics_acceleration.cpp PROPERTIES COMPILE_DEFINITIONS FVM_STAGE3D_GLES)
+else()
+    list(FILTER FVM_CORE_SOURCES EXCLUDE REGEX "/src/capi/gles/")
+endif()
+message(STATUS "FlashVM Stage3D EGL/GLES 3 runtime probe: ${FVM_STAGE3D_GL_AVAILABLE}")
 include(cmake/ProtocolSources.cmake)
 add_library(flashvm_srecord STATIC ${FVM_PROTOCOL_SOURCES})
 target_include_directories(flashvm_srecord PUBLIC ${PROJECT_SOURCE_DIR}/include)
@@ -78,6 +92,9 @@ endif()
 target_include_directories(flashvm PUBLIC ${PROJECT_SOURCE_DIR}/include ${FVM_GENERATED_INCLUDE}
     PRIVATE ${PROJECT_SOURCE_DIR}/ports ${PROJECT_SOURCE_DIR}/external/mini_regex)
 target_compile_definitions(flashvm PUBLIC ${FVM_BUILD_KEYS})
+if(FVM_STAGE3D_GL_AVAILABLE)
+    target_include_directories(flashvm SYSTEM PRIVATE "${FVM_GL_HEADERS}")
+endif()
 # EN: Trusted local native module loader is independent of the OpenCL probe.
 # RU: Локальный загрузчик нативных модулей не зависит от проверки OpenCL.
 if(UNIX AND CMAKE_DL_LIBS)
@@ -320,3 +337,8 @@ include(cmake/tests/Processes.cmake)
 include(cmake/tests/Protocol.cmake)
 include(cmake/tests/Swf9Corpus.cmake)
 include(cmake/tests/Swf9Reference.cmake)
+
+# EN: Explicit diagnostic target, also available in a tests-off configuration.
+# RU: Диагностика по запросу, доступна и без сборки тестов.
+add_executable(flashvm_stage3d_probe EXCLUDE_FROM_ALL tools/stage3d_probe.c)
+target_link_libraries(flashvm_stage3d_probe PRIVATE flashvm)

@@ -5,6 +5,7 @@
  * используют одни управляемые значения и нативные операции.
  */
 #include "stage3d_private.hpp"
+#include "../capi/graphics_device_internal.h"
 #include "caller_api_level.hpp"
 #include "abc_ids.h"
 #include "core_members.hpp"
@@ -165,7 +166,13 @@ FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
                 selected.number == RequestExtended ? "baselineExtended" :
                 (selected.number == RequestConstrained ? "baselineConstrained" : "baseline"));
         }
-        return fvm_value_string(&out, context3d_live(handle) ? "Software (FlashVM CPU RGBA8)" : "Disposed");
+        const FVM_GraphicsDevice *device = context3d_live(handle);
+        if (!device || !device->renderer.gles)
+        {
+            return fvm_value_string(&out, device ? "Software (FlashVM CPU RGBA8)" : "Disposed");
+        }
+        return fvm_value_string(&out, device->renderer.hardware ?
+            "OpenGL ES 3 (FlashVM hybrid)" : "Software (FlashVM GLES 3 diagnostic)");
     }
     const unsigned long slot = mutable_slot(name);
     if (!slot)

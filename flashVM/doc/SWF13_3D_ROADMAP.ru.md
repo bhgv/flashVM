@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.2915** · [R17 · Автоматический выбор GPU и проверка Stage3D](STAGE3D_GLES.ru.md). Для baseline и baselineConstrained подключён GLES 3 с возвратом на CPU. Пробная отрисовка и сравнение двух сцен прошли на программной Mesa. Физических адаптеров в среде нет. Нужны прогоны на GPU Linux, Android и Windows, а также проверка времени кадра и ресурсов.
+
 **0.2900** · [Поверхность GLB и пять карт PBR](../../common/modelio/doc/modelio_gltf_decode_surface.ru.md). Сетка принадлежит вызывающему, встроенные изображения заимствуют исходный GLB. Поддержан TEXCOORD_0. Декодирование пикселей и отображение остаются открытыми.
 
 [English](SWF13_3D_ROADMAP.md) · [Текущий статус](SWF13_3D_PROGRESS.ru.md) · [История SWF/FP](SWF_HISTORY.ru.md)

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Deterministic GLSL 1.20 / ESSL 1.00 lowering from validated AGAL IR.
- * RU: Детерминированное понижение проверенного AGAL IR в GLSL 1.20 / ESSL 1.00.
+ * EN: Deterministic GLSL 1.20 / ESSL 1.00, 3.00 lowering from validated AGAL IR.
+ * RU: Детерминированное понижение проверенного AGAL IR в GLSL 1.20 / ESSL 1.00, 3.00.
  */
 #include "agal_private.h"
 #include <stdio.h>
@@ -13,6 +13,7 @@ typedef struct ShaderText
 {
     char *text;  /* Caller buffer or null / Буфер или null. */
     size_t size; /* Count of bytes excluding NUL / Байты без NUL. */
+    int es3;     /* Private draw dialect / Внутренний диалект рисования. */
 } ShaderText;
 
 
@@ -125,8 +126,28 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
             mark(&registers, &ins->b, 0);
         }
     }
-    append(sink, es ? "#version 100\n" : "#version 120\n");
-    if (es)
+    if (sink->es3)
+    {
+        append(sink, "#version 300 es\nprecision highp float;\nprecision highp int;\n");
+        if (plan->stage)
+        {
+            append(sink, "precision highp sampler2D;\nprecision highp samplerCube;\n");
+            for (i = 0; i < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++i)
+            {
+                if (plan->color_mask & (1U << i))
+                {
+                    char name[GLSL_NAME_BYTES];
+                    sprintf(name, "layout(location=%u) out vec4 fvm_oc%u;\n", i, i);
+                    append(sink, name);
+                }
+            }
+        }
+    }
+    else
+    {
+        append(sink, es ? "#version 100\n" : "#version 120\n");
+    }
+    if (es && !sink->es3)
     {
         if (plan->derivatives)
         {
@@ -148,7 +169,7 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
     {
         if (registers.attributes[i])
         {
-            declaration(sink, "attribute ", "fvm_va", i, 0);
+            declaration(sink, sink->es3 ? "in " : "attribute ", "fvm_va", i, 0);
         }
     }
     if (plan->relative_constants)
@@ -174,7 +195,12 @@ static void declarations(ShaderText *sink, const AgalPlan *plan, FVM_GraphicsSha
     {
         if (plan->stage ? plan->reads[i] : plan->may_write[i])
         {
-            declaration(sink, es ? "varying mediump " : "varying ", "fvm_v", i, 0);
+            const char *qualifier = es ? "varying mediump " : "varying ";
+            if (sink->es3)
+            {
+                qualifier = plan->stage ? "in " : "out ";
+            }
+            declaration(sink, qualifier, "fvm_v", i, 0);
         }
     }
     for (i = 0; i < FVM_GRAPHICS_AGAL2_TEXTURE_SLOTS; ++i)
@@ -320,12 +346,12 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, const Agal
         const AgalSampler *sampler = plan->samplers + ins->b.reg;
         int cube = sampler->faces == FVM_GRAPHICS_TEXTURE_CUBE;
         char name[GLSL_NAME_BYTES];
-        append(sink, cube ? "textureCube(" : "texture2D(");
+        append(sink, sink->es3 ? "texture(" : (cube ? "textureCube(" : "texture2D("));
         sprintf(name, "fvm_fs%u, (", (unsigned int)ins->b.reg);
         append(sink, name);
         append(sink, a);
         append(sink, cube ? ").xyz" : ").xy");
-        if (ins->bias && sampler->mip != FVM_GRAPHICS_MIP_NONE)
+        if (ins->bias && (sink->es3 || sampler->mip != FVM_GRAPHICS_MIP_NONE))
         {
             /* EN: Locale-independent exact fractional bias / RU: Точный bias без locale. */
             sprintf(name, ", (%d.0 / 8.0)", (int)ins->bias);
@@ -351,7 +377,12 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, const Agal
     }
     if (ins->type == AGAL_OUTPUT)
     {
-        if (stage && plan->color_mask > 1U)
+        if (stage && sink->es3)
+        {
+            sprintf(dest, "fvm_oc%u", (unsigned int)ins->reg);
+            append(sink, dest);
+        }
+        else if (stage && plan->color_mask > 1U)
         {
             sprintf(dest, "gl_FragData[%u]", (unsigned int)ins->reg);
             append(sink, dest);
@@ -382,11 +413,15 @@ static void instruction(ShaderText *sink, const AgalInstruction *ins, const Agal
 }
 
 
-/* EN/RU: Contract/Договор — agal_private.h. */
-size_t fvm_agal_glsl(const AgalPlan *plan, FVM_GraphicsShaderDialect dialect, char *text)
+/* EN: Count or write plan in the public dialect, or private ESSL3 for a draw.
+ * Return bytes including NUL. Non-null text has the previously measured size.
+ * RU: Посчитать или выдать план в общем диалекте или ESSL3 для вывода.
+ * Вернуть байты с NUL. Непустой text имеет ранее измеренную длину. */
+static size_t emit_plan(const AgalPlan *plan, FVM_GraphicsShaderDialect dialect, int es3, char *text)
 {
     ShaderText sink;
     unsigned int i;
+    sink.es3 = es3;
     sink.text = text;
     sink.size = 0;
     declarations(&sink, plan, dialect);
@@ -394,10 +429,31 @@ size_t fvm_agal_glsl(const AgalPlan *plan, FVM_GraphicsShaderDialect dialect, ch
     {
         instruction(&sink, plan->code + i, plan, dialect);
     }
+    if (es3 && !plan->stage)
+    {
+        /* EN: CPU row zero is the first GL readback row. Convert [0,w] to [-w,w].
+         * RU: Первая строка чтения GL станет верхней строкой CPU. Z из [0,w] в [-w,w]. */
+        append(&sink, "    gl_Position.y = -gl_Position.y;\n"
+            "    gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;\n");
+    }
     append(&sink, "}\n");
     if (text)
     {
         text[sink.size] = 0;
     }
     return sink.size + 1U;
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
+size_t fvm_agal_glsl(const AgalPlan *plan, FVM_GraphicsShaderDialect dialect, char *text)
+{
+    return emit_plan(plan, dialect, 0, text);
+}
+
+
+/* EN/RU: Contract/Договор — agal_private.h. */
+size_t fvm_agal_essl3(const AgalPlan *plan, char *text)
+{
+    return emit_plan(plan, FVM_GRAPHICS_GLSL_120, 1, text);
 }

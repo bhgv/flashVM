@@ -26,8 +26,10 @@ Find `screen 250 50 5` in the [expected trace](../../flashVM/examples/actionscri
 
 ## 3. Check what actually renders
 
-In a Stage3D movie, inspect `trace(plane.context3D.driverInfo)` inside the creation handler. FlashVM's [current provider](../../flashVM/src/avm2/stage3d_members.cpp) reports `Software (FlashVM CPU RGBA8)`. You can use its supported AGAL instructions and read the results back. The processor executes the draw. A hardware-accelerated window can still display that image.
+Try the same SWF twice. In the [creation handler](flash-3d-context.md) print `trace(plane.context3D.driverInfo)`. Start with `Context3DRenderMode.AUTO`. With the default host policy FlashVM tries to draw two overlapping triangles through EGL and OpenGL ES 3. It reads a pixel to check both colour and depth. A working hardware driver enables `OpenGL ES 3 (FlashVM hybrid)`. If there is no suitable device you get `Software (FlashVM CPU RGBA8)`.
 
-For a first portable run request SOFTWARE and handle the error event. A successful AUTO request alone tells you nothing about GPU execution. See [getting a context](flash-3d-context.md) for the subscription code and [host checks](flash-3d-api-host.md) for direct pixel access.
+Now request `Context3DRenderMode.SOFTWARE`. This selects the CPU directly. Keep the error listener in both versions. If both runs report CPU, check the device with [flashvm_stage3d_probe](../../flashVM/doc/STAGE3D_GLES.md). This utility also works without a SWF.
+
+The [driver label](../../flashVM/src/avm2/stage3d_members.cpp) describes the context. To find out who drew your triangles, check [the host counters](flash-3d-api-host.md) before and after the draw. A hybrid context can use the CPU for some operations.
 
 [Next](flash-3d-project.md) · [Reference](flash-3d-api-camera.md) · [Русский](flash-3d-start.ru.md)

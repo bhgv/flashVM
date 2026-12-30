@@ -63,6 +63,7 @@ struct Stage3DDeviceLease
     size_t owners; /* Context and buffer wrappers / Контекст и обёртки. */
     bool standard; /* CPU Standard subset / Подмножество Standard на CPU. */
     bool extended; /* Explicit reference profile / Явный эталонный профиль. */
+    bool hardware_only; /* Match required a GPU / Запрос требовал GPU. */
     bool constrained; /* Immutable profile / Неизменяемый профиль. */
 };
 
@@ -256,14 +257,15 @@ FVM_GraphicsDevice *context3d_live(FVM_Object &handle);
 void context3d_dispose(FVM_Object &handle);
 
 
-/* EN: Concrete software requests and requests needing unavailable capabilities.
- * RU: Конкретные программные запросы и запросы недоступных возможностей. */
+/* EN: Concrete profiles and an unsuccessful profile search.
+ * RU: Профили запросов и неудачный поиск профиля. */
 enum Stage3DRequestKind
 {
-    RequestBaseline,    /* CPU baseline / CPU baseline. */
-    RequestConstrained, /* CPU constrained / Ограниченный CPU. */
+    RequestBaseline,    /* Default profile / Обычный профиль. */
+    RequestConstrained, /* Constrained / Ограниченный. */
     RequestExtended,    /* Explicit reference opt-in / Явное включение. */
-    RequestHardwareMatch, /* Requires GPU, no CPU fallback / Только GPU. */
+    RequestHardwareMatch, /* No supported hardware choice / Нет подходящего профиля GPU. */
+    RequestConstrainedThenBaseline, /* Use baseline if constrained busy / Запасной baseline. */
     RequestStandard,      /* CPU reference opt-in / Явное включение CPU. */
     RequestStandardConstrained, /* FP16 single output / Один выход FP16. */
     RequestStandardExtended /* FP17 declared, no provider / Объявлен FP17, нет провайдера. */
@@ -285,9 +287,9 @@ bool stage3d_full_standard_caller(FVM_Context *context, const Stage3DDeviceLease
 bool stage3d_decode_profile(FVM_Context *context, const FVM_Value &name, Stage3DRequestKind &kind);
 
 
-/* EN: Enqueue a concrete admitted request; matching requires an empty queue.
- * RU: Поставить допущенный запрос; согласование требует пустой очереди. */
-FVM_Result stage3d_enqueue_request(FVM_Object &plane, Stage3DRequestKind kind);
+/* EN: Copy policy and hardware requirement into an admitted profile request.
+ * RU: Сохранить политику и требование GPU вместе с допущенным профилем. */
+FVM_Result stage3d_enqueue_request(FVM_Object &plane, Stage3DRequestKind kind, int policy, bool hardware = false);
 
 
 /* EN: Schedule a request for the next presentation boundary.

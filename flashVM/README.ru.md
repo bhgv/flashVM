@@ -1,5 +1,7 @@
 [Глобальная справка всех компонентов](../docs/GLOBAL_HELP.ru.md)
 
+[R17 · Автоматический выбор GPU и проверка Stage3D](doc/STAGE3D_GLES.ru.md).
+
 [R19: потеря и пересоздание Context3D по сигналу хоста](doc/FVM_STAGE3D_LOSE.ru.md).
 
 [R18: единый C API кадра видео, 3D и 2D](doc/FVM_STAGE_RENDER_FRAME.ru.md).
@@ -70,7 +72,7 @@
 
 [Сборка из исходников и запрет бинарей в Git](../docs/SOURCE-ONLY.ru.md)
 
-Версия разработки **0.2914** ([VERSION.txt](VERSION.txt)). Текущие этапы
+Версия разработки **0.2915** ([VERSION.txt](VERSION.txt)). Текущие этапы
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

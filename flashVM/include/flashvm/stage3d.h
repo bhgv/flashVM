@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Owner-thread host snapshots of the current Stage3D software planes.
- * RU: Снимки текущей программных плоскостей Stage3D для потока владельца.
+ * EN: Owner-thread host snapshots of the current Stage3D planes.
+ * RU: Снимки текущих плоскостей Stage3D для потока владельца.
  */
 #ifndef FLASHVM_STAGE3D_H
 #define FLASHVM_STAGE3D_H

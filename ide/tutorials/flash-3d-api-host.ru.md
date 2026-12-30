@@ -41,6 +41,33 @@ int first_red(FVM_Context *context)
 }
 ```
 
+## Кто выполнял drawTriangles
+
+Подключите [stage3d_renderer.h](../../flashVM/include/flashvm/stage3d_renderer.h). В потоке владельца до запроса из AS3 вызовите `fvm_stage3d_set_renderer(context, FVM_STAGE3D_AUTO)` и проверьте FVM_OK. AUTO уже действует по умолчанию. Для контрольного кадра можно выбрать FVM_STAGE3D_CPU. Для проверки GLES даже на программном драйвере используйте FVM_STAGE3D_ALLOW_SOFTWARE_GL. Запрос AS3 с SOFTWARE всегда выбирает CPU. Вызов настройки не меняет уже отправленные запросы.
+
+После создания контекста и возврата управления хосту получите снимок слоя 0. Эта функция на C возвращает код запроса и выводит счётчики только при успехе.
+
+```c
+#include <flashvm/stage3d_renderer.h>
+#include <stdio.h>
+FVM_Result inspect_plane(FVM_Context *context)
+{
+    FVM_Stage3DRendererInfo info;
+    FVM_Result result;
+    info.struct_size = sizeof(info);
+    result = fvm_stage3d_renderer_info(context, 0U, &info);
+    if (result == FVM_OK)
+    {
+        printf("gles=%d hardware=%d renderer=%s status=%s\n",
+            info.gles, info.hardware, info.renderer, info.status);
+        printf("GLES=%lu CPU=%lu\n", info.gles_draws, info.cpu_draws);
+    }
+    return result;
+}
+```
+
+Сравните два снимка одного поколения до и после рисования. Рост gles_draws при hardware=1 показывает аппаратное выполнение через GLES. При hardware=0 этот же счётчик показывает работу программного GLES. Рост cpu_draws означает рисование силами FlashVM на CPU. Поле renderer может содержать имя отклонённого программного драйвера. Причину выбора или последнего возврата на CPU ищите в status. После потери контекста запрос вернёт FVM_NOT_FOUND. Новый контекст начинает с нулевых счётчиков.
+
 ## Лодка и маяк в одном контексте
 
 На Linux можно запустить [проверку двух моделей](../../flashVM/tests/avm2_stage3d_models.cpp) из полного дерева с каталогом IDE. Нужны компиляторы C и C++, CMake и Ninja. Команды выполняются из корня репозитория. Тест собирает SWF 13 в памяти без ASC и не открывает окно.
@@ -48,10 +75,16 @@ int first_red(FVM_Context *context)
 ```sh
 mkdir -p build-models
 cd build-models
-cmake -G Ninja ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON
+cmake -G Ninja ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON -DFVM_ENABLE_STAGE3D_GLES=ON
+cmake --build . --target flashvm_stage3d_probe
+./flashvm_stage3d_probe
 cmake --build . --target flashvm_tests_avm2_stage3d_models
-ctest -V -R '^flashvm_tests_avm2_stage3d_models$'
+ctest -V -R '^flashvm_tests_avm2_stage3d_models'
 ```
+
+Утилита [проверки драйвера](../../flashVM/doc/STAGE3D_GLES.ru.md) выводит backend, hardware, renderer и status. Для проверки машины с видеокартой запустите `./flashvm_stage3d_probe --require-gpu`. При отсутствии аппаратного драйвера код возврата равен 1. Вариант `./flashvm_stage3d_probe --allow-software-gl` допускает программный GLES.
+
+Сравните обычный тест AUTO с вариантом `_software`, где сам ролик запрашивает CPU. В сборке с GLES вариант `_gles` разрешает и программный GL. Если подходящего GLES нет, этот вариант пропускается. После двух моделей и двух порядков обхода ожидайте `GLES=4 CPU=0` при работе GLES или `GLES=0 CPU=4` при работе CPU. Чтобы отличить аппаратный GLES от программного, найдите hardware в выводе того же запуска.
 
 Хост читает boat.obj.txt и beacon.obj.txt из ide/as3/models, вычисляет проекцию и передаёт типизированные векторы. Код AVM2 загружает буферы и программы AGAL1, рисует и вызывает present. После сборки мусора повторяется каждая сцена с обратным порядком треугольников. На кадрах 96 × 96 должны совпасть все цвета при любом из двух порядков. Кроме того, тест сверяет запись глубины с покрытием и проверяет отдельные точки на парусе и башне.
 

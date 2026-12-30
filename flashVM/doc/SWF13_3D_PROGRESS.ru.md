@@ -1,5 +1,7 @@
 # Ход работ по SWF 10–43
 
+**0.2915** · [R17 · Автоматический выбор GPU и проверка Stage3D](STAGE3D_GLES.ru.md). Для baseline и baselineConstrained подключён GLES 3 с возвратом на CPU. Пробная отрисовка и сравнение двух сцен прошли на программной Mesa. Физических адаптеров в среде нет. Нужны прогоны на GPU Linux, Android и Windows, а также проверка времени кадра и ресурсов.
+
 Продолжение / план: [AIR и SWF 44–51: R49–R55, C ABI, DisVM и ANE/FRE](AIR_COMPATIBILITY_ROADMAP.ru.md).
 
 [English](SWF13_3D_PROGRESS.md) · [Роадмап R01–R55](SWF13_3D_ROADMAP.ru.md)

@@ -55,8 +55,8 @@ FVM_Result convert(FVM_Context *context, fvm_detail::vector<FVM_Value> &values, 
 }
 
 
-/* [GC:] EN: Accept only historical auto/software on the software provider.
- * RU: Принять только исторические auto/software на программном провайдере. */
+/* [GC:] EN: Capture auto/software independently for each asynchronous request.
+ * RU: Запомнить auto/software отдельно для каждого асинхронного запроса. */
 FVM_Result request(FVM_Object &plane, fvm_detail::vector<FVM_Value> &values)
 {
     if (!values.empty())
@@ -84,15 +84,15 @@ FVM_Result request(FVM_Object &plane, fvm_detail::vector<FVM_Value> &values)
             return raise_error(plane.owner, NativeArgumentError, "Invalid Stage3D profile", 2008);
         }
     }
-    return stage3d_enqueue_request(plane, kind);
+    const bool software = !values.empty() && core_name(values[0], "software");
+    return stage3d_enqueue_request(plane, kind, software ? FVM_STAGE3D_CPU : plane.owner->stage3d_host.renderer);
 }
 
 
 /* [GC:] EN: Validate an exact Vector.<String> of admitted profiles before
- * enqueue. The current provider is CPU-only; the asynchronous completion
- * must report unavailable hardware instead of silently creating software.
- * RU: Проверить точный Vector.<String> допущенных профилей до очереди.
- * Сейчас провайдер только CPU; асинхронный отказ вместо подмены GPU. */
+ * enqueue. Preserve the first supported baseline choice and require hardware.
+ * RU: Проверить точный Vector.<String> до очереди. Сохранить первый
+ * поддерживаемый базовый профиль и потребовать аппаратный драйвер. */
 FVM_Result matching(FVM_Object &plane, const FVM_Value &value, FVM_ExecutionWorkScope &work)
 {
     FVM_Context *context = plane.owner;
@@ -105,6 +105,7 @@ FVM_Result matching(FVM_Object &plane, const FVM_Value &value, FVM_ExecutionWork
     {
         return raise_error(context, NativeArgumentError, "Expected a nonempty Stage3D profile list", 2008);
     }
+    Stage3DRequestKind match = RequestHardwareMatch;
     for (size_t i = 0; i < profiles->elements.size(); ++i)
     {
         Stage3DRequestKind kind = RequestBaseline;
@@ -116,6 +117,14 @@ FVM_Result matching(FVM_Object &plane, const FVM_Value &value, FVM_ExecutionWork
         if (!stage3d_decode_profile(context, profiles->elements[i], kind))
         {
             return raise_error(context, NativeArgumentError, "Invalid Stage3D matching profile", 2008);
+        }
+        if (match == RequestHardwareMatch && (kind == RequestBaseline || kind == RequestConstrained))
+        {
+            match = kind;
+        }
+        else if (match == RequestConstrained && kind == RequestBaseline)
+        {
+            match = RequestConstrainedThenBaseline;
         }
     }
     FVM_Object *table = 0;
@@ -134,7 +143,7 @@ FVM_Result matching(FVM_Object &plane, const FVM_Value &value, FVM_ExecutionWork
     {
         return raise_error(context, NativeError, "Missing context3DCreate listener", 0);
     }
-    return stage3d_enqueue_request(plane, RequestHardwareMatch);
+    return stage3d_enqueue_request(plane, match, context->stage3d_host.renderer, true);
 }
 
 
@@ -295,12 +304,14 @@ FVM_Result dispose(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values)
     {
         return FVM_OK;
     }
-    const bool constrained = lease->constrained;
+    const int policy = lease->device->renderer.policy;
+    const bool hardware = lease->hardware_only;
+    const Stage3DRequestKind kind = static_cast<Stage3DRequestKind>(static_cast<int>(load_slot(&handle, ContextProfile).number));
     FVM_Object *plane = load_object(&handle, ContextPlane);
     const bool recreate = values.empty() || values[0].boolean;
     context3d_dispose(handle);
     stage3d_clear_requests(*plane);
-    return recreate ? stage3d_request(*plane, constrained) : fvm_stage_request_update(handle.owner);
+    return recreate ? stage3d_enqueue_request(*plane, kind, policy, hardware) : fvm_stage_request_update(handle.owner);
 }
 }
 

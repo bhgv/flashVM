@@ -13,7 +13,11 @@ Context3D.configureBackBuffer(width:int, height:int, antiAlias:int,
 Context3D.dispose(recreate:Boolean = true):void
 ```
 
-Перед обращением по индексу проверьте stage.stage3Ds.length. На слое слушайте Event.CONTEXT3D_CREATE и ErrorEvent.ERROR. При успехе прочитайте plane.context3D. Сейчас AUTO и SOFTWARE используют программную реализацию на CPU. Неизвестный режим вызывает ArgumentError. См. [Stage3D](../../flashVM/doc/AVM2_STAGE3D.ru.md) и [подбор профиля](../../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.ru.md).
+Перед обращением по индексу проверьте stage.stage3Ds.length. На слое слушайте Event.CONTEXT3D_CREATE и ErrorEvent.ERROR. При успехе прочитайте plane.context3D. Неизвестный режим вызывает ArgumentError.
+
+Режим `AUTO` учитывает настройку хоста на момент постановки запроса в очередь. По умолчанию FlashVM пробует аппаратный GLES 3 и при его недоступности переходит на CPU. Режим `SOFTWARE` всегда выбирает CPU FlashVM, даже если хост разрешил программный GL для диагностики. В этом диагностическом режиме программный GL сообщает `Software (FlashVM GLES 3 diagnostic)`. Остальные [значения driverInfo](flash-3d-start.ru.md) позволяют отличить аппаратный режим от CPU. Закрытый контекст сообщает `Disposed`.
+
+Начиная с FP12 / SWF 23 метод `requestContext3DMatchingProfiles(profiles:Vector.<String>)` требует аппаратного контекста. Сначала установите обработчик создания. Передайте непустой вектор известных имён. FlashVM рассматривает первый встреченный `baseline` или `baselineConstrained`. Если ни одного из них нет или аппаратная проверка не удалась, корректный запрос завершится событием ErrorEvent.ERROR. Чтобы разрешить CPU, при таком событии один раз отправьте обычный запрос AUTO. См. [Stage3D](../../flashVM/doc/AVM2_STAGE3D.ru.md) и [подбор профиля](../../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.ru.md).
 
 Размеры по каждой оси от 1 до 4096 пикселей с учётом общего ограничения устройства в 32 МиБ. Для одного отсчёта укажите antiAlias 0, для нескольких допустимы 2, 4 и 8. Значение true добавляет глубину и трафарет. Успешная [настройка](../../flashVM/doc/AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.ru.md) заменяет поверхности и сбрасывает состояние. При закрытии ресурсы сразу становятся недействительны. Можно поставить в очередь повторное создание.
 

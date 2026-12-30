@@ -5,12 +5,12 @@
 #ifndef FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #define FLASHVM_GRAPHICS_DEVICE_INTERNAL_H
 #include "flashvm/graphics_device.h"
+#include "flashvm/stage3d_renderer.h"
 #include "flashvm/graphics_buffer.h"
 #include "flashvm/graphics_sampler.h"
 #include "flashvm/graphics_program2.h"
 #include "flashvm/graphics_vertex.h"
 #include "flashvm/graphics_stencil.h" /* Includes reference draw / Содержит draw. */
-
 
 #define TOKEN_MAX 4294967295UL /* Same nonzero token space on ILP32/LP64 / Единый диапазон. */
 
@@ -77,6 +77,8 @@ typedef struct FvmTextureTarget
  * RU: Устройство потока владельца; state и таблица живут до удаления. */
 struct FVM_GraphicsDevice
 {
+    struct FvmAccelerator *accelerator; /* Optional owned GLES state / Собственный GLES. */
+    FVM_Stage3DRendererInfo renderer;   /* Scalar diagnostics / Диагностика устройства. */
     FVM_GraphicsDeviceConfig config; /* Copied bounds / Скопированные пределы. */
     FVM_GraphicsBackend backend;     /* Copied callbacks / Скопированные callback. */
     void *state;                     /* Transferred provider state / Переданный state. */

@@ -3,6 +3,8 @@
  * RU: Атомарная эталонная отрисовка цвета поверх общей геометрии и AGAL.
  */
 #include "graphics_draw_private.h"
+#include "graphics_acceleration.h"
+#include <limits.h>
 #include "graphics_multisample_private.h"
 #include "flashvm/graphics_multisample.h"
 #include "flashvm/graphics_render_texture_depth.h"
@@ -12,15 +14,16 @@
 
 
 /* EN: Copy three uint16 indices, fetch and run their selected vertex shaders.
- * Borrow target and handle until return; only target scratch can change.
+ * paid skips prepaid vertex charges. Borrow target and handle until return; only target scratch can change.
  * RU: Копировать три uint16-индекса, читать и выполнять выбранный вершинный
- * шейдер. Заимствовать target и токен до возврата; менять только scratch. */
-static FVM_Result triangle(FvmDrawTarget *target, FVM_GraphicsHandle indices, size_t first)
+ * шейдер. При paid вершины уже учтены. Заимствовать target и токен до возврата; менять только scratch. */
+static FVM_Result triangle(FvmDrawTarget *target, FVM_GraphicsHandle indices, size_t first, int paid)
 {
     unsigned char wire[6];
     FVM_GraphicsShaderOutputs2 vertices[FVM_DRAW_TRIANGLE_VERTICES];
     unsigned int i;
-    FVM_Result result = fvm_draw_charge_shader(target, target->vertex_steps * FVM_DRAW_TRIANGLE_VERTICES, 0, 0);
+    FVM_Result result = paid ? FVM_OK :
+        fvm_draw_charge_shader(target, target->vertex_steps * FVM_DRAW_TRIANGLE_VERTICES, 0, 0);
     if (result != FVM_OK)
     {
         return result;
@@ -96,6 +99,7 @@ FVM_Result fvm_draw_prepare_targets(FvmDrawTarget *target, FVM_GraphicsDevice *d
         return result;
     }
     memset(target->extra_pixels, 0, sizeof(target->extra_pixels));
+    target->measure = 0;
     target->mrt = NULL;
     target->half_color_mask = 0U;
     target->color_mask = color_mask;
@@ -143,18 +147,100 @@ FVM_Result fvm_draw_charge_shader(FvmDrawTarget *target, unsigned int primary,
 }
 
 
-/* EN/RU: Contract/Договор — graphics_draw_private.h. */
-FVM_Result fvm_draw_triangles_scratch(FvmDrawTarget *target, FVM_GraphicsHandle indices,
-    size_t first, size_t count)
+/* EN: Visit count triangles at first, including all index/slot checks.
+ * paid preserves prior vertex charges. Measurement follows identical clipping and skips fragment execution.
+ * RU: Обойти count треугольников от first со всеми проверками индексов и
+ * слотов. При paid вершины уже учтены. При измерении отсечение сохраняется, фрагменты не исполняются. */
+static FVM_Result visit_triangles(FvmDrawTarget *target, FVM_GraphicsHandle indices,
+    size_t first, size_t count, int paid)
 {
     size_t i;
     FVM_Result result = FVM_OK;
     for (i = 0; result == FVM_OK && i < count; ++i)
     {
-        result = target->work ? target->work(target->work_state, 1U) : FVM_OK;
+        result = !paid && target->work ? target->work(target->work_state, 1U) : FVM_OK;
         if (result == FVM_OK)
         {
-            result = triangle(target, indices, first + i * FVM_DRAW_TRIANGLE_VERTICES);
+            result = triangle(target, indices, first + i * FVM_DRAW_TRIANGLE_VERTICES, paid);
+        }
+    }
+    return result;
+}
+
+
+/* EN: Bound both paths before driver submission. Charge a conservative
+ * fragment per bounding-box sample on GLES. If the bound alone exceeds
+ * the caps, use exact reference coverage instead. No work is charged twice.
+ * RU: Проверить оба пути до отправки драйверу. Для GLES учесть фрагмент на
+ * каждую пробу ограничивающего прямоугольника. При превышении оценки считать
+ * точное покрытие на CPU. Повторно бюджет не расходуется. */
+static FVM_Result accelerated(FvmDrawTarget *target, FVM_GraphicsHandle indices,
+    size_t first, size_t count, int *completed)
+{
+    FvmDrawTarget check = *target;
+    unsigned long samples;
+    unsigned long per_fragment;
+    size_t units;
+    FVM_Result result;
+    check.measure = 1;
+    result = visit_triangles(&check, indices, first, count, 0);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    samples = target->samples_left - check.samples_left;
+    per_fragment = (unsigned long)check.fragment_steps + check.helper_steps;
+    target->shader_steps_left = check.shader_steps_left;
+    if ((check.texture_reads_per_fragment &&
+            samples > check.texture_reads_left / check.texture_reads_per_fragment) ||
+        (per_fragment && samples > check.shader_steps_left / per_fragment) ||
+        !fvm_graphics_accelerator_draw(target, indices, first, count))
+    {
+        /* EN: CPU retry keeps row and fragment cancellation polls. Only vertex
+         * work was already charged when checking indices and clipped bounds.
+         * RU: При повторе на CPU сохраняются проверки отмены по строкам и
+         * фрагментам. Учтена лишь работа проверки вершин и границ. */
+        *completed = 0;
+        return FVM_OK;
+    }
+    /* EN: The driver wrote private scratch only. Refusal here discards it
+     * before any upload, present or successful draw counter increment.
+     * RU: Драйвер записал закрытые копии. Отказ отбрасывает их до загрузки,
+     * показа и увеличения счётчика успешных вызовов. */
+    *completed = 1;
+    units = samples * (1UL + per_fragment + check.texture_reads_per_fragment);
+    if (target->work && units)
+    {
+        return target->work(target->work_state, units);
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — graphics_draw_private.h. */
+FVM_Result fvm_draw_triangles_scratch(FvmDrawTarget *target, FVM_GraphicsHandle indices,
+    size_t first, size_t count)
+{
+    FVM_GraphicsDevice *device = target->device;
+    int completed = 0;
+    int paid = 0;
+    FVM_Result result = FVM_OK;
+    if (device->accelerator && target->sample_count == FVM_GRAPHICS_REFERENCE_SAMPLE_1 &&
+        !target->mrt && !target->half_color_mask && target->color_mask == 1U)
+    {
+        result = accelerated(target, indices, first, count, &completed);
+        paid = 1;
+    }
+    if (result == FVM_OK && !completed)
+    {
+        result = visit_triangles(target, indices, first, count, paid);
+    }
+    if (result == FVM_OK)
+    {
+        unsigned long *counter = completed ? &device->renderer.gles_draws : &device->renderer.cpu_draws;
+        if (*counter != ULONG_MAX)
+        {
+            ++*counter;
         }
     }
     return result;

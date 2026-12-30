@@ -18,6 +18,8 @@ namespace fvm_avm2
 struct PlaneRequests
 {
     Stage3DRequestKind profiles[PlanePendingLimit]; /* Queued profiles / Профили запросов. */
+    int renderer[PlanePendingLimit]; /* Captured policy / Режим при вызове. */
+    bool hardware[PlanePendingLimit]; /* Requires a GPU / Требуется GPU. */
     unsigned int head; /* Read index / Индекс чтения. */
     unsigned int count; /* Pending count / Число запросов. */
 };

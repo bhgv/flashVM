@@ -41,6 +41,33 @@ int first_red(FVM_Context *context)
 }
 ```
 
+## Which renderer handled drawTriangles?
+
+Include [stage3d_renderer.h](../../flashVM/include/flashvm/stage3d_renderer.h). On the owner thread, before the AS3 request, call `fvm_stage3d_set_renderer(context, FVM_STAGE3D_AUTO)` and check for FVM_OK. AUTO is already the default. Choose FVM_STAGE3D_CPU for a reference frame or FVM_STAGE3D_ALLOW_SOFTWARE_GL to exercise GLES with a software driver. AS3 SOFTWARE always selects the CPU. Setting the policy leaves queued requests unchanged.
+
+Once the context exists and control has returned to the host, take a snapshot of plane 0. This C function returns the query status and prints the counters on success.
+
+```c
+#include <flashvm/stage3d_renderer.h>
+#include <stdio.h>
+FVM_Result inspect_plane(FVM_Context *context)
+{
+    FVM_Stage3DRendererInfo info;
+    FVM_Result result;
+    info.struct_size = sizeof(info);
+    result = fvm_stage3d_renderer_info(context, 0U, &info);
+    if (result == FVM_OK)
+    {
+        printf("gles=%d hardware=%d renderer=%s status=%s\n",
+            info.gles, info.hardware, info.renderer, info.status);
+        printf("GLES=%lu CPU=%lu\n", info.gles_draws, info.cpu_draws);
+    }
+    return result;
+}
+```
+
+Compare two snapshots of the same generation before and after drawing. An increase in gles_draws with hardware=1 indicates hardware GLES execution. With hardware=0 the same counter records software GLES. An increase in cpu_draws shows FlashVM rendered on the CPU. The renderer field can name a rejected software driver. Check status for the selection or last fallback reason. The query returns FVM_NOT_FOUND after loss. A new context starts with zero counters.
+
 ## Sailboat and beacon in one context
 
 On Linux, run [the two-model test](../../flashVM/tests/avm2_stage3d_models.cpp) in a full checkout including the IDE directory. Use C and C++ compilers, CMake and Ninja. Start in the repository root. This test assembles a SWF 13 in memory without ASC or a window.
@@ -48,10 +75,16 @@ On Linux, run [the two-model test](../../flashVM/tests/avm2_stage3d_models.cpp) 
 ```sh
 mkdir -p build-models
 cd build-models
-cmake -G Ninja ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON
+cmake -G Ninja ../flashVM -DFVM_DEFS_FILE="$PWD/../flashVM/cmake/profiles/minimal-jit.defs" -DFVM_ENABLE_STYXRPC=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_TESTS=ON -DFVM_ENABLE_STAGE3D_GLES=ON
+cmake --build . --target flashvm_stage3d_probe
+./flashvm_stage3d_probe
 cmake --build . --target flashvm_tests_avm2_stage3d_models
-ctest -V -R '^flashvm_tests_avm2_stage3d_models$'
+ctest -V -R '^flashvm_tests_avm2_stage3d_models'
 ```
+
+The [driver probe](../../flashVM/doc/STAGE3D_GLES.md) prints backend, hardware, renderer and status. To check a GPU machine, run `./flashvm_stage3d_probe --require-gpu`. It exits with 1 when no hardware driver is available. The command `./flashvm_stage3d_probe --allow-software-gl` admits software GLES too.
+
+Compare the default AUTO run with `_software`, where the movie itself requests CPU drawing. In a GLES build, `_gles` also accepts software GL. It skips if no usable GLES provider exists. After two models and two traversal orders expect `GLES=4 CPU=0` with GLES or `GLES=0 CPU=4` with CPU rendering. Look up hardware in the same run to distinguish hardware from software GLES.
 
 The host loads boat.obj.txt and beacon.obj.txt from ide/as3/models, calculates projected coordinates and supplies typed vectors. AVM2 code uploads the buffers and AGAL1 programs, draws and calls present. After garbage collection each scene is repeated with the triangle order reversed. Both orders must give identical colours across the entire 96 × 96 frame. The test also checks depth writes against coverage and probes specific pixels on the sail and tower.
 

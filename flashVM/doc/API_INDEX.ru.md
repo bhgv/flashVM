@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R17 · Автоматический выбор GPU и проверка Stage3D](STAGE3D_GLES.ru.md) · [fvm_stage3d_set_renderer](FVM_STAGE3D_SET_RENDERER.ru.md) · [fvm_stage3d_renderer_info](FVM_STAGE3D_RENDERER_INFO.ru.md)
+
 [R55 · Точные целые числа в FRE](FRE_ADAPTER.ru.md#integers) · [FREGetObjectAsInt32](FREGETOBJECTASINT32.ru.md) · [FRENewObjectFromInt32](FRENEWOBJECTFROMINT32.ru.md) · [FREGetObjectAsUint32](FREGETOBJECTASUINT32.ru.md) · [FRENewObjectFromUint32](FRENEWOBJECTFROMUINT32.ru.md)
 
 [R55 · Асинхронные события FRE в AVM2](FRE_ADAPTER.ru.md#status) · [FREDispatchStatusEventAsync](FREDISPATCHSTATUSEVENTASYNC.ru.md) · [fvm_fre_context_poll_status](FVM_FRE_CONTEXT_POLL_STATUS.ru.md) · [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md)
@@ -480,6 +482,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage3d_configure_extended_reference` | function | [include/flashvm/stage3d.h:88](../include/flashvm/stage3d.h#L88) |
 | `fvm_stage3d_configure_standard_reference` | function | [include/flashvm/stage3d.h:97](../include/flashvm/stage3d.h#L97) |
 | `fvm_stage3d_memory` | function | [include/flashvm/stage3d.h:27](../include/flashvm/stage3d.h#L27) |
+| `fvm_stage3d_renderer_info` | function | [include/flashvm/stage3d_renderer.h:46](../include/flashvm/stage3d_renderer.h#L46) |
+| `fvm_stage3d_set_renderer` | function | [include/flashvm/stage3d_renderer.h:39](../include/flashvm/stage3d_renderer.h#L39) |
 | `fvm_stage_get_frame_rate` | function | [include/flashvm/stage.h:61](../include/flashvm/stage.h#L61) |
 | `fvm_stage_set_display_scale` | function | [include/flashvm/stage.h:54](../include/flashvm/stage.h#L54) |
 | `fvm_stage_video_get_rotation` | function | [include/flashvm/stage_video.h:120](../include/flashvm/stage_video.h#L120) |

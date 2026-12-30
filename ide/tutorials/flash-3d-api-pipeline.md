@@ -13,7 +13,11 @@ Context3D.configureBackBuffer(width:int, height:int, antiAlias:int,
 Context3D.dispose(recreate:Boolean = true):void
 ```
 
-Read stage.stage3Ds.length before indexing. Listen on the plane for Event.CONTEXT3D_CREATE and ErrorEvent.ERROR. Read plane.context3D on success. AUTO and SOFTWARE use the current CPU implementation. An unknown mode raises ArgumentError. See [Stage3D](../../flashVM/doc/AVM2_STAGE3D.md) and [profile matching](../../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.md).
+Read stage.stage3Ds.length before indexing. Listen on the plane for Event.CONTEXT3D_CREATE and ErrorEvent.ERROR. Read plane.context3D on success. An unknown mode raises ArgumentError.
+
+`AUTO` uses the policy captured when the request was queued. By default FlashVM tries hardware GLES 3 and falls back to CPU. `SOFTWARE` always selects the FlashVM CPU renderer, even if the host explicitly allows software GL for diagnostics. In that diagnostic mode a software GL context reports `Software (FlashVM GLES 3 diagnostic)`. The other [driverInfo values](flash-3d-start.md) distinguish hardware and CPU. Disposed contexts report `Disposed`.
+
+From FP12 / SWF 23, `requestContext3DMatchingProfiles(profiles:Vector.<String>)` requires a hardware context. Install the creation listener first. Pass a nonempty vector of recognised names. FlashVM considers the first `baseline` or `baselineConstrained` entry. If neither is present or the hardware probe fails, a valid request results in ErrorEvent.ERROR. To allow CPU use, handle that event and make one ordinary AUTO request. See [Stage3D](../../flashVM/doc/AVM2_STAGE3D.md) and [profile matching](../../flashVM/doc/AVM2_STAGE3D_PROFILE_MATCHING.md).
 
 Dimensions are 1 to 4096 pixels each, subject to a combined logical device budget of 32 MiB. Use antiAlias 0 for single sampling or 2, 4, 8 for multisampling. True adds depth and stencil. [Configuration](../../flashVM/doc/AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) replaces surfaces and resets state on success. Disposal immediately retires resources and optionally queues recreation.
 
