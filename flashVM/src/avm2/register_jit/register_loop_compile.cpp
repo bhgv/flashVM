@@ -153,6 +153,10 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
     for (size_t i = first; i < limit;)
     {
         const size_t indexed = lower_register_index(state, operations, i, limit);
+        if (indexed == NoRegisterValue)
+        {
+            return false;
+        }
         const size_t consumed = indexed ? indexed : lower_register_text(state, operations + i, limit - i);
         if (!consumed && !lower_register_operation(state, operations[i]))
         {

@@ -10,7 +10,8 @@ namespace
 enum Kind { Array, Numbers, Signed, Unsigned, Typed };
 enum Action { Read, Update, Constant, Hole, Text, Alias, Append, Convert, AfterWrite, Fraction, Bounds, NumberIndex, Negative,
     BranchReadTaken, BranchReadFallthrough, BranchSkippedBounds, BranchTakenBounds, BranchMoving, BranchHole,
-    BranchMovingChain, BranchMovingMiss, BranchMovingBounds };
+    BranchMovingChain, BranchMovingMiss, BranchMovingBounds,
+    BranchStoreChain, BranchStoreReadMiss, BranchStoreWriteMiss, BranchStoreBounds, BranchStoreSkipped };
 
 
 /* EN: These methods take a scalar selector as their third argument.
@@ -25,7 +26,7 @@ bool branch_action(Action action)
  * RU: Определить ветви, которые меняют ключ до чтения. */
 bool moving_branch(Action action)
 {
-    return action == BranchMoving || action >= BranchMovingChain;
+    return action == BranchMoving || (action >= BranchMovingChain && action <= BranchMovingBounds);
 }
 
 
@@ -55,9 +56,11 @@ void initialize(Bytes &entry, Kind kind, Action action, unsigned long count)
     const unsigned char fill[] = {0xd1, 0xd3, 0xd3, 0xc2, 3, 0x61, 3, 0xd3};
     append(entry, fill);
     repeat(entry, head, length);
-    if (action == Hole || action == BranchHole || action == BranchMovingMiss)
+    if (action == Hole || action == BranchHole || action == BranchMovingMiss ||
+        action == BranchStoreReadMiss || action == BranchStoreWriteMiss)
     {
-        const unsigned char erase[] = {0xd1, 0x24, static_cast<unsigned char>(action == BranchMovingMiss ? 4 : action == BranchHole ? 1 : 2), 0x6a, 3, 0x29};
+        const unsigned char index = action == Hole ? 2 : action == BranchHole ? 1 : 4;
+        const unsigned char erase[] = {0xd1, 0x24, index, 0x6a, 3, 0x29};
         append(entry, erase);
     }
     if (action == Text)
@@ -165,15 +168,48 @@ Bytes method(Action action, unsigned long count)
 }
 
 
-/* EN: Test both arms with invariant reads, a changed key or a failing entry check.
- * RU: Проверить обе ветви с неизменными чтениями, меняющимся ключом и отказом допуска. */
+/* EN: Store through local 1, check via its alias in local 2 and optionally miss after a store.
+ * RU: Записать через локальную 1, проверить через её псевдоним в 2 и при необходимости вызвать отказ. */
+void indexed_store_arm(Bytes &code, Action action)
+{
+    const unsigned int stores = action == BranchStoreChain ? 24 : 1;
+    for (unsigned int i = 0; i < stores; ++i)
+    {
+        const unsigned char store[] = {0xc2, 3, 0xd1, 0xd3, 0x24, 9, 0x61, 3};
+        append(code, store);
+    }
+    if (action == BranchStoreReadMiss)
+    {
+        const unsigned char hole[] = {0xd2, 0x24, 4, 0x66, 3, 0x29};
+        append(code, hole);
+    }
+    if (action == BranchStoreWriteMiss || action == BranchStoreBounds || action == BranchStoreSkipped)
+    {
+        const unsigned char second_store[] = {0xd2, 0x24, 4, 0x24, 8, 0x61, 3};
+        append(code, second_store);
+    }
+    const unsigned char alias[] = {0xd2, 0xd3, 0x66, 3, 0xd7};
+    append(code, alias);
+    if (action == BranchStoreWriteMiss)
+    {
+        const unsigned char replaced[] = {0xd1, 0x24, 4, 0x66, 3, 0xd3, 0xa0, 0xd7};
+        append(code, replaced);
+    }
+}
+
+/* EN: Test both arms with reads, writes or failing index guards.
+ * RU: Проверить обе ветви с чтением, записью или отказом индексной проверки. */
 Bytes indexed_branch(Action action)
 {
     const unsigned char gate[] = {0xd3, 0x24, 0, 0x16}; /* if selector <= 0, take the second arm */
     Bytes code(gate, gate + sizeof(gate));
     const size_t branch = code.size();
     code.insert(code.end(), 3, 0);
-    if (moving_branch(action))
+    if (action >= BranchStoreChain)
+    {
+        indexed_store_arm(code, action);
+    }
+    else if (moving_branch(action))
     {
         const unsigned int reads = action == BranchMovingChain ? 24 : action == BranchMoving ? 1 : 2;
         for (unsigned int i = 0; i < reads; ++i)
@@ -235,7 +271,8 @@ Bytes program(Kind kind, Action action, unsigned long count, unsigned long round
     if (branched)
     {
         const unsigned char selector[] = {0x24,
-            static_cast<unsigned char>(action == BranchReadFallthrough || action == BranchSkippedBounds || moving_branch(action))};
+            static_cast<unsigned char>(action == BranchReadFallthrough || action == BranchSkippedBounds ||
+                moving_branch(action) || (action >= BranchStoreChain && action < BranchStoreSkipped))};
         append(call, selector);
     }
     const unsigned char callstatic[] = {0x44, 1, static_cast<unsigned char>(branched ? 3 : 2)};
@@ -267,11 +304,13 @@ Bytes program(Kind kind, Action action, unsigned long count, unsigned long round
  * RU: Сверить статус, вывод и точный учёт на каждой границе инструкций. */
 bool check(Kind kind, Action action, const char *expected, bool require)
 {
-    const unsigned long count = action == BranchMovingChain ? 64 :
-        action == BranchMovingMiss ? 6 : action == BranchMovingBounds ? 4 : 3;
+    const unsigned long count = action == BranchMovingChain || action == BranchStoreChain ? 64 :
+        action == BranchMovingMiss || action == BranchStoreReadMiss || action == BranchStoreWriteMiss ? 6 :
+        action == BranchMovingBounds || action == BranchStoreBounds ? 4 : 3;
     const Bytes swf = program(kind, action, count, 0);
     const Outcome base = play(swf, Modes[0], 0);
-    const int error = action == Bounds || action == BranchTakenBounds || action == BranchMovingBounds ? FVM_AVM2_VECTOR_INDEX_ERROR :
+    const int error = action == Bounds || action == BranchTakenBounds || action == BranchMovingBounds ||
+        action == BranchStoreBounds ? FVM_AVM2_VECTOR_INDEX_ERROR :
         action == Fraction || action == Negative ? FVM_AVM2_SEALED_WRITE_ERROR : 0;
     if (error ? base.status != FVM_EXCEPTION || base.error != error || !base.lines.empty() :
         base.status != FVM_OK || base.lines != std::vector<std::string>(1, expected))
@@ -287,7 +326,8 @@ bool check(Kind kind, Action action, const char *expected, bool require)
         {
             const Outcome out = play(swf, Modes[i], limit);
             const unsigned long loops = i == 2 && action != AfterWrite && !branch_action(action) ? 1 : 0;
-            const unsigned long regions = i == 2 && (action == BranchReadTaken || action == BranchReadFallthrough || moving_branch(action)) ? 1 : 0;
+            const unsigned long regions = i == 2 && (action == BranchReadTaken || action == BranchReadFallthrough ||
+                moving_branch(action) || action >= BranchStoreChain) ? 1 : 0;
             if (out.status != ref.status || out.error != ref.error || out.work != ref.work || out.lines != ref.lines ||
                 (require && !limit && (out.native - out.regions != 2 + loops ||
                     (branch_action(action) && out.regions != regions))))
@@ -315,7 +355,10 @@ int main(int argc, char **argv)
             measure(program(Typed, BranchReadFallthrough, 3, calls), "branch-vector", "1", "2048 calls") &&
             measure(program(Typed, BranchMovingChain, 64, calls), "varying-vector", "49", "2048 calls") &&
             measure(program(Array, BranchMovingChain, 64, calls), "varying-array", "49", "2048 calls") &&
-            measure(program(Array, BranchMovingMiss, 6, calls), "varying-array-miss", "NaN", "2048 calls") ? 0 : 1;
+            measure(program(Array, BranchMovingMiss, 6, calls), "varying-array-miss", "NaN", "2048 calls") &&
+            measure(program(Typed, BranchStoreChain, 64, calls), "varying-vector-store", "9", "2048 calls") &&
+            measure(program(Array, BranchStoreChain, 64, calls), "varying-array-store", "9", "2048 calls") &&
+            measure(program(Array, BranchStoreReadMiss, 6, calls), "post-store-read-miss", "9", "2048 calls") ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
     {
@@ -346,7 +389,11 @@ int main(int argc, char **argv)
         !check(Typed, BranchSkippedBounds, "1", require) || !check(Typed, BranchTakenBounds, "range", require) ||
         !check(Typed, BranchMoving, "3", require) || !check(Array, BranchHole, "NaN", require) ||
         !check(Typed, BranchMovingChain, "49", require) || !check(Array, BranchMovingChain, "49", require) ||
-        !check(Array, BranchMovingMiss, "NaN", require) || !check(Typed, BranchMovingBounds, "range", require))
+        !check(Array, BranchMovingMiss, "NaN", require) || !check(Typed, BranchMovingBounds, "range", require) ||
+        !check(Array, BranchStoreChain, "9", require) || !check(Typed, BranchStoreChain, "9", require) ||
+        !check(Signed, BranchStoreChain, "9", require) || !check(Unsigned, BranchStoreChain, "9", require) ||
+        !check(Array, BranchStoreReadMiss, "9", require) || !check(Array, BranchStoreWriteMiss, "17", require) ||
+        !check(Typed, BranchStoreBounds, "range", require) || !check(Typed, BranchStoreSkipped, "3", require))
     {
         return 1;
     }

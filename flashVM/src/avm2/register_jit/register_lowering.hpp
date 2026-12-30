@@ -169,8 +169,8 @@ size_t lower_register_text(RegisterLowering &state, const Instruction *operation
 void register_index_inputs(RegisterLowering &state, const Instruction *code, size_t first, size_t last);
 
 
-/* EN: Consume an indexed read, a pending receiver or a complete store in [pc,limit).
- * RU: Обработать чтение, получателя или готовую запись по индексу в [pc,limit). */
+/* EN: Consume an indexed operation in [pc,limit), return zero on no match or NoRegisterValue to reject the block.
+ * RU: Обработать индексную операцию в [pc,limit), вернуть ноль без совпадения или NoRegisterValue при отказе от блока. */
 size_t lower_register_index(RegisterLowering &state, const Instruction *code, size_t pc, size_t limit);
 
 

@@ -890,6 +890,56 @@ acceptance took 87.143 ms. The owner pass took 84.492 ms elapsed and
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
 
+### Conditional indexed stores in the x64 register JIT
+
+The v0.2939 Release player and the same base with the v0.2942 JIT
+changes used the same SWFs, DisVM and SDL dummy driver. Twelve
+alternating batches of 32 warm switches per build
+and mode produced 2,304 timings. The two groups used different CPU sets
+and ran alongside the numeric tests. The speedup compares medians in
+each row.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 5.090 → 4.920 | 7.670 → 7.703 | 15.398 → 13.706 | 1.03× |
+| Legacy stack JIT | 5.267 → 4.873 | 9.364 → 7.030 | 83.876 → 79.601 | 1.08× |
+| x64 register JIT | 5.412 → 4.518 | 7.820 → 7.001 | 111.308 → 9.400 | 1.20× |
+
+The interpreter median divided by the register-mode median was 1.09×.
+The stack JIT median divided by the register-mode median was 1.08×.
+The warm interval recorded 0 GC captures and 0 acceptances.
+The slowest register-mode switch took 9.400 ms. Its frame took
+3.365 ms, with 1.561 ms of pane capture (1.559 ms CPU).
+The slowest stack-mode switch took 79.601 ms with a 76.793 ms frame.
+It spent 24.586 ms on pane capture, 27.515 ms on raster work and 17.529 ms
+between raster completion and the start of presentation.
+
+After the warm switches, one stack-mode session spent 121.814 ms accepting
+a GC result. The pass on the owner thread took 121.624 ms of elapsed time
+and 112.763 ms of CPU time. Its liveness validation took 115.807 ms across
+16,416 objects and 4,543 candidates. [Owner validation](../../flashVM/src/gc/mark_sweep/collect.cpp#L310)
+
+#### Replay on the v0.2940 base
+
+Six series of 32 warm switches per build and mode yielded 1,152
+measurements. The v0.2940 player and a build on that base with the JIT
+changes used the same SWFs, DisVM and SDL dummy driver.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 5.397 → 5.239 | 7.505 → 7.417 | 21.339 → 14.154 | 1.03× |
+| Legacy stack JIT | 5.743 → 5.610 | 8.394 → 8.071 | 41.515 → 21.376 | 1.02× |
+| x64 register JIT | 5.325 → 5.476 | 8.483 → 8.390 | 38.818 → 14.158 | 0.97× |
+
+The warm switches recorded 0 GC captures and 0 acceptances.
+Peak GC acceptance with the JIT changes took 19.874 ms, with 13.626 ms
+of liveness validation.
+In the baseline, one acceptance after the warm switches took 300.543 ms.
+Liveness validation took 154.697 ms and the owner release phase took
+82.534 ms.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

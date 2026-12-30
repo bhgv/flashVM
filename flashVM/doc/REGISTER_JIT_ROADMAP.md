@@ -220,6 +220,75 @@ on the fallthrough path in the register mode. All 37 targeted checks passed.
 
 [Tabs in three modes](../../ide/as3/MEASURE.md#precise-index-exits-in-the-x64-register-jit)
 
+### v0.2942. Conditional indexed stores on x64
+
+A forward AVM2 region can store a scalar Number into an existing element of
+an Array or a numeric Vector, including when a branch changes the index
+before the store. The compiler accepts the receiver, key and value as
+adjacent bytecode operands at a neutral operand-stack boundary. Number
+vectors with a declared type share their checked base and length across
+indexed sites on the same local. Each access still checks its own index.
+
+A numeric store takes effect immediately, so later reads through another
+local see the update. A missing Array element or an invalid Vector index
+returns control to the ordinary handler at the first bytecode instruction of
+that access. Earlier stores and local updates retain their effects. The
+fixtures compare output, exceptions and instruction counts across all three
+execution modes at every instruction budget. They include a read miss and a
+store miss after a successful write, plus an out-of-bounds store in taken
+and skipped paths.
+
+[Indexed lowering](../src/avm2/register_jit/register_dictionary.cpp) ·
+[Checked element access](../src/avm2/numeric_index.cpp) ·
+[Exact native exits](../src/avm2/register_jit/register_dictionary_x64.cpp) ·
+[Container fixtures](../tests/avm2_register_containers.cpp)
+
+#### Release timings on the v0.2939 base
+
+Alternating Release builds of v0.2939 and the same base with the v0.2942
+JIT changes ran on Linux x86‑64 on an AMD EPYC 9V74.
+Each container scenario used 31 batches of seven samples of 2,048 warm
+calls. The repeated-access cases performed 24 checked reads or stores per
+call. The tests with a gap in Array exercised the exact bytecode exits.
+Field controls used 31 batches of eight timed warm calls. Loop controls
+used 41 batches of 23 warm calls, and scalar branches used 41 batches of
+nine samples of 12,000 calls. Timings are medians of batch medians in ms.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Moving Vector store | 11.0689 | 10.0747 | 11.4320 → 1.6281 | 6.80× | 6.19× |
+| Moving Array store | 13.8061 | 12.8726 | 13.2906 → 2.2028 | 6.27× | 5.84× |
+| Array read miss after a store | 10.8598 | 10.3517 | 11.8194 → 10.4531 | 1.04× | 0.99× |
+| Moving Vector index | 12.6270 | 13.6475 | 2.2829 → 1.9661 | 6.42× | 6.94× |
+| Moving Array index | 16.9563 | 16.2153 | 3.7468 → 2.7733 | 6.11× | 5.85× |
+| Moving Array index with a miss | 9.4450 | 10.9816 | 11.0367 → 10.5445 | 0.90× | 1.04× |
+| Invariant Array index | 2.0715 | 1.7265 | 1.4527 → 0.9430 | 2.20× | 1.83× |
+| Invariant Vector index | 1.6495 | 1.8579 | 0.9578 → 0.8533 | 1.93× | 2.18× |
+| Fields, executed stores | 0.0408 | 0.0379 | 0.0042 → 0.0041 | 9.95× | 9.24× |
+| Fields, skipped stores | 0.0139 | 0.0128 | 0.0042 → 0.0041 | 3.39× | 3.12× |
+| Linear Int32 loop | 6.033 | 5.752 | 0.017 → 0.017 | 354.88× | 338.35× |
+| Int32 loop with branches | 8.863 | 8.623 | 0.033 → 0.033 | 268.58× | 261.30× |
+| Mixed Int32/Number loop | 12.347 | 12.039 | 0.054 → 0.054 | 228.65× | 222.94× |
+| Linear Number loop | 5.088 | 4.808 | 0.053 → 0.053 | 96.00× | 90.72× |
+| Number loop with spills | 21.239 | 18.641 | 0.287 → 0.287 | 74.00× | 64.95× |
+| Scalar forward branch taken | 4.925 | 4.871 | 4.105 → 4.465 | 1.10× | 1.09× |
+| Scalar forward branch fallthrough | 5.060 | 4.879 | 4.120 → 4.132 | 1.22× | 1.18× |
+
+The new register mode entered the moving-index region 2,049 times per
+container sample including warmup. Disassembly of the typed Vector store
+region shows 24 direct element stores in 5,720 bytes with no helper calls.
+The five numeric loop controls and the scalar branch matched byte for byte
+between builds. In 31 additional scalar runs without the tab replay, the
+taken path measured 3.896 → 3.963 ms and the fallthrough path measured
+3.927 → 3.916 ms in register mode. All 37 targeted checks passed.
+
+After integrating upstream v0.2940, the sequential run passed all 38
+checks, including paired audio. During the earlier parallel run, the
+background GC fixture checked for a completed pass while its submission
+was still pending. The fixture passed 10 consecutive isolated reruns.
+
+[Tabs in three modes](../../ide/as3/MEASURE.md#conditional-indexed-stores-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions
