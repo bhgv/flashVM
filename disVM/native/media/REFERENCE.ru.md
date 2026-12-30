@@ -13,3 +13,9 @@
 - [disvm-pcm-device](reference/device.ru.md)
 
 - [dvm_pcm_tree_create_queued](reference/dvm_pcm_tree_create_queued.ru.md) — Опубликовать необязательную управляемую очередь.
+
+## Камера
+
+- [dvm_camera_tree_create](reference/dvm_camera_tree_create.ru.md)
+- [dvm_camera_tree_serve](reference/dvm_camera_tree_serve.ru.md)
+- [dvm_camera_tree_destroy](reference/dvm_camera_tree_destroy.ru.md)

@@ -152,7 +152,7 @@ if(FVM_BUILD_TESTS AND FVM_PLAYER_HTTP AND NOT FVM_PLAYER_RTMP_LOOPBACK AND NOT 
   add_test(NAME flashvm_frontend_bundled_network_sdk COMMAND flashvm_frontend_bundled_network_sdk)
 endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
-  target_sources(flashvm_player_host PRIVATE linux/camera.c)
+  target_sources(flashvm_player_host PRIVATE linux/camera.c linux/camera_device.c)
   target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_V4L2_CAMERA)
   include(linux/chooser/Build.cmake)
   target_sources(flashvm_player_host PRIVATE linux/file_chooser.c linux/file_chooser_gtk.c linux/file_chooser_swf.c linux/file_transfer.c linux/file_save_worker.c)

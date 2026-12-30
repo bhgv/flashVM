@@ -4,18 +4,7 @@
  */
 #ifndef FVM_LINUX_DESKTOP_CAMERA_H
 #define FVM_LINUX_DESKTOP_CAMERA_H
-#include "flashvm/avm1_camera.h"
-
-typedef struct FVM_LinuxCamera FVM_LinuxCamera; /* Owned descriptor, mappings and decoded pixels. */
-
-
-/* Check a borrowed /dev/videoN name without resolving or opening it. */
-int fvm_linux_camera_path(const char *device);
-
-
-/* EN: Print supported numbered YUYV device paths after read-only capability queries.
- * RU: Напечатать пути номерных устройств YUYV после чтения их возможностей. */
-FVM_Result fvm_linux_camera_list(void);
+#include "camera_device.h"
 
 
 /* Open the named device for nonblocking capture and register it in the borrowed owner context.
@@ -28,6 +17,4 @@ FVM_Result fvm_linux_camera_open(FVM_Context *context, const char *device, FVM_L
 FVM_Result fvm_linux_camera_poll(FVM_LinuxCamera *camera, FVM_Context *context);
 
 
-/* Stop capture, close the descriptor and free the owned handle. Null is accepted. */
-void fvm_linux_camera_close(FVM_LinuxCamera *camera);
 #endif

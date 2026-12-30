@@ -11,6 +11,11 @@ endif()
 option(DVM_MEDIA_OSS "Build Linux OSS device" ${oss_default})
 option(DVM_MEDIA_SDL2 "Build bundled SDL2 PCM device" OFF)
 option(DVM_MEDIA_HOSTED "Build hosted StyxRPC PCM publication" OFF)
+set(camera_default OFF)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND DVM_MEDIA_SDL2)
+    set(camera_default ON)
+endif()
+option(DVM_MEDIA_V4L2 "Build shared Linux V4L2 camera provider (SDL2 conversion)" ${camera_default})
 set(DVM_MEDIA_DISVM "" CACHE FILEPATH "Built DisVM executable for mounted PCM tests")
 set(DVM_MEDIA_LIMBO "" CACHE FILEPATH "Matching bootstrap Limbo compiler for mounted PCM tests")
 add_library(disvm_pcm STATIC pcm_stream.c)
@@ -44,6 +49,29 @@ if(DVM_MEDIA_HOSTED)
     if(NOT TARGET StyxRpc::serve)
         find_package(StyxRpc CONFIG REQUIRED)
     endif()
+    add_library(disvm_camera_tree STATIC camera_tree.c)
+    target_include_directories(disvm_camera_tree PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(disvm_camera_tree PUBLIC StyxRpc::serve)
+    set_target_properties(disvm_camera_tree PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+    if(DVM_MEDIA_V4L2)
+        if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT DVM_MEDIA_SDL2)
+            message(FATAL_ERROR "DVM_MEDIA_V4L2 requires Linux and DVM_MEDIA_SDL2")
+        endif()
+        set(camera_frontend "${CMAKE_CURRENT_SOURCE_DIR}/../../../flashVM/frontend/linux")
+        add_library(disvm_camera_v4l2 STATIC camera_v4l2.c "${camera_frontend}/camera_device.c")
+        target_include_directories(disvm_camera_v4l2 PUBLIC "${camera_frontend}"
+            "../../../flashVM/include")
+        target_link_libraries(disvm_camera_v4l2 PUBLIC disvm_camera_tree)
+        if(TARGET SDL2-static)
+            target_link_libraries(disvm_camera_v4l2 PUBLIC SDL2-static)
+        else()
+            target_link_libraries(disvm_camera_v4l2 PUBLIC SDL2)
+        endif()
+        set_target_properties(disvm_camera_v4l2 PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+        add_executable(disvm-camera-device camera_device.c)
+        target_link_libraries(disvm-camera-device PRIVATE disvm_camera_v4l2 StyxRpc::launch)
+        set_target_properties(disvm-camera-device PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+    endif()
     add_library(disvm_pcm_tree STATIC pcm_tree.c pcm_queue_fid.c)
     target_link_libraries(disvm_pcm_tree PUBLIC disvm_pcm StyxRpc::serve)
     set_target_properties(disvm_pcm_tree PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
@@ -71,6 +99,11 @@ if(BUILD_TESTING)
         else()
             set(pcm_test_port linux)
         endif()
+        add_executable(disvm-camera-wire-test tests/camera_wire.c tests/camera_fixture.c)
+        target_link_libraries(disvm-camera-wire-test PRIVATE disvm_camera_tree StyxRpc::launch)
+        set_target_properties(disvm-camera-wire-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+        add_test(NAME disvm-camera-wire COMMAND disvm-camera-wire-test)
+        set_tests_properties(disvm-camera-wire PROPERTIES TIMEOUT 15)
         add_executable(disvm-pcm-queue-test tests/queue.c tests/queue_worker.c tests/fake.c
             ../../../flashVM/src/styxrpc/pcm_queue.c ../../../flashVM/src/styxrpc/pcm_queue_worker.c
             ../../../flashVM/ports/${pcm_test_port}/thread.c
@@ -136,6 +169,23 @@ if(BUILD_TESTING)
                 set(mode_args)
                 if(mode STREQUAL "jit")
                     set(mode_args --jit)
+                endif()
+                add_test(NAME "disvm-camera-mounted-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"
+                    --provider "$<TARGET_FILE:disvm-camera-wire-test>" --runtime "${DVM_MEDIA_DISVM}"
+                    --limbo "${DVM_MEDIA_LIMBO}" --module "${CMAKE_CURRENT_SOURCE_DIR}/../../upstream/module"
+                    --source "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted_camera.b"
+                    --marker "PASS mounted camera RGBA" ${mode_args})
+                set_tests_properties("disvm-camera-mounted-${mode}" PROPERTIES TIMEOUT 35)
+                if(DVM_MEDIA_V4L2)
+                    add_test(NAME "disvm-camera-v4l2-refusal-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
+                        "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"
+                        --provider "$<TARGET_FILE:disvm-camera-device>" --runtime "${DVM_MEDIA_DISVM}"
+                        --limbo "${DVM_MEDIA_LIMBO}" --module "${CMAKE_CURRENT_SOURCE_DIR}/../../upstream/module"
+                        --source "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted_camera_refusal.b"
+                        --marker "PASS absent native camera refusal"
+                        --provider-arg=/dev/video4294967295 --provider-arg=17 --provider-arg=19 ${mode_args})
+                    set_tests_properties("disvm-camera-v4l2-refusal-${mode}" PROPERTIES TIMEOUT 35)
                 endif()
                 add_test(NAME "disvm-pcm-mounted-${mode}" COMMAND "${PYTHON_EXECUTABLE}"
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/mounted.py"

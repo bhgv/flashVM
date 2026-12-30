@@ -13,3 +13,9 @@
 - [disvm-pcm-device](reference/device.md)
 
 - [dvm_pcm_tree_create_queued](reference/dvm_pcm_tree_create_queued.md) — Publish the optional controllable queue.
+
+## Camera
+
+- [dvm_camera_tree_create](reference/dvm_camera_tree_create.md)
+- [dvm_camera_tree_serve](reference/dvm_camera_tree_serve.md)
+- [dvm_camera_tree_destroy](reference/dvm_camera_tree_destroy.md)

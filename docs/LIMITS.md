@@ -159,6 +159,8 @@ chunk and viewport sizes.
 
 - [Paired microphone](../flashVM/doc/STYX_RPC_PLAYER_MICROPHONE.md): 44100–192000 Hz source, 1–2 channels, up to 1920 source frames/read, 32 copied blocks, 4 blocks per owner poll; terminal queue overrun, no fallback. The optional one-byte retirement read uses offset 128 (0 retiring, 1 idle, first EOF legacy). The paired reader polls at 10 ms intervals with a 1000 ms budget, plus individual configured RPC deadlines; on failure it refuses a new data open. [Enforcement](../flashVM/src/styxrpc/player_pcm_capture.c) · [Restart and timeout test](../disVM/native/media/tests/capture.c).
 
+- [DisVM camera](../disVM/native/media/CAMERA.md): 1–1920 pixels per axis, RGBA8 up to 14,745,600 bytes/frame and one frame buffer per provider fid; three player buffers (up to 44,236,800 bytes), latest complete picture only. Retirement polls every 10 ms for up to 1000 ms, plus configured RPC deadlines, no repeated data open. [Provider](../disVM/native/media/camera_tree.c) · [Reader](../flashVM/src/styxrpc/player_camera_capture.c) · [Test](../flashVM/tests/styxrpc/player-camera-wire.cpp).
+
 - [Asynchronous PCM output](../flashVM/doc/STYX_RPC_PCM_ASYNC.md): 8 blocks × 1024 sample frames at most, 32 KiB of copied stereo PCM, including in-flight block. Queue-full refusal without partial acceptance. Transport pending frames are not physical playback position.
 
 ## Limits to review

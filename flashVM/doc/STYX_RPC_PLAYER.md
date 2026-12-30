@@ -2,7 +2,7 @@
 
 [Русский](STYX_RPC_PLAYER.ru.md) · [Playback protocol](STYX_RPC_MODULES.md) · [File and module APIs](STYX_RPC.md)
 
-Explicit DisVM media grants: [SWF event, progressive and timeline audio output](STYX_RPC_PLAYER_AUDIO.md), [microphone](STYX_RPC_PLAYER_MICROPHONE.md). No local device fallback. `--audioqueue PATH RATE CHANNELS` also enables the retained root timeline PCM import policy.
+Explicit DisVM media grants: [SWF event, progressive and timeline audio output](STYX_RPC_PLAYER_AUDIO.md), [microphone](STYX_RPC_PLAYER_MICROPHONE.md), [camera](STYX_RPC_PLAYER_CAMERA.md). No local device fallback. `--audioqueue PATH RATE CHANNELS` also enables the retained root timeline PCM import policy.
 
 The `flashvm_styx_player` executable runs a paired FlashVM owner with a monotonic frame clock. It accepts a connected full-duplex stream on an inherited descriptor at least 3 or opens an explicit TCP endpoint. The executable logs ActionScript `trace` to standard output. Build it with the installed hosted Styx and libstyxrpc SDK.
 

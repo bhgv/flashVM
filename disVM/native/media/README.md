@@ -5,6 +5,8 @@
 
 [Controllable playback queue](PLAYBACK_QUEUE.md) · [Tutorial](QUEUE_TUTORIAL.md)
 
+[RGBA8 camera over VFS](CAMERA.md) · [V4L2 provider and API](CAMERA.md#linux-v4l2-provider)
+
 ## Purpose
 
 This service supplies microphone capture and sound output as ordinary files in
