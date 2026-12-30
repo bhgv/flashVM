@@ -314,7 +314,16 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                  size_t first, size_t exit, size_t &available_actions, size_t &code_left)
 {
     RegisterLoop &loop = state.loop;
-    const size_t resumes = loop.index_exits.size();
+    fvm_detail::vector<unsigned int> resume_pcs;
+    for (size_t i = 0; i < loop.index_exits.size(); ++i)
+    {
+        const unsigned int pc = static_cast<unsigned int>(loop.index_exits[i].pc);
+        if (resume_pcs.empty() || resume_pcs.back() != pc)
+        {
+            resume_pcs.push_back(pc);
+        }
+    }
+    const size_t resumes = resume_pcs.size();
     if (resumes >= available_actions)
     {
         return;
@@ -406,10 +415,9 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     {
         std::memcpy(source + fixed + ranges, loop.work_expressions.begin(), prices);
     }
-    for (size_t i = 0; i < resumes; ++i)
+    if (resumes)
     {
-        const unsigned int pc = static_cast<unsigned int>(loop.index_exits[i].pc);
-        std::memcpy(source + resume_offset + i * sizeof(pc), &pc, sizeof(pc));
+        std::memcpy(source + resume_offset, resume_pcs.begin(), resumes * sizeof(unsigned int));
     }
     gate.resumes = resumes;
     gate.exit = header.exit;

@@ -50,7 +50,7 @@ size_t indexed_number(Bytes &bytes, size_t cell, bool store)
     word(bytes, static_cast<uint32_t>(address >> 32));
     const unsigned char invoke[] = {0xff, 0xd0, 0x5e, 0x5f, 0x48, 0x85, 0xc0}; /* call rax; pop rsi,rdi; test rax,rax */
     append(bytes, invoke);
-    const size_t miss = conditional(bytes, 0x84); /* jz before charging this iteration */
+    const size_t miss = conditional(bytes, 0x84); /* jz to the budget and frame exit */
     if (!store)
     {
         const unsigned char result[] = {0xf2, 0x0f, 0x10, 0x00}; /* movsd xmm0,[rax] */
@@ -80,13 +80,20 @@ void IndexExits::record(size_t instruction)
 void IndexExits::finish(Bytes &bytes, size_t writeback) const
 {
     size_t i = 0;
-    for (size_t site = 0; site < ends_.size(); ++site)
+    for (size_t site = 0; site < ends_.size();)
     {
         const RegisterIndexExit &exit = exits_[site];
-        for (; i < ends_[site]; ++i)
+        /* EN: A store expression's read and write guards share its entry PC.
+         * RU: Проверки чтения и записи выражения используют общий PC входа. */
+        do
         {
-            relocate(bytes, branches[i], bytes.size());
+            for (; i < ends_[site]; ++i)
+            {
+                relocate(bytes, branches[i], bytes.size());
+            }
+            ++site;
         }
+        while (site < ends_.size() && exits_[site].pc == exit.pc);
         const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi], pc+2 */
         append(bytes, marker);
         word(bytes, static_cast<uint32_t>(exit.pc + 2));

@@ -289,6 +289,82 @@ was still pending. The fixture passed 10 consecutive isolated reruns.
 
 [Tabs in three modes](../../ide/as3/MEASURE.md#conditional-indexed-stores-in-the-x64-register-jit)
 
+### v0.2944. Computed indexed updates on x64
+
+A forward branch can compute a numeric index and value in registers before
+an indexed store. The value can read an element through another local that
+points to the same container. For example, a branch can execute
+`a[i + 1] = alias[i] + 2` and the next update can use the element it just wrote.
+The source read uses a local receiver and an adjacent scalar key.
+
+The compiler accepts arithmetic, numeric conversions and checked reads
+between the receiver load and the store. A local assignment or a call
+inside that expression requires the regular dispatcher. A failed read or
+write check resumes at the beginning of the expression, with an empty
+operand stack. All checks in the expression share the same cold path.
+Earlier statements keep their changes and retain their charge against the
+guest budget.
+
+The fixtures check an aliased read that consumes the previous write, a read
+miss and a write miss after an earlier increment, and a local change inside
+an expression. They compare traces and guest work at every budget boundary.
+A source-level Array example built with the native AS3 compiler produced
+the same trace in all three modes. With and without FIR optimization, its
+bytecode materialized the comparison and wrote temporary locals inside the
+assignment. This shape runs through ordinary dispatch.
+
+[Expression lowering](../src/avm2/register_jit/register_dictionary.cpp) ·
+[Shared native exit](../src/avm2/register_jit/register_dictionary_x64.cpp) ·
+[Container fixtures](../tests/avm2_register_containers.cpp)
+
+#### Release timings on the v0.2942 base
+
+Alternating Release builds of v0.2942 and the same base with the v0.2944
+JIT changes ran on Linux x86‑64 on an AMD EPYC 9V74.
+Each container scenario used 41 batches of seven samples of 2,048 warm
+calls. The successful computed-update scenarios each read and update 24
+aliased elements per call. The case with a gap in Array exercises exact
+bytecode fallback after an earlier store.
+Field controls used 41 batches of eight timed warm calls. Loop controls
+used 41 batches of 23 warm calls, and scalar branches used 41 batches of
+nine samples of 12,000 calls. Timings are medians of batch medians in ms.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Computed Vector update | 25.0230 | 25.7852 | 26.4389 → 1.9694 | 12.71× | 13.09× |
+| Computed Array update | 31.8464 | 28.4409 | 30.8258 → 2.8939 | 11.00× | 9.83× |
+| Computed Array update with a read miss | 11.9095 | 12.2922 | 11.9445 → 12.0391 | 0.99× | 1.02× |
+| Moving Vector store | 10.9026 | 10.2772 | 1.4313 → 1.4144 | 7.71× | 7.27× |
+| Moving Array store | 11.7333 | 12.1953 | 2.0973 → 2.2665 | 5.18× | 5.38× |
+| Array read miss after a store | 10.4932 | 11.3148 | 9.0957 → 11.3349 | 0.93× | 1.00× |
+| Moving Vector index | 15.4805 | 13.0196 | 1.6295 → 2.0356 | 7.60× | 6.40× |
+| Moving Array index | 16.6747 | 14.4829 | 3.0250 → 2.9179 | 5.71× | 4.96× |
+| Moving Array index with a miss | 11.0595 | 11.3934 | 10.1237 → 10.3240 | 1.07× | 1.10× |
+| Invariant Array index | 1.6200 | 1.5920 | 1.1891 → 1.3522 | 1.20× | 1.18× |
+| Invariant Vector index | 1.4352 | 1.5859 | 0.9246 → 1.3011 | 1.10× | 1.22× |
+| Fields, executed stores | 0.0370 | 0.0354 | 0.0042 → 0.0040 | 9.25× | 8.85× |
+| Fields, skipped stores | 0.0140 | 0.0134 | 0.0028 → 0.0040 | 3.50× | 3.35× |
+| Linear Int32 loop | 5.809 | 5.894 | 0.017 → 0.017 | 341.71× | 346.71× |
+| Int32 loop with branches | 9.634 | 8.357 | 0.033 → 0.033 | 291.94× | 253.24× |
+| Mixed Int32/Number loop | 12.065 | 12.498 | 0.054 → 0.054 | 223.43× | 231.44× |
+| Linear Number loop | 5.676 | 4.931 | 0.053 → 0.053 | 107.09× | 93.04× |
+| Number loop with spills | 22.492 | 20.363 | 0.293 → 0.303 | 74.23× | 67.20× |
+| Scalar forward branch taken | 5.887 | 5.302 | 6.302 → 4.602 | 1.28× | 1.15× |
+| Scalar forward branch fallthrough | 5.750 | 5.924 | 4.304 → 4.533 | 1.27× | 1.31× |
+
+The register mode entered the computed-update region 2,049 times per
+sample including warmup. The typed Vector region contains 24 direct
+element stores and no calls in 10,212 bytes. Each distinct restart position
+uses one action from the method-wide code generation budget. Scalar forward
+branches and five numeric loop controls emitted identical bytes. The eight
+existing container scenarios also matched after masking embedded helper
+addresses. In 15 additional batches without the tab replay, the register
+medians changed from 0.8036 to 0.8338 ms for the invariant Vector index,
+1.3739 to 1.4106 ms for the moving Vector index, and 7.5379 to 7.4700 ms for
+the earlier Array miss after a store. All 38 targeted checks passed.
+
+[Tabs in three modes](../../ide/as3/MEASURE.md#computed-indexed-updates-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions

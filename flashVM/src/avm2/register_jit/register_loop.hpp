@@ -194,8 +194,8 @@ struct RegisterInlineCycle
  * RU: Точный возврат к границе ABC с сохранёнными корнями при отказе проверки индекса. */
 struct RegisterIndexExit
 {
-    size_t instruction; /* Index read in the machine instruction stream. */
-    size_t pc;          /* First ABC instruction of the stack-neutral read. */
+    size_t instruction; /* Checked access in the machine instruction stream. */
+    size_t pc;          /* Stack-neutral ABC boundary shared by accesses in one expression. */
     size_t refund;      /* Guest instructions from pc to the end of its block. */
 };
 

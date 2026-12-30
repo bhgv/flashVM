@@ -940,6 +940,46 @@ Liveness validation took 154.697 ms and the owner release phase took
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
 
+### Computed indexed updates in the x64 register JIT
+
+The v0.2942 Release player and the same base with the v0.2944 JIT changes
+used the same SWFs, DisVM and SDL dummy driver. Twelve alternating batches
+of 32 warm switches per build
+and mode produced 2,304 timings. The two groups used different CPU sets
+and ran alongside the numeric tests. The speedup compares medians in
+each row.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 5.364 → 5.072 | 13.649 → 9.029 | 25.420 → 16.001 | 1.06× |
+| Legacy stack JIT | 5.910 → 5.352 | 8.872 → 8.681 | 63.648 → 71.519 | 1.10× |
+| x64 register JIT | 5.628 → 5.364 | 14.389 → 7.903 | 458.067 → 31.274 | 1.05× |
+
+The interpreter median divided by the register-mode median was 0.95×.
+The stack JIT median divided by the register-mode median was 1.00×.
+The warm interval recorded 0 GC captures and 0 acceptances.
+The slowest register-mode switch took 31.274 ms. Its frame took
+7.684 ms, with 1.451 ms of pane capture (1.450 ms CPU).
+The slowest stack-mode
+switch took 71.519 ms with a 38.764 ms frame. It spent
+4.255 ms on pane capture, 2.356 ms on raster work
+and 29.082 ms between raster completion and the start of presentation. The slowest register-mode switch
+in the baseline took 458.067 ms with a 30.799 ms frame.
+At least 427.268 ms elapsed before the frame began.
+
+An additional six alternating register-mode sessions per build supplied
+192 warm switches on each side. The median changed from 5.200 to 4.741 ms,
+p95 from 7.462 to 6.768 ms, and the maximum from 72.464 to 86.021 ms.
+The frame for the 86.021 ms switch took 14.020 ms.
+
+Peak owner GC acceptance with the JIT changes outside the warm switches took
+90.476 ms. The release phase took 33.035 ms, finalizers took 25.663 ms,
+and liveness validation took 11.875 ms. One acceptance in the baseline
+took 121.035 ms, including 116.821 ms of liveness validation.
+[Owner acceptance](../../flashVM/src/gc/mark_sweep/collect.cpp#L310)
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

@@ -83,9 +83,11 @@ static void index_exit(RegisterLoop &loop, size_t pc)
     }
 }
 
-/* EN: Hoist only when there can be no aliasing store, even through a different local.
- * RU: Выносить чтение лишь без записи в тот же объект, в том числе через другую переменную. */
-static bool lower_read(RegisterLowering &state, const Instruction *code, size_t pc)
+/* EN: Read the element at pc. A read inside a pure store expression uses the
+ * expression's earlier, stack-neutral resume point.
+ * RU: Прочитать элемент в pc. Чтение внутри выражения записи возвращается
+ * к началу этого выражения с пустым стеком. */
+static bool lower_read(RegisterLowering &state, const Instruction *code, size_t pc, size_t resume)
 {
     const Instruction &receiver = code[pc];
     const Instruction &key = code[pc + 1];
@@ -113,7 +115,7 @@ static bool lower_read(RegisterLowering &state, const Instruction *code, size_t 
         state.stack.push_back(register_read(state, loop.homes.size() - 1));
         return true;
     }
-    if ((loop.once && !state.stack.empty()) ||
+    if ((loop.once && resume == pc && !state.stack.empty()) ||
         !lower_register_scalar(state, key) || !register_scalar_operands(state, 1))
     {
         return false;
@@ -121,7 +123,7 @@ static bool lower_read(RegisterLowering &state, const Instruction *code, size_t 
     const size_t index = index_home(state, receiver.index, MovingKeySource);
     const RegisterInstruction read = {RegisterIndexRead, loop.values++, state.stack.back().word,
                                       NoRegisterValue, index, 0};
-    index_exit(loop, pc);
+    index_exit(loop, resume);
     loop.instructions.push_back(read);
     state.stack.back().word = read.output;
     return true;
@@ -144,24 +146,93 @@ static void index_store(RegisterLowering &state, size_t receiver, size_t pc)
 }
 
 
+/* EN: Identify bytecode that can be replayed before the store. Its numeric
+ * operands and any indexed sources still need the regular guards.
+ * RU: Определить команды, которые можно выполнить повторно перед записью.
+ * Числовые операнды и индексные источники проходят обычные проверки. */
+static bool store_operand(Opcode opcode)
+{
+    switch (opcode)
+    {
+    case GetLocal: case GetPublicLate:
+    case PushByte: case PushShort: case PushInt: case PushUInt: case PushDouble:
+    case Dup: case Swap: case Coerce:
+    case Negate: case NegateInt: case BitNot:
+    case Increment: case IncrementInt: case Decrement: case DecrementInt:
+    case Add: case Subtract: case Multiply: case Divide:
+    case AddInt: case SubtractInt: case MultiplyInt:
+    case BitAnd: case BitOr: case BitXor: case ShiftLeft: case ShiftRight: case ShiftUnsigned:
+        return true;
+    default:
+        return false;
+    }
+}
+
+
+/* EN: Find a store after a pure key and value in the same basic block.
+ * RU: Найти запись после чистого вычисления ключа и значения в том же блоке. */
+static size_t store_end(const Instruction *code, size_t pc, size_t limit)
+{
+    size_t i = pc + 1;
+    while (i < limit && store_operand(code[i].opcode))
+    {
+        ++i;
+    }
+    return i < limit && code[i].opcode == SetPublicLate ? i : NoRegisterValue;
+}
+
+
+/* EN: Compile a store expression in [first, last]. An index miss replays its
+ * pure operands from first, so no intermediate operand needs a VM stack slot.
+ * RU: Перевести выражение записи в [first, last]. При отказе проверки
+ * чистые операнды вычисляются с first без выгрузки промежуточного стека. */
+static bool lower_store(RegisterLowering &state, const Instruction *code, size_t first, size_t last)
+{
+    const size_t receiver = code[first].index;
+    if (state.changed.find(receiver) != state.changed.end())
+    {
+        return false;
+    }
+    for (size_t i = first + 1; i < last;)
+    {
+        if (last - i >= 3 && code[i + 2].opcode == GetPublicLate && code[i].opcode == GetLocal)
+        {
+            if (!lower_read(state, code, i, first))
+            {
+                return false;
+            }
+            i += 3;
+        }
+        else
+        {
+            if (!lower_register_scalar(state, code[i]))
+            {
+                return false;
+            }
+            ++i;
+        }
+    }
+    if (state.stack.size() != 2 || !register_scalar_operands(state, 2))
+    {
+        return false;
+    }
+    index_store(state, receiver, first);
+    return true;
+}
+
+
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 size_t lower_register_index(RegisterLowering &state, const Instruction *code, size_t pc, size_t limit)
 {
     const Instruction &ins = code[pc];
     if (state.loop.once && ins.opcode == GetLocal && state.stack.empty() &&
-        limit - pc >= 4 && code[pc + 3].opcode == SetPublicLate)
+        state.store_receiver != NoRegisterValue && limit - pc >= 4)
     {
-        /* EN: Resume before loading the receiver, key and value if the store fails.
-         * RU: При отказе записи возобновить выполнение до загрузки получателя, ключа и значения. */
-        if (state.changed.find(ins.index) != state.changed.end() ||
-            !lower_register_scalar(state, code[pc + 1]) || state.stack.size() != 1 ||
-            !lower_register_scalar(state, code[pc + 2]) || state.stack.size() != 2 ||
-            !register_scalar_operands(state, 2))
+        const size_t last = store_end(code, pc, limit);
+        if (last != NoRegisterValue)
         {
-            return NoRegisterValue;
+            return lower_store(state, code, pc, last) ? last - pc + 1 : NoRegisterValue;
         }
-        index_store(state, ins.index, pc);
-        return 4;
     }
     if (!state.loop.once && pc == state.store_receiver && ins.opcode == GetLocal && state.stack.empty() &&
         state.changed.find(ins.index) == state.changed.end())
@@ -182,7 +253,11 @@ size_t lower_register_index(RegisterLowering &state, const Instruction *code, si
         index_store(state, slot, pc);
         return 1;
     }
-    return limit - pc >= 3 && code[pc + 2].opcode == GetPublicLate && lower_read(state, code, pc) ? 3 : 0;
+    if (limit - pc >= 3 && ins.opcode == GetLocal && code[pc + 2].opcode == GetPublicLate)
+    {
+        return lower_read(state, code, pc, pc) ? 3 : NoRegisterValue;
+    }
+    return 0;
 }
 
 
