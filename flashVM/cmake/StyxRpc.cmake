@@ -45,7 +45,7 @@ if(FVM_ENABLE_STYXRPC)
         src/styxrpc/session_message_types.c src/styxrpc/session_publish_messages.c
         src/styxrpc/session_named_structured.cpp src/styxrpc/session_named_attach.cpp src/styxrpc/module_ref_carrier.cpp src/styxrpc/session_named_member_ops.cpp
         src/styxrpc/session_named_members.cpp src/styxrpc/session_named_member_data.cpp src/styxrpc/session_named_snapshot.cpp src/styxrpc/session_named_vector.cpp src/styxrpc/session_module_refs.cpp src/styxrpc/session_nodes.cpp
-        src/styxrpc/filesystem.c src/styxrpc/variable.c src/styxrpc/variable_ref_adapter.c src/styxrpc/variable_ref_identity.cpp src/styxrpc/object_image.c src/styxrpc/module_import.c src/styxrpc/module_info.c src/styxrpc/wire_wait.c
+        src/styxrpc/filesystem.c src/styxrpc/pcm.c src/styxrpc/variable.c src/styxrpc/variable_ref_adapter.c src/styxrpc/variable_ref_identity.cpp src/styxrpc/object_image.c src/styxrpc/module_import.c src/styxrpc/module_info.c src/styxrpc/wire_wait.c
         src/styxrpc/playback.c src/styxrpc/playback_debug.c src/styxrpc/playback_reload.c
         src/styxrpc/playback_project.c src/styxrpc/playback_sources.c src/styxrpc/playback_abc.c
         src/styxrpc/playback_debug_tasks.c src/styxrpc/playback_snapshot.c src/styxrpc/playback_points.c

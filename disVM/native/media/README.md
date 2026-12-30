@@ -10,7 +10,8 @@ a namespace selected by DisVM. It is not a second permission manager or a
 media decoder. The terminal or another authorized device host opens hardware
 only through the selected provider. FlashVM in paired mode must consume the
 mounted endpoints; standalone FlashVM retains its independent native adapters.
-The provider does not yet install FlashVM's mixer/microphone bindings itself.
+An [explicit FlashVM PCM C adapter](../../../flashVM/doc/STYX_RPC_PCM.md) is available;
+the provider does not yet install FlashVM's mixer/microphone bindings itself.
 
 ```text
 device host (OSS or SDL2)
@@ -118,5 +119,5 @@ separate-process real StyxRPC request/cancel tests, and source-built Limbo
 mounted reads/writes on both interpreter and JIT pass. The test driver
 produces a deterministic byte sequence; no physical audio is claimed.
 The existing wrapper fetched and verified pinned SDL2 2.32.10; the native SDL
-dummy capture, playback and bounded-overflow test also passed (5 tests total).
+dummy capture, playback and bounded-overflow test also passed (6 tests total, including the real StyxRPC FlashVM C-adapter test).
 Windows, macOS, Android builds and all physical devices remain unverified.

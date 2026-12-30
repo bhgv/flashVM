@@ -1,0 +1,79 @@
+# PCM through an authorized DisVM VFS mount
+
+[Русский](STYX_RPC_PCM.ru.md) · [Device service](../../disVM/native/media/README.md) ·
+[C API index](API_INDEX.md) · [R54 roadmap](AIR_COMPATIBILITY_ROADMAP.md)
+
+The existing StyxRPC session selected by the host can now carry PCM to/from
+the [audio device tree](../../disVM/native/media/README.md#file-contract).
+The host passes the two relative paths returned by its DisVM mount policy.
+No native device, local file, alternate transport or default path is opened.
+Fixed canonical S16LE metadata is confirmed before a data fid opens. This
+is a format check, not a second grant mechanism. The client owns its exact
+fid and uses ordinary positional VFS operations and their cancellation.
+It converts between wire S16LE and FlashVM's native `short` representation.
+
+The adapter builds in the existing `FVM_ENABLE_STYXRPC=ON` FlashVM library.
+It supports capture and playback via independent one-direction fids. The
+open, transfer and close calls are synchronous and may block; the host must
+run them on a serialized I/O worker. Do not call them on the rendering/UI
+owner or inside an ActionScript event callback. An optional stop predicate
+is sampled during open and I/O by existing StyxRPC. It is borrowed until
+close. A failed, short or canceled data operation retires the fid and
+returns an error; no automatic replay. Retire on connection loss and close
+your own stream. Clunk is best effort on a disconnected link.
+
+## Example
+
+In this fragment `session`, `inputfile`, and `ctlfile` are already
+authorized on the DisVM mount. They are **not** host OS file names.
+Use the rate/channel geometry specified by that mount. Run on a native
+I/O thread. The example captures one block and checks the result; it
+does not implicitly enable microphone permission or audio hardware.
+
+```c
+#include "flashvm/styxrpc_pcm.h"
+
+FVM_StyxPcm *capture = 0;
+short samples[512];
+FVM_MediaFrame frame;
+FVM_Result status = fvm_styxrpc_pcm_open(session, inputfile, ctlfile,
+    FVM_STYX_PCM_CAPTURE, 48000, 1, stop, state, &capture);
+if (status == FVM_OK)
+{
+    status = fvm_styxrpc_pcm_recv(capture, 512, samples, 512, &frame);
+    if (status == FVM_OK)
+    {
+        /* Copy/hand off the captured frame before the storage is reused.
+         * Feed the existing microphone path on the FlashVM owner. */
+    }
+    fvm_styxrpc_pcm_close(capture);
+}
+```
+
+See [fvm_avm1_microphone_frame](FVM_AVM1_MICROPHONE_FRAME.md) for owner-side
+publication. A future paired player binding must own the queue and arrange
+grant/revoke, copy or handoff, format conversion and timestamps; this API
+does not automatically start a capture thread. In the playback direction
+`fvm_styxrpc_pcm_output` supplies the existing synchronous
+`FVM_MediaOutput` callbacks for a worker-based host. The stop callback
+clunks the exact fid and makes further writes fail; it cannot reopen a
+possibly revoked grant. Do not bind it directly to the synchronous VM
+owner in a way that blocks execution.
+
+## Reference
+
+- [fvm_styxrpc_pcm_open](FVM_STYXRPC_PCM_OPEN.md)
+- [fvm_styxrpc_pcm_recv](FVM_STYXRPC_PCM_RECV.md)
+- [fvm_styxrpc_pcm_send](FVM_STYXRPC_PCM_SEND.md)
+- [fvm_styxrpc_pcm_output](FVM_STYXRPC_PCM_OUTPUT.md)
+- [fvm_styxrpc_pcm_close](FVM_STYXRPC_PCM_CLOSE.md)
+
+The code is tested over real separate-process ordinary StyxRPC with a fake
+device: format mismatch, nonexistent path, exact native frames, existing
+output callbacks, stop, cancellation, no automatic retry. See
+[device build and tests](../../disVM/native/media/TUTORIAL.md). This tests
+the actual adapter source; its object also builds in the normal FlashVM
+CMake 3.10 C89 configuration (optional codecs and graphics disabled).
+This is not a test of a complete SWF audio player. Automatic paired
+mixer/capture scheduling, isolation from every standalone frontend, camera,
+keyboard/mouse/touch and physical acceptance remain open.

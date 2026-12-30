@@ -3,6 +3,7 @@
  * RU: Реальная пара сокетов StyxRPC, обычный клиент файлов и PCM-провайдер.
  */
 #include "fake.h"
+#include "flashvm/styxrpc_pcm.h"
 #include "pcm_tree.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
@@ -102,15 +103,90 @@ static int inspect(StyxClient *client)
 }
 
 
+/* EN: Caller-owned cancellation budget armed only for the final request.
+ * RU: Бюджет отмены вызывающего, включаемый только для последнего запроса. */
+typedef struct AdapterStop
+{
+    int armed;            /* Nonzero when final request starts. */
+    struct timespec start; /* Monotonic beginning of its budget. */
+} AdapterStop;
+
+
+/* EN: Poll the armed budget from the calling I/O thread.
+ * RU: Опросить установленный бюджет из вызывающего I/O-потока. */
+static int adapter_stop(void *state)
+{
+    AdapterStop *stop = state;
+    return stop->armed && until_stop(&stop->start);
+}
+
+
+/* EN: Exercise the exact FlashVM adapter source, including metadata refusal,
+ * native-endian interleaved frames, existing output callbacks and retirement.
+ * RU: Проверить точный исходник адаптера FlashVM: отказ метаданных,
+ * чередующиеся native-endian кадры, callback вывода и прекращение потока. */
+static int inspect_adapter(StyxClient *client)
+{
+    FVM_StyxPcm *input = NULL;
+    FVM_StyxPcm *output = NULL;
+    FVM_StyxPcm *denied = NULL;
+    FVM_MediaFrame frame;
+    FVM_MediaOutput bridge;
+    AdapterStop stop = {0};
+    short samples[5000];
+    int good = client && fvm_styxrpc_pcm_open(client, "audio", "audioctl", FVM_STYX_PCM_CAPTURE,
+        44100, 2, NULL, NULL, &denied) == FVM_UNSUPPORTED && !denied &&
+        fvm_styxrpc_pcm_open(client, "absent", "audioctl", FVM_STYX_PCM_CAPTURE,
+            48000, 2, NULL, NULL, &denied) != FVM_OK && !denied &&
+        fvm_styxrpc_pcm_open(client, "audio", "audioctl", FVM_STYX_PCM_CAPTURE,
+            48000, 2, adapter_stop, &stop, &input) == FVM_OK &&
+        fvm_styxrpc_pcm_open(client, "audio", "audioctl", FVM_STYX_PCM_PLAYBACK,
+            48000, 2, NULL, NULL, &output) == FVM_OK &&
+        fvm_styxrpc_pcm_output(output, &bridge) == FVM_OK &&
+        fvm_styxrpc_pcm_recv(input, 2500, samples, 5000, &frame) == FVM_OK &&
+        frame.samples == 2500 && frame.size == 10000 && !frame.has_timestamp;
+    for (size_t i = 0; good && i < 5000; ++i)
+    {
+        unsigned value = (unsigned char)(i*2U) | ((unsigned)(unsigned char)(i*2U+1U) << 8);
+        good = samples[i] == (short)(value >= 32768U ? (long)value - 65536L : (long)value);
+    }
+    if (good)
+    {
+        FVM_MediaFrame invalid = frame;
+        invalid.sample_rate = 44100;
+        good = bridge.write(bridge.userdata, &invalid) == FVM_INVALID_ARGUMENT &&
+            bridge.write(bridge.userdata, &frame) == FVM_OK &&
+            bridge.stop(bridge.userdata) == FVM_OK &&
+            bridge.stop(bridge.userdata) == FVM_OK &&
+            bridge.write(bridge.userdata, &frame) == FVM_NOT_FOUND;
+    }
+    if (good && !clock_gettime(CLOCK_MONOTONIC, &stop.start))
+    {
+        stop.armed = 1;
+        good = fvm_styxrpc_pcm_recv(input, 1, samples, 5000, &frame) == FVM_ERROR &&
+            !frame.data && fvm_styxrpc_pcm_recv(input, 1, samples, 5000, &frame) == FVM_NOT_FOUND;
+    }
+    else
+    {
+        good = 0;
+    }
+    fvm_styxrpc_pcm_close(denied);
+    fvm_styxrpc_pcm_close(input);
+    fvm_styxrpc_pcm_close(output);
+    return good;
+}
+
+
 /* EN: Spawn an independent provider process and attach a real Styx client.
  * RU: Запустить отдельный процесс провайдера и подключить реальный Styx-клиент. */
 int main(int argc, char **argv)
 {
-    if (argc == 2)
+    int adapter = argc == 2 && !strcmp(argv[1], "adapter");
+    if (argc == 2 && !adapter)
     {
         return serve_peer(atoi(argv[1]), 0);
     }
-    if (argc != 1)
+    if (argc != 1 && !adapter)
     {
         return 2;
     }
@@ -133,7 +209,7 @@ int main(int argc, char **argv)
     }
     close(fd[1]);
     StyxClient *client = styxclientmountfd(fd[0], 1024, "pcm-test", "", 2000, 8);
-    int good = inspect(client);
+    int good = adapter ? inspect_adapter(client) : inspect(client);
     styxclientshutdown(client);
     styxclientfree(client);
     int status;

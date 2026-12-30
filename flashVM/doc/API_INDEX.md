@@ -1,5 +1,8 @@
 # FlashVM C89/C++98 API index
 
+[PCM through DisVM VFS](STYX_RPC_PCM.md) · [open](FVM_STYXRPC_PCM_OPEN.md) · [recv](FVM_STYXRPC_PCM_RECV.md) · [send](FVM_STYXRPC_PCM_SEND.md) · [output](FVM_STYXRPC_PCM_OUTPUT.md) · [close](FVM_STYXRPC_PCM_CLOSE.md)
+
+
 [BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.md)
 
 [FREAcquireByteArray](FREACQUIREBYTEARRAY.md) · [FREReleaseByteArray](FRERELEASEBYTEARRAY.md)

@@ -1,5 +1,8 @@
 # Указатель C API FlashVM
 
+[PCM через VFS DisVM](STYX_RPC_PCM.ru.md) · [open](FVM_STYXRPC_PCM_OPEN.ru.md) · [recv](FVM_STYXRPC_PCM_RECV.ru.md) · [send](FVM_STYXRPC_PCM_SEND.ru.md) · [output](FVM_STYXRPC_PCM_OUTPUT.ru.md) · [close](FVM_STYXRPC_PCM_CLOSE.ru.md)
+
+
 [BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.ru.md)
 
 [FREAcquireByteArray](FREACQUIREBYTEARRAY.ru.md) · [FREReleaseByteArray](FRERELEASEBYTEARRAY.ru.md)
