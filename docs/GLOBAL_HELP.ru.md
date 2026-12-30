@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[R55 · Асинхронные события FRE в AVM2](../flashVM/doc/FRE_ADAPTER.ru.md#status).
+
 [R55 · Сохранение значений ActionScript между вызовами FRE](../flashVM/doc/FRE_ADAPTER.ru.md#script-data).
 
 [R55 · Обработчики FRE и отзыв функций](../flashVM/doc/FRE_ADAPTER.ru.md) · [C89](../flashVM/tests/fre_example.c).

@@ -104,7 +104,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
-| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:43](../src/capi/fre_context_private.hpp#L43) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:46](../src/capi/fre_context_private.hpp#L46) |
 | `FVM_FREExtension` | struct | [src/capi/fre_context_private.hpp:15](../src/capi/fre_context_private.hpp#L15) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

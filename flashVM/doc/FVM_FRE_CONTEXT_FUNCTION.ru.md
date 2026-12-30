@@ -77,7 +77,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:380](../src/core/runtime.hpp#L380) |
 | `fvm_fre_context_function` | function | [include/flashvm/fre.h:80](../include/flashvm/fre.h#L80) |
-| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:43](../src/capi/fre_context_private.hpp#L43) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:46](../src/capi/fre_context_private.hpp#L46) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../include/flashvm/gc.h#L70) |

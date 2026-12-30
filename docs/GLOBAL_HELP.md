@@ -1,5 +1,7 @@
 # Global project help
 
+[R55 · Asynchronous FRE events for AVM2](../flashVM/doc/FRE_ADAPTER.md#status).
+
 [R55 · Retain ActionScript values across FRE calls](../flashVM/doc/FRE_ADAPTER.md#script-data).
 
 [R55 · FRE callbacks and revocable functions](../flashVM/doc/FRE_ADAPTER.md) · [C89](../flashVM/tests/fre_example.c).

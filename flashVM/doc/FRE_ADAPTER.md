@@ -40,9 +40,9 @@ FRE string lengths in bytes **include** the terminating zero. Embedded zero byte
 
 A [context](../src/capi/fre_context.cpp) accepts up to 4096 unique functions and up to 1024 UTF-8 bytes per name or type excluding the terminator. The [value store](../src/capi/fre_values.cpp) limits each invocation to 64 MiB or a smaller nonzero memory_limit_bytes. It counts the argc × sizeof(FREObject) array, sizeof([FVM_Value](../include/flashvm/value.h#L26)) per non-null token and copied strings including the terminator. This is a payload limit excluding container overhead. One nonrecycling counter supplies context and value tokens through UINTPTR_MAX.
 
-Operations run synchronously on the owner thread. Reentering a callback or closing an active instance is rejected. VM destruction detaches the host records. The host still disposes instances and closes the extension in order. A throwing finalizer consumes its record, so do not retry.
+Function and data operations run synchronously on the owner thread. Other threads may post events. Reentering a callback or closing an active instance is rejected. VM destruction detaches the host records. The host still disposes instances and closes the extension in order. A throwing finalizer consumes its record, so do not retry.
 
-The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 and AIR SWF 51. [Table tests](../tests/fre_tables.cpp) and [budget tests](../tests/fre_budget.cpp) cover failure paths. ExtensionContext binding, asynchronous events, ByteArray, BitmapData and loading arbitrary binary extensions remain open. Compare the [AIR context model](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
+The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 and AIR SWF 51. [Table tests](../tests/fre_tables.cpp) and [budget tests](../tests/fre_budget.cpp) cover failure paths. ExtensionContext binding, ByteArray, BitmapData and loading arbitrary binary extensions remain open. Compare the [AIR context model](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
 
 <a id="script-data"></a>
 ## R55 · Retain ActionScript values across FRE calls
@@ -52,6 +52,15 @@ The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 a
 Each context keeps a private copy of one primitive. Each callback receives a fresh token, including the finalizer after VM teardown. The native pointer is independent. Objects and arrays remain unsupported. Call the setter before returning, then the getter on the next invocation. The initial value is null. Passing NULL clears it. Never retain the FREObject itself. Each non-null read costs a fresh token. Saving a string also charges its copy including the terminator. Each initializer and finalizer receives a separate budget. Failed replacements keep the old value.
 
 [UTF-8, GC, rollback](../tests/fre_script_data.cpp) · [API](../src/capi/fre_script_data.cpp).
+
+<a id="status"></a>
+## R55 · Asynchronous FRE events for AVM2
+
+[FREDispatchStatusEventAsync](FREDISPATCHSTATUSEVENTASYNC.md) · [fvm_fre_context_poll_status](FVM_FRE_CONTEXT_POLL_STATUS.md) · [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.md)
+
+An extension thread posts two UTF-8 strings using a token. The owner reads an event in C or delivers it as an AVM2 StatusEvent. The host chooses the dispatcher. ExtensionContext class binding and automatic AIR event pumping remain open. From the initializer, share only the FREContext token with a worker, using the application’s normal synchronization. Post job.done at level info. On a host update choose one way to receive the event. Calling poll consumes a record, so dispatch would receive the next one. Shutdown drops pending records. Join workers before unloading native code.
+
+[FIFO](../tests/fre_status.cpp) · [AVM2](../tests/fre_status_avm2.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -63,8 +72,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
+| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:160](../include/flashvm/fre.h#L160) |
 | `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
 | `fvm_fre_context_function` | function | [include/flashvm/fre.h:80](../include/flashvm/fre.h#L80) |
+| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:151](../include/flashvm/fre.h#L151) |
 | `fvm_fre_extension_close` | function | [include/flashvm/fre.h:97](../include/flashvm/fre.h#L97) |
 | `fvm_fre_extension_open` | function | [include/flashvm/fre.h:62](../include/flashvm/fre.h#L62) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

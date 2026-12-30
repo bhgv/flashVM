@@ -38,6 +38,9 @@ struct FREBinding
 typedef fvm_detail::map<fvm_detail::string, FREBinding> FRETable; /* Exact UTF-8 / Точные имена. */
 
 
+struct FREStatusNode; /* Private queued copy / Копия в очереди. */
+
+
 /* [GC:] EN: A native instance owns its names and one lease per issued Function.
  * RU: Экземпляр владеет именами и регистрациями выданных функций. */
 struct FVM_FREContext
@@ -47,13 +50,17 @@ struct FVM_FREContext
     void *data;                                    /* Host-defined context data / Данные хоста. */
     FVM_Value script;                             /* Private primitive copy / Копия примитива. */
     size_t budget;                                /* Bytes saved before detach / Лимит в байтах. */
+    FVM_FREContext *registered_next;              /* Status registry / Реестр событий. */
+    FREStatusNode *head;                          /* Oldest pending status / Первое событие. */
+    FREStatusNode *tail;                          /* Newest pending status / Последнее событие. */
+    size_t pending;                               /* Guarded queue length / Длина очереди. */
     FRETable functions;                            /* Immutable keys / Неизменные имена. */
     fvm_detail::vector<FVM_NativeLease> leases;    /* Atomic revoke set / Группа отзыва. */
 
 
     /* EN: Prepare the empty script slot before any operation can fail.
      * RU: Подготовить пустой слот скрипта до возможных ошибок. */
-    FVM_FREContext()
+    FVM_FREContext() : registered_next(0), head(0), tail(0), pending(0)
     {
         fvm_value_undefined(&script);
         script.type = FVM_VALUE_NULL;
@@ -84,5 +91,22 @@ struct FVM_FREContext
 /* EN: Borrow the active context on this thread, or NULL outside a callback.
  * RU: Заимствовать текущий контекст потока или NULL вне обработчика. */
 FVM_FREContext *fvm_fre_active_context();
+
+
+/* EN: Register context before entering its initializer on the owner thread.
+ * RU: Зарегистрировать context перед инициализатором в потоке владельца. */
+void fvm_fre_status_register(FVM_FREContext *context);
+
+
+/* EN: Withdraw one context or every child of extension if context is null.
+ * Drop pending messages, without invoking scripts or using the owner heap.
+ * RU: Отозвать context, а для нуля все экземпляры extension. Освободить
+ * события без исполнения скрипта и обращений к куче VM. */
+void fvm_fre_status_withdraw(FVM_FREExtension *extension, FVM_FREContext *context);
+
+
+/* EN: Require a live, idle context on the calling owner thread.
+ * RU: Проверить готовность живого context в вызывающем потоке владельца. */
+bool fvm_fre_status_ready(FVM_FREContext *context);
 
 #endif

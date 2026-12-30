@@ -40,9 +40,9 @@ cmake --build . --target flashvm_tests_fre_example
 
 [Контекст](../src/capi/fre_context.cpp) допускает до 4096 уникальных функций, имя или тип занимает до 1024 байтов UTF-8 без завершающего нуля. [Хранилище значений](../src/capi/fre_values.cpp) ограничивает вызов 64 МиБ либо меньшим ненулевым memory_limit_bytes. Учитываются массив argc × sizeof(FREObject), sizeof([FVM_Value](../include/flashvm/value.h#L26)) на каждый ненулевой токен и копии строк с конечным нулём. Это лимит полезных данных без накладных расходов контейнеров. Токены контекстов и значений выдаются из одного счётчика до UINTPTR_MAX без повторений.
 
-Все действия синхронны в потоке владельца. Нельзя повторно входить в обработчик или закрывать активный экземпляр. Удаление VM отсоединяет хостовые записи. После этого хост всё равно завершает экземпляры и закрывает расширение. При исключении из финализатора запись уже удалена, повторять вызов нельзя.
+Операции с функциями и данными выполняются синхронно в потоке владельца. Из других потоков доступна отправка событий. Нельзя повторно входить в обработчик или закрывать активный экземпляр. Удаление VM отсоединяет хостовые записи. После этого хост всё равно завершает экземпляры и закрывает расширение. При исключении из финализатора запись уже удалена, повторять вызов нельзя.
 
-[Тест AVM2](../tests/fre_context.cpp) передаёт Function в ABC для SWF 9 и AIR SWF 51. [Таблицы](../tests/fre_tables.cpp) и [бюджеты](../tests/fre_budget.cpp) отдельно проверяют отказы. Привязка класса ExtensionContext, асинхронные события, ByteArray, BitmapData и загрузка произвольных бинарных расширений остаются открытыми. Сравните с [моделью контекстов AIR](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
+[Тест AVM2](../tests/fre_context.cpp) передаёт Function в ABC для SWF 9 и AIR SWF 51. [Таблицы](../tests/fre_tables.cpp) и [бюджеты](../tests/fre_budget.cpp) отдельно проверяют отказы. Привязка класса ExtensionContext, ByteArray, BitmapData и загрузка произвольных бинарных расширений остаются открытыми. Сравните с [моделью контекстов AIR](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
 
 <a id="script-data"></a>
 ## R55 · Сохранение значений ActionScript между вызовами FRE
@@ -52,6 +52,15 @@ cmake --build . --target flashvm_tests_fre_example
 Контекст хранит собственную копию одного примитива. Каждый обработчик получает свежий токен, включая финализатор после удаления VM. Нативный указатель хранится отдельно. Объекты и массивы пока не поддерживаются. Вызовите setter до возврата из функции, затем getter в следующем вызове. Начальное значение null, передача NULL очищает его. Никогда не сохраняйте сам FREObject. Каждое чтение ненулевого значения занимает память нового токена. При записи строки дополнительно учитывается её копия с конечным нулём. Каждый вход в инициализатор и финализатор получает отдельный бюджет. При ошибке замены прежнее значение сохраняется.
 
 [UTF-8, GC, rollback](../tests/fre_script_data.cpp) · [API](../src/capi/fre_script_data.cpp).
+
+<a id="status"></a>
+## R55 · Асинхронные события FRE в AVM2
+
+[FREDispatchStatusEventAsync](FREDISPATCHSTATUSEVENTASYNC.ru.md) · [fvm_fre_context_poll_status](FVM_FRE_CONTEXT_POLL_STATUS.ru.md) · [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md)
+
+Поток расширения отправляет две строки UTF-8 по токену. Владелец извлекает событие в C или доставляет его в AVM2 как StatusEvent. Диспетчер задаёт хост. Привязка к классу ExtensionContext и автоматическая доставка в цикле AIR остаются открытыми. В инициализаторе передайте рабочему потоку только токен FREContext. Для передачи используйте обычную синхронизацию приложения. Отправьте job.done с уровнем info. При обновлении хоста выберите один способ получения события. Вызов poll забирает запись, после него dispatch получит уже следующую. При закрытии непрочитанные записи удаляются. Завершите рабочие потоки до выгрузки нативного кода.
+
+[FIFO](../tests/fre_status.cpp) · [AVM2](../tests/fre_status_avm2.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -63,8 +72,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
+| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:160](../include/flashvm/fre.h#L160) |
 | `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
 | `fvm_fre_context_function` | function | [include/flashvm/fre.h:80](../include/flashvm/fre.h#L80) |
+| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:151](../include/flashvm/fre.h#L151) |
 | `fvm_fre_extension_close` | function | [include/flashvm/fre.h:97](../include/flashvm/fre.h#L97) |
 | `fvm_fre_extension_open` | function | [include/flashvm/fre.h:62](../include/flashvm/fre.h#L62) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

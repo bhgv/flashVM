@@ -70,6 +70,7 @@ struct Operation
 void detach(void *record)
 {
     FVM_FREExtension *extension = static_cast<FVM_FREExtension *>(record);
+    fvm_fre_status_withdraw(extension, 0);
     extension->owner = 0;
     extension->sentinel = 0;
 }
@@ -140,6 +141,7 @@ FVM_Result copy_table(FVM_FREContext *context, uint32_t count, const FRENamedFun
  * RU: Однократно завершить активный context с доступом к нативным данным. */
 FVM_Result finalize(FVM_FREContext *context)
 {
+    fvm_fre_status_withdraw(context->extension, context);
     try
     {
         if (context->extension->finish)
@@ -283,6 +285,7 @@ extern "C" FVM_Result fvm_fre_context_create(FVM_FREExtension *extension,
     FVM_Result status;
     {
         Operation operation(extension, context);
+        fvm_fre_status_register(context);
         const FRENamedFunction *table = 0;
         uint32_t count = 0;
         try
@@ -478,4 +481,12 @@ extern "C" FREResult FRESetContextNativeData(FREContext context, void *data)
 FVM_FREContext *fvm_fre_active_context()
 {
     return active;
+}
+
+
+/* EN: Reuse the owner guard for status consumption outside FRE callbacks.
+ * RU: Проверять готовность владельца context вне обработчиков FRE. */
+bool fvm_fre_status_ready(FVM_FREContext *context)
+{
+    return context && !context->extension->busy && available(context->extension->owner);
 }

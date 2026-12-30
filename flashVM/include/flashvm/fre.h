@@ -122,6 +122,43 @@ FVM_API FREResult FREGetContextActionScriptData(FREContext context, FREObject *o
  * При старом токене или ошибке памяти прежнее значение сохраняется. */
 FVM_API FREResult FRESetContextActionScriptData(FREContext context, FREObject value);
 
+
+#define FVM_FRE_STATUS_LIMIT 64U        /* Pending per context / Событий на контекст. */
+#define FVM_FRE_STATUS_TEXT_LIMIT 4096U /* Bytes per field without NUL / Байтов поля без нуля. */
+
+
+/* EN: One copied status, valid independently of context and producer.
+ * RU: Копия события, независимая от контекста и отправителя. */
+typedef struct FVM_FREStatus
+{
+    char code[FVM_FRE_STATUS_TEXT_LIMIT + 1];  /* UTF-8 code / Код UTF-8. */
+    char level[FVM_FRE_STATUS_TEXT_LIMIT + 1]; /* UTF-8 level / Уровень UTF-8. */
+} FVM_FREStatus;
+
+
+/* EN: From any thread, enqueue terminated UTF-8 code and level for a live
+ * callback token context. Copies both strings. No script runs on this thread.
+ * RU: Из любого потока поставить в очередь живого токена context копии code
+ * и level в UTF-8 с нулём. Скрипт не вызывается в потоке отправителя. */
+FVM_API FREResult FREDispatchStatusEventAsync(FREContext context,
+    const uint8_t *code, const uint8_t *level);
+
+
+/* EN: On the idle owner thread remove the oldest status from context into
+ * out. FVM_NOT_FOUND for an empty queue. Failures leave out unchanged.
+ * RU: В свободном потоке владельца извлечь старейшее событие context в out.
+ * Пустая очередь даёт FVM_NOT_FOUND. Ошибка сохраняет out. */
+FVM_API FVM_Result fvm_fre_context_poll_status(FVM_FREContext *context, FVM_FREStatus *out);
+
+
+/* [GC:] EN: On the owner thread, consume one queued status from context
+ * and dispatch it to the AVM2 EventDispatcher target. A listener failure
+ * does not enqueue a duplicate. Invalid targets do not consume the event.
+ * RU: В потоке владельца извлечь одно событие context и доставить его
+ * диспетчеру AVM2 target. Сбой слушателя не дублирует событие. Ошибочный
+ * получатель оставляет событие в очереди. */
+FVM_API FVM_Result fvm_fre_context_dispatch_status(FVM_FREContext *context, FVM_Object *target);
+
 #ifdef __cplusplus
 }
 #endif

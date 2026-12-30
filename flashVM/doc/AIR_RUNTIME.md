@@ -4,6 +4,8 @@
 
 **0.2902** · [R55 · Retain ActionScript values across FRE calls](FRE_ADAPTER.md#script-data). Each context keeps a private copy of one primitive. Each callback receives a fresh token, including the finalizer after VM teardown. The native pointer is independent. Objects and arrays remain unsupported.
 
+**0.2903** · [R55 · Asynchronous FRE events for AVM2](FRE_ADAPTER.md#status). An extension thread posts two UTF-8 strings using a token. The owner reads an event in C or delivers it as an AVM2 StatusEvent. The host chooses the dispatcher. ExtensionContext class binding and automatic AIR event pumping remain open.
+
 <a id="fre"></a>
 ## v0.2901 · R55 · FRE callbacks and revocable functions
 

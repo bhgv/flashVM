@@ -4,6 +4,7 @@
  */
 #include "service_events.hpp"
 #include "abc_ids.h"
+#include "events.hpp"
 #include "loader_state.hpp"
 #include "payload_events.hpp"
 #include "../core/execution_work_scope.hpp"
@@ -72,7 +73,7 @@ FVM_Result service_event(FVM_Object &target, GlobalNative klass, const char *typ
     if (result == FVM_OK)
     {
         using namespace fvm_movieclip_storage;
-        event->indexed[EventTarget] = object(&target);
+        event->indexed[EventTarget] = object(&event_dispatch_target(target));
         FVM_ExecutionWorkScope work(target.owner);
         const ServiceEventFrame *frame = target.owner->avm2_service_frame;
         result = event_phase(target, *event, FVM_AVM2_EVENT_AT_TARGET, work,
