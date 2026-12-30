@@ -76,7 +76,6 @@ package desktop {
             var rows:* = null;
             var fields:* = null;
             var section:Number = 0;
-            var bindCount:Number = 0;
             var clip:* = new RigPose3D();
             var corner:Number = 0;
             var color:Number = 0;
@@ -106,18 +105,16 @@ package desktop {
                 } else if (section == 3 && fields[0] == "skeleton" && fields.length == 1) {
                     section = 4;
                 } else if (section == 4 || (section == 5 && fields[0] == "time")) {
-                    if ((section == 5 && bindCount != joints.length) || !clip.begin(fields)) {
+                    if (!clip.begin(fields,joints.length)) {
                         return false;
                     }
-                    bindCount = 0;
                     section = 5;
-                } else if (section == 5 && fields[0] == "end" && fields.length == 1 && bindCount == joints.length) {
+                } else if (section == 5 && fields[0] == "end" && fields.length == 1 && clip.complete(joints.length)) {
                     section = 6;
                 } else if (section == 5) {
-                    if (!clip.record(fields,bindCount,joints.length)) {
+                    if (!clip.record(fields,joints.length)) {
                         return false;
                     }
-                    bindCount = bindCount + 1;
                 } else if (section == 6 && fields[0] == "triangles" && fields.length == 1) {
                     section = 7;
                 } else if (section == 7 && corner == 0 && fields[0] == "end" && fields.length == 1) {

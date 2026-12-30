@@ -1,8 +1,10 @@
 # SWF 10–43 progress
 
+**0.2926 · ModelIO / SMD.** [Sparse pose keys](../../ide/tutorials/viewer-3d-time.md#sparse-keys) inherit missing local transforms, accept unordered unique bone rows, and require a complete reference at time 0. Full and sparse clips agree at exact and half-frame times. The independent woman.smd now stores changed rows only.
+
 **0.2922 · ModelIO / SMD.** [Fractional pose time](../../ide/tutorials/viewer-3d-time.md) with shortest-arc quaternion rotation and linear translation. Actual Ctrl+Shift wheel, unequal intervals, exact keys and constant bone length checked.
 
-**0.2921 · R17 / ModelIO.** [Solid viewport with D24 on CPU or GLES3](AVM2_BITMAPDATA_DRAW_MESH_3D.md). [Concave OBJ and ASCII STL](../../ide/tutorials/viewer-3d.md), [complete SMD poses and weighted bind transforms](../../ide/tutorials/viewer-3d-rig.md). CPU and software Mesa verified. Physical adapters, native ModelIO/GLB/STEP integration, arbitrary materials, sparse tracks and interpolated playback remain open.
+**0.2921 · R17 / ModelIO.** [Solid viewport with D24 on CPU or GLES3](AVM2_BITMAPDATA_DRAW_MESH_3D.md). [Concave OBJ and ASCII STL](../../ide/tutorials/viewer-3d.md), [complete SMD poses and weighted bind transforms](../../ide/tutorials/viewer-3d-rig.md). CPU and software Mesa verified. Physical adapters, native ModelIO/GLB/STEP integration, arbitrary materials, automatic interpolated playback remain open.
 
 **0.2925 · R55.** [FRE collections](FRE_ADAPTER.md#collections): Array/Vector length and indexed access, distinct roots for extracted objects; tests for sparse indices, typing, fixed size, GC and budgets.
 

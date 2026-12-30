@@ -20,3 +20,6 @@ short arc true true true
 seek bounds false false false 2
 key 1 true
 second interval 1 true
+sparse load true
+sparse samples 4 true
+sparse reject true true true true true

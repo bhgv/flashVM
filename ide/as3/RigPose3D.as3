@@ -11,6 +11,8 @@ package desktop {
         public var frames:* = [];   // EN/RU: [frame][bone][translation,rotation] / движения.
         public var times:* = [];    // EN/RU: SMD sample numbers / номера кадров SMD.
         private var rows:* = null;  // EN/RU: Unfinished pose / заполняемая поза.
+        private var seen:* = [];   // EN/RU: Explicit IDs in current frame / явные ID кадра.
+        private var count:Number = 0; // EN/RU: Explicit row count / число явных записей.
 
 
         // EN: Collect quoted words in fields into a joint name. Reject embedded quotes.
@@ -39,19 +41,47 @@ package desktop {
         }
 
 
-        // EN: Append a time record from fields, keeping the first frame at zero.
-        // RU: Добавить метку времени из fields. Начальный кадр должен быть нулевым.
-        public function begin(fields:*):Boolean {
+        // EN: The reference frame needs every bone; subsequent frames may inherit.
+        // RU: Исходный кадр требует все кости; последующие могут наследовать.
+        public function complete(bones:Number):Boolean {
+            var frames:* = this.frames;
+            return frames.length > 1 || (frames.length == 1 && this.count == bones);
+        }
+
+
+        // EN: Begin the time in fields with bones slots, inheriting the last local pose.
+        // The entire candidate is discarded on invalid time or incomplete reference.
+        // RU: Начать кадр из fields с bones костями, наследуя предыдущую локальную позу.
+        // При ошибочной метке или неполной исходной позе кандидат отбрасывается.
+        public function begin(fields:*,bones:Number):Boolean {
             var frames:* = this.frames;
             var times:* = this.times;
             var n:Number = frames.length;
             var stamp:Number = Number(fields[1]);
             if (fields.length != 2 || fields[0] != "time" || n >= 256 || Math.floor(stamp) != stamp ||
-                stamp > 1000000 || (n == 0 ? stamp != 0 : stamp <= times[n - 1])) {
+                stamp > 1000000 || (n == 0 ? stamp != 0 : stamp <= times[n - 1] || !this.complete(bones))) {
                 return false;
             }
-            this.rows = [];
-            frames.push(this.rows);
+            var rows:* = [];
+            var seen:* = [];
+            var previous:* = n > 0 ? frames[n-1] : null;
+            var row:* = null;
+            var p:* = null;
+            for (var i:Number = 0; i < bones; i = i+1) {
+                seen.push(false);
+                if (previous != null) {
+                    row = previous[i];
+                    p = row[0];
+                    // EN/RU: fit mutates translations only / fit меняет только переносы.
+                    rows.push([[p[0],p[1],p[2]],row[1],row[2]]);
+                } else {
+                    rows.push(null);
+                }
+            }
+            this.rows = rows;
+            this.seen = seen;
+            this.count = 0;
+            frames.push(rows);
             times.push(stamp);
             return true;
         }
@@ -148,11 +178,16 @@ package desktop {
         }
 
 
-        // EN: Validate a seven-field bone record against the next expected ID and joint count.
-        // RU: Проверить семь полей кости по очередному индексу и количеству суставов.
-        public function record(fields:*,index:Number,count:Number):Boolean {
+        // EN: Validate a seven-field record against bones and update that local pose.
+        // Reject repeated IDs within the current frame; file order is immaterial.
+        // RU: Проверить семь полей по числу костей bones и обновить их локальную позу.
+        // Повторные ID в кадре запрещены; порядок строк не важен.
+        public function record(fields:*,bones:Number):Boolean {
             var rows:* = this.rows;
-            if (fields.length != 7 || index >= count || Number(fields[0]) != index) {
+            var seen:* = this.seen;
+            var index:Number = Number(fields[0]);
+            if (fields.length != 7 || Math.floor(index) != index || index < 0 ||
+                index >= bones || seen[index]) {
                 return false;
             }
             for (var k:Number = 1; k < 7; k = k + 1) {
@@ -163,7 +198,9 @@ package desktop {
             var p:* = [Number(fields[1]),Number(fields[3]),-Number(fields[2])];
             var m:* = this.sampleRotation(Number(fields[4]),Number(fields[5]),Number(fields[6]));
             var q:* = this.quaternion(Number(fields[4]),Number(fields[5]),Number(fields[6]));
-            rows.push([p,m,q]);
+            rows[index] = [p,m,q];
+            seen[index] = true;
+            this.count = this.count+1;
             return true;
         }
 

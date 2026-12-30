@@ -21,6 +21,7 @@ package {
             this.boundaries();
             this.wave();
             this.interpolate();
+            this.sparse();
         }
 
 
@@ -80,7 +81,7 @@ package {
             var sample:String = "\n0 0 0 0 0 0 0\n";
             var bind:String = "time 0" + sample;
             trace("reject " + this.accept("time 1" + sample) + " " + this.accept(bind + bind) + " " +
-                this.accept(bind + "time 3\n") + " " + this.accept(bind + "time 1.5" + sample));
+                this.accept("time 0\n") + " " + this.accept(bind + "time 1.5" + sample));
             trace("time " + this.accept(bind + "time 1000000" + sample) + " " +
                 this.accept(bind + "time 1000001" + sample));
             trace("angle " + this.accept("time 0\n0 0 0 0 1000000 0 0\n") + " " +
@@ -125,6 +126,62 @@ package {
             mesh.selectTime(6.5);
             p = mesh.posedJoints;
             trace("second interval " + mesh.frameIndex + " " + (p[1][2]-p[0][2]>0));
+        }
+
+
+        // EN: Parse a two-bone mesh with off-center geometry and non-unit normalization.
+        // RU: Разобрать сетку с двумя костями, ненулевым центром и радиусом, отличным от единицы.
+        private function sparseMesh(rows:String):* {
+            var mesh:* = new RigMesh3D();
+            if (!mesh.parse("version 1\nnodes\n0 \"root\" -1\n1 \"tip\" 0\nend\nskeleton\n" + rows +
+                "end\ntriangles\nink\n0 2 0 0 0 0 1 0 0\n1 6 0 0 0 0 1 0 0\n1 2 4 0 0 0 1 0 0\nend\n")) {
+                return null;
+            }
+            return mesh;
+        }
+
+
+        // EN: Equal normalized points in both poses, including weighted skin vertices.
+        // RU: Сравнить нормированные точки обеих поз, включая деформированные вершины.
+        private function same(a:*,b:*):Boolean {
+            if (a.length != b.length) {
+                return false;
+            }
+            for (var i:Number = 0; i < a.length; i = i+1) {
+                if (!this.near(a[i],b[i][0],b[i][1],b[i][2])) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+
+        // EN: Compare full/sparse keys and intermediate times, and reject incomplete bind or bad IDs.
+        // RU: Сравнить полные и разреженные ключи и промежутки, отклонить неполный bind и неверные ID.
+        private function sparse():void {
+            var r:String = "0 2 1 0 0 0 0.3\n";
+            var t:String = "1 4 0 0 0 0.9 0\n";
+            var c:String = "1 3 1 0 0 0.2 0\n";
+            var d:String = "0 5 1 0 0 0 0.4\n";
+            var full:* = this.sparseMesh("time 0\n"+r+t+"time 2\n"+r+c+
+                "time 5\n"+r+c+"time 9\n"+d+c);
+            var mesh:* = this.sparseMesh("time 0\n"+t+r+"time 2\n"+c+"time 5\n"+"time 9\n"+d);
+            trace("sparse load " + (full != null && mesh != null));
+            if (full == null || mesh == null) {
+                return;
+            }
+            var equal:Boolean = true;
+            for (var time:Number = 0; time <= 9; time = time+0.5) {
+                equal = equal && mesh.selectTime(time) && full.selectTime(time) &&
+                    this.same(mesh.posedJoints,full.posedJoints) && this.same(mesh.points,full.points);
+            }
+            trace("sparse samples " + mesh.frameCount + " " + equal);
+            var bind:String = "time 0\n"+r+t;
+            trace("sparse reject " + (this.sparseMesh("time 0\n"+r) == null) + " " +
+                (this.sparseMesh("time 0\n"+r+"time 1\n"+t) == null) + " " +
+                (this.sparseMesh(bind+"time 1\n"+c+t) == null) + " " +
+                (this.sparseMesh(bind+"time 1\n2 1 0 0 0 0 0\n") == null) + " " +
+                (this.sparseMesh(bind+"time 1\n0.5 1 0 0 0 0 0\n") == null));
         }
 
 

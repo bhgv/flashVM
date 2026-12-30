@@ -115,13 +115,14 @@ BONES=[
 def xyz(p): return (p[0],-p[2],p[1])
 
 
-# EN: Emit complete local samples for a left-arm wave. Angles around file Y
-#     are negative for a positive turn around viewer Z. Time zero is the bind.
-# RU: Вывести полные локальные кадры взмаха левой руки. Повороту вокруг Z
-#     просмотрщика соответствует отрицательный угол вокруг Y файла.
+# EN: Emit a complete bind at time zero, then changed local rows for a left-arm
+#     wave. Angles around file Y are negative for a positive turn around viewer Z.
+# RU: Вывести полный bind при time 0, затем изменения локальных поз взмаха.
+#     Повороту вокруг Z просмотрщика соответствует отрицательный угол вокруг Y файла.
 def wave():
     samples = [(0, 0, 0), (27, 38, 0), (56, 68, 12), (56, 82, 17),
                (56, 56, -15), (56, 82, 17), (56, 68, 12), (27, 38, 0), (0, 0, 0)]
+    previous = {}
     for time, arm in enumerate(samples):
         yield f'time {time}'
         for index, (_, parent, position) in enumerate(BONES):
@@ -130,7 +131,10 @@ def wave():
                 offset = tuple(position[k] - BONES[parent][2][k] for k in range(3))
             angle = -math.radians(arm[index - 5]) if 5 <= index <= 7 else 0
             values = xyz(offset) + (0, angle or 0, 0)
-            yield f'{index} ' + ' '.join(map(num, values))
+            row = f'{index} ' + ' '.join(map(num, values))
+            if previous.get(index) != row:
+                yield row
+                previous[index] = row
 
 
 # EN: Build the weighted reference mesh and its in-file gesture samples.

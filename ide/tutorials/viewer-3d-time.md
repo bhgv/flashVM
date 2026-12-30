@@ -38,4 +38,18 @@ if (rig.parse(sourceText) && rig.selectTime(0.5)) {
 
 For example, the authors can place the keys at times 0 and 4. At time 2 each translation is halfway between key values. If an elbow rotates from 0 to 90 degrees, the interpolated rotation is 45 degrees. Interpolation also crosses the ±180-degree seam along the short arc. The [test](../tests/rig3d/DesktopView.as3) checks this with rotations +170 and −170 degrees and verifies constant bone length. The [gesture test](../../flashVM/tests/avm2_viewer_rig.cpp) checks the intermediate visible skin in both engines.
 
-This is time sampling of complete embedded SMD poses. No playback rate is encoded by SMD itself. Separate animation files, sparse updates, and automatic playback are future work.
+## Sparse keys
+The complete reference at time 0 is followed by local updates. Here ID 1 (the elbow) changes, while ID 0 retains its last translation and rotation; time 3 explicitly holds the time 2 pose. Include this skeleton in a model containing the matching nodes and triangles.
+
+```text
+skeleton
+time 0
+0 0 0 0 0 0 0
+1 1 0 0 0 0 0
+time 2
+1 1 0 0 0 0 1.57079632679
+time 3
+end
+```
+
+The parser expands sparse keys before normalizing the mesh. Translations are copied per key so the normalization cannot accidentally apply repeatedly to inherited coordinates. Rotations are shared read-only internally. The bundled woman.smd uses this representation. No playback rate is encoded by SMD itself. Separate animation files and automatic playback are future work.
