@@ -35,6 +35,7 @@ typedef struct PlayerEvents
     int writable;                /* Last observed send credit after the script ran. */
     int trace_frames;            /* Print the string policy alongside frame measurements. */
     int gc_followup;             /* [GC:] Revisit automatic GC once input and display work drain. */
+    double gc_capture_ms;        /* [GC:] Last sampled owner capture total for this movie. */
     double gc_commit_ms;         /* [GC:] Last sampled owner total for this movie. */
     double due;                  /* AS deadline, or negative until new work arrives. */
 } PlayerEvents;
@@ -124,6 +125,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     }
     if (events->movie != events->schedule)
     {
+        events->gc_capture_ms = 0;
         events->gc_commit_ms = 0;
         result = enable_owner_strings(context, events->trace_frames);
         if (result != FVM_OK)
@@ -197,7 +199,14 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     }
     if (events->trace_frames)
     {
+        double capture = fvm_gc_background_capture_ms(context);
         double total = fvm_gc_background_accept_ms(context);
+        if (capture > events->gc_capture_ms)
+        {
+            fprintf(stderr, "FVM_PAIRED_GC_CAPTURE ms=%.3f handled=%d busy=%d\n",
+                capture - events->gc_capture_ms, handled, fvm_paired_view_busy(events->view));
+            events->gc_capture_ms = capture;
+        }
         if (total > events->gc_commit_ms)
         {
             fprintf(stderr, "FVM_PAIRED_GC_ACCEPT ms=%.3f handled=%d busy=%d\n",

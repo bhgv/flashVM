@@ -62,6 +62,7 @@ void fvm_gc_prepare_replacement(FVM_GCGraph &graph, const fvm_detail::vector<uns
                 batch->replacement->string_allocations[reinterpret_cast<size_t>(item.data)] =
                     batch->replacement->strings.size();
                 batch->replacement->strings.push_back(item);
+                batch->replacement->string_pages.append(item.data, item.length);
             }
             else
             {
@@ -87,6 +88,7 @@ void fvm_gc_install_replacement(FVM_Context *context, const FVM_GCGraph &graph, 
     }
     if (!batch.strings.empty())
     {
+        context->string_pages.swap(replacement.string_pages);
         context->strings.swap(replacement.strings);
         context->string_allocations.swap(replacement.string_allocations);
         context->string_reads.forget(0);

@@ -566,6 +566,28 @@ sample and includes scheduling delays. Warm tab medians rose in all three
 modes. This replay still exercises owner validation and does not establish a
 pause-free IDE.
 
+### String descriptor pages on the source-tabs replay
+
+The same `check_as3_source_tabs.py --measure-tabs` compared v0.2905 and
+v0.2906 on Linux x86-64 Release, logical CPUs 0–3, SDL dummy and DisVM in
+JIT. Each build and player mode had three interleaved sessions and 96 warm
+switches between 1- and 151-line files. Both builds used identical GC timing
+instrumentation and disabled Media, SQLite and STEPcode. Times are in ms.
+
+| Player mode | Tab median | Tab p95 | GC capture p95 / max | GC acceptance p95 / max |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 4.758 → 4.417 | 6.677 → 6.795 | 0.155 / 4.900 → 0.175 / 11.001 | 15.285 / 18.089 → 16.418 / 19.958 |
+| Legacy stack JIT | 4.579 → 4.723 | 6.974 → 7.644 | 0.210 / 21.566 → 0.153 / 4.189 | 20.511 / 90.668 → 15.106 / 19.202 |
+| Register JIT | 4.463 → 4.790 | 6.490 → 7.769 | 0.187 / 25.113 → 0.168 / 7.850 | 19.207 / 129.997 → 19.666 / 21.242 |
+
+The warm interval had zero GC capture and acceptance samples for every
+mode and build. The GC columns include roughly 4,800–5,000 capture samples
+and 40–42 acceptance samples per cell over each complete session group.
+A sample can include several owner turns and scheduler delay. The
+interpreter's tab median improved by 7.2%. The legacy and register JIT
+medians rose by 3.1% and 7.3%. The reduced JIT GC maxima did not translate
+to faster warm tab switching in this run.
+
 ### Grouped source scrolling
 
 The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis

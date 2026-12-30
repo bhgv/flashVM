@@ -2,6 +2,7 @@
  */
 #include "strings.hpp"
 #include "flashvm/gc.h"
+#include <algorithm>
 #include <cstring>
 #include <climits>
 
@@ -92,13 +93,16 @@ void FVM_StringGCPlan::mark(const char *text)
  */
 void FVM_StringGCPlan::sweep(fvm_detail::vector<char *> *retired)
 { /* [GC:] Arena mode continues retaining every buffer until context destruction. */
-    if (!enabled_)
+    if (!enabled_ || live_.empty() || std::find(live_.begin(), live_.end(), 0) == live_.end())
     {
         return;
     }
     context_->string_reads.forget(0);
     size_t kept = 0;
-    /* [GC:] No allocation or callback is allowed once irreversible buffer release starts. */
+    FVM_GCStringPages replacement_pages;
+    /* [GC:] After detaching a buffer, failure to rebuild the optional range
+     * mirror cannot abort the sweep. / Отказ сборки вспомогательных страниц
+     * после отсоединения буфера не прерывает освобождение. */
     for (size_t i = 0; i < context_->strings.size(); ++i)
     {
         FVM_ContextString entry = context_->strings[i];
@@ -119,8 +123,10 @@ void FVM_StringGCPlan::sweep(fvm_detail::vector<char *> *retired)
         { /* [GC:] Update an existing map entry without insertion, allocation or rehashing. */
             context_->string_allocations.find(address)->second = kept;
             context_->strings[kept++] = entry;
+            replacement_pages.append(entry.data, entry.length);
         }
     }
     /* [GC:] Shrinking POD descriptors does not allocate and drops stale ownership metadata. */
     context_->strings.resize(kept);
+    context_->string_pages.swap(replacement_pages);
 }

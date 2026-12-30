@@ -61,6 +61,7 @@ void fvm_context_adopt_string(FVM_Context *c, char *data, size_t length)
     try
     { /* [GC:] One descriptor records ownership and counted payload length together. */
         c->strings.push_back(FVM_ContextString(data, length));
+        c->string_pages.append(data, length);
         /* [GC:] String-only workloads contribute to automatic scheduling in traced mode. */
         if (c->gc_strings_traced && c->gc_allocations < ULONG_MAX)
         { /* [GC:] Charge this successful traced-string allocation without counter overflow. */

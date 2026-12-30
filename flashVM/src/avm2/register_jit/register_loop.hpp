@@ -257,6 +257,11 @@ struct RegisterLoopHeader
     bool indexed;            /* Indexed helpers can initialize owner-local lookup state. */
 };
 
+/* EN: Precompute AVM2 literal shift counts in loop before assigning machine locations.
+ * RU: Вычислить литеральные счётчики сдвигов AVM2 в loop до назначения машинных регистров. */
+void fold_shift_counts(RegisterLoop &loop);
+
+
 /* EN: Generate a bounded AMD64 leaf. words includes the completion flag at index zero.
  * RU: Сгенерировать ограниченный блок AMD64. words включает признак завершения в нулевой ячейке. */
 bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &words, size_t available_bytes);

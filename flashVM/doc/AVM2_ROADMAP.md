@@ -476,6 +476,25 @@ Each passage charges 300,013 or 360,015 guest instructions respectively,
 including the result trace. The fixtures return −2 and 4,294,967,294.
 
 
+#### Immediate shifts on x64
+
+In v0.2906 the register compiler applies the interpreter's conversion and
+low-five-bit mask to literal shift counts during compilation. The emitter
+uses AMD64 immediate forms for nonzero counts and omits the shift when the
+effective count is zero. Dynamic counts still use CL. A count literal with
+no further use emits no load. The [fixture](../tests/avm2_register_flow.cpp)
+covers a count of 33, negative and NaN counts, an immediate greater than one,
+and a count read from a local.
+
+The same shift benchmark interleaved v0.2905 and v0.2906 in 11 batches per
+build. Each batch timed 23 warmed invocations per loop and mode on one
+logical CPU, Linux x86-64 Release. Values are medians of batch medians in ms.
+
+| Loop | Interpreter | Legacy stack JIT | Register JIT | Register speedup vs prior register / interpreter / legacy |
+| --- | ---: | ---: | ---: | ---: |
+| Int32 shifts | 9.940 → 9.716 | 9.416 → 9.279 | 0.062 → 0.053 | 1.17× / 183× / 175× |
+| Shifts with Number | 12.579 → 12.105 | 11.796 → 11.466 | 0.100 → 0.053 | 1.89× / 228× / 216× |
+
 #### Instance fields and virtual calls
 
 The Linux AMD64 register compiler supports numeric fields of authored classes

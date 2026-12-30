@@ -41,6 +41,11 @@ int fvm_gc_background_slice_allowed(FVM_Context *context);
  * Во время чтения вызывающий владеет активным контекстом. */
 double fvm_gc_background_accept_ms(const FVM_Context *context);
 
+
+/* [GC:] EN: Read cumulative owner capture time in ms for active context.
+ * RU: Прочитать суммарное время подготовки задания в мс для активного context. */
+double fvm_gc_background_capture_ms(const FVM_Context *context);
+
 #ifdef __cplusplus
 }
 #endif

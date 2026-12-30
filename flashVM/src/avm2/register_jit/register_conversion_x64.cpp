@@ -4,6 +4,8 @@
  */
 #include "register_x64.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "../../core/numeric_words.hpp"
+#include <algorithm>
 namespace fvm_avm2
 {
 namespace register_x64
@@ -62,7 +64,7 @@ void to_word(Bytes &bytes, unsigned int xmm)
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-bool shift_word(Bytes &bytes, RegisterOpcode opcode)
+bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count)
 {
     unsigned char operand;
     switch (opcode)
@@ -72,8 +74,15 @@ bool shift_word(Bytes &bytes, RegisterOpcode opcode)
     case RegisterShiftUnsigned: operand = 0xe8; break; /* shr eax,cl */
     default: return false;
     }
-    bytes.push_back(0xd3);
-    bytes.push_back(operand);
+    if (count)
+    {
+        bytes.push_back(count < 0 ? 0xd3 : count == 1 ? 0xd1 : 0xc1);
+        bytes.push_back(operand);
+        if (count > 1)
+        {
+            bytes.push_back(static_cast<unsigned char>(count));
+        }
+    }
     return true;
 }
 
@@ -110,5 +119,81 @@ void word_arithmetic(Bytes &bytes, RegisterOpcode opcode)
 }
 
 }
+
+namespace
+{
+
+
+/* EN: Identify the three AVM2 word shifts eligible for immediate operands.
+ * RU: Определить три сдвига слова AVM2, допускающих константный операнд. */
+bool word_shift(RegisterOpcode opcode)
+{
+    return opcode == RegisterShiftLeft || opcode == RegisterShiftRight || opcode == RegisterShiftUnsigned;
+}
+
+
+/* EN: Keep definitions for the two inputs when present.
+ * RU: Сохранить определения двух входов при их наличии. */
+void keep_inputs(fvm_detail::vector<unsigned char> &used, size_t left, size_t right)
+{
+    if (left != NoRegisterValue)
+    {
+        used[left] = 1;
+    }
+    if (right != NoRegisterValue)
+    {
+        used[right] = 1;
+    }
+}
+}
+
+
+/* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
+void fold_shift_counts(RegisterLoop &loop)
+{
+    size_t first = 0;
+    for (; first < loop.instructions.size() && !word_shift(loop.instructions[first].opcode); ++first)
+    {
+    }
+    if (first == loop.instructions.size())
+    {
+        return;
+    }
+    fvm_detail::vector<size_t> definitions(loop.values);
+    std::fill(definitions.begin(), definitions.end(), NoRegisterValue);
+    fvm_detail::vector<unsigned char> used(loop.values);
+    for (size_t i = 0; i < loop.instructions.size(); ++i)
+    {
+        RegisterInstruction &ins = loop.instructions[i];
+        if (ins.opcode == RegisterLiteral)
+        {
+            definitions[ins.output] = i;
+        }
+        else if (word_shift(ins.opcode) && definitions[ins.right] != NoRegisterValue)
+        {
+            const RegisterInstruction &constant = loop.instructions[definitions[ins.right]];
+            ins.literal = fvm_numeric_word(constant.literal) & FVM_UINT32_SHIFT_MASK;
+            ins.right = NoRegisterValue;
+        }
+        keep_inputs(used, ins.left, ins.right);
+    }
+    if (!loop.once && loop.blocks.empty())
+    {
+        keep_inputs(used, loop.condition.left, loop.condition.right);
+    }
+    for (size_t i = 0; i < loop.blocks.size(); ++i)
+    {
+        const RegisterCondition &condition = loop.blocks[i].condition;
+        keep_inputs(used, condition.left, condition.right);
+    }
+    for (size_t i = 0; i < loop.values; ++i)
+    {
+        if (!used[i] && definitions[i] != NoRegisterValue)
+        {
+            loop.instructions[definitions[i]].output = NoRegisterValue;
+        }
+    }
+}
+
 }
 #endif

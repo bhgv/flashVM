@@ -7,6 +7,7 @@
 
 #include "flashvm/value.h"
 #include "../details/vector.hpp"
+#include "../gc/common/string_pages.hpp"
 
 #define FVM_STRING_READ_SLOTS 4U             /* Recent long strings decoded on each VM owner. */
 #define FVM_STRING_READ_MIN_BYTES 96U        /* Short operands bypass the cache. */

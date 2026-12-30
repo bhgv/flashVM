@@ -38,10 +38,10 @@ starts the fallback threshold is twice the current automatic threshold.
 Once capture starts, one additional threshold of allocations above the
 recorded debt permits mandatory progress. The limit counts allocations,
 not bytes. Hosts without a wake retain their ordinary checkpoint policy.
-With `FVM_PAIRED_FRAME_TIMING=1`, `FVM_PAIRED_GC_ACCEPT` reports the increase
-in owner acceptance time since the preceding dispatch sample. The flags
-describe the dispatch and view at sampling time. The first sample includes
-work since movie creation.
+With `FVM_PAIRED_FRAME_TIMING=1`, `FVM_PAIRED_GC_CAPTURE` and
+`FVM_PAIRED_GC_ACCEPT` report the increases in owner capture and acceptance
+time since the preceding dispatch sample. The flags describe the dispatch
+and view at sampling time. The first sample includes work since movie creation.
 
 ### Certified AVM2 collections
 
@@ -87,16 +87,23 @@ native resource callbacks. It skips object validation when there are no
 candidates and no traced string buffers to sweep. The owner otherwise
 checks reachability again when callbacks can change it. Then it removes
 dead entries from the heap and gives their storage to the retirement thread.
-Validation still scales with the current live graph.
+Validation still scales with the current live graph. A string sweep with
+all original buffers marked skips arena compaction. An explicit pass skips
+the second root walk when there is no possible finalizer.
 
-The owner freezes the traced string count when capture starts. Each slice
-copies up to 2048 numeric string descriptors in addition to the object
-entries. The [trace worker](../src/gc/background/work.cpp) sorts offsets,
-lengths and indices. The origin and string bytes stay with the owner.
-[Lookup](../src/gc/mark_sweep/strings.cpp) handles interior views and the
-terminating NUL in that index and a separate index for allocations after
-capture started. Import rollback cancels capture before shrinking the table.
-Explicit synchronous collection builds the entire index on the owner.
+
+The owner appends a buffer address and length to [descriptor pages](../src/gc/common/string_pages.cpp)
+when it adopts a string. At capture it retains a fixed prefix in constant
+time. The [trace worker](../src/gc/background/work.cpp) builds and sorts the
+range index from those pages. It reads no string bytes or owner vector.
+[Lookup](../src/gc/mark_sweep/strings.cpp) handles interior views, the
+terminating NUL and a separate index for allocations after capture started.
+Rollback restores the earlier prefix. An outstanding snapshot keeps its
+own records even if the owner appends again. If native atomic references
+are unavailable or page allocation fails, capture uses the bounded owner
+copy. Synchronous collection builds its range index on the owner. Regular
+compaction refreshes the pages when collecting strings, and exact
+compaction builds replacement pages on the tracing thread.
 
 The built-in path hull and TextField destructors only release private
 storage. The collector identifies their exact release callbacks and skips

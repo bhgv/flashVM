@@ -19,7 +19,7 @@ using namespace avm2_test;
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 const unsigned long BenchmarkIterations = 30001;
 const size_t SampleCount = 24;
-enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed };
+enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed, ShiftVariant };
 
 template <size_t Size>
 void append(Bytes &bytes, const unsigned char (&op)[Size])
@@ -97,15 +97,20 @@ void mixed(Bytes &code)
  * also converts NaN to a zero shift count and returns a high unsigned word.
  * RU: Проверить маски сдвигов и знаковый результат. Смешанный вариант также
  * приводит NaN к нулевому сдвигу и возвращает большое беззнаковое слово. */
-void shifts(Bytes &code, bool wide)
+void shifts(Bytes &code, Scenario scenario)
 {
     const size_t head = code.size();
     const unsigned char signed_shifts[] = {0xd1, 0x97, 0x24, 33, 0xa5, 0x24, 0xe1, 0xa6}; /* (~i << 33) >> -31 */
     append(code, signed_shifts);
-    if (wide)
+    if (scenario == ShiftMixed)
     {
         const unsigned char unsigned_shift[] = {0x2f, 2, 0xa7}; /* >>> NaN (effective count zero) */
         append(code, unsigned_shift);
+    }
+    if (scenario == ShiftVariant)
+    {
+        const unsigned char varied[] = {0x24, 3, 0xa7, 0xd1, 0xa5}; /* >>> 3; << i */
+        append(code, varied);
     }
     const unsigned char next[] = {0xd6, 0xc3, 1, 0xd1};
     append(code, next);
@@ -159,9 +164,9 @@ Bytes image(Scenario scenario, unsigned long iterations, size_t calls)
     {
         integer(code);
     }
-    else if (scenario == ShiftWord || scenario == ShiftMixed)
+    else if (scenario == ShiftWord || scenario == ShiftMixed || scenario == ShiftVariant)
     {
-        shifts(code, scenario == ShiftMixed);
+        shifts(code, scenario);
     }
     else
     {
@@ -325,7 +330,8 @@ int main(int argc, char **argv)
         !verify(MixedNaN, require, 5, 0, "3", "2") || !verify(MixedOrdered, require, 5, 0, "-0.25", "2") ||
         !verify(MixedNaN, require, 1, 0, "0", "1") ||
         !verify(ShiftWord, require, 5, 0, "-2", "0") ||
-        !verify(ShiftMixed, require, 5, 0, "4294967294", "0"))
+        !verify(ShiftMixed, require, 5, 0, "4294967294", "0") ||
+        !verify(ShiftVariant, require, 5, 0, "1073741822", "0"))
     {
         return 1;
     }

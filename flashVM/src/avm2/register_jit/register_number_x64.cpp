@@ -13,7 +13,6 @@ namespace fvm_avm2
 namespace
 {
 using namespace register_x64;
-
 const unsigned int LeftNumber = 0;    /* xmm0, arithmetic input and result. */
 const unsigned int RightNumber = 1;   /* xmm1, arithmetic input or sign mask. */
 const unsigned int FrameWords = 7;    /* rdi, address of the transfer buffer. */
@@ -160,6 +159,10 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
     const Location left = {LeftNumber, 0}, right = {RightNumber, 0};
     if (ins.opcode == RegisterLiteral)
     {
+        if (ins.output == NoRegisterValue)
+        {
+            return;
+        }
         const Location target = registers.values[ins.output];
         if (registers.word[ins.output])
         {
@@ -270,9 +273,8 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         {
             std::memcpy(&address, &loop.unary, sizeof(address));
         }
-        /* EN: System V takes Number arguments in xmm0/xmm1 and returns in xmm0.
-         * Keep buffer and work registers across the call. The five entry pushes
-         * and these two saves preserve the ABI's 16-byte call alignment.
+        /* EN: System V passes Number in xmm0/xmm1 and returns in xmm0. The entry
+         * pushes and these buffer/work saves preserve the 16-byte call alignment.
          * RU: System V принимает Number в xmm0/xmm1 и возвращает в xmm0.
          * Сохранить регистры буфера и бюджета, сохраняя выравнивание в 16 байт. */
         const unsigned char save[] = {0x57, 0x56, 0x48, 0xb8}; /* push rdi,rsi; movabs rax,imm64 */
@@ -312,6 +314,10 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
             {
                 const unsigned char complement[] = {0xf7, 0xd0}; /* not eax */
                 append(bytes, complement);
+            }
+            else
+            {
+                shift_word(bytes, ins.opcode, static_cast<int>(ins.literal));
             }
         }
         if (registers.word[ins.output])

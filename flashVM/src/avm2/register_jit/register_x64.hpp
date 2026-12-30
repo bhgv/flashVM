@@ -165,9 +165,11 @@ void to_word(Bytes &bytes, unsigned int xmm);
 void word_arithmetic(Bytes &bytes, RegisterOpcode opcode);
 
 
-/* EN: Shift eax by the low five bits of cl. Return false for another opcode.
- * RU: Сдвинуть eax на младшие пять бит cl. Для другой команды вернуть false. */
-bool shift_word(Bytes &bytes, RegisterOpcode opcode);
+/* EN: Shift eax by count (0 to 31) or by cl for a negative count.
+ * Return false for a non-shift opcode. A zero immediate emits no instruction.
+ * RU: Сдвинуть eax на count (0–31) или на значение cl при отрицательном count.
+ * Вернуть false для другой операции. При нулевой константе ничего не выпускать. */
+bool shift_word(Bytes &bytes, RegisterOpcode opcode, int count = -1);
 
 
 /* EN: Read or write an indexed Number in cell. Return the guard failure offset.

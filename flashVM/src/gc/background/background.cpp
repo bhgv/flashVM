@@ -251,6 +251,13 @@ extern "C" double fvm_gc_background_accept_ms(const FVM_Context *context)
 
 
 /* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
+extern "C" double fvm_gc_background_capture_ms(const FVM_Context *context)
+{
+    return context->gc_background.stats.capture.total_ms;
+}
+
+
+/* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
 extern "C" int fvm_gc_background_slice_allowed(FVM_Context *context)
 {
     return fvm_gc_background_idle(context) || can_defer(context);
@@ -351,7 +358,20 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
                 context->gc_strings_traced ? context->strings.size() : 0, context->gc_allocations, exact);
             background.frame = exact ? frame : 0;
             background.graph->urgent = urgent;
-            background.graph->ranges.reserve(background.graph->string_count);
+            FVM_GCGraph &graph = *background.graph;
+            if (graph.string_count)
+            {
+                graph.string_origin = reinterpret_cast<size_t>(context->strings[0].data);
+                if (context->string_pages.size() == graph.string_count)
+                {
+                    FVM_GCStringPages prefix(context->string_pages);
+                    graph.string_pages.swap(prefix);
+                }
+                else
+                {
+                    graph.ranges.reserve(graph.string_count);
+                }
+            }
             background.graph->ends.reserve(background.graph->count);
         }
         FVM_GCGraph &graph = *background.graph;

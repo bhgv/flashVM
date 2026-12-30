@@ -1826,6 +1826,7 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::Wor
 
     /* Initialization / Инициализация локального состояния. */
     const size_t old_objects = c->objects.size(), old_strings = c->strings.size();
+    FVM_GCStringPages old_string_pages(c->string_pages);
     /* [GC:] Учитываем выделения для планирования следующего прохода сборки. */
     const unsigned long old_allocations = c->gc_allocations;
     fvm_detail::map<fvm_detail::string, FVM_FontSource *> old_fonts = c->fonts;
@@ -2159,6 +2160,7 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::Wor
         }
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         c->strings.resize(old_strings);
+        c->string_pages.swap(old_string_pages);
         /* [GC:] Учитываем выделения для планирования следующего прохода сборки. */
         c->gc_allocations = old_allocations;
         /* [GC:] Сохраняем корректное состояние сборщика при исключениях. */

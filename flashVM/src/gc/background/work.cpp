@@ -44,6 +44,12 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
 {
     try
     {
+        if (graph.string_pages.size())
+        {
+            FVM_GCStringPages prefix;
+            graph.string_pages.swap(prefix);
+            prefix.materialize(graph.string_origin, graph.ranges, graph.exact ? &graph.strings : 0);
+        }
         fvm_gc_sort_ranges(graph.ranges);
         fvm_detail::vector<size_t> pending;
         fvm_detail::vector<unsigned char> live;

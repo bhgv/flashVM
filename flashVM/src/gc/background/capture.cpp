@@ -41,8 +41,7 @@ static void copy_string(void *state, const char *string)
     const CopyEdges &copy = *static_cast<const CopyEdges *>(state);
     if (string && copy.graph.exact && copy.graph.string_count)
     {
-        const size_t origin = reinterpret_cast<size_t>(copy.context->strings[0].data);
-        copy.strings->push_back(reinterpret_cast<size_t>(string) - origin);
+        copy.strings->push_back(reinterpret_cast<size_t>(string) - copy.graph.string_origin);
     }
 }
 
@@ -54,17 +53,16 @@ static void copy_string(void *state, const char *string)
 static void copy_ranges(const FVM_Context &context, FVM_GCGraph &graph)
 {
     FVM_StringGCRanges &ranges = graph.ranges;
-    if (ranges.size() == graph.string_count)
+    if (graph.string_pages.size() == graph.string_count || ranges.size() == graph.string_count)
     {
         return;
     }
-    const size_t origin = reinterpret_cast<size_t>(context.strings[0].data);
     const size_t count = graph.string_count;
     size_t left = FVM_GC_CAPTURE_ENTRY_LIMIT;
     for (size_t i = ranges.size(); i < count && left; ++i, --left)
     {
         const FVM_ContextString &item = context.strings[i];
-        const FVM_StringGCRange range = {reinterpret_cast<size_t>(item.data) - origin, item.length, i};
+        const FVM_StringGCRange range = {reinterpret_cast<size_t>(item.data) - graph.string_origin, item.length, i};
         ranges.push_back(range);
         if (graph.exact)
         {
@@ -128,7 +126,8 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
             graph.roots.push_back(object->gc_slot);
         }
     }
-    if (graph.ends.size() == graph.count && graph.ranges.size() == graph.string_count)
+    if (graph.ends.size() == graph.count &&
+        (graph.string_pages.size() == graph.string_count || graph.ranges.size() == graph.string_count))
     {
         copy.output = &graph.roots;
         copy.strings = &graph.string_roots;

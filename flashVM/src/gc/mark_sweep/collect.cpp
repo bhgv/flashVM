@@ -170,7 +170,7 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
     }
 
     FVM_Result status = FVM_OK;
-    bool remark = !graph;
+    bool remark = false;
     for (size_t i = 0; i < slots; ++i)
     {
         FVM_Object *object = context->objects[graph ? graph->candidates[i] : i];

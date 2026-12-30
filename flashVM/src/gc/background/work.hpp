@@ -27,6 +27,8 @@ struct FVM_GCGraph
     fvm_detail::vector<size_t> identities;   /* Ordered slot identities when the sampled heap has gaps. */
     fvm_detail::vector<FVM_Object *> heap;    /* Opaque handles copied only for an exact object pass. */
     fvm_detail::vector<unsigned char> callbacks; /* Per-row requirement for owner callbacks. */
+    FVM_GCStringPages string_pages;             /* Fixed prefix borrowed by the tracing worker. */
+    size_t string_origin;                       /* Numeric start of the sampled first string. */
     fvm_detail::vector<FVM_ContextString> strings; /* Copied descriptors, with no reads of the string buffers. */
     fvm_detail::vector<size_t> string_ends;  /* Exclusive ends of each row's string references. */
     fvm_detail::vector<size_t> string_edges; /* String views in rows, stored as relative addresses. */
@@ -55,7 +57,7 @@ struct FVM_GCGraph
      * RU: Начать снимок count объектов до last_identity, strings строк и долга debt.
      * При exact подготовить план замены, если результат удовлетворяет условиям. */
     FVM_GCGraph(size_t count, size_t last_identity, size_t strings, unsigned long debt, bool exact)
-        : stores(0), retirement(0), count(count), last_identity(last_identity), string_count(strings), debt(debt),
+        : string_origin(0), stores(0), retirement(0), count(count), last_identity(last_identity), string_count(strings), debt(debt),
           next(0), wake(0), wake_state(0), captured(false), urgent(false), exact(exact), submitted(false),
           done(false), abandoned(false), result(FVM_OK)
     {

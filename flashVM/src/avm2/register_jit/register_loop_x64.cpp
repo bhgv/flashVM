@@ -46,6 +46,10 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail:
     switch (ins.opcode)
     {
     case RegisterLiteral:
+        if (ins.output == NoRegisterValue)
+        {
+            return;
+        }
         bytes.push_back(0xb8); /* mov eax,imm32 */
         word(bytes, static_cast<uint32_t>(static_cast<int32_t>(ins.literal)));
         move(bytes, values[ins.output], accumulator);
@@ -74,8 +78,12 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const fvm_detail:
         break;
     }
     move(bytes, accumulator, values[ins.left]);
-    move(bytes, right, values[ins.right]);
-    if (shift_word(bytes, ins.opcode))
+    if (ins.right != NoRegisterValue)
+    {
+        move(bytes, right, values[ins.right]);
+    }
+    const int count = ins.right == NoRegisterValue ? static_cast<int>(ins.literal) : -1;
+    if (shift_word(bytes, ins.opcode, count))
     {
         move(bytes, values[ins.output], accumulator);
         return;
