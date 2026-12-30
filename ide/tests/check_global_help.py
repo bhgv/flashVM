@@ -75,7 +75,7 @@ def check_learning_routes(directory, sections, lessons, read):
     if "viewer-3d" in commands or files.get("viewer-3d") != ("3D viewer", "Просмотр 3D"):
         raise RuntimeError("3D viewer must be in Files, not Help")
     expected = {"native-c-start": 6, "native-c-api-callback": 3,
-                "fre-c-start": 8, "fre-c-api-context": 3,
+                "fre-c-start": 9, "fre-c-api-context": 3,
                 "flash-3d-start": 12, "flash-3d-api-camera": 3}
     with ZipFile(directory / "catalog.zip") as archive:
         search = {lang: set(line.split("\t")[1] for line in
@@ -105,7 +105,7 @@ def check_learning_routes(directory, sections, lessons, read):
                 if (path not in search[locale] or not article.startswith("# " + heading + "\n") or
                         "](" + picture + ")" not in article):
                     raise RuntimeError(f"Incomplete installed tutorial {path}")
-    if expected or not {"viewer-3d", "viewer-3d-stl", "viewer-3d-rig", "viewer-3d-time", "fre-c-bytes", "fre-c-bitmap"}.issubset(seen):
+    if expected or not {"viewer-3d", "viewer-3d-stl", "viewer-3d-rig", "viewer-3d-time", "fre-c-bytes", "fre-c-bitmap", "fre-c-array"}.issubset(seen):
         raise RuntimeError(f"Unreachable learning routes {expected}")
     print(f"PASS six right shelf routes, {len(seen)} bilingual pages, search, SVG and reader drawings")
 

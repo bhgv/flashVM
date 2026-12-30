@@ -6,6 +6,8 @@
 
 [FREAcquireBitmapData](FREACQUIREBITMAPDATA.md) · [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.md) · [FREInvalidateBitmapDataRect](FREINVALIDATEBITMAPDATARECT.md) · [FREReleaseBitmapData](FRERELEASEBITMAPDATA.md)
 
+[FREGetArrayLength](FREGETARRAYLENGTH.md) · [FREGetArrayElementAt](FREGETARRAYELEMENTAT.md) · [FRESetArrayLength](FRESETARRAYLENGTH.md) · [FRESetArrayElementAt](FRESETARRAYELEMENTAT.md)
+
 [Runtime provider probe and live switching](STAGE3D_RUNTIME_RENDERERS.md).
 
 [R17 · Automatic GPU selection and Stage3D checks](STAGE3D_GLES.md) · [fvm_stage3d_set_renderer](FVM_STAGE3D_SET_RENDERER.md) · [fvm_stage3d_renderer_info](FVM_STAGE3D_RENDERER_INFO.md)

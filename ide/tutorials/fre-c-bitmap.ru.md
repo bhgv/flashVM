@@ -171,4 +171,4 @@ cmake --build . --target pixels
 
 [Acquire](../../flashVM/doc/FREACQUIREBITMAPDATA2.ru.md) · [Invalidate](../../flashVM/doc/FREINVALIDATEBITMAPDATARECT.ru.md) · [Release](../../flashVM/doc/FRERELEASEBITMAPDATA.ru.md) · [AIR SWF 51 test](../../flashVM/tests/fre_bitmap_data.cpp)
 
-[Previous / Назад](fre-c-bytes.ru.md) · [Next / Далее](fre-c-api-context.ru.md)
+[Previous / Назад](fre-c-bytes.ru.md) · [Next / Далее](fre-c-array.ru.md)

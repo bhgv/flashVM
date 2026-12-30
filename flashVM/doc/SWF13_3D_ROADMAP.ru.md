@@ -265,6 +265,8 @@ Standard Adobe Workers (later milestone) are separate from existing FlashVM work
 
 **0.2921 · R17 / ModelIO.** [Заливка в окне с D24 на CPU или GLES3](AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md). [Вогнутые грани OBJ и текстовый STL](../../ide/tutorials/viewer-3d.ru.md), [полные позы SMD и взвешенная привязка](../../ide/tutorials/viewer-3d-rig.ru.md). Проверены CPU и программная Mesa. Остаются физические адаптеры, связь с нативным ModelIO/GLB/STEP, произвольные материалы, неполные кадры и воспроизведение с интерполяцией.
 
+**0.2925 · R55.** [Коллекции FRE](FRE_ADAPTER.ru.md#collections): Array/Vector, длина, индексное чтение и запись; отдельные корни для извлечённых объектов; проверка разреженных индексов, типов, фиксированной длины, GC и бюджета.
+
 **0.2921 · R55.** [Правка ByteArray AVM2 в локальном обработчике FRE](FRE_ADAPTER.ru.md#byte-array). Копия фиксированной длины с явным освобождением. Общая память Worker, произвольные объекты и чужие бинарные модули SDK остаются за пределами адаптера.
 
 ## Продолжение AIR: R49–R55 (G8)

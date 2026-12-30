@@ -6,6 +6,8 @@
 
 [FREAcquireBitmapData](../flashVM/doc/FREACQUIREBITMAPDATA.ru.md) · [FREAcquireBitmapData2](../flashVM/doc/FREACQUIREBITMAPDATA2.ru.md) · [FREInvalidateBitmapDataRect](../flashVM/doc/FREINVALIDATEBITMAPDATARECT.ru.md) · [FREReleaseBitmapData](../flashVM/doc/FRERELEASEBITMAPDATA.ru.md)
 
+[FREGetArrayLength](../flashVM/doc/FREGETARRAYLENGTH.ru.md) · [FREGetArrayElementAt](../flashVM/doc/FREGETARRAYELEMENTAT.ru.md) · [FRESetArrayLength](../flashVM/doc/FRESETARRAYLENGTH.ru.md) · [FRESetArrayElementAt](../flashVM/doc/FRESETARRAYELEMENTAT.ru.md)
+
 [R17 · Выбор GPU/CPU при запуске](../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.ru.md) · [Просмотр 3D](../ide/tutorials/viewer-3d.ru.md).
 
 [R55 · Точные целые числа в FRE](../flashVM/doc/FRE_ADAPTER.ru.md#integers).

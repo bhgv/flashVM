@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-30 | **0.2925** · [FRE collections](../flashVM/doc/FREGETARRAYLENGTH.md): Array length through 0xffffffff, last index 0xfffffffe; each extracted object has an extra sizeof(FVM_Value) root; new Array slots and Vector capacity changes consume the shared budget. | Sparse shrink prechecks live slots and descriptors; Vector obeys existing VM memory/work limits. [Tests](../flashVM/tests/fre_collections.cpp). |
 | 2026-12-30 | Event-driven Styx collection can queue up to two [callback follow-up traces](../flashVM/src/gc/mark_sweep/collect.cpp) per collection. A follow-up confines reclamation to its previously unresolved slots. | This bounds retries if callbacks continue to appear. Additional opaque callbacks in the same collection use owner validation. [Regression](../flashVM/tests/gc_background_properties.inc) checks a rescued shell and allocations between turns. |
 | 2026-12-30 | **0.2923** · [FRE BitmapData](../flashVM/doc/FREACQUIREBITMAPDATA2.md): one active view shared with ByteArray; N pixels, 4N + ceil(N/8) bytes of shared callback budget, dimensions ≤2880 × 2880. | Budget rejection creates no view. [Tests](../flashVM/tests/fre_bitmap_data.cpp). |
 | 2026-12-30 | **0.2921** · [Mesh batch](../flashVM/src/avm2/bitmap_mesh.cpp) 1–4096 triangles × 10 Numbers, pixel coordinates within ±1048576, Z in [0,1], RGB24. | Bound transient uploads. [Test](../ide/tests/viewer3d/DesktopView.as3) accepts 4096 and rejects 4097 without publishing. |

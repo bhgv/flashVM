@@ -198,6 +198,8 @@ as the evidence of completed substeps and unavailable tests.
 
 **0.2921 · R17 / ModelIO.** [Solid viewport with D24 on CPU or GLES3](AVM2_BITMAPDATA_DRAW_MESH_3D.md). [Concave OBJ and ASCII STL](../../ide/tutorials/viewer-3d.md), [complete SMD poses and weighted bind transforms](../../ide/tutorials/viewer-3d-rig.md). CPU and software Mesa verified. Physical adapters, native ModelIO/GLB/STEP integration, arbitrary materials, sparse tracks and interpolated playback remain open.
 
+**0.2925 · R55.** [FRE collections](FRE_ADAPTER.md#collections): Array/Vector length and indexed access, distinct roots for extracted objects; tests for sparse indices, typing, fixed size, GC and budgets.
+
 **0.2921 · R55.** [Edit an AVM2 ByteArray in a local FRE callback](FRE_ADAPTER.md#byte-array). Fixed-size copy and explicit release. Shared Worker storage, arbitrary objects and foreign SDK binaries remain outside this adapter.
 
 ## AIR continuation: R49–R55 (G8)

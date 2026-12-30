@@ -2,6 +2,8 @@
 
 [Русский](AIR_RUNTIME.ru.md) · [Roadmap](AIR_COMPATIBILITY_ROADMAP.md) · [Player](SWF43_SUBSET.md)
 
+**0.2925 · R55.** [FRE collections](FRE_ADAPTER.md#collections): Array/Vector length and indexed access, distinct roots for extracted objects; tests for sparse indices, typing, fixed size, GC and budgets.
+
 **0.2923 · R55.** [BitmapData acquisition](FRE_ADAPTER.md#bitmap) from C: ARGB32 with exact rectangle marking and no direct VM pointer. AIR SWF 51 tests cover JIT, interpreter, memory budget, rollback and lock/unlock. Full AIR ExtensionContext and arbitrary ANE compatibility remain open.
 
 **0.2921 · R55.** [Edit an AVM2 ByteArray in a local FRE callback](FRE_ADAPTER.md#byte-array). Fixed-size copy and explicit release. Shared Worker storage, arbitrary objects and foreign SDK binaries remain outside this adapter.

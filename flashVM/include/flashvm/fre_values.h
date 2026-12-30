@@ -35,16 +35,16 @@ typedef enum FREResult
 } FREResult;
 
 
-/* EN: FRE type codes. Admit Number, String, Boolean, null, ByteArray and BitmapData.
- * RU: Коды типов FRE. Допускаются Number, String, Boolean, null, ByteArray и BitmapData. */
+/* EN: FRE type codes. Admit Number, String, Boolean, null, ByteArray, BitmapData, Array and Vector.
+ * RU: Коды типов FRE. Допускаются Number, String, Boolean, null, ByteArray, BitmapData, Array и Vector. */
 typedef enum FREObjectType
 {
     FRE_TYPE_OBJECT = 0,            /* Object, reserved / Объект, резерв. */
     FRE_TYPE_NUMBER = 1,            /* Number / Число. */
     FRE_TYPE_STRING = 2,            /* UTF-8 string / Строка UTF-8. */
     FRE_TYPE_BYTEARRAY = 3,         /* Callback-local ByteArray / ByteArray в вызове. */
-    FRE_TYPE_ARRAY = 4,             /* Array, reserved / Array, резерв. */
-    FRE_TYPE_VECTOR = 5,            /* Vector, reserved / Vector, резерв. */
+    FRE_TYPE_ARRAY = 4,             /* Callback-local Array / Array в вызове. */
+    FRE_TYPE_VECTOR = 5,            /* Callback-local Vector / Vector в вызове. */
     FRE_TYPE_BITMAPDATA = 6,        /* Callback-local BitmapData / BitmapData в вызове. */
     FRE_TYPE_BOOLEAN = 7,           /* Boolean / Логический тип. */
     FRE_TYPE_NULL = 8,              /* ActionScript null / null ActionScript. */
@@ -199,6 +199,32 @@ FVM_API FREResult FREInvalidateBitmapDataRect(FREObject object, uint32_t x, uint
 /* [GC:] EN: Commit only marked pixels to object and end its view on the same thread.
  * RU: Записать только отмеченные пиксели object и закрыть представление в том же потоке. */
 FVM_API FREResult FREReleaseBitmapData(FREObject object);
+
+
+
+/* EN: Read the logical number of elements (including Array holes).
+ * RU: Прочитать логическое число элементов, включая пропуски Array. */
+FVM_API FREResult FREGetArrayLength(FREObject arrayOrVector, uint32_t *length);
+
+
+/* [GC:] EN: Read an own Array element or a dense Vector element at index.
+ * A missing Array cell succeeds with an invalid, non-null token.
+ * The frame roots extracted objects for the entire call.
+ * RU: Прочитать собственный элемент Array или плотный элемент Vector.
+ * Пропуск Array даёт успех с недействительным ненулевым токеном.
+ * Кадр удерживает извлечённые объекты до конца вызова. */
+FVM_API FREResult FREGetArrayElementAt(FREObject arrayOrVector, uint32_t index, FREObject *value);
+
+
+/* [GC:] EN: Change the logical length, retaining surviving elements. Fixed
+ * Vectors reject resizing. RU: Изменить длину с сохранением оставшихся
+ * элементов. Vector фиксированной длины не изменяется. */
+FVM_API FREResult FRESetArrayLength(FREObject arrayOrVector, uint32_t length);
+
+
+/* [GC:] EN: Write a current local value at index, with exact Vector type checks.
+ * RU: Записать текущее локальное значение в index с точной проверкой типа Vector. */
+FVM_API FREResult FRESetArrayElementAt(FREObject arrayOrVector, uint32_t index, FREObject value);
 
 #ifdef __cplusplus
 }

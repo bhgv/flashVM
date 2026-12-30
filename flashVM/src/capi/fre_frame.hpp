@@ -9,6 +9,7 @@
 #include "fre_values_private.hpp"
 #include "flashvm/utf8.h"
 #include "../details/hash_table.hpp"
+#include "../gc/common/value_buffer.hpp"
 #include <cstring>
 #include <new>
 
@@ -35,13 +36,21 @@ bool byte_argument(FVM_Context *owner, const FVM_Value &value);
 bool bitmap_argument(FVM_Context *owner, const FVM_Value &value);
 
 
+/* [GC:] EN: Classify a supported owner-local resource, ARRAY or VECTOR.
+ * Return FRE_TYPE_OBJECT for an unsupported object. No script dispatch.
+ * RU: Определить локальный ресурс ARRAY или VECTOR. Для неподдерживаемого
+ * объекта вернуть FRE_TYPE_OBJECT. Без скриптового вызова. */
+FREObjectType collection_type(FVM_Context *owner, const FVM_Value &value);
+
+
 /* [GC:] EN: Own independent primitive snapshots for one callback. The null
  * value has no token and can be returned directly by native code.
  * RU: Владеть независимыми снимками примитивов одного вызова. Для null
  * токен не нужен, нативный код может вернуть нулевой указатель. */
 struct Frame
 {
-    Values values;        /* Primitive copies and borrowed arrays / Копии значений и заимствованные массивы. */
+    Values values;        /* Primitive copies and borrowed resources / Копии примитивов и заимствованные ресурсы. */
+    FVM_GCValueBuffer retained; /* Roots of extracted objects / Корни извлечённых объектов. */
     FVM_Context *owner;   /* NULL for lifecycle calls / NULL при создании и удалении. */
     FREObject acquired;   /* Sole live view token / Единственный токен захвата. */
     uint8_t *scratch;     /* Private writable copy / Изменяемая копия. */
@@ -99,11 +108,13 @@ struct Frame
     }
 
 
-    /* [GC:] EN: Copy primitive input or borrow a rooted ByteArray or BitmapData in a fresh
-     * token out. Give strings a private NUL. Keep out unchanged on failure.
-     * RU: Скопировать примитив input или заимствовать удерживаемый ByteArray или BitmapData
-     * в токен out. Строки получают свой ноль. При отказе out не меняется. */
-    FREResult store(const FVM_Value &input, FREObject *out)
+    /* [GC:] EN: Copy primitive input or borrow a supported local resource in a fresh
+     * token out. If retain is true, add a separate GC root for object input.
+     * Give strings a private NUL. Keep out unchanged on failure.
+     * RU: Скопировать примитив input или заимствовать локальный ресурс
+     * в токен out. При retain добавить корень объекта. Строки получают свой ноль.
+     * При отказе out не меняется. */
+    FREResult store(const FVM_Value &input, FREObject *out, bool retain = false)
     {
         if (!out)
         {
@@ -114,7 +125,9 @@ struct Frame
             *out = 0;
             return FRE_OK;
         }
-        if (available < sizeof(FVM_Value))
+        const bool root = retain && input.type == FVM_VALUE_OBJECT;
+        const size_t cost = sizeof(FVM_Value) * (root ? 2U : 1U);
+        if (available < cost)
         {
             return FRE_INSUFFICIENT_MEMORY;
         }
@@ -128,7 +141,8 @@ struct Frame
         {
             fvm_value_number(&value, input.number);
         }
-        else if (input.type == FVM_VALUE_OBJECT && owner && (byte_argument(owner, input) || bitmap_argument(owner, input)))
+        else if (input.type == FVM_VALUE_OBJECT && owner && (byte_argument(owner, input) || bitmap_argument(owner, input) ||
+            collection_type(owner, input) != FRE_TYPE_OBJECT))
         {
             value = input;
         }
@@ -158,6 +172,7 @@ struct Frame
             return FRE_ILLEGAL_STATE;
         }
         char *copy = 0;
+        bool rooted = false;
         try
         {
             if (bytes)
@@ -167,14 +182,23 @@ struct Frame
                 copy[bytes - 1] = 0;
                 value.string = copy;
             }
+            if (root)
+            {
+                retained.push_back(value);
+                rooted = true;
+            }
             values[token] = value;
         }
         catch (...)
         {
+            if (rooted)
+            {
+                retained.pop_back();
+            }
             delete[] copy;
             return FRE_INSUFFICIENT_MEMORY;
         }
-        available -= sizeof(FVM_Value) + bytes;
+        available -= cost + bytes;
         *out = reinterpret_cast<FREObject>(token);
         return FRE_OK;
     }

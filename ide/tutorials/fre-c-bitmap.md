@@ -171,4 +171,4 @@ Use this CMakeLists.txt and run the commands from the repository root. Expect `E
 
 [Acquire](../../flashVM/doc/FREACQUIREBITMAPDATA2.md) · [Invalidate](../../flashVM/doc/FREINVALIDATEBITMAPDATARECT.md) · [Release](../../flashVM/doc/FRERELEASEBITMAPDATA.md) · [AIR SWF 51 test](../../flashVM/tests/fre_bitmap_data.cpp)
 
-[Previous / Назад](fre-c-bytes.md) · [Next / Далее](fre-c-api-context.md)
+[Previous / Назад](fre-c-bytes.md) · [Next / Далее](fre-c-array.md)

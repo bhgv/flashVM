@@ -7,6 +7,7 @@
 #include "fre_frame.hpp"
 #include "flashvm/utf8.h"
 #include "../core/runtime.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "../../ports/channel_sync.h"
 #include <cstring>
 #include <new>
@@ -111,7 +112,23 @@ extern "C" FREResult FREGetObjectType(FREObject object, FREObjectType *objectTyp
     switch (entry->type)
     {
         case FVM_VALUE_OBJECT:
-            *objectType = fvm_fre::bitmap_argument(current->owner, *entry) ? FRE_TYPE_BITMAPDATA : FRE_TYPE_BYTEARRAY;
+            if (fvm_fre::bitmap_argument(current->owner, *entry))
+            {
+                *objectType = FRE_TYPE_BITMAPDATA;
+            }
+            else if (fvm_fre::byte_argument(current->owner, *entry))
+            {
+                *objectType = FRE_TYPE_BYTEARRAY;
+            }
+            else
+            {
+                const FREObjectType type = fvm_fre::collection_type(current->owner, *entry);
+                if (type == FRE_TYPE_OBJECT)
+                {
+                    return FRE_INVALID_OBJECT;
+                }
+                *objectType = type;
+            }
             break;
         case FVM_VALUE_NULL:
             *objectType = FRE_TYPE_NULL;
@@ -249,10 +266,10 @@ extern "C" FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value,
 
 
 /* [GC:] EN: Invoke function with borrowed ctx and function_data on owner.
- * Copy primitives and borrow caller-rooted ByteArrays and BitmapData in argc argv. Retain the result
+ * Copy primitives and borrow caller-rooted resources in argc argv. Retain the result
  * before local handles expire. Publish only successful results to out.
  * RU: Вызвать function с заимствованными ctx и function_data у owner.
- * Из argc аргументов argv копировать примитивы и заимствовать ByteArray и BitmapData. Сохранить результат
+ * Из argc аргументов argv копировать примитивы и заимствовать ресурсы. Сохранить результат
  * до истечения токенов. Публиковать в out только при успехе. */
 FVM_Result fvm_fre_invoke(FVM_Context *owner, FREContext ctx, FREFunction function,
     void *function_data, unsigned int argc, const FVM_Value *argv, FVM_Value *out)
@@ -270,6 +287,8 @@ FVM_Result fvm_fre_invoke(FVM_Context *owner, FREContext ctx, FREFunction functi
     try
     {
         Frame frame(budget - argc * sizeof(FREObject), owner);
+        FVM_ValueVectorRootScope roots(owner, frame.retained.values());
+        roots.publish(frame.retained.references());
         fvm_detail::vector<FREObject> args(argc);
         for (unsigned i = 0; i < argc; ++i)
         {

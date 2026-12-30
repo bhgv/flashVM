@@ -26,11 +26,13 @@ FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value, FREObject 
 
 ## Accepted values
 
-**[Type](../../flashVM/doc/FREGETOBJECTTYPE.md)** returns `FRE_TYPE_NULL` for NULL. The other supported types are `FRE_TYPE_NUMBER`, `FRE_TYPE_BOOLEAN`, `FRE_TYPE_STRING`, `FRE_TYPE_BYTEARRAY` and `FRE_TYPE_BITMAPDATA`. Sending an unsupported object or undefined from the host gives `FVM_UNSUPPORTED` before the callback runs. Returning NULL inside the callback instead conveys ActionScript null.
+**[Type](../../flashVM/doc/FREGETOBJECTTYPE.md)** returns `FRE_TYPE_NULL` for NULL. The other supported types are `FRE_TYPE_NUMBER`, `FRE_TYPE_BOOLEAN`, `FRE_TYPE_STRING`, `FRE_TYPE_BYTEARRAY` and `FRE_TYPE_BITMAPDATA`, `FRE_TYPE_ARRAY` and `FRE_TYPE_VECTOR`. Sending an unsupported object or undefined from the host gives `FVM_UNSUPPORTED` before the callback runs. Returning NULL inside the callback instead conveys ActionScript null.
 
 **ByteArray.** [Acquire](../../flashVM/doc/FREACQUIREBYTEARRAY.md) a temporary writable copy and [release](../../flashVM/doc/FRERELEASEBYTEARRAY.md) the same handle to commit. Only release is allowed during the edit. The context script slot accepts primitives. [Try a colour swap](fre-c-bytes.md).
 
 **BitmapData.** [Acquire](../../flashVM/doc/FREACQUIREBITMAPDATA2.md), [mark](../../flashVM/doc/FREINVALIDATEBITMAPDATARECT.md) and [release](../../flashVM/doc/FRERELEASEBITMAPDATA.md). [Try editing an image](fre-c-bitmap.md).
+
+**Array / Vector.** [Length](../../flashVM/doc/FREGETARRAYLENGTH.md), [Read](../../flashVM/doc/FREGETARRAYELEMENTAT.md), [Resize](../../flashVM/doc/FRESETARRAYLENGTH.md), [Write](../../flashVM/doc/FRESETARRAYELEMENTAT.md). [Урок / Tutorial](fre-c-array.md).
 
 **Number.** [AsDouble](../../flashVM/doc/FREGETOBJECTASDOUBLE.md) requires a Number. [FromDouble](../../flashVM/doc/FRENEWOBJECTFROMDOUBLE.md) creates a Number. [AsInt32](../../flashVM/doc/FREGETOBJECTASINT32.md) accepts integers from −2147483648 to 2147483647. [AsUint32](../../flashVM/doc/FREGETOBJECTASUINT32.md) accepts 0 to 4294967295. Both integer readers accept Boolean as 0 or 1 and reject fractions, NaN and infinity. [FromInt32](../../flashVM/doc/FRENEWOBJECTFROMINT32.md) and [FromUint32](../../flashVM/doc/FRENEWOBJECTFROMUINT32.md) create Numbers.
 

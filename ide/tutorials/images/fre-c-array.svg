@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230">
+  <title>Array append: holes remain empty</title>
+  <path d="M 0 0 L 640 0 L 640 230 L 0 230 Z" fill="#F6F9FC" stroke="none"/>
+  <text x="22" y="34" font-family="DejaVu Sans Mono,monospace" font-size="18" fill="#16314B">Array · append(42)</text>
+  <text x="22" y="67" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#16314B">length = 2</text>
+  <path d="M 22 80 L 100 80 L 100 142 L 22 142 Z M 100 80 L 178 80 L 178 142 L 100 142 Z" fill="#E3EBF3" stroke="#71859A" stroke-width="2"/>
+  <text x="45" y="116" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#496179">hole</text>
+  <text x="122" y="116" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#496179">hole</text>
+  <text x="56" y="160" font-family="DejaVu Sans Mono,monospace" font-size="13" fill="#16314B">0</text>
+  <text x="135" y="160" font-family="DejaVu Sans Mono,monospace" font-size="13" fill="#16314B">1</text>
+  <path d="M 193 111 L 337 111 L 325 104 M 337 111 L 325 118" fill="none" stroke="#096D62" stroke-width="3"/>
+  <text x="212" y="99" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#096D62">index = 2</text>
+  <text x="356" y="67" font-family="DejaVu Sans Mono,monospace" font-size="15" fill="#16314B">length = 3</text>
+  <path d="M 356 80 L 434 80 L 434 142 L 356 142 Z M 434 80 L 512 80 L 512 142 L 434 142 Z" fill="#E3EBF3" stroke="#71859A" stroke-width="2"/>
+  <path d="M 512 80 L 590 80 L 590 142 L 512 142 Z" fill="#BCE9D6" stroke="#096D62" stroke-width="2"/>
+  <text x="378" y="116" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#496179">hole</text>
+  <text x="456" y="116" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#496179">hole</text>
+  <text x="538" y="119" font-family="DejaVu Sans Mono,monospace" font-size="22" fill="#096D62">42</text>
+  <text x="391" y="160" font-family="DejaVu Sans Mono,monospace" font-size="13" fill="#16314B">0</text>
+  <text x="469" y="160" font-family="DejaVu Sans Mono,monospace" font-size="13" fill="#16314B">1</text>
+  <text x="546" y="160" font-family="DejaVu Sans Mono,monospace" font-size="13" fill="#096D62">2</text>
+  <text x="22" y="199" font-family="DejaVu Sans Mono,monospace" font-size="14" fill="#16314B">FREGetArrayLength → FRENewObjectFromInt32 → FRESetArrayElementAt</text>
+</svg>
