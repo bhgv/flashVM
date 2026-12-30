@@ -153,6 +153,8 @@ chunk and viewport sizes.
 | 2026-12-28 | Raised DisVM TCP P9MX queues from 64 KiB to 1 MiB per lane in each direction and batched the carrier's reads and writes. The pump sizes its local batch for 32 maximum-sized v1 frames. [DisVM mount](../disVM/runtime/terminal_launch/mount.c) · [Native pump](../remote_phy/mux/pump.c) · [SDK pump](../lib/styx/remote_phy/mux/pump.c) | 1 MiB is the existing v1 credit ceiling. A peer can advertise a smaller window. The TCP message-size test transfers 16 MiB Styx messages with asymmetric 64 KiB and 1 MiB windows. [Test](../lib/styx/tests/message_size.c) |
 | 2026-12-30 | Paired Test Movie buffers 24 pointer events and merges adjacent moves. At capacity a release replaces the last event and another down or move can be refused. The AS3 desktop handles up to 16 incoming receipts per turn before giving presentation a turn. [Pointer queue](../flashVM/src/core/movie_debug/player_preview.cpp) · [Receipt loop](../ide/as3/DesktopView.as3) | Processing budgets for independent guest and display turns. The [clock test](../flashVM/tests/movie_preview_clock.cpp) holds display polls while both guests run. The [tab replay](../ide/tests/check_as3_source_tabs.py) checks warm presentation while source replies arrive. |
 
+- [DisVM PCM device](../disVM/native/media/README.md): exact S16LE, 8000–192000 Hz, 1–2 channels; 4096-byte backend blocks, 32768-byte SDL capture/playback queues per open. Capture overflow/uncertain operations retire stream; no silent drop or local fallback.
+
 ## Limits to review
 
 | Component | Current limit and enforcement |

@@ -1,0 +1,13 @@
+# PCM provider API
+
+[Русский](REFERENCE.ru.md) · [Overview / Обзор](README.md)
+
+- [dvm_pcm_valid](reference/dvm_pcm_valid.md) — Validate exact PCM geometry before opening.
+- [dvm_pcm_open](reference/dvm_pcm_open.md) — Create a one-direction byte stream.
+- [dvm_pcm_recv](reference/dvm_pcm_recv.md) — Capture exactly the requested number of bytes, preserving incomplete frames.
+- [dvm_pcm_send](reference/dvm_pcm_send.md) — Submit bytes for playback, buffering a partial frame.
+- [dvm_pcm_close](reference/dvm_pcm_close.md) — Retire a stream and consume its device.
+- [dvm_pcm_tree_create](reference/dvm_pcm_tree_create.md) — Create immutable device publication for a delegated mount.
+- [dvm_pcm_tree_serve](reference/dvm_pcm_tree_serve.md) — Serve ordinary audio files over a delegated connection.
+- [dvm_pcm_tree_destroy](reference/dvm_pcm_tree_destroy.md) — Free an immutable publication after server teardown.
+- [disvm-pcm-device](reference/device.md)

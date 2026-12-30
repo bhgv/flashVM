@@ -45,6 +45,20 @@ not implementation evidence. Local and remote FlashVM use the same
 [Terminal Session](../module/terminal.m) and underlying channel model; endpoint
 placement changes routing, not the application's communication interface.
 
+## PCM device provider / Провайдер PCM
+
+The [PCM device server](../native/media/README.md) exposes the explicitly
+delegated capture/playback directions as ordinary files, not a local fallback.
+The mount placement is chosen by DisVM. The tests mount the provider in real
+Limbo interpreter/JIT processes. FlashVM binding and physical acceptance remain
+open. Required targets: Windows, Linux, macOS and Android, independently tested.
+
+[PCM-сервер](../native/media/README.ru.md) предоставляет явно выданные
+направления захвата/вывода обычными файлами, не локальным обходом. Маунт
+выбран DisVM. Тесты используют настоящие процессы Limbo interpreter/JIT.
+Привязка FlashVM и приёмка устройств открыты; обязательные платформы:
+Windows, Linux, macOS и Android, с независимой проверкой.
+
 ## Additional channels / Дополнительные каналы
 
 The reliable control connection carries the existing
