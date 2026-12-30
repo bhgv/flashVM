@@ -1,5 +1,9 @@
 # FlashVM C89/C++98 API index
 
+[R55 · FRE callbacks and revocable functions](FRE_ADAPTER.md)
+
+[fvm_fre_extension_open](FVM_FRE_EXTENSION_OPEN.md) · [fvm_fre_context_create](FVM_FRE_CONTEXT_CREATE.md) · [fvm_fre_context_function](FVM_FRE_CONTEXT_FUNCTION.md) · [fvm_fre_context_dispose](FVM_FRE_CONTEXT_DISPOSE.md) · [fvm_fre_extension_close](FVM_FRE_EXTENSION_CLOSE.md) · [FREGetContextNativeData](FREGETCONTEXTNATIVEDATA.md) · [FRESetContextNativeData](FRESETCONTEXTNATIVEDATA.md) · [FREGetObjectType](FREGETOBJECTTYPE.md) · [FREGetObjectAsDouble](FREGETOBJECTASDOUBLE.md) · [FRENewObjectFromDouble](FRENEWOBJECTFROMDOUBLE.md) · [FREGetObjectAsBool](FREGETOBJECTASBOOL.md) · [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.md) · [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.md) · [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.md)
+
 [GLB surface and five PBR maps](../../common/modelio/doc/modelio_gltf_decode_surface.md). The caller owns the mesh and borrows embedded images from the GLB. TEXCOORD_0 is supported. Pixel decoding and rendering remain open.
 
 [R55 · Read the selected ANE libraries](FVM_ANE_READ_LIBRARY.md).
@@ -616,6 +620,11 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
 | `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:71](../include/flashvm/avm2_api_profile.h#L71) |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
+| `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
+| `fvm_fre_context_function` | function | [include/flashvm/fre.h:80](../include/flashvm/fre.h#L80) |
+| `fvm_fre_extension_close` | function | [include/flashvm/fre.h:97](../include/flashvm/fre.h#L97) |
+| `fvm_fre_extension_open` | function | [include/flashvm/fre.h:62](../include/flashvm/fre.h#L62) |
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |

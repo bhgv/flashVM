@@ -1,0 +1,72 @@
+# fvm_fre_context_dispose
+
+[Русский](FVM_FRE_CONTEXT_DISPOSE.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Header](../include/flashvm/fre.h) · [Implementation](../src/capi/fre_context.cpp)
+
+Retire one [context](FVM_FRE_CONTEXT_CREATE.md) once all calls through it
+have unwound. The operation revokes every issued Function before invoking
+the optional context finalizer.
+
+```c
+#include "flashvm/fre.h"
+
+FVM_Result fvm_fre_context_dispose(FVM_FREContext *context);
+```
+
+Link with `flashvm`. This host API is a source-level bridge for trusted
+callbacks. The call runs synchronously on the owner thread with no thread
+transfer, flags or cancellation.
+
+Pass the non-null host-owned handle `context`. During finalization the
+context's native data remains accessible through
+[FREGetContextNativeData](FREGETCONTEXTNATIVEDATA.md). Keep callback code,
+functionData and native resources alive through this call. Independently
+rooted [Functions](FVM_FRE_CONTEXT_FUNCTION.md) lose access to the native
+code even if the VM still retains them. Direct invocation after revocation
+returns [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49).
+
+[FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) covers a null handle or busy state, including active
+callbacks. A busy rejection preserves the live handle. Retry on the owner
+thread when those calls have returned. [FVM_OK](../include/flashvm/flashvm.h#L44) consumes the handle. [FVM_ERROR](../include/flashvm/flashvm.h#L45)
+from a throwing finalizer **also consumes the handle**. Do not retry or use
+the consumed pointer. The host must dispose every context before
+[closing the extension](FVM_FRE_EXTENSION_CLOSE.md).
+
+If VM destruction has already detached the owner, disposal is still required.
+Teardown runs no native finalizers. Only the host handle can be used for
+cleanup at that point. VM object pointers have already expired.
+
+## Example
+
+Pass the address of a valid context handle. Clear it on either consuming
+result. If the callback is still running, retain the pointer and defer
+cleanup until it returns.
+
+```c
+FVM_Result dispose_counter(FVM_FREContext **context)
+{
+    FVM_Result status = fvm_fre_context_dispose(*context);
+    if (status == FVM_OK || status == FVM_ERROR)
+    {
+        *context = NULL;
+    }
+    return status;
+}
+```
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:43](../src/capi/fre_context_private.hpp#L43) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

@@ -1,0 +1,74 @@
+# fvm_fre_context_dispose
+
+[English](FVM_FRE_CONTEXT_DISPOSE.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Заголовок](../include/flashvm/fre.h) · [Реализация](../src/capi/fre_context.cpp)
+
+Завершите [контекст](FVM_FRE_CONTEXT_CREATE.ru.md) после возврата всех
+его вызовов. Операция отзывает все выданные функции до запуска
+необязательного финализатора контекста.
+
+```c
+#include "flashvm/fre.h"
+
+FVM_Result fvm_fre_context_dispose(FVM_FREContext *context);
+```
+
+Линковка с `flashvm`. Это интерфейс хоста для доверенных обработчиков на уровне
+исходников. Вызов синхронный в потоке владельца, без переключения потока,
+флагов и отмены.
+
+Передайте ненулевой дескриптор `context`, которым владеет хост.
+Во время финализации нативные данные контекста остаются доступны через
+[FREGetContextNativeData](FREGETCONTEXTNATIVEDATA.ru.md).
+Сохраняйте код обработчиков, functionData и нативные ресурсы до возврата.
+Даже отдельно закреплённые [функции](FVM_FRE_CONTEXT_FUNCTION.ru.md) теряют
+доступ к нативному коду, пока сами объекты ещё живут в VM. Прямой вызов
+после отзыва возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49).
+
+[FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) означает нулевой дескриптор или занятость, включая
+активные вызовы обработчиков. При занятости дескриптор сохраняется. Повторите
+операцию в потоке владельца после возврата этих вызовов. При [FVM_OK](../include/flashvm/flashvm.h#L44) срок
+действия дескриптора завершается. При [FVM_ERROR](../include/flashvm/flashvm.h#L45) из-за исключения финализатора
+**дескриптор также уничтожен**. Не повторяйте операцию с таким указателем
+и не используйте его. Хост завершает все контексты до
+[закрытия расширения](FVM_FRE_EXTENSION_CLOSE.ru.md).
+
+Если уничтожение VM уже отсоединило владельца, контекст всё равно следует
+освободить. При уничтожении VM нативные финализаторы не вызываются. Для
+очистки остаётся только дескриптор хоста. Указатели на объекты VM уже
+недействительны.
+
+## Пример
+
+Передайте адрес действующего дескриптора контекста. Обнулите его при любом
+из двух результатов, уничтожающих контекст. Если обработчик ещё активен,
+сохраните указатель и отложите очистку до возврата обработчика.
+
+```c
+FVM_Result dispose_counter(FVM_FREContext **context)
+{
+    FVM_Result status = fvm_fre_context_dispose(*context);
+    if (status == FVM_OK || status == FVM_ERROR)
+    {
+        *context = NULL;
+    }
+    return status;
+}
+```
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:43](../src/capi/fre_context_private.hpp#L43) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

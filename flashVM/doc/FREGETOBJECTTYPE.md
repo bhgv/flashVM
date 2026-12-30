@@ -1,0 +1,45 @@
+# FREGetObjectType
+
+[Русский](FREGETOBJECTTYPE.ru.md) · [FRE adapter](FRE_ADAPTER.md)
+
+Identify a callback argument before choosing a getter. This source-level
+FlashVM adapter distinguishes Number, Boolean, String and null.
+
+```c
+#include "flashvm/fre_values.h"
+
+FREResult FREGetObjectType(FREObject object, FREObjectType *objectType);
+```
+
+Link with `flashvm`. Call synchronously during a trusted native callback on
+its own thread. The adapter owns the `object` handle for this invocation.
+A null handle denotes ActionScript null. Pass a non-null writable pointer
+as `objectType`.
+
+On `FRE_OK`, the result is `FRE_TYPE_NUMBER`, `FRE_TYPE_BOOLEAN`,
+`FRE_TYPE_STRING` or `FRE_TYPE_NULL`. The output stays unchanged on failure.
+Without an active callback on this thread the function returns
+`FRE_WRONG_THREAD`. A missing output gives `FRE_INVALID_ARGUMENT`. A non-null
+handle outside this call gives `FRE_INVALID_OBJECT`.
+
+## Example
+
+Use this body in the [registered callback example](FVM_FRE_CONTEXT_CREATE.md)
+to return its first argument unchanged when it is a string.
+Missing arguments, failed checks and other types return null. Checking the
+tag avoids allocating a second copy of the string.
+
+```c
+FREObjectType kind;
+if (argc > 0 && FREGetObjectType(argv[0], &kind) == FRE_OK &&
+    kind == FRE_TYPE_STRING)
+{
+    return argv[0];
+}
+return NULL;
+```
+
+Read a [Number](FREGETOBJECTASDOUBLE.md), [Boolean](FREGETOBJECTASBOOL.md) or
+[String](FREGETOBJECTASUTF8.md).
+
+[Declaration](../include/flashvm/fre_values.h#L65) · [Type codes](../include/flashvm/fre_values.h#L40) · [Implementation](../src/capi/fre_values.cpp)

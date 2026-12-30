@@ -2,6 +2,8 @@
 
 [English](FVM_ANE_READ_LIBRARY.md) · [Среда AIR](AIR_RUNTIME.ru.md#ane-library) · [Чтение дескриптора](FVM_ANE_READ_DESCRIPTOR.ru.md) · [Выбор платформы](FVM_ANE_SELECT_PLATFORM.ru.md)
 
+[R55 · Обработчики FRE и отзыв функций](FRE_ADAPTER.ru.md).
+
 Хост может проверить библиотеку ActionScript или нативный образ перед
 решением об импорте расширения AIR. Передайте идентификатор расширения,
 который ожидает приложение. FlashVM читает дескриптор из того же ANE, сверяет

@@ -1,0 +1,64 @@
+# Passing an FRE function to FlashVM
+
+[Русский](FRE_ADAPTER.ru.md) · [AIR runtime](AIR_RUNTIME.md#fre) · [C API](API_INDEX.md) · [R55 tasks](AIR_COMPATIBILITY_ROADMAP.md)
+
+The host knows the address of a trusted extension initializer. It asks for a table of names, obtains a revocable Function and passes it to ActionScript. For example, two windows can use the same function with separate counters. Closing the first context revokes only the functions of the first window.
+
+[Reading an ANE](FVM_ANE_READ_LIBRARY.md) locates files inside an archive without executing code. This adapter binds sources built together using [fre.h](../include/flashvm/fre.h) and [fre_values.h](../include/flashvm/fre_values.h). It requires trusted native code running in the same process. A fault in that code can stop the process.
+
+## Run the C89 counter
+
+From the repository root on Linux with CMake 3.10, C and C++ compilers and Make, run the following commands. The example runs without a separate AIR SDK.
+
+```sh
+mkdir build-fre
+cd build-fre
+cmake -DFVM_BUILD_TESTS=ON -DFVM_ENABLE_RENDER=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF ../flashVM
+cmake --build . --target flashvm_tests_fre_example
+./flashvm_tests_fre_example
+```
+
+The [source](../tests/fre_example.c) includes both the extension and the caller. Start with count_args. It takes the argument count argc and returns it as a Number. Follow the calls inside run_counter.
+
+1. [fvm_fre_extension_open](FVM_FRE_EXTENSION_OPEN.md) calls initialize once and receives counter_init. The host keeps the code and data live through extension close.
+2. [fvm_fre_context_create](FVM_FRE_CONTEXT_CREATE.md) calls counter_init. The adapter copies the name count. Each function can have a separate functionData pointer. All functions of one instance can also share a pointer written with [FRESetContextNativeData](FRESETCONTEXTNATIVEDATA.md) and read with [FREGetContextNativeData](FREGETCONTEXTNATIVEDATA.md).
+3. [fvm_fre_context_function](FVM_FRE_CONTEXT_FUNCTION.md) finds count by its five bytes. Add a separate pin to use it after revocation. The two numeric arguments produce `count(10, 20) = 2`.
+4. [fvm_fre_context_dispose](FVM_FRE_CONTEXT_DISPOSE.md) revokes all functions of the instance before its finalizer runs. After collection the saved function returns [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). The host releases its own pin.
+5. [fvm_fre_extension_close](FVM_FRE_EXTENSION_CLOSE.md) releases the extension after the last instance. On success the example prints `Revoked count returned FVM_NOT_FOUND.`. On failure it reports the operation and exits with a nonzero status.
+
+## Values and bounds
+
+Inspect the type with [FREGetObjectType](FREGETOBJECTTYPE.md). NULL represents ActionScript null. Other tokens last until the current callback returns. Even when the value stays the same, an old token is invalid in another call.
+
+| Type | Read | Create |
+| --- | --- | --- |
+| Number | [FREGetObjectAsDouble](FREGETOBJECTASDOUBLE.md) | [FRENewObjectFromDouble](FRENEWOBJECTFROMDOUBLE.md) |
+| Boolean | [FREGetObjectAsBool](FREGETOBJECTASBOOL.md) | [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.md) |
+| String | [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.md) | [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.md) |
+
+FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. There is no implicit type conversion. Objects, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
+
+A [context](../src/capi/fre_context.cpp) accepts up to 4096 unique functions and up to 1024 UTF-8 bytes per name or type excluding the terminator. The [value store](../src/capi/fre_values.cpp) limits each invocation to 64 MiB or a smaller nonzero memory_limit_bytes. It counts the argc × sizeof(FREObject) array, sizeof([FVM_Value](../include/flashvm/value.h#L26)) per non-null token and copied strings including the terminator. This is a payload limit excluding container overhead. One nonrecycling counter supplies context and value tokens through UINTPTR_MAX.
+
+Operations run synchronously on the owner thread. Reentering a callback or closing an active instance is rejected. VM destruction detaches the host records. The host still disposes instances and closes the extension in order. A throwing finalizer consumes its record, so do not retry.
+
+The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 and AIR SWF 51. [Table tests](../tests/fre_tables.cpp) and [budget tests](../tests/fre_budget.cpp) cover failure paths. ExtensionContext binding, asynchronous events, ByteArray, BitmapData and loading arbitrary binary extensions remain open. Compare the [AIR context model](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
+| `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
+| `fvm_fre_context_function` | function | [include/flashvm/fre.h:80](../include/flashvm/fre.h#L80) |
+| `fvm_fre_extension_close` | function | [include/flashvm/fre.h:97](../include/flashvm/fre.h#L97) |
+| `fvm_fre_extension_open` | function | [include/flashvm/fre.h:62](../include/flashvm/fre.h#L62) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
+<!-- source-links:end -->

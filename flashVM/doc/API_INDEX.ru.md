@@ -1,5 +1,9 @@
 # Указатель C API FlashVM
 
+[R55 · Обработчики FRE и отзыв функций](FRE_ADAPTER.ru.md)
+
+[fvm_fre_extension_open](FVM_FRE_EXTENSION_OPEN.ru.md) · [fvm_fre_context_create](FVM_FRE_CONTEXT_CREATE.ru.md) · [fvm_fre_context_function](FVM_FRE_CONTEXT_FUNCTION.ru.md) · [fvm_fre_context_dispose](FVM_FRE_CONTEXT_DISPOSE.ru.md) · [fvm_fre_extension_close](FVM_FRE_EXTENSION_CLOSE.ru.md) · [FREGetContextNativeData](FREGETCONTEXTNATIVEDATA.ru.md) · [FRESetContextNativeData](FRESETCONTEXTNATIVEDATA.ru.md) · [FREGetObjectType](FREGETOBJECTTYPE.ru.md) · [FREGetObjectAsDouble](FREGETOBJECTASDOUBLE.ru.md) · [FRENewObjectFromDouble](FRENEWOBJECTFROMDOUBLE.ru.md) · [FREGetObjectAsBool](FREGETOBJECTASBOOL.ru.md) · [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.ru.md) · [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.ru.md) · [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.ru.md)
+
 [Поверхность GLB и пять карт PBR](../../common/modelio/doc/modelio_gltf_decode_surface.ru.md). Сетка принадлежит вызывающему, встроенные изображения заимствуют исходный GLB. Поддержан TEXCOORD_0. Декодирование пикселей и отображение остаются открытыми.
 
 [R55 · Библиотеки ANE для выбранной платформы](FVM_ANE_READ_LIBRARY.ru.md).
@@ -391,6 +395,11 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
 | `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:71](../include/flashvm/avm2_api_profile.h#L71) |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
+| `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
+| `fvm_fre_context_function` | function | [include/flashvm/fre.h:80](../include/flashvm/fre.h#L80) |
+| `fvm_fre_extension_close` | function | [include/flashvm/fre.h:97](../include/flashvm/fre.h#L97) |
+| `fvm_fre_extension_open` | function | [include/flashvm/fre.h:62](../include/flashvm/fre.h#L62) |
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |

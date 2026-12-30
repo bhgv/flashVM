@@ -1,0 +1,64 @@
+# Как передать функцию FRE в FlashVM
+
+[English](FRE_ADAPTER.md) · [Среда AIR](AIR_RUNTIME.ru.md#fre) · [C API](API_INDEX.ru.md) · [Задачи R55](AIR_COMPATIBILITY_ROADMAP.ru.md)
+
+Хост знает адрес инициализатора доверенного расширения. Он запрашивает у него таблицу имён, получает обычную отзываемую Function и передаёт её в ActionScript. Например, два окна могут вызывать одну функцию с разными счётчиками. Закрытие первого контекста отзывает только функции первого окна.
+
+Для поиска файла внутри архива есть отдельный [разбор ANE](FVM_ANE_READ_LIBRARY.ru.md). Он не запускает код. Этот адаптер связывает совместно собранные исходники через [fre.h](../include/flashvm/fre.h) и [fre_values.h](../include/flashvm/fre_values.h). Нужен доверенный нативный код в том же процессе. Ошибка такого кода может остановить процесс.
+
+## Запуск счётчика на C89
+
+Из корня репозитория в Linux с CMake 3.10, компиляторами C и C++ и Make выполните команды ниже. Отдельный AIR SDK для этого примера не требуется.
+
+```sh
+mkdir build-fre
+cd build-fre
+cmake -DFVM_BUILD_TESTS=ON -DFVM_ENABLE_RENDER=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_DESKTOP_FRONTEND=OFF ../flashVM
+cmake --build . --target flashvm_tests_fre_example
+./flashvm_tests_fre_example
+```
+
+[Исходник](../tests/fre_example.c) содержит и расширение, и вызывающую программу. Сначала найдите count_args. Она принимает число аргументов argc и возвращает его как Number. Затем проследите за вызовами в run_counter.
+
+1. [fvm_fre_extension_open](FVM_FRE_EXTENSION_OPEN.ru.md) вызывает initialize один раз и получает counter_init. Хост сохраняет код и его данные до закрытия расширения.
+2. [fvm_fre_context_create](FVM_FRE_CONTEXT_CREATE.ru.md) вызывает counter_init. Имя count копируется. На каждую функцию можно передать свой указатель functionData. Ещё один указатель общий для функций экземпляра. Его записывает [FRESetContextNativeData](FRESETCONTEXTNATIVEDATA.ru.md), читает [FREGetContextNativeData](FREGETCONTEXTNATIVEDATA.ru.md).
+3. [fvm_fre_context_function](FVM_FRE_CONTEXT_FUNCTION.ru.md) находит count по пяти байтам. Закрепите функцию дополнительно, если она нужна после отзыва. Два числовых аргумента дают строку `count(10, 20) = 2`.
+4. [fvm_fre_context_dispose](FVM_FRE_CONTEXT_DISPOSE.ru.md) отзывает все ссылки экземпляра перед его финализатором. После сборки мусора сохранённая функция возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Хост снимает своё закрепление.
+5. [fvm_fre_extension_close](FVM_FRE_EXTENSION_CLOSE.ru.md) освобождает расширение после последнего экземпляра. При успехе пример печатает `Revoked count returned FVM_NOT_FOUND.`. При ошибке он сообщает операцию и завершается с ненулевым кодом.
+
+## Значения и границы
+
+Определите тип через [FREGetObjectType](FREGETOBJECTTYPE.ru.md). NULL означает null ActionScript. Другие токены действуют до выхода из текущего обработчика. Даже если значение не меняется, в другом вызове старый токен недействителен.
+
+| Тип | Прочитать | Создать |
+| --- | --- | --- |
+| Number | [FREGetObjectAsDouble](FREGETOBJECTASDOUBLE.ru.md) | [FRENewObjectFromDouble](FRENEWOBJECTFROMDOUBLE.ru.md) |
+| Boolean | [FREGetObjectAsBool](FREGETOBJECTASBOOL.ru.md) | [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.ru.md) |
+| String | [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.ru.md) | [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.ru.md) |
+
+У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Нет неявного преобразования типов. Объекты, undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
+
+[Контекст](../src/capi/fre_context.cpp) допускает до 4096 уникальных функций, имя или тип занимает до 1024 байтов UTF-8 без завершающего нуля. [Хранилище значений](../src/capi/fre_values.cpp) ограничивает вызов 64 МиБ либо меньшим ненулевым memory_limit_bytes. Учитываются массив argc × sizeof(FREObject), sizeof([FVM_Value](../include/flashvm/value.h#L26)) на каждый ненулевой токен и копии строк с конечным нулём. Это лимит полезных данных без накладных расходов контейнеров. Токены контекстов и значений выдаются из одного счётчика до UINTPTR_MAX без повторений.
+
+Все действия синхронны в потоке владельца. Нельзя повторно входить в обработчик или закрывать активный экземпляр. Удаление VM отсоединяет хостовые записи. После этого хост всё равно завершает экземпляры и закрывает расширение. При исключении из финализатора запись уже удалена, повторять вызов нельзя.
+
+[Тест AVM2](../tests/fre_context.cpp) передаёт Function в ABC для SWF 9 и AIR SWF 51. [Таблицы](../tests/fre_tables.cpp) и [бюджеты](../tests/fre_budget.cpp) отдельно проверяют отказы. Привязка класса ExtensionContext, асинхронные события, ByteArray, BitmapData и загрузка произвольных бинарных расширений остаются открытыми. Сравните с [моделью контекстов AIR](https://docs.ruffle.rs/en_US/air/extensions/WSb464b1207c184b14-2c95362d12937e5c13e-7fff.html).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
+| `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
+| `fvm_fre_context_function` | function | [include/flashvm/fre.h:80](../include/flashvm/fre.h#L80) |
+| `fvm_fre_extension_close` | function | [include/flashvm/fre.h:97](../include/flashvm/fre.h#L97) |
+| `fvm_fre_extension_open` | function | [include/flashvm/fre.h:62](../include/flashvm/fre.h#L62) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
+<!-- source-links:end -->

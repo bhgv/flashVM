@@ -2,6 +2,8 @@
 
 [Русский](FVM_ANE_READ_LIBRARY.ru.md) · [AIR runtime](AIR_RUNTIME.md#ane-library) · [Read the descriptor](FVM_ANE_READ_DESCRIPTOR.md) · [Select a platform](FVM_ANE_SELECT_PLATFORM.md)
 
+[R55 · FRE callbacks and revocable functions](FRE_ADAPTER.md).
+
 A host can inspect an ActionScript library or a native image before deciding
 whether to import an AIR extension. Pass the extension ID expected by the
 application. FlashVM reads the descriptor from the same ANE, checks that ID

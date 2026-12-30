@@ -2,6 +2,13 @@
 
 [English](AIR_RUNTIME.md) · [Роадмап](AIR_COMPATIBILITY_ROADMAP.ru.md) · [Player](SWF43_SUBSET.ru.md)
 
+<a id="fre"></a>
+## v0.2901 · R55 · Обработчики FRE и отзыв функций
+
+[R55 · Обработчики FRE и отзыв функций](FRE_ADAPTER.ru.md)
+
+Хост передаёт доверенный код напрямую. Инициализаторы, таблицы функций и финализаторы связаны с существующими Function. Доступны Number, Boolean, String, null и нативные данные контекста. Привязка ExtensionContext, события, блокировки ByteArray и BitmapData и загрузка чужого ABI остаются открытыми.
+
 <a id="ane-library"></a>
 ## v0.2899 · R55 · Библиотеки ANE для выбранной платформы
 

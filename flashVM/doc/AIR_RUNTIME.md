@@ -2,6 +2,13 @@
 
 [Русский](AIR_RUNTIME.ru.md) · [Roadmap](AIR_COMPATIBILITY_ROADMAP.md) · [Player](SWF43_SUBSET.md)
 
+<a id="fre"></a>
+## v0.2901 · R55 · FRE callbacks and revocable functions
+
+[R55 · FRE callbacks and revocable functions](FRE_ADAPTER.md)
+
+The host supplies trusted code directly. Initializers, named tables and finalizers integrate with existing Function objects. Number, Boolean, String, null and native context data are available. ExtensionContext binding, events, ByteArray and BitmapData locking and loading foreign ABIs remain open.
+
 <a id="ane-library"></a>
 ## v0.2899 · R55 · Read the selected ANE libraries
 
