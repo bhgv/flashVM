@@ -36,7 +36,7 @@ cmake --build . --target flashvm_tests_fre_example
 | Boolean | [FREGetObjectAsBool](FREGETOBJECTASBOOL.ru.md) | [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.ru.md) |
 | String | [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.ru.md) | [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.ru.md) |
 
-У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Нет неявного преобразования типов. Объекты, undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
+У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Функции Double, Bool и UTF-8 требуют точного соответствия типа. Объекты, undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
 
 [Контекст](../src/capi/fre_context.cpp) допускает до 4096 уникальных функций, имя или тип занимает до 1024 байтов UTF-8 без завершающего нуля. [Хранилище значений](../src/capi/fre_values.cpp) ограничивает вызов 64 МиБ либо меньшим ненулевым memory_limit_bytes. Учитываются массив argc × sizeof(FREObject), sizeof([FVM_Value](../include/flashvm/value.h#L26)) на каждый ненулевой токен и копии строк с конечным нулём. Это лимит полезных данных без накладных расходов контейнеров. Токены контекстов и значений выдаются из одного счётчика до UINTPTR_MAX без повторений.
 
@@ -61,6 +61,15 @@ cmake --build . --target flashvm_tests_fre_example
 Поток расширения отправляет две строки UTF-8 по токену. Владелец извлекает событие в C или доставляет его в AVM2 как StatusEvent. Диспетчер задаёт хост. Привязка к классу ExtensionContext и автоматическая доставка в цикле AIR остаются открытыми. В инициализаторе передайте рабочему потоку только токен FREContext. Для передачи используйте обычную синхронизацию приложения. Отправьте job.done с уровнем info. При обновлении хоста выберите один способ получения события. Вызов poll забирает запись, после него dispatch получит уже следующую. При закрытии непрочитанные записи удаляются. Завершите рабочие потоки до выгрузки нативного кода.
 
 [FIFO](../tests/fre_status.cpp) · [AVM2](../tests/fre_status_avm2.cpp).
+
+<a id="integers"></a>
+## R55 · Точные целые числа в FRE
+
+[FREGetObjectAsInt32](FREGETOBJECTASINT32.ru.md) · [FRENewObjectFromInt32](FRENEWOBJECTFROMINT32.ru.md) · [FREGetObjectAsUint32](FREGETOBJECTASUINT32.ru.md) · [FRENewObjectFromUint32](FRENEWOBJECTFROMUINT32.ru.md)
+
+В FlashVM целые представлены Number. Сохраняются все 32 бита. Чтение принимает также Boolean как 0 или 1. Дробь, NaN, бесконечность и число вне диапазона отклоняются без изменения результата.
+
+[C++](../src/capi/fre_integers.cpp) · [int32_t, uint32_t](../tests/fre_integers.cpp) · [AVM2](../tests/fre_context.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

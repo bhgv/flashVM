@@ -90,9 +90,15 @@ FREObject change(FREContext ctx, void *operation, uint32_t argc, FREObject argv[
     {
         uint32_t untouched = 17;
         double input = 0;
+        int32_t signed_input = 0;
+        uint32_t unsigned_input = 0;
+        const unsigned int offset = *static_cast<unsigned int *>(data);
         state.valid = state.valid && FREGetObjectAsBool(argv[0], &untouched) == FRE_TYPE_MISMATCH &&
-            untouched == 17 && FREGetObjectAsDouble(argv[0], &input) == FRE_OK &&
-            FRENewObjectFromDouble(input + *static_cast<unsigned int *>(data), &result) == FRE_OK;
+            untouched == 17 && FREGetObjectAsDouble(argv[0], &input) == FRE_OK && input == 2 &&
+            FREGetObjectAsInt32(argv[0], &signed_input) == FRE_OK && signed_input == input &&
+            FREGetObjectAsUint32(argv[0], &unsigned_input) == FRE_OK && unsigned_input == input &&
+            (index ? FRENewObjectFromUint32(unsigned_input + offset, &result) :
+                FRENewObjectFromInt32(signed_input + static_cast<int32_t>(offset), &result)) == FRE_OK;
         state.saved = result;
         if (state.calls == 1)
         {

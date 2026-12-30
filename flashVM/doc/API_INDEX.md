@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R55 · Exact 32-bit integers in FRE](FRE_ADAPTER.md#integers) · [FREGetObjectAsInt32](FREGETOBJECTASINT32.md) · [FRENewObjectFromInt32](FRENEWOBJECTFROMINT32.md) · [FREGetObjectAsUint32](FREGETOBJECTASUINT32.md) · [FRENewObjectFromUint32](FRENEWOBJECTFROMUINT32.md)
+
 [R55 · Asynchronous FRE events for AVM2](FRE_ADAPTER.md#status) · [FREDispatchStatusEventAsync](FREDISPATCHSTATUSEVENTASYNC.md) · [fvm_fre_context_poll_status](FVM_FRE_CONTEXT_POLL_STATUS.md) · [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.md)
 
 [R55 · Retain ActionScript values across FRE calls](FRE_ADAPTER.md#script-data) · [FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.md)

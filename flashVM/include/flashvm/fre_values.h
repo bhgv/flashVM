@@ -99,6 +99,26 @@ FVM_API FREResult FREGetObjectAsUTF8(FREObject object, uint32_t *length, const u
  * в локальный String. Сохранить внутренние нули и не менять object при ошибке. */
 FVM_API FREResult FRENewObjectFromUTF8(uint32_t length, const uint8_t *value, FREObject *object);
 
+
+/* EN: Copy Boolean or exact signed 32-bit object into value inside a callback.
+ * RU: Скопировать Boolean или точное знаковое 32-битное целое из object в value. */
+FVM_API FREResult FREGetObjectAsInt32(FREObject object, int32_t *value);
+
+
+/* EN: Copy Boolean or exact unsigned 32-bit object into value inside a callback.
+ * RU: Скопировать Boolean или точное беззнаковое 32-битное целое из object в value. */
+FVM_API FREResult FREGetObjectAsUint32(FREObject object, uint32_t *value);
+
+
+/* EN: Create a local Number from signed value. Failure preserves object.
+ * RU: Создать локальный Number из знакового value. Ошибка сохраняет object. */
+FVM_API FREResult FRENewObjectFromInt32(int32_t value, FREObject *object);
+
+
+/* EN: Create a local Number from unsigned value. Failure preserves object.
+ * RU: Создать локальный Number из беззнакового value. Ошибка сохраняет object. */
+FVM_API FREResult FRENewObjectFromUint32(uint32_t value, FREObject *object);
+
 #ifdef __cplusplus
 }
 #endif

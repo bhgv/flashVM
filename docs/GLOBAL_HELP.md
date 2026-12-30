@@ -1,5 +1,7 @@
 # Global project help
 
+[R55 · Exact 32-bit integers in FRE](../flashVM/doc/FRE_ADAPTER.md#integers).
+
 [R55 · Asynchronous FRE events for AVM2](../flashVM/doc/FRE_ADAPTER.md#status).
 
 [R55 · Retain ActionScript values across FRE calls](../flashVM/doc/FRE_ADAPTER.md#script-data).

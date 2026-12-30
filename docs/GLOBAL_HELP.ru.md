@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[R55 · Точные целые числа в FRE](../flashVM/doc/FRE_ADAPTER.ru.md#integers).
+
 [R55 · Асинхронные события FRE в AVM2](../flashVM/doc/FRE_ADAPTER.ru.md#status).
 
 [R55 · Сохранение значений ActionScript между вызовами FRE](../flashVM/doc/FRE_ADAPTER.ru.md#script-data).

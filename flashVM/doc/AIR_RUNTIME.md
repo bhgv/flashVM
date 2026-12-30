@@ -6,6 +6,8 @@
 
 **0.2903** · [R55 · Asynchronous FRE events for AVM2](FRE_ADAPTER.md#status). An extension thread posts two UTF-8 strings using a token. The owner reads an event in C or delivers it as an AVM2 StatusEvent. The host chooses the dispatcher. ExtensionContext class binding and automatic AIR event pumping remain open.
 
+**0.2904** · [R55 · Exact 32-bit integers in FRE](FRE_ADAPTER.md#integers). FlashVM stores integers as Number and preserves all 32 bits. Reads also accept Boolean as 0 or 1. A fraction, NaN, infinity or an out-of-range value is rejected without changing the result.
+
 <a id="fre"></a>
 ## v0.2901 · R55 · FRE callbacks and revocable functions
 

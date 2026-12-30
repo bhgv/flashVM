@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R55 · Точные целые числа в FRE](FRE_ADAPTER.ru.md#integers) · [FREGetObjectAsInt32](FREGETOBJECTASINT32.ru.md) · [FRENewObjectFromInt32](FRENEWOBJECTFROMINT32.ru.md) · [FREGetObjectAsUint32](FREGETOBJECTASUINT32.ru.md) · [FRENewObjectFromUint32](FRENEWOBJECTFROMUINT32.ru.md)
+
 [R55 · Асинхронные события FRE в AVM2](FRE_ADAPTER.ru.md#status) · [FREDispatchStatusEventAsync](FREDISPATCHSTATUSEVENTASYNC.ru.md) · [fvm_fre_context_poll_status](FVM_FRE_CONTEXT_POLL_STATUS.ru.md) · [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md)
 
 [R55 · Сохранение значений ActionScript между вызовами FRE](FRE_ADAPTER.ru.md#script-data) · [FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.ru.md)

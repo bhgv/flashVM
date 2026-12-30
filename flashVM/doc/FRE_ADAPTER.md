@@ -36,7 +36,7 @@ Inspect the type with [FREGetObjectType](FREGETOBJECTTYPE.md). NULL represents A
 | Boolean | [FREGetObjectAsBool](FREGETOBJECTASBOOL.md) | [FRENewObjectFromBool](FRENEWOBJECTFROMBOOL.md) |
 | String | [FREGetObjectAsUTF8](FREGETOBJECTASUTF8.md) | [FRENewObjectFromUTF8](FRENEWOBJECTFROMUTF8.md) |
 
-FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. There is no implicit type conversion. Objects, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
+FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
 
 A [context](../src/capi/fre_context.cpp) accepts up to 4096 unique functions and up to 1024 UTF-8 bytes per name or type excluding the terminator. The [value store](../src/capi/fre_values.cpp) limits each invocation to 64 MiB or a smaller nonzero memory_limit_bytes. It counts the argc × sizeof(FREObject) array, sizeof([FVM_Value](../include/flashvm/value.h#L26)) per non-null token and copied strings including the terminator. This is a payload limit excluding container overhead. One nonrecycling counter supplies context and value tokens through UINTPTR_MAX.
 
@@ -61,6 +61,15 @@ Each context keeps a private copy of one primitive. Each callback receives a fre
 An extension thread posts two UTF-8 strings using a token. The owner reads an event in C or delivers it as an AVM2 StatusEvent. The host chooses the dispatcher. ExtensionContext class binding and automatic AIR event pumping remain open. From the initializer, share only the FREContext token with a worker, using the application’s normal synchronization. Post job.done at level info. On a host update choose one way to receive the event. Calling poll consumes a record, so dispatch would receive the next one. Shutdown drops pending records. Join workers before unloading native code.
 
 [FIFO](../tests/fre_status.cpp) · [AVM2](../tests/fre_status_avm2.cpp).
+
+<a id="integers"></a>
+## R55 · Exact 32-bit integers in FRE
+
+[FREGetObjectAsInt32](FREGETOBJECTASINT32.md) · [FRENewObjectFromInt32](FRENEWOBJECTFROMINT32.md) · [FREGetObjectAsUint32](FREGETOBJECTASUINT32.md) · [FRENewObjectFromUint32](FRENEWOBJECTFROMUINT32.md)
+
+FlashVM stores integers as Number and preserves all 32 bits. Reads also accept Boolean as 0 or 1. A fraction, NaN, infinity or an out-of-range value is rejected without changing the result.
+
+[C++](../src/capi/fre_integers.cpp) · [int32_t, uint32_t](../tests/fre_integers.cpp) · [AVM2](../tests/fre_context.cpp).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
