@@ -101,6 +101,8 @@ Specify retain/release or equivalent existing lease operation, cancellation, dea
 
 ### ANE/FRE compatibility adapter
 
+**0.2897:** [Read the XML descriptor from ANE](FVM_ANE_READ_DESCRIPTOR.md) without granting execution. Remaining adapter work below is open.
+
 ANE is an external AIR archive carrying ActionScript library definitions and platform implementations/resources; FRE is its native API. Import ANE metadata, match platform/architecture/ABI, select the supported implementation and bind to the existing native callback/host service machinery. Handle ExtensionContext.createExtensionContext, call, dispose, context/actionscript data and async status events; evaluate FRE initializer/finalizer, function tables, object/value conversions, ByteArray/bitmap locking, owner-thread constraints and error mapping against SDK headers. For AIR 50+ assess ExtensionContext.loadExtension separately. Prevent archive traversal, unbounded decompression, duplicate or untrusted native modules and ABI mismatch; no automatic execution on document open. In-process native crashes are not confined; isolated routes are a FlashVM option, not claimed stock FRE semantics. Record OS-specific ANEs that cannot work and do not promise arbitrary binary compatibility.
 
 **Author-defined multi-implementation cellular extension format: open.** Preserve any existing format/mechanism and do not specify a replacement container, metadata schema, XML manifest or filename extension until the author supplies the description. ANE parsing is restricted to that compatibility adapter; it does not define the native FlashVM package format.

@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R55: Чтение XML-дескриптора ANE](FVM_ANE_READ_DESCRIPTOR.ru.md).
+
 [Одна кнопка AS3 со сменными обработчиками C и DisVM](../examples/embedding/lease_button/README.ru.md) — Исходник SWF, настоящая DSO, DisVM, переключение и отзыв функций: урок с кликами и двумя режимами VM.
 
 [Заимствованный срез встроенного изображения GLB](../../common/modelio/doc/modelio_gltf_view_image.ru.md) — Объявленный тип PNG/JPEG и ограниченный диапазон BIN, без открытия URI и декодирования пикселей.

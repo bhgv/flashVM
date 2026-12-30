@@ -2,6 +2,11 @@
 
 [Русский](AIR_RUNTIME.ru.md) · [Roadmap](AIR_COMPATIBILITY_ROADMAP.md) · [Player](SWF43_SUBSET.md)
 
+<a id="ane-container"></a>
+## v0.2897 — ANE container inspection
+
+The host can [read the XML descriptor](FVM_ANE_READ_DESCRIPTOR.md) from a ZIP32 ANE without loading code or extracting files. Stored and raw DEFLATE are supported with CRC, bounded framing and duplicate exact path rejection. XML parsing, platform/ABI selection, FRE and ExtensionContext are still pending. The native FlashVM format is unchanged.
+
 <a id="roots"></a>
 ## v0.2854 — Explicit AIR roots for SWF44, SWF50 and SWF51
 
