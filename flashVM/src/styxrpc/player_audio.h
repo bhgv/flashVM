@@ -28,6 +28,21 @@ typedef struct FVM_PairedAudioTicket
     int streaming; /* The instance may have more PCM or a sealed tail. */
 } FVM_PairedAudioTicket;
 
+
+/* [GC:] EN: A pinned child clip, valid only within the active context generation.
+ * RU: Закреплённый дочерний клип, только в текущем поколении контекста. */
+typedef struct FVM_PairedChildStream
+{
+    FVM_Object *clip;          /* Pin belongs to the active movie context. */
+    unsigned long instance;   /* Numeric mixer identity. */
+    unsigned long source;     /* Identity of the imported PCM table. */
+    unsigned long navigation; /* Explicit navigation counter at last block. */
+    unsigned frame;           /* Last entered nonempty or timing block. */
+    size_t skip;              /* Remaining source frames to skip after seek. */
+    int started;              /* Has this contiguous run submitted a voice? */
+    int open;                 /* More authored blocks are expected. */
+} FVM_PairedChildStream;
+
 typedef struct FVM_PairedAudio
 {
     FVM_PairedAudioSource source;
@@ -41,6 +56,7 @@ typedef struct FVM_PairedAudio
     size_t pending_frames;
     double mixed_frames, submitted_frames, dequeued_frames; /* Exact software FIFO epoch. */
     FVM_PairedAudioTicket tickets[FVM_PAIRED_AUDIO_TICKETS];
+    FVM_PairedChildStream children[FVM_SWF_SOUND_MIXER_MAX_VOICES]; /* Owner pins, never cross the wire. */
     short pcm[FVM_STYX_PCM_QUEUE_MAX_BYTES / 2U]; /* Unacknowledged block, not remixed on refusal. */
 } FVM_PairedAudio;
 

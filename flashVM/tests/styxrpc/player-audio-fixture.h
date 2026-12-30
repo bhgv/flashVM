@@ -38,4 +38,37 @@ static void load_audio_movie(FVM_Runtime *runtime, FVM_StyxRpcPlayback *p, FVM_E
     p->state = PLAYBACK_READY;
 }
 
+/* [GC:] EN: Construct a three-frame root containing a three-frame PCM sprite.
+ * The root removes the child on frame three. Return the new movie in p.
+ * RU: Создать трёхкадровый корень со спрайтом PCM; в третьем кадре корень
+ * удаляет спрайт. Вернуть новый фильм в p. */
+static void load_child_movie(FVM_Runtime *runtime, FVM_StyxRpcPlayback *p, FVM_ExecutionMode mode)
+{
+    unsigned char swf[] = {
+        'F','W','S',8, 0,0,0,0, 8,0, 0,12, 3,0,
+        0xff,0x09, 88,0,0,0, 7,0, 3,0,
+        0x44,0x0b, 12,0x3e, 16,0,
+        0xe0,0x04, /* SoundStreamBlock, 16 S16LE samples. */
+        1,4, 2,4, 3,4, 4,4, 5,4, 6,4, 7,4, 8,4,
+        9,4, 10,4, 11,4, 12,4, 13,4, 14,4, 15,4, 16,4,
+        0x40,0,
+        0xd0,0x04, 17,4, 18,4, 19,4, 20,4, 21,4, 22,4, 23,4, 24,4,
+        0x40,0,
+        0xd0,0x04, 25,4, 26,4, 27,4, 28,4, 29,4, 30,4, 31,4, 32,4,
+        0x40,0, 0,0,
+        0x8c,0x06, 0x26, 1,0, 7,0, 0, 'c','h','i','l','d',0,
+        0x40,0, 0x40,0,
+        0x02,0x07, 1,0, 0x40,0, 0,0
+    };
+    swf[4] = sizeof(swf);
+    CHECK(fvm_context_create(runtime, &p->context) == FVM_OK);
+    CHECK(fvm_execution_set_mode(p->context, mode, 0) == FVM_OK);
+    CHECK(fvm_load_memory(p->context, swf, sizeof(swf)) == FVM_OK);
+    CHECK(fvm_standard_install(p->context) == FVM_OK);
+    CHECK(fvm_swf_root(p->context, &p->root) == FVM_OK);
+    ++p->scene_epoch;
+    p->state = PLAYBACK_READY;
+}
+
+
 #endif

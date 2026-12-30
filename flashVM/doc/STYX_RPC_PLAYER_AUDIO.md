@@ -1,4 +1,4 @@
-# Authored, linked and progressive SWF sound in the DisVM-paired player
+# Authored, linked, progressive and sprite SWF sound in the DisVM-paired player
 
 [Русский](STYX_RPC_PLAYER_AUDIO.ru.md) · [Player](STYX_RPC_PLAYER.md) ·
 [DQP1 API](STYX_RPC_PCM_QUEUE.md) · [Worker API](STYX_RPC_PCM_QUEUE_WORKER.md) ·
@@ -110,6 +110,25 @@ already mixed tails.
 
 [Controller](../src/styxrpc/player_audio.c) · [Sound and tickets](../src/styxrpc/player_audio_script.c) · [Source-only SWF test](../tests/styxrpc/player-audio.c) · [End-to-end Styx test](../tests/styxrpc/player-audio-wire.c).
 
+## Child MovieClip timeline audio
+The existing importer retains decoded PCM for the sprite's SoundStreamHead/
+SoundStreamBlock sequence. The paired owner accepts each **entered** child
+frame's block, with the imported seek/preroll information and original clip
+routing. Contiguous blocks share the native resampler cursor; a new timeline
+table, explicit navigation or a non-contiguous frame restarts only that
+voice. Child stop/play holds/restores the cursor. Discontinuity or detach
+drops future mixer samples, and StopSounds suppresses the rest of the
+contiguous run until restart. Prepared/remote mixed tails are not selectively
+recalled. The owner pins at most 64 child clips, reconciles attachment and
+playback at safe points, and releases pins on detach or sealed voice
+retirement. Generation retirement destroys the old context and clears the
+slot table before any access to the new context. The same 32 MiB retained
+mixer budget applies; no worker receives clip references or opens devices.
+
+The current main SWF root still requires a separate stream/clock admission
+path; this change does not add it. See [controller](../src/styxrpc/player_audio_child.c)
+and [source-only sprite tests](../tests/styxrpc/player-audio-child.inc).
+
 ## Verification and limits
 
 The controller test uses a real in-memory SWF, existing mixer and a
@@ -124,11 +143,15 @@ The wire test also sends a progressive stream in two batches, with an empty
 final APPEND, in both execution modes. None of these tests measures physical
 presentation time. The five mixer horizon/progressive regressions and AVM1 external Sound
 regression also pass. The AVM2 dynamic Sound regression is skipped in the
-current build without its required fixture.
+current build without its required fixture. The sprite test checks exact
+PCM after stop/play, contiguous entry, explicit seek, detach and collection,
+plus StopSounds suppression until explicit restart. The wire test includes
+sprite PCM and retirement of an open child generation; six provider opens
+and closes for authored, sprite and progressive movies across interpreter/JIT.
 
-This is the authored, linked and progressive native Sound slice, not full AIR multimedia support.
+This is the authored, linked, progressive and sprite Sound slice, not full AIR multimedia support.
 Per-sound Stop/NoMultiple currently concern live mixer voices; an already
 mixed or queued tail is not selectively removed or counted. StopSounds
-clears the whole queue asynchronously. Root/child timeline streams, completion at device presentation time,
+clears the whole queue asynchronously. Root timeline streams, completion at device presentation time,
 clock synchronization, loopback/AEC and physical platform acceptance
 remain open. Hardware may have buffered samples outside the DQP1 FIFO.

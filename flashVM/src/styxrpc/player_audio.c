@@ -145,6 +145,9 @@ static FVM_Result activate(FVM_PairedAudio *audio, FVM_StyxRpcPlayback *playback
     fvm_paired_audio_cancel(audio);
     fvm_swf_sound_mixer_close(audio->mixer);
     audio->mixer = NULL;
+    /* EN: Old context has already retired; its pins cannot be unpinned here.
+     * RU: Старый контекст уже уничтожен; его закрепления здесь не освобождать. */
+    memset(audio->children, 0, sizeof(audio->children));
     audio->epoch = playback->scene_epoch;
     audio->unavailable = 0;
     if (!playback->context)
@@ -368,9 +371,14 @@ FVM_Result fvm_paired_audio_poll(FVM_PairedAudio *audio, FVM_StyxRpcPlayback *pl
         audio->worker = NULL;
         audio->retiring = 0;
     }
-    if (audio->unavailable || !audio->mixer)
+    if (audio->unavailable || !audio->mixer || !playback->context)
     {
         return FVM_OK;
+    }
+    result = fvm_paired_audio_child_sync(playback->context, playback->root, audio);
+    if (result != FVM_OK)
+    {
+        return result;
     }
     result = fvm_swf_sound_mixer_active_frames(audio->mixer, FVM_SWF_SOUND_MIXER_MAX_HORIZON, &active);
     if (result != FVM_OK)
@@ -423,4 +431,5 @@ void fvm_paired_audio_destroy(FVM_PairedAudio *audio)
     audio->worker = NULL;
     audio->mixer = NULL;
     audio->retiring = 0;
+    memset(audio->children, 0, sizeof(audio->children));
 }

@@ -159,7 +159,6 @@ FVM_Result fvm_paired_audio_script(FVM_Context *context, FVM_Object *clip,
 {
     FVM_PairedAudio *audio = state;
     FVM_Result result;
-    (void)clip;
     if (audio->unavailable)
     {
         return request->operation == FVM_SCRIPT_SOUND_APPEND ? FVM_NOT_FOUND : FVM_OK;
@@ -185,7 +184,7 @@ FVM_Result fvm_paired_audio_script(FVM_Context *context, FVM_Object *clip,
     }
     if (request->operation == FVM_SCRIPT_SOUND_TIMELINE)
     {
-        return FVM_OK; /* Deferred: separate authored timeline stream clock. */
+        return fvm_paired_audio_child(context, clip, request, audio);
     }
     if (request->operation == FVM_SCRIPT_SOUND_APPEND)
     {

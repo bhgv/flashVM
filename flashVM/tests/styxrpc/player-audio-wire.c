@@ -59,7 +59,7 @@ static int info(void *handle, size_t *queued, size_t *capacity, int *paused)
 {
     Queue *q = handle;
     *queued = 0;
-    *capacity = 16;
+    *capacity = 8;
     *paused = q->paused;
     return 1;
 }
@@ -212,10 +212,34 @@ static void run_stream(FVM_Runtime *runtime, FVM_PairedAudio *a, FVM_StyxRpcPlay
     p->context = NULL;
 }
 
+/* EN: Deliver an authored sprite's first PCM block through the real DisVM fid.
+ * Leave a pinned open child at context destruction to exercise generation retirement.
+ * RU: Выдать первый блок спрайта через настоящий fid DisVM; закреплённый открытый
+ * клип оставить до уничтожения контекста для проверки смены поколения. */
+static void run_child(FVM_Runtime *runtime, FVM_PairedAudio *a, FVM_StyxRpcPlayback *p,
+    FVM_ExecutionMode mode)
+{
+    struct timespec delay = {0, 1000000L};
+    unsigned i;
+    load_child_movie(runtime, p, mode);
+    owner_poll(a, p);
+    CHECK(fvm_movieclip_advance(p->context, p->root, 1) == FVM_OK);
+    p->state = PLAYBACK_RUNNING;
+    for (i = 0; i < 5000 && a->dequeued_frames != 16; ++i)
+    {
+        owner_poll(a, p);
+        nanosleep(&delay, NULL);
+    }
+    CHECK(a->mixed_frames == 16 && a->submitted_frames == 16 && a->dequeued_frames == 16);
+    CHECK(a->children[0].clip && a->children[0].open);
+    fvm_context_destroy(p->context);
+    p->context = NULL;
+}
+
 int main(void)
 {
     /* Fork before VM or worker startup; child never holds a VM pointer. */
-    unsigned generations = fvm_jit_available() ? 4 : 2;
+    unsigned generations = fvm_jit_available() ? 6 : 3;
     int fd[2], code;
     CHECK(!socketpair(AF_UNIX, SOCK_STREAM, 0, fd));
     pid_t pid = fork();
@@ -237,10 +261,12 @@ int main(void)
     audio.source.rate = 44100;
     audio.source.channels = 1;
     CHECK(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
+    run_child(runtime, &audio, &playback, FVM_EXECUTION_INTERPRETER);
     run_movie(runtime, &audio, &playback, FVM_EXECUTION_INTERPRETER);
     run_stream(runtime, &audio, &playback, FVM_EXECUTION_INTERPRETER);
-    if (generations == 4)
+    if (generations == 6)
     {
+        run_child(runtime, &audio, &playback, FVM_EXECUTION_JIT);
         run_movie(runtime, &audio, &playback, FVM_EXECUTION_JIT);
         run_stream(runtime, &audio, &playback, FVM_EXECUTION_JIT);
     }

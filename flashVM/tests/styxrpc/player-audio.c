@@ -415,17 +415,24 @@ static void progressive_suite(FVM_ExecutionMode mode)
     fvm_runtime_destroy(runtime);
 }
 
+
+#include "player-audio-child.inc"
+
 int main(void)
 {
     suite(FVM_EXECUTION_INTERPRETER);
     linked_suite(FVM_EXECUTION_INTERPRETER);
     progressive_suite(FVM_EXECUTION_INTERPRETER);
+    child_suite(FVM_EXECUTION_INTERPRETER);
+    child_stop_suite(FVM_EXECUTION_INTERPRETER);
     if (fvm_jit_available())
     {
         suite(FVM_EXECUTION_JIT);
         linked_suite(FVM_EXECUTION_JIT);
         progressive_suite(FVM_EXECUTION_JIT);
+        child_suite(FVM_EXECUTION_JIT);
+        child_stop_suite(FVM_EXECUTION_JIT);
     }
-    puts("PASS paired authored, linked and progressive audio queue owner");
+    puts("PASS paired authored, linked, progressive and child timeline audio queue owner");
     return 0;
 }

@@ -25,6 +25,21 @@ void fvm_paired_audio_cancel_tickets(FVM_PairedAudio *, unsigned long instance,
 FVM_Result fvm_paired_audio_track_streams(FVM_PairedAudio *audio, size_t frames);
 
 
+/* [GC:] EN: Copy entered-frame child PCM, retain a clip pin only on success.
+ * No worker lock or wire I/O. context is the current generation, clip its child.
+ * RU: Скопировать PCM кадра дочернего clip в текущем context, закрепить клип
+ * только при успехе. Без блокировки worker и сетевого I/O. */
+FVM_Result fvm_paired_audio_child(FVM_Context *, FVM_Object *,
+    FVM_ScriptSoundRequest *, FVM_PairedAudio *);
+
+/* [GC:] EN: Reconcile pins/voices to the current attached scene and clip state.
+ * Call on the VM owner after frame dispatch and before mixing. Removed clips
+ * lose future mixer PCM; prepared/queued mixed samples cannot be recalled.
+ * RU: Сверить закрепления и голоса со сценой и состоянием клипов. Вызов у владельца
+ * после кадра до смешивания. Удалённые клипы теряют будущий PCM микшера;
+ * уже смешанные и переданные отсчёты выборочно не отозвать. */
+FVM_Result fvm_paired_audio_child_sync(FVM_Context *, FVM_Object *, FVM_PairedAudio *);
+
 /* EN: Owner-only request handler; never reads a file or accesses a device.
  * RU: Обработчик только владельца; не читает файл и не обращается к устройству. */
 FVM_Result fvm_paired_audio_script(FVM_Context *, FVM_Object *, FVM_ScriptSoundRequest *, void *);
