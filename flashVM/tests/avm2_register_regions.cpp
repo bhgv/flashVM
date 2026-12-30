@@ -14,7 +14,8 @@ namespace
 using namespace avm2_test;
 enum Scenario { Scalar, Convert, Sqrt, Pow, SignedZero, WrongArity, OtherReceiver,
     BranchTaken, BranchFallthrough, BranchSkipStore, BranchString, BranchWithoutElse,
-    BranchSharedArm, BranchSignedZero };
+    BranchSharedArm, BranchSignedZero, PredicateTaken, PredicateFallthrough, PredicateNaN,
+    PredicateNaNInverted, PredicateString };
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 
 template <size_t Size>
@@ -57,18 +58,30 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
         const unsigned char one[] = {0x24, 1};
         append(entry, one);
     }
-    const unsigned char argument[] = {
+    const unsigned char literal[] = {
         0xd0,
         static_cast<unsigned char>(signed_zero ? 0x2f :
-            scenario == Convert || scenario == BranchString ? 0x2c : 0x24),
-        static_cast<unsigned char>(signed_zero ? 1 : scenario == Convert || scenario == BranchString ? 5 :
+            scenario == Convert || scenario == BranchString || scenario == PredicateString ? 0x2c : 0x24),
+        static_cast<unsigned char>(signed_zero ? 1 :
+            scenario == Convert || scenario == BranchString || scenario == PredicateString ? 5 :
             scenario == Sqrt ? 18 : scenario == Pow ? 2 :
-            scenario == BranchFallthrough || scenario == BranchSharedArm ? 11 : 10),
-        0x44, 1, 1 /* callstatic method #1 with the one argument */
+            scenario == BranchFallthrough || scenario == BranchSharedArm || scenario == PredicateFallthrough ? 11 : 10),
     };
+    const unsigned char nan[] = {0xd0, 0x28};
+    Bytes argument;
+    if (scenario == PredicateNaN || scenario == PredicateNaNInverted)
+    {
+        append(argument, nan);
+    }
+    else
+    {
+        append(argument, literal);
+    }
+    const unsigned char call_static[] = {0x44, 1, 1}; /* callstatic method #1 with the one argument */
+    append(argument, call_static);
     if (rounds)
     {
-        append(entry, argument); /* Warm the selected method once before timing. */
+        entry.insert(entry.end(), argument.begin(), argument.end()); /* Warm once before timing. */
         const unsigned char marker[] = {0x29, 0x25};
         append(entry, marker);
         u30(entry, rounds);
@@ -76,7 +89,7 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
         append(entry, begin);
     }
     const size_t head = entry.size();
-    append(entry, argument);
+    entry.insert(entry.end(), argument.begin(), argument.end());
     if (rounds)
     {
         const unsigned char repeat[] = {0xd6, 0xc3, 1, 0xd1, 0x11}; /* Save result; --i; if i then head. */
@@ -136,6 +149,15 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
             static_cast<unsigned char>(scenario == BranchSkipStore ? 0x02 : 1), 0xd1, 0x48};
         append(code, branch);
     }
+    else if (scenario >= PredicateTaken)
+    {
+        /* EN: Make both the selected arm and the local's Boolean type visible in trace.
+         * RU: Показать в trace выбранную ветвь и булев тип локальной. */
+        const unsigned char branch[] = {0xd1, 0x24, 10, 0xae, 0xd6, 0xd2,
+            static_cast<unsigned char>(scenario == PredicateNaNInverted ? 0x12 : 0x11), 5, 0, 0,
+            0xd2, 0x2c, 5, 0xa0, 0x48, 0xd2, 0x2c, 6, 0xa0, 0x48};
+        append(code, branch);
+    }
     else
     {
         if (scenario == OtherReceiver)
@@ -158,7 +180,7 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
             static_cast<unsigned char>(pair ? 2 : 1), 0x48};
         append(code, call);
     }
-    body(abc, 1, 3, 2, 0, 0, &code[0], code.size());
+    body(abc, 1, 3, scenario >= PredicateTaken ? 3 : 2, 0, 0, &code[0], code.size());
     return movie(abc, 0);
 }
 
@@ -270,7 +292,8 @@ bool check(Scenario scenario, const char *expected, bool require)
         {
             const Outcome out = play(swf, Modes[mode], limit);
             const unsigned long native = mode == 2 && scenario != Convert && scenario != WrongArity &&
-                scenario != OtherReceiver && scenario != BranchString && scenario != BranchSharedArm ? 3 : 2;
+                scenario != OtherReceiver && scenario != BranchString && scenario != BranchSharedArm &&
+                scenario != PredicateString ? 3 : 2;
             if (out.status != interpreted.status || out.work != interpreted.work || out.lines != interpreted.lines ||
                 (!limit && require && out.native != native))
             {
@@ -310,7 +333,9 @@ bool benchmark(Scenario scenario, const char *expected)
         }
         std::sort(times.begin(), times.end());
         const char *label = scenario == Scalar ? "arithmetic" : scenario == Pow ? "Math.pow" :
-            scenario == BranchTaken ? "branch-taken" : "branch-fallthrough";
+            scenario == BranchTaken ? "branch-taken" : scenario == BranchFallthrough ? "branch-fallthrough" :
+            scenario == PredicateTaken ? "predicate-taken" : scenario == PredicateFallthrough ?
+            "predicate-fallthrough" : "predicate-nan-inverted";
         std::printf("%s %s %.3f ms, %lu calls, work=%lu native=%lu\n",
             label, names[mode], times[samples / 2], rounds, work, native);
     }
@@ -326,7 +351,9 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-branches") == 0)
     {
-        return benchmark(BranchTaken, "9") && benchmark(BranchFallthrough, "12") ? 0 : 1;
+        return benchmark(BranchTaken, "9") && benchmark(BranchFallthrough, "12") &&
+            benchmark(PredicateTaken, "truestart") && benchmark(PredicateFallthrough, "false10") &&
+            benchmark(PredicateNaNInverted, "falsestart") ? 0 : 1;
     }
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-regions") == 0;
     const bool passed = check(Scalar, "13", require) && check(Convert, "13", require) &&
@@ -335,7 +362,10 @@ int main(int argc, char **argv)
         check(OtherReceiver, 0, require) && check(BranchTaken, "9", require) &&
         check(BranchFallthrough, "12", require) && check(BranchSkipStore, "10", require) &&
         check(BranchString, "9", require) && check(BranchWithoutElse, "10", require) &&
-        check(BranchSharedArm, "12", require) && check(BranchSignedZero, "-Infinity", require);
+        check(BranchSharedArm, "12", require) && check(BranchSignedZero, "-Infinity", require) &&
+        check(PredicateTaken, "truestart", require) && check(PredicateFallthrough, "false10", require) &&
+        check(PredicateNaN, "false10", require) && check(PredicateNaNInverted, "falsestart", require) &&
+        check(PredicateString, "truestart", require);
     if (passed)
     {
         std::puts("PASS AVM2 forward register regions, typed Math, exact work and fallback");

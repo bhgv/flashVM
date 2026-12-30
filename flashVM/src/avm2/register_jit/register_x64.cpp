@@ -316,7 +316,7 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
         location.reg = NoMachineRegister;
         location.slot = i + 1;
         if (loop.homes[i].source == DenseKeySource || loop.homes[i].source == DenseSizeSource ||
-            loop.homes[i].source == DirectFieldSource)
+            loop.homes[i].source == DirectFieldSource || loop.homes[i].source == BooleanSource)
         {
             continue;
         }

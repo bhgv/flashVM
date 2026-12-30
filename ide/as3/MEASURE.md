@@ -1014,6 +1014,44 @@ validation took 211.180 ms and 191.457 ms within those passes.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
 
+### Stored Boolean predicates in the x64 register JIT
+
+Release players v0.2949 and v0.2950 used the same SWFs, DisVM and SDL
+dummy driver. Twelve alternating batches of 32 warm switches per build
+and mode produced 2,304 timings. The two groups used different CPU sets
+and ran alongside the numeric tests. The speedup compares medians in
+each row.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 5.400 → 5.453 | 8.383 → 7.728 | 16.307 → 21.300 | 0.99× |
+| Legacy stack JIT | 5.534 → 5.649 | 7.769 → 8.657 | 154.829 → 156.494 | 0.98× |
+| x64 register JIT | 5.374 → 5.467 | 7.521 → 7.935 | 51.263 → 61.282 | 0.98× |
+
+The interpreter median divided by the register-mode median was 1.00×.
+The stack JIT median divided by the register-mode median was 1.03×.
+The warm interval recorded 0 GC captures and 0 acceptances.
+The slowest register-mode switch took 61.282 ms. Its frame took
+8.327 ms, with 4.145 ms of pane capture (4.144 ms CPU).
+The slowest stack-mode
+switch took 156.494 ms with a 98.829 ms frame. It spent
+12.134 ms on pane capture, 26.203 ms on raster work
+and 34.866 ms between raster completion and the start of presentation. The slowest register-mode switch
+in the baseline took 51.263 ms with a 19.870 ms frame.
+At least 31.393 ms elapsed before the frame began.
+
+Three additional paired runs in the register mode yielded 96 warm
+switches per build. The median changed from 5.104 to 4.391 ms, p95
+from 6.842 to 6.398 ms, and the maximum from 7.657 to 8.175 ms.
+
+Outside the warm switches, owner GC acceptance peaked at 94.181 ms in
+the baseline and 105.358 ms in the candidate. Liveness validation took
+92.614 ms and 103.092 ms within those passes. The second sample was in
+the interpreter session.
+[Owner acceptance](../../flashVM/src/gc/mark_sweep/collect.cpp#L310)
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

@@ -432,6 +432,76 @@ between two trace markers. All 38 targeted checks passed.
 
 [Tabs in three modes](../../ide/as3/MEASURE.md#indexed-updates-through-locals-in-the-x64-register-jit)
 
+### v0.2950. Stored Boolean predicates on x64
+
+A forward branch can consume the Boolean result of a scalar comparison
+after the verified bytecode stores and reloads that result in a local.
+The native region loads the two operands, compares them, publishes a
+Boolean in the original local, and routes directly to the chosen ABC
+successor. Both paths charge the six original bytecode instructions.
+Number comparisons preserve unordered NaN behavior, including inverted
+branches. A nonnumeric input can take the ordinary comparison path.
+
+The test observes the saved Boolean and the selected arm at every
+instruction budget. The native AS3 Array example with a staged indexed
+update executed two register regions with and without FIR optimization.
+The comparison reaches the update through the normal continuation of
+the compiled method. All modes produced the trace `4` after 191 guest
+instructions. A String in the source element exercised indexed fallback
+after a native comparison and produced `22` in 191 instructions.
+Skipping the update produced `0` in 135 instructions in all modes.
+
+[Region selection](../src/avm2/register_jit/register_regions.cpp) ·
+[Boolean writeback and jump emission](../src/avm2/register_jit/register_flow_x64.cpp) ·
+[Budget and branch fixtures](../tests/avm2_register_regions.cpp)
+
+#### Release timings for v0.2949 and v0.2950
+
+Alternating Release builds ran on Linux x86‑64 on an AMD EPYC 9V74.
+Each container scenario used 41 batches of seven samples of 2,048 warm
+calls. The native AS3 workload times a complete call containing one
+staged Array update and the surrounding comparison and instructions.
+Field controls used 41 batches of eight timed warm calls. Loop controls
+used 41 batches of 23 warm calls, and scalar branches used 41 batches of
+nine samples of 12,000 calls. Timings are medians of batch medians in ms.
+
+| Scenario | Interpreter | Legacy stack JIT | Register JIT before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Array from the native AS3 compiler | 6.6987 | 6.1447 | 5.5839 → 5.1829 | 1.29× | 1.19× |
+| Stored Boolean, taken path | 8.719 | 8.265 | 8.408 → 7.586 | 1.15× | 1.09× |
+| Stored Boolean, fallthrough | 8.655 | 8.293 | 8.383 → 7.627 | 1.13× | 1.09× |
+| Stored Boolean, inverted NaN comparison | 8.817 | 8.652 | 8.649 → 8.012 | 1.10× | 1.08× |
+| Vector update through locals | 4.4054 | 3.9212 | 1.6152 → 1.5007 | 2.94× | 2.61× |
+| Array update through locals | 4.3435 | 4.2379 | 1.9705 → 2.0688 | 2.10× | 2.05× |
+| Computed Vector update | 29.0520 | 27.9031 | 2.1167 → 2.0792 | 13.97× | 13.42× |
+| Computed Array update | 30.7319 | 30.7430 | 3.2621 → 2.9928 | 10.27× | 10.27× |
+| Computed Array update with a read miss | 13.5160 | 13.0334 | 11.6878 → 12.9817 | 1.04× | 1.00× |
+| Moving Vector store | 13.2753 | 12.1117 | 1.6907 → 1.9432 | 6.83× | 6.23× |
+| Moving Array store | 15.3022 | 14.4909 | 2.3158 → 2.2335 | 6.85× | 6.49× |
+| Array read miss after a store | 12.1612 | 10.3502 | 10.0389 → 11.4633 | 1.06× | 0.90× |
+| Moving Vector index | 16.6310 | 16.1582 | 1.9548 → 1.9372 | 8.59× | 8.34× |
+| Moving Array index | 16.2875 | 15.9001 | 3.0041 → 3.2418 | 5.02× | 4.90× |
+| Moving Array index with a miss | 12.0806 | 11.0951 | 11.4741 → 11.2485 | 1.07× | 0.99× |
+| Invariant Array index | 2.1206 | 1.8330 | 1.1539 → 1.4156 | 1.50× | 1.29× |
+| Invariant Vector index | 2.0607 | 2.0678 | 1.3927 → 1.3702 | 1.50× | 1.51× |
+| Fields, executed stores | 0.0399 | 0.0378 | 0.0040 → 0.0042 | 9.50× | 9.00× |
+| Fields, skipped stores | 0.0137 | 0.0131 | 0.0041 → 0.0041 | 3.34× | 3.20× |
+| Linear Int32 loop | 5.471 | 5.066 | 0.017 → 0.017 | 321.82× | 298.00× |
+| Int32 loop with branches | 8.634 | 7.958 | 0.030 → 0.033 | 261.64× | 241.15× |
+| Mixed Int32/Number loop | 10.985 | 10.230 | 0.054 → 0.054 | 203.43× | 189.44× |
+| Linear Number loop | 4.888 | 4.420 | 0.053 → 0.053 | 92.23× | 83.40× |
+| Number loop with spills | 19.041 | 17.352 | 0.226 → 0.228 | 83.51× | 76.11× |
+| Scalar forward branch taken | 4.611 | 4.492 | 3.829 → 3.855 | 1.20× | 1.17× |
+| Scalar forward branch fallthrough | 4.700 | 4.578 | 3.783 → 3.886 | 1.21× | 1.18× |
+
+The short predicate fixtures entered the new region 12,001 times per
+sample including warmup. The complete AS3 workload logged 4,098 → 8,196
+register entries, including the comparison that drives the calling loop.
+All builds and execution modes performed 280,800 guest instructions in
+that workload. All 40 targeted checks passed.
+
+[Tabs in three modes](../../ide/as3/MEASURE.md#stored-boolean-predicates-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions

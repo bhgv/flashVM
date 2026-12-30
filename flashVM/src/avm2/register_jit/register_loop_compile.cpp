@@ -45,12 +45,8 @@ bool register_word_result(const RegisterInstruction &instruction)
         (instruction.opcode == RegisterLiteral && exact_word(instruction.literal, unused));
 }
 
-namespace
-{
-
-/* EN: Normalize either a comparison branch or a compare followed by Boolean branching.
- * RU: Свести переход по сравнению или отдельному булеву результату к условию цикла. */
-bool predicate(Opcode opcode, Opcode previous, RegisterCondition &condition, bool &fused)
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool prepare_register_predicate(Opcode opcode, Opcode previous, RegisterCondition &condition, bool &fused)
 {
     fused = false;
     if (opcode == IfTrue || opcode == IfFalse)
@@ -87,8 +83,6 @@ bool predicate(Opcode opcode, Opcode previous, RegisterCondition &condition, boo
     }
 }
 
-}
-
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_register_operation(RegisterLowering &state, const Instruction &ins)
 {
@@ -113,7 +107,7 @@ bool prepare_register_branch(const Instruction *code, size_t first, size_t end,
 {
     bool fused = false;
     condition.left = condition.right = NoRegisterValue;
-    if (!predicate(code[end].opcode, first < end ? code[end - 1].opcode : Nop, condition, fused))
+    if (!prepare_register_predicate(code[end].opcode, first < end ? code[end - 1].opcode : Nop, condition, fused))
     {
         return false;
     }
@@ -249,7 +243,7 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
         if (accepted && (loop.routed_work.fixed || loop.routed_work.expression))
         {
             const RegisterBlock block = {loop.instructions.size(), loop.condition, 0, 1,
-                last + 1 - first + loop.inline_work, loop.routed_work, loop.inline_work};
+                last + 1 - first + loop.inline_work, loop.routed_work, loop.inline_work, 0, 0, false};
             loop.blocks.push_back(block);
             for (size_t i = 0; i < loop.homes.size(); ++i)
             {
@@ -326,6 +320,10 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
         {
             resume_pcs.push_back(pc);
         }
+    }
+    if (loop.blocks.size() == 1 && loop.blocks[0].boolean_cell)
+    {
+        resume_pcs.push_back(loop.blocks[0].resume_pc);
     }
     const size_t resumes = resume_pcs.size();
     if (resumes >= available_actions)

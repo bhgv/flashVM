@@ -75,8 +75,8 @@ void linear_back_edge(Bytes &bytes, const RegisterCondition &condition, const Pr
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
-    : bytes_(bytes), loop_(loop), labels_(loop.blocks.empty() ? 0 : loop.blocks.size() + 2),
-      budget_offset_(NoRegisterValue), inline_offset_(NoRegisterValue)
+    : bytes_(bytes), loop_(loop), labels_(loop.blocks.empty() ? 0 : loop.blocks.size() + 3),
+      budget_offset_(NoRegisterValue), inline_offset_(NoRegisterValue), stride_(stride)
 {
     if (loop.maximum_work.expression)
     {
@@ -114,10 +114,48 @@ void Flow::connect(size_t at, size_t target)
     links_.push_back(link);
 }
 
+
+/* EN: Write one Boolean byte to the transfer cell at offset from rdi.
+ * RU: Записать булев байт в ячейку обмена со смещением offset от rdi. */
+static void store_predicate(Bytes &bytes, size_t offset, bool value)
+{
+    const unsigned char store[] = {0xc6, 0x87}; /* mov byte [rdi+disp32],imm8 */
+    append(bytes, store);
+    word(bytes, static_cast<uint32_t>(offset));
+    bytes.push_back(value ? 1 : 0);
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void Flow::materialize(const RegisterBlock &block, const PredicateJumps &jumps)
+{
+    const size_t untaken = bytes_.size();
+    const size_t offset = block.boolean_cell * stride_;
+    store_predicate(bytes_, offset, block.inverted);
+    connect(jump(bytes_), block.next);
+    const size_t taken = bytes_.size();
+    relocate(bytes_, jumps.taken, taken);
+    if (jumps.unordered != NoRegisterValue)
+    {
+        relocate(bytes_, jumps.unordered, block.condition.unordered ? taken : untaken);
+    }
+    store_predicate(bytes_, offset, !block.inverted);
+    const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi],pc+2 */
+    append(bytes_, marker);
+    word(bytes_, block.resume_pc + 2);
+    connect(jump(bytes_), loop_.blocks.size() + 2);
+}
+
+
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void Flow::edge(size_t index, const PredicateJumps &jumps)
 {
     const RegisterBlock &block = loop_.blocks[index];
+    if (block.boolean_cell)
+    {
+        materialize(block, jumps);
+        return;
+    }
     const size_t next_in_code = index + 1;
     if (jumps.unordered != NoRegisterValue)
     {
@@ -197,6 +235,7 @@ void Flow::finish()
     {
         relocate(bytes_, suspend, bytes_.size());
     }
+    labels_[count + 2] = bytes_.size();
     for (size_t i = 0; i < links_.size(); ++i)
     {
         relocate(bytes_, links_[i].at, labels_[links_[i].target]);

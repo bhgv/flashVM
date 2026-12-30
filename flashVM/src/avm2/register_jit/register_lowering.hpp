@@ -198,6 +198,11 @@ bool prepare_register_branch(const Instruction *code, size_t first, size_t end,
                              size_t &body_end, RegisterCondition &condition);
 
 
+/* EN: Normalize a branch and its optional preceding comparison.
+ * RU: Свести переход и необязательное предшествующее сравнение к одному условию. */
+bool prepare_register_predicate(Opcode opcode, Opcode previous, RegisterCondition &condition, bool &fused);
+
+
 /* EN: Fill the predicate from the complete numeric operand suffix.
  * RU: Заполнить условие из полного набора числовых операндов. */
 bool take_register_branch(RegisterLowering &state, RegisterCondition &condition);

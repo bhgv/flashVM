@@ -271,7 +271,13 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         if (home.written && home.source != DirectFieldSource && home.source != InlineSource)
         {
             FVM_Value value;
-            if (home.word)
+            if (home.source == BooleanSource)
+            {
+                unsigned char predicate;
+                std::memcpy(&predicate, words + i + 1, sizeof(predicate));
+                fvm_value_boolean(&value, predicate != 0);
+            }
+            else if (home.word)
             {
                 int32_t output;
                 std::memcpy(&output, words + i + 1, sizeof(output));

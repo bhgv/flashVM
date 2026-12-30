@@ -273,6 +273,71 @@ bool emit_staged_update(const FVM_AVM2Movie &movie, const Method &method, const 
     reset_register_locals(loop, by_local);
     return gate.exit != 0;
 }
+
+
+/* EN: Match the compiler's compare, store and reload of a Boolean before
+ * a forward conditional branch. The two operands must be independent loads.
+ * RU: Найти сравнение, запись и загрузку Boolean перед прямым условным
+ * переходом. Оба операнда должны загружаться независимо. */
+bool materialized_branch(const Instruction *code, size_t first, size_t limit)
+{
+    if (limit - first < 6 || code[first + 3].opcode != SetLocal ||
+        code[first + 4].opcode != GetLocal || code[first + 3].index != code[first + 4].index)
+    {
+        return false;
+    }
+    const Instruction &branch = code[first + 5];
+    if ((branch.opcode != IfFalse && branch.opcode != IfTrue) || branch.index <= first + 6)
+    {
+        return false;
+    }
+    RegisterCondition condition;
+    bool fused;
+    return prepare_register_predicate(branch.opcode, code[first + 2].opcode, condition, fused) && fused;
+}
+
+
+/* EN: Compile a six-command predicate ending at either successor.
+ * Preserve the Boolean local and charge the original six commands.
+ * RU: Перевести шесть команд условия с выходом к одному из преемников.
+ * Сохранить булеву локальную и списать шесть исходных команд. */
+bool emit_materialized_branch(RegisterLowering &state, const Instruction *code, FVM_JitCode &parent,
+                             fvm_detail::vector<RegisterLoopGate> &gates,
+                             const fvm_detail::vector<unsigned char> &entries,
+                             size_t first, size_t &available_actions, size_t &code_left)
+{
+    const size_t end = first + 6;
+    for (size_t pc = first + 1; pc < end; ++pc)
+    {
+        if (entries[pc] || gates[pc].exit)
+        {
+            return false;
+        }
+    }
+    RegisterBlock block = RegisterBlock();
+    const Instruction &branch = code[end - 1];
+    bool fused;
+    if (!prepare_register_predicate(branch.opcode, code[first + 2].opcode, block.condition, fused) ||
+        !fused || !lower_register_scalar(state, code[first]) || !lower_register_scalar(state, code[first + 1]) ||
+        !take_register_branch(state, block.condition))
+    {
+        return false;
+    }
+    RegisterLoop &loop = state.loop;
+    const RegisterHome output = {code[first + 3].index, false, true, false, BooleanSource};
+    loop.homes.push_back(output);
+    block.boolean_cell = loop.homes.size();
+    block.end = loop.instructions.size();
+    block.next = block.taken = 1;
+    block.work = end - first;
+    block.resume_pc = static_cast<unsigned int>(branch.index);
+    block.inverted = branch.opcode == IfFalse;
+    loop.maximum_work.fixed = block.work;
+    loop.blocks.push_back(block);
+    loop.binary64 = true;
+    emit_register_region(state, parent, gates[first], first, end, available_actions, code_left);
+    return gates[first].exit != 0;
+}
 }
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
@@ -292,6 +357,21 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
         {
             first = gates[first].exit;
             continue;
+        }
+        if (scan_left >= 6 && materialized_branch(operations, first, method.length - 1))
+        {
+            scan_left -= 6;
+            RegisterLoop predicate = RegisterLoop();
+            predicate.once = true;
+            RegisterLowering comparison(movie, method, predicate, by_local, scan_left);
+            const bool emitted = emit_materialized_branch(comparison, operations, parent, gates, entries,
+                                                          first, available_actions, code_left);
+            reset_register_locals(predicate, by_local);
+            if (emitted)
+            {
+                first += 6;
+                continue;
+            }
         }
         if (staged_read(operations, first, method.length - 1))
         {
@@ -316,7 +396,8 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
              (end == first || (!entries[end] && !gates[end].exit)); ++end)
         {
             const Instruction &ins = operations[end];
-            if (end != first && state.stack.empty() && staged_read(operations, end, method.length - 1))
+            if (end != first && state.stack.empty() && (staged_read(operations, end, method.length - 1) ||
+                    materialized_branch(operations, end, method.length - 1)))
             {
                 break;
             }
@@ -390,6 +471,7 @@ bool register_region_candidate(const FVM_AVM2Movie &movie, const Instruction &in
     case ShiftLeft: case ShiftRight: case ShiftUnsigned: case BitNot:
     case Increment: case Decrement: case IncrementInt: case DecrementInt:
     case IncLocal: case DecLocal: case IncLocalInt: case DecLocalInt:
+    case LessThan: case LessEqual: case GreaterThan: case GreaterEqual: case Equals: case StrictEquals:
         return true;
     case GetSlot: case SetSlot: case GetPublicLate: case SetPublicLate:
         return true;

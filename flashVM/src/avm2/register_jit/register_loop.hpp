@@ -64,6 +64,9 @@ struct RegisterBlock
     size_t work;              /* Work charged at block entry, including straight-line callees. */
     RegisterWork extra_work;        /* Maximum additional work along embedded branches. */
     size_t inline_work;       /* The call instructions charged to callee frames. */
+    size_t boolean_cell;      /* Transfer cell for a materialized predicate, or zero. */
+    unsigned int resume_pc;   /* ABC destination of a materialized branch when taken. */
+    bool inverted;            /* Taken means the stored Boolean is false. */
 };
 
 /* EN: One operation with explicit virtual registers. Reads and writes also refer to a local home.
@@ -91,7 +94,8 @@ enum RegisterSource
     MovingKeySource,  /* Rooted receiver passed to a typed lookup. */
     StoreKeySource,   /* Rooted mutable Array or Vector with stable storage. */
     DenseKeySource,   /* [GC:] Borrowed Vector.<Number> buffer, followed by its length. */
-    DenseSizeSource   /* Unsigned bound in elements for the preceding dense buffer. */
+    DenseSizeSource,  /* Unsigned bound in elements for the preceding dense buffer. */
+    BooleanSource     /* Output cell containing a materialized predicate. */
 };
 
 

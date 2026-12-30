@@ -93,6 +93,10 @@ private:
      * RU: Провести обратный переход через проверку бюджета команд. */
     void connect(size_t at, size_t target);
 
+    /* EN: Store both Boolean outcomes and route a taken path to its ABC continuation.
+     * RU: Сохранить оба булева результата и провести взятую ветвь к продолжению ABC. */
+    void materialize(const RegisterBlock &block, const PredicateJumps &jumps);
+
     /* EN: Emit the budget test for another iteration and return its suspend jump.
      * RU: Выпустить проверку бюджета следующей итерации и вернуть переход при остановке. */
     size_t repeat();
@@ -103,6 +107,7 @@ private:
     fvm_detail::vector<Link> links_;     /* Forward and backward rel32 fixups. */
     size_t budget_offset_;            /* Transfer offset for an entry-dependent reservation. */
     size_t inline_offset_;            /* Transfer offset for callee work, or NoRegisterValue. */
+    size_t stride_;                   /* Transfer cell width in bytes. */
 };
 
 /* EN: Collect index guard branches and bind them to normal writeback or an exact ABC exit.
