@@ -60,6 +60,8 @@ clunks the exact fid and makes further writes fail; it cannot reopen a
 possibly revoked grant. Do not bind it directly to the synchronous VM
 owner in a way that blocks execution.
 
+For a nonblocking owner use the [asynchronous PCM output adapter](STYX_RPC_PCM_ASYNC.md). It copies a bounded queue and reports transport acknowledgement, not physical playback.
+
 ## Reference
 
 - [fvm_styxrpc_pcm_open](FVM_STYXRPC_PCM_OPEN.md)

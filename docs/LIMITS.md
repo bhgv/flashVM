@@ -157,6 +157,8 @@ chunk and viewport sizes.
 
 - [Paired microphone](../flashVM/doc/STYX_RPC_PLAYER_MICROPHONE.md): 44100–192000 Hz source, 1–2 channels, up to 1920 source frames/read, 32 copied blocks, 4 blocks per owner poll; terminal queue overrun, no fallback.
 
+- [Asynchronous PCM output](../flashVM/doc/STYX_RPC_PCM_ASYNC.md): 8 blocks × 1024 sample frames at most, 32 KiB of copied stereo PCM, including in-flight block. Queue-full refusal without partial acceptance. Transport pending frames are not physical playback position.
+
 ## Limits to review
 
 | Component | Current limit and enforcement |

@@ -94,6 +94,23 @@ if(BUILD_TESTING)
         set_target_properties(disvm-pcm-owner-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
         add_test(NAME disvm-pcm-paired-owner COMMAND disvm-pcm-owner-test)
         set_tests_properties(disvm-pcm-paired-owner PROPERTIES TIMEOUT 5)
+        if(APPLE)
+            set(pcm_test_port mac)
+        else()
+            set(pcm_test_port linux)
+        endif()
+        add_executable(disvm-pcm-async-output-test tests/playback_async.c
+            ../../../flashVM/src/styxrpc/pcm.c ../../../flashVM/src/styxrpc/pcm_async.c
+            ../../../flashVM/ports/${pcm_test_port}/thread.c
+            ../../../flashVM/ports/${pcm_test_port}/channel_sync.c)
+        target_include_directories(disvm-pcm-async-output-test PRIVATE ../../../flashVM/include)
+        target_link_libraries(disvm-pcm-async-output-test PRIVATE disvm_pcm_tree StyxRpc::launch)
+        set_target_properties(disvm-pcm-async-output-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+        add_test(NAME disvm-pcm-async-output COMMAND disvm-pcm-async-output-test)
+        add_test(NAME disvm-pcm-async-output-failure COMMAND disvm-pcm-async-output-test fail)
+        add_test(NAME disvm-pcm-async-output-disconnect COMMAND disvm-pcm-async-output-test disconnect)
+        set_tests_properties(disvm-pcm-async-output disvm-pcm-async-output-failure
+            disvm-pcm-async-output-disconnect PROPERTIES TIMEOUT 15)
         if(DVM_MEDIA_DISVM OR DVM_MEDIA_LIMBO)
             if(NOT EXISTS "${DVM_MEDIA_DISVM}" OR NOT EXISTS "${DVM_MEDIA_LIMBO}")
                 message(FATAL_ERROR "Mounted tests require both DisVM runtime and Limbo compiler")
