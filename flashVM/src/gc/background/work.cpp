@@ -294,5 +294,12 @@ void fvm_gc_free_retirement(FVM_GCRetirement *batch)
     {
         delete[] batch->strings[i];
     }
+    while (batch->string_nodes)
+    {
+        FVM_StringIndexEntry *node = batch->string_nodes;
+        batch->string_nodes = node->next;
+        delete[] reinterpret_cast<char *>(node->first);
+        delete node;
+    }
     delete batch;
 }

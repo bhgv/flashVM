@@ -753,6 +753,32 @@ ratio compares the medians in each row.
 
 The owner logged zero GC captures and acceptances during the warm switches.
 
+### Background disposal of string index entries and GC snapshots
+
+The v0.2928 and v0.2927 players loaded identical SWF and DisVM assets
+under SDL dummy. Six alternating batches of 32 warm switches per build
+and mode yielded 1,152 measurements. Two groups of batches ran on disjoint
+CPU sets. The ratio compares the medians in each row.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Median speed ratio | GC acceptance p95 before → after, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 6.710 → 7.533 | 9.606 → 12.510 | 0.89× | 18.863 → 13.897 |
+| Legacy stack JIT | 7.549 → 7.185 | 11.854 → 11.034 | 1.05× | 22.433 → 16.266 |
+| Register x64 JIT | 6.638 → 7.706 | 11.061 → 13.646 | 0.86× | 15.688 → 17.359 |
+
+The owner logged zero GC captures and acceptances during the warm switches.
+
+In the same sessions, the owner p95 for string compaction fell from
+5.258 to 1.852 ms in the interpreter, 5.111 to 1.967 ms in the stack JIT
+and 4.347 to 2.166 ms in the register JIT. The longest owner acceptance in
+the new build took 34.983 ms outside the warm switches.
+
+The longest warm click in the new register JIT took 265.933 ms. The
+recorded frame took 27.805 ms from capture to presentation. At least
+238 ms elapsed before capture. The pane capture consumed 18.758 ms of
+owner CPU, the raster worker 4.459 ms of CPU and the SDL flip 0.004 ms
+elapsed. The log recorded no owner-side GC activity during the click.
+
 ### Grouped source scrolling
 
 The `text-scroll-mdi` replay injects 32 fractional diagonal events with Dis

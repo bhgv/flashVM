@@ -204,6 +204,7 @@ bool exercise(FVM_Context *context, bool audited)
     {
         return false;
     }
+    size_t dead_address = 0; /* Exact address tested after its buffer becomes eligible for retirement. */
     for (size_t i = 0; i <= FVM_GC_CAPTURE_ENTRY_LIMIT; ++i)
     {
         FVM_Value unused;
@@ -211,6 +212,7 @@ bool exercise(FVM_Context *context, bool audited)
         {
             return false;
         }
+        dead_address = reinterpret_cast<size_t>(unused.string);
     }
     ++text.string;
     --text.string_size;
@@ -243,7 +245,7 @@ bool exercise(FVM_Context *context, bool audited)
     late.object->indexed.erase(0);
     FVM_GCBackgroundStats stats;
     if (!finish(context, &token, 1, stats) || stats.exact != (audited ? 1UL : 0UL) ||
-        stats.detached != FVM_GC_CAPTURE_ROW_LIMIT * 3)
+        stats.detached != FVM_GC_CAPTURE_ROW_LIMIT * 3 || context->string_allocations.get_entry(dead_address))
     {
         return false;
     }

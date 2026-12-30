@@ -50,7 +50,9 @@ release revalidation and the two sweeps. A CPU value of
 published versions across all passes of that acceptance. `detached_payloads`
 counts resources detached individually from a mixed batch. `queued` is the
 depth of the requested callback verification, or zero when no follow-up
-was scheduled from this acceptance.
+was scheduled from this acceptance. On a completed string sweep,
+`string_slots` and `dead_strings` report the descriptor count at entry and
+the number of buffers removed from the arena.
 
 ### Published reference versions
 
@@ -155,9 +157,19 @@ are unavailable or page allocation fails, capture uses the bounded owner
 copy. Synchronous collection builds its range index on the owner. Regular
 compaction keeps the descriptor prefix before the first dead string and
 rebuilds the suffix. Each live descriptor updates its stable address-index
-entry directly. The retirement thread releases the replaced pages along
-with the detached buffers. Exact compaction also builds replacement
-ownership tables on the tracing thread.
+entry directly. The owner unlinks dead addresses before returning to guest
+execution. The retirement thread frees the extracted index entries, their
+buffers and the replaced pages. The accepted graph's tracing tables also
+go to the retirement thread when an acceptance produces a retirement
+batch. Exact compaction builds replacement ownership tables on the
+tracing thread.
+
+A string-only stress run creates 160,000 buffers and keeps 22,625 in native
+root scopes. Each Linux x86-64 Release build ran 13 alternating batches with
+7 measured collections per batch. From v0.2927 to v0.2928, median owner string
+compaction fell from 40.996 to 20.757 ms. The longest sample fell from
+293.034 to 99.117 ms. Median total owner acceptance fell from 49.205 to
+29.610 ms.
 
 The retirement lane releases audited private resources. These include path
 hulls, TextField, Vector, BitmapData, core-owned native lease records,

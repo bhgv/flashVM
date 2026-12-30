@@ -308,19 +308,7 @@ bool collect(FVM_Context *context, Probe *worker)
     {
         return false;
     }
-    fvm_port_sync_lock(worker->sync);
-    for (unsigned int attempt = 0; !worker->awake && attempt < 30; ++attempt)
-    {
-        fvm_port_sync_wait_ms(worker->sync, 100);
-    }
-    const bool ready = worker->awake;
-    fvm_port_sync_unlock(worker->sync);
-    if (!ready || fvm_gc_background_step(context, 0) != FVM_OK)
-    {
-        return false;
-    }
-    fvm_gc_background_stats(context, &after);
-    return !after.pending && after.completed == before.completed + 1 && after.detached > before.detached;
+    return await_collection(context, *worker, before);
 }
 
 

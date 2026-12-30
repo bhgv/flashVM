@@ -17,6 +17,28 @@ void complete(Bytes &bytes)
     const unsigned char marker[] = {0xc7, 0x07, 1, 0, 0, 0}; /* mov dword [rdi],1 */
     append(bytes, marker);
 }
+
+
+/* EN: Apply a nonnegative guest work immediate to a 64-bit register using
+ * the supplied ModR/M grouping and destination. Values through 127 fit the
+ * sign-extended short encoding.
+ * RU: Применить неотрицательный объём гостевой работы к 64-битному регистру.
+ * operand задаёт ModR/M. Значения до 127 помещаются в знаковый короткий код. */
+void work_immediate(Bytes &bytes, unsigned char operand, uint32_t work)
+{
+    const bool short_form = work <= 127;
+    bytes.push_back(0x48);
+    bytes.push_back(short_form ? 0x83 : 0x81);
+    bytes.push_back(operand);
+    if (short_form)
+    {
+        bytes.push_back(static_cast<unsigned char>(work));
+    }
+    else
+    {
+        word(bytes, work);
+    }
+}
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
@@ -78,14 +100,10 @@ void Flow::begin(size_t index)
 {
     labels_[index] = bytes_.size();
     const RegisterBlock &block = loop_.blocks[index];
-    const unsigned char debit[] = {0x48, 0x81, 0xee}; /* sub rsi,imm32 */
-    append(bytes_, debit);
-    word(bytes_, static_cast<uint32_t>(block.work - block.inline_work));
+    work_immediate(bytes_, 0xee, static_cast<uint32_t>(block.work - block.inline_work)); /* sub rsi */
     if (block.inline_work)
     {
-        const unsigned char count[] = {0x48, 0x81, 0xc5}; /* add rbp,imm32 */
-        append(bytes_, count);
-        word(bytes_, static_cast<uint32_t>(block.inline_work));
+        work_immediate(bytes_, 0xc5, static_cast<uint32_t>(block.inline_work)); /* add rbp */
     }
 }
 
@@ -134,6 +152,11 @@ void Flow::finish()
         const unsigned char budget[] = {0x48, 0x3b, 0x87}; /* cmp rax,[rdi+disp32] */
         append(bytes_, budget);
         word(bytes_, static_cast<uint32_t>(budget_offset_));
+    }
+    else if (loop_.maximum_work.fixed <= 127)
+    {
+        work_immediate(bytes_, counted_calls ? 0xf8 : 0xfe,
+            static_cast<uint32_t>(loop_.maximum_work.fixed)); /* cmp rax or rsi */
     }
     else if (loop_.maximum_work.fixed <= INT32_MAX)
     {

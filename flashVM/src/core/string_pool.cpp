@@ -77,22 +77,27 @@ void fvm_context_adopt_string(FVM_Context *c, char *data, size_t length)
 }
 
 
-/* [GC:] EN: Drop an owned buffer address and its weak metadata before free.
- * Skip per-address view invalidation after the collector clears the cache.
- * RU: Перед освобождением убрать адрес и его слабые ссылки. Пропустить
- * проверку отдельного адреса после сброса всего кэша сборщиком. */
-void fvm_context_forget_string(FVM_Context *c, const char *data, bool read_cache_cleared)
+/* [GC:] EN/RU: See runtime.hpp. / См. runtime.hpp. */
+FVM_StringIndexEntry *fvm_context_detach_string(FVM_Context *c, const char *data, bool read_cache_cleared)
 {
     if (!read_cache_cleared)
     {
         c->string_reads.forget(data);
     }
     const size_t address = reinterpret_cast<size_t>(data);
-    c->string_allocations.erase(address);
+    FVM_StringIndexEntry *entry = c->string_allocations.extract(address);
     if (!c->crash.blocks.empty())
     {
         fvm_debug_forget_block(c, address);
     }
+    return entry;
+}
+
+
+/* [GC:] EN/RU: See runtime.hpp. / См. runtime.hpp. */
+void fvm_context_forget_string(FVM_Context *context, const char *data)
+{
+    delete fvm_context_detach_string(context, data, false);
 }
 
 /* [GC:] EN/RU: See string_storage.hpp. / См. string_storage.hpp. */

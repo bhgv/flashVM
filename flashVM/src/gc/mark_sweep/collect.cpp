@@ -311,10 +311,6 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     if (retired)
     {
         retired->objects.reserve(slots);
-        if (context->gc_strings_traced)
-        {
-            retired->strings.reserve(context->strings.size());
-        }
     }
     phases.done(FVM_GCOwnerPhases::Validate);
 
@@ -446,10 +442,12 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     }
     context->objects.resize(kept);
     phases.done(FVM_GCOwnerPhases::Sweep);
+    const size_t string_slots = context->strings.size();
     strings.sweep(retired);
     phases.done(FVM_GCOwnerPhases::StringSweep);
     phases.report(original_count, slots, remark, release_can_publish,
-        context->gc_background.stats.reused_versions - reused_before, retired ? retired->releases.size() : 0, 0);
+        context->gc_background.stats.reused_versions - reused_before, retired ? retired->releases.size() : 0, 0,
+        string_slots, string_slots - context->strings.size());
     if (reclaimed)
     {
         *reclaimed = freed;

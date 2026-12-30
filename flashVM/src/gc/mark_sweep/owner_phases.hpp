@@ -80,7 +80,8 @@ public:
     /* EN: Print one bounded record together with the size of its accepted candidate set.
      * RU: Вывести одну ограниченную запись вместе с размером принятого списка кандидатов. */
     void report(size_t objects, size_t candidates, bool finalized, bool released,
-        unsigned long reused, size_t detached_payloads, unsigned queued) const
+        unsigned long reused, size_t detached_payloads, unsigned queued,
+        size_t string_slots = 0, size_t dead_strings = 0) const
     {
         if (!previous_)
         {
@@ -90,11 +91,12 @@ public:
         const double elapsed_cpu = current_cpu >= 0 ? current_cpu - cpu_ : -1;
         std::fprintf(stderr, "FVM_GC_OWNER ms=%.3f cpu=%.3f string_index=%.3f validate=%.3f finalize=%.3f release=%.3f "
             "remark=%.3f sweep=%.3f string_sweep=%.3f objects=%lu candidates=%lu finalize_remark=%d release_remark=%d "
-            "reused=%lu detached_payloads=%lu queued=%u\n",
+            "reused=%lu detached_payloads=%lu queued=%u string_slots=%lu dead_strings=%lu\n",
             previous_ - start_, elapsed_cpu, times_[StringIndex], times_[Validate], times_[Finalize], times_[Release],
             times_[Remark], times_[Sweep], times_[StringSweep],
             static_cast<unsigned long>(objects), static_cast<unsigned long>(candidates), finalized, released,
-            reused, static_cast<unsigned long>(detached_payloads), queued);
+            reused, static_cast<unsigned long>(detached_payloads), queued,
+            static_cast<unsigned long>(string_slots), static_cast<unsigned long>(dead_strings));
     }
 };
 

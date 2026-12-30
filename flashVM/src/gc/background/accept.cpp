@@ -11,30 +11,35 @@
 
 
 /* [GC:] EN: Install an exact worker result while its owner certificate still
- * holds. Heap and retirement descriptors were prepared off this thread.
+ * holds. Consume the graph, passing it to the worker with any detached heap.
  * RU: Принять точный результат при действующем допуске владельца.
- * Таблицы живых объектов и освобождения подготовлены в фоне. */
-static void accept_exact(FVM_Context *context, FVM_GCGraph &graph)
+ * Граф передаётся потоку освобождения вместе с отсоединёнными данными. */
+static void accept_exact(FVM_Context *context, FVM_GCGraph *graph)
 {
     FVM_GCBackground &background = context->gc_background;
-    if (graph.retirement)
+    context->gc_allocations -= graph->debt;
+    ++background.stats.completed;
+    ++background.stats.exact;
+    if (graph->retirement)
     {
-        FVM_GCRetirement *batch = graph.retirement;
-        graph.retirement = 0;
+        FVM_GCRetirement *batch = graph->retirement;
+        graph->retirement = 0;
         if (batch->replacement)
         {
-            fvm_gc_install_replacement(context, graph, *batch);
+            fvm_gc_install_replacement(context, *graph, *batch);
         }
-        graph.published.swap(batch->published);
+        graph->published.swap(batch->published);
+        batch->snapshot = graph;
         background.stats.detached += static_cast<unsigned long>(batch->objects.size());
         if (!fvm_gc_workers_retire(background.workers, batch))
         {
             background.retirement = batch;
         }
     }
-    context->gc_allocations -= graph.debt;
-    ++background.stats.completed;
-    ++background.stats.exact;
+    else
+    {
+        delete graph;
+    }
 }
 
 
@@ -52,8 +57,7 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
     }
     if (certified && graph->exact)
     {
-        accept_exact(context, *graph);
-        delete graph;
+        accept_exact(context, graph);
         return FVM_OK;
     }
     FVM_GCRetirement *batch = new (std::nothrow) FVM_GCRetirement;
@@ -69,18 +73,10 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
     }
     FVM_Result result = fvm_gc_run(context, graph, batch, 0);
     graph->published.swap(batch->published);
-    delete graph;
-    if (!batch->objects.empty() || !batch->strings.empty() || !batch->releases.empty() ||
-        batch->replacement || !batch->published.empty())
+    batch->snapshot = graph;
+    if (!fvm_gc_workers_retire(background.workers, batch))
     {
-        if (!fvm_gc_workers_retire(background.workers, batch))
-        {
-            background.retirement = batch;
-        }
-    }
-    else
-    {
-        delete batch;
+        background.retirement = batch;
     }
     return result;
 }

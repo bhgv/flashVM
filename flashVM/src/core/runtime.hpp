@@ -457,8 +457,17 @@ FVM_Result fvm_object_set_no_index(FVM_Context *, FVM_Object *, const fvm_detail
 void fvm_context_adopt_string(FVM_Context *, char *, size_t);
 
 
-/* [GC:] Remove a buffer ownership index before explicit rollback frees its allocation. */
-void fvm_context_forget_string(FVM_Context *, const char *, bool read_cache_cleared = false);
+/* [GC:] EN: Detach data from the owner index and weak metadata. The caller
+ * owns the returned index entry and the buffer. Pass read_cache_cleared only
+ * after all decoded views have been invalidated.
+ * RU: Отсоединить data от индекса и слабых ссылок. Вызывающий получает
+ * запись и буфер. Указывать read_cache_cleared после сброса всех видов. */
+FVM_StringIndexEntry *fvm_context_detach_string(FVM_Context *context, const char *data, bool read_cache_cleared);
+
+
+/* [GC:] EN: Drop an index entry before rollback frees data.
+ * RU: Исключить запись из индекса до освобождения data при откате. */
+void fvm_context_forget_string(FVM_Context *context, const char *data);
 
 
 /* [GC:] Preserve successful native string results in context storage before receiver roots unwind.

@@ -8,6 +8,7 @@
 #include "flashvm/metamethod.h"
 #include "flashvm/table.h"
 #include "../src/avm2/domain_resource.hpp"
+#include "../src/avm2/domain_references.hpp"
 #include "../src/avm2/library_dictionary.hpp"
 #include "../src/core/runtime.hpp"
 #include "../src/gc/common/weak_object.hpp"
@@ -105,19 +106,7 @@ bool collect(FVM_Context *context, Probe *worker)
     {
         return false;
     }
-    fvm_port_sync_lock(worker->sync);
-    for (unsigned int attempt = 0; !worker->awake && attempt < 30; ++attempt)
-    {
-        fvm_port_sync_wait_ms(worker->sync, 100);
-    }
-    const bool ready = worker->awake;
-    fvm_port_sync_unlock(worker->sync);
-    if (!ready || fvm_gc_background_step(context, 0) != FVM_OK)
-    {
-        return false;
-    }
-    fvm_gc_background_stats(context, &after);
-    return !after.pending && after.completed == before.completed + 1 && after.detached > before.detached;
+    return await_collection(context, *worker, before);
 }
 
 
@@ -133,12 +122,13 @@ FVM_Result revive(FVM_Context *context, FVM_Object *, unsigned int count, const 
 }
 
 
-/* [GC:] EN: A finalizer can restore reachability during remark. Only after
- * unpinning the key may its value disappear on a subsequent collection.
- * RU: Финализатор может восстановить достижимость при перемаркировке.
- * Только после снятия удержания ключа значение может исчезнуть при следующей сборке. */
-bool expiry(FVM_Context *context, Probe *worker, FVM_Object &weak, FVM_Value &anchor)
+/* [GC:] EN: A finalizer can restore reachability after the anchor in plan is
+ * cleared. Use the normal domain write path to invalidate the worker projection.
+ * RU: Финализатор может восстановить достижимость после удаления корня из plan.
+ * Штатная запись в домен обновляет представление ссылок для фонового потока. */
+bool expiry(FVM_Context *context, Probe *worker, FVM_Object &weak, FVM_AVM2Movie &plan)
 {
+    const FVM_Value anchor = plan.entries[0].state.values[3];
     const size_t slot = dictionary_next(weak, 0);
     const FVM_Value value = dictionary_element(weak, slot, true);
     FVM_Object *meta = 0;
@@ -151,7 +141,9 @@ bool expiry(FVM_Context *context, Probe *worker, FVM_Object &weak, FVM_Value &an
     }
     FVM_WeakObjectRef key(*anchor.object);
     FVM_WeakObjectRef watch(*value.object);
-    fvm_value_undefined(&anchor);
+    FVM_Value cleared;
+    fvm_value_undefined(&cleared);
+    fvm_avm2::store_script_value(plan, 0, 3, cleared);
     if (!collect(context, worker) || !key.get() || !watch.get() ||
         dictionary_element(weak, slot, false).object != key.get() ||
         dictionary_element(weak, slot, true).object != watch.get() ||
@@ -218,12 +210,13 @@ bool reuse(FVM_Context *context, Probe *worker, FVM_Object &weak)
 }
 
 
-/* [GC:] EN: Retire owner and its pair together. If pinned, release the
+/* [GC:] EN: Retire the map at position in plan and its pair. If pinned, release the
  * key only after the pair is gone. An unlinked handle must never run again.
- * RU: Удалить owner вместе с парой. При pinned снять удержание ключа после
+ * RU: Удалить словарь из position в plan вместе с парой. При pinned снять удержание ключа после
  * удаления пары. Отсоединённая ссылка не должна обрабатываться повторно. */
-bool detach(FVM_Context *context, Probe *worker, FVM_Value &owner, bool pinned)
+bool detach(FVM_Context *context, Probe *worker, FVM_AVM2Movie &plan, size_t position, bool pinned)
 {
+    const FVM_Value owner = plan.entries[0].state.values[position];
     FVM_Object *key = 0;
     FVM_Object *payload = 0;
     if (fvm_object_create(context, &key) != FVM_OK || fvm_object_create(context, &payload) != FVM_OK ||
@@ -234,7 +227,9 @@ bool detach(FVM_Context *context, Probe *worker, FVM_Value &owner, bool pinned)
     FVM_WeakObjectRef map(*owner.object);
     FVM_WeakObjectRef active(*key);
     FVM_WeakObjectRef watch(*payload);
-    fvm_value_undefined(&owner);
+    FVM_Value cleared;
+    fvm_value_undefined(&cleared);
+    fvm_avm2::store_script_value(plan, 0, position, cleared);
     if (!collect(context, worker) || map.get() || watch.get() || (active.get() != 0) != pinned)
     {
         return false;
@@ -271,7 +266,7 @@ bool inspect(FVM_Context *context, Probe *worker, FVM_Object *root)
     }
     FVM_WeakObjectRef strong_key(*key.object);
     FVM_WeakObjectRef strong_value(*payload.object);
-    if (!expiry(context, worker, weak, slots[3]) || !reuse(context, worker, weak))
+    if (!expiry(context, worker, weak, *plan) || !reuse(context, worker, weak))
     {
         return false;
     }
@@ -284,7 +279,7 @@ bool inspect(FVM_Context *context, Probe *worker, FVM_Object *root)
     {
         return false;
     }
-    return detach(context, worker, slots[1], true) && detach(context, worker, slots[5], false) &&
+    return detach(context, worker, *plan, 1, true) && detach(context, worker, *plan, 5, false) &&
         dictionary_read(*slots[4].object, slots[2], out, present) == FVM_OK && present &&
         out.type == FVM_VALUE_OBJECT && out.object == &strong && strong_key.get() && strong_value.get() &&
         dictionary_element(strong, cursor, false).object == strong_key.get() &&

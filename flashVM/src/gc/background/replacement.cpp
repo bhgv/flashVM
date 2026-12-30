@@ -11,6 +11,7 @@
 FVM_GCRetirement::~FVM_GCRetirement()
 {
     delete replacement;
+    delete snapshot;
 }
 
 

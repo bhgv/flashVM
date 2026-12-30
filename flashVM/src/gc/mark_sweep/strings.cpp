@@ -3,7 +3,6 @@
 #include "strings.hpp"
 #include "../background/work.hpp"
 #include "flashvm/gc.h"
-#include <algorithm>
 #include <cstring>
 #include <climits>
 
@@ -112,8 +111,8 @@ void FVM_StringGCPlan::sweep(FVM_GCRetirement *retired)
     {
         return;
     }
-    const unsigned char *first = std::find(live_.begin(), live_.end(), 0);
-    if (first == live_.end())
+    const unsigned char *first = static_cast<const unsigned char *>(std::memchr(live_.begin(), 0, live_.size()));
+    if (!first)
     {
         return;
     }
@@ -134,14 +133,16 @@ void FVM_StringGCPlan::sweep(FVM_GCRetirement *retired)
         FVM_ContextString entry = context_->strings[i];
         if (i < live_.size() && !live_[i])
         { /* [GC:] Remove the address index before freeing memory that an allocator may reuse. */
-            fvm_context_forget_string(context_, entry.data, true);
-            if (retired)
+            FVM_StringIndexEntry *node = fvm_context_detach_string(context_, entry.data, true);
+            if (retired && node)
             {
-                retired->strings.push_back(entry.data);
+                node->next = retired->string_nodes;
+                retired->string_nodes = node;
             }
             else
             {
                 delete[] entry.data;
+                delete node;
             }
         }
         else

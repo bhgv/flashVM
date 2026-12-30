@@ -113,16 +113,18 @@ struct FVM_GCRetirement
 {
     fvm_detail::vector<FVM_Object *> objects; /* Shells with only audited worker releases, if any. */
     fvm_detail::vector<char *> strings;       /* Buffers no longer in the context arena. */
+    FVM_StringIndexEntry *string_nodes;       /* Extracted address entries and their arena buffers. */
     fvm_detail::vector<FVM_GCResourceRelease> releases; /* Audited payloads from mixed batches. */
     fvm_detail::vector<FVM_GCPublishedRow> published; /* Displaced reference versions released on retirement. */
     FVM_GCStringPages string_pages;          /* Displaced immutable string pages released on retirement. */
     FVM_GCReplacement *replacement;         /* Exact result, then displaced owner metadata. */
+    FVM_GCGraph *snapshot;                   /* Consumed trace data released on the retirement lane. */
     FVM_GCRetirement *next;                  /* Queue linkage under the worker mutex. */
 
 
     /* [GC:] EN: Start an unlinked, empty retirement batch.
      * RU: Создать пустой пакет освобождения вне очереди. */
-    FVM_GCRetirement() : replacement(0), next(0)
+    FVM_GCRetirement() : string_nodes(0), replacement(0), snapshot(0), next(0)
     {
     }
 

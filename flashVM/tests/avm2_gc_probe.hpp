@@ -7,6 +7,7 @@
 #include "avm2_fixture.hpp"
 #include "flashvm/gc.h"
 #include "../ports/channel_sync.h"
+#include "../ports/thread_port.h"
 #include "../src/gc/background/background.h"
 #include <cstdio>
 
@@ -33,6 +34,49 @@ inline void wake(void *state)
     probe.awake = true;
     fvm_port_sync_signal_all(probe.sync);
     fvm_port_sync_unlock(probe.sync);
+}
+
+
+/* [GC:] EN: Wait in the test for the worker's trace notification, with a
+ * bounded timeout. RU: Дождаться в тесте сигнала обхода с тайм-аутом. */
+inline bool await_trace(Probe &probe)
+{
+    fvm_port_sync_lock(probe.sync);
+    for (unsigned int attempt = 0; !probe.awake && attempt < 30; ++attempt)
+    {
+        fvm_port_sync_wait_ms(probe.sync, 100);
+    }
+    const bool ready = probe.awake;
+    fvm_port_sync_unlock(probe.sync);
+    return ready;
+}
+
+
+/* [GC:] EN: Poll one notified result until the owner commits it. The test
+ * retries queue contention and requires a new detached count.
+ * RU: Дождаться принятия полученного результата владельцем. Тест повторяет
+ * опрос при занятой очереди и требует увеличения числа отсоединённых объектов. */
+inline bool await_collection(FVM_Context *context, Probe &probe, const FVM_GCBackgroundStats &before)
+{
+    if (!await_trace(probe))
+    {
+        return false;
+    }
+    for (unsigned int attempt = 0; attempt < 3000; ++attempt)
+    {
+        if (fvm_gc_background_step(context, 0) != FVM_OK)
+        {
+            return false;
+        }
+        FVM_GCBackgroundStats after;
+        fvm_gc_background_stats(context, &after);
+        if (after.completed != before.completed)
+        {
+            return !after.pending && after.completed == before.completed + 1 && after.detached > before.detached;
+        }
+        fvm_port_thread_sleep_us(1000);
+    }
+    return false;
 }
 
 
@@ -73,13 +117,15 @@ inline FVM_Result observe(FVM_Context *context, FVM_Object *, unsigned int count
                          debt, stats.pending);
             return FVM_ERROR;
         }
-        fvm_port_sync_lock(probe.sync);
-        for (unsigned int attempt = 0; !probe.awake && attempt < 30; ++attempt)
+        const bool observed = await_trace(probe);
+        /* EN: The notification runs inside the worker queue lock. Wait for
+         * publication to leave that lock before resuming the guest polls.
+         * RU: Сигнал приходит под мьютексом очереди. Перед возобновлением
+         * опросов дождаться выхода потока из секции публикации. */
+        if (observed)
         {
-            fvm_port_sync_wait_ms(probe.sync, 100);
+            fvm_gc_background_stats(context, &stats);
         }
-        const bool observed = probe.awake;
-        fvm_port_sync_unlock(probe.sync);
         return observed ? FVM_OK : FVM_ERROR;
     }
     probe.lines.push_back(message);

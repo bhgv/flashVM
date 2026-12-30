@@ -598,6 +598,24 @@ and guest work across the three modes.
 | Mixed Number/Int32 | 22.868 | 21.413 | 0.123 → 0.127 | 180× / 169× |
 | Number under register pressure | 37.015 | 33.614 | 0.502 → 0.481 | 77× / 70× |
 
+The [x64 multi-block emitter](../src/avm2/register_jit/register_flow_x64.cpp)
+uses sign-extended 8-bit immediates for small debits, inlined work counts
+and budget checks. The expanded encoding remains available for a larger
+work count.
+
+Linux x86-64 Release, v0.2928 against v0.2927. Each scenario, build
+and mode ran 21 alternating batches of 23 warm calls. The table gives
+medians of batch medians after compilation, with matching SWF outputs
+and guest work across the three modes.
+
+| Scenario | Interpreter, ms | Legacy stack JIT, ms | Register JIT before → after, ms | Speedup over interpreter / legacy JIT |
+| --- | ---: | ---: | ---: | ---: |
+| Linear Int32 | 9.660 | 9.622 | 0.023 → 0.041 | 236× / 235× |
+| Branching Int32 | 16.165 | 15.260 | 0.046 → 0.077 | 210× / 198× |
+| Scalar Number | 10.364 | 9.239 | 0.068 → 0.068 | 152× / 136× |
+| Mixed Number/Int32 | 22.717 | 20.819 | 0.129 → 0.133 | 171× / 157× |
+| Number under register pressure | 39.071 | 34.388 | 0.466 → 0.454 | 86× / 76× |
+
 #### Instance fields and virtual calls
 
 The Linux AMD64 register compiler supports numeric fields of authored classes

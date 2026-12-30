@@ -288,15 +288,15 @@ template <class K, class V> class map
     }
 
 
-    /* EN: Remove key from its bucket and enumeration in one pass over the
-     * bucket. Return false for an absent key. Other entry addresses stay valid.
-     * RU: Удалить key из корзины и порядка обхода за один проход по корзине.
-     * Вернуть false, если ключа нет. Адреса прочих записей сохраняются. */
-    bool erase(const K &key)
+    /* EN: Unlink key from its bucket and enumeration. Return its ownership
+     * to the caller, or null for an absent key. Other entries stay valid.
+     * RU: Исключить key из корзины и порядка обхода. Передать владение
+     * вызывающему или вернуть ноль при отсутствии ключа. */
+    entry *extract(const K &key)
     {
         if (!capacity_)
         {
-            return false;
+            return 0;
         }
 
         /* Initialization / Инициализация локального состояния. */
@@ -308,7 +308,7 @@ template <class K, class V> class map
         }
         if (!*link)
         {
-            return false;
+            return 0;
         }
         entry *victim = *link;
         *link = victim->bucket_next;
@@ -328,9 +328,20 @@ template <class K, class V> class map
         {
             tail_ = victim->previous;
         }
-        delete victim;
         --count_;
-        return true;
+        victim->next = victim->previous = victim->bucket_next = 0;
+        return victim;
+    }
+
+
+    /* EN: Unlink and destroy key. Return true when the entry existed.
+     * RU: Исключить и уничтожить key. Вернуть true при наличии записи. */
+    bool erase(const K &key)
+    {
+        entry *victim = extract(key);
+        const bool present = victim != 0;
+        delete victim;
+        return present;
     }
 
 
