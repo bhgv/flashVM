@@ -56,6 +56,8 @@ g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_ora
 /tmp/pvrtc-oracle
 ```
 
+Ещё один способ запустить сравнение — задать `-DFVM_PVRTC_SDK_DIR=/tmp/pvr` при конфигурировании тестов и собрать `flashvm_tests_graphics_atf_pvrtc_oracle`. C++14 нужен только для этого сравнения. Обычная сборка проверяет собственный декодер без внешнего SDK.
+
 ## Версионный raw ATF v2/v3 (нативный 2D, 0.2743)
 
 [ATF v2 для SWF21+](AVM2_STAGE3D_ATF_V2.ru.md) подключён к гостю 0.2773. [Гостевой v3](SWF29_SUBSET.ru.md#targets) с 0.2840 требует эффективного FP18.

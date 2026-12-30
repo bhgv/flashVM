@@ -3,6 +3,7 @@
  * RU: Маски MRT AGAL2, полный ABI фрагмента и независимый GLSL.
  */
 #include "graphics_program_fixture.h"
+#include "flashvm/graphics_target.h"
 #include <stdlib.h>
 
 static const Operand zero={0,0,0}; /* Empty operand / Пустой операнд. */

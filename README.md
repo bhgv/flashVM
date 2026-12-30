@@ -44,7 +44,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.2913**. [Русская версия](README.ru.md).
+Development version **0.2914**. [Русская версия](README.ru.md).
 [Source-only builds and binary policy](docs/SOURCE-ONLY.md)
 
 On the IDE right shelf open **Help** → [Native C](ide/tutorials/native-c-start.md) · [AIR ANE and FRE in C](ide/tutorials/fre-c-start.md) · [Flash 3D](ide/tutorials/flash-3d-start.md) · [3D viewer](ide/tutorials/viewer-3d.md). Each course has a [separate API reference](ide/as3/README.md).

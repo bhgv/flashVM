@@ -5,6 +5,7 @@
 #include "graphics_program_fixture.h"
 #include "flashvm/graphics_depth.h"
 #include "flashvm/graphics_stencil.h"
+#include "flashvm/graphics_target.h"
 #include <stdlib.h>
 #include <float.h>
 

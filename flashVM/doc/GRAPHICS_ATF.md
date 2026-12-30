@@ -58,6 +58,8 @@ g++ -std=c++14 -IflashVM/include -I/tmp/pvr flashVM/tests/graphics_atf_pvrtc_ora
 /tmp/pvrtc-oracle
 ```
 
+Alternatively configure the test build with `-DFVM_PVRTC_SDK_DIR=/tmp/pvr` and build `flashvm_tests_graphics_atf_pvrtc_oracle`. Only this comparison uses C++14. A normal build runs the native decoder fixtures without the external SDK.
+
 ## Versioned raw ATF v2/v3 (native 2D, 0.2743)
 
 [ATF v2 for SWF21+](AVM2_STAGE3D_ATF_V2.md) is wired to the guest in 0.2773. [Guest v3](SWF29_SUBSET.md#targets) requires effective FP18 since 0.2840.

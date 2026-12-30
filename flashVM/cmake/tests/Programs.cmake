@@ -5,6 +5,7 @@
 # EN: Optional pinned ASC checkout for the remaining legacy source fixtures.
 # RU: Необязательная закреплённая копия ASC для оставшихся старых исходных тестов.
 set(FVM_RUFFLE_ASC_ROOT "" CACHE PATH "Existing pinned ASC checkout (optional offline SDK)")
+set(FVM_PVRTC_SDK_DIR "" CACHE PATH "Optional offline PowerVR reference containing PVRTDecompress.cpp and .h")
 find_program(FVM_TEST_FFMPEG ffmpeg) # EN: Fixture encoder only. RU: Только кодировщик теста.
 include(cmake/tests/NativeAs3.cmake)
 include(cmake/tests/LeaseButton.cmake)
@@ -14,6 +15,11 @@ include(cmake/tests/ZwsMarkerless.cmake)
 # RU: Зарегистрировать source как программу, исключая недоступные SDK-профили.
 function(fvm_add_program source)
     file(RELATIVE_PATH relative ${PROJECT_SOURCE_DIR} ${source})
+    # EN: Keep the independent SDK oracle outside normal C++98 builds.
+    # RU: Внешняя проверка SDK не нужна для обычной сборки C++98.
+    if(relative STREQUAL "tests/graphics_atf_pvrtc_oracle.cpp" AND NOT FVM_PVRTC_SDK_DIR)
+        return()
+    endif()
     if(relative STREQUAL "examples/embedding/media_parts/main.c" OR relative STREQUAL "examples/embedding/srecords/main.c" OR relative STREQUAL "examples/embedding/resource_events/main.c" OR relative STREQUAL "examples/embedding/hybrid_heartbeat/main.c" OR relative STREQUAL "examples/embedding/resource_files/main.c" OR relative STREQUAL "examples/embedding/resource_9p/main.c")
         return() # The protocol tutorial deliberately links only the standalone C codec.
     endif()
@@ -63,6 +69,11 @@ function(fvm_add_program source)
     string(REPLACE "/" "_" name ${name})
     set(target flashvm_${name})
     add_executable(${target} ${source})
+    if(relative STREQUAL "tests/graphics_atf_pvrtc_oracle.cpp")
+        target_sources(${target} PRIVATE "${FVM_PVRTC_SDK_DIR}/PVRTDecompress.cpp")
+        target_include_directories(${target} PRIVATE "${FVM_PVRTC_SDK_DIR}")
+        set_target_properties(${target} PROPERTIES CXX_STANDARD 14 CXX_STANDARD_REQUIRED YES)
+    endif()
     if(relative STREQUAL "examples/embedding/native_module/main.c")
         target_sources(${target} PRIVATE "${PROJECT_SOURCE_DIR}/examples/embedding/native_module/module.c")
         set_property(TARGET ${target} PROPERTY C_STANDARD 90)
