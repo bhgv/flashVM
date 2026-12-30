@@ -73,6 +73,7 @@ typedef struct PlayerHost
     FVM_PairedView *view;        /* Borrowed player presentation for all movie generations. */
     const PlayerSymbolFiles *symbols; /* Borrowed symbol options for every movie generation. */
     FVM_PairedMicrophone microphone; /* Explicit remote capture; owned per session. */
+    FVM_PairedAudio audio; /* Explicit remote playback; owned per session. */
 } PlayerHost;
 
 
@@ -143,7 +144,7 @@ static void wake_raster_owner(void *lane)
  * на serve_lane. Подготовить необязательный стартовый SWF у того же владельца. */
 static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned serve_lane,
     int flash_peer, const char *movie, const PlayerSymbolFiles *symbols,
-    const FVM_PairedMicSource *microphone, const volatile sig_atomic_t *stopping)
+    const FVM_PairedMicSource *microphone, const FVM_PairedAudioSource *audio, const volatile sig_atomic_t *stopping)
 {
     FVM_Config config;
     StyxRpcMessageType exchange_type;
@@ -178,6 +179,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     host.view = view;
     host.symbols = symbols;
     host.microphone.source = *microphone;
+    host.audio.source = *audio;
     if (mux && (root || flash_peer) && fvm_config_init(&config) == FVM_OK &&
         fvm_runtime_create(&config, &runtime) == FVM_OK)
     {
@@ -234,6 +236,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         }
         host.session = root;
         host.microphone.session = root;
+        host.audio.session = root;
         if (!root)
         {
             fputs("flashvm_styx_player: cannot mount the FlashVM peer\n", stderr);
@@ -248,7 +251,8 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         }
         else
         {
-            status = fvm_styxrpc_player_loop(server, playback, host.view, &host.terminal, &host.microphone, stopping);
+            status = fvm_styxrpc_player_loop(server, playback, host.view, &host.terminal, &host.microphone, &host.audio, stopping);
+            fvm_paired_audio_cancel(&host.audio);
             fvm_paired_mic_stop(host.microphone.worker);
             if (!status && (!stopping || !__atomic_load_n(stopping, __ATOMIC_ACQUIRE)) &&
                 !fvm_paired_view_capture(view, playback))
@@ -274,6 +278,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     fvm_runtime_destroy(runtime);
     styxclientshutdown(root);
     fvm_paired_mic_destroy(host.microphone.worker);
+    fvm_paired_audio_destroy(&host.audio);
     styxclientfree(root);
     phybidirfree(mux);
     free(map);
@@ -315,6 +320,7 @@ int main(int argc, char **argv)
     const char *movie = NULL;
     PlayerSymbolFiles symbols = {0};
     FVM_PairedMicSource microphone = {0};
+    FVM_PairedAudioSource audio = {0};
     unsigned serve_lane = PLAYER_SERVE_FORWARD;
     int flash_peer = 0;
     int windowed = 0, mode_seen = 0;
@@ -328,7 +334,7 @@ int main(int argc, char **argv)
         puts("usage: flashvm_styx_player (--fd FD | --listen HOST PORT | --connect HOST PORT | --daemon SOCKET)\n"
              "       [--peer forward|reverse [--movie FILE]] [--symbols FILE.swd|FILE.sources]\n"
              "       [--symbols-for MOVIE.swf MOVIE.swd]...\n"
-             "       [--microphone DATA CTL RATE CHANNELS] (DisVM only)\n"
+             "       [--microphone DATA CTL RATE CHANNELS] [--audioqueue PATH RATE CHANNELS] (DisVM only)\n"
              "       [--jit | --legacy-jit | --no-jit] [--window] [--capture PATH]");
         return 0;
     }
@@ -384,6 +390,15 @@ int main(int argc, char **argv)
             }
             i += 4;
         }
+        else if (!audio.path && !strcmp(argv[i], "--audioqueue") && i + 3 < argc)
+        {
+            if (!fvm_paired_audio_parse(&audio, argv + i + 1))
+            {
+                fputs("flashvm_styx_player: invalid DisVM audio queue grant\n", stderr);
+                return 2;
+            }
+            i += 3;
+        }
         else if (!movie && !strcmp(argv[i], "--movie") && i + 1 < argc && argv[i + 1][0])
         {
             movie = argv[++i];
@@ -410,9 +425,9 @@ int main(int argc, char **argv)
         fputs("flashvm_styx_player: too many SWD bundles\n", stderr);
         return 2;
     }
-    if (microphone.data && flash_peer)
+    if ((microphone.data || audio.path) && flash_peer)
     {
-        fputs("flashvm_styx_player: --microphone requires a DisVM peer\n", stderr);
+        fputs("flashvm_styx_player: --microphone and --audioqueue require a DisVM peer\n", stderr);
         return 2;
     }
     if (movie && !flash_peer)
@@ -431,7 +446,7 @@ int main(int argc, char **argv)
         {
             return 1;
         }
-        result = run_daemon(argv[2], mode, windowed, capture, &symbols, &microphone);
+        result = run_daemon(argv[2], mode, windowed, capture, &symbols, &microphone, &audio);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
         return result;
@@ -470,7 +485,7 @@ int main(int argc, char **argv)
     }
     else
     {
-        result = run(fd, mode, view, serve_lane, flash_peer, movie, &symbols, &microphone, NULL);
+        result = run(fd, mode, view, serve_lane, flash_peer, movie, &symbols, &microphone, &audio, NULL);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
     }

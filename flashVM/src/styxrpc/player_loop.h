@@ -7,11 +7,12 @@
 #include "player_terminal.h"
 #include "player_view.h"
 #include "player_microphone.h"
+#include "player_audio.h"
 #include <signal.h>
 
 /* EN: Run the owner until its peer or window closes. Return nonzero on failure.
  * RU: Запускать владельца до закрытия соединения или окна. Вернуть ненулевое при ошибке. */
 int fvm_styxrpc_player_loop(StyxRpcServer *, FVM_StyxRpcPlayback *, FVM_PairedView *,
-    StyxRpcTerminal *, FVM_PairedMicrophone *, const volatile sig_atomic_t *stopping);
+    StyxRpcTerminal *, FVM_PairedMicrophone *, FVM_PairedAudio *, const volatile sig_atomic_t *stopping);
 
 #endif

@@ -3,6 +3,7 @@
  * RU: Доставлять удалённый захват только его живому фильму у владельца VM.
  */
 #include "player_microphone.h"
+#include "player_media_args.h"
 #include "playback_internal.h"
 #include "playback_clock.h"
 #include <stdio.h>
@@ -12,59 +13,15 @@
 #define MIC_OWNER_BATCH 4U       /* Bound one owner turn to four PCM callbacks. */
 
 
-/* EN: Parse a nonempty decimal number no greater than limit, no signs.
- * RU: Разобрать непустое десятичное число до limit, без знаков. */
-static unsigned decimal(const char *text, unsigned limit)
-{
-    unsigned value = 0;
-    while (*text >= '0' && *text <= '9')
-    {
-        unsigned digit = (unsigned)(*text++ - '0');
-        if (digit > limit || value > (limit - digit) / 10U)
-        {
-            return 0;
-        }
-        value = value * 10U + digit;
-    }
-    return *text ? 0 : value;
-}
-
-
-/* EN: Accept only relative mount paths without empty or parent components.
- * RU: Принимать только относительные пути монтирования без пустых или родительских частей. */
-static int valid_path(const char *path)
-{
-    const char *part = path;
-    for (;;)
-    {
-        if (!*path || *path == '/')
-        {
-            size_t size = (size_t)(path - part);
-            if (!size || (size == 1 && part[0] == '.') ||
-                (size == 2 && part[0] == '.' && part[1] == '.'))
-            {
-                return 0;
-            }
-            if (!*path)
-            {
-                return 1;
-            }
-            part = path + 1;
-        }
-        ++path;
-    }
-}
-
-
 /* EN/RU: See player_microphone.h. / См. player_microphone.h. */
 int fvm_paired_microphone_parse(FVM_PairedMicSource *source, char *const *args)
 {
     FVM_PairedMicSource parsed;
     parsed.data = args[0];
     parsed.control = args[1];
-    parsed.rate = decimal(args[2], FVM_PAIRED_MIC_INPUT_MAX);
-    parsed.channels = decimal(args[3], 2U);
-    if (!valid_path(parsed.data) || !valid_path(parsed.control) ||
+    parsed.rate = fvm_media_decimal(args[2], FVM_PAIRED_MIC_INPUT_MAX);
+    parsed.channels = fvm_media_decimal(args[3], 2U);
+    if (!fvm_media_path(parsed.data) || !fvm_media_path(parsed.control) ||
         !strcmp(parsed.data, parsed.control) ||
         parsed.rate < FVM_PAIRED_MIC_INPUT_MIN || !parsed.channels)
     {

@@ -69,7 +69,7 @@ if(FVM_ENABLE_STYXRPC)
             src/styxrpc/player_terminal.c src/styxrpc/player_terminal_avm2.cpp src/styxrpc/player_peer.c src/styxrpc/player_loop.c
             src/styxrpc/player_backtrace.c src/styxrpc/player_crash_reports.c src/styxrpc/player_crash_symbols.c
             src/styxrpc/player_help_history.c
-            src/styxrpc/player_pcm_capture.c src/styxrpc/player_pcm_resample.c src/styxrpc/player_microphone.c
+            src/styxrpc/player_pcm_capture.c src/styxrpc/player_pcm_resample.c src/styxrpc/player_microphone.c src/styxrpc/player_audio.c
             src/styxrpc/player_asset_text.c src/styxrpc/player_native_source.c
             "${CMAKE_CURRENT_LIST_DIR}/../../common/debug/ide_native_report.c")
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -95,6 +95,10 @@ if(FVM_ENABLE_STYXRPC)
             tests/styxrpc/channel-mailbox.c tests/styxrpc/channel-pid-result.c tests/styxrpc/object-module.c
             tests/styxrpc/playback.c tests/styxrpc/movie-assets.c tests/styxrpc/module-lease.cpp)
         if(UNIX AND NOT ANDROID AND TARGET Styx::bidir)
+            add_executable(flashvm_tests_paired_audio tests/styxrpc/player-audio.c src/styxrpc/player_audio.c)
+            target_link_libraries(flashvm_tests_paired_audio PRIVATE flashvm_styxrpc)
+            set_property(TARGET flashvm_tests_paired_audio PROPERTY C_STANDARD 99)
+            add_test(NAME flashvm_tests_paired_audio COMMAND flashvm_tests_paired_audio)
             add_executable(flashvm_tests_styxrpc_worker_files tests/styxrpc/worker-files.c tests/styxrpc/movie-assets.c)
             target_link_libraries(flashvm_tests_styxrpc_worker_files PRIVATE flashvm_styxrpc Styx::bidir)
             set_property(TARGET flashvm_tests_styxrpc_worker_files PROPERTY C_STANDARD 99)
