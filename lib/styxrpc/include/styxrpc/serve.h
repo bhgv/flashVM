@@ -86,6 +86,17 @@ int styxrpc_server_enable_deferred_io(StyxRpcServer *server, StyxRpcDeferFile se
 int styxrpc_server_io_cancelled(void);
 
 
+/* EN: Return nonzero in an ordinary owner callback while at least one
+ * clunked fid still has deferred I/O or its close callback to retire.
+ * Observation only, no wait; outside the owner dispatcher return zero.
+ * Not a guarantee about physical device state or other sessions.
+ * RU: Вернуть ненулевое значение в обычном callback владельца, пока хотя
+ * бы один закрытый fid ещё завершает отложенный I/O либо callback close.
+ * Только наблюдение, без ожидания; вне диспетчера владельца вернуть ноль.
+ * Это не гарантия состояния физических устройств или других сеансов. */
+int styxrpc_server_io_retiring(void);
+
+
 /* EN: Take phy on every outcome. Borrow tree/context through destroy.
  * Root ID is zero. Access uses the other-class Unix mode bits for every peer.
  * Use an already authorized connection. Returns NULL if initialization fails.

@@ -37,5 +37,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_StyxPcm` | struct | [src/styxrpc/pcm.c:18](../src/styxrpc/pcm.c#L18) |
-| `fvm_styxrpc_pcm_recv` | function | [include/flashvm/styxrpc_pcm.h:44](../include/flashvm/styxrpc_pcm.h#L44) |
+| `fvm_styxrpc_pcm_recv` | function | [include/flashvm/styxrpc_pcm.h:49](../include/flashvm/styxrpc_pcm.h#L49) |
 <!-- source-links:end -->

@@ -157,7 +157,7 @@ chunk and viewport sizes.
 
 - [DisVM PCM device](../disVM/native/media/README.md): exact S16LE, 8000–192000 Hz, 1–2 channels; 4096-byte backend blocks, 32768-byte SDL capture/playback queues per open. Capture overflow/uncertain operations retire stream; no silent drop or local fallback. [FlashVM PCM binding](../flashVM/doc/STYX_RPC_PCM.md): at most 4096 sample frames per host transfer, canonical ctl text shorter than 128 bytes.
 
-- [Paired microphone](../flashVM/doc/STYX_RPC_PLAYER_MICROPHONE.md): 44100–192000 Hz source, 1–2 channels, up to 1920 source frames/read, 32 copied blocks, 4 blocks per owner poll; terminal queue overrun, no fallback.
+- [Paired microphone](../flashVM/doc/STYX_RPC_PLAYER_MICROPHONE.md): 44100–192000 Hz source, 1–2 channels, up to 1920 source frames/read, 32 copied blocks, 4 blocks per owner poll; terminal queue overrun, no fallback. The optional one-byte retirement read uses offset 128 (0 retiring, 1 idle, first EOF legacy). The paired reader polls at 10 ms intervals with a 1000 ms budget, plus individual configured RPC deadlines; on failure it refuses a new data open. [Enforcement](../flashVM/src/styxrpc/player_pcm_capture.c) · [Restart and timeout test](../disVM/native/media/tests/capture.c).
 
 - [Asynchronous PCM output](../flashVM/doc/STYX_RPC_PCM_ASYNC.md): 8 blocks × 1024 sample frames at most, 32 KiB of copied stereo PCM, including in-flight block. Queue-full refusal without partial acceptance. Transport pending frames are not physical playback position.
 

@@ -21,7 +21,10 @@ If cookies or owner callbacks share mutable state, synchronize that state in
 the provider. The writer's buffer and the reader's output belong to one
 callback and remain valid through its return. A clunk can acknowledge before a
 worker exits. The adapter holds its cookie until the worker joins and invokes
-close on the owner.
+close on the owner. A provider can expose
+[styxrpc_server_io_retiring](reference/server_io_retiring.md) from an
+ordinary owner read without waiting for the worker. It describes only
+retired deferred I/O on the current server, not active devices.
 
 Both providers use ordinary Styx data replies and one tag-specific `Tflush`.
 DisVM's reverse provider takes cancellation through its native wait scope.

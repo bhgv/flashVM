@@ -43,7 +43,8 @@ FVM_SWFSoundMixer *make_mixer(unsigned int rate)
 
 /* EN: Prepare and transfer a private finite or progressive PCM voice to mixer.
  * RU: Подготовить и передать в mixer конечный или потоковый голос PCM. */
-void start(FVM_SWFSoundMixer *mixer, const short *pcm, size_t frames, unsigned int rate, bool more)
+void start(FVM_SWFSoundMixer *mixer, const short *pcm, size_t frames, unsigned int rate, bool more,
+    unsigned int input_channels = channels)
 {
     FVM_ScriptSoundRequest request = {};
     request.operation = FVM_SCRIPT_SOUND_START;
@@ -54,7 +55,7 @@ void start(FVM_SWFSoundMixer *mixer, const short *pcm, size_t frames, unsigned i
     request.pcm = pcm;
     request.pcm_frames = frames;
     request.pcm_rate = rate;
-    request.pcm_channels = channels;
+    request.pcm_channels = input_channels;
     request.stream_open = more;
     FVM_SWFSoundVoice *voice = 0;
     expect(fvm_script_sound_open(0, &request, budget, &voice) == FVM_OK && voice, "open voice");
@@ -65,7 +66,7 @@ void start(FVM_SWFSoundMixer *mixer, const short *pcm, size_t frames, unsigned i
 /* EN: Feed borrowed frames or an empty end marker into the same active voice.
  * RU: Передать заимствованные кадры или пустую метку конца в тот же голос. */
 FVM_Result append(FVM_SWFSoundMixer *mixer, const short *pcm, size_t frames, unsigned int rate, bool more,
-    size_t available = budget)
+    size_t available = budget, unsigned int input_channels = channels)
 {
     FVM_ScriptSoundRequest request = {};
     request.operation = FVM_SCRIPT_SOUND_APPEND;
@@ -73,7 +74,7 @@ FVM_Result append(FVM_SWFSoundMixer *mixer, const short *pcm, size_t frames, uns
     request.pcm = pcm;
     request.pcm_frames = frames;
     request.pcm_rate = rate;
-    request.pcm_channels = channels;
+    request.pcm_channels = input_channels;
     request.stream_open = more;
     return fvm_script_sound_mixer_append(mixer, &request, available);
 }
@@ -171,6 +172,41 @@ void seal_drained(const short *pcm, unsigned int input_rate, unsigned int output
 }
 
 
+/* EN: A mono progressive producer at the output clock may emit every frame,
+ * even one-sample packets. Check horizon before and after each packet, exact
+ * stereo mapping, starvation and sealing without replaying the last sample.
+ * RU: Поток моно на выходной частоте выдаёт каждый кадр, даже пакеты в один
+ * сэмпл. Проверить горизонт, стерео, ожидание и завершение без повтора. */
+void same_rate_mono()
+{
+    const unsigned int rate = 44100;
+    const short pcm[] = {1000, -1800, 2300, -3000};
+    FVM_SWFSoundMixer *split = make_mixer(rate);
+    fvm_detail::vector<short> mixed;
+    start(split, pcm, 1, rate, true, 1);
+    for (size_t i = 0; i < sizeof(pcm) / sizeof(pcm[0]); ++i)
+    {
+        if (i)
+        {
+            expect(append(split, pcm + i, 1, rate, true, budget, 1) == FVM_OK, "append mono frame");
+        }
+        size_t horizon = quantum;
+        expect(fvm_swf_sound_mixer_active_frames(split, quantum, &horizon) == FVM_OK && horizon == 1,
+            "equal-rate mono horizon includes last frame");
+        render(split, mixed);
+        expect(mixed.size() == (i + 1) * channels && mixed[i * channels] == pcm[i] &&
+            mixed[i * channels + 1] == pcm[i], "equal-rate mono duplicates exactly");
+        expect(fvm_swf_sound_mixer_active_frames(split, quantum, &horizon) == FVM_OK && !horizon &&
+            fvm_script_sound_mixer_stream_active(split, instance), "empty mono horizon is waiting");
+        render(split, mixed);
+        expect(mixed.size() == (i + 1) * channels, "no repeat during starvation");
+    }
+    expect(append(split, 0, 0, 0, false, budget, 1) == FVM_OK &&
+        !fvm_script_sound_mixer_stream_active(split, instance), "seal drained mono");
+    fvm_swf_sound_mixer_close(split);
+}
+
+
 /* EN: Verify exact resampling for upsampling, downsampling and matching rates.
  * RU: Проверить преобразование при повышении, понижении и совпадении частот. */
 int main()
@@ -186,5 +222,6 @@ int main()
     compare(pcm, 48000, 48000, false); /* Direct playback without source lookahead. */
     seal_drained(pcm, 48000, 11025);
     seal_drained(pcm, 48000, 48000);
+    same_rate_mono();
     return EXIT_SUCCESS;
 }

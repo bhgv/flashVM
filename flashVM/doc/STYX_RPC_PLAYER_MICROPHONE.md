@@ -42,10 +42,28 @@ The guest can enumerate the AVM1 microphone through the existing
 label does not prove that the hardware is available. The first demand for
 capture (e.g. active NetStream microphone publication) opens the selected
 files, verifies their canonical format and grant direction, then reads from
-that exact fid. The paired player does not yet install a local monitoring
-mixer; `setLoopBack(true)` alone therefore does not start paired capture.
-The AVM2 URL-scoped grant is a separate existing API and is not wired by
-this launch option.
+that exact fid. With both explicit grants, the progressive mixer now supports
+[AVM1/AS2 monitoring](MICROPHONE_SET_LOOP_BACK.md) without a NetStream:
+
+```sh
+flashvm_styx_player --fd "$FD" --microphone devices/audio devices/audioctl 48000 2   --audioqueue devices/audioqueue 48000 2
+```
+
+```actionscript
+var mic = Microphone.get();
+if (mic != null) {
+    mic.setRate(44);
+    mic.setLoopBack(true);
+    // Later: mic.setLoopBack(false);
+}
+```
+
+The source is converted to the requested mono clock, then the common
+progressive mixer sends playback through the separately authorized DQP1
+queue. Without a progressive output binding, loopback alone does not demand
+capture. Use headphones during physical loopback: this path has no acoustic
+echo-reference signal from the remote DAC. AVM2 URL-scoped capture remains
+a separate existing API not wired by the launch option.
 
 ## Scheduling and lifetime
 
@@ -62,7 +80,16 @@ this launch option.
   retiring workers are not joined until they have exited, except on
   session shutdown after transport shutdown. No old PCM is delivered to
   the new movie. The VFS client retires the canceled fid; the remote
-  provider must honor cancellation/disconnect.
+  provider must honor cancellation/disconnect. Ordinary open/clunk attempts
+  use the configured RPC deadline on the worker; cancel can race admission,
+  but an acquired fid is closed before the attempt returns. A server may
+  acknowledge Tclunk before its deferred callback returns. Before a new
+  capture the worker checks the optional retirement observation: exactly
+  one byte at offset 128 on the explicit ctl path, 0 = retiring, 1 = idle.
+  Poll every 10 ms for up to 1000 ms, without opening data twice; individual
+  RPC deadlines can add to the budget. A first EOF indicates an older
+  provider with no fence; it is still supported but may refuse a racing
+  exclusive reopen. A malformed status, refusal or timeout fails closed.
 - An absent/refused device, inconsistent metadata, failed read or queue
   overrun revokes the source for that movie; no transparent retry or replay.
   A deliberately paused stream can start afresh on renewed demand. A new
@@ -73,9 +100,14 @@ this launch option.
 The native media CTest suite includes a separate-process real StyxRPC
 provider using known S16 stereo samples. It checks downmix, fractional
 sample count, control mismatch, blocked read cancellation and terminal
-overrun. A separate unit test with VM/reader doubles tests the exact
+overrun, delayed Topen cancellation and reopening after a delayed provider
+close. The new `flashvm_tests_paired_microphone_wire` executes real AVM1
+monitoring actions in both supported execution modes. Two 441-frame stereo
+capture blocks per opening reach an independent DQP1 sink after mono
+conversion, followed by pause, reopen and disable. Equal-rate channel
+conversion does not retain an unnecessary final lookahead sample. A separate unit test with VM/reader doubles tests the exact
 controller: rate change, reload during a callback, pause, no premature
 join, delivery budget and withdrawal. This is not physical-device acceptance. No receive-side codec,
-device timestamp, remote playback queue, enhanced AEC reference,
+device timestamp, physical playback clock, enhanced AEC reference,
 AVM2-scoped binding or Windows/macOS/Android paired launch acceptance is
 established by these tests. The standalone frontend is unchanged.

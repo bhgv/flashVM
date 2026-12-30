@@ -37,6 +37,25 @@ int styxrpc_server_io_cancelled(void)
 }
 
 
+/* EN/RU: Contract in serve.h. / Контракт в serve.h. */
+int styxrpc_server_io_retiring(void)
+{
+    TreeIo *io;
+    if (!active || worker_io)
+    {
+        return 0;
+    }
+    for (io = active->pending_io; io; io = io->next)
+    {
+        if (io->fid->retired)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN/RU: See serve.h. / См. serve.h. */
 int styxrpc_server_enable_deferred_io(StyxRpcServer *server, StyxRpcDeferFile select)
 {

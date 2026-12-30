@@ -92,11 +92,12 @@ with known PCM samples.
 
 An independent optional [FFT five-band isolation mode](MICROPHONE_SPECTRAL.md) transposes each fifth band to third. It is host-controlled, OFF by default, and not an adaptive AEC.
 
-## Local monitoring in AS3
+## Local monitoring in AS1/AS2 and AS3
 
-After a capture grant call `mic.setLoopBack()` or pass true. A streaming
+After a capture grant call [`mic.setLoopBack()`](MICROPHONE_SET_LOOP_BACK.md)
+or pass true. A streaming
 audio output keeps capture active even without a publication.
-`mic.soundTransform` copies volume and the stereo matrix. Changes apply
+In AS3, `mic.soundTransform` copies volume and the stereo matrix. Changes apply
 to the playing voice. RTMP receives input gain without the local matrix.
 Call `mic.setLoopBack(false)` to stop monitoring while keeping a publication.
 A rate change or capture mute releases the current voice.

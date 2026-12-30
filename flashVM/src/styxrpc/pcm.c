@@ -37,13 +37,15 @@ static FVM_Result outcome(StyxRpcIoOutcome status)
 }
 
 
-/* EN: Close one fid after no work remains; do not reopen on failure.
- * RU: Закрыть fid после завершения работы; не переоткрывать при ошибке. */
+/* EN: Finish the bounded clunk attempt on the same I/O worker. A deferred
+ * clunk would race the next exclusive capture/playback open.
+ * RU: Завершить ограниченную попытку clunk в том же I/O worker. Отложенный
+ * clunk мог бы вступить в гонку со следующим эксклюзивным открытием. */
 static void retire(FVM_StyxPcm *stream)
 {
     if (stream->file)
     {
-        styxrpc_vfs_close(stream->file, stream->stop && stream->stop(stream->state));
+        styxrpc_vfs_close(stream->file, 0);
         stream->file = NULL;
     }
 }
@@ -60,14 +62,18 @@ static FVM_Result check_control(struct StyxClient *session, const char *control,
     char text[PCM_CTL_BYTES];
     size_t used = 0;
     unsigned grant;
-    StyxRpcIoOutcome status = styxrpc_vfs_open_until(session, control, STYXRPC_FILE_READ,
-        &ctl, stop, state);
+    StyxRpcIoOutcome status;
+    if (stop && stop(state))
+    {
+        return FVM_ERROR;
+    }
+    status = styxrpc_vfs_open(session, control, STYXRPC_FILE_READ, &ctl);
     if (status != STYXRPC_IO_OK)
     {
         return outcome(status);
     }
     status = styxrpc_vfs_file_read_until(ctl, 0, text, sizeof(text), &used, stop, state);
-    styxrpc_vfs_close(ctl, stop && stop(state));
+    styxrpc_vfs_close(ctl, 0);
     if (status != STYXRPC_IO_OK)
     {
         return outcome(status);
@@ -128,13 +134,28 @@ FVM_Result fvm_styxrpc_pcm_open(struct StyxClient *session, const char *data,
     {
         return FVM_OUT_OF_MEMORY;
     }
-    status = styxrpc_vfs_open_until(session, data,
+    if (stop && stop(state))
+    {
+        free(stream);
+        return FVM_ERROR;
+    }
+    /* EN: Topen may acquire an exclusive device even when stop races it.
+     * Complete ordinary bounded admission, then retire it before returning.
+     * RU: Topen может занять устройство при гонке с stop. Завершить обычный
+     * ограниченный допуск, затем закрыть fid до возврата. */
+    status = styxrpc_vfs_open(session, data,
         direction == FVM_STYX_PCM_CAPTURE ? STYXRPC_FILE_READ : STYXRPC_FILE_WRITE,
-        &stream->file, stop, state);
+        &stream->file);
     if (status != STYXRPC_IO_OK)
     {
         free(stream);
         return outcome(status);
+    }
+    if (stop && stop(state))
+    {
+        retire(stream);
+        free(stream);
+        return FVM_ERROR;
     }
     stream->direction = direction;
     stream->rate = rate;

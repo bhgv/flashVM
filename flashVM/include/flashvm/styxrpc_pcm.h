@@ -23,11 +23,16 @@ typedef int (*FVM_StyxPcmStop)(void *state); /* Borrowed caller-side cancellatio
 /* EN: Read explicitly selected ctl, check the exact canonical PCM format, open
  * the selected data file for one direction. Borrow session only during open;
  * the owned fid retains the client. Copy format, borrow stop/state until close.
- * Blocking: run on a host I/O worker; no implicit paths or native fallback.
+ * Stop is checked before admission and after data open; metadata/data reads
+ * and writes are cancellable. Open/clunk attempts use the ordinary RPC
+ * deadline, so even canceled admission can wait on the host I/O worker.
+ * No implicit paths or native fallback.
  * RU: Прочитать явно выбранный ctl, проверить точный канонический PCM-формат,
  * открыть выбранный data для одного направления. Session заимствован на open;
  * fid удерживает клиента. Копировать формат, заимствовать stop/state до close.
- * Может ждать: выполнять в рабочем потоке хоста, без неявных путей/fallback. */
+ * Stop проверяется до допуска и после open данных; чтение метаданных и
+ * данных, запись данных отменяемы. Open/clunk по обычному таймауту RPC;
+ * даже отменённый допуск может ждать в рабочем потоке. Без путей/fallback. */
 FVM_Result fvm_styxrpc_pcm_open(struct StyxClient *session, const char *data,
     const char *control, unsigned direction, unsigned rate, unsigned channels,
     FVM_StyxPcmStop stop, void *state, FVM_StyxPcm **out);
@@ -64,9 +69,11 @@ FVM_Result fvm_styxrpc_pcm_output(FVM_StyxPcm *stream, FVM_MediaOutput *out);
 
 
 /* EN: Consume the owned stream/fid (NULL accepted) on a serialized host I/O
- * thread. Close may wait; borrowed output callbacks must already be retired.
+ * thread. Complete the bounded clunk attempt before returning, not by a
+ * detached cleanup thread. Close may wait; retire borrowed output callbacks.
  * RU: Освободить собственный поток/fid (NULL допустим) в сериализованном
- * I/O-потоке хоста. Close может ждать; заимствованные callback уже сняты. */
+ * I/O-потоке хоста. Закончить ограниченную попытку clunk до возврата,
+ * не в отдельном потоке. Close может ждать; заимствованные callback сняты. */
 void fvm_styxrpc_pcm_close(FVM_StyxPcm *stream);
 
 #ifdef __cplusplus

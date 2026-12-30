@@ -94,6 +94,20 @@ device directory. The two legacy names are `audio` and `audioctl`; supported pla
 | audioqueue (optional) | ORDWR | [Controllable FIFO](PLAYBACK_QUEUE.md) with its own status and commands. |
 | audioctl | read-only | Positional ASCII text: enc pcm, rate Hz, bits 16, chans 1/2, endian little, directions bitmask 1 capture / 2 playback. Directions are the delegated configuration, not proof hardware is present. |
 
+An optional backwards-compatible observation uses a **one-byte positional
+read at offset 128** on the granted `audioctl` fid: byte 0 means at least
+one clunked deferred data request still retains its provider cookie; byte 1
+means none. The canonical text, its stat length, ordinary sequential EOF,
+and access modes are unchanged. Other reads beyond the text return EOF.
+Older providers return EOF for this observation. It is not a hardware
+status or grant and does not count active fids. The owner-side
+[SDK observation](../../../lib/styxrpc/reference/server_io_retiring.md)
+does not wait for retiring workers. FlashVM's paired microphone uses it
+before its next open, with bounded polling; see
+[paired capture](../../../flashVM/doc/STYX_RPC_PLAYER_MICROPHONE.md).
+The [shared constants](../../../lib/styxrpc/include/styxrpc/pcm_control.h)
+define the offset and values.
+
 Signed interleaved S16LE, 8–192 kHz, one or two channels. Fixed format for
 a publication, no resampling; open refuses a different effective format.
 Byte offsets start at zero and must advance by the acknowledged byte count.

@@ -26,10 +26,17 @@ init()
     ctl := sys->open("/media/audioctl", Sys->OREAD);
     meta := array[128] of byte;
     check(ctl != nil && sys->read(ctl, meta, len meta) > 0, "metadata");
-    ctl = nil;
+    status := array[1] of byte;
+    check(sys->seek(ctl, big 128, Sys->SEEKSTART) == big 128 &&
+        sys->read(ctl, status, 1) == 1 && status[0] == byte 1, "retirement observation");
+    check(sys->read(ctl, status, 1) == 0, "ordinary EOF after status");
     input := sys->open("/media/audio", Sys->OREAD);
     output := sys->open("/media/audio", Sys->OWRITE);
     check(input != nil && output != nil, "open");
+    # Open fids are not retiring fids; keep both active while observing.
+    check(sys->seek(ctl, big 128, Sys->SEEKSTART) == big 128 &&
+        sys->read(ctl, status, 1) == 1 && status[0] == byte 1, "independent active fids");
+    ctl = nil;
     data := array[10000] of byte;
     pos := 0;
     while (pos < len data) {

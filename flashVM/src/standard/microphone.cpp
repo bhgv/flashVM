@@ -385,7 +385,8 @@ const Binding members[] = { /* Order determines graph IDs after the two static c
     {"gain", control<&State::gain>, true}, {"activityLevel", control<&State::level>, true},
     {"silenceLevel", control<&State::silence>, true}, {"silenceTimeOut", control<&State::timeout>, true},
     {"setGain", set_gain, false}, {"setRate", set_rate, false}, {"setSilenceLevel", set_silence, false},
-    {"useEchoSuppression", flag<&State::echo>, true}, {"setUseEchoSuppression", set_echo, false}};
+    {"useEchoSuppression", flag<&State::echo>, true}, {"setUseEchoSuppression", set_echo, false},
+    {"setLoopBack", set_loopback, false}};
 const size_t member_count = sizeof(members) / sizeof(*members); /* Number of instance callbacks. */
 
 

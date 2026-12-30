@@ -2,13 +2,19 @@
  * EN: Cancellable remote PCM capture independent of the ActionScript owner.
  * RU: Отменяемый удалённый захват PCM независимо от владельца ActionScript.
  */
+#define _POSIX_C_SOURCE 200809L /* Monotonic time and cancellable worker delays. */
 #include "player_pcm_capture.h"
 #include "player_pcm_resample.h"
 #include "flashvm/styxrpc_pcm.h"
+#include "styxrpc/pcm_control.h"
+#include "styxrpc/vfs_client.h"
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
+#define RETIRE_WAIT_MS 1000L /* Budget for polling a reachable retiring provider. */
+#define RETIRE_POLL_NS 10000000L /* 10 ms between status observations. */
 #define INPUT_FRAMES (FVM_PAIRED_MIC_INPUT_MAX / FVM_PAIRED_MIC_BLOCKS_PER_SECOND) /* Maximum input frames/read. */
 
 
@@ -66,6 +72,56 @@ static int publish(FVM_PairedMicWorker *worker, const FVM_PairedMicBlock *block)
 }
 
 
+/* EN: Check the optional provider retirement fence before admitting a new
+ * generation. The same ctl path is explicit; old providers return EOF. Only
+ * observations are repeated, never open of the exclusive device or PCM I/O.
+ * One ordinary RPC may consume its configured deadline beyond the poll budget.
+ * RU: Проверить необязательный барьер провайдера перед допуском поколения.
+ * Тот же явно выбранный ctl; старые провайдеры возвращают EOF. Повторять лишь
+ * наблюдения, не открытие устройства и не PCM. Отдельный RPC ограничен
+ * своим таймаутом и может превысить бюджет опроса. */
+static FVM_Result wait_retired(FVM_PairedMicWorker *worker)
+{
+    StyxRpcVfsFile *ctl = NULL;
+    struct timespec start, now;
+    struct timespec delay = {0, RETIRE_POLL_NS};
+    FVM_Result result = FVM_ERROR;
+    int observed = 0;
+    if (cancelled(worker) || clock_gettime(CLOCK_MONOTONIC, &start) ||
+        styxrpc_vfs_open_until(worker->session, worker->source.control, STYXRPC_FILE_READ,
+            &ctl, cancelled, worker) != STYXRPC_IO_OK)
+    {
+        return result;
+    }
+    while (!cancelled(worker))
+    {
+        unsigned char status = 0;
+        size_t used = 0;
+        if (styxrpc_vfs_file_read_until(ctl, STYXRPC_PCM_CTL_RETIRE_OFFSET,
+            &status, 1, &used, cancelled, worker) != STYXRPC_IO_OK)
+        {
+            break;
+        }
+        if ((!used && !observed) || (used == 1 && status == STYXRPC_PCM_CTL_IDLE))
+        {
+            result = FVM_OK;
+            break;
+        }
+        if (used != 1 || status != STYXRPC_PCM_CTL_RETIRING ||
+            clock_gettime(CLOCK_MONOTONIC, &now) ||
+            (now.tv_sec - start.tv_sec) * 1000L +
+            (now.tv_nsec - start.tv_nsec) / 1000000L >= RETIRE_WAIT_MS)
+        {
+            break;
+        }
+        observed = 1;
+        nanosleep(&delay, NULL);
+    }
+    styxrpc_vfs_close(ctl, 0);
+    return result;
+}
+
+
 /* EN: Open only the selected remote source, read ordinary PCM and convert
  * to the requested mono clock. No VM state or native capture API is touched.
  * RU: Открыть только выбранный удалённый ресурс, читать обычный PCM,
@@ -78,8 +134,12 @@ static void *read_capture(void *state)
     FVM_PairedMicBlock block;
     short input[INPUT_FRAMES * 2U];
     const size_t frames = worker->source.rate / FVM_PAIRED_MIC_BLOCKS_PER_SECOND;
-    FVM_Result result = fvm_styxrpc_pcm_open(worker->session, worker->source.data, worker->source.control,
-        FVM_STYX_PCM_CAPTURE, worker->source.rate, worker->source.channels, cancelled, worker, &stream);
+    FVM_Result result = wait_retired(worker);
+    if (result == FVM_OK)
+    {
+        result = fvm_styxrpc_pcm_open(worker->session, worker->source.data, worker->source.control,
+            FVM_STYX_PCM_CAPTURE, worker->source.rate, worker->source.channels, cancelled, worker, &stream);
+    }
     memset(&block, 0, sizeof(block));
     while (result == FVM_OK && !cancelled(worker))
     {

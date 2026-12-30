@@ -110,6 +110,15 @@ if(FVM_ENABLE_STYXRPC)
             set_property(TARGET flashvm_tests_paired_audio_wire PROPERTY C_STANDARD 99)
             add_test(NAME flashvm_tests_paired_audio_wire COMMAND flashvm_tests_paired_audio_wire)
             set_tests_properties(flashvm_tests_paired_audio_wire PROPERTIES TIMEOUT 20)
+            add_executable(flashvm_tests_paired_microphone_wire tests/styxrpc/player-microphone-wire.c
+                src/styxrpc/player_microphone.c src/styxrpc/player_pcm_capture.c src/styxrpc/player_pcm_resample.c
+                src/styxrpc/player_audio.c src/styxrpc/player_audio_script.c src/styxrpc/player_audio_child.c
+                "${paired_media}/pcm_stream.c" "${paired_media}/pcm_tree.c" "${paired_media}/pcm_queue_fid.c")
+            target_include_directories(flashvm_tests_paired_microphone_wire PRIVATE "${paired_media}")
+            target_link_libraries(flashvm_tests_paired_microphone_wire PRIVATE flashvm_styxrpc)
+            set_property(TARGET flashvm_tests_paired_microphone_wire PROPERTY C_STANDARD 99)
+            add_test(NAME flashvm_tests_paired_microphone_wire COMMAND flashvm_tests_paired_microphone_wire)
+            set_tests_properties(flashvm_tests_paired_microphone_wire PROPERTIES TIMEOUT 20)
             add_executable(flashvm_tests_styxrpc_worker_files tests/styxrpc/worker-files.c tests/styxrpc/movie-assets.c)
             target_link_libraries(flashvm_tests_styxrpc_worker_files PRIVATE flashvm_styxrpc Styx::bidir)
             set_property(TARGET flashvm_tests_styxrpc_worker_files PROPERTY C_STANDARD 99)

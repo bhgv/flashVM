@@ -90,9 +90,12 @@ with a live progressive voice is rejected rather than ambiguously appending
 to either voice. Stop the old voice first. An absent instance rejects APPEND.
 When no PCM is playable, the controller does not manufacture silence just
 to fill the FIFO. An unavailable remote queue never opens a local device.
-This connects the native Sound producer contract; each AS3 SampleData,
-external sound loader, microphone/NetStream loopback and timeline API still
-needs paired end-to-end acceptance through its own input route.
+This connects the native Sound producer contract. The AVM1 microphone
+[monitoring route](STYX_RPC_PLAYER_MICROPHONE.md) now also has separate
+provider-process coverage. AS3 SampleData, external sound loader and
+NetStream publication still need their own paired acceptance. Equal-rate
+channel conversion emits every available sample immediately; rate conversion
+retains its interpolation lookahead until another sample or end marker.
 
 ### Completion
 A fixed table holds at most 64 latest Sound tickets. For finite voices the
@@ -171,7 +174,7 @@ This is the authored, linked, progressive and timeline Sound slice, not full AIR
 Per-sound Stop/NoMultiple currently concern live mixer voices; an already
 mixed or queued tail is not selectively removed or counted. StopSounds
 clears the whole queue asynchronously. Compressed-root/sprite codec acceptance, completion at device presentation time,
-clock synchronization, loopback/AEC and physical platform acceptance
+clock synchronization, paired acoustic AEC and physical platform acceptance
 remain open. Hardware may have buffered samples outside the DQP1 FIFO.
 
 <!-- source-links:start -->

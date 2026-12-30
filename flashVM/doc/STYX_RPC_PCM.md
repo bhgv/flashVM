@@ -16,9 +16,11 @@ The adapter builds in the existing `FVM_ENABLE_STYXRPC=ON` FlashVM library.
 It supports capture and playback via independent one-direction fids. The
 open, transfer and close calls are synchronous and may block; the host must
 run them on a serialized I/O worker. Do not call them on the rendering/UI
-owner or inside an ActionScript event callback. An optional stop predicate
-is sampled during open and I/O by existing StyxRPC. It is borrowed until
-close. A failed, short or canceled data operation retires the fid and
+owner or inside an ActionScript event callback. An optional stop predicate is checked before ctl/data admission and after
+data open; ctl/data reads and writes are cancellable. It is borrowed until
+close. Ordinary open/clunk attempts run to the configured RPC deadline on
+the I/O worker; an acquired data fid is retired even if stop races admission.
+A canceled operation does not leave a detached client-side clunk job. A failed, short or canceled data operation retires the fid and
 returns an error; no automatic replay. Retire on connection loss and close
 your own stream. Clunk is best effort on a disconnected link.
 
@@ -54,7 +56,7 @@ See [fvm_avm1_microphone_frame](FVM_AVM1_MICROPHONE_FRAME.md) for owner-side
 publication. The [paired player microphone](STYX_RPC_PLAYER_MICROPHONE.md) now owns
 the capture queue, demand and generation lifetime, format conversion and
 owner handoff. This low-level API does not automatically start a capture thread. In the playback direction
-[`fvm_styxrpc_pcm_output`](../include/flashvm/styxrpc_pcm.h#L63) supplies the existing synchronous
+[`fvm_styxrpc_pcm_output`](../include/flashvm/styxrpc_pcm.h#L68) supplies the existing synchronous
 [`FVM_MediaOutput`](../include/flashvm/multimedia.h#L80) callbacks for a worker-based host. The stop callback
 clunks the exact fid and makes further writes fail; it cannot reopen a
 possibly revoked grant. Do not bind it directly to the synchronous VM
@@ -76,8 +78,9 @@ output callbacks, stop, cancellation, no automatic retry. See
 [device build and tests](../../disVM/native/media/TUTORIAL.md). This tests
 the actual adapter source; its object also builds in the normal FlashVM
 CMake 3.10 C89 configuration (optional codecs and graphics disabled).
-This is not a test of a complete SWF audio player. Automatic paired
-playback mixer scheduling, scoped AVM2 capture, isolation from every standalone frontend, camera,
+The [paired microphone/monitoring test](STYX_RPC_PLAYER_MICROPHONE.md) and
+[paired sound mixer](STYX_RPC_PLAYER_AUDIO.md) separately exercise SWF
+integration. Scoped AVM2 capture, isolation from every standalone frontend, camera,
 keyboard/mouse/touch and physical acceptance remain open.
 
 <!-- source-links:start -->
@@ -96,9 +99,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_STYX_PCM_CAPTURE` | macro / define | [include/flashvm/styxrpc_pcm.h:14](../include/flashvm/styxrpc_pcm.h#L14) |
 | `FVM_StyxPcm` | struct | [src/styxrpc/pcm.c:18](../src/styxrpc/pcm.c#L18) |
-| `fvm_styxrpc_pcm_close` | function | [include/flashvm/styxrpc_pcm.h:70](../include/flashvm/styxrpc_pcm.h#L70) |
-| `fvm_styxrpc_pcm_open` | function | [include/flashvm/styxrpc_pcm.h:31](../include/flashvm/styxrpc_pcm.h#L31) |
-| `fvm_styxrpc_pcm_output` | function | [include/flashvm/styxrpc_pcm.h:63](../include/flashvm/styxrpc_pcm.h#L63) |
-| `fvm_styxrpc_pcm_recv` | function | [include/flashvm/styxrpc_pcm.h:44](../include/flashvm/styxrpc_pcm.h#L44) |
-| `fvm_styxrpc_pcm_send` | function | [include/flashvm/styxrpc_pcm.h:54](../include/flashvm/styxrpc_pcm.h#L54) |
+| `fvm_styxrpc_pcm_close` | function | [include/flashvm/styxrpc_pcm.h:77](../include/flashvm/styxrpc_pcm.h#L77) |
+| `fvm_styxrpc_pcm_open` | function | [include/flashvm/styxrpc_pcm.h:36](../include/flashvm/styxrpc_pcm.h#L36) |
+| `fvm_styxrpc_pcm_output` | function | [include/flashvm/styxrpc_pcm.h:68](../include/flashvm/styxrpc_pcm.h#L68) |
+| `fvm_styxrpc_pcm_recv` | function | [include/flashvm/styxrpc_pcm.h:49](../include/flashvm/styxrpc_pcm.h#L49) |
+| `fvm_styxrpc_pcm_send` | function | [include/flashvm/styxrpc_pcm.h:59](../include/flashvm/styxrpc_pcm.h#L59) |
 <!-- source-links:end -->

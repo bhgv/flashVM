@@ -110,11 +110,13 @@ static void advance_source(FVM_SWFSoundMixerSlot &slot, unsigned int channels, u
 
 
 /* EN: Add a converted voice to the current sum using exact rational phase.
- * A progressive voice waits for interpolation input and holds its final
- * sample only after the stream has been sealed.
+ * A progressive rate-converted voice waits for interpolation input and holds
+ * its final sample only after sealing. With equal rates, channel conversion
+ * needs no interpolation lookahead: emit the exact last sample now.
  * RU: Добавить преобразованный голос к сумме в точной рациональной фазе.
- * Потоковый голос ждёт сэмпл для интерполяции и удерживает последний
- * сэмпл только после закрытия потока. */
+ * Потоковый голос при разных частотах ждёт сэмпл для интерполяции и
+ * удерживает последний только после закрытия. При равных частотах
+ * преобразование каналов не требует lookahead: выдать последний сразу. */
 static bool converted_slice(FVM_SWFSoundMixer *mixer, FVM_SWFSoundMixerSlot &slot, size_t frames)
 {
     unsigned int channels = mixer->info.channels;
@@ -133,7 +135,7 @@ static bool converted_slice(FVM_SWFSoundMixer *mixer, FVM_SWFSoundMixerSlot &slo
     }
     for (size_t frame = 0; frame < frames && slot.left_valid; ++frame)
     {
-        if (open && !slot.right_valid)
+        if (open && !slot.right_valid && (slot.source_rate != rate || slot.phase))
         {
             break;
         }
@@ -354,9 +356,10 @@ static FVM_Result slot_horizon(const FVM_SWFSoundMixer *mixer,
                 ++source;
             }
         }
-        if (source && slot.streaming && fvm_script_sound_voice_stream_open(slot.voice))
+        if (source && slot.streaming && slot.source_rate != mixer->info.sample_rate &&
+            fvm_script_sound_voice_stream_open(slot.voice))
         {
-            --source; /* The last source sample supplies lookahead until another is received. */
+            --source; /* At different rates, retain the last input sample as lookahead. */
         }
         double numerator = (double)source * mixer->info.sample_rate - slot.phase;
         if (numerator > 0)

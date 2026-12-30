@@ -6,6 +6,27 @@ namespace
 {
 
 
+/* [GC:] EN: AVM1 setLoopBack([enable=true]) shares the native monitor with
+ * AVM2. Validate the receiver and coerce the optional argument; leave the
+ * remote publication unchanged. No device I/O inside this callback.
+ * RU: AVM1 setLoopBack([enable=true]) использует монитор AVM2. Проверить
+ * получателя, привести необязательный аргумент; не менять публикацию.
+ * Callback не выполняет I/O устройства. */
+FVM_Result set_loopback(FVM_Context *context, FVM_Object *self, unsigned int count,
+    const FVM_Value *args, FVM_Value *out, void *)
+{
+    fvm_value_undefined(out);
+    if (!state(context, self))
+    {
+        return FVM_OK;
+    }
+    FVM_Value enabled;
+    fvm_value_boolean(&enabled, true);
+    const FVM_Result result = count ? fvm_exec_to_boolean(context, args, &enabled) : FVM_OK;
+    return result == FVM_OK ? fvm_microphone::set_monitor(*self, enabled.boolean != 0) : result;
+}
+
+
 /* EN: Copy local volume and stereo routing without modifying the captured mono block.
  * RU: Скопировать локальную громкость и стереоматрицу, сохраняя исходный моноблок. */
 void monitor_gains(const double *profile, FVM_ScriptSoundRequest &request)

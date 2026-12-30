@@ -17,8 +17,10 @@
 fid. Открытие, передача и закрытие синхронные, могут ждать; хост обязан
 вызывать их в сериализованном I/O-потоке. Не вызывать у владельца
 рендерера/UI, внутри обработчика ActionScript. Необязательное условие
-отмены опрашивается при open и I/O существующим StyxRPC; заимствовано
-до close. Короткая, отменённая или неудачная операция данных прекращает
+отмены проверяется до допуска ctl/data и после open данных; чтение ctl/data
+и запись данных отменяемы. Stop/state заимствованы до close. Обычные
+open/clunk по таймауту RPC в I/O-потоке; приобретённый data fid закрывается
+даже при гонке с отменой. Отдельного отложенного clunk на клиенте нет. Короткая, отменённая или неудачная операция данных прекращает
 fid с ошибкой; автоматических повторов нет. При разрыве закрыть свой
 поток. Clunk при разрыве — попытка, не гарантия удалённого эффекта.
 
@@ -55,7 +57,7 @@ if (status == FVM_OK)
 владеет очередью, жизненным циклом захвата и поколения, преобразованием
 формата и передачей у владельца. Этот низкоуровневый API автоматически
 не запускает поток захвата. Для вывода
-[`fvm_styxrpc_pcm_output`](../include/flashvm/styxrpc_pcm.h#L63) выдаёт существующие синхронные callback
+[`fvm_styxrpc_pcm_output`](../include/flashvm/styxrpc_pcm.h#L68) выдаёт существующие синхронные callback
 [`FVM_MediaOutput`](../include/flashvm/multimedia.h#L80) для хоста с I/O-потоком. Stop выполняет clunk точного
 fid и запрещает последующую запись; он не переоткрывает потенциально
 отозванное право. Не подключать к синхронному владельцу VM так, чтобы
@@ -77,8 +79,8 @@ fid и запрещает последующую запись; он не пер�
 отсутствие повторов. См. [сборку и тесты](../../disVM/native/media/TUTORIAL.ru.md).
 Это проверка точного исходника адаптера; также его объект собирается в
 штатной CMake 3.10 конфигурации FlashVM (C89, без необязательных кодеков
-и графики). Не является проверкой всего SWF-плеера со звуком.
-Автоматизация парного микшера вывода, захват AVM2 по URL, исключение обхода через все
+и графики). Отдельно интеграцию SWF проверяют [парный микрофон](STYX_RPC_PLAYER_MICROPHONE.ru.md)
+и [микшер парного плеера](STYX_RPC_PLAYER_AUDIO.ru.md). Захват AVM2 по URL, исключение обхода через все
 автономные фронтенды, камера, клавиатура/мышь/touch и физическая приёмка
 остаются открыты.
 
@@ -98,9 +100,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `FVM_STYX_PCM_CAPTURE` | macro / define | [include/flashvm/styxrpc_pcm.h:14](../include/flashvm/styxrpc_pcm.h#L14) |
 | `FVM_StyxPcm` | struct | [src/styxrpc/pcm.c:18](../src/styxrpc/pcm.c#L18) |
-| `fvm_styxrpc_pcm_close` | function | [include/flashvm/styxrpc_pcm.h:70](../include/flashvm/styxrpc_pcm.h#L70) |
-| `fvm_styxrpc_pcm_open` | function | [include/flashvm/styxrpc_pcm.h:31](../include/flashvm/styxrpc_pcm.h#L31) |
-| `fvm_styxrpc_pcm_output` | function | [include/flashvm/styxrpc_pcm.h:63](../include/flashvm/styxrpc_pcm.h#L63) |
-| `fvm_styxrpc_pcm_recv` | function | [include/flashvm/styxrpc_pcm.h:44](../include/flashvm/styxrpc_pcm.h#L44) |
-| `fvm_styxrpc_pcm_send` | function | [include/flashvm/styxrpc_pcm.h:54](../include/flashvm/styxrpc_pcm.h#L54) |
+| `fvm_styxrpc_pcm_close` | function | [include/flashvm/styxrpc_pcm.h:77](../include/flashvm/styxrpc_pcm.h#L77) |
+| `fvm_styxrpc_pcm_open` | function | [include/flashvm/styxrpc_pcm.h:36](../include/flashvm/styxrpc_pcm.h#L36) |
+| `fvm_styxrpc_pcm_output` | function | [include/flashvm/styxrpc_pcm.h:68](../include/flashvm/styxrpc_pcm.h#L68) |
+| `fvm_styxrpc_pcm_recv` | function | [include/flashvm/styxrpc_pcm.h:49](../include/flashvm/styxrpc_pcm.h#L49) |
+| `fvm_styxrpc_pcm_send` | function | [include/flashvm/styxrpc_pcm.h:59](../include/flashvm/styxrpc_pcm.h#L59) |
 <!-- source-links:end -->

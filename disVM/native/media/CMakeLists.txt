@@ -104,7 +104,9 @@ if(BUILD_TESTING)
         set_target_properties(disvm-pcm-capture-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
         add_test(NAME disvm-pcm-paired-capture COMMAND disvm-pcm-capture-test)
         add_test(NAME disvm-pcm-paired-overrun COMMAND disvm-pcm-capture-test overrun)
-        set_tests_properties(disvm-pcm-paired-capture disvm-pcm-paired-overrun PROPERTIES TIMEOUT 15)
+        add_test(NAME disvm-pcm-paired-retire-timeout COMMAND disvm-pcm-capture-test timeout)
+        set_tests_properties(disvm-pcm-paired-capture disvm-pcm-paired-overrun
+            disvm-pcm-paired-retire-timeout PROPERTIES TIMEOUT 15)
         add_executable(disvm-pcm-owner-test tests/capture_owner.c
             ../../../flashVM/src/styxrpc/player_microphone.c)
         target_include_directories(disvm-pcm-owner-test PRIVATE

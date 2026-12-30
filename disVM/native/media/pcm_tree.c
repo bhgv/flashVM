@@ -4,6 +4,7 @@
  */
 #include "pcm_tree.h"
 #include "pcm_queue_fid.h"
+#include "styxrpc/pcm_control.h"
 #include "phy.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -138,6 +139,17 @@ static int node_recv(void *cookie, uint64_t offset, void *bytes, size_t capacity
         return dvm_pcm_queue_fid_read(fid->queue, offset, bytes, capacity, used, cancelled, NULL);
     }
     *used = 0;
+    /* EN: A separate one-byte positional observation, never part of ctl text.
+     * This callback stays on the server owner; no wait for a cancelled reader.
+     * RU: Отдельное позиционное наблюдение в один байт, не часть текста ctl.
+     * Callback остаётся у владельца; не ждать отменённого читателя. */
+    if (offset == STYXRPC_PCM_CTL_RETIRE_OFFSET && capacity == 1)
+    {
+        *(unsigned char *)bytes = styxrpc_server_io_retiring() ?
+            STYXRPC_PCM_CTL_RETIRING : STYXRPC_PCM_CTL_IDLE;
+        *used = 1;
+        return 1;
+    }
     if (offset >= fid->tree->length)
     {
         return 1;

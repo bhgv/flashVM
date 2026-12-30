@@ -18,6 +18,8 @@ void fvm_styxrpc_pcm_close(FVM_StyxPcm *stream);
 
 stream: handle во владении или NULL. Результата нет; clunk для живого fid, освобождение буфера/handle. Может ждать; сериализовать с передачами на I/O worker. Снять заимствованные callback вывода перед close; stop/state не освобождаются. Clunk не доказывает остановку физического устройства при разрыве.
 
+Вызов заканчивает обычную ограниченную попытку clunk до возврата; отдельного отложенного cleanup клиента нет. Rclunk не доказывает завершение отложенного callback сервера. См. [завершение парного захвата](STYX_RPC_PLAYER_MICROPHONE.ru.md).
+
 [Пример и ограничения платформ](STYX_RPC_PCM.ru.md) · [Исполняемый тест](../../disVM/native/media/TUTORIAL.ru.md)
 
 <!-- source-links:start -->
@@ -30,5 +32,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_StyxPcm` | struct | [src/styxrpc/pcm.c:18](../src/styxrpc/pcm.c#L18) |
-| `fvm_styxrpc_pcm_close` | function | [include/flashvm/styxrpc_pcm.h:70](../include/flashvm/styxrpc_pcm.h#L70) |
+| `fvm_styxrpc_pcm_close` | function | [include/flashvm/styxrpc_pcm.h:77](../include/flashvm/styxrpc_pcm.h#L77) |
 <!-- source-links:end -->
