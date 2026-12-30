@@ -15,6 +15,18 @@ typedef struct FVM_PairedAudioSource
     unsigned channels;
 } FVM_PairedAudioSource;
 
+#define FVM_PAIRED_AUDIO_BUDGET (32UL * 1024UL * 1024UL)
+#define FVM_PAIRED_AUDIO_TICKETS 64U
+
+/* EN: Only numeric identities; never retain VM objects.
+ * RU: Только числовые идентификаторы; не хранить VM-объекты. */
+typedef struct FVM_PairedAudioTicket
+{
+    unsigned long instance, ticket, scope, source;
+    unsigned sound_id;
+    double end_frame;
+} FVM_PairedAudioTicket;
+
 typedef struct FVM_PairedAudio
 {
     FVM_PairedAudioSource source;
@@ -26,6 +38,8 @@ typedef struct FVM_PairedAudio
     int unavailable;
     int clear_requested;
     size_t pending_frames;
+    double mixed_frames, submitted_frames, dequeued_frames; /* Exact software FIFO epoch. */
+    FVM_PairedAudioTicket tickets[FVM_PAIRED_AUDIO_TICKETS];
     short pcm[FVM_STYX_PCM_QUEUE_MAX_BYTES / 2U]; /* Unacknowledged block, not remixed on refusal. */
 } FVM_PairedAudio;
 

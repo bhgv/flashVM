@@ -2,7 +2,8 @@
  * EN: Real SWF/mixer with a deterministic acknowledged worker double.
  * RU: Реальный SWF/микшер с детерминированным двойником подтверждаемого worker.
  */
-#include "../../src/styxrpc/player_audio.h"
+#include "../../src/styxrpc/player_audio_script.h"
+#include "flashvm/gc.h"
 #include "../../src/styxrpc/playback_internal.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/multimedia.h"
@@ -20,6 +21,8 @@ struct FVM_StyxPcmQueueWorker
     short sent[8];
     size_t frames;
 };
+#include "player-audio-fixture.h"
+
 static FVM_StyxPcmQueueWorker worker;
 static unsigned starts, destroys;
 
@@ -121,35 +124,6 @@ static void closed(void)
     worker.status.finished = 1;
 }
 
-/* EN: Build a one-frame source-only SWF containing 16 ramp samples and a
- * duplicate SyncNoMultiple event. No external asset or codec.
- * RU: Собрать однокадровый SWF из 16 отсчётов и повтора SyncNoMultiple.
- * Без внешнего ресурса или кодека. */
-static void load(FVM_Runtime *runtime, FVM_StyxRpcPlayback *p, FVM_ExecutionMode mode)
-{
-    unsigned char swf[] = {
-        'F','W','S',8, 67,0,0,0, 8,0, 0,12, 1,0,
-        0xa7,0x03, 7,0,0x3e, 16,0,0,0,
-        0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0,
-        0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0,
-        0xc3,0x03,7,0,0, 0xc3,0x03,7,0,16, 0x40,0, 0,0
-    };
-    unsigned i;
-    swf[4] = sizeof(swf);
-    for (i = 0; i < 16; ++i)
-    {
-        swf[23 + 2*i] = (unsigned char)(i + 1);
-        swf[24 + 2*i] = 4;
-    }
-    CHECK(fvm_context_create(runtime, &p->context) == FVM_OK);
-    CHECK(fvm_execution_set_mode(p->context, mode, 0) == FVM_OK);
-    CHECK(fvm_load_memory(p->context, swf, sizeof(swf)) == FVM_OK);
-    CHECK(fvm_standard_install(p->context) == FVM_OK);
-    CHECK(fvm_swf_root(p->context, &p->root) == FVM_OK);
-    ++p->scene_epoch;
-    p->state = PLAYBACK_READY;
-}
-
 static int poll(FVM_PairedAudio *a, FVM_StyxRpcPlayback *p)
 {
     int wait = -1;
@@ -186,7 +160,7 @@ static void suite(FVM_ExecutionMode mode)
     CHECK(fvm_paired_audio_parse(&a.source, args) && !fvm_paired_audio_parse(&a.source, bad));
     CHECK(!strcmp(a.source.path, args[0]));
     CHECK(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
-    load(runtime, &p, mode);
+    load_audio_movie(runtime, &p, mode);
     CHECK(poll(&a, &p) == -1 && starts == before);
     first_frame(&a, &p);
     CHECK(starts == before + 1 && worker.status.state == FVM_STYX_QUEUE_OPENING);
@@ -216,7 +190,7 @@ static void suite(FVM_ExecutionMode mode)
     CHECK(poll(&a, &p) == -1 && !a.pending_frames);
     /* New generation does not wait on I/O or open while the old fid retires. */
     fvm_context_destroy(p.context);
-    load(runtime, &p, mode);
+    load_audio_movie(runtime, &p, mode);
     CHECK(poll(&a, &p) == 10 && worker.status.state == FVM_STYX_QUEUE_STOPPING);
     first_frame(&a, &p);
     CHECK(starts == before + 1);
@@ -233,13 +207,123 @@ static void suite(FVM_ExecutionMode mode)
     fvm_runtime_destroy(runtime);
 }
 
+/* EN: Real AVM1 Sound method and completion dispatcher, not a synthetic request.
+ * RU: Настоящие методы AVM1 Sound и диспетчер завершения, не искусственный запрос. */
+static void invoke(FVM_Context *context, FVM_Object *object, const char *name,
+    unsigned argc, FVM_Value *args)
+{
+    FVM_Value out;
+    CHECK(fvm_object_call(context, object, name, argc, args, &out) == FVM_OK);
+}
+
+static FVM_Result on_complete(FVM_Context *context, FVM_Object *self, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    unsigned *calls = state;
+    (void)context;
+    (void)self;
+    (void)args;
+    CHECK(!argc);
+    ++*calls;
+    fvm_value_undefined(out);
+    return FVM_OK;
+}
+
+static void linked_suite(FVM_ExecutionMode mode)
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = NULL;
+    FVM_StyxRpcPlayback p = {0};
+    FVM_PairedAudio a = {0};
+    FVM_Object *sound = NULL;
+    FVM_Value arg;
+    char *args[] = {"dev/queue", "44100", "1"};
+    unsigned calls = 0, i;
+    CHECK(fvm_paired_audio_parse(&a.source, args));
+    CHECK(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
+    load_audio_movie(runtime, &p, mode);
+    CHECK(poll(&a, &p) == -1);
+    CHECK(fvm_construct(p.context, "Sound", 0, NULL, &sound) == FVM_OK);
+    CHECK(fvm_gc_pin(p.context, sound) == FVM_OK);
+    CHECK(fvm_value_string(&arg, "linked") == FVM_OK);
+    invoke(p.context, sound, "attachSound", 1, &arg);
+    CHECK(fvm_object_define_method_rooted(p.context, sound, "onSoundComplete",
+        on_complete, &calls, NULL) == FVM_OK);
+    invoke(p.context, sound, "start", 0, NULL);
+    p.state = PLAYBACK_RUNNING;
+    CHECK(poll(&a, &p) == 10);
+    ready();
+    poll(&a, &p);
+    complete(FVM_STYX_QUEUE_RESUME, FVM_OK, 0, 0);
+    poll(&a, &p);
+    expect_block(1);
+    CHECK(fvm_script_sound_poll(p.context) == FVM_OK && !calls);
+    fvm_value_number(&arg, 50);
+    invoke(p.context, sound, "setVolume", 1, &arg);
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 8, 0);
+    poll(&a, &p);
+    CHECK(a.submitted_frames == 8 && a.dequeued_frames == 0);
+    complete(FVM_STYX_QUEUE_STATUS, FVM_OK, 0, 0);
+    poll(&a, &p);
+    CHECK(worker.frames == 8 && worker.status.operation == FVM_STYX_QUEUE_SEND);
+    for (i = 0; i < 8; ++i)
+    {
+        short value = (short)((1024 + 9 + i) / 2);
+        CHECK(worker.sent[i] == value || worker.sent[i] == value + 1);
+    }
+    CHECK(fvm_script_sound_poll(p.context) == FVM_OK && !calls);
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 8, 0);
+    poll(&a, &p);
+    CHECK(a.submitted_frames == 16 && a.dequeued_frames == 8);
+    CHECK(fvm_script_sound_poll(p.context) == FVM_OK && !calls);
+    complete(FVM_STYX_QUEUE_STATUS, FVM_OK, 0, 0);
+    CHECK(poll(&a, &p) == -1 && a.dequeued_frames == 16);
+    CHECK(fvm_script_sound_poll(p.context) == FVM_OK && calls == 1);
+    CHECK(fvm_script_sound_poll(p.context) == FVM_OK && calls == 1);
+    /* EN: A stopped old SEND must not count towards a new Sound's completion.
+     * RU: Остановленный старый SEND не должен засчитываться новому Sound. */
+    invoke(p.context, sound, "start", 0, NULL);
+    poll(&a, &p);
+    CHECK(worker.status.operation == FVM_STYX_QUEUE_SEND);
+    CHECK(fvm_audio_stop_all(p.context) == FVM_OK);
+    invoke(p.context, sound, "start", 0, NULL);
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 8, 0);
+    poll(&a, &p);
+    CHECK(a.submitted_frames == 0 && a.mixed_frames == 0);
+    complete(FVM_STYX_QUEUE_CLEAR, FVM_OK, 0, 0);
+    poll(&a, &p);
+    CHECK(a.mixed_frames == 8 && a.submitted_frames == 0);
+    CHECK(fvm_script_sound_poll(p.context) == FVM_OK && calls == 1);
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 0, 0);
+    poll(&a, &p);
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 0, 0);
+    CHECK(poll(&a, &p) == -1 && a.dequeued_frames == 16);
+    CHECK(fvm_script_sound_poll(p.context) == FVM_OK && calls == 2);
+    /* EN: Selective Sound.stop cancels the ticket, but not a copied older tail.
+     * RU: Выборочный Sound.stop отменяет билет, но не ранее скопированный хвост. */
+    invoke(p.context, sound, "start", 0, NULL);
+    CHECK(poll(&a, &p) == 10 && worker.status.operation == FVM_STYX_QUEUE_SEND);
+    CHECK(fvm_value_string(&arg, "linked") == FVM_OK);
+    invoke(p.context, sound, "stop", 1, &arg);
+    complete(FVM_STYX_QUEUE_SEND, FVM_OK, 0, 0);
+    CHECK(poll(&a, &p) == -1);
+    CHECK(fvm_script_sound_poll(p.context) == FVM_OK && calls == 2);
+    fvm_context_destroy(p.context);
+    fvm_paired_audio_cancel(&a);
+    closed();
+    fvm_paired_audio_destroy(&a);
+    fvm_runtime_destroy(runtime);
+}
+
 int main(void)
 {
     suite(FVM_EXECUTION_INTERPRETER);
+    linked_suite(FVM_EXECUTION_INTERPRETER);
     if (fvm_jit_available())
     {
         suite(FVM_EXECUTION_JIT);
+        linked_suite(FVM_EXECUTION_JIT);
     }
-    puts("PASS paired authored audio queue owner");
+    puts("PASS paired authored and linked audio queue owner");
     return 0;
 }

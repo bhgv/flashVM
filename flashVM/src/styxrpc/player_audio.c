@@ -7,11 +7,11 @@
 #include "playback_internal.h"
 #include "flashvm/audio_stop.h"
 #include "flashvm/movieclip.h"
-#include "../swf/script_sound.h"
+#include "player_audio_script.h"
+#include "flashvm/swf_sound_output.h"
 #include <stdio.h>
 #include <string.h>
 
-#define AUDIO_BUDGET (32UL * 1024UL * 1024UL)
 #define AUDIO_POLL_MS 10
 #define AUDIO_AHEAD_DIVISOR 20U /* At most 50 ms in the remote software FIFO. */
 
@@ -37,6 +37,7 @@ static FVM_Result stop_all(void *state)
 {
     FVM_PairedAudio *audio = state;
     audio->pending_frames = 0;
+    fvm_paired_audio_reset_clock(audio);
     audio->clear_requested = audio->worker && !audio->retiring;
     return audio->mixer ? fvm_swf_sound_mixer_stop_all(audio->mixer) : FVM_OK;
 }
@@ -89,9 +90,17 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
             profile.operation = FVM_SCRIPT_SOUND_STOP;
             profile.sound_id = event.sound_id;
             profile.scope = 0;
-            return fvm_script_sound_mixer_control(audio->mixer, &profile);
+            result = fvm_script_sound_mixer_control(audio->mixer, &profile);
         }
-        return fvm_swf_sound_mixer_stop_id(audio->mixer, event.sound_id);
+        else
+        {
+            result = fvm_swf_sound_mixer_stop_id(audio->mixer, event.sound_id);
+        }
+        if (result == FVM_OK)
+        {
+            fvm_paired_audio_cancel_tickets(audio, 0, 0, profile.source, event.sound_id);
+        }
+        return result;
     }
     if (event.flags & FVM_SWF_SOUND_EVENT_NO_MULTIPLE)
     {
@@ -112,12 +121,12 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
     result = fvm_swf_sound_mixer_storage_info(audio->mixer, &storage);
     if (result == FVM_OK)
     {
-        result = fvm_swf_sound_voice_open_bounded(context, ordinal, AUDIO_BUDGET - storage.retained_bytes, &voice);
+        result = fvm_swf_sound_voice_open_bounded(context, ordinal, FVM_PAIRED_AUDIO_BUDGET - storage.retained_bytes, &voice);
     }
     if (result == FVM_OK)
     {
         fvm_script_sound_voice_set_profile(voice, &profile);
-        result = fvm_swf_sound_mixer_submit_prepared_bounded(audio->mixer, &voice, AUDIO_BUDGET);
+        result = fvm_swf_sound_mixer_submit_prepared_bounded(audio->mixer, &voice, FVM_PAIRED_AUDIO_BUDGET);
     }
     fvm_swf_sound_voice_close(voice);
     return result;
@@ -147,7 +156,7 @@ static FVM_Result activate(FVM_PairedAudio *audio, FVM_StyxRpcPlayback *playback
     config.channels = audio->source.channels;
     config.voice_capacity = FVM_SWF_SOUND_MIXER_MAX_VOICES;
     config.flags = FVM_SWF_SOUND_MIXER_CONVERT;
-    result = fvm_swf_sound_mixer_create_bounded(&config, AUDIO_BUDGET, &audio->mixer);
+    result = fvm_swf_sound_mixer_create_bounded(&config, FVM_PAIRED_AUDIO_BUDGET, &audio->mixer);
     if (result == FVM_OK)
     {
         fvm_script_sound_init_master(playback->context, audio->mixer);
@@ -156,6 +165,10 @@ static FVM_Result activate(FVM_PairedAudio *audio, FVM_StyxRpcPlayback *playback
     if (result == FVM_OK)
     {
         result = fvm_movieclip_set_sound_callback(playback->context, sound_event, audio);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_script_sound_set_callback(playback->context, fvm_paired_audio_script, audio);
     }
     if (result != FVM_OK)
     {
@@ -167,11 +180,23 @@ static FVM_Result activate(FVM_PairedAudio *audio, FVM_StyxRpcPlayback *playback
 
 /* EN: Shorten sleep only while an operation or playback needs servicing.
  * RU: Сократить ожидание только для операции или активного воспроизведения. */
-static void wake_soon(int *wait_ms)
+static void wake_soon(const FVM_PairedAudio *audio, int *wait_ms)
 {
-    if (*wait_ms < 0 || *wait_ms > AUDIO_POLL_MS)
+    /* EN: High-rate blocks can be shorter than 10 ms; check within half a block.
+     * RU: При высокой частоте блок может быть короче 10 мс; проверить за полблока. */
+    unsigned block = FVM_STYX_PCM_QUEUE_MAX_BYTES / (2U * audio->source.channels);
+    int delay = (int)(block * 1000U / (2U * audio->source.rate));
+    if (delay < 1)
     {
-        *wait_ms = AUDIO_POLL_MS;
+        delay = 1;
+    }
+    if (delay > AUDIO_POLL_MS)
+    {
+        delay = AUDIO_POLL_MS;
+    }
+    if (*wait_ms < 0 || *wait_ms > delay)
+    {
+        *wait_ms = delay;
     }
 }
 
@@ -202,6 +227,10 @@ static FVM_Result pump(FVM_PairedAudio *audio, int running, size_t active, int *
         }
         if (status.operation == FVM_STYX_QUEUE_SEND && status.result == FVM_OK)
         {
+            if (!audio->clear_requested)
+            {
+                audio->submitted_frames += (double)audio->pending_frames;
+            }
             audio->pending_frames = 0;
         }
         else if (status.result != FVM_OK &&
@@ -212,13 +241,24 @@ static FVM_Result pump(FVM_PairedAudio *audio, int running, size_t active, int *
     }
     else if (status.state != FVM_STYX_QUEUE_IDLE)
     {
-        wake_soon(wait_ms);
+        wake_soon(audio, wait_ms);
         return FVM_OK;
     }
-    if (!status.info_valid || !status.info.capacity_frames ||
+    if (!status.info_valid || status.info.rate != audio->source.rate ||
+        status.info.channels != audio->source.channels || !status.info.capacity_frames ||
         status.info.queued_frames > status.info.capacity_frames)
     {
         return FVM_ERROR;
+    }
+    /* EN: Confirm removal from the software FIFO, not from the DAC.
+     * RU: Подтверждение выхода из программной FIFO, не из ЦАП. */
+    if (!audio->clear_requested)
+    {
+        double dequeued = audio->submitted_frames - status.info.queued_frames;
+        if (dequeued > audio->dequeued_frames)
+        {
+            audio->dequeued_frames = dequeued;
+        }
     }
     target = audio->source.rate / AUDIO_AHEAD_DIVISOR;
     if (target > status.info.capacity_frames)
@@ -247,6 +287,10 @@ static FVM_Result pump(FVM_PairedAudio *audio, int running, size_t active, int *
             {
                 frames = active;
             }
+            if (audio->mixed_frames > FVM_SWF_SOUND_OUTPUT_MAX_CLOCK - (double)frames)
+            {
+                return FVM_UNSUPPORTED;
+            }
             result = fvm_swf_sound_mixer_read(audio->mixer, frames, audio->pcm,
                 sizeof(audio->pcm) / sizeof(audio->pcm[0]), &written);
             if (result != FVM_OK || written != frames * audio->source.channels)
@@ -254,6 +298,7 @@ static FVM_Result pump(FVM_PairedAudio *audio, int running, size_t active, int *
                 return result == FVM_OK ? FVM_ERROR : result;
             }
             audio->pending_frames = frames;
+            audio->mixed_frames += (double)frames;
         }
         if (audio->pending_frames && audio->pending_frames <= room)
         {
@@ -277,7 +322,7 @@ static FVM_Result pump(FVM_PairedAudio *audio, int running, size_t active, int *
         {
             audio->clear_requested = 0;
         }
-        wake_soon(wait_ms);
+        wake_soon(audio, wait_ms);
     }
     return FVM_OK;
 }
@@ -311,7 +356,7 @@ FVM_Result fvm_paired_audio_poll(FVM_PairedAudio *audio, FVM_StyxRpcPlayback *pl
         }
         if (!status.finished)
         {
-            wake_soon(wait_ms);
+            wake_soon(audio, wait_ms);
             return FVM_OK;
         }
         fvm_styxrpc_pcm_queue_worker_destroy(audio->worker);
@@ -343,7 +388,7 @@ FVM_Result fvm_paired_audio_poll(FVM_PairedAudio *audio, FVM_StyxRpcPlayback *pl
         if (result != FVM_OK)
         {
             fail(audio, result);
-            wake_soon(wait_ms);
+            wake_soon(audio, wait_ms);
         }
     }
     return FVM_OK;
@@ -355,6 +400,7 @@ void fvm_paired_audio_cancel(FVM_PairedAudio *audio)
 {
     audio->pending_frames = 0;
     audio->clear_requested = 0;
+    fvm_paired_audio_reset_clock(audio);
     if (audio->worker)
     {
         fvm_styxrpc_pcm_queue_worker_stop(audio->worker);

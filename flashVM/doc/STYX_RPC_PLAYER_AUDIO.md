@@ -1,4 +1,4 @@
-# Authored SWF sound in the DisVM-paired player
+# Authored and linked SWF sound in the DisVM-paired player
 
 [Русский](STYX_RPC_PLAYER_AUDIO.ru.md) · [Player](STYX_RPC_PLAYER.md) ·
 [DQP1 API](STYX_RPC_PCM_QUEUE.md) · [Worker API](STYX_RPC_PCM_QUEUE_WORKER.md) ·
@@ -54,12 +54,42 @@ the option disables this output path; no implied device grant.
 - Player pause/resume is sent as an acknowledged DQP1 control; all-voice
   stop discards prepared PCM and orders CLEAR after any older in-flight SEND.
   Paused/idle workers do not repeatedly query the queue. An active worker
-  is checked at owner safe points with a maximum requested wait of 10 ms.
+  is checked at owner safe points with a maximum requested wait of 10 ms, or half a block at high rates (minimum 1 ms).
 - On movie replacement, the old worker is cancelled and its exact fid
   retired before another device open. Until retirement completes, the new
   movie may prepare bounded voices but cannot send them to the old fid.
   Shutdown cancels before closing the session and joins after transport
   shutdown.
+
+## Sound from ActionScript
+
+A dictionary sound exported under the linkage name `linked` can use the
+ordinary AVM1 API:
+
+```actionscript
+var sound:Sound = new Sound();
+sound.attachSound("linked");
+sound.setVolume(50);
+sound.onSoundComplete = function() { trace("linked sound dequeued"); };
+sound.start(0, 1);
+```
+
+START, STOP, matrix/volume/pan, position and peaks use the existing mixer.
+Finite PCM already supplied by the script API can also be mixed; this route
+adds no file or device opening APIs. Position and peaks describe the mixed
+cursor, not the DAC.
+
+A fixed table holds at most 64 latest Sound tickets. Each completion deadline
+is the mixed cursor (including an unacknowledged block) plus the voice's
+converted output duration. Only acknowledged SEND increases the submitted
+cursor; submitted frames minus confirmed queued frames advance the dequeue
+cursor. Neither mailbox admission nor mixing itself triggers
+`onSoundComplete`. StopSounds, generation change and failure clear tickets
+and clocks: an older SEND acknowledged after StopSounds is not credited to
+the new playback. Selective STOP cancels matching tickets without removing
+already mixed tails.
+
+[Controller](../src/styxrpc/player_audio.c) · [Sound and tickets](../src/styxrpc/player_audio_script.c) · [Source-only SWF test](../tests/styxrpc/player-audio.c) · [End-to-end Styx test](../tests/styxrpc/player-audio-wire.c).
 
 ## Verification and limits
 
@@ -68,12 +98,12 @@ deterministic worker double: original PCM, SyncNoMultiple while a mixer
 voice is active, full refusal, pause, StopSounds, generation change, sticky
 failure, and interpreter/JIT. The independent DisVM native media tests
 exercise the real DQP1 client/worker wire protocol and SDL dummy provider.
-Neither test measures physical presentation time.
+The real AVM1 Sound method test exercises attachSound/start/setVolume and onSoundComplete against controlled FIFO drainage, including selective stop and a stale SEND after StopSounds. The end-to-end test combines the actual SWF mixer, DQP1 worker and separate DisVM PCM tree process over a socket: 16 exact samples per movie, interpreter/JIT generations, old fid closed before new open. None of these tests measures physical presentation time.
 
-This is the authored event-sound slice, not full AIR multimedia support.
+This is the authored and linked sound slice, not full AIR multimedia support.
 Per-sound Stop/NoMultiple currently concern live mixer voices; an already
 mixed or queued tail is not selectively removed or counted. StopSounds
-clears the whole queue asynchronously. Linked script Sound, progressive
+clears the whole queue asynchronously. Progressive
 and root/child timeline streams, completion at device presentation time,
 clock synchronization, loopback/AEC and physical platform acceptance
 remain open. Hardware may have buffered samples outside the DQP1 FIFO.
