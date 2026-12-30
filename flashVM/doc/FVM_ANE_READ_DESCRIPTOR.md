@@ -90,6 +90,7 @@ ctest -R '^flashvm_tests_ane_archive$' --output-on-failure
 The [test](../tests/ane_archive.c) builds its own ZIP records and checks
 stored/DEFLATE, streaming, duplicate paths, mismatches, bad CRC, truncated
 input, capacity and descriptor limits. See the [implementation](../src/capi/ane_archive.c).
+[Next: select platform metadata from XML](FVM_ANE_SELECT_PLATFORM.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -2,6 +2,11 @@
 
 [Русский](AIR_RUNTIME.ru.md) · [Roadmap](AIR_COMPATIBILITY_ROADMAP.md) · [Player](SWF43_SUBSET.md)
 
+<a id="ane-metadata"></a>
+## v0.2898 — Select ANE platform metadata
+
+After container inspection, the host can [select exact platform metadata](FVM_ANE_SELECT_PLATFORM.md). Borrowed ID, version, name and native-field slices do not grant execution. The complete supported XML subset is checked; entities, DTD and duplicate platforms are rejected. Request default explicitly. ABI matching, library validation, FRE and ExtensionContext are open.
+
 <a id="ane-container"></a>
 ## v0.2897 — ANE container inspection
 

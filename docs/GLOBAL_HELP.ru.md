@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[R55: Выбор метаданных платформы ANE](../flashVM/doc/FVM_ANE_SELECT_PLATFORM.ru.md).
+
 [R55: Чтение XML-дескриптора ANE](../flashVM/doc/FVM_ANE_READ_DESCRIPTOR.ru.md).
 
 [Заимствованный срез встроенного изображения GLB](../common/modelio/doc/modelio_gltf_view_image.ru.md) — Объявленный тип PNG/JPEG и ограниченный диапазон BIN, без открытия URI и декодирования пикселей.

@@ -11,7 +11,7 @@
 #include <string.h>
 
 static const char name[] = "META-INF/ANE/extension.xml"; /* Canonical path / Канонический путь. */
-static const char xml[] = "<extension xmlns=\"http://ns.adobe.com/air/extension/3.5\"><id>org.flashvm.test</id></extension>"; /* Original bytes / Собственный XML. */
+static const char xml[] = "<extension xmlns=\"http://ns.adobe.com/air/extension/3.5\"><id>org.flashvm.test</id><versionNumber>1.0</versionNumber><platforms><platform name=\"default\"><applicationDeployment/></platform></platforms></extension>"; /* Original bytes / Собственный XML. */
 static unsigned char archive[FVM_ANE_DESCRIPTOR_LIMIT + 4096]; /* Generated ZIP / Сгенерированный ZIP. */
 static unsigned char plain[FVM_ANE_DESCRIPTOR_LIMIT + 1]; /* Boundary input / Вход на границе. */
 static unsigned char output[FVM_ANE_DESCRIPTOR_LIMIT + 1]; /* Tested buffer / Проверяемый буфер. */
@@ -163,12 +163,21 @@ int main(void)
     size_t length = sizeof(xml) - 1;
     size_t i;
     int ok = 1;
+    FVM_ANEInfo metadata;
     size = build((const unsigned char *)xml, length, 0, 0, 0);
     if (!size)
     {
         return 1;
     }
     ok = check("stored", size, length, FVM_OK, xml, length) && ok;
+    metadata.struct_size = sizeof(metadata);
+    if (fvm_ane_select_platform((const char *)output, length, "default", 7,
+        &metadata) != FVM_OK || metadata.deployment != FVM_ANE_APPLICATION ||
+        metadata.id.size != 16 || memcmp(metadata.id.data, "org.flashvm.test", 16))
+    {
+        fputs("archive-to-metadata selection failed\n", stderr);
+        return 1;
+    }
     ok = check("short output", size, length - 1, FVM_INVALID_ARGUMENT, NULL, 0) && ok;
     ok = check("missing last byte", size - 1, length, FVM_ERROR, NULL, 0) && ok;
     for (i = 0; i < 30; ++i)

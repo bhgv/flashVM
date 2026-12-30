@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[R55: Select ANE platform metadata](FVM_ANE_SELECT_PLATFORM.md).
+
 [R55: Read the ANE XML descriptor](FVM_ANE_READ_DESCRIPTOR.md).
 
 [One AS3 button with interchangeable C and DisVM handlers](../examples/embedding/lease_button/README.md) — Source-built SWF, real DSO, DisVM, handler replacement and revocation: a click-driven lesson in both VM modes.

@@ -1,5 +1,7 @@
 # Global project help
 
+[R55: Select ANE platform metadata](../flashVM/doc/FVM_ANE_SELECT_PLATFORM.md).
+
 [R55: Read the ANE XML descriptor](../flashVM/doc/FVM_ANE_READ_DESCRIPTOR.md).
 
 [Borrowed embedded GLB image bytes](../common/modelio/doc/modelio_gltf_view_image.md) — PNG/JPEG declared type and bounded BIN range; no URI resolution or pixel decoding.

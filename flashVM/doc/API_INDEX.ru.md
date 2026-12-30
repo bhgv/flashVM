@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[R55: Выбор метаданных платформы ANE](FVM_ANE_SELECT_PLATFORM.ru.md).
+
 [R55: Чтение XML-дескриптора ANE](FVM_ANE_READ_DESCRIPTOR.ru.md).
 
 [Одна кнопка AS3 со сменными обработчиками C и DisVM](../examples/embedding/lease_button/README.ru.md) — Исходник SWF, настоящая DSO, DisVM, переключение и отзыв функций: урок с кликами и двумя режимами VM.

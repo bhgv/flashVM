@@ -91,6 +91,7 @@ ctest -R '^flashvm_tests_ane_archive$' --output-on-failure
 [Тест](../tests/ane_archive.c) сам строит записи ZIP и проверяет stored/DEFLATE,
 потоковую запись, повторы пути, несоответствия, неверный CRC, усечение входа,
 ёмкость и ограничения дескриптора. См. [реализацию](../src/capi/ane_archive.c).
+[Следующий шаг: выбрать платформу из XML](FVM_ANE_SELECT_PLATFORM.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

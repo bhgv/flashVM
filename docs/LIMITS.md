@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-30 | **0.2898:** ANE XML: up to 256 KiB, 128 unique exact platform names; selector up to 256 KiB. Spans borrow input; no tree or entity expansion. | Invalid selector INVALID_ARGUMENT; XML/platform cap or duplicate ERROR; output unchanged. [Contract](../flashVM/doc/FVM_ANE_SELECT_PLATFORM.md) · [Test](../flashVM/tests/ane_metadata.c). |
 | 2026-12-30 | **0.2897:** ANE ZIP32: descriptor 256 KiB decoded, 512 KiB encoded, at most 65,534 entries and 65,535 comment bytes. | Descriptor caps return ERROR; ZIP64/split unsupported; outputs unchanged. [Contract](../flashVM/doc/FVM_ANE_READ_DESCRIPTOR.md) · [Test](../flashVM/tests/ane_archive.c). |
 | 2026-12-30 | Source gutter bitmaps share the existing text raster cache of 256 entries and 8 MiB, or a smaller configured memory budget. An exact opaque crop fully inside the output may be retained by its uint32 paint revision. | The ordinary clipped replay handles budget misses, fractional bounds, transparency and exhausted revisions. [Cache](../flashVM/src/render/movie_raster_cache.cpp) · [Capture and worker replay](../flashVM/src/render/movie_raster_opaque_crop.inc) |
 | 2026-12-30 | **0.2884:** glTF sampler integer enums admit only defined values; source/sampler use existing 0..INT_MAX−1 range. | Existing parser budget, no new fixed count cap; failures preserve out. [API](../common/modelio/doc/modelio_gltf_decode_texture.md) · [Test](../common/modelio/tests/gltf_texture_test.c) |
