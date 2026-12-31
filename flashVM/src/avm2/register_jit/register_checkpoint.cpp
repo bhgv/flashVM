@@ -66,7 +66,7 @@ bool register_slice_allowed(const Invocation &state, const RegisterLoopHeader &h
     }
     if (state.diagnostic)
     {
-        return !header.calls && (!mode.breakpoint_handler ||
+        return !header.returns && !header.calls && (!mode.breakpoint_handler ||
             (!has_offset_point(state, first, header.exit) &&
              !state.diagnostic->has_line_stop(header.first_mark, header.last_mark)));
     }
@@ -80,6 +80,10 @@ try
 {
     FVM_Context *context = state.context;
     state.next = next;
+    if (state.returned)
+    {
+        return fvm_worker_checkpoint(context, context->worker);
+    }
     if (state.diagnostic)
     {
         state.diagnostic->locate(state.operations[next]);

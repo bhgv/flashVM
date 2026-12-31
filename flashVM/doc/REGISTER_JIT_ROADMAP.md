@@ -13,12 +13,13 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.2985
+## Remaining work after v0.2989
 
 1. Extend Linux x64 coverage from verified regions to full hot methods.
-   Keep live values through control-flow joins and compile the caller's
-   own returns. Extend guarded numeric calls to more receiver shapes and
-   effectful callees. Track live values and executed definitions at every exit.
+   Extend direct returns from forward numeric methods to paths through loops,
+   effectful operations and dynamic fallbacks. Extend guarded numeric calls
+   to more receiver shapes and effectful callees. Track live values and
+   executed definitions at every exit.
    Verify resumption after effects, exception handlers and source-level stops.
    Measure cold compilation separately from warm execution.
 2. Share checked IR and exit descriptions between emitters. Specify the
@@ -1210,6 +1211,50 @@ flashvm_tests_avm2_register_callee_bounds --benchmark-forward-swf out/ForwardCal
 ```
 
 [AS3 source tab replay](../../ide/as3/MEASURE.md#typed-x64-calls-in-the-as3-tab-replay)
+
+### v0.2989. Direct returns from x64 register methods
+
+One bounded native region can cover the forward body of a callback-free
+AVM2 method through its numeric or bare returns. The receiver scope prologue
+still has its own ABC entry. Reachable numeric returns share one result
+cell. The lowering applies the declared `int` or `uint` conversion on each
+return path and preserves Number values including signed zero.
+
+A completed region publishes the result directly to the invocation and
+jumps to the native epilogue. Its numeric locals and comparison temporaries
+need no frame writeback. Entry guards preserve the ordinary instruction
+path for failed dispatch, insufficient work or source debugging. Worker
+control retains the checkpoint at method exit.
+
+The ABC fixture exercises both early returns, signed and unsigned result
+coercions, bare returns, exact work limits and a source breakpoint at
+`return` with the updated local visible. Indexed reads keep their ordinary
+entry and resume rules. The container fixture covers the case where a key
+changes before the lookup in a return arm.
+
+The x64 change was measured against v0.2985 in 121 alternating pairs per
+workload. Each timing for the SWFs and forward-call fixtures covers 12,000
+calls. Times are medians in milliseconds. Speedup columns show the new
+register JIT against the new interpreter and stack JIT, and the median of
+the paired register JIT ratios against v0.2985.
+
+| Workload | Interpreter, ms | Stack JIT, ms | x64 before → after, ms | Against interpreter / stack | Paired x64 speedup | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Compiled `ForwardCalls.swf` | 37.390 | 34.460 | 20.918 → 17.621 | 2.12× / 1.96× | 1.192× | 118 / 121 |
+| Compiled nested branches | 39.564 | 36.340 | 23.223 → 19.080 | 2.07× / 1.90× | 1.217× | 117 / 121 |
+| ABC forward call taken | 21.606 | 21.544 | 12.370 → 11.378 | 1.90× / 1.89× | 1.082× | 110 / 121 |
+| ABC forward call skipped | 10.646 | 10.538 | 9.789 → 8.773 | 1.21× / 1.20× | 1.111× | 115 / 121 |
+
+Native entries on the compiled nested-branch workload fell from 84,009
+to 60,005. The compiled `ForwardCalls.swf` kept 48,004 native entries. A
+representative method region had two guarded inline callees and 1,003 bytes
+of x64 code without a machine `call` instruction. Across 121 pairs of
+fresh processes, median thread CPU time for the two forward compilation
+passes was 0.092537 → 0.089292 ms.
+
+[Selection](../src/avm2/register_jit/register_return_body.inc) · [Flow](../src/avm2/register_jit/register_flow.cpp) · [Exit routing](../src/avm2/native.cpp) · [Result publication](../src/avm2/register_jit/register_loop_runtime.cpp) · [Method return fixture](../tests/avm2_register_method_returns.inc)
+
+[AS3 source tab replay](../../ide/as3/MEASURE.md#direct-x64-returns-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

@@ -382,7 +382,7 @@ bool check(Scenario scenario, const char *expected, bool require)
             const Outcome out = play(swf, Modes[mode], limit);
             const unsigned long native = mode == 2 && scenario == RoutedChainExternal ? 4 :
                 mode == 2 && scenario != Convert && scenario != WrongArity &&
-                scenario != OtherReceiver && scenario != BranchString && scenario != BranchSharedArm &&
+                scenario != OtherReceiver && scenario != BranchString &&
                 scenario != PredicateString && scenario != RoutedOldNaN && scenario != RoutedChainCross &&
                 scenario != NestedUndefined && scenario != NestedExternal ? 3 : 2;
             if (out.status != interpreted.status || out.work != interpreted.work || out.lines != interpreted.lines ||

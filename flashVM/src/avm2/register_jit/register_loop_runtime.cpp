@@ -286,7 +286,8 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     {
         stack.pop_back();
     }
-    for (size_t i = 0; i < header.homes; ++i)
+    const size_t writebacks = header.returns ? 0 : header.homes;
+    for (size_t i = 0; i < writebacks; ++i)
     {
         RegisterHome home;
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
@@ -342,6 +343,25 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     const unsigned long work = header.branching ? consumed : consumed * (header.maximum_work.fixed + text_work);
     state.context->avm1_steps += work;
     state.steps += work - inline_work - consumed * text_work;
+    if (header.returns)
+    {
+        if (header.return_cell)
+        {
+            RegisterHome output;
+            std::memcpy(&output, homes + (header.return_cell - 1) * sizeof(output), sizeof(output));
+            if (output.word)
+            {
+                int32_t result;
+                std::memcpy(&result, words + header.return_cell, sizeof(result));
+                fvm_value_number(&state.result, result);
+            }
+            else
+            {
+                fvm_value_number(&state.result, static_cast<double>(words[header.return_cell]));
+            }
+        }
+        state.returned = true;
+    }
     state.condition = outcome == 1;
     if (state.condition)
     {
@@ -451,6 +471,10 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
         else
         {
             RegisterLoopFrame::run<int32_t>(state, child, header, remaining, observed);
+        }
+        if (state.returned)
+        {
+            return context->worker ? register_slice_checkpoint(state, state.next, gc_frame) : FVM_OK;
         }
         if (!observed || previous == context->avm1_steps)
         {

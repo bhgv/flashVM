@@ -136,7 +136,7 @@ bool take_register_branch(RegisterLowering &state, RegisterCondition &condition)
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
-                          bool branch, RegisterCondition &condition)
+                          bool branch, RegisterCondition &condition, Opcode terminal)
 {
     condition.left = condition.right = NoRegisterValue;
     size_t limit = end;
@@ -146,19 +146,22 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
     }
     for (size_t i = first; i < limit;)
     {
-        const size_t indexed = lower_register_index(state, operations, i, limit);
+        /* EN: Index reads need their own resume rules. / RU: Для индексов нужны отдельные правила возврата. */
+        const size_t indexed = state.loop.returns ? 0 : lower_register_index(state, operations, i, limit);
         if (indexed == NoRegisterValue)
         {
             return false;
         }
-        const size_t consumed = indexed ? indexed : lower_register_text(state, operations + i, limit - i);
+        const size_t consumed = indexed || state.loop.returns ? indexed :
+            lower_register_text(state, operations + i, limit - i);
         if (!consumed && !lower_register_operation(state, operations[i]))
         {
             return false;
         }
         i += consumed ? consumed : 1;
     }
-    return branch ? take_register_branch(state, condition) : state.stack.empty();
+    return branch ? take_register_branch(state, condition) :
+        terminal == Nop ? state.stack.empty() : lower_register_return(state, terminal);
 }
 
 
@@ -345,7 +348,8 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     RegisterLoopHeader header = {exit, loop.maximum_work, 0, loop.homes.size(), loop.binary64,
                                  loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_labels ? 1 : loop.inline_work,
                                  loop.inline_bytes, loop.inline_depth, loop.borrows.size(),
-                                 !loop.blocks.empty(), loop.once, loop.unary || loop.binary, deferred_calls, loop.texts.size(),
+                                 !loop.blocks.empty(), loop.once, loop.unary || loop.binary, deferred_calls,
+                                 loop.returns, loop.return_cell, loop.texts.size(),
                                  !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size(),
                                  0, 0, loop.indexed, 0};
     /* EN: Verification appends marks in body order. An inherited line has no stop
@@ -444,7 +448,7 @@ void reset_register_locals(const RegisterLoop &loop, fvm_detail::vector<size_t> 
 {
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
-        if (register_local_home(loop.homes[i].source))
+        if (register_local_home(loop.homes[i].source) && loop.homes[i].slot != NoRegisterValue)
         {
             by_local[loop.homes[i].slot] = NoRegisterValue;
         }

@@ -283,6 +283,7 @@ bool emit_staged_update(const FVM_AVM2Movie &movie, const Method &method, const 
 
 
 #include "register_materialized_branch.inc"
+#include "register_return_body.inc"
 }
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
@@ -295,6 +296,10 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
     control_entries(movie, method, operations, entries);
     fvm_detail::vector<size_t> by_local(method.locals);
     std::fill(by_local.begin(), by_local.end(), NoRegisterValue);
+    if (emit_return_body(movie, method, operations, parent, gates, by_local, scan_left, available_actions, code_left))
+    {
+        return;
+    }
     size_t first = 0;
     while (first + 1 < method.length && available_actions && scan_left && code_left)
     {

@@ -254,6 +254,8 @@ struct RegisterLoop
     fvm_detail::vector<RegisterIndexExit> index_exits; /* Ordered in-region fallback points. */
     bool indexed;        /* Uses guarded numeric indexing. */
     bool once;           /* A forward fragment without an internal back edge. */
+    bool returns;        /* Every reachable exit returns from the current method. */
+    size_t return_cell;  /* One-based result cell, or zero for an undefined return. */
     MathUnary unary;     /* Optional pure C ABI Number kernel taking one argument. */
     MathBinary binary;   /* Optional pure C ABI Number kernel taking two arguments. */
 };
@@ -287,6 +289,8 @@ struct RegisterLoopHeader
     bool once;      /* Execute only one forward passage. */
     bool math;      /* Validate and consume the Math receiver at the top of the incoming stack. */
     bool deferred_calls; /* Validate pure forward calls before publishing the transfer cells. */
+    bool returns;        /* Publish the result instead of restoring the caller's locals. */
+    size_t return_cell;  /* One-based numeric result cell, or zero for an undefined return. */
     size_t texts;   /* Number of ASCII descriptors after the field and call records. */
     bool inline_cycles; /* A whole iteration can contain a repeated inlined body. */
     size_t count_ranges; /* Number of dynamic count ranges following the text descriptors. */

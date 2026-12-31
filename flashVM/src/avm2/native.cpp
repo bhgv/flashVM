@@ -133,8 +133,9 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
             FVM_JitAction &gate = code.actions[index];
             gate.offset = index++;
             gate.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_loop>, static_cast<unsigned int>(gates[i].child)));
-            gate.branch = gates[i].resumes ? FVM_JIT_REGISTER_ROUTE : FVM_JIT_CONDITIONAL;
-            gate.target = labels[gates[i].exit];
+            const bool returns = gates[i].exit == method.length;
+            gate.branch = returns || gates[i].resumes ? FVM_JIT_REGISTER_ROUTE : FVM_JIT_CONDITIONAL;
+            gate.target = returns ? FVM_JIT_EXIT_LABEL : labels[gates[i].exit];
             gate.register_pc = static_cast<unsigned int>(gates[i].exit);
             if (gates[i].resumes)
             {

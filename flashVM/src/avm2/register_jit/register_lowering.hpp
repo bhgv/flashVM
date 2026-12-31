@@ -229,10 +229,15 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
  * RU: Перевести оператор или арифметическую команду внутри цикла. */
 bool lower_register_operation(RegisterLowering &state, const Instruction &ins);
 
-/* EN: Consume the numeric inputs of a verified branch, including a fused comparison when possible.
- * RU: Снять числовые операнды проверенного перехода с объединением сравнения, когда это возможно. */
+/* EN: Lower [first,end), then consume the operands of a branch or terminal return if supplied.
+ * RU: Перевести [first,end), затем снять операнды перехода либо заключительного возврата, если он задан. */
 bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
-                          bool branch, RegisterCondition &condition);
+                          bool branch, RegisterCondition &condition, Opcode terminal = Nop);
+
+
+/* EN: Lower a numeric or bare return into the current method's result cell.
+ * RU: Перевести числовой или пустой возврат в ячейку результата текущего метода. */
+bool lower_register_return(RegisterLowering &state, Opcode terminal);
 
 /* EN: Check that the bound receivers and text inputs remain stable over the entire region.
  * RU: Проверить неизменность получателей и строковых входов на всём участке. */

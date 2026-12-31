@@ -38,11 +38,15 @@ void join_register_definitions(size_t target, const size_t *defined, size_t widt
 bool classify_nested_arms(RegisterLoop &loop)
 {
     const size_t homes = loop.homes.size();
+    if (!homes)
+    {
+        return loop.returns;
+    }
     const size_t count = loop.blocks.size();
     const size_t width = (homes + DefinitionWordBits - 1) / DefinitionWordBits;
     fvm_detail::vector<size_t> incoming((count + 1) * width);
     fvm_detail::vector<unsigned char> seen(count + 1);
-    fvm_detail::vector<size_t> writers(homes); /* Zero, one-based writing block, or NoRegisterValue for several. */
+    fvm_detail::vector<size_t> writers(loop.returns ? 0 : homes); /* Zero, one-based writing block, or NoRegisterValue. */
     seen[0] = 1;
     for (size_t i = 0; i < count; ++i)
     {
@@ -64,8 +68,11 @@ bool classify_nested_arms(RegisterLoop &loop)
                 if (ins.opcode == RegisterWrite)
                 {
                     defined[word] |= bit;
-                    size_t &writer = writers[ins.home];
-                    writer = !writer || writer == i + 1 ? i + 1 : NoRegisterValue;
+                    if (!writers.empty())
+                    {
+                        size_t &writer = writers[ins.home];
+                        writer = !writer || writer == i + 1 ? i + 1 : NoRegisterValue;
+                    }
                 }
                 else if (!(defined[word] & bit))
                 {
@@ -73,15 +80,15 @@ bool classify_nested_arms(RegisterLoop &loop)
                 }
             }
         }
-        if (block.boolean_cell)
+        if (block.condition.left != NoRegisterValue)
         {
             join_register_definitions(block.next, defined, width, incoming, seen);
         }
         join_register_definitions(block.taken, defined, width, incoming, seen);
     }
-    if (!seen[count])
+    if (loop.returns || !seen[count])
     {
-        return false;
+        return seen[count] != 0;
     }
     const size_t *const defined = incoming.begin() + count * width;
     fvm_detail::vector<unsigned int> block_flags(count);

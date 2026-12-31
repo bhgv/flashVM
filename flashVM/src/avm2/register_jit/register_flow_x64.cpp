@@ -111,7 +111,10 @@ void Flow::begin(size_t index)
 {
     labels_[index] = bytes_.size();
     const RegisterBlock &block = loop_.blocks[index];
-    work_immediate(bytes_, 0xee, static_cast<uint32_t>(block.work - block.inline_work)); /* sub rsi */
+    if (block.work)
+    {
+        work_immediate(bytes_, 0xee, static_cast<uint32_t>(block.work - block.inline_work)); /* sub rsi */
+    }
     if (block.inline_work)
     {
         work_immediate(bytes_, 0xc5, static_cast<uint32_t>(block.inline_work)); /* add rbp */
@@ -183,7 +186,7 @@ void Flow::materialize(const RegisterBlock &block, const PredicateJumps &jumps)
 void Flow::edge(size_t index, const PredicateJumps &jumps)
 {
     const RegisterBlock &block = loop_.blocks[index];
-    if (block.boolean_cell)
+    if (block.boolean_cell && !loop_.returns)
     {
         materialize(block, jumps);
         return;

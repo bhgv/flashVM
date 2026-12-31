@@ -13,6 +13,7 @@
 namespace
 {
 #include "avm2_register_forward_calls.inc"
+#include "avm2_register_method_returns.inc"
 
 
 /* EN: Compare observable outcomes, guest work and the expected native caller entry.
@@ -142,7 +143,8 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||
+    if (!verify_method_returns(require) || !verify_method_return_limit(require) ||
+        !verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||
         !verify_forward_calls(NestedCalls, 12, false, "4294967296", require) ||
         !verify_forward_calls(NestedCalls, 14.75, false, "10", require) ||
         !verify_forward_calls(NestedCalls, 10, false, "9", require) ||

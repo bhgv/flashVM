@@ -14,7 +14,7 @@ namespace
 {
 /* EN: Identify block boundaries inside [first, limit], allowing a back edge to first only in a loop.
  * RU: Найти границы блоков в [first, limit], разрешая обратный переход на first только в цикле. */
-bool find_leaders(const Instruction *operations, size_t first, size_t limit, bool once,
+bool find_leaders(const Instruction *operations, size_t first, size_t limit, const RegisterLoop &loop,
                   fvm_detail::vector<size_t> &labels, fvm_detail::vector<size_t> &leaders)
 {
     labels[0] = 0;
@@ -24,11 +24,15 @@ bool find_leaders(const Instruction *operations, size_t first, size_t limit, boo
         const Instruction &ins = operations[i];
         if (is_relative_branch(ins.opcode))
         {
-            if (ins.index < first || ins.index > limit || (ins.index <= i && (once || ins.index != first)))
+            if (ins.index < first || ins.index > limit || (ins.index <= i && (loop.once || ins.index != first)))
             {
                 return false;
             }
             labels[ins.index - first] = 0;
+            labels[i + 1 - first] = 0;
+        }
+        else if (loop.returns && (ins.opcode == ReturnValue || ins.opcode == ReturnVoid))
+        {
             labels[i + 1 - first] = 0;
         }
     }
@@ -42,6 +46,17 @@ bool find_leaders(const Instruction *operations, size_t first, size_t limit, boo
     }
     return true;
 }
+
+/* EN: Identify the compiler's compare, save and reload preceding a conditional edge.
+ * RU: Найти сравнение, сохранение и загрузку перед условным переходом компилятора. */
+bool stored_predicate_at(const Instruction *code, size_t first, size_t end)
+{
+    return end - first >= 5 && code[end].index == end + 2 &&
+        (code[end].opcode == IfTrue || code[end].opcode == IfFalse) &&
+        code[end - 2].opcode == SetLocal && code[end - 1].opcode == GetLocal &&
+        code[end - 2].index == code[end - 1].index;
+}
+
 
 /* EN: Count the largest possible path until the next iteration or the exit.
  * RU: Посчитать самый длинный путь до следующей итерации либо выхода. */
@@ -282,17 +297,43 @@ bool lower_stored_predicate(RegisterLowering &state, const Instruction *code, Op
 
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+bool lower_register_return(RegisterLowering &state, Opcode terminal)
+{
+    const Type type = state.method.result;
+    if (terminal == ReturnVoid)
+    {
+        return state.stack.empty() && (type == AnyType || type == VoidType);
+    }
+    if (state.stack.size() != 1 || !register_scalar_operands(state, 1) ||
+        !coerce_register_operand(state, state.stack.back(), type, state.method.result_class))
+    {
+        return false;
+    }
+    RegisterLoop &loop = state.loop;
+    if (!loop.return_cell)
+    {
+        const RegisterHome result = {NoRegisterValue, false, false, false, LocalSource};
+        loop.homes.push_back(result);
+        loop.return_cell = loop.homes.size();
+    }
+    register_write(state, loop.return_cell - 1, state.stack.back().word);
+    state.stack.clear();
+    return true;
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit,
                          bool stored_predicate, bool explicit_arms)
 {
     fvm_detail::vector<size_t> labels(limit - first + 1);
     std::fill(labels.begin(), labels.end(), NoRegisterValue);
     fvm_detail::vector<size_t> leaders;
-    if (!find_leaders(operations, first, limit, state.loop.once, labels, leaders))
+    RegisterLoop &loop = state.loop;
+    if (!find_leaders(operations, first, limit, loop, labels, leaders))
     {
         return false;
     }
-    RegisterLoop &loop = state.loop;
     if (stored_predicate && !explicit_arms)
     {
         if (!loop.once || leaders[1] != first + 6)
@@ -314,6 +355,11 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         return false;
     }
     bool exits = false;
+    fvm_detail::vector<unsigned char> live(loop.returns ? count + 1 : 0);
+    if (loop.returns)
+    {
+        live[0] = 1;
+    }
     for (size_t i = 0; i < count; ++i)
     {
         const size_t end = leaders[i + 1] - 1;
@@ -321,10 +367,24 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const bool branches = is_relative_branch(last.opcode);
         const bool conditional = branches && last.opcode != Jump;
         RegisterBlock block = RegisterBlock();
+        if (loop.returns && !live[i])
+        {
+            block.end = loop.instructions.size();
+            block.condition.left = block.condition.right = NoRegisterValue;
+            block.taken = count;
+            loop.blocks.push_back(block);
+            continue;
+        }
+        const bool returning = loop.returns && (last.opcode == ReturnValue || last.opcode == ReturnVoid);
+        if (returning && last.opcode != operations[limit - 1].opcode)
+        {
+            return false;
+        }
         const size_t before_calls = loop.inline_work;
         const size_t before_exits = loop.index_exits.size();
         loop.routed_work = RegisterWork();
-        const bool materialized = stored_predicate && (explicit_arms ? conditional : i == 0);
+        const bool materialized = stored_predicate && (explicit_arms ? conditional &&
+            (!loop.returns || stored_predicate_at(operations, leaders[i], end)) : i == 0);
         if (materialized && explicit_arms &&
             (end - leaders[i] < 5 || last.index != end + 2 ||
              !lower_register_block(state, operations, leaders[i], end - 5, false, block.condition)))
@@ -332,7 +392,8 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
             return false;
         }
         const bool lowered = materialized ? lower_stored_predicate(state, operations + end - 5, last.opcode, block) :
-            lower_register_block(state, operations, leaders[i], end + (branches ? 0 : 1), conditional, block.condition);
+            lower_register_block(state, operations, leaders[i], end + (!branches && !returning),
+                                 conditional, block.condition, returning ? last.opcode : Nop);
         if (!lowered)
         {
             return false;
@@ -344,11 +405,23 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
             loop.index_exits[exit].refund = end + 1 - loop.index_exits[exit].pc;
         }
         block.end = loop.instructions.size();
-        block.taken = branches ? labels[last.index - first] : i + 1;
+        block.taken = returning ? count : branches ? labels[last.index - first] : i + 1;
         block.next = i + 1;
         block.inline_work = loop.inline_work - before_calls;
         block.work = end + 1 - leaders[i] + block.inline_work;
         block.extra_work = loop.routed_work;
+        if (loop.returns)
+        {
+            if (!returning && (block.taken == count || (conditional && block.next == count)))
+            {
+                return false;
+            }
+            live[block.taken] = 1;
+            if (conditional)
+            {
+                live[block.next] = 1;
+            }
+        }
         exits = exits || block.taken == count || (conditional && block.next == count);
         loop.blocks.push_back(block);
     }
@@ -362,7 +435,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         {
             return false;
         }
-        if (!serial_explicit_blocks(loop))
+        if (loop.returns || !serial_explicit_blocks(loop))
         {
             return classify_nested_arms(loop);
         }

@@ -1413,6 +1413,49 @@ owner GC captures or acceptances.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02985-typed-calls-and-returns-inside-x64-forward-regions)
 
+### Input before pane capture in the AS3 tab replay
+
+An instrumented replay of the v0.2985 interpreter measured 384 warm
+switches with the same desktop assets. The median switch took 3.356 ms.
+From SDL event posting to the start of capture took 1.747 ms. The SDL
+queue accounted for a median 0.071 ms. The owner's `pump_clip_input`
+took 1.549 ms to deliver input through the stage and run its handlers.
+The subsequent terminal callback took 0.036 ms in the median.
+
+The retained-tab path selects the pane in the stage event handler, binds
+the resident source field and moves focus. A following terminal callback
+can then queue the selected pane before processing document service replies.
+The longest instrumented click took 56.444 ms. The input pump accounted
+for 16.388 ms and capture through the start of presentation for 33.563 ms.
+Another click spent 21.800 ms in the replay's pixel probe. The previous
+102.288 ms sample lacked these individual timestamps. The instrumented
+warm interval recorded zero owner GC captures or acceptances.
+
+[SDL input delivery](../../flashVM/frontend/common/sdl_window.c#L1395) · [Local tab selection](DesktopView.as3#L446) · [Publishing the selected pane](WorkspaceLayout.as3#L815)
+
+### Direct x64 returns in the AS3 tab replay
+
+The v0.2985 Release player and an isolated v0.2989 x64 candidate replayed
+the same short and long source tabs with the same AS3 desktop assets and
+SDL dummy driver. The order alternated in 16 pairs of batches per mode,
+with 32 warm switches per batch, for 3,072 timings on Linux x86‑64. Each
+mode ran on its own pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 3.950 → 3.864 | 8.038 → 5.730 | 20.008 → 46.414 | 1.02× |
+| Legacy stack JIT | 4.024 → 4.013 | 6.097 → 5.944 | 74.825 → 53.923 | 1.00× |
+| x64 register JIT | 4.027 → 3.913 | 6.794 → 6.518 | 10.456 → 9.338 | 1.03× |
+
+On the candidate, the interpreter and stack JIT medians divided by the x64
+median were 0.99× and 1.03×. The warm series recorded zero owner GC captures
+and acceptances. The 46.414 ms interpreter sample spent 33.381 ms capturing
+the pane and 7.610 ms on the raster worker. Of the 53.923 ms stack JIT peak,
+48.303 ms fell outside capture, submission, raster work and the ready-frame
+wait. Those samples have the original coarse timings.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02989-direct-returns-from-x64-register-methods)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

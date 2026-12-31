@@ -108,8 +108,11 @@ bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &wo
     const size_t homes = loop.homes.size() < HomeCount ? loop.homes.size() : HomeCount;
     for (size_t i = 0; i < homes; ++i)
     {
-        const Location memory = {NoMachineRegister, i + 1};
-        move(bytes, home(i), memory);
+        if (!loop.returns || loop.homes[i].read_before_write)
+        {
+            const Location memory = {NoMachineRegister, i + 1};
+            move(bytes, home(i), memory);
+        }
     }
     Flow flow(bytes, loop, words, sizeof(int32_t));
     if (!loop.blocks.empty() && !loop.once)
@@ -159,7 +162,7 @@ bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &wo
     }
     for (size_t i = 0; i < homes; ++i)
     {
-        if (loop.homes[i].written)
+        if (loop.homes[i].written && (!loop.returns || i + 1 == loop.return_cell))
         {
             const Location memory = {NoMachineRegister, i + 1};
             move(bytes, memory, home(i));
