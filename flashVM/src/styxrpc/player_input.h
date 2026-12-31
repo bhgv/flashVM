@@ -18,6 +18,16 @@ extern "C" {
 typedef struct FVM_PairedInputWorker FVM_PairedInputWorker; /* Owned reader thread. */
 
 
+/* EN: One route for the keyboard, mouse and touch group.
+ * RU: Единый маршрут для группы клавиатура, мышь и касания. */
+typedef enum FVM_PairedInputRoute
+{
+    FVM_PAIRED_ROUTE_DEFAULT, /* Legacy --input selects DisVM; otherwise FlashVM. */
+    FVM_PAIRED_ROUTE_FLASHVM, /* Native player/terminal input. */
+    FVM_PAIRED_ROUTE_DISVM    /* Explicit authorized DVI1 files. */
+} FVM_PairedInputRoute;
+
+
 /* EN: Borrowed paths and contact declaration for the entire session.
  * RU: Пути и число контактов заимствованы на время сеанса. */
 typedef struct FVM_PairedInputSource
@@ -25,6 +35,7 @@ typedef struct FVM_PairedInputSource
     const char *data; /* Authorized relative VFS stream path. */
     const char *control; /* Distinct authorized metadata path. */
     unsigned contacts; /* Exact declared concurrent touch count. */
+    FVM_PairedInputRoute initial_route; /* Launch selection, zero for implicit default. */
 } FVM_PairedInputSource;
 
 
@@ -67,6 +78,11 @@ typedef struct FVM_PairedInput
     int unavailable; /* Terminal source failure for generation. */
     int reset_pending; /* Retire held state before next delivery. */
     int admitted; /* Owner has published verified touch capability. */
+    FVM_PairedInputRoute route; /* Last applied source. */
+    FVM_PairedInputRoute requested; /* Latest accepted controller request. */
+    int switching; /* Both guest routes blocked until reset/retirement. */
+    int switch_reset_done; /* Cancel dispatched once at this boundary. */
+    unsigned long switch_epoch; /* Generation whose input is being withdrawn. */
 } FVM_PairedInput;
 
 
@@ -100,6 +116,13 @@ FVM_Result fvm_paired_input_deliver(FVM_Context *context, FVM_Object *root,
  * RU: Сбросить удерживаемое состояние без искусственных щелчков, отменить
  * drag/press и снять объявление касаний у владельца. */
 FVM_Result fvm_paired_input_reset(FVM_Context *context, FVM_PairedInputDelivery *state);
+
+
+/* EN: Switch away from local input: clear native/VM state and send one
+ * Stage cancel even when the press is owned by a script, not the DVI1 tracker.
+ * RU: При уходе с локального ввода очистить состояние и доставить Stage
+ * cancel, даже если нажатие удерживает скрипт, а не трекер DVI1. */
+FVM_Result fvm_paired_input_reset_local(FVM_Context *context, FVM_PairedInputDelivery *state);
 
 
 /* EN: Start a copied grant on a worker; no VM pointers. NULL on failure.

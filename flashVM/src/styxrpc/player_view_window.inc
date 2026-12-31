@@ -78,7 +78,7 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return -1;
     }
-    if (view->terminal_input)
+    if (view->terminal_input && view->remote_input && !view->input_suspended)
     {
         int editable = 0;
         fvm_desktop_window_dvi1(view->window, view->terminal_input, -viewport->x0, -viewport->y0);

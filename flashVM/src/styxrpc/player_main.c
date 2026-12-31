@@ -11,6 +11,7 @@
 #include "../../../common/debug/ide_native_report.h"
 #include "player_view.h"
 #include "player_input_terminal.h"
+#include "player_input_route.h"
 #include "player_terminal.h"
 #include "session_methods.h"
 #include "player_peer.h"
@@ -96,6 +97,24 @@ static FVM_Result trace(FVM_Context *context, FVM_Object *receiver, unsigned arg
         fflush(stdout);
     }
     return FVM_OK;
+}
+
+
+/* EN: Accept only an input authority request from the paired control lane.
+ * RU: Принять запрос маршрута ввода только из парного управления. */
+static int input_command(void *state, const char *bytes, size_t size)
+{
+    PlayerHost *host = state;
+    return fvm_paired_route_request(&host->input, bytes, size);
+}
+
+
+/* EN: Publish the owner route without changing VM state.
+ * RU: Опубликовать маршрут владельца без изменения состояния VM. */
+static int input_statistics(void *state, char *bytes, size_t capacity, size_t *used)
+{
+    PlayerHost *host = state;
+    return fvm_paired_route_snapshot(&host->input, bytes, capacity, used);
 }
 
 
@@ -189,7 +208,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     host.microphone.source = *microphone;
     host.camera.source = *camera;
     host.input.source = *input;
-    fvm_paired_view_remote_input(view, input->data != NULL);
+    fvm_paired_route_init(&host.input, view);
     host.audio.source = *audio;
     if (mux && (root || flash_peer) && fvm_config_init(&config) == FVM_OK &&
         fvm_runtime_create(&config, &runtime) == FVM_OK)
@@ -200,6 +219,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         spec.upload_limit = FVM_SWF_DEFAULT_LIMIT;
         spec.mode = mode;
         spec.setup = setup;
+        spec.statistics = input_statistics;
         spec.host = &host;
         if (fvm_styxrpc_playback_create(&spec, &playback) == FVM_OK &&
             fvm_styxrpc_player_programs(playback, &programs, !flash_peer))
@@ -210,6 +230,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
             playback->symbol_size = symbol_size;
             playback->awaiting_session = flash_peer;
             playback->defer_command_tick = 1;
+            playback->host_command = input_command;
             playback->retain_root_pcm = !flash_peer && host.audio.source.path != NULL;
             server = styxrpc_server_create(lane, &styxrpc_module_slot_tree,
                 fvm_styxrpc_playback_slot(playback));

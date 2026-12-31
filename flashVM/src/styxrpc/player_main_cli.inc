@@ -15,6 +15,7 @@ int main(int argc, char **argv)
     FVM_PairedAudioSource audio = {0};
     FVM_PairedCameraSource camera = {0};
     FVM_PairedInputSource input = {0};
+    FVM_PairedInputRoute input_route = FVM_PAIRED_ROUTE_DEFAULT;
     FVM_PairedTerminalInput *terminal_input = NULL;
     int terminal_fd = -1;
     unsigned serve_lane = PLAYER_SERVE_FORWARD;
@@ -33,6 +34,7 @@ int main(int argc, char **argv)
              "       [--microphone DATA CTL RATE CHANNELS] [--audioqueue PATH RATE CHANNELS] (DisVM only)\n"
              "       [--camera DATA CTL WIDTH HEIGHT] [--input DATA CTL CONTACTS] (DisVM only)\n"
              "       [--jit | --legacy-jit | --no-jit] [--window] [--capture PATH]");
+        puts("       [--input-route flashvm|disvm] (default FlashVM; bare --input selects DisVM)");
         puts("       [--terminal-input-fd FD] (separate DisVM-mounted input provider; requires --window and --input)");
         return 0;
     }
@@ -97,6 +99,11 @@ int main(int argc, char **argv)
             }
             i += 4;
         }
+        else if (input_route == FVM_PAIRED_ROUTE_DEFAULT && !strcmp(argv[i], "--input-route") && i + 1 < argc &&
+            (!strcmp(argv[i + 1], "flashvm") || !strcmp(argv[i + 1], "disvm")))
+        {
+            input_route = !strcmp(argv[++i], "disvm") ? FVM_PAIRED_ROUTE_DISVM : FVM_PAIRED_ROUTE_FLASHVM;
+        }
         else if (!input.data && !strcmp(argv[i], "--input") && i + 3 < argc)
         {
             if (!fvm_paired_input_parse(&input, argv + i + 1))
@@ -144,6 +151,12 @@ int main(int argc, char **argv)
             fputs("flashvm_styx_player: invalid option or missing option argument\n", stderr);
             return 2;
         }
+    }
+    input.initial_route = input_route;
+    if (input_route == FVM_PAIRED_ROUTE_DISVM && !input.data)
+    {
+        fputs("flashvm_styx_player: disvm input route requires --input DATA CTL CONTACTS\n", stderr);
+        return 2;
     }
     if (symbols.primary && symbols.count == FVM_SWD_MAX_IMAGES)
     {

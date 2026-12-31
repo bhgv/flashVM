@@ -72,7 +72,7 @@ if(FVM_ENABLE_STYXRPC)
             src/styxrpc/player_pcm_capture.c src/styxrpc/player_pcm_resample.c src/styxrpc/player_microphone.c src/styxrpc/player_audio.c src/styxrpc/player_audio_script.c src/styxrpc/player_audio_child.c
             src/styxrpc/player_camera.c src/styxrpc/player_camera_capture.c
             src/styxrpc/player_input.c src/styxrpc/player_input_worker.c src/styxrpc/player_input_delivery.c
-            src/styxrpc/player_input_terminal.c src/styxrpc/player_asset_text.c src/styxrpc/player_native_source.c
+            src/styxrpc/player_input_route.c src/styxrpc/player_input_terminal.c src/styxrpc/player_asset_text.c src/styxrpc/player_native_source.c
             "${CMAKE_CURRENT_LIST_DIR}/../../common/debug/ide_native_report.c")
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             target_compile_options(flashvm PRIVATE -g1 -fno-omit-frame-pointer -fno-optimize-sibling-calls)
@@ -142,6 +142,11 @@ if(FVM_ENABLE_STYXRPC)
             target_include_directories(flashvm_paired_avm2_input_provider PRIVATE "${paired_media}")
             target_link_libraries(flashvm_paired_avm2_input_provider PRIVATE flashvm_styxrpc)
             set_property(TARGET flashvm_paired_avm2_input_provider PROPERTY C_STANDARD 99)
+            add_executable(flashvm_paired_input_route_provider tests/styxrpc/paired-input-route-provider.c
+                "${paired_media}/input_tree.c")
+            target_include_directories(flashvm_paired_input_route_provider PRIVATE "${paired_media}")
+            target_link_libraries(flashvm_paired_input_route_provider PRIVATE flashvm_styxrpc)
+            set_property(TARGET flashvm_paired_input_route_provider PROPERTY C_STANDARD 99)
             set(FVM_DVM_INPUT_RUNTIME "" CACHE FILEPATH "Real DisVM for paired input tests")
             set(FVM_DVM_INPUT_LIMBO "" CACHE FILEPATH "Limbo compiler for paired input tests")
             if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND FVM_ENABLE_FONTS AND NOT CMAKE_CROSSCOMPILING
@@ -158,9 +163,20 @@ if(FVM_ENABLE_STYXRPC)
                     --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module" --compiler "${input_compiler}")
                 add_test(NAME flashvm_paired_avm2_input_interpreter COMMAND "${PYTHON_EXECUTABLE}" ${input_test_args})
                 set_tests_properties(flashvm_paired_avm2_input_interpreter PROPERTIES TIMEOUT 50)
+                set(route_test_args "${PROJECT_SOURCE_DIR}/tests/styxrpc/paired_input_route.py"
+                    --player $<TARGET_FILE:flashvm_styx_player> --provider $<TARGET_FILE:flashvm_paired_input_route_provider>
+                    --runtime "${FVM_DVM_INPUT_RUNTIME}" --limbo "${FVM_DVM_INPUT_LIMBO}"
+                    --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module" --compiler "${input_compiler}")
+                if(input_compiler_target)
+                    add_dependencies(flashvm_paired_input_route_provider ${input_compiler_target})
+                endif()
+                add_test(NAME flashvm_paired_input_route_interpreter COMMAND "${PYTHON_EXECUTABLE}" ${route_test_args})
+                set_tests_properties(flashvm_paired_input_route_interpreter PROPERTIES TIMEOUT 50)
                 if(FVM_ENABLE_JIT)
                     add_test(NAME flashvm_paired_avm2_input_jit COMMAND "${PYTHON_EXECUTABLE}" ${input_test_args} --jit)
                     set_tests_properties(flashvm_paired_avm2_input_jit PROPERTIES TIMEOUT 50)
+                    add_test(NAME flashvm_paired_input_route_jit COMMAND "${PYTHON_EXECUTABLE}" ${route_test_args} --jit)
+                    set_tests_properties(flashvm_paired_input_route_jit PROPERTIES TIMEOUT 50)
                 endif()
             endif()
             set(FVM_DVM_SDL_INPUT_FIXTURE "" CACHE FILEPATH "Built disvm-input-sdl-test provider (optional real SDL wire test)")

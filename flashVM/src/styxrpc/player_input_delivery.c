@@ -249,9 +249,9 @@ static FVM_Result touch(FVM_Context *context, FVM_Object *root, FVM_PairedInputD
  * listeners once, without fabricating mouseUp, click or touchEnd.
  * RU: Отозвать все удержанные кнопки/контакты при RESET. Сообщить Stage
  * один раз, не создавая искусственных mouseUp, click или touchEnd. */
-static FVM_Result clear(FVM_Context *context, FVM_PairedInputDelivery *state)
+static FVM_Result clear(FVM_Context *context, FVM_PairedInputDelivery *state, int cancel_local)
 {
-    int held = state->primary || state->middle;
+    int held = cancel_local || state->primary || state->middle;
     unsigned contacts = state->contacts;
     unsigned i;
     FVM_Result result;
@@ -284,7 +284,20 @@ static FVM_Result clear(FVM_Context *context, FVM_PairedInputDelivery *state)
 /* EN/RU: Contract in player_input.h. / Контракт в player_input.h. */
 FVM_Result fvm_paired_input_reset(FVM_Context *context, FVM_PairedInputDelivery *state)
 {
-    FVM_Result result = clear(context, state);
+    FVM_Result result = clear(context, state, 0);
+    state->contacts = 0;
+    return result == FVM_OK ? fvm_input_set_max_touch_points(context, 0) : result;
+}
+
+
+/* EN/RU: Contract in player_input.h. / Контракт в player_input.h. */
+FVM_Result fvm_paired_input_reset_local(FVM_Context *context, FVM_PairedInputDelivery *state)
+{
+    FVM_Result result = fvm_input_dispatch_composition(context, FVM_TEXT_COMPOSITION_CANCEL, NULL, 0);
+    if (result == FVM_OK)
+    {
+        result = clear(context, state, 1);
+    }
     state->contacts = 0;
     return result == FVM_OK ? fvm_input_set_max_touch_points(context, 0) : result;
 }
@@ -309,7 +322,7 @@ FVM_Result fvm_paired_input_deliver(FVM_Context *context, FVM_Object *root,
     case STYXRPC_INPUT_TOUCH:
         return state->contacts ? touch(context, root, state, event, x, y) : FVM_OK;
     case STYXRPC_INPUT_RESET:
-        return clear(context, state);
+        return clear(context, state, 0);
     default:
         return FVM_INVALID_ARGUMENT;
     }

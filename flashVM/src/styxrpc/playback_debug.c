@@ -105,6 +105,14 @@ static int debug_command(void *data, const char *bytes, size_t size)
     unsigned long value;
     int assigned;
     char function[FVM_DEBUG_FUNCTION_MAX + 1];
+    if (playback->host_command)
+    {
+        int handled = playback->host_command(playback->spec.host, bytes, size);
+        if (handled >= 0)
+        {
+            return handled;
+        }
+    }
     if (!debug->attached)
     {
         return 0;

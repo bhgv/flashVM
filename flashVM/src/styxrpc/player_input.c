@@ -16,7 +16,7 @@
 /* EN/RU: Contract in player_input.h. / Контракт в player_input.h. */
 int fvm_paired_input_parse(FVM_PairedInputSource *source, char *const *args)
 {
-    FVM_PairedInputSource parsed;
+    FVM_PairedInputSource parsed = {0};
     parsed.data = args[0];
     parsed.control = args[1];
     parsed.contacts = fvm_media_decimal(args[2], STYXRPC_INPUT_MAX_CONTACTS);

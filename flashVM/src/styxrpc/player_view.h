@@ -15,11 +15,11 @@ struct StyxClient;
 FVM_PairedView *fvm_paired_view_create(int windowed, const char *capture);
 
 
-/* EN: Enable exclusive DisVM guest input before a window is created.
- * Local close, expose and resize remain host responsibilities.
- * RU: Подключить исключительный ввод DisVM до открытия окна.
- * Закрытие, показ и размер окна остаются у хоста. */
-void fvm_paired_view_remote_input(FVM_PairedView *, int enabled);
+/* EN: Select local or DisVM guest input, or suspend both during handover.
+ * Local close, expose and resize remain host responsibilities. Owner only.
+ * RU: Выбрать локальный/DisVM ввод либо отключить оба при переключении.
+ * Закрытие, показ и размер окна остаются у хоста. Только владелец. */
+void fvm_paired_view_input_route(FVM_PairedView *, int remote, int suspended);
 
 
 struct DvmSdlInput;

@@ -77,6 +77,7 @@ struct FVM_DesktopWindow
     int pumping_events;             /* Reject recursive host pumping from a script/native handler. */
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
     int guest_input_blocked;        /* DisVM delegated input is exclusive. */
+    int input_fenced;               /* Direct source resumed after route withdrawal. */
 #ifdef FVM_DESKTOP_DVI1_PROVIDER
     DvmSdlInput *dvi1_source;        /* Borrowed explicit terminal producer. */
     double dvi1_origin_x;           /* Authored stage origin. */
@@ -1026,22 +1027,7 @@ static void release_cursor(FVM_DesktopWindow *view)
 }
 
 
-/* EN/RU: See window.h. / См. window.h. */
-void fvm_desktop_window_block_guest_input(FVM_DesktopWindow *view, int enabled)
-{
-    if (view && view->guest_input_blocked != (enabled != 0))
-    {
-        view->guest_input_blocked = enabled != 0;
-        view->touch_active = 0;
-        view->drag_motion = 0;
-        memset(&view->touch, 0, sizeof(view->touch));
-        reset_pending_input(view);
-        memset(&view->input, 0, sizeof(view->input));
-        view->input.keyboard.struct_size = sizeof(view->input.keyboard);
-        window_text_input(view, 0);
-    }
-}
-
+#include "sdl_window_input_route.inc"
 
 #ifdef FVM_DESKTOP_DVI1_PROVIDER
 #include "sdl_window_dvi1.inc"
@@ -1301,6 +1287,10 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
               : event->button.button == SDL_BUTTON_MIDDLE ? FVM_DESKTOP_BUTTON_MIDDLE
               : event->button.button == SDL_BUTTON_RIGHT  ? FVM_DESKTOP_BUTTON_RIGHT
                                                           : 0;
+        if (!route_button_allowed(view, bit, event->type == SDL_MOUSEBUTTONDOWN))
+        {
+            return 1;
+        }
         view->input.x = event->button.x;
         view->input.y = event->button.y;
         if (event->type == SDL_MOUSEBUTTONDOWN)
@@ -1333,6 +1323,10 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         int code = key >= SDLK_a && key <= SDLK_z                  ? (int)(key - SDLK_a + 'A')
                    : key >= 0 && key < FVM_DESKTOP_KEY_ASCII_LIMIT ? (int)key
                                                                    : 0;
+        if (!route_key_allowed(view, virtual_key, down, event->key.repeat))
+        {
+            return 1;
+        }
         fvm_desktop_keyboard_event(&view->input.keyboard, &event->key);
         if (key == SDLK_LEFT)
         {

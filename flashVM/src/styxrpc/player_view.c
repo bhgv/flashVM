@@ -72,6 +72,7 @@ struct FVM_PairedView
     ViewWake wake;            /* Native waiter for the server lane and worker completions. */
     int windowed;             /* Open a window after the first movie arrives. */
     int remote_input;         /* Exclusive DisVM grant; no native guest events. */
+    int input_suspended;      /* Both source routes blocked during handover. */
     DvmSdlInput *terminal_input; /* Borrowed terminal-local provider, no guest API. */
     unsigned long terminal_epoch; /* Generation of bound presentation window. */
     int trace_frames;         /* Opt-in capture-to-present timestamps on the SDL owner. */
@@ -239,23 +240,19 @@ static void paired_frame_finish(double start)
 
 
 /* EN/RU: See player_view.h. / См. player_view.h. */
-void fvm_paired_view_remote_input(FVM_PairedView *view, int enabled)
+void fvm_paired_view_input_route(FVM_PairedView *view, int remote, int suspended)
 {
 #ifdef FVM_STYXRPC_WINDOW
     if (view)
     {
-        view->remote_input = enabled != 0;
-        if (view->window)
-        {
-            fvm_desktop_window_block_guest_input(view->window, view->remote_input);
-        }
+        input_route_window(view, remote, suspended);
     }
 #else
     (void)view;
-    (void)enabled;
+    (void)remote;
+    (void)suspended;
 #endif
 }
-
 
 /* EN/RU: See player_view.h. / См. player_view.h. */
 void fvm_paired_view_terminal_input(FVM_PairedView *view, struct DvmSdlInput *source)
@@ -279,13 +276,16 @@ void fvm_paired_view_input_epoch(FVM_PairedView *view, unsigned long epoch)
     if (view && view->terminal_input && view->terminal_epoch != epoch)
     {
         view->terminal_epoch = epoch;
-        if (view->window)
+        if (view->remote_input)
         {
-            fvm_desktop_window_dvi1(view->window, NULL, 0, 0);
-        }
-        else
-        {
-            dvm_sdl_input_bind(view->terminal_input, 0, 0, 0, 0);
+            if (view->window)
+            {
+                fvm_desktop_window_dvi1(view->window, NULL, 0, 0);
+            }
+            else
+            {
+                dvm_sdl_input_bind(view->terminal_input, 0, 0, 0, 0);
+            }
         }
     }
 #else

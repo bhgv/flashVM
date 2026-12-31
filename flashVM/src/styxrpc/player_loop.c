@@ -3,6 +3,7 @@
  * RU: Планирование ввода, транспорта и задач ActionScript независимо от кадров SWF.
  */
 #include "player_loop.h"
+#include "player_input_route.h"
 #include "player_backtrace.h"
 #include "playback_clock.h"
 #include "playback_internal.h"
@@ -350,7 +351,7 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
             return 1;
         }
         fvm_paired_view_input_epoch(view, playback->scene_epoch);
-        if (fvm_paired_input_poll(input, playback, &wait_ms, &advanced) != FVM_OK)
+        if (fvm_paired_route_poll(input, view, playback, &wait_ms, &advanced) != FVM_OK)
         {
             fputs("flashvm_styx_player: input dispatch failed\n", stderr);
             return 1;
@@ -415,7 +416,7 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         }
         advanced = 0;
         fvm_paired_view_input_epoch(view, playback->scene_epoch);
-        if (fvm_paired_input_poll(input, playback, &wait_ms, &advanced) != FVM_OK)
+        if (fvm_paired_route_poll(input, view, playback, &wait_ms, &advanced) != FVM_OK)
         {
             fputs("flashvm_styx_player: input dispatch failed\n", stderr);
             return 1;

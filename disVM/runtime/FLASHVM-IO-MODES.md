@@ -100,15 +100,17 @@ monitoring loop or guest cooperation is required.
 
 ## Selective input control / Выборочное управление вводом
 
-Mouse, touch and keyboard are selected **independently**. The pre-clarification
-local-input default was a transitional implementation, not the current paired-mode
-target. In the paired target, the local terminal submits input via DisVM and DisVM
-chooses effective streams independently for each kind, whether terminal-local or
-provider-side. Independent FlashVM retains its direct local default. The selected controller is bound
-to the authorized session; labels/addresses alone grant no injection authority.
+Author update 2026-12-31: direct FlashVM input is the default even when
+DisVM is attached (including a remote terminal). An explicitly selected DisVM
+input route remains exclusive and authorized by the session. The current
+[group handover](../../flashVM/doc/STYX_RPC_PLAYER_INPUT.md#select-the-input-route)
+selects all three input kinds together. Independent mouse, touch and keyboard
+selection, supplementation, editing and replacement are still deferred work;
+labels/addresses alone grant no injection authority.
 
 | Per-kind policy | Effective FlashVM input |
 | --- | --- |
+| Direct (default) | FlashVM applies local input without a DisVM round trip |
 | Local provider | DisVM delivers events from the local terminal provider |
 | Supplement | DisVM delivers the local provider stream plus additional authorized events |
 | Edit/filter | Send raw local events to DisVM; apply only the returned edited event sequence, which may omit, change or add events |
@@ -116,10 +118,10 @@ to the authorized session; labels/addresses alone grant no injection authority.
 
 Для редактируемого вида ввода исходное событие не применяется до обработки:
 DisVM получает его, меняет/фильтрует/дополняет и возвращает эффективный ввод.
-При полной замене используется выбранный DisVM поток. В связке остальные виды
-ввода также приходят через DisVM от назначенных поставщиков; прямой локальный
-ввод по умолчанию остаётся только в автономном режиме. Это уточнение автора
-от 2026-12-30 заменяет прежнюю цель прямого локального ввода в связке.
+При полной замене используется выбранный DisVM поток. По уточнению автора
+от 2026-12-31 прямой ввод FlashVM действует по умолчанию и в связке; DisVM
+выбирается явно. Пока переключается вся группа, раздельный выбор и
+редактирование событий остаются открыты.
 
 The protocol will need event correlation and policy generations: returned edited
 events must not be recirculated as new raw input, and replies for a retired policy
@@ -134,8 +136,8 @@ DisVM/VFS; FlashVM owns application of the resulting authorized input/rendering.
 
 [Controllable per-fid queue](../native/media/PLAYBACK_QUEUE.md) / [Управляемая очередь на fid](../native/media/PLAYBACK_QUEUE.ru.md): optional DQP1 capability on the selected playback mount; software FIFO and acknowledged pause/clear, no host fallback, automatic SWF mixer still open.
 
-[DVI1 read-only input stream](../native/media/INPUT.md) / [RU](../native/media/INPUT.ru.md): exact authorized input/inputctl endpoints, 64-byte normalized records, cancellable sequential reads and bounded owner FIFO in FlashVM. The explicit grant excludes direct SDL guest input. [Linux evdev](../native/media/EVDEV.md) supports explicitly selected key/relative pointer devices; physical acceptance, other terminal providers, per-kind local/supplement/edit/replace routing and legacy terminal migration remain open; the stream is not a second permission mechanism.
+[DVI1 read-only input stream](../native/media/INPUT.md) / [RU](../native/media/INPUT.ru.md): exact authorized input/inputctl endpoints, 64-byte normalized records, cancellable sequential reads and bounded owner FIFO in FlashVM. Selecting the DisVM route excludes direct SDL guest input; a grant by itself can be retained while using direct input. [Linux evdev](../native/media/EVDEV.md) supports explicitly selected key/relative pointer devices; physical acceptance, other terminal providers, per-kind local/supplement/edit/replace routing and legacy terminal migration remain open; the stream is not a second permission mechanism.
 
-DVI1 передаёт нормализованные записи по 64 байта через явно разрешённые input/inputctl. Чтение последовательно и отменяемо; очередь владельца FlashVM ограничена. При явном разрешении события гостя из SDL исключаются. [Linux evdev](../native/media/EVDEV.ru.md) поддерживает явные клавиатуры и относительные указатели; физическая приёмка, другие терминалы, выбор режимов для каждого вида ввода и перенос старого терминала открыты; новых прав доступа протокол не вводит.
+DVI1 передаёт нормализованные записи по 64 байта через явно разрешённые input/inputctl. Чтение последовательно и отменяемо; очередь владельца FlashVM ограничена. При выбранном маршруте DisVM события гостя напрямую из SDL исключаются. [Linux evdev](../native/media/EVDEV.ru.md) поддерживает явные клавиатуры и относительные указатели; физическая приёмка, другие терминалы, выбор режимов для каждого вида ввода и перенос старого терминала открыты; новых прав доступа протокол не вводит.
 
 [Focused SDL2 provider](../native/media/SDL_INPUT.md) / [RU](../native/media/SDL_INPUT.ru.md) is an embeddable DVI1 producer for a selected host window, not a second direct guest input route. The explicit [paired window provider](../../flashVM/doc/STYX_RPC_TERMINAL_INPUT.md) mounts through DisVM; legacy IDE delegation remains open. / Встраиваемый источник DVI1 выбранного окна; [явный режим парного окна](../../flashVM/doc/STYX_RPC_TERMINAL_INPUT.ru.md) монтируется через DisVM; прежний IDE-ввод остаётся открытым.

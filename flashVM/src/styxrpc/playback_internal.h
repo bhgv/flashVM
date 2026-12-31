@@ -41,6 +41,7 @@ struct FVM_StyxRpcPlayback
     const FVM_PeerRefs *refs;     /* Borrowed negotiated module-ref routing for this pair. */
     int awaiting_session;        /* Reject movie staging until the peer mount is attached. */
     int retain_root_pcm;         /* Explicit paired PCM endpoint admits root timeline streams. */
+    int (*host_command)(void *, const char *, size_t); /* Optional owner request, -1 if unknown. */
     int defer_command_tick;      /* Clocked player acknowledges start before executing the first frame. */
     StyxRpcControl *control;     /* Owns .upload and .state node callbacks. */
     FVM_Context *context;         /* Current movie context, NULL until a successful upload. */

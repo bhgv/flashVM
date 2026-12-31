@@ -10,6 +10,39 @@ flashvm_styx_player --fd "$FD" --window --input devices/input devices/inputctl 2
 
 FD is the already-connected DisVM session, not a local device. Both paths are relative to its delegated namespace, distinct, with an exact decimal contact count 0–16 (0 means no touch). The option also works with `--connect`, `--listen` and `--daemon` in DisVM mode, not FlashVM peer mode. The service must be mounted and authorized before launch. The player validates the exact ctl text and reads the optional retirement byte. It polls at 10 ms for up to 1000 ms, plus configured RPC deadlines, then attempts one data open. First EOF on the retirement query permits simpler providers without this observation.
 
+## Select the input route
+
+FlashVM handles keyboard, mouse and touch directly by default. For backward
+compatibility the old explicit `--input DATA CTL CONTACTS` selects DisVM.
+To grant DisVM paths but start with direct input:
+
+```sh
+flashvm_styx_player --fd "$FD" --window --input-route flashvm --input devices/input devices/inputctl 2
+```
+
+To start via DisVM, use `--input-route disvm` with the same grant.
+During playback the DisVM controller writes one command to a fresh
+`/flash/.state` fid at offset zero: `input disvm` or `input flashvm`.
+For example, in Limbo:
+
+```limbo
+fd := sys->open("/flash/.state", Sys->OWRITE);
+msg := array of byte "input disvm";
+n := sys->write(fd, msg, len msg);
+```
+
+The status snapshot includes `input.route` (effective authority),
+`input.requested` (requested authority), `input.state` (local, waiting,
+ready, unavailable, retiring, switching), and `input.disvm` (0/1 grant).
+A successful write acknowledges a request, not completion. Both routes
+are gated during handover until the old worker retires and the VM owner
+clears held state; a paused movie finishes handover after resume. Old
+unmatched key/button releases must not produce events. Requests for DisVM
+without a grant are rejected; failure of DisVM never implicitly selects
+local input. Files, camera, microphone and sound routes are unaffected.
+This implementation selects the three input kinds together; independent
+per-kind routes and filters remain on the roadmap.
+
 ## In a SWF
 
 For example, attach a standard AS2 Key and Mouse listener, unchanged from a standalone SWF:
@@ -62,9 +95,9 @@ is a Stage-level host cancellation, not fabricated touchEnd/mouseUp/click.
 
 ## Owner and lifecycle
 
-A reader thread validates complete records then transfers to a FIFO of 64 records plus one producer record. Full FIFO waits, does not drop transitions. The owner performs no RPC and dispatches at most eight records per poll, with up to two polls per loop; idle polling with a reader is capped at 10 ms. Every callback is fenced by scene generation. Stop/pause or replacement cancels the exact worker and discards undelivered old input. On withdrawal/reset, held keys, queued input, drag, primary/middle presses and tracked contacts are cleared without synthesizing mouseUp/click/touchEnd; on pause this occurs on the resumed owner turn. Terminal failure remains sticky for the movie generation. No local SDL guest key/mouse/touch/text fallback with an explicit input grant, even if refused or disconnected. Window resize and close remain host lifecycle operations.
+A reader thread validates complete records then transfers to a FIFO of 64 records plus one producer record. Full FIFO waits, does not drop transitions. The owner performs no RPC and dispatches at most eight records per poll, with up to two polls per loop; idle polling with a reader is capped at 10 ms. Every callback is fenced by scene generation. Stop/pause or replacement cancels the exact worker and discards undelivered old input. On withdrawal/reset, held keys, queued input, drag, primary/middle presses and tracked contacts are cleared without synthesizing mouseUp/click/touchEnd; on pause this occurs on the resumed owner turn. Terminal failure remains sticky for the movie generation. No local SDL guest key/mouse/touch/text fallback while the DisVM route is selected, even if refused or disconnected. Window resize and close remain host lifecycle operations.
 
-The older paired terminal event path without `--input` remains for IDE compatibility during migration; it is not acceptance of the requirement that all paired guest input enter DisVM VFS. Standalone input is unchanged.
+Direct terminal input is now the supported default route; the existing IDE hostInput mechanism is not a substitute for the DisVM route.
 
 ## Check
 
@@ -103,3 +136,26 @@ after reset. The controller reads the actual player execution counters
 while the terminal is idle; the provider verifies its sole capture closes.
 Neither a physical touchscreen nor a host-window SDL path is tested here.
 The JIT case is registered only when JIT is enabled.
+
+### Test route switching
+
+The [supervisor](../tests/styxrpc/paired_input_route.py) compiles
+[SWF 11](../tests/styxrpc/InputRouteMovie.as) and a
+[Limbo controller](../tests/styxrpc/paired-input-route.b), connects an
+[independent provider](../tests/styxrpc/paired-input-route-provider.c)
+with two non-overlapping captures and checks the exact trace order.
+This covers held keys/buttons, pause, revoked releases and status queries.
+The window variant uses a [test-only SDL probe](../tests/styxrpc/player-input-route-probe.c)
+to add native keys, middle button and touch (mouse emulation); SDL input
+does not reach the guest during DisVM authority, and new input is delivered
+once direct authority resumes, without prior orphan releases. It uses SDL
+dummy, not physical devices. No test wrapper is built into the stock player.
+
+```sh
+cmake --build . --target flashvm_paired_input_route_provider
+cmake --build . --target flashvm_styx_player
+ctest --output-on-failure -R paired_input_route
+# With FVM_BUILD_DESKTOP_FRONTEND=ON:
+cmake --build . --target flashvm_window_route_probe
+ctest --output-on-failure -R window_input_route
+```

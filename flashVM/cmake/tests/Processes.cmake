@@ -314,6 +314,32 @@ if(FVM_BUILD_DESKTOP_FRONTEND)
         if(FVM_BUILD_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
             get_target_property(paired_player_sources flashvm_styx_player SOURCES)
             if(FVM_DVM_INPUT_RUNTIME AND FVM_DVM_INPUT_LIMBO AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+                add_executable(flashvm_window_route_probe
+                    ${paired_player_sources} tests/styxrpc/player-input-route-probe.c)
+                target_compile_definitions(flashvm_window_route_probe
+                    PRIVATE "$<TARGET_PROPERTY:flashvm_styx_player,COMPILE_DEFINITIONS>")
+                target_link_libraries(flashvm_window_route_probe PRIVATE flashvm_player_host
+                    flashvm_styxrpc Styx::bidir ${CMAKE_DL_LIBS}
+                    "-Wl,--wrap=SDL_CreateWindow" "-Wl,--wrap=SDL_WaitEventTimeout")
+                if(TARGET flashvm_paired_input_route_provider)
+                    # Reuse the same compiler and Limbo supervisor as the wire test.
+                    foreach(route_mode interpreter jit)
+                        if(NOT route_mode STREQUAL "jit" OR FVM_ENABLE_JIT)
+                            set(route_mode_args "")
+                            if(route_mode STREQUAL "jit")
+                                set(route_mode_args --jit)
+                            endif()
+                            add_test(NAME flashvm_window_input_route_${route_mode}
+                                COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/styxrpc/paired_input_route.py
+                                --player $<TARGET_FILE:flashvm_window_route_probe>
+                                --provider $<TARGET_FILE:flashvm_paired_input_route_provider>
+                                --runtime "${FVM_DVM_INPUT_RUNTIME}" --limbo "${FVM_DVM_INPUT_LIMBO}"
+                                --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module"
+                                --compiler "${input_compiler}" --window ${route_mode_args})
+                            set_tests_properties(flashvm_window_input_route_${route_mode} PROPERTIES TIMEOUT 50)
+                        endif()
+                    endforeach()
+                endif()
                 add_executable(flashvm_terminal_input_probe
                     ${paired_player_sources} tests/styxrpc/player-terminal-input-probe.c)
                 target_compile_definitions(flashvm_terminal_input_probe

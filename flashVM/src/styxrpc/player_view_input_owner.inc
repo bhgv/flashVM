@@ -61,3 +61,42 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
     fvm_desktop_window_stage_shortcuts(view->window, shortcuts && !view->remote_input, closes && !view->remote_input);
     return direct;
 }
+
+
+/* EN: Gate the native producer and direct input before a guest handover.
+ * Discard host drag/clipboard permissions and borrowed pending FIFO offers.
+ * RU: Перекрыть нативный провайдер и прямой ввод перед переключением.
+ * Отозвать drag, разрешения clipboard и отложенные предложения FIFO. */
+static void input_route_window(FVM_PairedView *view, int remote, int suspended)
+{
+    remote = remote || suspended;
+    if (view->remote_input == remote && view->input_suspended == suspended)
+    {
+        return;
+    }
+    view->remote_input = remote;
+    view->input_suspended = suspended;
+    view->mouse_button = 0;
+    view->reference_gesture = 0;
+    view->clipboard_gesture = 0;
+    memset(view->clipboard_writes, 0, sizeof(view->clipboard_writes));
+    if (view->window)
+    {
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        cancel_drag(view, 1);
+        view->drag_event_pending = 0;
+        view->input_offered = 0;
+#endif
+        if (!remote || suspended)
+        {
+            fvm_desktop_window_dvi1(view->window, NULL, 0, 0);
+        }
+        fvm_desktop_window_block_guest_input(view->window, remote);
+        fvm_desktop_window_host_input(view->window, 0);
+    }
+    else if (view->terminal_input && (!remote || suspended))
+    {
+        dvm_sdl_input_bind(view->terminal_input, 0, 0, 0, 0);
+    }
+    view->painted = 0;
+}
