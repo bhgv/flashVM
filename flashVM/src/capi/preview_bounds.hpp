@@ -49,12 +49,55 @@ inline unsigned long line_samples(const double *a, const double *b, unsigned int
 }
 
 
-/* EN: Bound clipped pixel visits and return the conservative color-transfer
- * rectangle. Caller supplies a validated camera and expanded triangles.
- * Only lightweight arithmetic; no generic shader interpreter, color
- * conversion, triangle clipping or pixel iteration on the GPU path.
- * RU: Ограничить работу драйвера расширенным прямоугольником. Без
- * интерпретации шейдера, преобразования цвета, отсечения граней и обхода пикселей. */
+/* EN: Accumulate one face from three preprojected points. The exact same
+ * clipped margin, area and line estimate are used by both admission paths.
+ * RU: Учесть грань по трём готовым точкам, с одинаковым запасом, площадью
+ * и оценкой линий в обоих вариантах допуска. */
+inline bool add_face(const double *a, const double *b, const double *c,
+    unsigned int width, unsigned int height, bool wire, unsigned long &total, FvmPreviewRect &region)
+{
+    const double left = std::max(0.0, std::floor(std::min(a[0], std::min(b[0], c[0]))) - 2);
+    const double right = std::min(static_cast<double>(width), std::ceil(std::max(a[0], std::max(b[0], c[0]))) + 2);
+    const double top = std::max(0.0, std::floor(std::min(a[1], std::min(b[1], c[1]))) - 2);
+    const double bottom = std::min(static_cast<double>(height), std::ceil(std::max(a[1], std::max(b[1], c[1]))) + 2);
+    if (right <= left || bottom <= top)
+    {
+        return true;
+    }
+    const unsigned int l = static_cast<unsigned int>(left);
+    const unsigned int r = static_cast<unsigned int>(right);
+    const unsigned int t = static_cast<unsigned int>(top);
+    const unsigned int btm = static_cast<unsigned int>(bottom);
+    if (region.right == region.left)
+    {
+        region.left = l;
+        region.top = t;
+        region.right = r;
+        region.bottom = btm;
+    }
+    else
+    {
+        region.left = std::min(region.left, l);
+        region.top = std::min(region.top, t);
+        region.right = std::max(region.right, r);
+        region.bottom = std::max(region.bottom, btm);
+    }
+    const unsigned long bound = wire ?
+        line_samples(a, b, width, height) + line_samples(b, c, width, height) +
+        line_samples(c, a, width, height) : static_cast<unsigned long>((right-left)*(bottom-top));
+    if (bound > FVM_GRAPHICS_DRAW_MAX_SAMPLES - total)
+    {
+        return false;
+    }
+    total += bound;
+    return true;
+}
+
+
+/* EN: Bound clipped visits from expanded vertices, including models without
+ * worthwhile shared indices. Borrow all checked inputs only for this call.
+ * RU: Ограничить отсечённые пробы раскрытых углов, в том числе без общих
+ * индексов. Заимствовать проверенные входы только на вызов. */
 inline unsigned long samples(const FvmPreviewCamera &camera, const FvmPreviewVertex *vertices,
     size_t count, unsigned int width, unsigned int height, bool wire, FvmPreviewRect &region)
 {
@@ -67,45 +110,40 @@ inline unsigned long samples(const FvmPreviewCamera &camera, const FvmPreviewVer
         {
             project(camera, vertices[i+j], p+j*3U);
         }
-        /* EN: Bound both solid and wire output with a two-pixel margin for
-         * vertex arithmetic and one-pixel line rasterization.
-         * RU: Ограничить и сплошной вывод, и каркас с запасом два пикселя
-         * на арифметику вершин и растеризацию линии шириной один пиксель. */
-        const double left = std::max(0.0, std::floor(std::min(p[0], std::min(p[3], p[6]))) - 2);
-        const double right = std::min(static_cast<double>(width), std::ceil(std::max(p[0], std::max(p[3], p[6]))) + 2);
-        const double top = std::max(0.0, std::floor(std::min(p[1], std::min(p[4], p[7]))) - 2);
-        const double bottom = std::min(static_cast<double>(height), std::ceil(std::max(p[1], std::max(p[4], p[7]))) + 2);
-        if (right <= left || bottom <= top)
-        {
-            continue;
-        }
-        const unsigned int l = static_cast<unsigned int>(left);
-        const unsigned int r = static_cast<unsigned int>(right);
-        const unsigned int t = static_cast<unsigned int>(top);
-        const unsigned int b = static_cast<unsigned int>(bottom);
-        if (region.right == region.left)
-        {
-            region.left = l;
-            region.top = t;
-            region.right = r;
-            region.bottom = b;
-        }
-        else
-        {
-            region.left = std::min(region.left, l);
-            region.top = std::min(region.top, t);
-            region.right = std::max(region.right, r);
-            region.bottom = std::max(region.bottom, b);
-        }
-        const unsigned long bound = wire ?
-            line_samples(p, p+3, width, height) + line_samples(p+3, p+6, width, height) +
-            line_samples(p+6, p, width, height) :
-            static_cast<unsigned long>((right-left)*(bottom-top));
-        if (bound > FVM_GRAPHICS_DRAW_MAX_SAMPLES - total)
+        if (!add_face(p, p+3, p+6, width, height, wire, total, region))
         {
             return FVM_GRAPHICS_DRAW_MAX_SAMPLES + 1UL;
         }
-        total += bound;
+    }
+    return total;
+}
+
+
+/* EN: Project each referenced input point once, then use its exact coordinates
+ * for each expanded face. The immutable adapter-built map identifies the
+ * first corner of every referenced point; scratch contains unique_count slots.
+ * No allocation or change to sample admission or readback bounds.
+ * RU: Единожды спроецировать каждую используемую вершину, взять те же
+ * координаты у всех граней. Неизменная карта указывает первый угол вершины,
+ * scratch содержит unique_count точек. Без выделения и изменения допуска. */
+inline unsigned long samples_indexed(const FvmPreviewCamera &camera, const FvmPreviewVertex *vertices,
+    size_t count, const uint16_t *corner_to_point, const uint16_t *first_corners,
+    size_t unique_count, FvmPreviewProjected *scratch, unsigned int width, unsigned int height,
+    bool wire, FvmPreviewRect &region)
+{
+    region.left = region.top = region.right = region.bottom = 0;
+    unsigned long total = 0;
+    for (size_t i = 0; i < unique_count; ++i)
+    {
+        project(camera, vertices[first_corners[i]], scratch[i].values);
+    }
+    for (size_t i = 0; i < count; i += 3)
+    {
+        if (!add_face(scratch[corner_to_point[i]].values, scratch[corner_to_point[i+1]].values,
+            scratch[corner_to_point[i+2]].values, width, height, wire, total, region))
+        {
+            return FVM_GRAPHICS_DRAW_MAX_SAMPLES + 1UL;
+        }
     }
     return total;
 }

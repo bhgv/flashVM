@@ -140,6 +140,13 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     }
     fvm_detail::vector<Point> points(lengths[0]);
     fvm_detail::vector<FvmPreviewVertex> vertices(lengths[1]*3U);
+    fvm_detail::vector<uint16_t> input_to_point(lengths[0]);
+    fvm_detail::vector<uint16_t> corner_points(vertices.size());
+    fvm_detail::vector<uint16_t> first_corners;
+    for (size_t i = 0; i < input_to_point.size(); ++i)
+    {
+        input_to_point[i] = UINT16_MAX;
+    }
     for (unsigned int stream = 0; stream < 2; ++stream)
     {
         for (unsigned long i = 0; i < lengths[stream]; ++i)
@@ -194,6 +201,14 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
                         return FVM_OK;
                     }
                     indices[j] = static_cast<unsigned long>(fields[j]);
+                    uint16_t &point = input_to_point[indices[j]];
+                    const size_t corner = i*3U+j;
+                    if (point == UINT16_MAX)
+                    {
+                        point = static_cast<uint16_t>(first_corners.size());
+                        first_corners.push_back(static_cast<uint16_t>(corner));
+                    }
+                    corner_points[corner] = point;
                 }
                 if (!(fields[3] >= 0 && fields[3] <= 16777215.0 && std::floor(fields[3]) == fields[3]))
                 {
@@ -208,7 +223,25 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     {
         return FVM_OK;
     }
+    /* EN: Retain the map only when at least a quarter of projections can be
+     * skipped. Plain triangle soups keep the old bounded path.
+     * RU: Сохранять карту только если можно пропустить минимум четверть
+     * проекций. Несвязные треугольники используют прежний путь. */
+    fvm_detail::vector<FvmPreviewProjected> projection;
+    if (first_corners.size()*4U <= vertices.size()*3U)
+    {
+        projection.resize(first_corners.size());
+    }
+    else
+    {
+        fvm_detail::vector<uint16_t> empty_indices, empty_corners;
+        corner_points.swap(empty_indices);
+        first_corners.swap(empty_corners);
+    }
     bitmap->preview_vertices.swap(vertices);
+    bitmap->preview_corner_points.swap(corner_points);
+    bitmap->preview_first_corners.swap(first_corners);
+    bitmap->preview_projection.swap(projection);
     bitmap->preview_revision = bitmap->preview_vertices.empty() ? 0 :
         target.owner->stage3d_host.next_preview_revision();
     fvm_value_boolean(&out, true);
@@ -282,8 +315,12 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
     if (device->renderer.gles)
     {
         FvmPreviewRect region = {0,0,0,0};
-        const unsigned long bound = samples(camera, bitmap->preview_vertices.begin(), count,
-            bitmap->width, bitmap->height, wire, region);
+        const unsigned long bound = bitmap->preview_projection.empty() ?
+            samples(camera, bitmap->preview_vertices.begin(), count, bitmap->width, bitmap->height, wire, region) :
+            fvm_preview::samples_indexed(camera, bitmap->preview_vertices.begin(), count,
+                bitmap->preview_corner_points.begin(), bitmap->preview_first_corners.begin(),
+                bitmap->preview_projection.size(), bitmap->preview_projection.begin(),
+                bitmap->width, bitmap->height, wire, region);
         if (bound <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
         {
             /* EN: A bounded driver draw writes private scratch. Charge before

@@ -26,6 +26,14 @@ struct FvmPreviewVertex
 };
 
 
+/* EN: One shared input point's projected coordinates for native admission.
+ * RU: Спроецированные координаты одной общей вершины для нативного допуска. */
+struct FvmPreviewProjected
+{
+    double values[3]; /* XY and reciprocal-depth / XY и обратная глубина. */
+};
+
+
 /* EN: Camera rotation rows and viewport geometry derived from checked angles.
  * RU: Строки вращения камеры и геометрия окна из проверенных углов. */
 struct FvmPreviewCamera

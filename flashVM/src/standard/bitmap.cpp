@@ -119,6 +119,9 @@ FVM_BitmapState *copy_storage(const FVM_BitmapState &source)
         copy->disposed = source.disposed;
         copy->pixels = source.pixels;
         copy->preview_vertices = source.preview_vertices;
+        copy->preview_corner_points = source.preview_corner_points;
+        copy->preview_first_corners = source.preview_first_corners;
+        copy->preview_projection.resize(source.preview_projection.size());
         copy->preview_revision = source.preview_revision;
     }
     catch (...)
@@ -358,6 +361,11 @@ FVM_Result method(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value 
         s->pixels.swap(empty);
         fvm_detail::vector<FvmPreviewVertex> no_mesh;
         s->preview_vertices.swap(no_mesh);
+        fvm_detail::vector<uint16_t> no_corner_points, no_first_corners;
+        s->preview_corner_points.swap(no_corner_points);
+        s->preview_first_corners.swap(no_first_corners);
+        fvm_detail::vector<FvmPreviewProjected> no_projection;
+        s->preview_projection.swap(no_projection);
         s->preview_revision = 0;
         s->width = s->height = 0;
         s->disposed = true;

@@ -18,6 +18,9 @@ struct FVM_BitmapState
     bool disposed;                            /* Whether pixel operations are invalid. */
     fvm_detail::vector<unsigned char> pixels; /* Straight RGBA bytes owned independently of script strings. */
     fvm_detail::vector<FvmPreviewVertex> preview_vertices; /* Retained mesh / Сохранённая сетка. */
+    fvm_detail::vector<uint16_t> preview_corner_points; /* Compact index for each corner / Индекс угла. */
+    fvm_detail::vector<uint16_t> preview_first_corners; /* First corner per point / Первый угол. */
+    fvm_detail::vector<FvmPreviewProjected> preview_projection; /* Reusable admission scratch / Рабочие проекции. */
     uint64_t preview_revision; /* Owner-local immutable model ticket / Номер модели владельца. */
     FVM_BitmapState *locked_picture;           /* Owned read-only picture displayed during a lock. */
 

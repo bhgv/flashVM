@@ -31,6 +31,12 @@ bool exercise(FVM_Context *context)
     {
         source->preview_vertices.push_back(corner);
     }
+    source->preview_corner_points.resize(3);
+    source->preview_first_corners.resize(1);
+    source->preview_projection.resize(1);
+    source->preview_corner_points[0] = source->preview_corner_points[1] = source->preview_corner_points[2] = 0;
+    source->preview_first_corners[0] = 0;
+    source->preview_projection[0].values[0] = 123;
     source->preview_revision = 17;
     FVM_Value result = call(context,original,"clone");
     CHECK(result.type == FVM_VALUE_OBJECT && fvm_gc_pin(context,result.object) == FVM_OK);
@@ -41,6 +47,13 @@ bool exercise(FVM_Context *context)
         copy->preview_revision == 17 && copy->preview_vertices.size() == 3 &&
         copy->preview_vertices.begin() != source->preview_vertices.begin() &&
         copy->preview_vertices[0].position[0] == 1);
+    CHECK(copy->preview_corner_points.size() == 3 && copy->preview_corner_points[2] == 0 &&
+        copy->preview_corner_points.begin() != source->preview_corner_points.begin() &&
+        copy->preview_first_corners.size() == 1 && copy->preview_first_corners[0] == 0 &&
+        copy->preview_first_corners.begin() != source->preview_first_corners.begin() &&
+        copy->preview_projection.size() == 1 && copy->preview_projection.begin() != source->preview_projection.begin());
+    copy->preview_projection[0].values[0] = 456;
+    CHECK(source->preview_projection[0].values[0] == 123);
     CHECK(fvm_bitmap_lock_picture(*clone,true) == FVM_OK &&
         fvm_bitmap_paint_source(clone) != frozen);
     write(context,clone,0,0,0xff556677UL);
@@ -48,6 +61,8 @@ bool exercise(FVM_Context *context)
         source->pixels[0] == 0xaa && frozen->pixels[0] == 0x11);
     call(context,clone,"dispose");
     CHECK(copy->disposed && !copy->locked_picture && !copy->preview_revision &&
+        !copy->preview_corner_points.capacity() && !copy->preview_first_corners.capacity() &&
+        !copy->preview_projection.capacity() && source->preview_projection.size() == 1 &&
         fvm_bitmap_paint_source(original) == frozen && frozen->pixels[0] == 0x11);
     CHECK(fvm_bitmap_lock_picture(*original,false) == FVM_OK &&
         fvm_bitmap_paint_source(original) == source && source->pixels[0] == 0xaa);

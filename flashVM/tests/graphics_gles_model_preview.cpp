@@ -119,6 +119,76 @@ bool readback_cases(const FvmGl *gl, FvmGlesPreview &cache)
 }
 
 
+/* EN: A shared point fan must preserve both the budget and clipped region,
+ * even at the limit. Test without a GPU, including distinct face attributes.
+ * RU: Общие точки сохраняют бюджет и область, включая превышение предела,
+ * без GPU и при разных атрибутах грани. */
+bool indexed_bounds()
+{
+    const unsigned int Faces = 64, Points = Faces+1, Corners = Faces*3;
+    FvmPreviewVertex mesh[Corners];
+    FvmPreviewProjected scratch[Points];
+    uint16_t corner_points[Corners], first_corners[Points];
+    for (unsigned int i = 0; i < Corners; ++i)
+    {
+        const unsigned int face = i/3, corner = i%3;
+        const unsigned int point = corner == 0 ? 0 : (face+corner-1)%Faces+1;
+        corner_points[i] = static_cast<uint16_t>(point);
+        if (!i || (corner == 1 && face == 0) || (corner == 2 && face+1 < Faces))
+        {
+            first_corners[point] = static_cast<uint16_t>(i);
+        }
+        const float angle = static_cast<float>(point)*6.28318530718f/Faces;
+        FvmPreviewVertex value = {{0,0,0},{0,0,1},{255,0,0}};
+        value.position[0] = point ? std::cos(angle) : 0;
+        value.position[1] = point ? std::sin(angle) : 0;
+        value.position[2] = point ? 0.4f*std::cos(angle*3) : 0;
+        value.color[0] = static_cast<unsigned char>(face);
+        mesh[i] = value;
+    }
+    unsigned int empty = 0, rejected = 0;
+    for (unsigned int i = 0; i < 32; ++i)
+    {
+        const float cy = static_cast<float>(std::cos(i*0.23)), sy = static_cast<float>(std::sin(i*0.23));
+        const float scale = i == 30 ? 4096.0f : 20.0f + i*5;
+        FvmPreviewCamera camera = {{{cy,0,sy,0},{0,1,0,0},{-sy,0,cy,0}},scale,32,32};
+        const unsigned int edge = i == 30 ? 8192 : 64;
+        if (i == 30)
+        {
+            camera.x = camera.y = 4096;
+        }
+        if (i == 31)
+        {
+            camera.x = -4096;
+        }
+        for (unsigned int wire = 0; wire < 2; ++wire)
+        {
+            FvmPreviewRect a, b;
+            const unsigned long old_bound = fvm_preview::samples(camera, mesh, Corners, edge, edge, wire != 0, a);
+            const unsigned long new_bound = fvm_preview::samples_indexed(camera, mesh, Corners,
+                corner_points, first_corners, Points, scratch, edge, edge, wire != 0, b);
+            if (old_bound != new_bound || a.left != b.left || a.top != b.top ||
+                a.right != b.right || a.bottom != b.bottom)
+            {
+                std::fprintf(stderr, "Indexed admission mismatch camera %u wire %u\n", i, wire);
+                return false;
+            }
+            if (!old_bound)
+            {
+                ++empty;
+            }
+            if (old_bound > FVM_GRAPHICS_DRAW_MAX_SAMPLES)
+            {
+                ++rejected;
+            }
+        }
+    }
+    std::printf("Indexed admission: %u corners -> %u projections, %u empty, %u rejected\n",
+        Corners, Points, empty, rejected);
+    return empty >= 2 && rejected > 0;
+}
+
+
 /* EN: Move the camera alone, then change geometry, then recreate the target.
  * RU: Сменить только камеру, затем геометрию, затем пересоздать цель. */
 bool exercise(const FvmGl *gl, FvmGlesPreview &cache)
@@ -244,6 +314,10 @@ bool revisions(const FvmGl *gl, FvmGlesPreview &cache)
  * RU: Использовать проверку EGL Stage3D; явно пропустить без подходящего драйвера. */
 int main()
 {
+    if (!indexed_bounds())
+    {
+        return EXIT_FAILURE;
+    }
     char message[128];
     FvmEgl *owner = fvm_egl_open(message, sizeof(message), true);
     if (!owner || !fvm_egl_enter(owner))
