@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2965 · R26.** [Finite RGBA16F through GLES](GRAPHICS_AGAL2.md#gles-half-mrt-02965): direct replace constants, sparse mixed MRT, exact half packing and transactional D24/S8; general half shaders and MSAA remain CPU.
+
 **0.2963 · R17/R26.** [Indexed MRT masks and blending on GLES](GRAPHICS_AGAL2.md#gles-indexed-mrt-02963): GLES 3.2 or complete OES/EXT family, sparse locations, portable D24/S8 and CPU fallback. Software Mesa verified.
 
 **0.2962 · R26.** [Diagnostic Standard GLES for SWF25](GRAPHICS_AGAL2.md#standard-gles-02962): guest sparse RGBA8 MRT, retained CPU/GLES switching, queue/loss handling, mixed half CPU fallback. No hardware Standard match.

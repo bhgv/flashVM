@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Private GLES color attachment transaction for RGBA8 output slots.
- * RU: Закрытая транзакция цветовых целей RGBA8 для выходов GLES.
+ * EN: Private GLES color attachment transaction for RGBA8 and half output slots.
+ * RU: Закрытая транзакция цветовых целей RGBA8 и half для выходов GLES.
  */
 #ifndef FVM_GLES_TARGET_COLORS_HPP
 #define FVM_GLES_TARGET_COLORS_HPP
@@ -8,9 +8,9 @@
 #include "target.hpp"
 
 
-/* EN: Check draw-buffer/attachment counts, RGBA8 formats and sparse planes.
+/* EN: Check draw-buffer/attachment counts, format masks and sparse planes.
  * No GL names or host allocations; false selects CPU.
- * RU: Проверить число целей, форматы RGBA8 и разреженные плоскости.
+ * RU: Проверить число целей, маски форматов и разреженные плоскости.
  * Без выделения GL/памяти; при false используется CPU. */
 bool fvm_gles_colors_supported(const FvmGl *gl, const FvmDrawTarget *target);
 

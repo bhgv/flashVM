@@ -6,6 +6,7 @@
  */
 #include "pipeline.hpp"
 #include "target_colors.hpp"
+#include "target_half.hpp"
 #include "flashvm/graphics_multisample.h"
 extern "C"
 {
@@ -349,7 +350,7 @@ bool read_depth(const FvmGl *gl, const FvmDrawTarget *target, FvmGlesTarget *sta
 /* EN/RU: Contract in target.hpp / Условия вызова в target.hpp. */
 bool fvm_gles_begin_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget *out)
 {
-    if (!supported(gl, target) || !fvm_gles_pipeline(gl, target))
+    if (!supported(gl, target) || !fvm_gles_half_prepare(gl, target, out) || !fvm_gles_pipeline(gl, target))
     {
         return false;
     }
@@ -399,6 +400,15 @@ bool fvm_gles_read_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget 
     const size_t count = static_cast<size_t>(target->width) * target->height;
     if (target->depth && (target->state.depth_write || fvm_gles_writes_stencil(target->stencil)))
     {
+        /* EN: The portable D24/S8 encoder requires an RGBA8 scratch attachment.
+         * RU: Переносимый упаковщик D24/S8 требует рабочую цель RGBA8. */
+        if ((target->half_color_mask & 1U) &&
+            (!fvm_gles_attach_image(gl, target, state->depthColor, GL_COLOR_ATTACHMENT0,
+                GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, NULL) ||
+                gl->glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE))
+        {
+            return false;
+        }
         if (!read_depth(gl, target, state))
         {
             return false;
@@ -416,6 +426,7 @@ void fvm_gles_release_target(const FvmGl *gl, FvmGlesTarget *state)
     gl->glDeleteFramebuffers(1, &state->framebuffer);
     fvm_gles_release_colors(gl, state);
     gl->glDeleteTextures(1, &state->depth);
+    gl->glDeleteTextures(1, &state->depthColor);
     std::free(state->packed);
 }
 

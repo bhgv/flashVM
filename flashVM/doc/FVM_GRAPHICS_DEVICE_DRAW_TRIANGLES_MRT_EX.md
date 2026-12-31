@@ -68,6 +68,8 @@ status = fvm_graphics_device_draw_triangles_mrt_ex(device, &targets, &opts,
 
 From 0.2963, single-sample RGBA8 can use [indexed GLES masks and blending](STAGE3D_GLES.md#gles-indexed-mrt-02963). Missing capabilities or unsupported state use CPU without changing the contract.
 
+From 0.2965 [finite half targets](STAGE3D_GLES.md#gles-half-mrt-02965) with one sample can use GLES for proven direct replace constants and exact binary16 packing. Other cases select reference CPU.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

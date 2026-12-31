@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.2965 · R26.** [Конечные RGBA16F через GLES](GRAPHICS_AGAL2.ru.md#gles-half-mrt-02965): прямые константы REPLACE, разреженный смешанный MRT, точная упаковка half и транзакция D24/S8; общие half-шейдеры и MSAA остаются на CPU.
+
 **0.2963 · R17/R26.** [Независимые маски и коэффициенты MRT на GLES](GRAPHICS_AGAL2.ru.md#gles-indexed-mrt-02963): GLES 3.2, OES/EXT с полным набором функций; точные разреженные выходы, переносимый D24/S8 и CPU fallback. Проверено на программной Mesa.
 
 **0.2962 · R26.** [Диагностический GLES Standard для SWF25](GRAPHICS_AGAL2.ru.md#standard-gles-02962): гостевой RGBA8 MRT, переключение CPU/GLES с сохранением ресурсов, очередь/потеря, fallback смешанных half-целей. Без аппаратного согласования Standard.

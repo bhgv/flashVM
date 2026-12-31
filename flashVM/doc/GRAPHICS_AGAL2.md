@@ -754,6 +754,11 @@ With the [Standard budget](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md) enabled,
 
 In 0.2963 the [extended MRT API](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT_EX.md) applies independent RGBA8 blend factors and write masks to exact output locations, including sparse slots, if the live context advertises GLES 3.2, OES_draw_buffers_indexed or EXT_draw_buffers_indexed and every function of that family resolves. An incomplete dispatch or straight-alpha source-over selects reference CPU. Common state and portable D24/S8 encoding reset indexed state; unsupported transactions do not modify targets. The [regression](../tests/graphics_gles_mrt.cpp) checked independent masks, saturated addition, subsequent common draws, D24/S8 and rollback on Mesa llvmpipe. Physical GPU, half-float targets and MSAA remain open.
 
+<a id="gles-half-mrt-02965"></a>
+## v0.2965 — Finite half targets through GLES
+
+Single-sample half color outputs can use GLES when the current context advertises `GL_EXT_color_buffer_float`, the total native-float host staging fits the device byte limit, and each half slot uses REPLACE with direct, fully initialized fragment constants (including swizzles). Other slots may use RGBA8 and the already supported indexed state. Each half plane is attached as a private RGBA32F image to keep binary32 values through rendering; readback is verified per pixel against the original or the final direct constant, then the common CPU packer converts to finite little-endian binary16 (ties to even, no saturation, masked words preserved). Enabled original negative zero, binary32 subnormal constants, out-of-range values, computed outputs, flow/derivatives, half blends, MSAA, missing driver support, or any failed transfer select the CPU. If oc0 is half, a private RGBA8 attachment is used for the portable D24/S8 encoder after color readback. All planes remain transactional. No guest profile or public ABI change. The [regression](../tests/graphics_gles_half_mrt.cpp) checked mixed sparse MRT, masked signed zero, scissored coverage, ties, finite range, underflow, single-target MRT, fallback and atomic overflow on Mesa llvmpipe; physical GPU tests remain open. General half shading and blending remain CPU.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

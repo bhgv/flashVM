@@ -67,6 +67,8 @@ status = fvm_graphics_device_draw_triangles_mrt_ex(device, &targets, &opts,
 
 С 0.2963 RGBA8 с одной пробой допускает [отдельные маски и смешивание в GLES](STAGE3D_GLES.ru.md#gles-indexed-mrt-02963). При отсутствии функций или неподдерживаемом состоянии используется CPU; контракт не меняется.
 
+С 0.2965 [конечные half-цели](STAGE3D_GLES.ru.md#gles-half-mrt-02965) с одной пробой могут использовать GLES для доказанных прямых констант REPLACE и точной упаковки binary16. Остальные случаи выбирают эталонный CPU.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
