@@ -10,6 +10,7 @@ package desktop {
         private var entry:String = ""; // EN/RU: Compiled entry path / путь точки входа.
         private var identity:String = ""; // EN/RU: Entry editor generation / поколение редактора точки входа.
         private var path:String = ""; // EN/RU: Exact path of stopped frame / точный путь остановленного кадра.
+        public var stopped:Boolean = false; // EN/RU: Acknowledged stop / подтверждённая остановка.
         private var line:Number = 0; // EN/RU: One-based reported row / строка остановки с единицы.
 
 
@@ -37,6 +38,7 @@ package desktop {
         // EN: Record a stopped Dis frame from the same symbolic header as Watch.
         // RU: Запомнить остановленный кадр Dis из того же заголовка символов, что у Watch.
         public function status(active:Boolean, header:*):void {
+            this.stopped = active;
             var parts:* = active && header is String ? header.split(" ") : [];
             this.path = parts.length == 5 && parts[2] != "-" ? MovieDebugData.text(parts[2]) : "";
             this.line = this.path == "" ? 0 : Number(parts[0]);
@@ -46,21 +48,32 @@ package desktop {
         // EN: Match the current stopped source to the same compiled text, including an untitled entry.
         // RU: Сверить остановку с тем же собранным текстом, включая безымянную точку входа.
         public function editorUnit(buffer:*):Number {
+            return this.line > 0 && this.compiledPath(buffer) == this.path ?
+                Number("0x" + buffer.identity.substr(0, 8)) : 0;
+        }
+
+
+        // EN: Match an admitted source even while the local task runs.
+        // RU: Сопоставлять принятый исходник даже во время исполнения локальной задачи.
+        public function compiledPath(buffer:*):String {
             var copies:* = this.copies;
             var field:* = buffer.field;
             var path:String = buffer.identity == this.identity ? this.entry : buffer.documentPath;
-            if (path == "" || this.line <= 0 || field == null) {
-                return 0;
+            if (path == "" || field == null) {
+                return "";
             }
             if (path.charAt(0) != "/") {
                 path = "/" + path;
             }
             var source:* = copies[path];
-            var text:* = field.text;
-            if (path != this.path || source == null || text != source) {
-                return 0;
-            }
-            return Number("0x" + buffer.identity.substr(0, 8));
+            return source != null && field.text == source ? path : "";
+        }
+
+
+        // EN: Revalidate the stopped frame and matching source when the Watch menu executes.
+        // RU: Перепроверить кадр остановки и исходник при выполнении команды Watch.
+        public function watchUnit(buffer:*):Number {
+            return this.editorUnit(buffer);
         }
 
 

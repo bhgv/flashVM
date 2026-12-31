@@ -20,6 +20,12 @@ Since v0.2977 the owner keeps one exact-sized reusable RGBA scratch buffer. Afte
 
 Since v0.2981, shared mesh points are projected once per GLES preflight rather than once per expanded triangle corner. The immutable compact index map and projection scratch are prepared during setModel3D and reused at draw time; a map is retained only when it removes at least one quarter of projections. Triangle soups keep the expanded path. The exact sample budget, conservative rectangle and CPU fallback are unchanged; clones own separate scratch and dispose releases it. A 64-face fan uses 65 projections instead of 192; the regression compares both paths at 32 cameras, solid/wire, empty and over-budget cases. This reduces native arithmetic, not GPU readback or CPU composition; physical GPU FPS has not been measured.
 
+In v0.2983 the authored viewer also avoids submitting an identical frame
+when a toolbar pitch/zoom or wheel zoom is already clamped. The real viewer
+regression checks unchanged viewport bytes and unchanged CPU/GLES draw counters
+at the zoom limit; changing the camera still submits a fresh frame, including
+after switching the renderer policy.
+
 With wire=true GLES3 draws all edges in 0x7be6ed without depth testing. A single GL_LINES draw uses up to 24576 retained uint16 indices (six per face), rebuilt only when the corner count changes. Admission bounds padded clipped edge spans instead of triangle areas. On rejection or with CPU policy the result is 0 and pixels are unchanged; the viewer draws its Graphics fallback without a face sort. Hardware line antialiasing can differ from Graphics.
 
 ```as3

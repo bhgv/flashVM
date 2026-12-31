@@ -267,6 +267,19 @@ package desktop {
             this.frames = snapshot[1];
         }
 
+        // EN: Keep the current frame and expose its Watch tab from the editor.
+        // RU: Сохранить текущий кадр и показать его вкладку Watch из редактора.
+        public function revealWatch():void {
+            var panel:* = this;
+            if (this.live) {
+                this.open = true;
+                this.visible = true;
+                this.chooseView(2);
+                panel.parent.reveal();
+            }
+        }
+
+
         // EN: Consume the inspector toggle or a frame navigation key at a retained stop.
         // RU: Обработать переключение инспектора или выбор кадра во время остановки.
         public function key(code:Number, ctrl:Boolean, shift:Boolean, port:*, guest:*):Boolean {

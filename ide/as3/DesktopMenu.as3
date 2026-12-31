@@ -124,6 +124,14 @@ package desktop {
         }
 
 
+        // EN: Leave the reader open but release focus so a reopened example can raise its editor.
+        // RU: Оставить ридер открытым, освободив фокус для поднятия редактора примера.
+        public function leaveLearning():void {
+            var panel:* = this.tutorialWindowRoot;
+            panel.returnFocus(0);
+        }
+
+
         // EN: Check the local help search deadline without contacting the paired service.
         // RU: Проверить срок локальной задачи поиска без обращения к парной службе.
         public function helpTurn():Number {

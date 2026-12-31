@@ -201,6 +201,19 @@ package desktop {
         }
 
 
+        // EN: Reveal without toggling or resetting the current Watch frame.
+        // RU: Показать без переключения или сброса текущего кадра Watch.
+        public function revealFromSource():void {
+            var panel:* = this;
+            var window:* = panel.parent;
+            if (this.active) {
+                if (!this.visible && !window.isMinimized()) {
+                    this.toggle();
+                }
+                window.reveal();
+            }
+        }
+
         // EN: Restore the initial keyboard target when hiding the overlay.
         // RU: Восстановить прежнюю цель клавиатуры при закрытии окна.
         private function toggle():void {

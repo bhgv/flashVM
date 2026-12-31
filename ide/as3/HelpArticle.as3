@@ -18,6 +18,9 @@ package desktop {
         private var follow:*; // EN/RU: Callback resolving one clicked address / переход по адресу.
         private var scrollTarget:Number = -1; // EN/RU: Optional fragment UTF-16 offset / смещение якоря UTF-16.
         private var searchSelected:Boolean = false; // EN/RU: Search-owned highlight / выделение поиска.
+        private var wide:Number = 572; // EN/RU: Logical text width / ширина текста.
+        private var high:Number = 300; // EN/RU: Logical reading height / высота текста.
+        private var drawing:String = ""; // EN/RU: Current figure bytes, no reload on resize / копия схемы без перечитывания.
         private var artworkOnly:Boolean = false; // EN/RU: Direct SVG reference / самостоятельная схема SVG.
 
 
@@ -152,17 +155,45 @@ package desktop {
             var pages:* = this.pages;
             var record:* = pages[this.page];
             var body:* = this.body;
-            var picture:* = this.diagram;
             var load:* = this.figure;
             var spans:* = record[1];
-            var height:Number = picture.show(record[2] == "" ? "" : load(record[2]), 572, this.artworkOnly ? 265 : 122);
-            body.y = height > 0 ? height + 8 : 0;
-            body.height = 300 - body.y;
+            this.drawing = record[2] == "" ? "" : load(record[2]);
+            this.reflow();
             body.htmlText = HelpMarkdown.html(record[0], spans);
             this.spanList = spans;
             this.searchSelected = false;
             body.scrollV = this.scrollTarget < 0 ? 1 : Math.max(1, body.getLineIndexOfChar(this.scrollTarget) + 1);
             this.scrollTarget = -1;
+        }
+
+
+        // EN: Resize the current viewport without replacing markup, selection or its document.
+        // RU: Изменить область чтения без замены разметки, выделения или статьи.
+        public function fit(width:Number, height:Number):void {
+            if (width == this.wide && height == this.high) {
+                return;
+            }
+            var body:* = this.body;
+            var anchor:Number = body.length == 0 ? -1 : body.getLineOffset(Math.max(0, body.scrollV - 1));
+            this.wide = width;
+            this.high = height;
+            this.reflow();
+            if (anchor >= 0 && anchor < body.length) {
+                body.scrollV = Math.max(1, body.getLineIndexOfChar(anchor) + 1);
+            }
+        }
+
+
+        // EN: Refit the cached figure and wrap the existing text using the new content rectangle.
+        // RU: Подогнать сохранённую схему и переносы прежнего текста под новую область.
+        private function reflow():void {
+            var body:* = this.body;
+            var picture:* = this.diagram;
+            var height:Number = picture.show(this.drawing, this.wide,
+                this.artworkOnly ? this.high - 35 : Math.floor(this.high * 122 / 300));
+            body.width = this.wide;
+            body.y = height > 0 ? height + 8 : 0;
+            body.height = this.high - body.y;
         }
 
 

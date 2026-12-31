@@ -1,0 +1,92 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Actions on the editor's admitted debugger session, not a second debugger.
+ * RU: Действия принятого редактором сеанса, а не второй отладчик.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+    public final class SourceDebugBar extends Sprite {
+        private var buttons:* = [];
+        private var actions:* = [];
+        private var state:Number = -2; // EN/RU: Last published state / последнее состояние.
+        private var ru:Boolean = false;
+        private var wide:Number = 0;
+
+        public function SourceDebugBar() {
+            super();
+            this.x = 6;
+        }
+
+        // EN: Build only when the acknowledged owner changes, and keep the hit targets retained.
+        // RU: Перестраивать лишь при изменении подтверждённого владельца, сохраняя цели ввода.
+        public function update(mode:Number, russian:Boolean):Boolean {
+            if (mode == this.state && russian == this.ru) {
+                return false;
+            }
+            this.state = mode;
+            this.ru = russian;
+            var buttons:* = this.buttons;
+            var actions:* = mode == 0 ? ["run", "debug"] :
+                mode == 1 || mode == 3 ? ["pause", "stop"] :
+                mode == 2 || mode == 4 ? ["continue", "into", "over", "stop", "watch"] : [];
+            var names:* = mode == 0 ? (russian ? ["Пуск", "Отладка"] : ["Run", "Debug"]) :
+                mode == 1 || mode == 3 ? (russian ? ["Пауза", "Стоп"] : ["Pause", "Stop"]) :
+                russian ? ["Далее", "Вход", "Шаг", "Стоп", "Watch"] : ["Continue", "Into", "Over", "Stop", "Watch"];
+            var button:* = null;
+            while (buttons.length > 0) {
+                this.removeChild(buttons.pop());
+            }
+            this.actions = actions;
+            for (var i:Number = 0; i < actions.length; i = i + 1) {
+                button = new ToolbarButton(names[i], 0);
+                button.compact();
+                buttons.push(button);
+                this.addChild(button);
+            }
+            this.place();
+            return true;
+        }
+
+        public function fit(width:Number):void {
+            if (this.wide != width) {
+                this.wide = width;
+                this.place();
+            }
+        }
+
+        private function place():void {
+            var buttons:* = this.buttons;
+            var count:Number = buttons.length;
+            var button:* = null;
+            var w:Number = count == 0 ? 0 : Math.min(70, Math.floor((this.wide - 3 * (count - 1)) / count));
+            this.visible = w >= 28;
+            for (var i:Number = 0; i < count; i = i + 1) {
+                button = buttons[i];
+                button.x = i * (w + 3);
+                button.setWidth(Math.max(28, w));
+            }
+        }
+
+        public function action(target:*):String {
+            var buttons:* = this.buttons;
+            var actions:* = this.actions;
+            for (var i:Number = 0; i < buttons.length; i = i + 1) {
+                if (buttons[i] == target) {
+                    return actions[i];
+                }
+            }
+            return "";
+        }
+
+        public static function code(action:String):String {
+            if (action == "run") return "0000003e";
+            if (action == "debug") return "00000040";
+            if (action == "continue") return "00000028";
+            if (action == "pause") return "00000027";
+            if (action == "into") return "00000029";
+            if (action == "over") return "0000002a";
+            if (action == "stop") return "00000048";
+            return "";
+        }
+    }
+}

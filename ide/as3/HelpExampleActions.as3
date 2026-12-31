@@ -41,6 +41,14 @@ package desktop {
         }
 
 
+        // EN: Move the edit control to the resized footer, leaving its binding unchanged.
+        // RU: Перенести кнопку редактирования в нижнюю панель, сохранив привязку.
+        public function fit(footer:Number):void {
+            var edit:* = this.editButton;
+            edit.y = footer;
+        }
+
+
         // EN: Hide the actions while the search panel owns the reader.
         // RU: Скрыть команды, пока открыт поиск.
         public function hide():void {

@@ -68,6 +68,7 @@ def main():
     scenarios.add_argument("--restart-edit", action="store_true", help="restart and inspect a fresh scalar during a write")
     parser.add_argument("--formats", action="store_true", help="check numerical formats and clipboard with --watch")
     parser.add_argument("--inspector-shelf", action="store_true", help="click the contextual debugger column instead of using inspector shortcuts")
+    parser.add_argument("--editor-debug-bar", action="store_true", help="click Debug and Step Into in the ordinary editor")
     parser.add_argument("--assets", type=lambda path: Path(path).resolve(),
                         help="run the installed AS3 desktop instead of staging a fresh view")
     parser.add_argument("--timeout", type=int, default=25, help="seconds for each native replay")
@@ -78,6 +79,10 @@ def main():
     if args.inspector_shelf:
         os.environ["FVM_REPLAY_INSPECTOR_SHELF"] = "1"
         os.environ["FVM_IDE_LANGUAGE"] = "en"
+    os.environ.pop("FVM_REPLAY_EDITOR_DEBUG_BAR", None)
+    if args.editor_debug_bar:
+        os.environ["FVM_REPLAY_EDITOR_DEBUG_BAR"] = "1"
+        os.environ["FVM_REPLAY_DIS_DIRECT_SOURCE"] = "1"
     editing = args.watch or args.stop_edit or args.close_edit or args.restart_edit
     program, scenario = PROGRAM, ()
     if editing:
@@ -121,7 +126,7 @@ def main():
             source.write_bytes(program.encode())
 
             def desktop(connection):
-                document = ("--document", "/probe.b") if args.watch_pages else ()
+                document = ("--document", "/probe.b") if args.watch_pages or args.editor_debug_bar else ()
                 return (args.disvm, *connection, "--at", "/rpc", "--assets", assets, *document, "--",
                         "--native-spawn", mode, assets / "desktop-paired.dis")
 
@@ -189,17 +194,23 @@ def main():
                 print(f"PASS {mode}: Dis array pages extend the original graph and survive a step", flush=True)
                 continue
 
+            markers = ("PASS AS3 started a local Dis task and reached a retained stop",
+                       "PASS AS3 stepped to a new Dis location",
+                       "PASS AS3 stopped the attached Dis debugger")
+            if args.editor_debug_bar:
+                markers += ("PASS AS3 clicked Debug in the ordinary source editor",
+                            "PASS AS3 clicked Step Into in the ordinary source editor",
+                            "PASS AS3 opened Watch from the ordinary source editor")
+            else:
+                markers += ("PASS AS3 continued to the conditional Dis breakpoint",
+                            "PASS AS3 restarted the local Dis task and reached a new retained stop")
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                            ("PASS AS3 started a local Dis task and reached a retained stop",
-                             "PASS AS3 stepped to a new Dis location",
-                             "PASS AS3 continued to the conditional Dis breakpoint",
-                             "PASS AS3 restarted the local Dis task and reached a new retained stop",
-                             "PASS AS3 stopped the attached Dis debugger"),
-                            timeout=args.timeout)
+                            markers, timeout=args.timeout)
             if source.read_bytes() != PROGRAM.encode():
                 raise RuntimeError(f"{mode}: debugger changed the workspace source")
-            print(f"PASS {mode}: local Dis debugger start, step, restart, stop and shutdown", flush=True)
+            print(f"PASS {mode}: local Dis editor debug controls" if args.editor_debug_bar else
+                  f"PASS {mode}: local Dis debugger start, step, restart, stop and shutdown", flush=True)
 
 
 if __name__ == "__main__":

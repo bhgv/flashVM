@@ -24,6 +24,7 @@ package {
     import desktop.DesktopSkin;
     import desktop.SourceExchange;
     import desktop.SourceGutter;
+    import desktop.SourceDebugBar;
     import desktop.SourceTextDrag;
     import desktop.SourceTabCloseBatch;
     import desktop.MovieSource;
@@ -107,9 +108,11 @@ package {
             var movieDebug:* = movie.editorDebug;
             workspace.reference = menu.reference;
             workspace.movieDebug = movieDebug;
+            workspace.movieOwner = movie;
             var commands:* = this.commands;
             var dis:* = commands.disEditor;
             workspace.disDebug = dis;
+            workspace.commandOwner = commands;
             dis.point = this.sourceGutterPoint;
             movieDebug.sources = workspace;
             this.sources = workspace;
@@ -217,6 +220,10 @@ package {
                 }
                 return;
             }
+            if (event.type == "click" && this.fileTicket == "" && this.ticket != "" &&
+                !this.waiting && this.sourceDebugClick(pane)) {
+                return;
+            }
             if (this.fileTicket == "" && this.ticket != "" && vectors.pointer(event, this.waiting)) {
                 return;
             }
@@ -264,6 +271,27 @@ package {
             if (event.type == "click" || (event.type == "doubleClick" && this.fileTicket != "" && pane is DesktopPane)) {
                 this.activate(pane, event);
             }
+        }
+
+        // EN: Share the existing command and source-flush path for ordinary editor controls.
+        // RU: Использовать существующие команды и публикацию исходников для обычных редакторов.
+        private function sourceDebugClick(target:*):Boolean {
+            var sources:* = this.sources;
+            var tools:* = this.commands;
+            var movie:* = this.movie;
+            var choice:* = sources.debugClick(target, this.activeSlot);
+            if (choice == null) {
+                return false;
+            }
+            if (choice[1] >= 3) {
+                movie.sourceDebugAction(choice[0]);
+            } else if (choice[0] == "watch") {
+                tools.revealSourceWatch();
+            } else {
+                this.requestTool(SourceDebugBar.code(choice[0]));
+            }
+            this.redraw = true;
+            return true;
         }
 
         // EN: Publish the editor draft before sending the existing addressed close request.
@@ -546,6 +574,9 @@ package {
                 }
             }
             if (action.substr(0, 6) == "shelf:") {
+                if (action.indexOf("shelf:help-example:") == 0) {
+                    menu.leaveLearning();
+                }
                 this.pending = menu.shelfRequest(action, this.ticket, this.activeSlot, this.gesture, this);
                 this.waiting = this.pending != "";
             } else if (!menu.local(action, this.terminal, sources, this.activeSlot) && tools.begin(action, sources, this.activeSlot)) {

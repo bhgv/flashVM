@@ -34,6 +34,8 @@ package desktop {
         private var selection:Number = 0; // EN/RU: Slot whose caret must also be copied / окно, чей курсор нужно передать.
         private var restoreFocus:String = ""; // EN/RU: Pending keyboard focus by identity / получатель фокуса по привязке.
         public var breakpoints:* = new SourceBreakpoints(); // EN/RU: Debugger-confirmed rows / подтверждённые отладчиком строки.
+        public var commandOwner:*; // EN/RU: Shared Dis controls / общие команды Dis.
+        public var movieOwner:*; // EN/RU: Shared SWF controls / общие команды SWF.
         public var movieDebug:*; // EN/RU: Active movie source binding / активная привязка ролика к исходнику.
         public var disDebug:*; // EN/RU: Active local Dis source binding / активная привязка локального Dis к исходнику.
         public var search:* = new ProjectSearch(); // EN/RU: Cross-file cursor / межфайловый поиск.
@@ -371,6 +373,35 @@ package desktop {
         }
 
 
+        // EN: Revalidate a live button against the active editor's current compiled identity.
+        // RU: Перепроверить живую кнопку по идентичности сборки активного редактора.
+        private function sourceDebugState(buffer:*):Number {
+            var movie:* = this.movieOwner;
+            var commands:* = this.commandOwner;
+            var state:Number = movie.sourceDebugState(buffer);
+            return state > 0 ? state : commands.sourceDebugState(buffer);
+        }
+
+        public function debugClick(target:*, slot:Number):* {
+            var bar:* = target.parent;
+            var pane:* = bar == null ? null : bar.parent;
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            if (!(bar is SourceDebugBar) || !(pane is DesktopPane) || pane.slot != slot ||
+                !(buffer is WorkspaceSource) || !buffer.debuggable()) {
+                return null;
+            }
+            var action:String = bar.action(target);
+            var state:Number = this.sourceDebugState(buffer);
+            if (action == "" || state < 0 ||
+                (state == 0 && action != "run" && action != "debug") ||
+                ((state == 1 || state == 3) && action != "pause" && action != "stop") ||
+                ((state == 2 || state == 4) && (action == "run" || action == "debug" || action == "pause"))) {
+                return null;
+            }
+            return [action, state];
+        }
+
         // EN: Copy the source slot and generation for a targeted close.
         // RU: Скопировать слот и поколение исходника для адресного закрытия.
         public function sourceTarget(slot:Number):String {
@@ -561,6 +592,11 @@ package desktop {
                             suggestion = navigation.status(buffer.field);
                         }
                         paneChanged = pane.showSourceSuggestion(suggestion) || paneChanged;
+                        if (buffer.debuggable()) {
+                            paneChanged = pane.bindDebug(slot == active ? this.sourceDebugState(buffer) : -1,
+                                this.russian) || paneChanged;
+                        }
+
                         paneChanged = buffer.diagnostic(pane, frame, editable && slot == active, this.pointer) || paneChanged;
                         unit = movie.editorUnit(buffer);
                         gutter.execution = unit > 0 ? movie.execution(unit) : dis.execution(buffer);

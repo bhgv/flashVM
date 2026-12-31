@@ -1,0 +1,51 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Reflow the existing help reader controls at a logical window extent.
+ * RU: Переразложить прежние контролы справки по логическому размеру окна.
+ */
+package desktop {
+    public final class HelpReaderLayout {
+
+
+        // EN: Borrow the reader and its controls; resize without recreating a document or search.
+        // Width and height are logical body pixels, clamped by the auxiliary window owner.
+        // RU: Заимствовать ридер и контролы; изменить размер без переоткрытия статьи и поиска.
+        // Width и height — логические пиксели тела, ограниченные владельцем окна.
+        public static function fit(reader:*, controls:*, width:Number, height:Number):void {
+            var title:* = controls[0];
+            var body:* = controls[1];
+            var bar:* = controls[2];
+            var example:* = controls[3];
+            var search:* = controls[4];
+            var hint:* = controls[5];
+            var rows:* = controls[6];
+            var footer:Number = height - 40;
+            var step:Number = Math.min(36, Math.floor((footer - 90 - 32) / 7));
+            var button:* = null;
+            reader.graphics.clear();
+            DesktopSkin.box(reader.graphics, 0, 0, width, height, 0x9dabba, 1);
+            DesktopSkin.box(reader.graphics, 1, 1, width - 2, height - 2, 0xffffff, 1);
+            title.width = width - 82;
+            body.x = 16;
+            body.y = 86;
+            body.fit(width - 48, height - 138);
+            button = bar[1];
+            button.x = width - 130;
+            button = bar[2];
+            button.x = width - 66;
+            button = bar[3];
+            button.y = footer;
+            button = bar[4];
+            button.x = width - 81;
+            button.y = footer;
+            example.fit(footer);
+            hint.y = footer + 1;
+            hint.width = width - 422;
+            search.fit(width, height - 80);
+            for (var i:Number = 0; i < rows.length; i = i + 1) {
+                button = rows[i];
+                button.y = 90 + i * step;
+                button.setWidth(width - 32);
+            }
+        }
+    }
+}

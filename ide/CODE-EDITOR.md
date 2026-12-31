@@ -25,6 +25,11 @@ and recent SQLite queries. **Copy code** sends the original example text to the
 editor clipboard and the native clipboard when available.
 In the AS3 desktop, **−** in the title minimizes help. Click its thumbnail on
 the left shelf to resume reading the same article. **×** closes the window.
+Drag the bottom-right grip of Help (also used for tutorials) to resize the
+reader. The article, page, search and current reading position are retained.
+Opening or reopening an editable example leaves Help open; use its shelf
+card or exposed title to return. The reader is sized in logical table pixels
+(560–2048 wide and 424–2048 high including chrome).
 It uses the player's message locale or an explicit `FVM_IDE_LANGUAGE=ru` or
 `FVM_IDE_LANGUAGE=en` setting. Double-click an entry to insert its name at the
 caret. [Reference source and examples](reference/README.md)
@@ -49,6 +54,21 @@ Shift to scroll horizontally. The viewport follows the caret when it reaches an
 edge, using the shaped text coordinates of the current font. The
 [window controls guide](DESKTOP-PAIRED.md#window-size-and-scrolling) explains
 resizing and maximizing.
+
+## Debug from an ordinary source editor
+
+The active code pane has a bottom row of commands: **Run** and **Debug**,
+then **Pause** and **Stop** while its admitted target runs, or **Continue**,
+**Into**, **Over**, **Stop** and **Watch** at a retained stop.
+The same native Dis or movie debugger processes these commands. Launches
+use the editor generation and flush unsaved source through the existing
+build path; step actions require the matching compiled source.
+Use the line-number gutter for points and right-click a visible variable
+in the stopped source to add it to Watch. Open Watch for existing values,
+frames, incoming/outgoing references and graph controls. The footer does
+not attach an unrelated editor to the local task or movie. The existing
+global controls are available for session owners with unavailable or edited
+source. Source breakpoints still require a launched/attached debugger.
 
 ## Indexing and latency
 

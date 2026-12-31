@@ -289,8 +289,10 @@ package desktop {
             } else if (index < 6) {
                 this.yaw = (this.yaw + (index == 4 ? -15 : 15)) % 360;
             } else if (index < 8) {
+                if ((index == 6 && this.pitch == 90) || (index == 7 && this.pitch == -90)) { return; }
                 this.pitch = Math.max(-90, Math.min(90, this.pitch + (index == 6 ? 10 : -10)));
             } else if (index < 10) {
+                if ((index == 8 && this.size == 45) || (index == 9 && this.size == 150)) { return; }
                 this.size = Math.max(45, Math.min(150, this.size + (index == 8 ? -15 : 15)));
             } else {
                 this.resetCamera();
@@ -468,6 +470,7 @@ package desktop {
             if (this.mesh == null || !this.visible || (picker != null && picker.visible) ||
                 p.x<12 || p.x>608 || p.y<54 || p.y>372) { return; }
             var mesh:* = this.mesh;
+            var prior:Number = this.size;
             if (event.shiftKey && mesh is RigMesh3D && mesh.frameCount > 1 && event.delta != 0) {
                 this.endPointer(null);
                 if (event.ctrlKey) {
@@ -477,6 +480,7 @@ package desktop {
                 }
             } else {
                 this.size=Math.max(24,Math.min(500,this.size*Math.pow(1.12,event.delta)));
+                if (prior == this.size) { event.stopPropagation(); return; }
             }
             this.paint();
             this.repaintOwner();

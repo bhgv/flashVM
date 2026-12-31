@@ -231,6 +231,39 @@ package desktop {
         }
 
 
+        // EN: Execute the same native controls as the guest inspector, from a bound editor.
+        // RU: Выполнить те же нативные команды инспектора гостя из привязанного редактора.
+        public function sourceDebugState(buffer:*):Number {
+            var editor:* = this.editorDebug;
+            return this.debugging && this.guest != null && editor.editorUnit(buffer) > 0 ?
+                (this.debugStop > 0 ? 4 : 3) : 0;
+        }
+
+        public function sourceDebugAction(action:String):void {
+            var guest:* = this.guest;
+            var port:* = this.terminal;
+            var tasks:* = this.tasks;
+            var inspector:* = this.inspector;
+            var code:Number = 0;
+            if (!this.debugging || guest == null || port == null) {
+                return;
+            }
+            if (action == "stop") {
+                this.requestClose();
+            } else if (!tasks.waiting()) {
+                if (action == "watch") {
+                    inspector.revealWatch();
+                } else {
+                    code = action == "continue" ? 2 : action == "pause" ? 1 :
+                        action == "into" ? 6 : action == "over" ? 7 : 0;
+                    if (code > 0) {
+                        port.controlMovieDebug(guest, code, this.debugStop);
+                    }
+                }
+            }
+        }
+
+
         // EN: Execute a movie toolbar action without requiring its auxiliary window to own keyboard focus.
         // RU: Выполнить кнопку ролика независимо от фокуса на его вспомогательном окне.
         public function controlKey(event:*):Boolean {

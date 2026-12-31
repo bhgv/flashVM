@@ -23,6 +23,9 @@ package desktop {
         private var hidden:Boolean = false; // EN/RU: User minimization / свёрнуто пользователем.
         private var layout:*; // EN/RU: Current published table / показанный рабочий стол.
         private var closeAction:*; // EN/RU: Optional owner close command / команда владельца на закрытие.
+        private var corner:* = null; // EN/RU: Resize grip above the reader body / угол изменения размера.
+        private var header:*; // EN/RU: Retained caption / живой заголовок.
+        private var closeButton:* = null; // EN/RU: Header close control / кнопка закрытия.
         private var minimize:*; // EN/RU: Independent hide control / кнопка сворачивания.
         private var drag:* = null; // EN/RU: Copied stage and table origins for a drag / начала жеста на сцене и столе.
         private var nativeDrag:Boolean = false; // EN/RU: Native layers are previewing the drag / нативный предпросмотр жеста.
@@ -55,6 +58,7 @@ package desktop {
             this.visible = false;
             DesktopSkin.pane(this.graphics, width, this.high, true);
             WorkspaceLayout.mark(this, key, width, this.high);
+            var grip:* = null;
             var title:* = new TextField();
             title.text = label;
             title.textColor = 0xffffff;
@@ -65,6 +69,7 @@ package desktop {
             title.mouseEnabled = false;
             title.selectable = false;
             this.addChild(title);
+            this.header = title;
             body.x = offset[0];
             body.y = 24 + offset[1];
             this.addChild(body);
@@ -79,7 +84,18 @@ package desktop {
                 button.welcome(20);
                 button.x = width - 27;
                 this.addChild(button);
+                this.closeButton = button;
                 button.addEventListener("click", this.closed);
+            }
+            if (body is DesktopTutorial) {
+                grip = new Sprite();
+                DesktopSkin.grip(grip.graphics, 0, 0);
+                grip.x = width - 12;
+                grip.y = this.high - 12;
+                grip.mouseEnabled = false;
+                grip.mouseChildren = false;
+                this.corner = grip;
+                this.addChild(grip);
             }
         }
 
@@ -314,10 +330,14 @@ package desktop {
             var plane:* = root.parent;
             var point:* = plane.globalToLocal(new Point(x, y));
             var controls:Number = this.closeAction == null ? 29 : 53;
-            if (local.y < 0 || local.y >= 24 || local.x < 0 || local.x >= this.wide - controls) {
+            var body:* = this.body;
+            var resize:Boolean = body is DesktopTutorial && local.x >= this.wide - 14 && local.x <= this.wide &&
+                local.y >= this.high - 14 && local.y <= this.high;
+            if (!resize && (local.y < 0 || local.y >= 24 || local.x < 0 || local.x >= this.wide - controls)) {
                 return false;
             }
-            this.drag = [x, y, point.x, point.y, this.x, this.y, plane.localToGlobal(new Point(this.x, this.y))];
+            this.drag = [x, y, point.x, point.y, this.x, this.y, plane.localToGlobal(new Point(this.x, this.y)),
+                resize, this.wide, this.high];
             return true;
         }
 
@@ -332,6 +352,16 @@ package desktop {
             var current:* = plane.globalToLocal(new Point(x, y));
             var position:* = null;
             var origin:* = start[6];
+            var size:* = null;
+            if (start[7]) {
+                size = this.readerSize(current, start);
+                position = plane.localToGlobal(new Point(start[4] + size[0] - start[8], start[5] + size[1] - start[9]));
+                if (port != null && port.previewPaneResize != null) {
+                    this.nativeDrag = port.previewPaneResize(this.key, start[0], start[1],
+                        position.x - origin.x, position.y - origin.y);
+                }
+                return;
+            }
             layout.moveRoot(this, start[4] + current.x - start[2], start[5] + current.y - start[3]);
             if (port != null && port.previewPaneDrag != null && (this.nativeDrag || x != start[0] || y != start[1])) {
                 position = plane.localToGlobal(new Point(this.x, this.y));
@@ -341,6 +371,42 @@ package desktop {
             if (!this.nativeDrag) {
                 layout.palette(this, false);
             }
+        }
+
+
+        // EN: Clamp one reader corner in logical table pixels, independent of desktop zoom.
+        // RU: Ограничить угол ридера в логических пикселях стола независимо от масштаба.
+        private function readerSize(current:*, start:*):* {
+            return [Math.max(560, Math.min(2048, Math.round(start[8] + current.x - start[2]))),
+                Math.max(424, Math.min(2048, Math.round(start[9] + current.y - start[3])))];
+        }
+
+
+        // EN: Apply the final reader size once; keep its body, title, focus and placement.
+        // RU: Однократно применить конечный размер ридера, сохранив тело, заголовок, фокус и позицию.
+        private function fitReader(width:Number, height:Number):void {
+            if (width == this.wide && height == this.high) {
+                return;
+            }
+            var body:* = this.body;
+            var title:* = this.header;
+            var minimize:* = this.minimize;
+            var close:* = this.closeButton;
+            var layout:* = this.layout;
+            this.wide = width;
+            this.high = height;
+            this.graphics.clear();
+            DesktopSkin.pane(this.graphics, width, height, true);
+            var corner:* = this.corner;
+            corner.x = width - 12;
+            corner.y = height - 12;
+            title.width = width - 73;
+            minimize.x = width - 51;
+            close.x = width - 27;
+            body.fit(width, height - 24);
+            WorkspaceLayout.mark(this, this.key, width, height);
+            this.paintVersion = this.paintVersion + 1;
+            layout.palette(this, true);
         }
 
 
@@ -368,10 +434,19 @@ package desktop {
 
         // EN/RU: Retain the final local position / сохранить конечное локальное положение.
         public function releaseFrame(ticket:String, x:Number, y:Number):String {
-            this.moveFrame(x, y);
-            this.finishMotion();
             var layout:* = this.layout;
-            layout.palette(this, false);
+            var start:* = this.drag;
+            var plane:* = layout.palettePlane();
+            var size:* = null;
+            if (start[7]) {
+                size = this.readerSize(plane.globalToLocal(new Point(x, y)), start);
+                this.finishMotion();
+                this.fitReader(size[0], size[1]);
+            } else {
+                this.moveFrame(x, y);
+                this.finishMotion();
+                layout.palette(this, false);
+            }
             return "";
         }
     }

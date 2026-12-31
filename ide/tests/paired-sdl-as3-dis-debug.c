@@ -34,6 +34,100 @@ static uint32_t stopped_location(SDL_Renderer *renderer)
 }
 
 
+/* EN: Locate a row of compact source buttons inside the document by its bevels.
+ * RU: Найти ряд компактных кнопок исходника внутри документа по их рамкам. */
+static int editor_button(SDL_Renderer *renderer, int count, int wanted)
+{
+    enum { W = 820, H = 530 };
+    static unsigned char pixels[W * H * 3];
+    SDL_Rect area = {80, 65, W, H};
+    if (SDL_RenderReadPixels(renderer, &area, SDL_PIXELFORMAT_RGB24, pixels, W * 3))
+    {
+        return 0;
+    }
+    for (int row = H - 16; row >= 0; --row)
+    {
+        int found = 0, last = -100, selected = 0;
+        for (int col = 0; col < W;)
+        {
+            int begin = col;
+            const unsigned char *p = pixels + (row * W + col) * 3;
+            while (col < W && p[0] == 0x60 && p[1] == 0x7a && p[2] == 0x8d)
+            {
+                ++col;
+                p += 3;
+            }
+            const unsigned char *inside = pixels + ((row + 4) * W + (col > begin ? col - 4 : begin)) * 3;
+            if (col - begin >= 28 && col - begin <= 70 &&
+                ((inside[0] == 0x30 && inside[1] == 0x44 && inside[2] == 0x5b) ||
+                 (inside[0] == 0x40 && inside[1] == 0x5e && inside[2] == 0x78)))
+            {
+                if (begin - last != 3)
+                {
+                    found = 0;
+                }
+                if (found++ == wanted)
+                {
+                    selected = area.x + (begin + col) / 2;
+                }
+                if (found == count)
+                {
+                    click(selected, area.y + row + 7);
+                    return 1;
+                }
+                last = col;
+            }
+            if (col == begin) ++col;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Start a directly opened ordinary editor and use only its real footer
+ * to start, step, expose Watch and stop. No dependency on Files menu layout.
+ * RU: Запустить напрямую открытый редактор, выполнить шаг, Watch и Stop
+ * его кнопками. Независимо от расстановки меню Files. */
+static void advance_editor(SDL_Renderer *renderer)
+{
+    uint32_t location = stopped_location(renderer);
+    switch (step)
+    {
+    case 0:
+        if (!editor_button(renderer, 2, 1)) return;
+        puts("PASS AS3 clicked Debug in the ordinary source editor");
+        break;
+    case 1:
+        if (!location || !editor_button(renderer, 5, 1)) return;
+        first_stop = location;
+        puts("PASS AS3 started a local Dis task and reached a retained stop");
+        puts("PASS AS3 clicked Step Into in the ordinary source editor");
+        break;
+    case 2:
+        if (!location || location == first_stop || !editor_button(renderer, 5, 4)) return;
+        puts("PASS AS3 stepped to a new Dis location");
+        break;
+    case 3:
+        if (pixel(renderer, 805, 72) != 0x506178) return;
+        puts("PASS AS3 opened Watch from the ordinary source editor");
+        chord(SDLK_F12, SDL_SCANCODE_F12, KMOD_CTRL);
+        break;
+    case 4:
+        if (pixel(renderer, 805, 72) == 0x506178 || !editor_button(renderer, 5, 3)) return;
+        break;
+    case 5:
+        if (location || pixel(renderer, 700, 15) == 0x335144) return;
+        puts("PASS AS3 stopped the attached Dis debugger");
+        close_native_window(renderer);
+        break;
+    default:
+        return;
+    }
+    fflush(stdout);
+    ++step;
+}
+
+
 /* EN: Advance only after a new scene or debugger location is visible in the back buffer.
  * RU: Продолжить только после отрисовки новой сцены или позиции отладчика. */
 static void advance(SDL_Renderer *renderer)
@@ -181,6 +275,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         replay = strcmp(scenario, "pages") == 0 ? page_watch : edit_watch;
     }
+    if (getenv("FVM_REPLAY_EDITOR_DEBUG_BAR") != NULL) replay = advance_editor;
     replay(renderer);
     present_real(renderer);
 }

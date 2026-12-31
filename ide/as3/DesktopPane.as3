@@ -28,6 +28,7 @@ package desktop {
         private var wheelY:Number = 0; // EN/RU: Fractional vertical rows / дробные строки по вертикали.
         private var terminalOutput:* = null; // EN/RU: Retained terminal transcript / сохранённый журнал терминала.
         private var terminalInput:* = null; // EN/RU: Retained terminal entry / сохранённое поле ввода терминала.
+        private var debugBar:* = null; // EN/RU: Retained editor controls / панель редактора.
         private var suggestionField:* = null; // EN/RU: Lexical suggestion / лексическая подсказка.
         private var scrollLayer:*; // EN/RU: Retained text scrollbars / полосы прокрутки текста.
         private var scrollShape:String = ""; // EN/RU: Last painted track geometry / геометрия показанных дорожек.
@@ -180,15 +181,16 @@ package desktop {
             label.height = source == null && this.terminalOutput == null ? height - 8 : 20;
             if (source != null) {
                 source.width = Math.max(1, width - 23 - this.sourceReserve);
-                source.height = height - 46;
+                source.height = height - (this.debugBar == null ? 46 : 58);
             }
             if (note != null) {
                 note.width = Math.max(1, width - 23 - this.sourceReserve);
-                note.y = height - 30;
+                note.y = height - (this.debugBar == null ? 30 : 45);
                 if (note.visible) {
-                    source.height = height - 66;
+                    source.height = height - (this.debugBar == null ? 66 : 93);
                 }
             }
+            this.placeDebugBar();
             this.resizeTerminal();
             this.paintScrollbars();
             this.paintFrame();
@@ -227,7 +229,7 @@ package desktop {
                     this.paintFrame();
                 }
                 label.height = 20;
-                field.height = this.high - 46;
+                field.height = this.high - (this.debugBar == null ? 46 : 58);
                 field.mouseWheelEnabled = false;
                 field.x = 6;
                 field.y = 25;
@@ -351,7 +353,7 @@ package desktop {
             if (note == null) {
                 note = new TextField();
                 note.x = 6 + this.sourceReserve;
-                note.y = this.high - 30;
+                note.y = this.high - (this.debugBar == null ? 30 : 45);
                 note.width = source.width;
                 note.height = 25;
                 note.background = true;
@@ -367,10 +369,39 @@ package desktop {
             }
             note.text = text;
             note.visible = text != "";
-            source.height = this.high - (note.visible ? 66 : 46);
+            source.height = this.high - (note.visible ? (this.debugBar == null ? 66 : 93) : (this.debugBar == null ? 46 : 58));
             return true;
         }
 
+
+        // EN: Retain the footer with the pane, including grouped and resized editors.
+        // RU: Сохранить панель в окне, включая группы и изменение размера.
+        public function bindDebug(mode:Number, russian:Boolean):Boolean {
+            var bar:* = this.debugBar;
+            var note:* = this.suggestionField;
+            var source:* = this.sourceField;
+            if (bar == null) {
+                bar = new SourceDebugBar();
+                this.debugBar = bar;
+                this.addChild(bar);
+                // EN: Keep the full horizontal scrollbar above the footer.
+                // RU: Оставить полосу горизонтальной прокрутки целиком над панелью.
+                source.height = this.high - (note != null && note.visible ? 93 : 58);
+                if (note != null) {
+                    note.y = this.high - 45;
+                }
+                this.placeDebugBar();
+            }
+            return bar.update(mode, russian);
+        }
+
+        private function placeDebugBar():void {
+            var bar:* = this.debugBar;
+            if (bar != null) {
+                bar.y = this.high - 19;
+                bar.fit(this.wide - 24);
+            }
+        }
 
         // EN: Use the retained source or transcript as the owner of the view position.
         // RU: Хранить позицию просмотра в сохранённом поле исходника или журнала.

@@ -82,6 +82,34 @@ package desktop {
         }
 
 
+        // EN: Reflow the existing controls without invalidating the query or pending search.
+        // RU: Переложить прежние контролы, не меняя запрос и ожидающий поиск.
+        public function fit(width:Number, height:Number):void {
+            var footer:Number = height - 39;
+            var stride:Number = Math.min(33, Math.floor((footer - 43 - 32) / 7));
+            var buttons:* = this.buttons;
+            var button:* = this.submitButton;
+            var field:* = this.query;
+            this.graphics.clear();
+            DesktopSkin.box(this.graphics, 2, 0, width - 4, height, 0xffffff, 1);
+            field.width = width - 179;
+            button.x = width - 154;
+            button = this.previous;
+            button.y = footer;
+            button = this.next;
+            button.x = width - 80;
+            button.y = footer;
+            field = this.status;
+            field.y = footer + 4;
+            field.width = width - 200;
+            for (var i:Number = 0; i < buttons.length; i = i + 1) {
+                button = buttons[i];
+                button.y = 43 + i * stride;
+                button.setWidth(width - 32);
+            }
+        }
+
+
         // EN: Display the saved query and focus its input.
         // RU: Показать сохранённый запрос и передать фокус полю поиска.
         public function open(assets:*, port:*, locale:Number):void {

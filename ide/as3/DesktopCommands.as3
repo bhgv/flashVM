@@ -364,6 +364,21 @@ package desktop {
         }
 
 
+        // EN: Do not address a local debugger through an unrelated editor.
+        // RU: Не адресовать локальный отладчик из несвязанного редактора.
+        public function sourceDebugState(buffer:*):Number {
+            var editor:* = this.disEditor;
+            if (!this.attached) {
+                return 0;
+            }
+            return this.localDebug && editor.compiledPath(buffer) != "" ? (editor.stopped ? 2 : 1) : -1;
+        }
+
+        public function revealSourceWatch():void {
+            var watch:* = this.disWatch;
+            watch.revealFromSource();
+        }
+
         // EN: Route attached sources and copied status to the corresponding desktop controls.
         // RU: Передать исходники и скопированное состояние соответствующим контролам стола.
         public function debugFrame(code:String, frame:*, panes:*):void {

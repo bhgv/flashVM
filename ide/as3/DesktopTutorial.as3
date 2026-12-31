@@ -34,22 +34,12 @@ package desktop {
         // RU: Собрать скрытую панель со строками списка и прокруткой урока.
         public function DesktopTutorial() {
             super();
-            this.x = 170;
-            this.y = 90;
             this.visible = false;
-            this.graphics.beginFill(0x9dabba);
-            this.graphics.drawRect(0, 0, 620, 438);
-            this.graphics.endFill();
-            this.graphics.beginFill(0xffffff);
-            this.graphics.drawRect(1, 1, 618, 436);
-            this.graphics.endFill();
             var title:* = this.field(15, 11, 538, 24);
             title.mouseEnabled = false;
             title.selectable = false;
             this.title = title;
             var text:* = new HelpArticle(this.loadFigure, this.follow);
-            text.x = 16;
-            text.y = 86;
             this.addChild(text);
             this.body = text;
             this.bar = [this.button("Back", 16, 48, 72),
@@ -70,6 +60,14 @@ package desktop {
                 rows.push(this.button("", 16, 90 + index * 36, 588));
             }
             this.rows = rows;
+            this.fit(620, 438);
+        }
+
+
+        // EN: Reflow existing controls in logical pixels; retain document, views and search tasks.
+        // RU: Переложить прежние контролы в логических пикселях; сохранить статью, страницы и поиск.
+        public function fit(width:Number, height:Number):void {
+            HelpReaderLayout.fit(this, [this.title, this.body, this.bar, this.example, this.search, this.copyHint, this.rows], width, height);
         }
 
 
@@ -288,7 +286,6 @@ package desktop {
                 return "handled";
             }
             if (action != "") {
-                this.visible = action == "handled";
                 return action;
             }
             if (target == bar[0]) {
@@ -439,7 +436,9 @@ package desktop {
             var fragment:String = anchor < 0 ? "" : address.substr(anchor + 1);
             var path:String = "";
             if (address.indexOf("open-example/") == 0) {
-                this.visible = !example.openLink(address, assets.example(this.address), this.openExample);
+                if (!example.openLink(address, assets.example(this.address), this.openExample)) {
+                    hint.text = this.locale == 0 ? "Example unavailable" : "Пример недоступен";
+                }
             } else if (address.indexOf("https://") == 0 || address.indexOf("http://") == 0) {
                 this.clipboardLink = address;
                 hint.text = this.locale == 0 ? "Ctrl+C   Copy address" : "Ctrl+C   Копировать адрес";

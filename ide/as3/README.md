@@ -843,3 +843,11 @@ assets="$as3"
 ```
 
 [Local pair CLI](../../disVM/runtime/TERMINAL-LAUNCH-CLI.md)
+
+### Resizable learning reader and ordinary editor debug controls
+
+In v0.2983, the shared Help/Tutorial reader has a bottom-right resize grip
+and keeps its document/search when resizing or opening an editable example.
+The active ordinary source pane exposes the same session's Run, Debug,
+Pause, Continue, Into, Over, Stop and Watch commands as the scene debugger,
+subject to the accepted source identity. See the [editor guide](../CODE-EDITOR.md).

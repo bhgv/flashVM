@@ -28,6 +28,33 @@ static void copy_reader(void)
 }
 
 
+/* EN: Resize the retained reader through the same native grip as the user.
+ * RU: Изменить размер сохранённого ридера через его штатный угол. */
+static void resize_reader(int x, int y, int dx, int dy)
+{
+    SDL_Event event = {0};
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.x = x;
+    event.button.y = y;
+    event.button.state = SDL_PRESSED;
+    post(&event);
+    memset(&event, 0, sizeof(event));
+    event.type = SDL_MOUSEMOTION;
+    event.motion.x = x + dx;
+    event.motion.y = y + dy;
+    event.motion.state = SDL_BUTTON_LMASK;
+    post(&event);
+    memset(&event, 0, sizeof(event));
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.x = x + dx;
+    event.button.y = y + dy;
+    event.button.state = SDL_RELEASED;
+    post(&event);
+}
+
+
 /* EN: Find a visible blue underlined link row in the article. x/y are output pixels.
  * RU: Найти строку видимой синей подчёркнутой ссылки. x/y — выходные координаты. */
 static int link_row(SDL_Renderer *renderer, int wanted, int *x, int *y)
@@ -150,13 +177,33 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         copy_reader();
     }
-    else if (phase == 11 && copied("Open complete project") && copied("model/nextStep.as3") &&
+    else if (phase == 11 && copied("Open complete project") && copied("model/nextStep.as3"))
+    {
+        resize_reader(785, 522, 80, 48);
+    }
+    else if (phase == 12 && pixel(renderer, 843, 533) == 0xffffff)
+    {
+        copy_reader();
+    }
+    else if (phase == 13 && copied("Open complete project") && copied("model/nextStep.as3"))
+    {
+        puts("PASS AS3 help reader resized without losing the article");
+        resize_reader(865, 570, -80, -48);
+    }
+    else if (phase == 14 && pixel(renderer, 843, 533) != 0xffffff &&
         link_row(renderer, 2, &x, &y))
     {
         click(x, y);
     }
-    else if (phase == 12 && getenv("FVM_HELP_ENTRY") != NULL && !access(getenv("FVM_HELP_ENTRY"), F_OK))
+    else if (phase == 15 && getenv("FVM_HELP_ENTRY") != NULL && !access(getenv("FVM_HELP_ENTRY"), F_OK))
     {
+        /* The article's left header remains available even when the editor covers its body. */
+        click(184, 77);
+        copy_reader();
+    }
+    else if (phase == 16 && copied("Open complete project") && copied("model/nextStep.as3"))
+    {
+        puts("PASS AS3 help reader remains open after example import");
         puts("PASS AS3 help project import");
         fflush(stdout);
         close_native_window(renderer);
