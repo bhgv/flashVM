@@ -245,13 +245,23 @@ static FVM_Result touch(FVM_Context *context, FVM_Object *root, FVM_PairedInputD
 }
 
 
-/* EN: Clear state after an explicit reset or retirement; never dispatch mouseUp.
- * RU: Сбросить состояние по явному reset или отзыву; не создавать mouseUp. */
+/* EN: Retire every held pointer/contact on RESET or withdrawal. Notify Stage
+ * listeners once, without fabricating mouseUp, click or touchEnd.
+ * RU: Отозвать все удержанные кнопки/контакты при RESET. Сообщить Stage
+ * один раз, не создавая искусственных mouseUp, click или touchEnd. */
 static FVM_Result clear(FVM_Context *context, FVM_PairedInputDelivery *state)
 {
-    int held = state->primary;
+    int held = state->primary || state->middle;
     unsigned contacts = state->contacts;
+    unsigned i;
     FVM_Result result;
+    for (i = 0; i < contacts; ++i)
+    {
+        if (state->touches[i].active && state->touches[i].touch_mode)
+        {
+            held = 1;
+        }
+    }
     memset(state, 0, sizeof(*state));
     state->contacts = contacts;
     result = fvm_input_reset_keyboard(context);

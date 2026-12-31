@@ -137,6 +137,32 @@ if(FVM_ENABLE_STYXRPC)
             set_target_properties(flashvm_tests_paired_input_wire PROPERTIES C_STANDARD 99 CXX_STANDARD 98)
             add_test(NAME flashvm_tests_paired_input_wire COMMAND flashvm_tests_paired_input_wire)
             set_tests_properties(flashvm_tests_paired_input_wire PROPERTIES TIMEOUT 25)
+            add_executable(flashvm_paired_avm2_input_provider tests/styxrpc/paired-avm2-input-provider.c
+                "${paired_media}/input_tree.c")
+            target_include_directories(flashvm_paired_avm2_input_provider PRIVATE "${paired_media}")
+            target_link_libraries(flashvm_paired_avm2_input_provider PRIVATE flashvm_styxrpc)
+            set_property(TARGET flashvm_paired_avm2_input_provider PROPERTY C_STANDARD 99)
+            set(FVM_DVM_INPUT_RUNTIME "" CACHE FILEPATH "Real DisVM for paired input tests")
+            set(FVM_DVM_INPUT_LIMBO "" CACHE FILEPATH "Limbo compiler for paired input tests")
+            if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND FVM_ENABLE_FONTS AND NOT CMAKE_CROSSCOMPILING
+                AND FVM_DVM_INPUT_RUNTIME AND FVM_DVM_INPUT_LIMBO)
+                find_package(PythonInterp 3 REQUIRED)
+                include("${PROJECT_SOURCE_DIR}/../tools/native-as3/External.cmake")
+                fvm_native_as3_host(input_compiler input_compiler_target)
+                if(input_compiler_target)
+                    add_dependencies(flashvm_paired_avm2_input_provider ${input_compiler_target})
+                endif()
+                set(input_test_args "${PROJECT_SOURCE_DIR}/tests/styxrpc/paired_avm2_input.py"
+                    --player $<TARGET_FILE:flashvm_styx_player> --provider $<TARGET_FILE:flashvm_paired_avm2_input_provider>
+                    --runtime "${FVM_DVM_INPUT_RUNTIME}" --limbo "${FVM_DVM_INPUT_LIMBO}"
+                    --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module" --compiler "${input_compiler}")
+                add_test(NAME flashvm_paired_avm2_input_interpreter COMMAND "${PYTHON_EXECUTABLE}" ${input_test_args})
+                set_tests_properties(flashvm_paired_avm2_input_interpreter PROPERTIES TIMEOUT 50)
+                if(FVM_ENABLE_JIT)
+                    add_test(NAME flashvm_paired_avm2_input_jit COMMAND "${PYTHON_EXECUTABLE}" ${input_test_args} --jit)
+                    set_tests_properties(flashvm_paired_avm2_input_jit PROPERTIES TIMEOUT 50)
+                endif()
+            endif()
             set(FVM_DVM_SDL_INPUT_FIXTURE "" CACHE FILEPATH "Built disvm-input-sdl-test provider (optional real SDL wire test)")
             if(FVM_DVM_SDL_INPUT_FIXTURE)
                 add_executable(flashvm_tests_paired_sdl_wire tests/styxrpc/player-sdl-wire.cpp

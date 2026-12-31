@@ -313,8 +313,6 @@ if(FVM_BUILD_DESKTOP_FRONTEND)
         target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_WINDOW)
         if(FVM_BUILD_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
             get_target_property(paired_player_sources flashvm_styx_player SOURCES)
-            set(FVM_DVM_INPUT_RUNTIME "" CACHE FILEPATH "Real DisVM for terminal input test")
-            set(FVM_DVM_INPUT_LIMBO "" CACHE FILEPATH "Limbo compiler for terminal input test")
             if(FVM_DVM_INPUT_RUNTIME AND FVM_DVM_INPUT_LIMBO AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
                 add_executable(flashvm_terminal_input_probe
                     ${paired_player_sources} tests/styxrpc/player-terminal-input-probe.c)
