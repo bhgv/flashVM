@@ -18,18 +18,85 @@ static int printable(const char *text, size_t size)
 }
 
 
-/* EN: Directories first, then stable byte order. RU: Каталоги первыми, затем порядок байтов. */
-static int compare_rows(const void *a, const void *b)
+/* EN: Return the final basename of a relative path, excluding folder suffix.
+ * RU: Вернуть имя последнего компонента относительного пути. */
+static const char *row_type(const FileRow *row)
 {
-    const FileRow *left = (const FileRow *)a;
-    const FileRow *right = (const FileRow *)b;
-    return left->folder == right->folder ? strcmp(left->name, right->name) : right->folder - left->folder;
+    const char *leaf = strrchr(row->name, '/');
+    const char *extension;
+    if (row->folder)
+    {
+        return "";
+    }
+    leaf = leaf ? leaf + 1 : row->name;
+    extension = strrchr(leaf, '.');
+    return extension && extension != leaf ? extension + 1 : "";
 }
 
 
-/* EN: Filters affect the listing only. The grant layer still verifies the selected file.
- * RU: Фильтры меняют список. Выбранный файл проверяется при выдаче разрешения. */
-static int matches(const FVM_FileWindow *panel, const char *name)
+/* EN: Compare directory group, selected field and a deterministic name tie.
+ * RU: Сравнить группу каталога, поле и однозначный порядок при равенстве. */
+static int compare_field(const FileRow *a, const FileRow *b, unsigned int field, int reverse)
+{
+    int order = 0;
+    if (a->folder != b->folder)
+    {
+        return b->folder - a->folder;
+    }
+    if (field == 1)
+    {
+        order = strcmp(row_type(a), row_type(b));
+    }
+    else if (field == 2)
+    {
+        order = a->size < b->size ? -1 : a->size > b->size;
+    }
+    else if (field == 3)
+    {
+        order = a->modified < b->modified ? -1 : a->modified > b->modified;
+    }
+    if (!order)
+    {
+        order = strcmp(a->name, b->name);
+    }
+    return reverse ? (order < 0 ? 1 : order > 0 ? -1 : 0) : order;
+}
+
+
+/* EN: Use fixed comparators, avoiding mutable process-global sort state.
+ * RU: Использовать отдельные компараторы без глобального состояния сортировки. */
+#define ROW_CMP(name, field, reverse) \
+static int name(const void *a, const void *b) \
+{ \
+    return compare_field((const FileRow *)a, (const FileRow *)b, field, reverse); \
+}
+ROW_CMP(by_name, 0, 0)
+ROW_CMP(by_name_reverse, 0, 1)
+ROW_CMP(by_type, 1, 0)
+ROW_CMP(by_type_reverse, 1, 1)
+ROW_CMP(by_size, 2, 0)
+ROW_CMP(by_size_reverse, 2, 1)
+ROW_CMP(by_date, 3, 0)
+ROW_CMP(by_date_reverse, 3, 1)
+#undef ROW_CMP
+
+
+/* EN: Reorder owned entries without changing their marked identity.
+ * RU: Переставить записи с сохранением их собственных отметок. */
+static void sort_rows(FVM_FileWindow *panel)
+{
+    static int (*const comparators[8])(const void *, const void *) = {
+        by_name, by_name_reverse, by_type, by_type_reverse,
+        by_size, by_size_reverse, by_date, by_date_reverse
+    };
+    qsort(panel->rows, panel->count, sizeof(FileRow), comparators[2U * panel->sort + panel->descending]);
+    panel->first = 0;
+}
+
+
+/* EN: Application filters affect display only; user mask is independent.
+ * RU: Фильтры приложения только для выдачи; пользовательская маска независима. */
+static int matches(const FVM_FileWindow *panel, const char *name, int *partial)
 {
     unsigned int i;
     for (i = 0; i < panel->filter_count; ++i)
@@ -39,7 +106,7 @@ static int matches(const FVM_FileWindow *panel, const char *name)
         strcpy(patterns, panel->filters[i].patterns);
         for (part = strtok_r(patterns, ";", &state); part; part = strtok_r(0, ";", &state))
         {
-            if (!fnmatch(part, name, 0))
+            if (glob_matches_checked(part, name, 0, partial))
             {
                 return 1;
             }
@@ -49,20 +116,132 @@ static int matches(const FVM_FileWindow *panel, const char *name)
 }
 
 
-/* EN: Keep the old page on failure. Never follow a listed symlink.
- * RU: При ошибке оставить прежнюю страницу. Не переходить по ссылкам списка. */
-static void browse(FVM_FileWindow *panel, const char *directory)
+/* EN: The address glob only descends into directory prefixes that match its
+ * first depth+1 components. Brace alternatives are within a component.
+ * RU: Адресный шаблон спускается по совпавшим компонентам пути; варианты
+ * в фигурных скобках относятся к одному компоненту. */
+static int address_descends(const char *pattern, const char *relative, unsigned int depth, int *partial)
+{
+    const char *end = pattern;
+    unsigned int i;
+    char prefix[PATH_CAP];
+    size_t count;
+    if (!pattern[0])
+    {
+        return 0;
+    }
+    for (i = 0; i <= depth; ++i)
+    {
+        end = strchr(end, '/');
+        if (!end)
+        {
+            return 0;
+        }
+        if (i < depth)
+        {
+            ++end;
+        }
+    }
+    count = (size_t)(end - pattern);
+    memcpy(prefix, pattern, count);
+    prefix[count] = 0;
+    return glob_matches_checked(prefix, relative, 1, partial);
+}
+
+
+/* EN: Traverse a borrowed directory stream with one shared visit budget.
+ * Do not follow listed symlinks, including if replaced between stat and open.
+ * RU: Обход заимствованного каталога с общим бюджетом; не следовать ссылкам
+ * даже при подмене между stat и open. */
+static void scan_rows(FVM_FileWindow *panel, DIR *stream, const char *prefix,
+    unsigned int depth, unsigned int *scanned, int *partial)
+{
+    struct dirent *entry;
+    while (*scanned < MAX_SCANNED && panel->count < MAX_ENTRIES && (entry = readdir(stream)) != 0)
+    {
+        struct stat st;
+        char relative[PATH_CAP];
+        size_t length = strlen(prefix), size = strlen(entry->d_name);
+        int folder, found;
+        ++*scanned;
+        if (entry->d_name[0] == '.' || size > FVM_FILE_NAME_BYTES ||
+            !printable(entry->d_name, size) || strpbrk(entry->d_name, "\\:") ||
+            strlen(panel->directory) + length + size + 2U > PATH_CAP ||
+            fstatat(dirfd(stream), entry->d_name, &st, AT_SYMLINK_NOFOLLOW))
+        {
+            continue;
+        }
+        folder = S_ISDIR(st.st_mode);
+        if (!folder && !S_ISREG(st.st_mode))
+        {
+            continue;
+        }
+        strcpy(relative, prefix);
+        strcat(relative, entry->d_name);
+        found = (!panel->address_mask[0] || glob_matches_checked(panel->address_mask, relative, 1, partial)) &&
+            (folder && !panel->recursive ? 1 : (!panel->mask[0] || glob_matches_checked(panel->mask, entry->d_name, 0, partial))) &&
+            (folder || matches(panel, entry->d_name, partial));
+        if (found)
+        {
+            FileRow *row = panel->rows + panel->count++;
+            row->folder = folder;
+            row->marked = 0;
+            row->size = !folder && st.st_size >= 0 ? (uint64_t)st.st_size : 0;
+            row->modified = st.st_mtime;
+            strcpy(row->name, relative);
+            if (folder)
+            {
+                strcat(row->name, "/");
+            }
+        }
+        if (folder && (panel->recursive || address_descends(panel->address_mask, relative, depth, partial)))
+        {
+            int fd;
+            DIR *sub;
+            if (depth >= MAX_DEPTH)
+            {
+                *partial = 1;
+                continue;
+            }
+            fd = openat(dirfd(stream), entry->d_name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
+            if (fd < 0)
+            {
+                *partial = 1;
+                continue;
+            }
+            sub = fdopendir(fd);
+            if (!sub)
+            {
+                close(fd);
+                *partial = 1;
+                continue;
+            }
+            strcat(relative, "/");
+            scan_rows(panel, sub, relative, depth + 1, scanned, partial);
+            closedir(sub);
+        }
+    }
+    if (panel->count >= MAX_ENTRIES || *scanned >= MAX_SCANNED)
+    {
+        *partial = 1;
+    }
+}
+
+
+/* EN: Read a new bounded snapshot, preserving the old one if opening fails.
+ * RU: Прочитать ограниченный снимок; при отказе открытия оставить прежний. */
+static int browse(FVM_FileWindow *panel, const char *directory)
 {
     DIR *stream;
-    struct dirent *entry;
     unsigned int scanned = 0;
+    int partial = 0;
     char base[PATH_CAP];
     size_t length = strlen(directory);
-    if (!length || length + 2U + FVM_FILE_NAME_BYTES >= sizeof(base) || directory[0] != '/' ||
+    if (!length || length + 2U >= sizeof(base) || directory[0] != '/' ||
         !printable(directory, length) || !(stream = opendir(directory)))
     {
         strcpy(panel->note, panel->russian ? "Каталог недоступен" : "Cannot open directory");
-        return;
+        return 0;
     }
     strcpy(base, directory);
     if (base[length - 1] != '/')
@@ -71,47 +250,59 @@ static void browse(FVM_FileWindow *panel, const char *directory)
     }
     strcpy(panel->directory, base);
     strcpy(panel->path, base);
-    if (panel->suggestion)
+    if (panel->suggestion && strlen(base) + strlen(panel->suggestion) < PATH_CAP)
     {
         strcat(panel->path, panel->suggestion);
     }
     panel->count = panel->marked = panel->first = 0;
-    while (panel->count < MAX_ENTRIES && scanned < MAX_SCANNED && (entry = readdir(stream)) != 0)
-    {
-        struct stat st;
-        FileRow *row = panel->rows + panel->count;
-        const size_t size = strlen(entry->d_name);
-        ++scanned;
-        if (entry->d_name[0] == '.' || size > FVM_FILE_NAME_BYTES ||
-            !printable(entry->d_name, size) || strpbrk(entry->d_name, "\\:") ||
-            fstatat(dirfd(stream), entry->d_name, &st, AT_SYMLINK_NOFOLLOW))
-        {
-            continue;
-        }
-        row->folder = S_ISDIR(st.st_mode);
-        if (!row->folder && (!S_ISREG(st.st_mode) || !matches(panel, entry->d_name)))
-        {
-            continue;
-        }
-        row->marked = 0;
-        strcpy(row->name, entry->d_name);
-        if (row->folder)
-        {
-            strcat(row->name, "/");
-        }
-        ++panel->count;
-    }
+    scan_rows(panel, stream, "", 0, &scanned, &partial);
     closedir(stream);
-    qsort(panel->rows, panel->count, sizeof(FileRow), compare_rows);
-    if (panel->count == MAX_ENTRIES || scanned == MAX_SCANNED)
+    sort_rows(panel);
+    snprintf(panel->note, sizeof(panel->note), partial ?
+        (panel->russian ? "Неполная выдача: %u" : "Partial results: %u") :
+        (panel->russian ? "Найдено: %u" : "Entries: %u"), panel->count);
+    return 1;
+}
+
+
+/* EN: Enter a literal folder, or search a glob relative to its longest literal
+ * directory prefix. Never approve a pattern as a filename.
+ * RU: Войти в каталог либо искать шаблон от длиннейшего буквального префикса.
+ * Никогда не выдавать шаблон как имя файла. */
+static int navigate(FVM_FileWindow *panel)
+{
+    char input[PATH_CAP], old[PATH_CAP], *wild, *slash;
+    int result;
+    struct stat status;
+    strcpy(input, panel->path);
+    strcpy(old, panel->address_mask);
+    if (input[0] != '/')
     {
-        strcpy(panel->note, panel->russian ? "Часть каталога. Ctrl+L для пути" : "Partial list. Ctrl+L for full path");
+        strcpy(panel->note, panel->russian ? "Нужен абсолютный путь" : "Enter an absolute path");
+        return 0;
     }
-    else
+    wild = !lstat(input, &status) && S_ISDIR(status.st_mode) ? 0 : strpbrk(input, "*?[{");
+    panel->address_mask[0] = 0;
+    if (wild)
     {
-        strcpy(panel->note, panel->russian ? "Ctrl+L — новый путь. Enter — выбрать. Esc — отмена." :
-            "Ctrl+L for a new path. Enter to select. Esc to cancel.");
+        slash = wild;
+        while (slash > input && slash[-1] != '/')
+        {
+            --slash;
+        }
+        strcpy(panel->address_mask, slash);
+        *slash = 0;
     }
+    result = browse(panel, input);
+    if (!result)
+    {
+        strcpy(panel->address_mask, old);
+    }
+    else if (wild)
+    {
+        snprintf(panel->path, sizeof(panel->path), "%s%s", panel->directory, panel->address_mask);
+    }
+    return result;
 }
 
 
@@ -185,9 +376,9 @@ static void submit(FVM_FileWindow *panel)
             return;
         }
         exists = !lstat(panel->path, &status);
-        if (exists && S_ISDIR(status.st_mode))
+        if ((!exists && strpbrk(panel->path, "*?[{")) || (exists && S_ISDIR(status.st_mode)))
         {
-            browse(panel, panel->path);
+            navigate(panel);
             return;
         }
         if (panel->save ? exists : (!exists || !S_ISREG(status.st_mode)))

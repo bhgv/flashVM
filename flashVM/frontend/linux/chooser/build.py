@@ -18,14 +18,9 @@ from build_as3_view import desktop_skin
 
 
 def source():
-    """Share the exact path panel, without the IDE job dispatcher or scene editor.
-    Использовать панель пути без диспетчера заданий IDE и редактора сцен.
+    """Load the file window coordinator. / Загрузить координатор файлового окна.
     """
-    workspace = (IDE / "WorkspaceDialog.as3").read_text(encoding="utf-8")
-    begin = workspace.index("            this.graphics.beginFill(0x405368);")
-    end = workspace.index("            var swap:* = new ToolbarButton(", begin)
-    view = (HERE / "FileWindow.as").read_text(encoding="utf-8")
-    return view.replace("            // @workspace-controls", workspace[begin:end].rstrip())
+    return (HERE / "FileWindow.as").read_text(encoding="utf-8")
 
 
 def main():
@@ -36,9 +31,11 @@ def main():
     args = parser.parse_args()
     skin = desktop_skin(IDE.parent / "assets/fvm-welcome.svg", (IDE / "DesktopSkin.as3").read_text(encoding="utf-8"))
     dependencies = [("ToolbarButton.as3", (IDE / "ToolbarButton.as3").read_text(encoding="utf-8")),
-                    ("DesktopSkin.as3", skin)]
+                    ("DesktopSkin.as3", skin),
+                    ("FileRowView.as3", (HERE / "FileRowView.as").read_text(encoding="utf-8")),
+                    ("FileScroll.as3", (HERE / "FileScroll.as").read_text(encoding="utf-8"))]
     with tempfile.TemporaryDirectory() as work:
-        data = compile_movie(args.compiler, Path(work), "FileWindow", source(), dependencies, 426, 439)
+        data = compile_movie(args.compiler, Path(work), "FileWindow", source(), dependencies, 820, 560)
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "FileWindow.swf").write_bytes(data)
     lines = ["/* Copyright (c) 2026 bhgv",

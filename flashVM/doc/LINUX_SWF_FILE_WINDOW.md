@@ -8,7 +8,7 @@ By default the FONTS-enabled Linux desktop player shows its own file window usin
 
 ## Build and run
 
-With the desktop profile, the trusted movie and C include are compiled from the AS3 source in the build directory. Java/ASC are build-time tools and are not linked to the runtime.
+With the desktop profile, the trusted movie and C include are compiled from the AS3 source in the build directory by the source-built native compiler. No ASC or Java runtime is required by this path.
 
 From the repository root:
 
@@ -31,7 +31,7 @@ Use a normal X11 or Wayland session. For an explicit font, set FLASHVM_DEVICE_FO
 
 ## Operation
 
-- Click a directory to open it. Use the up and page buttons, PageUp/PageDown or the mouse wheel to browse.
+- Click a directory to open it. Use the Parent button, PageUp/PageDown or the mouse wheel to browse.
 - Click a file to select it. Ctrl+L clears the absolute path; type the path, or explicitly paste with Ctrl+V. Backspace removes a UTF-8 character.
 - For a list, click individual entries to mark them. Ctrl+A selects regular files on the current page; the maximum selected count is 64.
 - Enter confirms or opens a directory. Escape dismisses the window. SAVE requires an unused destination name.
@@ -44,7 +44,49 @@ Use a normal X11 or Wayland session. For an explicit font, set FLASHVM_DEVICE_FO
 
 The host keeps filter parsing, descriptor lifetime and identity checks, opaque selection tokens, worker I/O and publication in C. The private SWF requests a bounded directory snapshot and issues only enumerated UI commands through ExternalInterface. It runs with its own runtime, context, GC and pinned root on the SDL owner thread. It inherits the selected execution mode of the caller. The application receives only the ordinary FileReference response. The private movie is never taken from an application URL or file.
 
-The directory view retains up to 512 entries from the first 2048 entries scanned, ten per page. It skips hidden entries, symbolic links and malformed names; manual absolute path entry is still subject to the original descriptor checks. Filters affect the listing. The directory scan is synchronous and may block on a slow filesystem. Basic UTF-8 entry and backspace are supported; a full text editing control with selection, cursor movement and IME composition is future work. This is a fixed-size X11/Wayland desktop view; mobile, physical Wayland and accessibility acceptance remain open.
+### Browsing and searching
+
+The SWF presents a detailed table (name, type, exact file bytes, local modification
+date/time), a two-column compact list and a six-column icon view. Click any column
+heading to sort the **whole retained snapshot**, and click it again to reverse.
+Directories stay first. Ties use the complete relative name; size is compared
+numerically, not as text. Directory sizes are intentionally blank. Icons identify
+file categories; they are not decoded image/model thumbnails.
+
+- Enter an absolute directory in the address field and press Go or Enter. A
+  literal existing file is selected with Enter; a wildcard address opens a result
+  list instead. A result always uses its complete path, never the clipped caption.
+- Mask is independent of the application's FileReference filters. It updates the
+  list while typing. A blank mask means any name; use `*.txt`, `file?.as`,
+  `[ab]*.swf`, or `*.{as,txt}`. Subfolders enables recursive matching.
+  Folders remain navigable in the ordinary non-recursive mask view.
+- Absolute addresses may include glob components, e.g.
+  `/home/user/projects/{demo,test}/mesh[12].{obj,stl}`. Search starts at the
+  longest literal directory prefix and only traverses matching components
+  (unless recursive mode is enabled). Brace alternatives are within a component.
+  Patterns never run shell commands; listed symbolic links are not followed.
+- Ctrl+L clears/focuses the address, Ctrl+F clears/focuses the mask, Tab switches
+  the two fields, Backspace removes one UTF-8 scalar, Ctrl+V pastes, Enter
+  confirms from the address or leaves the mask field. Ctrl+A selects the visible
+  page in multiple-file mode while editing the address; in a text-only field it
+  clears the field. Esc cancels. PageUp/PageDown move a viewport.
+- Scroll the retained snapshot with the vertical track/thumb, wheel, middle
+  button drag, or simultaneous two-contact drag. Single touch can tap a control;
+  a two-contact gesture does not issue orphan taps.
+
+The snapshot retains at most 512 entries from 2048 visited directory records;
+recursive descent is limited to 16 levels below the base directory. The mask
+holds up to 511 UTF-8 bytes, each brace match has at most 128 expansion calls,
+and paths retain the existing 4096-byte limit. Exhausted scan, depth and expansion
+budgets report partial results, as do inaccessible descendant directories.
+Hidden entries, symbolic links and malformed names are skipped. The ordinary
+FileReference transfer layer still checks selected paths. The current bounded
+scan is synchronous, including live search; slow remote/local mounts can block
+the standalone dialog. Background incremental scanning, cursor/selection and
+IME composition, per-file content thumbnails, resize, physical touch/Wayland
+and accessibility acceptance remain open. No VFS or GTK bypass is added to the
+separate DisVM IDE file browser.
+
 
 ## Maintenance and verification
 
@@ -65,7 +107,7 @@ ctest --test-dir build-desktop -R '^flashvm_frontend_native_file_window_' --outp
 ```
 
 With tests and a device font enabled, this smoke test drives the generated
-chooser through SDL, selects the fixture file and cancels a fresh dialog.
+chooser through SDL, selects the fixture file and cancels a fresh dialog. It also checks type, size and date sorting in multiple presentations, masks with bracket and brace alternatives, descendant search and wildcard paths, symbolic-link omission, wheel, middle drag, two contacts and the scrollbar via exact returned paths.
 It registers the interpreter and, in a JIT-enabled build, JIT. SDL's
 dummy driver covers the VM and host event boundary on a headless builder.
 

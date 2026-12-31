@@ -19,19 +19,26 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
+#include <inttypes.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "../common/player_impl/device_font.inc"
 #include "chooser/file_window.inc"
 
-#define PANEL_WIDTH 426         /* WorkspaceDialog width / Ширина окна IDE. */
-#define PANEL_HEIGHT 439        /* Includes ten rows / С десятью строками. */
-#define PAGE_ROWS 10U           /* Matches FileWindow.as / Как в FileWindow.as. */
+#define PANEL_WIDTH 820          /* FileWindow width / Ширина окна. */
+#define PANEL_HEIGHT 560         /* FileWindow height / Высота окна. */
+#define PAGE_ROWS 15U            /* Detailed view / Подробный вид. */
+#define MAX_PAGE_ROWS 30U        /* Compact two-column view / Две колонки. */
+#define MAX_DEPTH 16U            /* Recursive descent / Глубина обхода. */
+#define MASK_CAP 512U            /* Editable name mask / Маска имён. */
+#define MAX_MASK_BRANCHES 128U   /* Brace expansion work / Раскрытие скобок. */
 #define MAX_ENTRIES 512U        /* Directory snapshot / Снимок каталога. */
 #define MAX_SCANNED 2048U       /* Bound hidden/nonmatching work / Предел обхода. */
 #define MAX_SELECTION 64U       /* FileReferenceList limit / Предел списка. */
 #define PATH_CAP (FVM_DESKTOP_MAX_LOCATION + 1U) /* UTF-8 bytes / Байты UTF-8. */
-#define ENTRY_CAP (FVM_FILE_NAME_BYTES + 2U) /* Optional slash and zero / С учётом / и нуля. */
+#define ENTRY_CAP PATH_CAP       /* Relative search result / Относительный путь результата. */
 #define DISMISS (-1)            /* No grant / Без доступа. */
 #define APPROVE 1               /* User approval / Согласие. */
 
@@ -39,7 +46,9 @@
  * RU: Одна запись относительно показанного каталога. */
 typedef struct FileRow
 {
-    char name[ENTRY_CAP]; /* UTF-8 basename / Базовое имя. */
+    char name[ENTRY_CAP]; /* UTF-8 relative name / Относительное имя. */
+    uint64_t size;        /* Logical bytes / Размер в байтах. */
+    time_t modified;     /* Last modification / Время изменения. */
     int folder;           /* Directory / Каталог. */
     int marked;           /* Current selection / Выбор. */
 } FileRow;
@@ -70,15 +79,31 @@ struct FVM_FileWindow
     const FVM_FileFilterSpec *filters; /* Borrowed globs / Шаблоны. */
     unsigned int filter_count; /* Number of filters / Число шаблонов. */
     unsigned int first;        /* First visible row / Начало страницы. */
+    unsigned int page_rows;    /* Layout page capacity / Вместимость вида. */
+    unsigned int sort;         /* 0 name, 1 type, 2 size, 3 date / Ключ сортировки. */
+    int descending;            /* Reverse within file groups / Обратный порядок. */
+    int recursive;             /* Descend directories / Искать в подпапках. */
+    int edit_mask;              /* Active entry / Поле ввода маски. */
+    int middle;                 /* Middle-button pan / Панорамирование СКМ. */
+    SDL_FingerID fingers[2];    /* Active contact identities / Идентификаторы. */
+    float finger_y[2];          /* Last normalized Y / Последняя Y. */
+    float touch_x, touch_y;    /* Single contact origin / Начало контакта. */
+    SDL_TouchID touch_device;  /* Source of tracked contacts / Устройство. */
+    unsigned int finger_count;  /* Tracked contacts / Число касаний. */
+    int touch_pan;              /* Multi-touch gesture / Многопальцевый жест. */
+    char mask[MASK_CAP];        /* Name mask / Маска имён. */
+    char address_mask[PATH_CAP]; /* Path-relative glob / Маска относительного пути. */
     unsigned int count;        /* Retained entries / Число записей. */
     unsigned int marked;       /* Number selected / Число выбранных. */
     FileRow rows[MAX_ENTRIES]; /* Snapshot / Снимок каталога. */
     char directory[PATH_CAP];  /* Absolute directory / Открытый каталог. */
     char path[PATH_CAP];       /* Displayed path / Поле пути. */
     char note[PATH_CAP];       /* Diagnostic or authority / Сообщение или адрес. */
+    char cell_text[64];       /* Borrowed metadata return storage / Буфер ответа метаданных. */
     FVM_FilePaths *paths;   /* Detached on delivery / Передаются при выдаче. */
 };
 
+#include "chooser/mask.inc"
 #include "chooser/directory.inc"
 #include "chooser/bridge.inc"
 
@@ -257,6 +282,8 @@ FVM_FileWindow *fvm_file_window_open(FVM_DesktopWindow *view, FVM_Context *calle
         return 0;
     }
     panel->view = view;
+    panel->page_rows = PAGE_ROWS;
+    strcpy(panel->mask, "*");
     panel->multiple = multiple;
     panel->save = name && !authority;
     panel->russian = ru;
@@ -320,7 +347,11 @@ static FVM_Result key_down(FVM_FileWindow *panel, const SDL_KeyboardEvent *key)
     }
     if ((code == SDLK_RETURN || code == SDLK_KP_ENTER) && !key->repeat)
     {
-        return command(panel, "accept", "");
+        return panel->edit_mask ? command(panel, "focus", "address") : command(panel, "accept", "");
+    }
+    if (code == SDLK_TAB)
+    {
+        return command(panel, "focus", panel->edit_mask ? "address" : "mask");
     }
     if (code == SDLK_BACKSPACE)
     {
@@ -332,9 +363,14 @@ static FVM_Result key_down(FVM_FileWindow *panel, const SDL_KeyboardEvent *key)
     }
     if (key->keysym.mod & KMOD_CTRL)
     {
-        if (code == SDLK_l || code == SDLK_a)
+        if (code == SDLK_l || code == SDLK_f)
         {
-            return command(panel, code == SDLK_l ? "clear" : "all", "");
+            FVM_Result result = command(panel, "focus", code == SDLK_l ? "address" : "mask");
+            return result == FVM_OK ? command(panel, "clear", "") : result;
+        }
+        if (code == SDLK_a)
+        {
+            return command(panel, panel->edit_mask || !panel->multiple ? "clear" : "all", "");
         }
         if (code == SDLK_v)
         {
@@ -352,51 +388,4 @@ static FVM_Result key_down(FVM_FileWindow *panel, const SDL_KeyboardEvent *key)
 }
 
 
-/* EN: Consume events only for the dialog. No reentry into the calling VM.
- * RU: Забрать только события диалога. Повторного входа в исходную VM нет. */
-int fvm_file_window_event(FVM_FileWindow *panel, const SDL_Event *event)
-{
-    Uint32 id = SDL_GetWindowID(panel->window);
-    FVM_Result result = FVM_OK;
-    if (event->type == SDL_WINDOWEVENT && event->window.windowID == id)
-    {
-        if (event->window.event == SDL_WINDOWEVENT_CLOSE)
-        {
-            panel->state = DISMISS;
-        }
-    }
-    else if (!panel->state && event->type == SDL_KEYDOWN && event->key.windowID == id)
-    {
-        result = key_down(panel, &event->key);
-    }
-    else if (!panel->state && event->type == SDL_TEXTINPUT && event->text.windowID == id)
-    {
-        result = command(panel, "text", event->text.text);
-    }
-    else if (!panel->state && event->type == SDL_MOUSEWHEEL && event->wheel.windowID == id)
-    {
-        result = command(panel, event->wheel.y > 0 ? "previous" : "next", "");
-    }
-    else if (!panel->state && event->type == SDL_MOUSEMOTION && event->motion.windowID == id)
-    {
-        result = fvm_input_dispatch_mouse(panel->context, FVM_MOUSE_EVENT_MOVE, event->motion.x, event->motion.y);
-    }
-    else if (!panel->state && (event->type == SDL_MOUSEBUTTONDOWN || event->type == SDL_MOUSEBUTTONUP) &&
-        event->button.windowID == id && event->button.button == SDL_BUTTON_LEFT)
-    {
-        result = fvm_input_dispatch_mouse(panel->context,
-            event->type == SDL_MOUSEBUTTONDOWN ? FVM_MOUSE_EVENT_DOWN : FVM_MOUSE_EVENT_UP,
-            event->button.x, event->button.y);
-    }
-    else
-    {
-        return 0;
-    }
-    if (result != FVM_OK)
-    {
-        fprintf(stderr, "FileWindow: input / ввод (%d)\n", (int)result);
-        panel->state = DISMISS;
-    }
-    panel->dirty = 1;
-    return 1;
-}
+#include "chooser/input.inc"

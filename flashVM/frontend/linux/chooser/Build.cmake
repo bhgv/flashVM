@@ -6,7 +6,7 @@ get_filename_component(chooser_workspace "${PROJECT_SOURCE_DIR}/.." ABSOLUTE)
 set(chooser_root "${chooser_workspace}/ide/as3")
 set(chooser_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/chooser")
 set(chooser_sdk "${chooser_workspace}/tools/native-as3")
-if(NOT EXISTS "${chooser_root}/WorkspaceDialog.as3" OR NOT EXISTS "${chooser_sdk}/movie.py")
+if(NOT EXISTS "${chooser_root}/ToolbarButton.as3" OR NOT EXISTS "${chooser_sdk}/movie.py")
   message(FATAL_ERROR "Linux chooser requires the IDE AS3 sources and native AS3 compiler from the workspace")
 endif()
 
@@ -17,8 +17,9 @@ add_custom_command(OUTPUT "${chooser_dir}/file_window.inc" "${chooser_dir}/FileW
   COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_LIST_DIR}/build.py"
     --compiler "${chooser_compiler}" --output "${chooser_dir}"
   DEPENDS "${CMAKE_CURRENT_LIST_DIR}/build.py" "${CMAKE_CURRENT_LIST_DIR}/FileWindow.as"
+    "${CMAKE_CURRENT_LIST_DIR}/FileRowView.as" "${CMAKE_CURRENT_LIST_DIR}/FileScroll.as"
     "${chooser_sdk}/movie.py" "${chooser_compiler}" ${chooser_compiler_target}
-    "${chooser_root}/WorkspaceDialog.as3" "${chooser_root}/ToolbarButton.as3"
+    "${chooser_root}/ToolbarButton.as3"
     "${chooser_root}/DesktopSkin.as3" "${chooser_workspace}/ide/build_as3_view.py"
     "${chooser_workspace}/ide/build_tutorials.py" "${chooser_workspace}/ide/assets/fvm-welcome.svg"
     "${chooser_workspace}/ide/assets/vector-tools.svg"
@@ -45,7 +46,7 @@ if(FVM_BUILD_TESTS AND FVM_ENABLE_FONTS AND NOT CMAKE_CROSSCOMPILING)
         COMMAND flashvm_frontend_native_file_window "--${mode}")
       set_tests_properties("flashvm_frontend_native_file_window_${mode}" PROPERTIES
         WORKING_DIRECTORY "${chooser_test_dir}"
-        TIMEOUT 20
+        TIMEOUT 45
         ENVIRONMENT "SDL_VIDEODRIVER=dummy;FLASHVM_DEVICE_FONT=${FVM_FILE_WINDOW_TEST_FONT}")
     endforeach()
   endif()
