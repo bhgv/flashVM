@@ -147,7 +147,7 @@ if(FVM_ENABLE_STYXRPC)
             target_include_directories(flashvm_paired_input_route_provider PRIVATE "${paired_media}")
             target_link_libraries(flashvm_paired_input_route_provider PRIVATE flashvm_styxrpc)
             set_property(TARGET flashvm_paired_input_route_provider PROPERTY C_STANDARD 99)
-            set(FVM_DVM_INPUT_RUNTIME "" CACHE FILEPATH "Real DisVM for paired input tests")
+            set(FVM_DVM_INPUT_RUNTIME "" CACHE FILEPATH "DisVM built with the native terminal launch SDK for paired input tests")
             set(FVM_DVM_INPUT_LIMBO "" CACHE FILEPATH "Limbo compiler for paired input tests")
             if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND FVM_ENABLE_FONTS AND NOT CMAKE_CROSSCOMPILING
                 AND FVM_DVM_INPUT_RUNTIME AND FVM_DVM_INPUT_LIMBO)

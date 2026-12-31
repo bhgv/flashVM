@@ -130,7 +130,17 @@ def main():
             for process in processes:
                 if process.poll() is None:
                     process.kill()
-                    process.wait()
+                # EN: Retain peer diagnostics even when readiness fails before communicate.
+                # RU: Сохранять диагностику процесса и при отказе до communicate.
+                if not process.stdout.closed:
+                    try:
+                        remainder, _ = process.communicate(timeout=2)
+                        if remainder:
+                            print("peer %s exit %s: %r" %
+                                  (process.args[0], process.returncode, remainder))
+                    except subprocess.TimeoutExpired:
+                        print("peer %s: diagnostic pipe did not close" % process.args[0])
+                process.wait(timeout=2)
 
 
 if __name__ == "__main__":

@@ -112,8 +112,12 @@ In mouse emulation mode, a contact that did not acquire the primary mouse lane a
 ### Real AVM2 process test
 
 The headless test requires Linux, fonts, StyxRPC, Python 3/fontTools and the
-native DisVM runtime plus Limbo compiler. From the repository root, for a
-configured FlashVM build directory:
+native DisVM runtime plus Limbo compiler. Configure the runtime with the
+source-matched [native launch SDK](../../disVM/runtime/TERMINAL-LAUNCH-CLI.md#build--сборка)
+(`DVM_TERMINAL_LAUNCH_SDK`); the minimal runtime cannot mount paired sessions.
+On early failure the supervisors print the remaining peer diagnostics alongside
+the readiness failure. From the repository root, for a configured FlashVM build
+directory:
 
 ```sh
 cd build/flashvm
