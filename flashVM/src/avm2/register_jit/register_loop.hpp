@@ -96,8 +96,18 @@ enum RegisterSource
     StoreKeySource,   /* Rooted mutable Array or Vector with stable storage. */
     DenseKeySource,   /* [GC:] Borrowed Vector.<Number> buffer, followed by its length. */
     DenseSizeSource,  /* Unsigned bound in elements for the preceding dense buffer. */
-    BooleanSource     /* Output cell containing a materialized predicate. */
+    BooleanSource,    /* Output cell containing a materialized predicate. */
+    TrueLocalSource,  /* Numeric local written only by the true arm of the stored condition. */
+    FalseLocalSource  /* Numeric local written only by the false arm of the stored condition. */
 };
+
+
+/* EN: Classify an actual or synthetic scalar local by its source.
+ * RU: Определить обычную или служебную скалярную локальную по её источнику. */
+inline bool register_local_home(RegisterSource source)
+{
+    return source == LocalSource || source == TrueLocalSource || source == FalseLocalSource;
+}
 
 
 /* EN: Classify a local used by a loop so entry and exit need only transfer live words.
@@ -217,6 +227,7 @@ struct RegisterLoop
     fvm_detail::vector<RegisterBlock> blocks; /* Empty for the constant-work linear loop. */
     fvm_detail::vector<RegisterText> texts;   /* Invariant string locals passed as prepared views. */
     size_t values;
+    size_t write_predicate; /* One-based Boolean cell controlling conditional local publication, or zero. */
     RegisterCondition condition; /* Back edge of the constant-work linear loop. */
     bool binary64;   /* Locals and virtual values use Number; word operations convert explicitly. */
     size_t inline_work;   /* Callee instructions charged by the outer blocks. */
@@ -272,6 +283,7 @@ struct RegisterLoopHeader
     unsigned int first_mark; /* First one-based debugline index in the region, zero if absent. */
     unsigned int last_mark;  /* Inclusive final mark, excluding the continuation. */
     bool indexed;            /* Indexed helpers can initialize owner-local lookup state. */
+    unsigned int write_predicate; /* Boolean cell for conditional local writes, or zero. */
 };
 
 /* EN: Fold AVM2 literal word operands before assigning machine locations in loop.

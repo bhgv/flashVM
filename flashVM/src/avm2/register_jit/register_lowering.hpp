@@ -260,11 +260,15 @@ bool lower_stored_predicate(RegisterLowering &state, const Instruction *code, Op
 /* EN: Build a graph over [first, limit). Back edges return to first. If
  * stored_predicate is set, the first block ends with the verified six-command
  * comparison, store, reload and branch. Its local cannot be reused in the graph.
+ * explicit_arms admits a stored predicate, a bypass and two numeric arms
+ * with independently guarded writes.
  * RU: Построить граф на [first, limit) с обратными переходами к first.
  * При stored_predicate первый блок завершает проверенное условие из шести
- * команд. Локальную переменную условия нельзя повторно использовать в графе. */
+ * команд. Локальную переменную условия нельзя повторно использовать в графе.
+ * explicit_arms допускает условие, обход и две числовые ветви с отдельной
+ * проверкой записей. */
 bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit,
-                         bool stored_predicate = false);
+                         bool stored_predicate = false, bool explicit_arms = false);
 }
 #endif
 #endif

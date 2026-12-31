@@ -264,12 +264,22 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     {
         stack.pop_back();
     }
+    unsigned char write_predicate = 0;
+    if (header.write_predicate)
+    {
+        std::memcpy(&write_predicate, words + header.write_predicate, sizeof(write_predicate));
+    }
     for (size_t i = 0; i < header.homes; ++i)
     {
         RegisterHome home;
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
         if (home.written && home.source != DirectFieldSource && home.source != InlineSource)
         {
+            if ((home.source == TrueLocalSource && !write_predicate) ||
+                (home.source == FalseLocalSource && write_predicate))
+            {
+                continue;
+            }
             FVM_Value value;
             if (home.source == BooleanSource)
             {

@@ -81,6 +81,51 @@ bool uses_local(const Instruction &ins, size_t slot)
         return false;
     }
 }
+
+
+/* EN: Classify the two numeric arms after the stored predicate and bypass
+ * blocks. Each arm starts from the actual incoming locals. Guard reads
+ * before the arm's first write and publish a partial write on its own edge.
+ * RU: Разметить две числовые ветви после блоков условия и обхода.
+ * Обе начинают с входных локальных. Проверять чтения до собственной записи
+ * и публиковать частичные записи только на соответствующем ребре. */
+bool classify_explicit_arms(RegisterLoop &loop)
+{
+    if (!loop.fields.empty() || !loop.calls.empty() || !loop.borrows.empty() ||
+        !loop.texts.empty() || loop.indexed || loop.inline_labels || loop.unary || loop.binary)
+    {
+        return false;
+    }
+    const unsigned char taken = 1U;
+    const unsigned char fallthrough = 2U;
+    fvm_detail::vector<unsigned char> writes(loop.homes.size());
+    for (size_t block = 2; block < loop.blocks.size(); ++block)
+    {
+        const unsigned char arm = block == 2 ? taken : fallthrough;
+        for (size_t pc = loop.blocks[block - 1].end; pc < loop.blocks[block].end; ++pc)
+        {
+            const RegisterInstruction &ins = loop.instructions[pc];
+            if (ins.opcode == RegisterWrite)
+            {
+                writes[ins.home] |= arm;
+            }
+            else if (ins.opcode == RegisterRead && !(writes[ins.home] & arm))
+            {
+                loop.homes[ins.home].read_before_write = true;
+            }
+        }
+    }
+    loop.write_predicate = loop.blocks[0].boolean_cell;
+    const unsigned char true_arm = loop.blocks[0].inverted ? fallthrough : taken;
+    for (size_t i = 0; i < loop.homes.size(); ++i)
+    {
+        if (writes[i] == taken || writes[i] == fallthrough)
+        {
+            loop.homes[i].source = writes[i] == true_arm ? TrueLocalSource : FalseLocalSource;
+        }
+    }
+    return true;
+}
 }
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
@@ -105,7 +150,7 @@ bool lower_stored_predicate(RegisterLowering &state, const Instruction *code, Op
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_register_flow(RegisterLowering &state, const Instruction *operations, size_t first, size_t limit,
-                         bool stored_predicate)
+                         bool stored_predicate, bool explicit_arms)
 {
     fvm_detail::vector<size_t> labels(limit - first + 1);
     std::fill(labels.begin(), labels.end(), NoRegisterValue);
@@ -129,6 +174,10 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
                 return false;
             }
         }
+    }
+    if (explicit_arms && (!stored_predicate || leaders.size() != 5 || leaders[2] != first + 7))
+    {
+        return false;
     }
     const size_t count = leaders.size() - 1;
     bool exits = false;
@@ -166,6 +215,10 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     if (!exits || !maximum_work(loop))
     {
         return false;
+    }
+    if (explicit_arms)
+    {
+        return classify_explicit_arms(loop);
     }
     // EN: A skipped store must leave the original value available through the join and exit.
     // RU: Пропущенная запись должна сохранить исходное значение на слиянии ветвей и выходе.

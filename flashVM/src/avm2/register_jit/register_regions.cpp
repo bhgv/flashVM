@@ -191,7 +191,7 @@ size_t adjacent_branches(const FVM_AVM2Movie &movie, const Method &method, const
 bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
                         FVM_JitCode &parent, RegisterLoopGate &gate, fvm_detail::vector<size_t> &by_local,
                         size_t first, size_t join, size_t &scan_left, size_t &available_actions, size_t &code_left,
-                        bool stored_predicate = false)
+                        bool stored_predicate = false, bool explicit_arms = false)
 {
     if (join - first > scan_left)
     {
@@ -202,7 +202,7 @@ bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const 
     loop.once = true;
     RegisterLowering state(movie, method, loop, by_local, scan_left);
     register_index_inputs(state, operations, first, join);
-    const bool lowered = lower_register_flow(state, operations, first, join, stored_predicate);
+    const bool lowered = lower_register_flow(state, operations, first, join, stored_predicate, explicit_arms);
     const bool guarded = loop.calls.empty() && loop.borrows.empty() &&
         loop.texts.empty() && !loop.inline_labels &&
         !loop.unary && !loop.binary && !loop.maximum_work.expression;
@@ -278,67 +278,7 @@ bool emit_staged_update(const FVM_AVM2Movie &movie, const Method &method, const 
 }
 
 
-/* EN: Match the compiler's compare, store and reload of a Boolean before
- * a forward conditional branch. The two operands must be independent loads.
- * RU: Найти сравнение, запись и загрузку Boolean перед прямым условным
- * переходом. Оба операнда должны загружаться независимо. */
-bool materialized_branch(const Instruction *code, size_t first, size_t limit)
-{
-    if (limit - first < 6 || code[first + 3].opcode != SetLocal ||
-        code[first + 4].opcode != GetLocal || code[first + 3].index != code[first + 4].index)
-    {
-        return false;
-    }
-    const Instruction &branch = code[first + 5];
-    if ((branch.opcode != IfFalse && branch.opcode != IfTrue) || branch.index <= first + 6)
-    {
-        return false;
-    }
-    RegisterCondition condition;
-    bool fused;
-    return prepare_register_predicate(branch.opcode, code[first + 2].opcode, condition, fused) && fused;
-}
-
-
-/* EN: Compile a stored predicate and absorb an untargeted fallthrough jump
- * when the taken ABC successor is immediately after it. Charge the jump
- * only on the edge that executes it.
- * RU: Перевести сохранённое условие и следующий за ним Jump без внешних
- * входов, если цель условного перехода стоит сразу после Jump. Списать
- * Jump только на пути, который его выполняет. */
-bool emit_materialized_branch(RegisterLowering &state, const Instruction *code, FVM_JitCode &parent,
-                             fvm_detail::vector<RegisterLoopGate> &gates,
-                             const fvm_detail::vector<unsigned char> &entries,
-                             size_t first, size_t &available_actions, size_t &code_left)
-{
-    const size_t end = first + 6;
-    for (size_t pc = first + 1; pc < end; ++pc)
-    {
-        if (entries[pc] || gates[pc].exit)
-        {
-            return false;
-        }
-    }
-    RegisterBlock block = RegisterBlock();
-    const Instruction &branch = code[end - 1];
-    const bool bypass_jump = branch.index == end + 1 && code[end].opcode == Jump && code[end].index > end + 1 &&
-        !entries[end] && !gates[end].exit;
-    const Opcode opcode = bypass_jump ? (branch.opcode == IfTrue ? IfFalse : IfTrue) : branch.opcode;
-    if (!lower_stored_predicate(state, code + first, opcode, block))
-    {
-        return false;
-    }
-    RegisterLoop &loop = state.loop;
-    block.end = loop.instructions.size();
-    block.next = block.taken = 1;
-    block.work = end - first;
-    block.resume_pc = static_cast<unsigned int>(bypass_jump ? code[end].index : branch.index);
-    block.resume_jump = bypass_jump;
-    loop.maximum_work.fixed = block.work + bypass_jump;
-    loop.blocks.push_back(block);
-    emit_register_region(state, parent, gates[first], first, end + bypass_jump, available_actions, code_left);
-    return gates[first].exit != 0;
-}
+#include "register_materialized_branch.inc"
 }
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
@@ -362,7 +302,9 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
         if (scan_left >= 6 && materialized_branch(operations, first, method.length - 1))
         {
             const size_t branch = first + 5;
-            const size_t join = branch_join(operations, branch, method.length, scan_left, entries, gates);
+            const size_t explicit_join = explicit_arm_join(operations, branch, method.length, scan_left, entries, gates);
+            const size_t join = explicit_join ? explicit_join :
+                branch_join(operations, branch, method.length, scan_left, entries, gates);
             if (join && join - first <= FVM_AVM2_REGISTER_POLL_WORK && join - first <= scan_left - 6)
             {
                 bool single_entry = true;
@@ -375,7 +317,7 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
                     }
                 }
                 if (single_entry && emit_branch_region(movie, method, operations, parent, gates[first], by_local,
-                        first, join, scan_left, available_actions, code_left, true))
+                        first, join, scan_left, available_actions, code_left, true, explicit_join != 0))
                 {
                     first = join;
                     continue;

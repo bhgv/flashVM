@@ -1253,6 +1253,36 @@ integration on top of v0.2966 passed in all three modes.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02967-adjacent-scalar-branches-in-one-x64-region)
 
+### Explicit x64 branches in the AS3 tab replay
+
+The v0.2967 player and a build on the same base with the v0.2968 branch
+changes used the same AS3 desktop assets, DisVM, inputs, SDL probe and
+dummy driver. On Linux x86‑64, each build and mode used 16 batches of
+32 warm switches, for 3,072 timings. The build order alternated.
+Each mode's series ran on a separate pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms |
+| --- | ---: | ---: | ---: |
+| Interpreter | 3.802 → 4.193 | 7.369 → 6.747 | 24.986 → 8.641 |
+| Legacy stack JIT | 4.492 → 4.261 | 7.326 → 7.492 | 18.122 → 41.994 |
+| x64 register JIT | 4.232 → 4.488 | 6.420 → 6.351 | 27.703 → 33.248 |
+
+The interpreter and stack JIT medians divided by the x64 median were
+0.93× and 0.95×. The candidate x64 peak included 17.818 ms waiting to
+present the ready frame and 5.472 ms in SDL presentation. The candidate
+legacy peak included 26.187 ms in panel capture. No GC captures or
+acceptances were logged during the warm switches.
+
+Eight additional x64 pairs moved the median from 3.534 to 3.950 ms
+and p95 from 6.129 to 6.057 ms. The short tab median was 3.251 → 3.243 ms
+and the long tab median was 3.721 → 4.540 ms. On the long tab, median
+capture was 0.938 → 1.212 ms, worker time 0.478 → 0.609 ms, and ready-frame
+wait 0.045 → 0.463 ms. The worst switch in this recheck took 65.162 ms,
+including 33.796 ms for panel capture and 11.466 ms on the render worker.
+The release build passed a separate replay in all three modes.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02968-as3-compiler-branches-with-two-explicit-jumps)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with
