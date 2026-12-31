@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2974 · R17 / ModelIO.** [Revision-based VBO reuse](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): immutable owner-local model tickets, no CPU shadow for versioned geometry, cached uniform locations; clone/replacement and counter exhaustion regressions.
+
 **0.2973 · R17 / ModelIO.** [Bounded GPU readback](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): conservative visible rectangle only, no depth transfer or additional rectangle buffer; empty region skips transfer.
 
 **0.2971 · R17 / ModelIO.** [Accelerated wireframe](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): retained EBO, single GL_LINES, no face sort or depth testing. CPU Graphics remains a fallback; physical-adapter acceptance remains open.

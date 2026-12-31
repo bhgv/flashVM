@@ -13,6 +13,7 @@
 struct FvmGlesPreview
 {
     GLuint program;     /* Fixed shader / Постоянный шейдер. */
+    GLint rows_uniform, viewport_uniform, wire_uniform; /* Linked locations / Адреса uniform. */
     GLuint array;       /* Vertex format / Формат вершин. */
     GLuint buffer;      /* Model geometry / Геометрия модели. */
     GLuint edges;       /* Edge index buffer / Индексы рёбер. */
@@ -21,6 +22,8 @@ struct FvmGlesPreview
     GLuint color;       /* RGBA8 texture / Текстура RGBA8. */
     GLuint depth;       /* D24 texture / Текстура D24. */
     FvmPreviewVertex *shadow; /* Exact cached geometry / Точная копия геометрии. */
+    uint64_t revision;  /* Immutable ticket or zero / Номер или ноль. */
+    size_t geometry_uploads; /* Diagnostic upload count / Число загрузок. */
     size_t count;       /* Cached corner count / Число углов. */
     unsigned int width; /* Allocated width / Ширина. */
     unsigned int height;/* Allocated height / Высота. */
@@ -38,5 +41,5 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache);
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false,
-    const FvmPreviewRect *region = 0);
+    const FvmPreviewRect *region = 0, uint64_t revision = 0);
 #endif

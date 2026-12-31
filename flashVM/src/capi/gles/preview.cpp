@@ -76,14 +76,21 @@ bool program(const FvmGl *gl, FvmGlesPreview &cache)
     gl->glLinkProgram(cache.program);
     GLint ok = GL_FALSE;
     gl->glGetProgramiv(cache.program, GL_LINK_STATUS, &ok);
-    return ok == GL_TRUE;
+    if (ok != GL_TRUE)
+    {
+        return false;
+    }
+    cache.rows_uniform = gl->glGetUniformLocation(cache.program, "rows[0]");
+    cache.viewport_uniform = gl->glGetUniformLocation(cache.program, "viewport");
+    cache.wire_uniform = gl->glGetUniformLocation(cache.program, "wire");
+    return cache.rows_uniform >= 0 && cache.viewport_uniform >= 0 && cache.wire_uniform >= 0;
 }
 
 
 /* EN: Upload only on a changed revision; the VBO owns copied vertices.
  * RU: Загружать только новую ревизию; VBO хранит копию вершин. */
 bool geometry(const FvmGl *gl, FvmGlesPreview &cache,
-    const FvmPreviewVertex *vertices, size_t count)
+    const FvmPreviewVertex *vertices, size_t count, uint64_t revision)
 {
     if (!cache.array)
     {
@@ -96,14 +103,19 @@ bool geometry(const FvmGl *gl, FvmGlesPreview &cache,
     }
     gl->glBindVertexArray(cache.array);
     const size_t bytes = count * sizeof(*vertices);
-    if (cache.count != count || !cache.shadow || std::memcmp(cache.shadow, vertices, bytes))
+    if (cache.count != count || cache.revision != revision ||
+        (!revision && (!cache.shadow || std::memcmp(cache.shadow, vertices, bytes))))
     {
-        FvmPreviewVertex *copy = static_cast<FvmPreviewVertex *>(std::malloc(bytes));
-        if (!copy)
+        FvmPreviewVertex *copy = 0;
+        if (!revision)
         {
-            return false;
+            copy = static_cast<FvmPreviewVertex *>(std::malloc(bytes));
+            if (!copy)
+            {
+                return false;
+            }
+            std::memcpy(copy, vertices, bytes);
         }
-        std::memcpy(copy, vertices, bytes);
         gl->glBindBuffer(GL_ARRAY_BUFFER, cache.buffer);
         gl->glBufferData(GL_ARRAY_BUFFER, count * sizeof(*vertices), vertices, GL_STATIC_DRAW);
         const size_t offsets[3] = {offsetof(FvmPreviewVertex, position),
@@ -122,6 +134,11 @@ bool geometry(const FvmGl *gl, FvmGlesPreview &cache,
         std::free(cache.shadow);
         cache.shadow = copy;
         cache.count = count;
+        cache.revision = revision;
+        if (cache.geometry_uploads != SIZE_MAX)
+        {
+            ++cache.geometry_uploads;
+        }
     }
     return true;
 }
@@ -294,7 +311,7 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache)
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire,
-    const FvmPreviewRect *region)
+    const FvmPreviewRect *region, uint64_t revision)
 {
     const FvmPreviewRect full = {0,0,width,height};
     const FvmPreviewRect &read = region ? *region : full;
@@ -307,7 +324,7 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     {
         return false;
     }
-    if (!program(gl, cache) || !geometry(gl, cache, vertices, count) ||
+    if (!program(gl, cache) || !geometry(gl, cache, vertices, count, revision) ||
         (wire && !edges(gl, cache, count)) || !target(gl, cache, width, height))
     {
         return false;
@@ -327,9 +344,9 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     gl->glUseProgram(cache.program);
     const float viewport[4] = {8.0f * camera.size / width, 8.0f * camera.size / height,
         2.0f * camera.x / width - 1.0f, 1.0f - 2.0f * camera.y / height};
-    gl->glUniform4fv(gl->glGetUniformLocation(cache.program, "rows[0]"), 3, camera.rows[0]);
-    gl->glUniform4fv(gl->glGetUniformLocation(cache.program, "viewport"), 1, viewport);
-    gl->glUniform1i(gl->glGetUniformLocation(cache.program, "wire"), wire ? 1 : 0);
+    gl->glUniform4fv(cache.rows_uniform, 3, camera.rows[0]);
+    gl->glUniform4fv(cache.viewport_uniform, 1, viewport);
+    gl->glUniform1i(cache.wire_uniform, wire ? 1 : 0);
     if (wire)
     {
         /* EN: Show every edge, including behind other faces.

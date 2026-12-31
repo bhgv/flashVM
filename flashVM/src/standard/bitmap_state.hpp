@@ -18,11 +18,12 @@ struct FVM_BitmapState
     bool disposed;                            /* Whether pixel operations are invalid. */
     fvm_detail::vector<unsigned char> pixels; /* Straight RGBA bytes owned independently of script strings. */
     fvm_detail::vector<FvmPreviewVertex> preview_vertices; /* Retained mesh / Сохранённая сетка. */
+    uint64_t preview_revision; /* Owner-local immutable model ticket / Номер модели владельца. */
     FVM_BitmapState *locked_picture;           /* Owned read-only picture displayed during a lock. */
 
 
     /* Initialize an invalid empty allocation before construction or restoration. */
-    FVM_BitmapState() : width(0), height(0), transparent(true), deferred(0), disposed(true), locked_picture(0)
+    FVM_BitmapState() : width(0), height(0), transparent(true), deferred(0), disposed(true), preview_revision(0), locked_picture(0)
     {
     }
     /* EN: Retire the private recording with its bitmap. / RU: Освободить запись вместе с изображением. */

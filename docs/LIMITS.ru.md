@@ -13,6 +13,7 @@
 
 | Дата | Изменение | Основание и проверка |
 | --- | --- | --- |
+| 2026-12-31 | **0.2974** · [Номера моделей](../flashVM/doc/AVM2_BITMAPDATA_SET_MODEL_3D.ru.md): 64 бита на контекст, ненулевые номера не повторяются; после 2^64−1 сравниваются байты. | Для неизменных моделей нет второй CPU-копии (до 442368 байт для 12288 углов); клон сохраняет номер, замена получает новый. [Кеш](../flashVM/src/capi/gles/preview.cpp) · [Тест AVM2](../flashVM/tests/avm2_model_preview.cpp) · [Тест GLES](../flashVM/tests/graphics_gles_model_preview.cpp). |
 | 2026-12-31 | **0.2973** · [Чтение цвета модели](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md): консервативная область с запасом 2 пикселя, не больше BitmapData; бюджет полного bitmap не изменён. | Сравнение полного и частичного RGBA, GL pack row length восстанавливается. [Тесты](../flashVM/tests/graphics_gles_model_preview.cpp). |
 | 2026-12-31 | **0.2972** · [Слот FRE](../flashVM/doc/FRE_ADAPTER.ru.md#script-data): одно закрепление локального объекта на контекст; запись расходует sizeof(FVM_Value), чтение — два sizeof(FVM_Value). | Отказ сохраняет прежний слот. При удалении VM объектный слот становится null. [Тесты](../flashVM/tests/fre_properties.cpp). |
 | 2026-12-31 | **0.2971** · [Каркас](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md): до 24576 uint16 индексов рёбер (49152 байт), один пиксель шириной; проверка до 16777216 проб. | GL_LINES использует сохранённый VBO; при отказе резерв Graphics без сортировки. [Тесты](../flashVM/tests/graphics_gles_model_preview.cpp). |

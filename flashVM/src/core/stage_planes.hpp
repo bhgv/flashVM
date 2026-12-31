@@ -4,6 +4,7 @@
  */
 #ifndef FVM_STAGE_PLANES_HPP
 #define FVM_STAGE_PLANES_HPP
+#include <stdint.h>
 #include "stage_video.hpp"
 #include "flashvm/stage3d_renderer.h"
 
@@ -20,14 +21,23 @@ struct FVM_Stage3DHostState
     double zoom;        /* Independent browser zoom / Масштаб браузера. */
     int renderer;       /* Future auto requests / Будущие запросы auto. */
     FVM_GraphicsDevice *mesh; /* One offscreen bitmap renderer, no VM roots / Внеэкранное устройство без корней. */
+    uint64_t preview_revision; /* Immutable model tickets / Номера неизменных моделей. */
     int alpha;          /* EN: 0 opaque, 1 source-over / RU: Режим альфы. */
 
 
     /* EN: One lazy automatic plane and historical opaque presentation.
      * RU: Один ленивый автоматический слой и непрозрачный исторический вывод. */
     FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), standard_bytes(0), extended_bytes(0),
-        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), mesh(0), alpha(0)
+        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), mesh(0), preview_revision(0), alpha(0)
     {
+    }
+
+
+    /* EN: Never recycle tickets; exhaustion selects the exact-byte cache.
+     * RU: Не повторять номера; при исчерпании использовать сравнение байтов. */
+    uint64_t next_preview_revision()
+    {
+        return preview_revision == UINT64_MAX ? 0 : ++preview_revision;
     }
 
 

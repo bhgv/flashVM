@@ -186,6 +186,57 @@ bool exercise(const FvmGl *gl, FvmGlesPreview &cache)
     return fvm_gles_preview_draw(gl, cache, changed, 6, camera, Edge, Edge/2U, true, pixels) &&
         cache.width == Edge && cache.height == Edge/2U;
 }
+/* EN: Immutable tickets skip geometry copies/uploads across draws and clones.
+ * RU: Номера неизменных моделей исключают копии и загрузки между кадрами и клонами. */
+bool revisions(const FvmGl *gl, FvmGlesPreview &cache)
+{
+    fvm_gles_preview_release(gl, cache);
+    unsigned char pixels[Edge*Edge*4U];
+    FvmPreviewCamera camera = {{{1,0,0,0},{0,1,0,0},{0,0,1,0}},8,16,16};
+    FvmPreviewVertex clone[6];
+    std::memcpy(clone, Model, sizeof(Model));
+    if (!fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, false, 0, 1) ||
+        !green(pixels, 16, 16) || cache.shadow || cache.revision != 1 || cache.geometry_uploads != 1)
+    {
+        return false;
+    }
+    camera.x = 24;
+    if (!fvm_gles_preview_draw(gl, cache, clone, 6, camera, Edge, Edge, true, pixels, true, 0, 1) ||
+        !fvm_gles_preview_draw(gl, cache, clone, 6, camera, Edge, Edge, true, pixels, false, 0, 1) ||
+        !green(pixels, 24, 16) || cache.shadow || cache.geometry_uploads != 1)
+    {
+        return false;
+    }
+    for (unsigned int i = 3; i < 6; ++i)
+    {
+        clone[i].color[1] = 0;
+        clone[i].color[2] = 255;
+    }
+    if (!fvm_gles_preview_draw(gl, cache, clone, 6, camera, Edge, Edge, true, pixels, false, 0, 2) ||
+        cache.shadow || cache.revision != 2 || cache.geometry_uploads != 2)
+    {
+        return false;
+    }
+    const unsigned char *pixel = pixels+(16*Edge+24)*4U;
+    if (pixel[0] || pixel[1] || pixel[2] < 223 || pixel[3] != 255 ||
+        !fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, false, 0, 1) ||
+        !green(pixels, 24, 16) || cache.geometry_uploads != 3 ||
+        !fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels) ||
+        !cache.shadow || cache.revision || cache.geometry_uploads != 4 ||
+        !fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels) ||
+        cache.geometry_uploads != 4 ||
+        !fvm_gles_preview_draw(gl, cache, clone, 6, camera, Edge, Edge, true, pixels) ||
+        cache.geometry_uploads != 5 || std::memcmp(cache.shadow, clone, sizeof(clone)) ||
+        !fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, false, 0, 1) ||
+        cache.shadow || cache.geometry_uploads != 6 || !green(pixels, 24, 16))
+    {
+        return false;
+    }
+    fvm_gles_preview_release(gl, cache);
+    return fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, false, 0, 1) &&
+        !cache.shadow && cache.geometry_uploads == 1 && green(pixels, 24, 16);
+}
+
 }
 
 
@@ -203,7 +254,7 @@ int main()
     }
     const FvmGl *gl = fvm_egl_gl(owner);
     FvmGlesPreview cache = {};
-    const bool success = exercise(gl, cache) && readback_cases(gl, cache);
+    const bool success = exercise(gl, cache) && readback_cases(gl, cache) && revisions(gl, cache);
     std::printf("Retained model cache on %s: %s\n", fvm_egl_renderer(owner), success ? "PASS" : "FAIL");
     fvm_gles_preview_release(gl, cache);
     fvm_egl_leave(owner);

@@ -3,6 +3,7 @@
  * RU: Тест ABC из исходников: сохранённая модель, камера, глубина и политика вывода.
  */
 #include "avm2_fixture.hpp"
+#include "../src/core/runtime.hpp"
 #include "flashvm/execution_mode.h"
 #include "flashvm/stage3d_renderer.h"
 #include "flashvm/jit.h"
@@ -20,7 +21,7 @@ Bytes preview_movie()
 {
     const unsigned char header[] = {16,0,46,0,3,0x80,0x80,0xfc,0x07,0x80,0xfe,0x03,1,1};
     Bytes abc(header, header+sizeof(header));
-    const char *names[] = {"trace","BitmapData","setModel3D","drawModel3D","getPixel","getPixel32","flash.display"};
+    const char *names[] = {"trace","BitmapData","setModel3D","drawModel3D","getPixel","getPixel32","flash.display","clone"};
     u30(abc, sizeof(names)/sizeof(*names)+1);
     for (size_t i = 0; i < sizeof(names)/sizeof(*names); ++i)
     {
@@ -28,7 +29,7 @@ Bytes preview_movie()
     }
     const unsigned char declarations[] = {
         3, 0x16,0, 0x16,7, 0, /* Public and flash.display namespaces. */
-        7, 7,1,1, 7,2,2, 7,1,3, 7,1,4, 7,1,5, 7,1,6,
+        8, 7,1,1, 7,2,2, 7,1,3, 7,1,4, 7,1,5, 7,1,6, 7,1,8,
         1,0,0,0,0, 0,0,1,0,0,1 /* One eager script. */
     };
     abc.insert(abc.end(), declarations, declarations+sizeof(declarations));
@@ -58,11 +59,28 @@ Bytes preview_movie()
         0x5d,1,0xd1,0x24,24,0x24,16,0x46,5,2,0x4f,1,1, /* clear on GL, unchanged CPU */
         0x5d,1,0xd1,0x24,0,0x24,0,0x24,8,0x24,24,0x24,16,0x56,5,0x27,0x46,4,2,0x4f,1,1, /* explicit solid */
         0x5d,1,0xd1,0x24,24,0x24,16,0x46,5,2,0x4f,1,1,
+        0xd1,0x46,7,0,0xd6, /* clone shares revision until new upload */
+        0x5d,1,0xd2,0x24,0,0x24,0,0x24,8,0x24,24,0x24,16,0x56,5,0x46,4,1,0x4f,1,1,
+        0x5d,1,0xd2,0x24,24,0x24,16,0x46,5,2,0x4f,1,1,
+        0x5d,1,0xd2,
+        0x24,0xff,0x24,0xff,0x24,0,0x56,3,
+        0x24,1,0x24,0xff,0x24,0,0x56,3,
+        0x24,0,0x24,1,0x24,0,0x56,3,
+        0x24,0xff,0x24,0xff,0x24,1,0x56,3,
+        0x24,1,0x24,0xff,0x24,1,0x56,3,
+        0x24,0,0x24,1,0x24,1,0x56,3,0x56,6,
+        0x24,0,0x24,1,0x24,2,0x2d,2,0x56,4,
+        0x24,3,0x24,4,0x24,5,0x2d,1,0x56,4,0x56,2, /* red now near */
+        0x46,3,2,0x4f,1,1,
+        0x5d,1,0xd2,0x24,0,0x24,0,0x24,8,0x24,24,0x24,16,0x56,5,0x46,4,1,0x4f,1,1,
+        0x5d,1,0xd2,0x24,24,0x24,16,0x46,5,2,0x4f,1,1,
+        0x5d,1,0xd1,0x24,0,0x24,0,0x24,8,0x24,24,0x24,16,0x56,5,0x46,4,1,0x4f,1,1,
+        0x5d,1,0xd1,0x24,24,0x24,16,0x46,5,2,0x4f,1,1, /* original green */
         0x5d,1,0xd1,0x56,0,0x56,0,0x46,3,2,0x4f,1,1, /* release */
         0x5d,1,0xd1,0x24,0,0x24,0,0x24,8,0x24,16,0x24,16,0x56,5,0x46,4,1,0x4f,1,1,
         0x47
     };
-    body(abc, 0, 20, 2, 0, 1, code, sizeof(code));
+    body(abc, 0, 20, 3, 0, 1, code, sizeof(code));
     return movie(abc, 0);
 }
 
@@ -86,14 +104,19 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, int policy, const char
     info.struct_size = sizeof(info);
     const bool cpu = policy == FVM_STAGE3D_CPU;
     const char *expected[] = {"true",path,"57344","0",path,"57344","0","false","0","57344",
-        cpu ? "0" : path,cpu ? "57344" : "0",path,"57344","true","0"};
+        cpu ? "0" : path,cpu ? "57344" : "0",path,"57344",path,"57344","true",path,"14680064",path,"57344","true","0"};
     bool ok = result == FVM_OK && trace.lines.size() == sizeof(expected)/sizeof(*expected);
     for (size_t i = 0; ok && i < trace.lines.size(); ++i)
     {
-        if (i == 2 || i == 5 || i == 9 || (cpu && i == 11) || i == 13)
+        if (i == 2 || i == 5 || i == 9 || (cpu && i == 11) || i == 13 || i == 15 || i == 20)
         {
             const unsigned long pixel = std::strtoul(trace.lines[i].c_str(), 0, 10);
             ok = pixel >= 57088UL && pixel <= 57600UL && pixel % 256UL == 0;
+        }
+        else if (i == 18)
+        {
+            const unsigned long pixel = std::strtoul(trace.lines[i].c_str(), 0, 10);
+            ok = pixel >= 223UL*65536UL && pixel <= 225UL*65536UL && pixel % 65536UL == 0;
         }
         else
         {
@@ -103,8 +126,16 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, int policy, const char
     if (ok)
     {
         ok = fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK &&
-            (policy == FVM_STAGE3D_CPU ? info.cpu_draws == 3 && !info.gles_draws :
-             info.gles_draws == 4 && !info.cpu_draws);
+            (policy == FVM_STAGE3D_CPU ? info.cpu_draws == 6 && !info.gles_draws :
+             info.gles_draws == 7 && !info.cpu_draws);
+    }
+    if (ok)
+    {
+        FVM_Stage3DHostState &host = context->stage3d_host;
+        ok = host.preview_revision == 2;
+        host.preview_revision = UINT64_MAX-1;
+        ok = ok && host.next_preview_revision() == UINT64_MAX &&
+            host.next_preview_revision() == 0 && host.next_preview_revision() == 0;
     }
     if (!ok)
     {

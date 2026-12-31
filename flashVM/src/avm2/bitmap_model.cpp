@@ -209,6 +209,8 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
         return FVM_OK;
     }
     bitmap->preview_vertices.swap(vertices);
+    bitmap->preview_revision = bitmap->preview_vertices.empty() ? 0 :
+        target.owner->stage3d_host.next_preview_revision();
     fvm_value_boolean(&out, true);
     return FVM_OK;
 }
@@ -289,7 +291,8 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
              * RU: Ограниченный вызов пишет рабочую копию. Учесть работу до публикации. */
             fvm_detail::vector<unsigned char> pixels(bitmap->pixels.size());
             if (fvm_graphics_preview(device, bitmap->preview_vertices.begin(), count,
-                camera, bitmap->width, bitmap->height, bitmap->transparent, pixels.begin(), wire, &region))
+                camera, bitmap->width, bitmap->height, bitmap->transparent, pixels.begin(), wire, &region,
+                bitmap->preview_revision))
             {
                 result = script.work.step(bound);
                 if (result != FVM_OK)

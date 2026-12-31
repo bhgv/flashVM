@@ -13,6 +13,7 @@ chunk and viewport sizes.
 
 | Date | Change | Basis and verification |
 | --- | --- | --- |
+| 2026-12-31 | **0.2974** · [Model revisions](../flashVM/doc/AVM2_BITMAPDATA_SET_MODEL_3D.md): 64-bit owner-local nonzero tickets, never recycled; after 2^64−1, exact-byte cache. | No full CPU shadow for immutable submissions (up to 442368 bytes at 12288 corners); clone retains its ticket, replacement gets another. [Cache](../flashVM/src/capi/gles/preview.cpp) · [AVM2 test](../flashVM/tests/avm2_model_preview.cpp) · [GLES test](../flashVM/tests/graphics_gles_model_preview.cpp). |
 | 2026-12-31 | **0.2973** · [Model color readback](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md): conservative rectangle padded by two pixels, bounded by BitmapData; full bitmap work charge unchanged. | Exact comparison against full RGBA transfer; restore GL pack row length. [Tests](../flashVM/tests/graphics_gles_model_preview.cpp). |
 | 2026-12-31 | **0.2972** · [FRE slot](../flashVM/doc/FRE_ADAPTER.md#script-data): one pinned local object per context; save costs sizeof(FVM_Value), read costs two sizeof(FVM_Value). | Failed replacements preserve the slot. VM destruction clears object slots to null. [Tests](../flashVM/tests/fre_properties.cpp). |
 | 2026-12-31 | **0.2971** · [Wireframe](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md): up to 24576 uint16 edge indices (49152 bytes), one-pixel lines; preflight capped at 16777216 samples. | GL_LINES uses retained VBO; Graphics fallback without face sorting on refusal. [Tests](../flashVM/tests/graphics_gles_model_preview.cpp). |

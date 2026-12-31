@@ -49,15 +49,17 @@ struct FvmPreviewRect
 
 
 /* EN: Try the fixed GLES preview on the current device. Borrow validated
- * geometry until return; cache compares exact copied vertex bytes. Write only
+ * geometry until return. A nonzero revision identifies immutable geometry
+ * within the owning VM context; zero compares exact copied bytes. Write only
  * a complete top-down RGBA image; no depth transfer. Region bounds all
  * fragments, NULL reads the whole target. False requests CPU.
  * RU: Попытаться вывести модель GLES. Проверенные вершины заимствуются на
- * вызов, кеш сравнивает точные байты вершин. Записать полный RGBA сверху вниз без
+ * вызов, ненулевой revision обозначает неизменные вершины контекста; ноль включает
+ * точное сравнение байтов. Записать полный RGBA сверху вниз без
  * чтения глубины. Region ограничивает все фрагменты, NULL читает всю цель.
  * False означает повтор на CPU. */
 bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false,
-    const FvmPreviewRect *region = 0);
+    const FvmPreviewRect *region = 0, uint64_t revision = 0);
 #endif
