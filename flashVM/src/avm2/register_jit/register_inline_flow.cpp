@@ -85,9 +85,21 @@ bool leaders(const Instruction *code, size_t first, size_t limit,
 }
 
 
-/* EN: Allocate common homes for mutable locals and seed them from numeric arguments.
- * RU: Создать общие ячейки изменяемых слотов и заполнить их числовыми аргументами. */
-void seed_homes(RegisterLowering &state, const Instruction *code, size_t start)
+/* EN: Track local references up to two, including whether a temporary escapes a predicate.
+ * RU: Считать обращения к локальным до двух, включая чтения временного условия за его пределами. */
+struct InlineLocalUse
+{
+    unsigned char reads;  /* Explicit GetLocal uses, capped at two. */
+    unsigned char writes; /* Local definitions, including increments, capped at two. */
+};
+
+
+/* EN: Allocate shared homes for repeated writes and parameter updates.
+ * A fresh, once-written local of a forward callee can remain an SSA value.
+ * RU: Выделить общие ячейки для повторных записей и обновлений параметров.
+ * В прямом методе новая локальная с одной записью остаётся значением SSA. */
+void seed_homes(RegisterLowering &state, const Instruction *code, size_t start, bool cyclic,
+                fvm_detail::vector<InlineLocalUse> &uses)
 {
     RegisterInlineFrame &frame = *state.frame;
     frame.homes.resize(frame.locals.size());
@@ -95,17 +107,25 @@ void seed_homes(RegisterLowering &state, const Instruction *code, size_t start)
     for (size_t i = start; i < frame.method.length; ++i)
     {
         const Instruction &ins = code[i];
-        if (ins.opcode == SetLocal || ins.opcode == IncLocal || ins.opcode == DecLocal ||
-            ins.opcode == IncLocalInt || ins.opcode == DecLocalInt)
+        if (ins.opcode == GetLocal)
         {
-            size_t &home = frame.homes[ins.index];
-            if (home == NoRegisterValue)
+            uses[ins.index].reads += uses[ins.index].reads < 2;
+        }
+        else if (ins.opcode == SetLocal || ins.opcode == IncLocal || ins.opcode == DecLocal ||
+                 ins.opcode == IncLocalInt || ins.opcode == DecLocalInt)
+        {
+            uses[ins.index].writes += uses[ins.index].writes < 2;
+        }
+    }
+    for (size_t i = 0; i < uses.size(); ++i)
+    {
+        if (uses[i].writes && (cyclic || uses[i].writes > 1 || i <= frame.method.parameter_count))
+        {
+            const size_t home = register_inline_home(state.loop);
+            frame.homes[i] = home;
+            if (frame.locals[i].word != NoRegisterValue)
             {
-                home = register_inline_home(state.loop);
-                if (frame.locals[ins.index].word != NoRegisterValue)
-                {
-                    register_write(state, home, frame.locals[ins.index].word);
-                }
+                register_write(state, home, frame.locals[i].word);
             }
         }
     }
@@ -143,6 +163,28 @@ bool merge(RegisterLowering &state, InlineBlock &block)
         }
     }
     return true;
+}
+
+
+/* EN: Fold a compiler Boolean temporary into the branch when its only
+ * definition and use are the adjacent store and reload in this block.
+ * RU: Свернуть временный Boolean в переход, если его единственные запись
+ * и чтение стоят рядом в этом блоке. */
+bool inline_predicate(const Instruction *code, size_t first, size_t last,
+                      const fvm_detail::vector<InlineLocalUse> &uses, size_t &end, RegisterCondition &condition)
+{
+    if (last - first >= 3 && code[last - 2].opcode == SetLocal && code[last - 1].opcode == GetLocal)
+    {
+        const size_t slot = code[last - 2].index;
+        bool fused;
+        if (slot && code[last - 1].index == slot && uses[slot].reads == 1 && uses[slot].writes == 1 &&
+            prepare_register_predicate(code[last].opcode, code[last - 3].opcode, condition, fused) && fused)
+        {
+            end = last - 3;
+            return true;
+        }
+    }
+    return prepare_register_branch(code, first, last, end, condition);
 }
 
 
@@ -243,8 +285,10 @@ Opcode word_step(Opcode opcode)
 }
 
 
-/* EN: Route a return to one continuation and record one shared numeric or rooted result.
- * RU: Направить возврат к общему продолжению и записать общий числовой результат или ссылку. */
+/* EN: Record the shared numeric or rooted result. Jump to exit unless the
+ * continuation starts immediately after this block.
+ * RU: Записать общий числовой результат или ссылку. Перейти на exit,
+ * если продолжение не начинается сразу за этим блоком. */
 bool join_return(RegisterLowering &state, Opcode terminal, bool discard, bool seen,
                  RegisterOperand &result, size_t &home, size_t exit)
 {
@@ -293,7 +337,10 @@ bool join_return(RegisterLowering &state, Opcode terminal, bool discard, bool se
         }
         state.stack.clear();
     }
-    register_inline_control(state.loop, RegisterInlineJump, exit);
+    if (exit != NoRegisterValue)
+    {
+        register_inline_control(state.loop, RegisterInlineJump, exit);
+    }
     return true;
 }
 }
@@ -318,7 +365,8 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         return false;
     }
     loop.binary64 = true;
-    seed_homes(state, code, start);
+    fvm_detail::vector<InlineLocalUse> uses(state.frame->locals.size());
+    seed_homes(state, code, start, !cycles.empty(), uses);
     const size_t count = starts.size() - 1;
     fvm_detail::vector<InlineBlock> blocks(count);
     const size_t exit = loop.inline_labels++;
@@ -361,7 +409,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         const bool conditional = branching && terminal.opcode != Jump;
         size_t body_end = returning || branching ? last : last + 1;
         RegisterCondition condition = RegisterCondition();
-        if (conditional && !prepare_register_branch(code, first, last, body_end, condition))
+        if (conditional && !inline_predicate(code, first, last, uses, body_end, condition))
         {
             return false;
         }
@@ -393,7 +441,8 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         block.next = conditional ? i + 1 : count;
         if (returning)
         {
-            if (!join_return(state, terminal.opcode, discard, returned, result, returned_home, exit))
+            if (!join_return(state, terminal.opcode, discard, returned, result, returned_home,
+                             i + 1 == count ? NoRegisterValue : exit))
             {
                 return false;
             }

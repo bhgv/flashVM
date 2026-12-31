@@ -97,7 +97,7 @@ bool RegisterLoopFrame::admit(Invocation &state, const FVM_JitCode &child, const
     {
         return false;
     }
-    return bind_register_members(activation.script_, activation.locals_.begin(),
+    return header.deferred_calls || bind_register_members(activation.script_, activation.locals_.begin(),
         child.source.begin() + sizeof(header), header, fields);
 }
 
@@ -255,6 +255,28 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
          * RU: Отказ на первом ключе сохраняет все локальные слоты и счётчики работы. */
         return;
     }
+    const unsigned long consumed = budget - left;
+    unsigned long inline_work = 0;
+    if (header.inline_work)
+    {
+        if (header.branching)
+        {
+            std::memcpy(&inline_work, words + header.words - sizeof(inline_work) / sizeof(*words), sizeof(inline_work));
+        }
+        else
+        {
+            inline_work = consumed * header.inline_work;
+        }
+    }
+    /* [GC:] EN: Pure forward execution has changed only scratch cells. If a
+     * call ran, validate its dispatch before publishing locals or work.
+     * RU: Прямой числовой участок изменил только временные ячейки. Если был
+     * вызов, проверить привязку до публикации локальных и учёта работы. */
+    if (inline_work && header.deferred_calls &&
+        !bind_register_members(state.activation.script_, locals.begin(), homes, header, 0))
+    {
+        return;
+    }
     FVM_ExecutionModeState &mode = state.context->execution_mode;
     ++mode.stats.native_entries;
     mode.abc_register_regions += header.once;
@@ -317,20 +339,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             }
         }
     }
-    const unsigned long consumed = budget - left;
     const unsigned long work = header.branching ? consumed : consumed * (header.maximum_work.fixed + text_work);
-    unsigned long inline_work = 0;
-    if (header.inline_work)
-    {
-        if (header.branching)
-        {
-            std::memcpy(&inline_work, words + header.words - sizeof(inline_work) / sizeof(*words), sizeof(inline_work));
-        }
-        else
-        {
-            inline_work = consumed * header.inline_work;
-        }
-    }
     state.context->avm1_steps += work;
     state.steps += work - inline_work - consumed * text_work;
     state.condition = outcome == 1;

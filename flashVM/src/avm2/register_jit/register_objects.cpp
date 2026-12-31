@@ -210,6 +210,16 @@ bool coerce_register_operand(RegisterLowering &state, RegisterOperand &operand, 
         {
             return false;
         }
+        /* EN: A signed word producer already has the representation required by int.
+         * RU: Результат знаковой операции уже имеет представление int. */
+        if (type == IntType && !state.loop.instructions.empty())
+        {
+            const RegisterInstruction &last = state.loop.instructions.back();
+            if (last.output == operand.word && register_word_result(last))
+            {
+                return true;
+            }
+        }
         operand.word = register_coerce(state.loop, operand.word, type);
         return true;
     }

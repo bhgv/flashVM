@@ -3,12 +3,18 @@
  * RU: Проверить и измерить встраивание AVM2 с диапазонами счётчиков из аргументов.
  */
 #include "avm2_register_callee_fixture.hpp"
+#include "../src/avm2/register_jit/register_checkpoint.hpp"
 #include "../src/jit/mode_internal.hpp"
 #include "flashvm/source_debug.h"
+#include <fstream>
+#include <iterator>
 #include <limits>
 
 namespace
 {
+#include "avm2_register_forward_calls.inc"
+
+
 /* EN: Compare observable outcomes, guest work and the expected native caller entry.
  * RU: Сверить наблюдаемые результаты, гостевую работу и ожидаемый машинный вход в вызывающем. */
 bool verify(Shape shape, double initial, double limit, const char *answer, bool require, bool guarded)
@@ -110,6 +116,19 @@ bool benchmark(PlaybackSetup setup)
  * RU: Проверить границы бюджета либо вывести замер большого вложенного цикла. */
 int main(int argc, char **argv)
 {
+    if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-swf") == 0)
+    {
+        std::ifstream input(argv[2], std::ios::binary);
+        const Bytes swf((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        return !swf.empty() && measure(swf, "compiled-forward-calls", "255000", "12000 calls") ? 0 : 1;
+    }
+    if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-calls") == 0)
+    {
+        const bool skipped = std::strcmp(argv[2], "skipped") == 0;
+        return (skipped || std::strcmp(argv[2], "taken") == 0) &&
+            measure(forward_movie(NestedCalls, skipped ? 10 : 11.75, false, 12000),
+                skipped ? "forward-skipped" : "forward-taken", skipped ? "9" : "36", "12000 calls") ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
     {
         return benchmark(0) ? 0 : 1;
@@ -123,7 +142,16 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify(Down, 0, 8, "24", require, false) || !verify(Up, -3, 4, "21", require, false) ||
+    if (!verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||
+        !verify_forward_calls(NestedCalls, 12, false, "4294967296", require) ||
+        !verify_forward_calls(NestedCalls, 14.75, false, "10", require) ||
+        !verify_forward_calls(NestedCalls, 10, false, "9", require) ||
+        !verify_forward_calls(SerialCalls, 11.75, false, "36", require) ||
+        !verify_forward_calls(NestedCalls, 10, true, "9", require) ||
+        !verify_forward_calls(NestedCalls, 11.75, true, 0, false) ||
+        !verify_forward_calls(ReplaceReceiver, 11.75, false, 0, false) || !verify_forward_source_stop() ||
+        !verify_forward_work_cap(require) ||
+        !verify(Down, 0, 8, "24", require, false) || !verify(Up, -3, 4, "21", require, false) ||
         !verify(Up, 3, 2, "3", require, false) || !verify(Top, -3, 4, "21", require, false) ||
         !verify(Top, 7, 4, "0", require, false) || !verify(Top, 0, 4.5, "15", require, true) ||
         !verify(Nested, 0, 3, "27", require, false) || !verify(Reassigned, 0, 2, "9", require, true) ||

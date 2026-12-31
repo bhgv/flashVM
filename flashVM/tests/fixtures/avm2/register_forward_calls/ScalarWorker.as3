@@ -1,0 +1,45 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Exercise signed parameters, two return paths and a straight signed result.
+ * RU: Проверить знаковые параметры, два пути возврата и прямой знаковый результат.
+ */
+package branchwork
+{
+    public class ScalarWorker
+    {
+        public function run(value:Number):Number
+        {
+            var result:Number = value;
+            if (value > 10.5)
+            {
+                if (value <= 12.5)
+                {
+                    result = this.pick(value);
+                }
+                else
+                {
+                    result = this.straight(value);
+                }
+                result = result + 1;
+            }
+            else
+            {
+                result = 9;
+            }
+            return result;
+        }
+
+        public function pick(input:int):uint
+        {
+            if (input > 11)
+            {
+                return input * 2 + 4;
+            }
+            return input * 3 + 2;
+        }
+
+        public function straight(input:int):int
+        {
+            return input ^ 7;
+        }
+    }
+}

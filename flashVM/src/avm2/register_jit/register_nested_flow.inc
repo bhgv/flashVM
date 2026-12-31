@@ -56,7 +56,8 @@ bool classify_nested_arms(RegisterLoop &loop)
         for (size_t pc = first; pc < block.end; ++pc)
         {
             const RegisterInstruction &ins = loop.instructions[pc];
-            if (ins.opcode == RegisterRead || ins.opcode == RegisterWrite)
+            if ((ins.opcode == RegisterRead || ins.opcode == RegisterWrite) &&
+                loop.homes[ins.home].source == LocalSource)
             {
                 const size_t word = ins.home / DefinitionWordBits;
                 const size_t bit = static_cast<size_t>(1) << (ins.home % DefinitionWordBits);

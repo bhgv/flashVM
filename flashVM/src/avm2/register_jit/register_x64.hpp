@@ -287,6 +287,10 @@ void linear_back_edge(Bytes &bytes, const RegisterCondition &condition, const Pr
  * RU: Вычесть одну итерацию из бюджета линейного цикла. */
 void debit_iteration(Bytes &bytes);
 
+/* EN: Apply a nonnegative work immediate to a 64-bit register using the given ModR/M.
+ * RU: Списать или начислить работу 64-битному регистру по заданному байту ModR/M. */
+void work_immediate(Bytes &bytes, unsigned char operand, uint32_t work);
+
 /* EN: Finish a forward fragment and debit its only passage.
  * RU: Завершить прямой участок и учесть единственный проход. */
 void complete_region(Bytes &bytes);

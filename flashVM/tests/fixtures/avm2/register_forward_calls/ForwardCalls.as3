@@ -1,0 +1,25 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Time a warmed movie with both call paths and the outer bypass.
+ * RU: Измерить прогретый фильм с обеими ветвями вызова и внешним обходом.
+ */
+package
+{
+    import flash.display.Sprite;
+    import branchwork.ScalarWorker;
+
+    public class ForwardCalls extends Sprite
+    {
+        public function ForwardCalls()
+        {
+            super();
+            var worker:ScalarWorker = new ScalarWorker();
+            var total:Number = worker.run(11.25) - 36;
+            trace("start");
+            for (var call:int = 0; call < 12000; ++call)
+            {
+                total = total + worker.run(10.25 + (call & 3));
+            }
+            trace(total);
+        }
+    }
+}

@@ -25,12 +25,8 @@ bool InlineFlow::emit(const RegisterInstruction &ins)
         return true;
     }
     case RegisterInlineDebit:
-    {
-        const unsigned char count[] = {0x48, 0x81, 0xc5}; /* add rbp,imm32 */
-        append(bytes_, count);
-        word(bytes_, static_cast<uint32_t>(ins.home));
+        work_immediate(bytes_, 0xc5, static_cast<uint32_t>(ins.home)); /* add rbp,imm */
         return true;
-    }
     default:
         return false;
     }

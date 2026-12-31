@@ -103,22 +103,28 @@ bool serial_explicit_blocks(const RegisterLoop &loop)
 }
 
 
-/* EN: Admit only callback-free scalar paths. Each stored Boolean must
- * occupy a frame slot distinct from every numeric local used in the graph.
- * RU: Допустить скалярные пути без обратных вызовов. Слот сохранённого
- * Boolean не должен совпадать с используемой числовой локальной графа. */
+/* EN: Admit callback-free scalar paths and bounded forward typed callees.
+ * Stored Booleans must occupy slots distinct from numeric locals and invariant receivers.
+ * RU: Допустить скалярные пути без обратных вызовов и прямые типизированные методы.
+ * Boolean хранятся отдельно от числовых локальных и неизменяемых получателей. */
 bool scalar_explicit_arms(const RegisterLowering &state)
 {
     const RegisterLoop &loop = state.loop;
-    if (!loop.fields.empty() || !loop.calls.empty() || !loop.borrows.empty() ||
-        !loop.texts.empty() || loop.indexed || loop.inline_labels || loop.unary || loop.binary)
+    if (!loop.fields.empty() || !loop.borrows.empty() || !loop.texts.empty() ||
+        loop.indexed || !loop.inline_cycles.empty() || loop.unary || loop.binary)
     {
         return false;
+    }
+    fvm_detail::vector<unsigned char> receivers(loop.calls.empty() ? 0 : state.by_local.size());
+    for (size_t i = 0; i < loop.calls.size(); ++i)
+    {
+        receivers[loop.calls[i].receiver] = 1;
     }
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         const RegisterHome &home = loop.homes[i];
-        if (home.source == BooleanSource && state.by_local[home.slot] != NoRegisterValue)
+        if (home.source == BooleanSource && (state.by_local[home.slot] != NoRegisterValue ||
+            (!receivers.empty() && receivers[home.slot])))
         {
             return false;
         }
@@ -174,13 +180,13 @@ void explicit_block(RegisterLoop &loop, size_t block, unsigned char arm,
     for (size_t pc = first; pc < loop.blocks[block].end; ++pc)
     {
         const RegisterInstruction &ins = loop.instructions[pc];
-        if (ins.opcode == RegisterWrite)
+        if (ins.opcode == RegisterWrite && loop.homes[ins.home].source == LocalSource)
         {
             ExplicitLocal &local = locals[ins.home];
             local.defined = local.defined || !arm;
             local.writes |= arm;
         }
-        else if (ins.opcode == RegisterRead)
+        else if (ins.opcode == RegisterRead && loop.homes[ins.home].source == LocalSource)
         {
             const ExplicitLocal &local = locals[ins.home];
             if (!local.defined && !(local.writes & arm))

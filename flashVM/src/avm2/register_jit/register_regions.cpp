@@ -186,10 +186,12 @@ size_t adjacent_branches(const FVM_AVM2Movie &movie, const Method &method, const
 }
 
 
-/* EN: Emit a branch ending at join. Index reads with moving keys carry
- * exact fallback points at stack-neutral ABC boundaries.
- * RU: Выпустить ветвление до join. Чтения с меняющимся ключом имеют
- * точные точки возврата на границах ABC с нейтральным стеком. */
+/* EN: Emit a branch ending at join. Explicit arms can include guarded
+ * numeric callees within one work quantum. Index reads with moving keys
+ * carry exact fallback points at stack-neutral ABC boundaries.
+ * RU: Выпустить ветвление до join. Явные ветви могут содержать проверенные
+ * числовые вызовы в пределах кванта работы. Чтения с меняющимся ключом
+ * имеют точные точки возврата на границах ABC с нейтральным стеком. */
 bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
                         FVM_JitCode &parent, RegisterLoopGate &gate, fvm_detail::vector<size_t> &by_local,
                         size_t first, size_t join, size_t &scan_left, size_t &available_actions, size_t &code_left,
@@ -205,9 +207,9 @@ bool emit_branch_region(const FVM_AVM2Movie &movie, const Method &method, const 
     RegisterLowering state(movie, method, loop, by_local, scan_left);
     register_index_inputs(state, operations, first, join);
     const bool lowered = lower_register_flow(state, operations, first, join, stored_predicate, explicit_arms);
-    const bool guarded = loop.calls.empty() && loop.borrows.empty() &&
-        loop.texts.empty() && !loop.inline_labels &&
-        !loop.unary && !loop.binary && !loop.maximum_work.expression;
+    const bool guarded = (loop.calls.empty() ? !loop.inline_labels :
+        explicit_arms && loop.maximum_work.fixed <= FVM_AVM2_REGISTER_POLL_WORK) &&
+        loop.borrows.empty() && loop.texts.empty() && !loop.unary && !loop.binary && !loop.maximum_work.expression;
     if (lowered && guarded && (stored_predicate || !loop.fields.empty() || useful_region(loop)) && stable_register_inputs(state))
     {
         emit_register_region(state, parent, gate, first, join, available_actions, code_left);

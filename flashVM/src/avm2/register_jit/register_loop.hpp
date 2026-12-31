@@ -286,6 +286,7 @@ struct RegisterLoopHeader
     bool branching; /* Native argument is a work budget rather than an iteration count. */
     bool once;      /* Execute only one forward passage. */
     bool math;      /* Validate and consume the Math receiver at the top of the incoming stack. */
+    bool deferred_calls; /* Validate pure forward calls before publishing the transfer cells. */
     size_t texts;   /* Number of ASCII descriptors after the field and call records. */
     bool inline_cycles; /* A whole iteration can contain a repeated inlined body. */
     size_t count_ranges; /* Number of dynamic count ranges following the text descriptors. */

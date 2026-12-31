@@ -1381,6 +1381,38 @@ separate replay with the installed AS3 desktop in all three modes.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02982-nested-as3-branches-in-one-x64-region)
 
+### Typed x64 calls in the AS3 tab replay
+
+The v0.2982 Release player and the isolated build with the x64 changes
+of v0.2985 used the same AS3 desktop assets,
+DisVM, SDL dummy driver, event probe and short and long source files.
+Each build and mode used 16 batches of 32 warm switches on Linux x86‑64,
+for 3,072 timings. The build order alternated within each mode and each
+mode ran on its own pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 4.017 → 4.046 | 6.470 → 7.996 | 22.701 → 102.288 | 0.99× |
+| Legacy stack JIT | 3.966 → 3.793 | 6.063 → 6.138 | 143.433 → 18.814 | 1.05× |
+| x64 register JIT | 4.226 → 3.837 | 8.036 → 5.888 | 67.224 → 18.104 | 1.10× |
+
+The candidate interpreter and stack JIT medians divided by the x64 median
+were 1.05× and 0.99×. Warm switches recorded zero owner GC captures and
+acceptances. The longest candidate switch was in interpreter mode.
+Of its 102.288 ms, 4.227 ms were in capture, 0.136 ms in submission,
+5.196 ms on the worker, and 0.156 ms in the ready-frame wait. The
+remaining 92.573 ms fell outside those phases. SDL presentation
+overlaps the pixel probe.
+
+An instrumented recheck used eight more pairs per mode for the interpreter
+and x64. In x64, the median was 3.950 → 3.970 ms, p95 was 5.639 → 6.355 ms,
+and the peak was 10.084 → 11.022 ms. The candidate interpreter's longest
+switch took 65.666 ms, including 54.205 ms of display-owner CPU time from
+event posting to pixel acknowledgement. The recheck recorded zero warm
+owner GC captures or acceptances.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02985-typed-calls-and-returns-inside-x64-forward-regions)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

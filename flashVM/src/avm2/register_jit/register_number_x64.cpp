@@ -382,8 +382,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
     MixedRegisters registers;
     assign_mixed(loop, registers, words);
     Bytes bytes;
-    const bool selective = loop.once && !loop.indexed && !loop.unary && !loop.binary &&
-        loop.calls.empty() && loop.texts.empty() && !loop.inline_labels;
+    const bool selective = loop.once && !loop.indexed && !loop.unary && !loop.binary && loop.texts.empty();
     const WordSaves saved(registers.values, registers.word.begin(), selective);
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3};
     append(bytes, entry);

@@ -13,12 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.2982
+## Remaining work after v0.2985
 
 1. Extend Linux x64 coverage from verified regions to full hot methods.
-   Keep live values through control-flow joins, typed calls and returns.
-   Extend nested scalar regions to typed calls and returns. Track live
-   values and executed definitions at every exit.
+   Keep live values through control-flow joins and compile the caller's
+   own returns. Extend guarded numeric calls to more receiver shapes and
+   effectful callees. Track live values and executed definitions at every exit.
    Verify resumption after effects, exception handlers and source-level stops.
    Measure cold compilation separately from warm execution.
 2. Share checked IR and exit descriptions between emitters. Specify the
@@ -1139,6 +1139,77 @@ The paired ratio was 0.976× for both inputs. In a separate 41-pair
 replay, the ratios were 0.979× and 0.971×.
 
 [AS3 source tab replay](../../ide/as3/MEASURE.md#nested-x64-branches-in-the-as3-tab-replay)
+
+### v0.2985. Typed calls and returns inside x64 forward regions
+
+Explicit forward branches can inline same-domain public methods on verified
+ordinary object receivers. The region can carry a numeric result through the callee's
+return join and use it in the caller's next block. The compiler reserves work
+for the longest path through the caller and its callees within the 4,096-work
+quantum. The emitter charges only the ABC instructions on the executed path.
+
+The inlined frame keeps fresh single-assignment locals as virtual registers.
+It folds the compiler's compare, store and reload of a single-use Boolean
+temporary into a machine branch. The emitter also omits a jump when the last
+return falls through to the continuation and skips redundant signed coercion
+of a known Int32 word.
+
+For callback-free scalar regions the machine code writes only to the transfer
+buffer. If it executed an inlined call, the runner checks the virtual method
+bindings before publishing locals or work. If the check fails it discards the
+scratch results and starts ordinary dispatch at the original PC. Paths that
+bypass every call skip binding checks. Source debugging still enters the
+callee through the VM and can inspect coerced arguments there.
+
+The ABC checks cover both return paths, signed inputs, an unsigned result
+past `INT32_MAX`, skipped and invalid receivers, every guest work cutoff and
+a source breakpoint inside the callee. The stock compiler fixture exercises
+both caller branches and the outer bypass in one movie.
+
+[Admission](../src/avm2/register_jit/register_flow.cpp#L110) · [Inline predicates](../src/avm2/register_jit/register_inline_flow.cpp) · [Dispatch checks](../src/avm2/register_jit/register_loop_runtime.cpp) · [ABC tests](../tests/avm2_register_forward_calls.inc) · [AS3 source](../tests/fixtures/avm2/register_forward_calls/ForwardCalls.as3)
+
+#### Long Release series on Linux x86‑64
+
+Each workload used 101 alternating pairs against v0.2982 on an AMD EPYC
+9V74. Each batch took seven timings per mode. The three call workloads used
+12,000 calls after a setup call. The table gives medians of batch medians
+in milliseconds. Guest results and work counts matched in every pair.
+
+| Workload | Interpreter | Legacy stack JIT | x64 before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full compiler-generated AS3 with calls | 38.476 | 35.287 | 28.645 → 21.246 | 1.81× | 1.66× |
+| Branch with an inlined call (ABC) | 21.738 | 20.870 | 18.104 → 12.502 | 1.74× | 1.67× |
+| Bypass with no call (ABC) | 11.177 | 10.750 | 9.885 → 10.131 | 1.10× | 1.06× |
+| Compiler-generated scalar control | 40.820 | 37.547 | 24.045 → 23.681 | 1.72× | 1.59× |
+
+On the full SWF, register-region entries dropped from 81,008 to 48,004
+with the same 1,623,205 guest work count. The median paired ratio was
+1.353× with 97 wins. The native caller region spans both calls in 1,000
+bytes of AMD64 code without a machine `call` instruction. On the ABC
+call path the paired ratio was 1.446× with 98 wins and register entries
+fell from 48,004 to 12,001. In the bypass-only case the paired ratio was
+0.971×. The first implementation, which bound both calls at entry on
+every path, measured 9.443 → 12.348 ms on that workload.
+The paired ratios for the two existing scalar-chain inputs were 0.997×
+and 0.996× with unchanged native entry counts.
+
+Cold timings used 101 pairs of fresh processes. The total thread CPU
+time in forward-region compilation was 0.121 → 0.092 ms in the median,
+with four invocations of the compiler before and two after. A second
+101-pair check measured 0.117 → 0.091 ms.
+
+To reproduce the compiler-generated workload, use the built
+`disvm_native_as3_movie` and `flashvm_tests_avm2_register_callee_bounds`
+executables from the repository root.
+
+```sh
+fixture=flashVM/tests/fixtures/avm2/register_forward_calls
+mkdir -p out
+disvm_native_as3_movie out/ForwardCalls.swf "$fixture/ForwardCalls.as3" "$fixture/ScalarWorker.as3"
+flashvm_tests_avm2_register_callee_bounds --benchmark-forward-swf out/ForwardCalls.swf
+```
+
+[AS3 source tab replay](../../ide/as3/MEASURE.md#typed-x64-calls-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

@@ -17,6 +17,7 @@ void complete(Bytes &bytes)
     const unsigned char marker[] = {0xc7, 0x07, 1, 0, 0, 0}; /* mov dword [rdi],1 */
     append(bytes, marker);
 }
+}
 
 
 /* EN: Apply a nonnegative guest work immediate to a 64-bit register using
@@ -39,8 +40,6 @@ void work_immediate(Bytes &bytes, unsigned char operand, uint32_t work)
         word(bytes, work);
     }
 }
-}
-
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void debit_iteration(Bytes &bytes)
 {
