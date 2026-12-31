@@ -2,9 +2,7 @@
 
 [Русский](FREGETCONTEXTACTIONSCRIPTDATA.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Save or clear the value](FRESETCONTEXTACTIONSCRIPTDATA.md)
 
-Read a Number, Boolean, String or null saved in one extension context.
-The context keeps its own copy between callbacks, independently of its
-[native pointer](FREGETCONTEXTNATIVEDATA.md).
+Read a Number, Boolean, String, null or admitted local object from an extension context. Primitives are copied; objects preserve identity and are GC-pinned. After VM destruction an object slot becomes null. The native pointer is independent.
 
 ```c
 #include "flashvm/fre.h"
@@ -34,6 +32,8 @@ give `FRE_ILLEGAL_STATE`.
 
 While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
 the function returns `FRE_ILLEGAL_STATE`.
+
+Reading an object costs an additional sizeof([FVM_Value](../include/flashvm/value.h#L26)) for an independent frame root, so a previously issued token survives clearing the slot in the same callback. If it no longer meets admission requirements, the get returns FRE_TYPE_MISMATCH.
 
 ## Example
 

@@ -2,7 +2,7 @@
 
 [Русский](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Read the value](FREGETCONTEXTACTIONSCRIPTDATA.md)
 
-Save a primitive ActionScript value for later calls on the same extension
+Save a primitive or local ActionScript object for later calls on the same extension
 context. Each context has its own value, independent of its
 [native pointer](FRESETCONTEXTNATIVEDATA.md).
 
@@ -17,12 +17,7 @@ extension function or a context finalizer. Use the exact `context` passed to
 the active callback on this thread. The finalizer retains access during
 [explicit disposal](FVM_FRE_CONTEXT_DISPOSE.md) even after VM teardown.
 
-FlashVM accepts a Number, Boolean or String handle from the current callback
-in `value`. Pass NULL to restore the initial ActionScript null. On `FRE_OK`
-the context owns an independent copy until replacement, clearing or disposal.
-The original handle expires when the callback returns. The adapter preserves
-embedded zero bytes in strings. Only a String copy costs additional bytes
-from the [call budget](FRE_ADAPTER.md), including the final zero byte.
+FlashVM accepts a Number, Boolean, String or already admitted local Object, Array, Vector, ByteArray or BitmapData handle from the current callback in `value`. NULL restores the initial ActionScript null. On `FRE_OK` a primitive is copied; an object gains a distinct GC pin and retains identity rather than being deep-copied. Replacement, clearing or disposal releases the pin. Owner teardown clears object slots before detaching, so a detached finalizer sees null for them; primitives remain available. The original handle expires upon callback return. Extra [call budget](FRE_ADAPTER.md) cost is the String copy including NUL, or sizeof([FVM_Value](../include/flashvm/value.h#L26)) for the object pin.
 
 Failure keeps the previous value. With no active context on this thread the
 result is `FRE_WRONG_THREAD`. A null or different context during a callback
@@ -30,9 +25,7 @@ gives `FRE_INVALID_ARGUMENT`. A stale or foreign non-null value handle gives
 `FRE_INVALID_OBJECT`. Allocation failure or exceeding the remaining budget
 gives `FRE_INSUFFICIENT_MEMORY`.
 
-While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md),
-the function returns `FRE_ILLEGAL_STATE`. Trying to save a ByteArray
-after release gives `FRE_TYPE_MISMATCH`.
+While this thread holds a [ByteArray view](FREACQUIREBYTEARRAY.md) or BitmapData view, the function returns `FRE_ILLEGAL_STATE`; after release the object can be saved.
 
 ## Example
 
@@ -56,3 +49,15 @@ bytes. To clear the saved copy, call `FRESetContextActionScriptData(context, NUL
 and check for `FRE_OK`. No manual deallocation is necessary.
 
 [Declaration](../include/flashvm/fre.h) · [Implementation](../src/capi/fre_script_data.cpp) · [AIR reference](https://docs.ruffle.rs/en_US/air/extensions/WS29f3309f46569b4e-4cb623c712ab5e02628-7fff.html)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
+<!-- source-links:end -->

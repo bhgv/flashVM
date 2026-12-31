@@ -109,17 +109,17 @@ FVM_API FREResult FREGetContextNativeData(FREContext context, void **out);
 FVM_API FREResult FRESetContextNativeData(FREContext context, void *data);
 
 
-/* EN: Copy the active context's primitive to a fresh local out handle.
- * Initial null gives NULL. Failure preserves out.
- * RU: Скопировать примитив активного context в новый локальный токен out.
- * Начальный null даёт NULL. При ошибке out сохраняется. */
+/* EN: Read a copied primitive or pinned local object into a fresh handle.
+ * Initial null and object slots after owner detach give NULL. Failure preserves out.
+ * RU: Прочитать копию примитива или закреплённый локальный объект в новый токен.
+ * Начальный null и слот объекта после отсоединения дают NULL. При отказе out неизменен. */
 FVM_API FREResult FREGetContextActionScriptData(FREContext context, FREObject *out);
 
 
-/* EN: Save a private copy of value in the active context. NULL clears it.
- * A stale token or allocation error preserves the previous value.
- * RU: Сохранить копию value в активном context. NULL очищает слот.
- * При старом токене или ошибке памяти прежнее значение сохраняется. */
+/* EN: Copy a primitive or pin an admitted local object in the active context.
+ * NULL clears it; stale tokens or allocation errors preserve the old value.
+ * RU: Скопировать примитив или закрепить допущенный объект активного context.
+ * NULL очищает слот; старый токен или ошибка памяти сохраняют прежнее значение. */
 FVM_API FREResult FRESetContextActionScriptData(FREContext context, FREObject value);
 
 

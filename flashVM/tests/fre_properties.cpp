@@ -324,6 +324,127 @@ bool direct(FVM_Context *owner, Mode mode)
     }
     return true;
 }
+// EN/RU: Independent context slot regression / Независимая проверка слота.
+enum SlotAction { Save, Read, Clear, Denied }; /* Owner actions / Действия владельца. */
+SlotAction slotAction = Save; /* Next callback operation / Следующее действие. */
+bool slotGood = true;          /* Callback observations / Результаты callback. */
+bool detached = false;         /* Finalizer without VM / Финализатор без VM. */
+bool finalizer_clear = false;  /* Clear and collect in lifecycle frame / Очистка и GC в финализаторе. */
+
+
+/* [GC:] EN: Save, return or clear one slot; clear must preserve the read token.
+ * RU: Сохранить, вернуть или очистить слот; очистка должна сохранить токен. */
+FREObject slot_call(FREContext context, void *, uint32_t argc, FREObject argv[])
+{
+    FREObject value = 0;
+    if (slotAction == Save || slotAction == Denied)
+    {
+        slotGood = slotGood && argc == 1 && FRESetContextActionScriptData(context,argv[0]) ==
+            (slotAction == Save ? FRE_OK : FRE_INSUFFICIENT_MEMORY);
+        return 0;
+    }
+    slotGood = slotGood && !argc && FREGetContextActionScriptData(context,&value) == FRE_OK;
+    if (slotAction == Clear)
+    {
+        slotGood = slotGood && FRESetContextActionScriptData(context,0) == FRE_OK && read_number(value,"score",23);
+        return 0;
+    }
+    return value;
+}
+
+
+/* [GC:] EN: Live finalizers can use the retained object; detached ones see null.
+ * RU: Живой финализатор получает закреплённый объект; отсоединённый — null. */
+void slot_finish(FREContext context)
+{
+    FREObject value = &slotGood;
+    slotGood = slotGood && FREGetContextActionScriptData(context,&value) == FRE_OK &&
+        (detached ? !value : read_number(value,"score",23));
+    if (finalizer_clear)
+    {
+        slotGood = slotGood && FRESetContextActionScriptData(context,0) == FRE_OK &&
+            fvm_gc_collect(probe.owner,0) == FVM_OK && read_number(value,"score",23);
+    }
+}
+
+
+/* EN: Export the one callback through an ordinary FRE table.
+ * RU: Экспортировать callback через обычную таблицу FRE. */
+void slot_start(void *, const uint8_t *, FREContext, uint32_t *count, const FRENamedFunction **table)
+{
+    static const FRENamedFunction functions[] = {{name("slot"),0,slot_call}};
+    *count = 1;
+    *table = functions;
+}
+
+
+/* EN: Choose initializer and finalizer. RU: Выбрать инициализатор и финализатор. */
+void slot_extension(void **data, FREContextInitializer *init, FREContextFinalizer *finish)
+{
+    *data = 0;
+    *init = slot_start;
+    *finish = slot_finish;
+}
+
+
+/* [GC:] EN: Interleave two context pins, deny a replacement, clear after a read,
+ * and detach a VM while its last slot still contains a live object.
+ * RU: Чередовать закрепления двух контекстов, отказать в замене, очистить после
+ * чтения и отсоединить VM со слотом живого объекта. */
+bool slots(FVM_Context *&owner)
+{
+    CHECK(fvm_standard_install(owner) == FVM_OK);
+    FVM_FREExtension *extension = 0;
+    FVM_FREContext *a = 0, *b = 0;
+    FVM_Object *af = 0, *bf = 0, *saved = 0, *replacement = 0;
+    unsigned long pins = 0;
+    CHECK(fvm_fre_extension_open(owner,slot_extension,0,&extension) == FVM_OK);
+    CHECK(fvm_fre_context_create(extension,0,&a) == FVM_OK && fvm_fre_context_create(extension,0,&b) == FVM_OK);
+    CHECK(fvm_fre_context_function(a,"slot",4,&af) == FVM_OK && fvm_fre_context_function(b,"slot",4,&bf) == FVM_OK);
+    CHECK(plain(owner,&saved) == FVM_OK);
+    saved->properties.set("score",number(23));
+    FVM_Value input = object(saved), output;
+    CHECK(fvm_function_invoke(owner,af,0,1,&input,&output) == FVM_OK && slotGood);
+    CHECK(fvm_gc_collect(owner,0) == FVM_OK && fvm_gc_pin_count(owner,saved,&pins) == FVM_OK && pins == 1);
+    CHECK(fvm_function_invoke(owner,bf,0,1,&input,&output) == FVM_OK && slotGood);
+    CHECK(fvm_gc_pin_count(owner,saved,&pins) == FVM_OK && pins == 2);
+    CHECK(plain(owner,&replacement) == FVM_OK);
+    const unsigned long budget = owner->runtime->config.memory_limit_bytes;
+    owner->runtime->config.memory_limit_bytes = sizeof(FREObject)+sizeof(FVM_Value);
+    FVM_Value other = object(replacement);
+    slotAction = Denied;
+    CHECK(fvm_function_invoke(owner,af,0,1,&other,&output) == FVM_OK && slotGood);
+    owner->runtime->config.memory_limit_bytes = budget;
+    slotAction = Read;
+    CHECK(fvm_function_invoke(owner,af,0,0,0,&output) == FVM_OK && slotGood && output.object == saved);
+    CHECK(fvm_fre_context_dispose(b) == FVM_OK && slotGood && fvm_gc_pin_count(owner,saved,&pins) == FVM_OK && pins == 1);
+    slotAction = Clear;
+    CHECK(fvm_function_invoke(owner,af,0,0,0,&output) == FVM_OK && slotGood);
+    CHECK(fvm_gc_pin_count(owner,saved,&pins) == FVM_OK && !pins && fvm_gc_collect(owner,0) == FVM_OK);
+    for (size_t i = 0; i < owner->objects.size(); ++i)
+    {
+        CHECK(owner->objects[i] != saved);
+    }
+    CHECK(fvm_fre_context_create(extension,0,&b) == FVM_OK);
+    CHECK(fvm_fre_context_function(b,"slot",4,&bf) == FVM_OK && plain(owner,&saved) == FVM_OK);
+    saved->properties.set("score",number(23));
+    input = object(saved);
+    slotAction = Save;
+    CHECK(fvm_function_invoke(owner,bf,0,1,&input,&output) == FVM_OK && slotGood);
+    finalizer_clear = true;
+    CHECK(fvm_fre_context_dispose(b) == FVM_OK && slotGood);
+    finalizer_clear = false;
+    CHECK(fvm_gc_pin_count(owner,saved,&pins) == FVM_OK && !pins);
+    CHECK(plain(owner,&saved) == FVM_OK);
+    input = object(saved);
+    CHECK(fvm_function_invoke(owner,af,0,1,&input,&output) == FVM_OK && slotGood);
+    detached = true;
+    fvm_context_destroy(owner);
+    owner = 0;
+    CHECK(fvm_fre_context_dispose(a) == FVM_OK && slotGood);
+    CHECK(fvm_fre_extension_close(extension) == FVM_OK);
+    return true;
+}
 }
 
 
@@ -337,7 +458,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned i = 0; i < 5; ++i)
+    for (unsigned i = 0; i < 6; ++i)
     {
         if (i == 4 && !fvm_jit_available())
         {
@@ -351,12 +472,15 @@ int main()
         {
             return 1;
         }
-        const Mode modes[] = {Root,Enough,Short,Guest,Guest};
+        const Mode modes[] = {Root,Enough,Short,Guest,Guest,Root};
         probe.owner = owner;
         probe.mode = modes[i];
-        const bool ok = i < 3 ? direct(owner,modes[i]) :
+        const bool ok = i < 3 ? direct(owner,modes[i]) : i == 5 ? slots(owner) :
             guest_test(owner,i == 3 ? FVM_EXECUTION_INTERPRETER : FVM_EXECUTION_JIT);
-        fvm_context_destroy(owner);
+        if (owner)
+        {
+            fvm_context_destroy(owner);
+        }
         fvm_runtime_destroy(runtime);
         std::printf("FRE properties %u %s\n",i,ok ? "PASS" : "FAIL");
         if (!ok)

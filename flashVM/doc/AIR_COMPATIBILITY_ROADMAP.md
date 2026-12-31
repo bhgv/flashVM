@@ -2,6 +2,8 @@
 
 [Русский](AIR_COMPATIBILITY_ROADMAP.ru.md) · [Full roadmap](SWF13_3D_ROADMAP.md) · [Global help](../../docs/GLOBAL_HELP.md) · [Historical SWF/Player reference](SWF_HISTORY.md) · [Limitations ledger](SWF_HOST_LIMITS.md)
 
+**0.2972 · R55.** [Persistent local FRE objects](FRE_ADAPTER.md#script-data): GC pins across calls, independent rooted tokens, budget rollback, live and detached finalizers. Remote tokens and ExtensionContext binding remain open.
+
 **0.2966 · R55.** [Ordinary Object properties](FRE_ADAPTER.md#properties): local tokens, own data including indices, readonly/descriptor refusal, GC roots and exact budget; classes, scripted methods and foreign SDK ABI remain open.
 
 **0.2925 · R55.** [FRE collections](FRE_ADAPTER.md#collections): Array/Vector length and indexed access, distinct roots for extracted objects; tests for sparse indices, typing, fixed size, GC and budgets.

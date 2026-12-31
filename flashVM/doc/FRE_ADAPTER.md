@@ -56,7 +56,7 @@ The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 a
 
 [FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.md)
 
-Each context keeps a private copy of one primitive. Each callback receives a fresh token, including the finalizer after VM teardown. The native pointer is independent. Objects and arrays remain unsupported. Call the setter before returning, then the getter on the next invocation. The initial value is null. Passing NULL clears it. Never retain the FREObject itself. Each non-null read costs a fresh token. Saving a string also charges its copy including the terminator. Each initializer and finalizer receives a separate budget. Failed replacements keep the old value.
+Since v0.2972 a context keeps a private primitive copy or a separate GC pin for an admitted local Object, Array, Vector, ByteArray or BitmapData. Each callback receives a fresh token; object reads gain another frame root. Objects retain identity, not a deep copy. The initial value is null and NULL clears it. VM destruction clears object slots before a detached finalizer; primitives remain available. The native pointer is independent. Never retain the FREObject itself. Saving an object costs sizeof([FVM_Value](../include/flashvm/value.h#L26)), reading one costs two sizeof([FVM_Value](../include/flashvm/value.h#L26)); copied strings include their terminators. Initializer and finalizer budgets are separate. Failure preserves the previous slot. [Object regression](../tests/fre_properties.cpp) covers two independent pins, budget refusal, explicit GC and detach.
 
 [UTF-8, GC, rollback](../tests/fre_script_data.cpp) · [API](../src/capi/fre_script_data.cpp).
 
@@ -111,7 +111,7 @@ cmake --build . --target flashvm_tests_fre_byte_array
 
 [FREAcquireBitmapData](FREACQUIREBITMAPDATA.md) · [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.md) · [FREInvalidateBitmapDataRect](FREINVALIDATEBITMAPDATARECT.md) · [FREReleaseBitmapData](FRERELEASEBITMAPDATA.md)
 
-One active ByteArray or BitmapData view at a time. Straight ARGB32 in a separate buffer; rectangle marks form an exact union, with writeback only on release. Temporary cost 4N + ceil(N/8) bytes for N pixels within the shared callback budget. An unclosed view discards edits. The context slot still admits only primitives. [Tutorial](../../ide/tutorials/fre-c-bitmap.md).
+One active ByteArray or BitmapData view at a time. Straight ARGB32 in a separate buffer; rectangle marks form an exact union, with writeback only on release. Temporary cost 4N + ceil(N/8) bytes for N pixels within the shared callback budget. An unclosed view discards edits. The context slot also accepts released BitmapData and ByteArray via the separate object pin. [Tutorial](../../ide/tutorials/fre-c-bitmap.md).
 
 Regression: [flashvm_tests_fre_bitmap_data](../tests/fre_bitmap_data.cpp).
 
@@ -128,7 +128,7 @@ Ordinary local Array admits sparse indices through 0xfffffffe and logical length
 
 [FREGetObjectProperty](FREGETOBJECTPROPERTY.md) · [FRESetObjectProperty](FRESETOBJECTPROPERTY.md)
 
-An owner-local ordinary Object with the original built-in Object prototype, no callable or opaque resource, reports FRE_TYPE_OBJECT. Read and replace existing own public data, including numeric keys. Names use valid NUL-terminated UTF-8, at most 1024 bytes excluding the NUL; leading control characters and __proto__ are excluded. Inherited or absent properties are not created. Accessor/watcher descriptors, alternate numeric representations and unsupported flags return FRE_ILLEGAL_STATE; readonly writes return FRE_READ_ONLY. No getters, setters, script exceptions or coercion run. Existing undefined returns a never-valid non-null token, null returns zero. Extracted objects gain a distinct GC root; writes use the common GC barrier, and strings are copied into VM storage within the shared budget. ExtensionContext script data still admits primitives only. Named class construction, full prototype resolution, method invocation, arbitrary objects/classes and foreign SDK ABI loading remain open. [Tests](../tests/fre_properties.cpp): AIR SWF51, interpreter/JIT, two budget boundaries and collection after detachment.
+An owner-local ordinary Object with the original built-in Object prototype, no callable or opaque resource, reports FRE_TYPE_OBJECT. Read and replace existing own public data, including numeric keys. Names use valid NUL-terminated UTF-8, at most 1024 bytes excluding the NUL; leading control characters and __proto__ are excluded. Inherited or absent properties are not created. Accessor/watcher descriptors, alternate numeric representations and unsupported flags return FRE_ILLEGAL_STATE; readonly writes return FRE_READ_ONLY. No getters, setters, script exceptions or coercion run. Existing undefined returns a never-valid non-null token, null returns zero. Extracted objects gain a distinct GC root; writes use the common GC barrier, and strings are copied into VM storage within the shared budget. Named class construction, full prototype resolution, method invocation, arbitrary objects/classes and foreign SDK ABI loading remain open. [Tests](../tests/fre_properties.cpp): AIR SWF51, interpreter/JIT, two budget boundaries and collection after detachment.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

@@ -176,7 +176,11 @@ bool exercise(FREContext ctx, uint32_t argc, FREObject argv[])
     if (probe.action == Edit)
     {
         FREObject saved = argv[0];
-        CHECK(FRESetContextActionScriptData(ctx, argv[0]) == FRE_TYPE_MISMATCH);
+        CHECK(FRESetContextActionScriptData(ctx, argv[0]) == FRE_OK);
+        CHECK(FREGetContextActionScriptData(ctx, &saved) == FRE_OK && saved && saved != argv[0]);
+        CHECK(FRESetContextActionScriptData(ctx, 0) == FRE_OK);
+        CHECK(FREAcquireByteArray(saved, &view) == FRE_OK && view.bytes[0] == 255);
+        CHECK(FREReleaseByteArray(saved) == FRE_OK);
         CHECK(FREGetContextActionScriptData(ctx, &saved) == FRE_OK && !saved);
     }
     return true;

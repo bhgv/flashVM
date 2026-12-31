@@ -82,6 +82,15 @@ void fvm_fre_status_withdraw(FVM_FREExtension *extension, FVM_FREContext *contex
         {
             *link = entry->registered_next;
             entry->registered_next = 0;
+            /* EN: Extension-wide withdrawal is owner detach. The owner
+             * heap is being destroyed; do not unpin or dereference it.
+             * RU: Общий отзыв означает отсоединение владельца. Куча
+             * уничтожается; не снимать закрепление и не разыменовывать. */
+            if (!context && entry->script.type == FVM_VALUE_OBJECT)
+            {
+                fvm_value_undefined(&entry->script);
+                entry->script.type = FVM_VALUE_NULL;
+            }
             if (entry->tail)
             {
                 entry->tail->next = discard;

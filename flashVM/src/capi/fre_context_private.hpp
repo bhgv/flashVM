@@ -5,6 +5,7 @@
 #ifndef FVM_FRE_CONTEXT_PRIVATE_HPP
 #define FVM_FRE_CONTEXT_PRIVATE_HPP /* Internal layout / Внутренние структуры. */
 #include "flashvm/fre.h"
+#include "flashvm/gc.h"
 #include "flashvm/native_lease.h"
 #include "../details/hash_table.hpp"
 #include "../details/vector.hpp"
@@ -48,7 +49,7 @@ struct FVM_FREContext
     FVM_FREExtension *extension;                   /* Required parent / Расширение. */
     FREContext token;                              /* Opaque identity / Идентичность. */
     void *data;                                    /* Host-defined context data / Данные хоста. */
-    FVM_Value script;                             /* Private primitive copy / Копия примитива. */
+    FVM_Value script;                             /* Primitive copy or pinned object / Копия или закреплённый объект. */
     size_t budget;                                /* Bytes saved before detach / Лимит в байтах. */
     FVM_FREContext *registered_next;              /* Status registry / Реестр событий. */
     FREStatusNode *head;                          /* Oldest pending status / Первое событие. */
@@ -67,13 +68,19 @@ struct FVM_FREContext
     }
 
 
-    /* EN: Only strings have backing allocations, independent of the owner.
-     * RU: Только у строк есть буфер, не зависящий от владельца VM. */
+    /* EN: Free a copied string or release the saved object's pin while owner lives.
+     * Detach clears object slots before invalidating the owner pointer.
+     * RU: Освободить копию строки или закрепление объекта живого владельца.
+     * При отсоединении слоты объектов очищаются до обнуления владельца. */
     ~FVM_FREContext()
     {
         if (script.type == FVM_VALUE_STRING)
         {
             delete[] script.string;
+        }
+        else if (script.type == FVM_VALUE_OBJECT && extension->owner)
+        {
+            fvm_gc_unpin(extension->owner, script.object);
         }
     }
 
@@ -91,6 +98,13 @@ struct FVM_FREContext
 /* EN: Borrow the active context on this thread, or NULL outside a callback.
  * RU: Заимствовать текущий контекст потока или NULL вне обработчика. */
 FVM_FREContext *fvm_fre_active_context();
+
+
+/* [GC:] EN: Withdraw events and run one finalizer with its own value scope,
+ * retaining live owner objects until that scope exits. Detached slots are primitive.
+ * RU: Отозвать события и выполнить финализатор в отдельном кадре значений;
+ * удерживать объекты живого владельца. Отсоединённый слот содержит примитив. */
+FVM_Result fvm_fre_finalize_context(FVM_FREContext *context);
 
 
 /* EN: Register context before entering its initializer on the owner thread.

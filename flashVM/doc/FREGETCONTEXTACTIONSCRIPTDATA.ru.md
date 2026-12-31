@@ -2,9 +2,7 @@
 
 [English](FREGETCONTEXTACTIONSCRIPTDATA.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Запись или сброс значения](FRESETCONTEXTACTIONSCRIPTDATA.ru.md)
 
-Прочитать Number, Boolean, String или null, сохранённое в одном контексте
-расширения. Между вызовами контекст хранит собственную копию значения
-независимо от [нативного указателя](FREGETCONTEXTNATIVEDATA.ru.md).
+Прочитать Number, Boolean, String, null или допущенный локальный объект, сохранённый в контексте расширения. Примитив копируется; объект сохраняет идентичность и закрепляется GC. После уничтожения VM слот объекта становится null. Нативный указатель хранится независимо.
 
 ```c
 #include "flashvm/fre.h"
@@ -36,6 +34,8 @@ FREResult FREGetContextActionScriptData(FREContext context, FREObject *out);
 
 Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
 функция возвращает `FRE_ILLEGAL_STATE`.
+
+Чтение объекта дополнительно расходует sizeof([FVM_Value](../include/flashvm/value.h#L26)) на независимый корень текущего кадра, поэтому уже выданный токен остаётся действителен даже после очистки слота внутри того же вызова. Если объект больше не удовлетворяет требованиям допуска, возвращается FRE_TYPE_MISMATCH.
 
 ## Пример
 

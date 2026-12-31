@@ -137,28 +137,6 @@ FVM_Result copy_table(FVM_FREContext *context, uint32_t count, const FRENamedFun
 }
 
 
-/* EN: Finalize the active context once while its native data is still visible.
- * RU: Однократно завершить активный context с доступом к нативным данным. */
-FVM_Result finalize(FVM_FREContext *context)
-{
-    fvm_fre_status_withdraw(context->extension, context);
-    try
-    {
-        if (context->extension->finish)
-        {
-            fvm_fre::Frame frame(context->budget);
-            fvm_fre::Activation scope(frame);
-            context->extension->finish(context->token);
-        }
-        return FVM_OK;
-    }
-    catch (...)
-    {
-        return FVM_ERROR;
-    }
-}
-
-
 /* [GC:] EN: Enter a live lease on owner. The receiver is unused. Marshal argc
  * borrowed argv values and copy the successful result to out.
  * RU: Войти в живую регистрацию owner без использования получателя.
@@ -306,7 +284,7 @@ extern "C" FVM_Result fvm_fre_context_create(FVM_FREExtension *extension,
         {
             status = FVM_ERROR;
         }
-        if (status != FVM_OK && finalize(context) != FVM_OK)
+        if (status != FVM_OK && fvm_fre_finalize_context(context) != FVM_OK)
         {
             status = FVM_ERROR;
         }
@@ -405,7 +383,7 @@ extern "C" FVM_Result fvm_fre_context_dispose(FVM_FREContext *context)
             }
         }
     }
-    FVM_Result status = finalize(context);
+    FVM_Result status = fvm_fre_finalize_context(context);
     --extension->contexts;
     delete context;
     return status;

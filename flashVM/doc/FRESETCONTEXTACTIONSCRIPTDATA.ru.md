@@ -2,7 +2,7 @@
 
 [English](FRESETCONTEXTACTIONSCRIPTDATA.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Чтение значения](FREGETCONTEXTACTIONSCRIPTDATA.ru.md)
 
-Сохранить примитивное значение ActionScript для следующих вызовов в том же
+Сохранить примитив или локальный объект ActionScript для следующих вызовов в том же
 контексте расширения. У каждого контекста своё значение, независимое от
 [нативного указателя](FRESETCONTEXTNATIVEDATA.ru.md).
 
@@ -18,13 +18,7 @@ FREResult FRESetContextActionScriptData(FREContext context, FREObject value);
 [явном освобождении контекста](FVM_FRE_CONTEXT_DISPOSE.ru.md) финализатор
 сохраняет доступ даже после уничтожения VM.
 
-В `value` FlashVM принимает дескриптор Number, Boolean или String из текущего
-вызова. Передайте NULL, чтобы восстановить начальное значение null ActionScript.
-При `FRE_OK` контекст владеет отдельной копией до замены, сброса или освобождения
-контекста. Исходный дескриптор теряет силу при возврате из обработчика.
-В строках сохраняются все внутренние нулевые байты. Из
-[бюджета вызова](FRE_ADAPTER.ru.md) дополнительно расходуются только байты
-копии String, включая завершающий ноль.
+В `value` FlashVM принимает дескриптор Number, Boolean, String или уже допущенного локального Object, Array, Vector, ByteArray, BitmapData из текущего вызова. Передайте NULL для начального null. При `FRE_OK` примитив копируется, объект получает отдельное закрепление GC и сохраняет идентичность (не глубокая копия). Замена, сброс или освобождение контекста снимают закрепление. При уничтожении владельца слоты объектов очищаются до отсоединения, финализатор получает null. Примитивы по-прежнему доступны после отсоединения. Исходный токен истекает при возврате. Дополнительный расход бюджета: байты копии String с нулём либо sizeof([FVM_Value](../include/flashvm/value.h#L26)) для закрепления объекта.
 
 При ошибке прежнее значение сохраняется. Если в этом потоке нет активного
 контекста, возвращается `FRE_WRONG_THREAD`. Внутри обработчика нулевой или
@@ -32,9 +26,7 @@ FREResult FRESetContextActionScriptData(FREContext context, FREObject value);
 дескриптор значения даёт `FRE_INVALID_OBJECT`. При отказе выделения памяти
 или нехватке остатка бюджета возвращается `FRE_INSUFFICIENT_MEMORY`.
 
-Пока в этом потоке [захвачен ByteArray](FREACQUIREBYTEARRAY.ru.md),
-функция возвращает `FRE_ILLEGAL_STATE`. Попытка сохранить сам ByteArray
-после освобождения даёт `FRE_TYPE_MISMATCH`.
+Пока в потоке захвачен [ByteArray](FREACQUIREBYTEARRAY.ru.md) или BitmapData, функция возвращает `FRE_ILLEGAL_STATE`; после release объект можно сохранить.
 
 ## Пример
 
@@ -59,3 +51,15 @@ return value;
 Вручную освобождать память не нужно.
 
 [Объявление](../include/flashvm/fre.h) · [Реализация](../src/capi/fre_script_data.cpp) · [Справка AIR](https://docs.ruffle.rs/en_US/air/extensions/WS29f3309f46569b4e-4cb623c712ab5e02628-7fff.html)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
+<!-- source-links:end -->
