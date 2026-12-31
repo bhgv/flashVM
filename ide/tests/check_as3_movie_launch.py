@@ -44,6 +44,10 @@ def replay(args, work, language, mode, debug):
                        SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy")
     environment.pop("FVM_REPLAY_MOVIE_DEBUG", None)
     environment.pop("FVM_REPLAY_MOVIE_AVM1", None)
+    environment.pop("FVM_REPLAY_MOVIE_EDITOR_BAR", None)
+    editor_bar = getattr(args, "editor_debug_bar", False)
+    if debug and editor_bar:
+        environment["FVM_REPLAY_MOVIE_EDITOR_BAR"] = "1"
     if debug:
         environment["FVM_REPLAY_MOVIE_DEBUG"] = "1"
     if language in ("as1", "as2"):
@@ -60,6 +64,8 @@ def replay(args, work, language, mode, debug):
     expected = ("stopped at entry", "confirmed a breakpoint in the ordinary editor",
                 "reached a new stop after Step") if debug else ("presented guest output",)
     markers = tuple(f"PASS launch {attempt} {event}" for attempt in (1, 2) for event in expected)
+    if debug and editor_bar:
+        markers += ("PASS ordinary editor Debug, Into and Stop controlled two guest launches",)
     if (result.returncode or "independent panes and acknowledged shutdown" not in result.stdout or
             any(marker not in result.stdout for marker in markers)):
         raise RuntimeError(result.stdout + result.stderr)
@@ -75,12 +81,16 @@ def main():
     for name in ("disvm", "player", "assets", "native-events"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
     parser.add_argument("--timeout", type=int, default=45)
+    parser.add_argument("--editor-debug-bar", action="store_true",
+                        help="exercise the ordinary editor footer for both repeated Debug launches")
+    parser.add_argument("--language", choices=tuple(PROGRAMS), action="append",
+                        help="restrict the replay to selected languages")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="paired-movie-launch-") as temporary:
         root = Path(temporary)
-        for language in PROGRAMS:
+        for language in args.language or PROGRAMS:
             for mode in ("--no-jit", "--jit"):
-                for debug in (False, True):
+                for debug in (True,) if args.editor_debug_bar else (False, True):
                     intent = "debug" if debug else "test"
                     print(f"{language} {mode} {intent}", flush=True)
                     replay(args, root / f"{language}-{mode[2:]}-{intent}", language, mode, debug)

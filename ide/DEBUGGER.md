@@ -38,6 +38,14 @@ guest after it releases its own VM.
 [Launch replay](tests/check_as3_movie_launch.py) ·
 [Limbo Watch replay](tests/check_as3_desktop_dis_debug.py)
 
+Since v0.2983 the active ordinary editor also has direct Run/Debug and
+session buttons (Pause, Continue, Into, Over, Stop, Watch). The installed
+desktop package check exercises the footer through native SDL clicks:
+`check_as3_movie_launch.py --editor-debug-bar` replays two Debug launches,
+breakpoint set/clear and stepping for each AS1/AS2/AS3 profile in both modes;
+`check_as3_desktop_dis_debug.py --editor-debug-bar` starts, steps, opens Watch
+and stops a real local Limbo task. These are additions to the keyboard tests.
+
 ### MovieClip motion between frames
 
 Test Movie and a running, unfocused Debug Movie can show up to 60

@@ -75,7 +75,7 @@ static int copied_output(SDL_Renderer *renderer, const char *expected)
  * RU: Выполнить каждое действие после видимого результата предыдущего.
  * В Debug сделать шаг и закрыть гостя на новой остановке.
  */
-static void advance_launch(SDL_Renderer *renderer, int debug, int avm1)
+static void advance_launch(SDL_Renderer *renderer, int debug, int avm1, int editor_bar)
 {
     const int source = pixel(renderer, 267, 40) == 0xfff3cf;
     const unsigned stop = phase >= 2 ? movie_stop_stamp(renderer) : 0;
@@ -89,7 +89,8 @@ static void advance_launch(SDL_Renderer *renderer, int debug, int avm1)
         if (debug)
         {
             submitted = milliseconds();
-            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+            if (editor_bar) click(205, 248);
+            else chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
             phase = 2;
             return;
         }
@@ -134,7 +135,8 @@ static void advance_launch(SDL_Renderer *renderer, int debug, int avm1)
             return;
         }
         printf("PASS launch %d reached a new stop after Step\n", launched + 1);
-        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+        if (editor_bar) click(345, 248);
+        else chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
         break;
     }
     case 4:
@@ -145,6 +147,11 @@ static void advance_launch(SDL_Renderer *renderer, int debug, int avm1)
         requested_output = 0;
         if (++launched == 2)
         {
+            if (debug && editor_bar)
+            {
+                puts("PASS ordinary editor Debug, Into and Stop controlled two guest launches");
+                fflush(stdout);
+            }
             close_native_window(renderer);
             ++phase;
         }
@@ -179,7 +186,8 @@ static void advance_launch(SDL_Renderer *renderer, int debug, int avm1)
         {
             return;
         }
-        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        if (editor_bar) click(205, 248);
+        else chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
         phase = 3;
         return;
     default:
@@ -205,6 +213,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
     }
     advance_launch(renderer, getenv("FVM_REPLAY_MOVIE_DEBUG") != NULL,
-                   getenv("FVM_REPLAY_MOVIE_AVM1") != NULL);
+                   getenv("FVM_REPLAY_MOVIE_AVM1") != NULL,
+                   getenv("FVM_REPLAY_MOVIE_EDITOR_BAR") != NULL);
     present(renderer);
 }
