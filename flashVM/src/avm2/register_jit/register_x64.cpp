@@ -290,6 +290,33 @@ static void last_uses(const RegisterLoop &loop, bool block_local, fvm_detail::ve
 }
 
 
+/* EN: An integer result can be written straight into its local register
+ * when the next IR instruction in the same block is its last use and is
+ * the matching write. Instructions needing the old local past that write
+ * already have their own locations.
+ * RU: Сразу записать результат Int32 в регистр локальной, если следующая
+ * команда того же блока записывает результат и является его последним
+ * использованием. Старые значения, живущие после записи, уже размещены отдельно. */
+static bool word_result_home(const RegisterLoop &loop, size_t index, const RegisterUse &last,
+                             const Location *homes, Location &location)
+{
+    const RegisterInstruction &op = loop.instructions[index];
+    if (op.opcode < RegisterAdd || op.opcode > RegisterSignedWord ||
+        index + 1 >= loop.instructions.size() || last.instruction != index + 1 ||
+        (last.block && index < loop.blocks[last.block - 1].end))
+    {
+        return false;
+    }
+    const RegisterInstruction &write = loop.instructions[index + 1];
+    if (write.opcode != RegisterWrite || write.left != op.output || homes[write.home].reg == NoMachineRegister)
+    {
+        return false;
+    }
+    location = homes[write.home];
+    return true;
+}
+
+
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t count,
               const Location *homes, fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes,
@@ -348,6 +375,10 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
         }
         Location &location = values[output];
         if (loop.instructions[i].opcode == RegisterRead && location.slot)
+        {
+            continue;
+        }
+        if (!lanes && (linear || block_local) && word_result_home(loop, i, last[output], homes, location))
         {
             continue;
         }

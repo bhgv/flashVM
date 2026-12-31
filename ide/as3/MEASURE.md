@@ -1161,6 +1161,48 @@ owner pass used 34.803 and 10.133 ms of CPU time.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02956-live-locals-and-register-saves-on-x64)
 
+### Int32 results in local registers in the x64 JIT
+
+The v0.2957 player and the same base with the v0.2959 JIT changes used
+the same SWFs, DisVM, probe and SDL dummy driver.
+Each build and mode used 16 batches of 32 warm switches for 3,072 timings.
+The build order alternated. Three sets of batches ran on separate CPU
+sets and overlapped with numeric checks.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 5.378 → 5.217 | 7.854 → 7.926 | 59.597 → 59.830 | 1.03× |
+| Legacy stack JIT | 5.732 → 5.354 | 11.421 → 8.933 | 71.169 → 44.452 | 1.07× |
+| x64 register JIT | 5.522 → 5.202 | 8.633 → 8.182 | 77.718 → 78.772 | 1.06× |
+
+The interpreter median divided by the x64 median was 1.00×. The
+corresponding legacy stack JIT ratio was 1.03×. The warm switches
+recorded 0 GC captures and 0 GC acceptances.
+The slowest x64 switch took 78.772 ms, including a 10.295 ms frame.
+The render worker spent 4.078 ms elapsed and 3.136 ms of CPU
+time. At least 68.477 ms elapsed before the frame began.
+The ready frame waited 0.663 ms before presentation, and SDL
+presentation took 2.790 ms. The candidate legacy stack JIT peak
+was 44.452 ms, with 2.693 ms in panel capture
+and 2.576 ms of capture CPU time. In the baseline peak
+of 71.169 ms, the ready frame waited 1.534 ms,
+and the measurement pixel probe consumed 4.697 ms inside SDL presentation.
+
+In one separately instrumented paired batch, the peak owner acceptance
+outside the warm switches took 25.342 ms on v0.2957
+and 317.905 ms on the JIT candidate. Liveness checks took
+23.080 and 313.195 ms respectively. The
+owner pass used 7.525 and 298.933 ms of CPU time.
+The peak covered 14,639 objects and 3,761 candidates. Validation includes
+visiting current roots and kept-object edges on the owner thread. In six
+additional pairs running only the stack JIT, the highest owner acceptance
+times were 84.296 and 143.332 ms. String sweep took
+125.928 ms of the candidate peak on recheck. The first profile
+recorded 321.129 ms in the outer acceptance call before tab warmup.
+[Owner pass](../../flashVM/src/gc/mark_sweep/collect.cpp#L310)
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02959-int32-results-in-local-registers-on-x64)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

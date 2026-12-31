@@ -15,11 +15,12 @@ using namespace register_x64;
  * RU: Коды регистров AMD64 для аргументов System V, рабочих регистров и слотов. */
 enum MachineRegister
 {
-    Accumulator = 0, SavedTemporary = 3,
+    Accumulator = 0, ForwardTemporary = 2, SavedTemporary = 3,
     FirstHome = 8, LastHome = 11, FirstSaved = 12, LastSaved = 15
 };
 
 const unsigned int Temporaries[] = {SavedTemporary, FirstSaved, FirstSaved + 1, LastSaved - 1, LastSaved};
+const unsigned int ForwardTemporaries[] = {ForwardTemporary, SavedTemporary, FirstSaved, FirstSaved + 1, LastSaved - 1, LastSaved};
 const size_t HomeCount = LastHome - FirstHome + 1;
 
 /* EN: Transfer one word using the integer tier's compact cells.
@@ -91,7 +92,14 @@ bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &wo
     {
         locations[i] = home(i);
     }
-    allocate(loop, Temporaries, sizeof(Temporaries) / sizeof(*Temporaries), locations.begin(), values, words);
+    /* EN: A forward word passage has no helper or back-edge budget code that
+     * reserves edx. Prefer it so small passages can avoid callee-saved registers.
+     * RU: Прямой целочисленный проход не использует edx для вызова или проверки
+     * бюджета на обратном переходе. Использовать его первым в коротких участках. */
+    const unsigned int *temporaries = loop.once ? ForwardTemporaries : Temporaries;
+    const size_t count = loop.once ? sizeof(ForwardTemporaries) / sizeof(*ForwardTemporaries) :
+        sizeof(Temporaries) / sizeof(*Temporaries);
+    allocate(loop, temporaries, count, locations.begin(), values, words);
     Bytes bytes;
     const WordSaves saved(values, 0, loop.once);
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3};

@@ -693,6 +693,80 @@ save/restore pairs. All 43 selected checks passed.
 
 [The same tab replay](../../ide/as3/MEASURE.md#live-locals-in-the-x64-register-jit)
 
+### v0.2959. Int32 results in local registers on x64
+
+An Int32 operation can write its result straight into the local's
+machine register. The next IR instruction in the same block must be
+the matching store and the last use of the result. A value that must
+remain live after the store gets its own location. A fixture with two
+successive stores distinguishes the old value from the second update.
+
+Forward integer regions prefer edx as their first temporary. The
+short branch no longer copies the local into a temporary and back
+or saves a register on the machine stack. It went from 73 to 61
+bytes. The Int32 branch loop went from 157 to 142 bytes and the
+old-counter loop went from 165 to 143 bytes. A direct
+machine-call check verified both paths, the guest work and all six
+callee-saved GPRs.
+
+[Result allocation](../src/avm2/register_jit/register_x64.cpp#L300) · [Int32 temporary register](../src/avm2/register_jit/register_loop_x64.cpp#L23) · [Result live across two writes](../tests/avm2_register_regions.cpp#L152)
+
+#### Long Release series
+
+On AMD EPYC 9V74 under Linux x86‑64, each scenario used 81 alternating
+paired batches of v0.2957 and that same base with the v0.2959 JIT
+changes. The labeled rechecks used 41
+pairs. Loop batches used 23 warm calls, and short branches used nine
+warm measurements of 12,000 calls. Container and native AS3 compiler
+fixtures used seven warm measurements of 2,048 calls. The table shows
+medians of batch medians in milliseconds. The last column compares the
+interpreter and legacy stack JIT with the final x64 build, respectively.
+
+| Scenario | Interpreter | Legacy stack JIT | x64 before → after | x64 speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Int32 loop with a branch | 9.4350 | 9.7540 | 0.0560 → 0.0530 | 178.02× / 184.04× |
+| Mixed Int32/Number loop | 14.9030 | 13.4190 | 0.0710 → 0.0490 | 304.14× / 273.86× |
+| Loop preserving the old counter after a write | 9.9120 | 9.4350 | 0.0670 → 0.0530 | 187.02× / 178.02× |
+| Short taken branch | 5.8560 | 5.0900 | 4.6900 → 5.4900 | 1.07× / 0.93× |
+| Short fallthrough branch | 7.6110 | 6.4130 | 4.8330 → 4.6070 | 1.65× / 1.39× |
+| Short taken branch recheck | 7.2750 | 5.6010 | 5.5570 → 4.0820 | 1.78× / 1.37× |
+| Short fallthrough branch recheck | 5.5760 | 5.0220 | 3.9830 → 6.1400 | 0.91× / 0.82× |
+| Full integer AS3 call | 5.9751 | 6.7697 | 4.1753 → 4.8676 | 1.23× / 1.39× |
+| Full Array update from AS3 | 10.2782 | 9.6534 | 7.7783 → 7.2025 | 1.43× / 1.34× |
+| Computed Vector store control | 21.4583 | 20.1255 | 1.3456 → 1.3344 | 16.08× / 15.08× |
+| Computed Array store control | 23.2974 | 22.7562 | 2.1763 → 2.1364 | 10.90× / 10.65× |
+| Computed Array read miss control | 9.3076 | 9.4563 | 8.5901 → 8.5251 | 1.09× / 1.11× |
+
+Median paired changes in the full short branch call were −0.62% on
+the taken path and −1.44% on fallthrough. The rechecks gave
+−5.99% and −0.33%. The old-counter loop
+changed by −23.68%, and the mixed loop by +0.00%. The integer SWF
+from the AS3 compiler made 12,294 register entries and executed
+220,288 guest instructions in each build per measurement. Its full
+call changed by +0.84%, and the AS3 Array control by +1.22%.
+After integration on top of v0.2958, all 43 selected checks and
+the three-mode tab replay passed.
+
+#### Direct call into the emitted branch
+
+A separate harness invoked the emitted region directly. Each of 60
+batches per build and path used five measurements of one million
+native calls, timed by thread CPU time. Writing the result to the
+local's register and using edx reduced median paired times by 14.18%
+for taken branches, 15.75% for fallthrough and 18.37% for alternating
+paths. The intermediate build with direct writes alone reduced times
+by 9.40%, 10.83% and 12.84%, respectively.
+
+In another 36 batches, the three builds emitted 93, 73 and 61 bytes.
+Comparing the v0.2955 and v0.2957 leaves, the reduction from 93 to
+73 bytes sped up direct calls by 16.24%, 18.86% and 19.57% for the
+three paths. The previous full-call slowdown in v0.2956 did not
+reproduce when measuring just the emitted leaf. The alternating-path
+medians differ by about 0.53 ns per direct call. A full warm SWF
+method call took hundreds of nanoseconds.
+
+[The same tab replay](../../ide/as3/MEASURE.md#int32-results-in-local-registers-in-the-x64-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions
