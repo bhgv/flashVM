@@ -1203,6 +1203,28 @@ recorded 321.129 ms in the outer acceptance call before tab warmup.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02959-int32-results-in-local-registers-on-x64)
 
+### Mixed local registers on x64 in the AS3 tab replay
+
+The v0.2960 player and the same base with the v0.2964 allocator change
+used the same AS3 desktop assets, DisVM, inputs, SDL probe and dummy
+driver on Linux x86‑64. Each build and mode used 16 batches of 32 warm
+switches, for 3,072 timings. The build order alternated.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 3.607 → 3.780 | 5.342 → 5.803 | 12.915 → 45.123 | 0.95× |
+| Legacy stack JIT | 3.899 → 3.921 | 5.773 → 6.105 | 30.784 → 77.891 | 0.99× |
+| x64 register JIT | 3.624 → 3.720 | 6.034 → 5.428 | 31.765 → 20.939 | 0.97× |
+
+The interpreter median divided by the x64 median was 1.02×. The legacy stack JIT ratio was 1.05×. The warm switches recorded zero GC captures and acceptances.
+The slowest x64 switch in the new build took 20.939 ms. Panel capture took 14.920 ms, the render worker took 0.666 ms, the ready frame waited 2.159 ms and SDL presentation took 0.485 ms.
+The new build's legacy stack JIT peak was 77.891 ms, including 28.208 ms
+of render worker time, 9.527 ms waiting for presentation and 7.700 ms for
+panel capture.
+A separate tab replay after integration on top of v0.2963 passed in all three modes.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02964-local-result-registers-in-mixed-x64-regions)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

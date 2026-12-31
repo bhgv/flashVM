@@ -13,6 +13,22 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
+## Remaining work after v0.2964
+
+1. Extend Linux x64 coverage from verified regions to full hot methods.
+   Keep live values through control-flow joins, typed calls and returns.
+   Verify resumption after effects, exception handlers and source-level stops.
+   Measure cold compilation separately from warm execution.
+2. Share checked IR and exit descriptions between emitters. Specify the
+   dispatcher ABI, spill layout and live reference maps before admitting
+   mutable references held only in machine registers.
+3. Implement and verify the remaining emitters in order, starting with ARM64
+   Int32 branches and loops. Require actual register entry on each target.
+
+The GC track still includes moving owner liveness checks, finalization and
+reclamation to background execution. Measure owner work independently of
+total application latency. [Register entry guard](../src/avm2/register_jit/register_loop.hpp#L12) · [GC and latency](#gc-and-latency-as-the-jit-expands)
+
 ## Baseline at v0.2928
 
 The register emitter runs on Linux x86‑64. In that configuration `--jit`
@@ -766,6 +782,76 @@ medians differ by about 0.53 ns per direct call. A full warm SWF
 method call took hundreds of nanoseconds.
 
 [The same tab replay](../../ide/as3/MEASURE.md#int32-results-in-local-registers-in-the-x64-jit)
+
+### v0.2964. Local result registers in mixed x64 regions
+
+The x64 allocator extends direct writes to Int32 and Number arithmetic
+in mixed regions. The matching write must immediately follow the arithmetic
+in the same block, end the result's lifetime, and keep the local's
+representation. A write that widens Int32 to Number still goes through
+the conversion path. The branch test keeps a division result alive across
+another write to the same local and checks both values in all three modes.
+
+The mixed branch loop shrank from 279 to 266 machine-code bytes. Its
+counter decrement runs in the local's GPR, and each floating-point arm
+copies its result from the scratch XMM register straight to the local.
+The Number loop shrank from 130 to 121 bytes and the Number spill loop
+from 365 to 356. The 142-byte Int32 control emitted identical bytes.
+All 20 selected Release checks passed, including those that require native
+register entries.
+
+[Result allocation](../src/avm2/register_jit/register_x64.cpp#L303) · [Division result live across two writes](../tests/avm2_register_regions.cpp#L162)
+
+#### Long Release series on Linux x86‑64
+
+The base was v0.2960. The comparison replaced the register allocator
+object in an otherwise identical Release archive. On the AMD EPYC 9V74
+host, each scenario used 81 alternating paired batches, pinned to one CPU
+per series. A loop batch timed 23 warm calls in each mode. The table gives
+medians of batch medians in milliseconds. Speedups compare the interpreter
+and legacy stack JIT with the candidate register JIT, respectively.
+
+| Loop | Interpreter | Legacy stack JIT | x64 before → after | x64 speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Int32 branch control | 7.918 | 7.409 | 0.029 → 0.029 | 273.03× / 255.48× |
+| Mixed Int32/Number branch | 10.429 | 9.610 | 0.049 → 0.044 | 237.02× / 218.41× |
+| Int32 control | 5.210 | 4.851 | 0.025 → 0.025 | 208.40× / 194.04× |
+| Number | 4.573 | 4.191 | 0.052 → 0.043 | 106.35× / 97.47× |
+| Number with spills | 17.966 | 16.100 | 0.226 → 0.217 | 82.79× / 74.19× |
+
+The median of the paired before/after ratios was 1.114× for the mixed
+branch, 1.209× for Number, and 1.041× for Number with spills. The new
+build was faster in 78, 79 and 67 pairs out of 81, respectively. Both
+builds executed the same guest work and entered the native regions the
+same number of times.
+
+The whole compiler-generated AS3 workload included four warm calls of
+30,000 loop iterations per measurement. Its setup and warm calls logged
+8,662,864 guest instructions and 750,015 register regions per register-mode
+sample. The full workload's paired speedup was 1.004× with 45 wins out of
+81. Short-branch batches used nine measurements of 12,000 calls. The AS3
+and container batches used seven measurements. The container workloads
+each called the tested method 2,048 times.
+
+| Workload | Interpreter | Legacy stack JIT | x64 before → after | x64 speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Compiler-generated mixed AS3 | 109.393 | 89.621 | 42.088 → 41.684 | 2.62× / 2.15× |
+| Short taken Int32 branch | 4.605 | 4.391 | 3.719 → 3.857 | 1.19× / 1.14× |
+| Short fallthrough Int32 branch | 4.750 | 4.555 | 3.722 → 3.875 | 1.23× / 1.18× |
+| Computed Vector store | 19.732 | 18.708 | 1.267 → 1.282 | 15.39× / 14.60× |
+| Computed Array store | 21.873 | 21.073 | 2.034 → 2.046 | 10.69× / 10.30× |
+| Computed Array read miss | 8.762 | 8.720 | 8.188 → 8.140 | 1.08× / 1.07× |
+
+The short branch's full SWF timing slowed down again in another 81 pairs
+on a second CPU. Its register leaf stayed at 61 identical bytes. The two
+86-byte predicate leaves were also identical. Adding 32 bytes of padding
+to the baseline allocator's text section in a separate diagnostic link
+matched all but three of the shared function addresses. In 41 pairs
+with that baseline, the median paired ratios improved from 0.965× to
+0.997× for the taken path and from 0.964× to 0.983× for fallthrough.
+This isolates a substantial part of the slowdown to host code placement.
+
+[The same tab replay](../../ide/as3/MEASURE.md#mixed-local-registers-on-x64-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

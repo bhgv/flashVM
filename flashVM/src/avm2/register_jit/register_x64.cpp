@@ -290,18 +290,23 @@ static void last_uses(const RegisterLoop &loop, bool block_local, fvm_detail::ve
 }
 
 
-/* EN: An integer result can be written straight into its local register
- * when the next IR instruction in the same block is its last use and is
- * the matching write. Instructions needing the old local past that write
- * already have their own locations.
- * RU: Сразу записать результат Int32 в регистр локальной, если следующая
- * команда того же блока записывает результат и является его последним
- * использованием. Старые значения, живущие после записи, уже размещены отдельно. */
-static bool word_result_home(const RegisterLoop &loop, size_t index, const RegisterUse &last,
-                             const Location *homes, Location &location)
+/* EN: Place the arithmetic result at index in its destination register when
+ * the matching local write is its last use in the same block. In a mixed
+ * region lanes gives the representation of each result. A write that changes
+ * representation still needs separate storage. On success set location from
+ * homes. Reads that survive the write already have their own locations.
+ * RU: Разместить результат по индексу index в регистре назначения, если
+ * следующая запись локальной завершает его жизнь в том же блоке. В смешанном
+ * участке lanes задаёт представление результатов. Запись с преобразованием
+ * требует отдельного места. При успехе взять location из homes. Чтения,
+ * живущие после записи, уже размещены отдельно. */
+static bool result_home(const RegisterLoop &loop, size_t index, const RegisterUse &last,
+                        const Location *homes, const unsigned char *lanes, Location &location)
 {
     const RegisterInstruction &op = loop.instructions[index];
-    if (op.opcode < RegisterAdd || op.opcode > RegisterSignedWord ||
+    const bool word_op = op.opcode >= RegisterAdd && op.opcode <= RegisterSignedWord;
+    const bool number_op = op.opcode >= RegisterNumberAdd && op.opcode <= RegisterNumberNegate;
+    if ((!word_op && !(lanes && number_op)) ||
         index + 1 >= loop.instructions.size() || last.instruction != index + 1 ||
         (last.block && index < loop.blocks[last.block - 1].end))
     {
@@ -309,6 +314,11 @@ static bool word_result_home(const RegisterLoop &loop, size_t index, const Regis
     }
     const RegisterInstruction &write = loop.instructions[index + 1];
     if (write.opcode != RegisterWrite || write.left != op.output || homes[write.home].reg == NoMachineRegister)
+    {
+        return false;
+    }
+    const RegisterHome &home = loop.homes[write.home];
+    if (lanes && (home.source != LocalSource || home.word != (lanes[op.output] != 0)))
     {
         return false;
     }
@@ -326,6 +336,7 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
     const bool linear = loop.blocks.empty() && loop.inline_edges.empty() && loop.inline_cycles.empty();
     const bool block_local = !loop.blocks.empty() && !loop.inline_labels &&
         loop.inline_edges.empty() && loop.inline_cycles.empty();
+    const bool direct_result = (linear || block_local) && (!lanes || !loop.inline_labels);
     fvm_detail::vector<RegisterUse> last(loop.values);
     last_uses(loop, block_local, last);
 
@@ -378,7 +389,7 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
         {
             continue;
         }
-        if (!lanes && (linear || block_local) && word_result_home(loop, i, last[output], homes, location))
+        if (direct_result && result_home(loop, i, last[output], homes, lanes, location))
         {
             continue;
         }

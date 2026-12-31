@@ -14,7 +14,7 @@ namespace
 using namespace avm2_test;
 enum Scenario { Scalar, Convert, Sqrt, Pow, SignedZero, WrongArity, OtherReceiver,
     BranchTaken, BranchFallthrough, BranchSkipStore, BranchString, BranchWithoutElse,
-    BranchSharedArm, BranchSignedZero, BranchSharedResult, PredicateTaken, PredicateFallthrough, PredicateNaN,
+    BranchSharedArm, BranchSignedZero, BranchSharedResult, BranchSharedNumber, PredicateTaken, PredicateFallthrough, PredicateNaN,
     PredicateNaNInverted, PredicateString };
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 
@@ -157,6 +157,16 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
          * повторной записи в ту же локальную. Сумма читает 11 и 12. */
         const unsigned char branch[] = {0xd1, 0x24, 10, 0x17, 11, 0, 0,
             0xd1, 0x24, 1, 0xc5, 0x2a, 0xd5, 0xc2, 1, 0xd1, 0xc5, 0xd5, 0xd1, 0x48};
+        append(code, branch);
+    }
+    else if (scenario == BranchSharedNumber)
+    {
+        /* EN: A division result stays live while a second write updates its
+         * Number local. The sum reads the original 2.5 and the new 3.5.
+         * RU: Результат деления жив после повторной записи в локальную
+         * Number. В сумму попадают исходное 2.5 и новое 3.5. */
+        const unsigned char branch[] = {0xd1, 0x24, 10, 0x17, 11, 0, 0,
+            0xd1, 0x24, 4, 0xa3, 0x2a, 0xd5, 0x92, 1, 0xd1, 0xa0, 0xd5, 0xd1, 0x48};
         append(code, branch);
     }
     else if (scenario >= PredicateTaken)
@@ -373,7 +383,7 @@ int main(int argc, char **argv)
         check(BranchFallthrough, "12", require) && check(BranchSkipStore, "10", require) &&
         check(BranchString, "9", require) && check(BranchWithoutElse, "10", require) &&
         check(BranchSharedArm, "12", require) && check(BranchSignedZero, "-Infinity", require) &&
-        check(BranchSharedResult, "23", require) &&
+        check(BranchSharedResult, "23", require) && check(BranchSharedNumber, "6", require) &&
         check(PredicateTaken, "truestart", require) && check(PredicateFallthrough, "false10", require) &&
         check(PredicateNaN, "false10", require) && check(PredicateNaNInverted, "falsestart", require) &&
         check(PredicateString, "truestart", require);
