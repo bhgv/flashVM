@@ -3,7 +3,7 @@
 [English](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT_EX.md) · [AGAL2](GRAPHICS_AGAL2.ru.md#mrt-msaa-02827) · [C90](../include/flashvm/graphics_render_mrt_ex.h)
 
 С 0.2827 библиотека flashvm рисует в несколько уровней за одну транзакцию.
-Встроенный CPU без constrained и активной текстурной области. Синхронно
+Встроенное эталонное устройство с необязательным GLES без constrained и активной текстурной области. Синхронно
 в потоке владельца. Память вызывающего не пересекается и заимствуется
 до возврата. Нет повторного входа и параллельного изменения данных.
 
@@ -64,6 +64,8 @@ status = fvm_graphics_device_draw_triangles_mrt_ex(device, &targets, &opts,
 
 [Проверка повторного использования и отката](../tests/graphics_half_mrt_msaa.inc) ·
 [Транзакция](../src/capi/graphics_draw_mrt.inc) · [Пробы](../src/capi/graphics_mrt_samples.inc)
+
+С 0.2963 RGBA8 с одной пробой допускает [отдельные маски и смешивание в GLES](STAGE3D_GLES.ru.md#gles-indexed-mrt-02963). При отсутствии функций или неподдерживаемом состоянии используется CPU; контракт не меняется.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

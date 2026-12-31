@@ -3,7 +3,7 @@
 [Русский](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT_EX.ru.md) · [AGAL2](GRAPHICS_AGAL2.md#mrt-msaa-02827) · [C90](../include/flashvm/graphics_render_mrt_ex.h)
 
 Since 0.2827, library flashvm can render multiple levels in one transaction.
-Built-in CPU only, outside constrained mode and any texture scope. Synchronous
+Built-in reference device with optional GLES acceleration, outside constrained mode and any texture scope. Synchronous
 owner thread. Caller memory is disjoint and borrowed until return. No callback
 reentry or concurrent mutation.
 
@@ -65,6 +65,8 @@ status = fvm_graphics_device_draw_triangles_mrt_ex(device, &targets, &opts,
 
 [Reuse and rollback test](../tests/graphics_half_mrt_msaa.inc) ·
 [Transaction](../src/capi/graphics_draw_mrt.inc) · [Samples](../src/capi/graphics_mrt_samples.inc)
+
+From 0.2963, single-sample RGBA8 can use [indexed GLES masks and blending](STAGE3D_GLES.md#gles-indexed-mrt-02963). Missing capabilities or unsupported state use CPU without changing the contract.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

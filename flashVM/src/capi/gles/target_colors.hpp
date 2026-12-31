@@ -8,9 +8,9 @@
 #include "target.hpp"
 
 
-/* EN: Check draw-buffer/attachment counts and representable common state.
+/* EN: Check draw-buffer/attachment counts, RGBA8 formats and sparse planes.
  * No GL names or host allocations; false selects CPU.
- * RU: Проверить число целей и представимость общего состояния.
+ * RU: Проверить число целей, форматы RGBA8 и разреженные плоскости.
  * Без выделения GL/памяти; при false используется CPU. */
 bool fvm_gles_colors_supported(const FvmGl *gl, const FvmDrawTarget *target);
 

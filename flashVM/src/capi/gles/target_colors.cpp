@@ -32,7 +32,7 @@ bool fvm_gles_colors_supported(const FvmGl *gl, const FvmDrawTarget *target)
 {
     const unsigned int mask = target->color_mask;
     if (!(mask & 1U) || mask >> FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS ||
-        target->half_color_mask || (target->mrt && target->mrt->overrides))
+        target->half_color_mask)
     {
         return false;
     }

@@ -8,6 +8,22 @@
 #include <GLES3/gl3.h>
 
 
+/* EN: Optional per-draw-buffer state from GLES 3.2 or one complete
+ * OES/EXT_draw_buffers_indexed family. No additional SDK header required.
+ * Presence of entry points alone does not establish support.
+ * RU: Необязательные операции для отдельных буферов GLES 3.2 либо полного
+ * семейства OES/EXT_draw_buffers_indexed. Дополнительный заголовок SDK не
+ * требуется. Одного наличия адресов недостаточно для допуска. */
+struct FvmGlIndexed
+{
+    void (GL_APIENTRYP enable)(GLenum target, GLuint index); /* Indexed enable / Включение. */
+    void (GL_APIENTRYP disable)(GLenum target, GLuint index); /* Indexed disable / Выключение. */
+    void (GL_APIENTRYP equation)(GLuint index, GLenum mode); /* Blend equation / Уравнение. */
+    void (GL_APIENTRYP blend)(GLuint index, GLenum src, GLenum dst); /* Factors / Множители. */
+    void (GL_APIENTRYP mask)(GLuint index, GLboolean r, GLboolean g, GLboolean b, GLboolean a); /* Mask / Маска. */
+};
+
+
 /* EN: Required entry points, borrowed from the context until close.
  * RU: Обязательные функции, заимствованные у контекста до закрытия. */
 struct FvmGl
@@ -15,6 +31,7 @@ struct FvmGl
 #define FVM_GL_ENTRY(type, name) type name;
 #include "gles_entries.inc"
 #undef FVM_GL_ENTRY
+    FvmGlIndexed indexed; /* All or none, admitted by current context / Полный набор либо ноль. */
 };
 
 

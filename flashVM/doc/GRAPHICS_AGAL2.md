@@ -749,6 +749,11 @@ The native [MRT API](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md) supports GLES f
 
 With the [Standard budget](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md) enabled, the host may set ALLOW_SOFTWARE_GL for a future guest AUTO request or switch an existing plane. Guest SOFTWARE still forces CPU; normal AUTO and Standard hardware matching are unchanged. Sparse RGBA8 MRT uses the driver (exact colors); mixed half targets use CPU. The [guest regression](../tests/avm2_stage3d_standard_gles.inc) exercises both engines and domain orders, queue capture, switching with retained textures and context loss. Physical GPUs and hardware matching remain open.
 
+<a id="gles-indexed-mrt-02963"></a>
+## v0.2963 — Indexed MRT state on GLES
+
+In 0.2963 the [extended MRT API](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT_EX.md) applies independent RGBA8 blend factors and write masks to exact output locations, including sparse slots, if the live context advertises GLES 3.2, OES_draw_buffers_indexed or EXT_draw_buffers_indexed and every function of that family resolves. An incomplete dispatch or straight-alpha source-over selects reference CPU. Common state and portable D24/S8 encoding reset indexed state; unsupported transactions do not modify targets. The [regression](../tests/graphics_gles_mrt.cpp) checked independent masks, saturated addition, subsequent common draws, D24/S8 and rollback on Mesa llvmpipe. Physical GPU, half-float targets and MSAA remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

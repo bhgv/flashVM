@@ -1,5 +1,7 @@
 # Ход работ по SWF 10–43
 
+**0.2963 · R17/R26.** [Независимые маски и коэффициенты MRT на GLES](GRAPHICS_AGAL2.ru.md#gles-indexed-mrt-02963): GLES 3.2, OES/EXT с полным набором функций; точные разреженные выходы, переносимый D24/S8 и CPU fallback. Проверено на программной Mesa.
+
 **0.2962 · R26.** [Диагностический GLES Standard для SWF25](GRAPHICS_AGAL2.ru.md#standard-gles-02962): гостевой RGBA8 MRT, переключение CPU/GLES с сохранением ресурсов, очередь/потеря, fallback смешанных half-целей. Без аппаратного согласования Standard.
 
 **0.2961 · R17/R26.** [Нативный RGBA8 MRT на GLES3](GRAPHICS_AGAL2.ru.md#gles-mrt-02961): четыре/разреженные выходы, атомарное чтение и fallback на CPU; проверено на программной Mesa. Допуск GLES для гостевых Standard/Extended и физический GPU пока открыты.

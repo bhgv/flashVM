@@ -91,6 +91,88 @@ bool fvm_egl_load(FvmEgl &owner)
 }
 
 
+/* EN: Resolve one advertised entry point of the current context. Use the
+ * platform export when available, otherwise EGL. No library ownership change.
+ * RU: Разрешить объявленную функцию текущего контекста через экспорт или EGL.
+ * Владение библиотекой не изменяется. */
+template<typename Function>
+static bool indexed_symbol(FvmEgl &owner, Function &slot, const char *name, const char *suffix)
+{
+    char full[40];
+    if (std::strlen(name) + std::strlen(suffix) >= sizeof(full))
+    {
+        return false;
+    }
+    std::strcpy(full, name);
+    std::strcat(full, suffix);
+    return resolve(slot, owner.glLibrary, full) || assign_symbol(slot, owner.api.getProcAddress(full));
+}
+
+
+/* EN: Probe one complete naming family, never mix extension families.
+ * Transfer only a fully resolved dispatch. The current context owns support.
+ * RU: Проверить полное семейство имён без смешивания расширений. Передать
+ * только полностью разрешённую таблицу. Допуск относится к текущему контексту. */
+static bool indexed_family(FvmEgl &owner, const char *suffix)
+{
+    FvmGlIndexed candidate = FvmGlIndexed();
+    if (!indexed_symbol(owner, candidate.enable, "glEnablei", suffix) ||
+        !indexed_symbol(owner, candidate.disable, "glDisablei", suffix) ||
+        !indexed_symbol(owner, candidate.equation, "glBlendEquationi", suffix) ||
+        !indexed_symbol(owner, candidate.blend, "glBlendFunci", suffix) ||
+        !indexed_symbol(owner, candidate.mask, "glColorMaski", suffix))
+    {
+        return false;
+    }
+    owner.gl.indexed = candidate;
+    return true;
+}
+
+
+/* EN: Query the live context version and exact extension tokens after the
+ * mandatory table is ready. Missing optional support leaves GLES 3.0 usable.
+ * RU: Проверить версию живого контекста и точные имена расширений после
+ * основной таблицы. Без необязательной функции GLES 3.0 остаётся доступным. */
+static void load_indexed(FvmEgl &owner)
+{
+    owner.gl.indexed = FvmGlIndexed();
+    GLint major = 0;
+    GLint minor = 0;
+    GLint count = 0;
+    owner.gl.glGetIntegerv(GL_MAJOR_VERSION, &major);
+    owner.gl.glGetIntegerv(GL_MINOR_VERSION, &minor);
+    owner.gl.glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+    if (owner.gl.glGetError() != GL_NO_ERROR)
+    {
+        return;
+    }
+    if ((major > 3 || (major == 3 && minor >= 2)) && indexed_family(owner, ""))
+    {
+        return;
+    }
+    bool oes = false;
+    bool ext = false;
+    for (GLint i = 0; i < count; ++i)
+    {
+        const GLubyte *bytes = owner.gl.glGetStringi(GL_EXTENSIONS, i);
+        const char *name = reinterpret_cast<const char *>(bytes);
+        if (name)
+        {
+            oes = oes || !std::strcmp(name, "GL_OES_draw_buffers_indexed");
+            ext = ext || !std::strcmp(name, "GL_EXT_draw_buffers_indexed");
+        }
+    }
+    if (owner.gl.glGetError() != GL_NO_ERROR || (oes && indexed_family(owner, "OES")))
+    {
+        return;
+    }
+    if (ext)
+    {
+        indexed_family(owner, "EXT");
+    }
+}
+
+
 /* EN/RU: See egl_private.hpp / См. egl_private.hpp. */
 bool fvm_egl_load_gl(FvmEgl &owner)
 {
@@ -102,6 +184,7 @@ bool fvm_egl_load_gl(FvmEgl &owner)
     }
 #include "gles_entries.inc"
 #undef FVM_GL_ENTRY
+    load_indexed(owner);
     return true;
 }
 

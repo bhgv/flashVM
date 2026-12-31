@@ -118,14 +118,15 @@ bool reset(FVM_GraphicsDevice *device, const FVM_GraphicsMrtAttachments2 &full, 
  * RU: Проверить четыре уровня, включая свободные позиции; допустимы две
  * единицы округления D24 при чтении GLES. Трафарет совпадает точно. */
 bool verify(FVM_GraphicsDevice *device, const FVM_GraphicsMrtAttachments2 &full,
-    const unsigned char *depth, unsigned mask, bool written)
+    const unsigned char *depth, unsigned mask, bool written, const unsigned char *last = NULL)
 {
     unsigned char bytes[PlaneBytes];
     for (unsigned slot = 0; slot < FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS; ++slot)
     {
         const FVM_GraphicsMrtAttachment &a = full.color[slot];
         CHECK(fvm_graphics_texture_read(device, a.texture, a.face, a.level, bytes, sizeof(bytes)) == FVM_OK);
-        const unsigned char *wanted = (mask & (1U << slot)) ? colors[slot] : original[slot];
+        const unsigned char *wanted = slot == 3U && last ? last :
+            (mask & (1U << slot)) ? colors[slot] : original[slot];
         for (size_t i = 0; i < sizeof(bytes); i += FVM_REFERENCE_RGBA_BYTES)
         {
             CHECK(!std::memcmp(bytes + i, wanted, FVM_REFERENCE_RGBA_BYTES));
@@ -161,9 +162,9 @@ FVM_Result charge(void *state, size_t)
 
 
 /* EN: Run public MRT draw against the driver and check actual counters, exact
- * output mapping, a late budget refusal and independent masks on CPU fallback.
+ * output mapping, a late budget refusal and independent blend/masks.
  * RU: Публичный MRT-вызов: реальные счётчики, выходы, поздний отказ бюджета
- * и независимая маска при fallback на CPU. */
+ * и независимое смешивание/маски. */
 bool exercise(FVM_GraphicsDevice *device)
 {
     FVM_GraphicsMrtAttachments2 full = FVM_GraphicsMrtAttachments2();
@@ -215,16 +216,59 @@ bool exercise(FVM_GraphicsDevice *device)
     CHECK(device->renderer.gles_draws == 2 && device->renderer.cpu_draws == 0);
     CHECK(verify(device, full, depth, Sparse, true));
 
+    const FvmGlIndexed &indexed = fvm_egl_gl(device->accelerator->owner)->indexed;
+    const bool separate = indexed.enable && indexed.disable && indexed.equation && indexed.blend && indexed.mask;
+    unsigned long gpu = device->renderer.gles_draws;
+    unsigned long cpu = device->renderer.cpu_draws;
     FVM_GraphicsMrtOptions options = FVM_GraphicsMrtOptions();
     options.struct_size = sizeof(options);
     options.samples = FVM_GRAPHICS_REFERENCE_SAMPLE_1;
-    options.overrides = 1U << 3U; /* No color writes for oc3 only. */
+    options.overrides = 1U << 3U; /* No color writes for oc3 only. / Запрет записи oc3. */
     options.color[3].blend = FVM_GRAPHICS_BLEND_REPLACE;
     CHECK(reset(device, full, depth));
     CHECK(fvm_graphics_device_draw_triangles_mrt_ex(device, &sparse, &options, indices, 0, 1,
         &state, &stencil, depth, sizeof(depth), NULL, NULL) == FVM_OK);
-    CHECK(device->renderer.gles_draws == 2 && device->renderer.cpu_draws == 1);
+    gpu += separate ? 1U : 0U;
+    cpu += separate ? 0U : 1U;
+    CHECK(device->renderer.gles_draws == gpu && device->renderer.cpu_draws == cpu);
     CHECK(verify(device, full, depth, 1U, true));
+
+    /* EN: Saturating additive green and alpha, preserve original red/blue.
+     * Common oc0 must still replace. Compare exact UNORM8 byte endpoints.
+     * RU: Сложение G/A с насыщением, исходные R/B сохранены. Общий oc0
+     * по-прежнему заменяется. Сверка точных конечных байтов UNORM8. */
+    options.color[3].blend = static_cast<FVM_GraphicsBlend>(FVM_GRAPHICS_BLEND_FACTORS_BASE +
+        FVM_GRAPHICS_FACTOR_ONE * FVM_GRAPHICS_FACTOR_COUNT + FVM_GRAPHICS_FACTOR_ONE);
+    options.color[3].color_mask = FVM_GRAPHICS_WRITE_GREEN | FVM_GRAPHICS_WRITE_ALPHA;
+    const unsigned char added[] = {14, 255, 34, 255};
+    CHECK(reset(device, full, depth));
+    CHECK(fvm_graphics_device_draw_triangles_mrt_ex(device, &sparse, &options, indices, 0, 1,
+        &state, &stencil, depth, sizeof(depth), NULL, NULL) == FVM_OK);
+    gpu += separate ? 1U : 0U;
+    cpu += separate ? 0U : 1U;
+    CHECK(device->renderer.gles_draws == gpu && device->renderer.cpu_draws == cpu);
+    CHECK(verify(device, full, depth, 1U, true, added));
+
+    /* EN: No stale indexed state on a common draw following a mask or blend.
+     * RU: Индексированные маска и смешивание не переносятся в общий вызов. */
+    CHECK(reset(device, full, depth) && shader(device, program, Full));
+    CHECK(fvm_graphics_device_draw_triangles_mrt2(device, &full, indices, 0, 1, &state, &stencil,
+        depth, sizeof(depth), NULL, NULL) == FVM_OK);
+    ++gpu;
+    CHECK(device->renderer.gles_draws == gpu && device->renderer.cpu_draws == cpu);
+    CHECK(verify(device, full, depth, Full, true));
+
+    /* EN: Straight source-over is not representable by fixed-function GL.
+     * RU: Source-over с прямой альфой не представим фиксированным GL. */
+    options.color[3].blend = FVM_GRAPHICS_BLEND_SOURCE_OVER;
+    options.color[3].color_mask = FVM_GRAPHICS_WRITE_ALL;
+    CHECK(reset(device, full, depth) && shader(device, program, Sparse));
+    CHECK(fvm_graphics_device_draw_triangles_mrt_ex(device, &sparse, &options, indices, 0, 1,
+        &state, &stencil, depth, sizeof(depth), NULL, NULL) == FVM_OK);
+    ++cpu;
+    CHECK(device->renderer.gles_draws == gpu && device->renderer.cpu_draws == cpu);
+    CHECK(verify(device, full, depth, Sparse, true));
+    std::printf("Indexed GLES state: %s\n", separate ? "verified driver" : "CPU fallback");
     return true;
 }
 
@@ -278,8 +322,22 @@ bool late_failure(FVM_GraphicsDevice *device)
     target.extra_pixels[2] = last;
     FvmGlesTarget state = FvmGlesTarget();
     fvm_draw_stencil_reset(&target.stencil);
-    bool ok = fvm_graphics_pipeline_init(&target.state, Side, Side) == FVM_OK &&
-        fvm_gles_begin_target(&gl, &target, &state);
+    bool ok = fvm_graphics_pipeline_init(&target.state, Side, Side) == FVM_OK;
+    if (ok)
+    {
+        FvmGl incomplete = gl;
+        incomplete.indexed.mask = NULL;
+        FVM_GraphicsMrtOptions options = FVM_GraphicsMrtOptions();
+        options.struct_size = sizeof(options);
+        options.samples = FVM_GRAPHICS_REFERENCE_SAMPLE_1;
+        options.overrides = 1U << 3U;
+        target.mrt = &options;
+        ok = !fvm_gles_begin_target(&incomplete, &target, &state) && !state.framebuffer;
+        fvm_gles_release_target(&incomplete, &state);
+        state = FvmGlesTarget();
+        target.mrt = NULL;
+    }
+    ok = ok && fvm_gles_begin_target(&gl, &target, &state);
     if (ok)
     {
         gl.glClearColor(1, 0, 0, 1);
@@ -323,6 +381,10 @@ int main()
         fvm_graphics_device_destroy(device);
         return 77;
     }
+    /* EN: Stress portable D24/S8 encoder after changing indexed state.
+     * RU: Проверить переносимый кодировщик D24/S8 после индексированных настроек. */
+    device->accelerator->depthCache.checked = true;
+    device->accelerator->depthCache.direct = false;
     const bool success = exercise(device) && late_failure(device);
     std::printf("%s GLES MRT: %s, %lu GLES, %lu CPU (%s)\n", success ? "PASS" : "FAIL",
         device->renderer.renderer, device->renderer.gles_draws, device->renderer.cpu_draws, device->renderer.status);
