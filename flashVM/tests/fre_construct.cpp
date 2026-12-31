@@ -8,6 +8,7 @@
 #include "../src/capi/fre_values_private.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "../src/avm2/byte_array.hpp"
+#include "../src/avm2/loader.hpp"
 #include "../src/standard/movieclip_storage.hpp"
 #include "flashvm/air.h"
 #include "flashvm/execution_mode.h"
@@ -49,6 +50,71 @@ bool typed(FREObject token, FREObjectType expected)
 {
     FREObjectType type = FRE_TYPE_NULL;
     return FREGetObjectType(token,&type) == FRE_OK && type == expected;
+}
+
+
+/* EN: Read a numeric native property without exposing a VM pointer.
+ * RU: Прочитать числовое встроенное свойство без адреса памяти VM. */
+bool byte_number(FREObject byte, const char *key, uint32_t expected)
+{
+    FREObject value = 0;
+    uint32_t number = 0;
+    return FREGetObjectProperty(byte,name(key),&value,0) == FRE_OK &&
+        FREGetObjectAsUint32(value,&number) == FRE_OK && number == expected;
+}
+
+
+/* [GC:] EN: Allocate, grow, write and shrink a local ByteArray with strict
+ * typed arguments, preserving its retained token across a collection.
+ * RU: Создать, увеличить, записать и уменьшить локальный ByteArray,
+ * сохранить удерживаемый токен при сборке мусора. */
+bool exercise_bytes(bool guest, FREObject &byte)
+{
+    FREObject sentinel = reinterpret_cast<FREObject>(static_cast<uintptr_t>(-1));
+    FREObject result = sentinel, exception = sentinel, number = 0;
+    CHECK(FRENewObject(name("flash.utils.ByteArray"),1,&sentinel,&result,&exception) == FRE_INVALID_ARGUMENT);
+    CHECK(result == sentinel && exception == sentinel);
+    CHECK(FRENewObject(name("flash.utils::ByteArray"),0,0,&byte,&exception) == FRE_OK &&
+        typed(byte,FRE_TYPE_BYTEARRAY) && exception == sentinel);
+    CHECK(byte_number(byte,"length",0) && byte_number(byte,"position",0) &&
+        byte_number(byte,"objectEncoding",guest ? 0 : 3));
+    FREByteArray view = {0,0};
+    CHECK(FREAcquireByteArray(byte,&view) == FRE_OK && !view.length && !view.bytes);
+    CHECK(FREGetObjectProperty(byte,name("length"),&result,&exception) == FRE_ILLEGAL_STATE);
+    CHECK(FRESetObjectProperty(byte,name("length"),0,&exception) == FRE_ILLEGAL_STATE);
+    CHECK(FREReleaseByteArray(byte) == FRE_OK && result == sentinel && exception == sentinel);
+    CHECK(FRENewObjectFromUint32(5,&number) == FRE_OK);
+    CHECK(FRESetObjectProperty(byte,name("bytesAvailable"),number,0) == FRE_READ_ONLY);
+    CHECK(FREGetObjectProperty(byte,name("shareable"),&result,0) == FRE_NO_SUCH_NAME && result == sentinel);
+    CHECK(FRESetObjectProperty(byte,name("length"),number,0) == FRE_OK && byte_number(byte,"length",5));
+    CHECK(FRESetObjectProperty(byte,name("position"),number,0) == FRE_OK && byte_number(byte,"bytesAvailable",0));
+    CHECK(FREAcquireByteArray(byte,&view) == FRE_OK && view.length == 5);
+    for (unsigned int i = 0; i < view.length; ++i)
+    {
+        CHECK(!view.bytes[i]);
+        view.bytes[i] = static_cast<uint8_t>(i+1);
+    }
+    CHECK(FREReleaseByteArray(byte) == FRE_OK);
+    CHECK(FRENewObjectFromDouble(2.5,&number) == FRE_OK);
+    CHECK(FRESetObjectProperty(byte,name("length"),number,0) == FRE_TYPE_MISMATCH);
+    CHECK(FRENewObjectFromUint32(0xffffffffU,&number) == FRE_OK);
+    CHECK(FRESetObjectProperty(byte,name("length"),number,0) == FRE_INSUFFICIENT_MEMORY &&
+        byte_number(byte,"length",5));
+    CHECK(FRENewObjectFromUint32(3,&number) == FRE_OK);
+    CHECK(FRESetObjectProperty(byte,name("length"),number,0) == FRE_OK &&
+        byte_number(byte,"position",3) && byte_number(byte,"length",3));
+    CHECK(FRESetObjectProperty(byte,name("objectEncoding"),number,0) == FRE_OK);
+    const uint8_t little[] = "littleEndian";
+    CHECK(FRENewObjectFromUTF8(sizeof(little),little,&result) == FRE_OK);
+    CHECK(FRESetObjectProperty(byte,name("endian"),result,0) == FRE_OK);
+    if (!guest)
+    {
+        CHECK(fvm_gc_collect(probe.owner,0) == FVM_OK);
+    }
+    CHECK(FREAcquireByteArray(byte,&view) == FRE_OK && view.length == 3 &&
+        view.bytes[0] == 1 && view.bytes[1] == 2 && view.bytes[2] == 3);
+    CHECK(FREReleaseByteArray(byte) == FRE_OK);
+    return true;
 }
 
 
@@ -94,13 +160,15 @@ bool exercise(uint32_t argc, FREObject argv[], FREObject &out)
     CHECK(FREGetObjectType(cell,&kind) == FRE_INVALID_OBJECT);
     CHECK(FRESetArrayElementAt(sparse,0xffffffffU-1U,obj) == FRE_OK);
     CHECK(FRENewObjectFromUTF8(sizeof(sample),sample,&text) == FRE_OK);
-    FREObject items[] = {text,0,obj,sparse};
-    CHECK(FRENewObject(name("Array"),4,items,&out,&exception) == FRE_OK && exception == sentinel);
+    FREObject byte = 0;
+    CHECK(exercise_bytes(argc != 0, byte));
+    FREObject items[] = {text,0,obj,sparse,byte};
+    CHECK(FRENewObject(name("Array"),5,items,&out,&exception) == FRE_OK && exception == sentinel);
     if (!argc)
     {
         CHECK(fvm_gc_collect(probe.owner,0) == FVM_OK);
     }
-    CHECK(FREGetArrayLength(out,&length) == FRE_OK && length == 4);
+    CHECK(FREGetArrayLength(out,&length) == FRE_OK && length == 5);
     CHECK(FREGetArrayElementAt(out,0,&cell) == FRE_OK);
     const uint8_t *bytes = 0;
     CHECK(FREGetObjectAsUTF8(cell,&length,&bytes) == FRE_OK && length == sizeof(sample) &&
@@ -164,7 +232,7 @@ bool returned(const FVM_Value &out)
 {
     CHECK(out.type == FVM_VALUE_OBJECT && out.object->resource_kind == FVM_RESOURCE_ARRAY);
     FVM_Object &array = *out.object;
-    CHECK(array.resource_result.number == 4 && array.indexed.size() == 4);
+    CHECK(array.resource_result.number == 5 && array.indexed.size() == 5);
     const FVM_Value *text = array.indexed.get(0);
     const FVM_Value *plain = array.indexed.get(2);
     const FVM_Value *sparse = array.indexed.get(3);
@@ -173,6 +241,11 @@ bool returned(const FVM_Value &out)
     CHECK(plain && plain->type == FVM_VALUE_OBJECT && sparse && sparse->type == FVM_VALUE_OBJECT);
     CHECK(sparse->object->resource_result.number == 4294967295.0 && sparse->object->indexed.size() == 1);
     CHECK(sparse->object->indexed.get(0xfffffffeUL)->object == plain->object);
+    const FVM_Value *byte = array.indexed.get(4);
+    CHECK(byte);
+    fvm_avm2::ByteArray *data = fvm_avm2::byte_array(probe.owner,*byte);
+    CHECK(data && data->position == 3 && data->encoding == 3 && data->little && data->data.size() == 3 &&
+        data->data[0] == 1 && data->data[1] == 2 && data->data[2] == 3);
     return true;
 }
 
@@ -189,6 +262,11 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
     CHECK(fvm_air_load_memory(owner,FVM_AIR_51,&swf[0],swf.size()) == FVM_OK);
     CHECK(fvm_standard_install(owner) == FVM_OK && fvm_swf_root(owner,&root) == FVM_OK);
     CHECK(fvm_movieclip_advance(owner,root,1) == FVM_OK);
+    FVM_AVM2Movie *plan = fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
+    FVM_Value klass;
+    CHECK(plan && fvm_avm2::builtin_class(*plan,fvm_avm2::NativeByteArray,klass) == FVM_OK);
+    klass.object->resource_result = number(0);
+    klass.object->resource_result_valid = true;
     CHECK(fvm_fre_extension_open(owner,initialize,0,&extension) == FVM_OK);
     CHECK(fvm_fre_context_create(extension,0,&instance) == FVM_OK && probe.lifecycle);
     CHECK(fvm_fre_context_function(instance,"create",6,&fn) == FVM_OK);

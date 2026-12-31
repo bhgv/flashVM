@@ -10,7 +10,7 @@ FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 ```
 
-Линковка с flashvm. `object` — локальный токен обычного Object.
+Линковка с flashvm. `object` — локальный токен обычного Object или ByteArray.
 `propertyName` — [то же ограниченное имя UTF-8](FREGETOBJECTPROPERTY.ru.md).
 `value` — действующий локальный токен (NULL записывает null ActionScript),
 без преобразования. `thrownException` может быть NULL и не меняется,
@@ -25,6 +25,8 @@ FRE_TYPE_MISMATCH, FRE_INVALID_OBJECT, FRE_INVALID_ARGUMENT, FRE_WRONG_THREAD,
 FRE_ILLEGAL_STATE и FRE_INSUFFICIENT_MEMORY соответствуют контракту чтения;
 при отказе бюджета работы — FRE_ILLEGAL_STATE. Свойство и выход исключения
 при отказе неизменны. Только активный обработчик владельца.
+
+С v0.2987 полный локальный ByteArray допускает запись length и position (точный Number uint), objectEncoding (0 или 3), endian (точная строка bigEndian или littleEndian). bytesAvailable только для чтения. Неподходящий тип или дробное/отрицательное число — FRE_TYPE_MISMATCH; иное число objectEncoding — FRE_INVALID_ARGUMENT. При изменении длины используется общий ограниченный resize VM, нулевое заполнение, сохранение префикса, ограничение position новой длиной. Рост списывается из логического бюджета кадра без возврата при уменьшении; захват байтов требует отдельного временного бюджета. Изменение размера domainMemory, общей Worker-памяти или префикса URLStream не допускается. Отказ оставляет данные неизменными. См. [реализацию](../src/capi/fre_byte_properties.cpp) и [тест](../tests/fre_construct.cpp).
 
 ## Пример
 

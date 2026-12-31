@@ -1,10 +1,15 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Construct trusted native Object and Array instances in a live
+ * [GC:] EN: Construct trusted native Object, Array and ByteArray instances in a live
  * FRE callback, without resolving guest globals or executing constructors.
- * RU: Создавать встроенные Object и Array в действующем вызове FRE,
+ * RU: Создавать встроенные Object, Array и ByteArray в действующем вызове FRE,
  * не разрешая глобальные имена гостя и не выполняя его конструкторы.
  */
 #include "fre_collections.hpp"
+#include "../avm2/amf3.hpp"
+#include "../avm2/amf3_ids.h"
+#include "../avm2/byte_array.hpp"
+#include "../avm2/domain_resource.hpp"
+#include "../avm2/loader.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/base_state.hpp"
@@ -15,11 +20,12 @@
 namespace
 {
 using fvm_fre::Frame;
+enum ClassKind { PlainObject, Array, ByteArray }; /* Trusted builtin identities / Встроенные типы. */
 
 
 /* EN: Match an exact bounded UTF-8 class name; never resolve guest classes.
  * RU: Сопоставить точное ограниченное имя UTF-8 без поиска классов гостя. */
-FREResult select_class(const uint8_t *name, bool &array)
+FREResult select_class(const uint8_t *name, ClassKind &kind)
 {
     size_t length = 0;
     while (length <= FVM_FRE_NAME_LIMIT && name[length])
@@ -31,8 +37,24 @@ FREResult select_class(const uint8_t *name, bool &array)
     {
         return FRE_INVALID_ARGUMENT;
     }
-    array = length == 5 && !std::memcmp(bytes, "Array", 5);
-    return array || (length == 6 && !std::memcmp(bytes, "Object", 6)) ? FRE_OK : FRE_NO_SUCH_NAME;
+    if (!std::strcmp(bytes, "Array"))
+    {
+        kind = Array;
+    }
+    else if (!std::strcmp(bytes, "Object"))
+    {
+        kind = PlainObject;
+    }
+    else if (!std::strcmp(bytes, "flash.utils.ByteArray") || !std::strcmp(bytes, "flash.utils::ByteArray") ||
+        !std::strcmp(bytes, "ByteArray"))
+    {
+        kind = ByteArray;
+    }
+    else
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    return FRE_OK;
 }
 
 
@@ -101,6 +123,46 @@ FREResult prepare(Frame &frame, FVM_ExecutionWorkScope &work, bool array, uint32
     }
     length = argc;
     return FRE_OK;
+}
+
+
+/* [GC:] EN: Allocate an empty, owner-local ByteArray using the active
+ * movie's trusted defaultObjectEncoding (AMF3 for direct host callbacks).
+ * RU: Создать пустой локальный ByteArray с defaultObjectEncoding текущего
+ * фильма (AMF3 при прямых вызовах хоста). */
+FREResult construct_bytes(Frame &frame, FVM_ExecutionWorkScope &work, uint32_t argc, FREObject *out)
+{
+    if (argc)
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    if (frame.available < 2U*sizeof(FVM_Value))
+    {
+        return FRE_INSUFFICIENT_MEMORY;
+    }
+    FVM_Result status = work.step();
+    unsigned int encoding = FVM_AMF_ENCODING_3;
+    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(frame.owner->avm2_calling_movie);
+    if (status == FVM_OK && movie)
+    {
+        FVM_Value klass;
+        status = fvm_avm2::builtin_class(*movie, fvm_avm2::NativeByteArray, klass);
+        if (status == FVM_OK)
+        {
+            encoding = fvm_avm2::byte_array_default_encoding(*klass.object);
+        }
+    }
+    FVM_Value value;
+    if (status == FVM_OK)
+    {
+        status = fvm_avm2::new_byte_array(frame.owner, encoding, value);
+    }
+    if (status != FVM_OK)
+    {
+        return fvm_fre_collections::result(status);
+    }
+    FVM_ObjectRootScope root(frame.owner, value.object);
+    return frame.store(value, out, true);
 }
 
 
@@ -179,20 +241,22 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     {
         return FRE_INVALID_ARGUMENT;
     }
-    bool array = false;
-    const FREResult selected = select_class(className, array);
+    ClassKind kind = PlainObject;
+    const FREResult selected = select_class(className, kind);
     if (selected != FRE_OK)
     {
         return selected;
     }
-    if (array ? !frame->owner->array_builtin_prototype : !frame->owner->object_builtin_prototype)
+    if ((kind == Array && !frame->owner->array_builtin_prototype) ||
+        (kind == PlainObject && !frame->owner->object_builtin_prototype))
     {
         return FRE_ILLEGAL_STATE;
     }
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
-        return construct(*frame, work, array, argc, argv, object);
+        return kind == ByteArray ? construct_bytes(*frame, work, argc, object) :
+            construct(*frame, work, kind == Array, argc, argv, object);
     }
     catch (const std::bad_alloc &)
     {

@@ -5,6 +5,7 @@
  * из FRE, не запуская геттер, сеттер или скриптовый watcher.
  */
 #include "fre_collections.hpp"
+#include "fre_byte_properties.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/property_lookup.hpp"
 #include "../standard/base_state.hpp"
@@ -44,6 +45,7 @@ using fvm_fre::Frame;
 struct Property
 {
     FVM_Object *object; /* Borrowed frame-owned object / Объект кадра. */
+    fvm_avm2::ByteArray *bytes; /* Trusted byte storage, or null / Буфер либо null. */
     fvm_detail::string key; /* Bounded UTF-8 canonical name / Ограниченное имя UTF-8. */
     unsigned long index; /* Parsed numeric key / Числовой ключ. */
     bool indexed; /* Numeric storage / Индексное хранилище. */
@@ -51,7 +53,7 @@ struct Property
 
 
     /* EN: Initialize an unpublished selection. RU: Начать выбор ячейки. */
-    Property() : object(0), index(0), indexed(false), value(0)
+    Property() : object(0), bytes(0), index(0), indexed(false), value(0)
     {
     }
 };
@@ -81,7 +83,8 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     {
         return FRE_INVALID_OBJECT;
     }
-    if (!fvm_fre::plain_argument(frame->owner, *entry))
+    out.bytes = fvm_avm2::byte_array(frame->owner, *entry);
+    if (!out.bytes && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -100,6 +103,10 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     if (out.key == "__proto__")
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (out.bytes)
+    {
+        return fvm_fre::byte_property(*out.bytes, out.key.c_str(), write);
     }
     out.object = entry->object;
     FVM_Object &object = *out.object;
@@ -145,6 +152,10 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
         {
             return FRE_INVALID_ARGUMENT;
         }
+        if (property.bytes)
+        {
+            return fvm_fre::read_byte_property(*fvm_fre::current, *property.bytes, property.key.c_str(), value);
+        }
         return property.value->type == FVM_VALUE_UNDEFINED ?
             fvm_fre_collections::missing(value) : fvm_fre::current->store(*property.value, value, true);
     }
@@ -173,6 +184,10 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         if (!entry)
         {
             return FRE_INVALID_OBJECT;
+        }
+        if (property.bytes)
+        {
+            return fvm_fre::write_byte_property(frame, *property.bytes, property.key.c_str(), *entry);
         }
         FVM_Value stored = *entry;
         const size_t cost = stored.type == FVM_VALUE_STRING ? stored.string_size + 1U : 0U;

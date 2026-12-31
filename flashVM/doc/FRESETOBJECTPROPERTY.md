@@ -10,7 +10,7 @@ FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 ```
 
-Link with flashvm. `object` is a callback-local ordinary Object token.
+Link with flashvm. `object` is a callback-local ordinary Object or ByteArray token.
 `propertyName` is the [same bounded UTF-8 name](FREGETOBJECTPROPERTY.md).
 `value` is a current local token (NULL writes ActionScript null); no conversion.
 `thrownException` may be NULL and remains unchanged because no script runs.
@@ -24,6 +24,8 @@ FRE_NO_SUCH_NAME, FRE_TYPE_MISMATCH, FRE_INVALID_OBJECT, FRE_INVALID_ARGUMENT,
 FRE_WRONG_THREAD, FRE_ILLEGAL_STATE and FRE_INSUFFICIENT_MEMORY follow the read
 contract; work-budget refusal is FRE_ILLEGAL_STATE. Failure does not change
 the property or exception output. Use only in the active owner callback.
+
+Since v0.2987, complete local ByteArray permits writes to length and position (exact uint Number), objectEncoding (0 or 3), endian (exact bigEndian or littleEndian string). bytesAvailable is read-only. Incorrect types or fractional/negative numbers return FRE_TYPE_MISMATCH; other integral objectEncoding values return FRE_INVALID_ARGUMENT. Resize uses the existing bounded VM resize, zero-filled growth, preserved prefix and cursor clamped to new length. Growth debits the logical frame budget, with no refund on shrink; acquisition requires its own temporary byte budget. Resize of domainMemory, shared Worker storage or a URLStream prefix is rejected. Failure leaves data unchanged. See [implementation](../src/capi/fre_byte_properties.cpp) and [test](../tests/fre_construct.cpp).
 
 ## Example
 

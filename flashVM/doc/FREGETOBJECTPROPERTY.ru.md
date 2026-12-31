@@ -30,6 +30,8 @@ FRE_INVALID_OBJECT для старого токена; FRE_TYPE_MISMATCH для 
 FRE_WRONG_THREAD вне вызова; FRE_INSUFFICIENT_MEMORY при отказе выделения
 или бюджете. Свойства readonly читаются. При отказе оба выхода неизменны.
 
+С v0.2987 для полного локального ByteArray доступны встроенные поля length, position, bytesAvailable, objectEncoding и endian. Возвращаются снимки примитивов. Общие Worker-буферы и внутренние префиксы URLStream отклоняются с FRE_ILLEGAL_STATE; произвольные имена и индексы с FRE_NO_SUCH_NAME. Никакого вызова геттеров гостя. [Конструктор](FRENEWOBJECT.ru.md).
+
 ## Пример
 
 В теле зарегистрированного обработчика с argc и argv:

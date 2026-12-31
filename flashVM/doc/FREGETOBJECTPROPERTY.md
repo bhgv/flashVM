@@ -2,7 +2,7 @@
 
 [Русский](FREGETOBJECTPROPERTY.ru.md) · [FRE adapter](FRE_ADAPTER.md#properties) · [API index](API_INDEX.md)
 
-Read an existing own public data property of an ordinary owner-local Object.
+Read an existing own public data property of an ordinary owner-local Object or a native ByteArray property.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -10,7 +10,7 @@ FREResult FREGetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject *value, FREObject *thrownException);
 ```
 
-Link with flashvm. `object` is a current callback token of type FRE_TYPE_OBJECT.
+Link with flashvm. `object` is a current callback token of type FRE_TYPE_OBJECT or FRE_TYPE_BYTEARRAY.
 `propertyName` points to a NUL-terminated UTF-8 name, 0–1024 bytes excluding NUL;
 leading control characters are rejected. Numeric names use the ordinary numeric
 key rules. `value` must point to a writable token. `thrownException` is optional
@@ -30,6 +30,8 @@ for a stale token; FRE_TYPE_MISMATCH for an unsupported object or value;
 FRE_INVALID_ARGUMENT for invalid names or outputs; FRE_WRONG_THREAD for
 no active callback; FRE_INSUFFICIENT_MEMORY for allocation/budget failure.
 Read-only data is readable. Failure leaves both outputs unchanged.
+
+Since v0.2987, complete local ByteArray supports native length, position, bytesAvailable, objectEncoding and endian. These are primitive snapshots. Shared Worker storage and private URLStream prefixes return FRE_ILLEGAL_STATE; arbitrary names and indices return FRE_NO_SUCH_NAME. No guest getter dispatch. [Constructor](FRENEWOBJECT.md).
 
 ## Example
 

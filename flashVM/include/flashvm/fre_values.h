@@ -227,11 +227,11 @@ FVM_API FREResult FRESetArrayLength(FREObject arrayOrVector, uint32_t length);
 FVM_API FREResult FRESetArrayElementAt(FREObject arrayOrVector, uint32_t index, FREObject value);
 
 /* [GC:] EN: Construct a trusted local Object (no args or null) or Array
- * (sparse length or own packed values). No guest name lookup, coercion or
+ * (sparse length or own packed values), or ByteArray (no args). No guest name lookup, coercion or
  * scripted constructor; only a live owner callback. Leave outputs on failure
  * and optional thrownException unchanged in all cases.
  * RU: Создать локальный встроенный Object (без аргументов или null) или
- * Array (разреженная длина или собственные элементы). Без поиска имён,
+ * Array (разреженная длина или собственные элементы), ByteArray (без аргументов). Без поиска имён,
  * преобразования и скриптового конструктора; только вызов владельца.
  * При отказе выходы неизменны, thrownException всегда неизменен. */
 FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
@@ -239,10 +239,10 @@ FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 
 
 /* [GC:] EN: Read an existing own public data property of an admitted local
- * Object. propertyName is a NUL-terminated UTF-8 name; value is required.
+ * Object or supported native ByteArray property. propertyName is UTF-8 with NUL; value is required.
  * No getter/prototype/script dispatch. Leave thrownException (optional) and
  * failure outputs unchanged. Extracted object tokens are rooted until return.
- * RU: Прочитать существующее собственное открытое свойство локального Object.
+ * RU: Прочитать собственное открытое свойство Object либо встроенное свойство локального ByteArray.
  * propertyName — UTF-8 с нулём; value обязателен. Без геттера, прототипного
  * или скриптового вызова. thrownException (необязательный) и выходы при
  * отказе не менять. Извлечённые объекты удерживаются до возврата. */
@@ -251,10 +251,10 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 
 
 /* [GC:] EN: Replace an existing writable own data property of object with a
- * current local value. No creation, coercion, accessor or watcher execution.
+ * current local value (or set a supported ByteArray field). No coercion, accessor or watcher execution.
  * Optional thrownException is never written by this subset. Owner callback.
  * RU: Заменить существующее собственное записываемое свойство object
- * действующим локальным value. Без создания, преобразования, вызова
+ * действующим локальным value (или поле ByteArray). Без преобразования, вызова
  * accessors и watchers. Необязательный thrownException не меняется.
  * Обработчик владельца. */
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,

@@ -2,7 +2,7 @@
 
 [Русский](FRENEWOBJECT.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Array access](FREGETARRAYELEMENTAT.md)
 
-Construct a new built-in Object or Array in the current live owner callback of the FlashVM FRE source adapter.
+Construct a new built-in Object, Array or ByteArray in the current live owner callback of the FlashVM FRE source adapter.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -17,15 +17,17 @@ Link with `flashvm`. The NUL-terminated, valid UTF-8 class name is case-sensitiv
 - `Object`: zero arguments or one AS null; a new plain Object with the original built-in prototype. The property API still permits only existing own data.
 - `Array`: zero arguments makes an empty Array. One Number makes a sparse array of that exact integral length (0..4294967295), without allocating holes. Other argument lists copy each supported current local handle into an own element, including AS null. Strings are copied into VM storage with their counted length, including embedded NUL. Objects remain identity-preserving references.
 
+- `flash.utils.ByteArray` (also `flash.utils::ByteArray` and `ByteArray`): no arguments creates an empty local big-endian buffer with position=0 and the AVM2 domain’s defaultObjectEncoding (AMF3 for direct host callbacks). Then [set length](FRESETOBJECTPROPERTY.md) and fill using [FREAcquireByteArray](FREACQUIREBYTEARRAY.md).
+
 Provide `argv` for nonzero `argc` and a writable non-null `object`. On success a fresh callback token roots the object until return. Return it to the caller or use it with other FRE operations; never retain the handle across calls. No guest class lookup, property dispatch, constructor execution or coercion occurs; a replaced guest global cannot supply the constructor. An optional `thrownException` is never written, since this subset does not execute guest code. Failure leaves `object` unchanged.
 
 | Status | Meaning |
 | --- | --- |
 | FRE_WRONG_THREAD | No active callback on this thread |
 | FRE_ILLEGAL_STATE | No live owner, an acquired bitmap/byte view, absent built-in prototype, exhausted token or execution work budget |
-| FRE_INVALID_ARGUMENT | Missing pointer, invalid name, unsupported Object arguments, invalid Array length |
+| FRE_INVALID_ARGUMENT | Missing pointer, invalid name, unsupported Object/ByteArray arguments, invalid Array length |
 | FRE_INVALID_OBJECT | Unknown, stale or foreign argument token |
-| FRE_NO_SUCH_NAME | Valid class name outside the two-class subset |
+| FRE_NO_SUCH_NAME | Valid class name outside the supported class subset |
 | FRE_INSUFFICIENT_MEMORY | Allocation failure or budget exceeded |
 
 The existing 64 MiB callback budget (or smaller configured memory limit) charges two sizeof([FVM_Value](../include/flashvm/value.h#L26)) for the returned handle/root, one sizeof([FVM_Value](../include/flashvm/value.h#L26)) per packed cell, plus copied string bytes and terminators. Sparse holes are not cells. Array scanning and filling consume the existing execution-work budget. No external input, blocking I/O or general AIR class construction is performed.
