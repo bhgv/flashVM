@@ -346,8 +346,11 @@ extern "C" FVM_Result fvm_stage3d_switch_renderer(FVM_Context *context, unsigned
     Stage3DDeviceLease *lease = handle ? context3d_live_lease(*handle) : 0;
     if (!lease)
         return FVM_NOT_FOUND;
-    if ((lease->standard || lease->extended) && policy != FVM_STAGE3D_CPU)
+    if ((lease->extended && policy != FVM_STAGE3D_CPU) ||
+        (lease->standard && policy != FVM_STAGE3D_CPU && policy != FVM_STAGE3D_ALLOW_SOFTWARE_GL))
+    {
         return FVM_UNSUPPORTED;
+    }
     if (lease->hardware_only && policy != FVM_STAGE3D_GLES3)
         return FVM_UNSUPPORTED;
     return fvm_graphics_accelerator_switch(lease->device, policy);

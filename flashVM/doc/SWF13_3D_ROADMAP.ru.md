@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.2962 · R26.** [Диагностический GLES Standard для SWF25](GRAPHICS_AGAL2.ru.md#standard-gles-02962): гостевой RGBA8 MRT, переключение CPU/GLES с сохранением ресурсов, очередь/потеря, fallback смешанных half-целей. Без аппаратного согласования Standard.
+
 **0.2961 · R17/R26.** [Нативный RGBA8 MRT на GLES3](GRAPHICS_AGAL2.ru.md#gles-mrt-02961): четыре/разреженные выходы, атомарное чтение и fallback на CPU; проверено на программной Mesa. Допуск GLES для гостевых Standard/Extended и физический GPU пока открыты.
 
 **0.2915** · [R17 · Автоматический выбор GPU и проверка Stage3D](STAGE3D_GLES.ru.md). Для baseline и baselineConstrained подключён GLES 3 с возвратом на CPU. Пробная отрисовка и сравнение двух сцен прошли на программной Mesa. Физических адаптеров в среде нет. Нужны прогоны на GPU Linux, Android и Windows, а также проверка времени кадра и ресурсов.

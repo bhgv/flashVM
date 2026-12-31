@@ -57,7 +57,7 @@ function failed(event:ErrorEvent):void {
 
 A clear alone exercises the shared surface. To exercise indexed geometry, run the [sailboat and beacon](../../ide/tutorials/flash-3d-api-host.md) or the [AGAL lesson](../../ide/tutorials/flash-3d-agal.md). The IDE's [SWF 9 viewer](../../ide/tutorials/viewer-3d.md) projects into Graphics. The SWF 13 tests use those meshes with Context3D.
 
-AUTO is the default. SOFTWARE bypasses the driver. [Matching profiles](AVM2_STAGE3D_PROFILE_MATCHING.md) require a positively classified hardware driver and select baseline or baselineConstrained in guest order. The existing opt-in Extended and Standard reference budgets retain CPU execution. [Host policy](FVM_STAGE3D_SET_RENDERER.md) is captured per request. A change between ordinary render modes can reuse the same Context3D, buffers and present serial. A lost generation discards its resources and rechecks the driver on recreation.
+AUTO is the default. SOFTWARE bypasses the driver. [Matching profiles](AVM2_STAGE3D_PROFILE_MATCHING.md) require a positively classified hardware driver and select baseline or baselineConstrained in guest order. The opt-in Extended budget stays CPU; Standard retains CPU by default and permits explicit diagnostic GLES (0.2962). [Host policy](FVM_STAGE3D_SET_RENDERER.md) is captured per request. A change between ordinary render modes can reuse the same Context3D, buffers and present serial. A lost generation discards its resources and rechecks the driver on recreation.
 
 ## What runs on the driver
 

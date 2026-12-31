@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2962 · R26.** [Diagnostic Standard GLES for SWF25](GRAPHICS_AGAL2.md#standard-gles-02962): guest sparse RGBA8 MRT, retained CPU/GLES switching, queue/loss handling, mixed half CPU fallback. No hardware Standard match.
+
 **0.2961 · R17/R26.** [Native RGBA8 MRT on GLES3](GRAPHICS_AGAL2.md#gles-mrt-02961): exact four/sparse outputs, atomic readback and CPU fallback; verified on Mesa software GL. Guest Standard/Extended driver admission and physical GPU remain open.
 
 **0.2915** · [R17 · Automatic GPU selection and Stage3D checks](STAGE3D_GLES.md). Baseline and baselineConstrained can use GLES 3 with CPU fallback. The probe and two-scene comparison passed on software Mesa. No physical adapter was available. Physical Linux, Android and Windows runs and measurements of frame time and resources are outstanding.

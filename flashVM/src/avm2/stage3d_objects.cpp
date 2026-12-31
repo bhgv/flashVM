@@ -377,9 +377,12 @@ FVM_Result stage3d_render_event(FVM_Object &stage)
     const bool extended = kind == RequestExtended;
     const bool limited = kind == RequestStandardConstrained;
     const bool standard = limited || kind == RequestStandard;
-    /* EN: Extended and Standard reference budgets explicitly select CPU.
-     * RU: Эталонные бюджеты Extended и Standard явно выбирают CPU. */
-    const int policy = extended || standard ? FVM_STAGE3D_CPU : requested;
+    /* EN: Standard can explicitly opt into the diagnostic driver while retaining
+     * reference admission and fallback. Extended and ordinary Standard remain CPU.
+     * RU: Standard может явно включить диагностику драйвера с эталонным
+     * допуском и fallback. Extended и обычный Standard остаются на CPU. */
+    const bool reference_only = extended || (standard && requested != FVM_STAGE3D_ALLOW_SOFTWARE_GL);
+    const int policy = reference_only ? FVM_STAGE3D_CPU : requested;
     const unsigned long budget = standard ? host.standard_bytes : (extended ? host.extended_bytes : 0);
     /* EN: FP17 declares the name. No provider implements the required AGAL3 features.
      * RU: В FP17 имя объявлено. Провайдера с нужными возможностями AGAL3 пока нет. */

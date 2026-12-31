@@ -19,6 +19,11 @@ FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *context, unsign
 
 [FP16 Standard Constrained](SWF27_SUBSET.ru.md#limited) использует общий бюджет Standard с отдельным профилем одного выхода. По ссылке приведены пределы регистров и текстур.
 
+<a id="standard-gles-02962"></a>
+## v0.2962 — Диагностический GLES в Standard
+
+При включённом [бюджете Standard](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.ru.md) хост может задать ALLOW_SOFTWARE_GL для будущего запроса гостя AUTO либо переключить существующий слой. SOFTWARE гостя по-прежнему принудительно выбирает CPU; обычный AUTO и аппаратное согласование Standard не изменены. Разреженный RGBA8 MRT проходит через драйвер (точные цвета), смешанные half-цели используют CPU. [Гостевая регрессия](../tests/avm2_stage3d_standard_gles.inc) проверяет оба движка, оба порядка доменов, очередь, переключение с сохранением текстур и потерю контекста. Физические GPU и аппаратное согласование остаются открыты.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

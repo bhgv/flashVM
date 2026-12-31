@@ -21,6 +21,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/stage.h"
 #include "flashvm/stage3d.h"
+#include "flashvm/stage3d_renderer.h"
 #include "flashvm/graphics_texture_half.h"
 #include "flashvm/graphics_depth.h"
 #include "../src/standard/bitmap_state.hpp"
@@ -313,6 +314,7 @@ bool programs(FVM_Object *modern,FVM_Object *old,FVM_Object *handle,bool standar
 #include "avm2_stage3d_standard_draw.inc"
 #include "avm2_stage3d_standard_half.inc"
 #include "avm2_stage3d_standard_mrt.inc"
+#include "avm2_stage3d_standard_gles.inc"
 #include "avm2_stage3d_preserve.inc"
 #include "avm2_stage3d_standard_constrained.inc"
 
@@ -381,6 +383,11 @@ bool run(FVM_Context *context,unsigned char recent,bool modern_root,FVM_AVM2ApiP
     {
         CHECK(constrained_guest(modern,previous,plane,handle));
         handle=load_object(plane,PlaneContext);
+    }
+    if (recent == 25 && profile == FVM_AVM2_API_AUTO)
+    {
+        CHECK(diagnostic_standard(modern, old, plane));
+        handle = load_object(plane, PlaneContext);
     }
     CHECK(fvm_stage3d_configure_standard_reference(context,0)==FVM_OK && context3d_live(*handle));
     return true;

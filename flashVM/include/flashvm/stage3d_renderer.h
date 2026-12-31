@@ -54,12 +54,14 @@ FVM_API FVM_Result fvm_stage3d_probe_renderer(int policy, FVM_Stage3DRendererInf
 /* EN: Read the default policy for future requests. / RU: Режим будущих запросов. */
 FVM_API FVM_Result fvm_stage3d_get_renderer(FVM_Context *context, int *policy);
 
-/* EN: Switch one live baseline plane, preserving logical buffers and counters.
+/* EN: Switch one live admitted plane, preserving logical buffers and counters.
  * Explicit GLES3 fails if unavailable; AUTO and software-GL may fall back.
- * CPU-only extended profiles and hardware-only matches retain their guarantees.
- * RU: Переключить живой базовый слой, сохраняя буферы и счётчики.
+ * Standard permits CPU or explicit diagnostic ALLOW_SOFTWARE_GL; Extended
+ * and hardware-only matches retain their previous guarantees.
+ * RU: Переключить допущенный живой слой, сохраняя буферы и счётчики.
  * Явный GLES3 при отсутствии GPU даёт отказ; auto и software-GL допускают CPU.
- * Гарантии расширенных CPU-профилей и hardware-only сохраняются. */
+ * Standard допускает CPU или явную диагностику ALLOW_SOFTWARE_GL;
+ * гарантии Extended и hardware-only сохраняются. */
 FVM_API FVM_Result fvm_stage3d_switch_renderer(FVM_Context *context, unsigned int index, int policy);
 
 

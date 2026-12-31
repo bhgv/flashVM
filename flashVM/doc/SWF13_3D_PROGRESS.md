@@ -1,5 +1,7 @@
 # SWF 10–43 progress
 
+**0.2962 · R26.** [Diagnostic Standard GLES for SWF25](GRAPHICS_AGAL2.md#standard-gles-02962): guest sparse RGBA8 MRT, retained CPU/GLES switching, queue/loss handling, mixed half CPU fallback. No hardware Standard match.
+
 **0.2961 · R17/R26.** [Native RGBA8 MRT on GLES3](GRAPHICS_AGAL2.md#gles-mrt-02961): exact four/sparse outputs, atomic readback and CPU fallback; verified on Mesa software GL. Guest Standard/Extended driver admission and physical GPU remain open.
 
 **0.2926 · ModelIO / SMD.** [Sparse pose keys](../../ide/tutorials/viewer-3d-time.md#sparse-keys) inherit missing local transforms, accept unordered unique bone rows, and require a complete reference at time 0. Full and sparse clips agree at exact and half-frame times. The independent woman.smd now stores changed rows only.

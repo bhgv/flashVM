@@ -744,6 +744,11 @@ R26 compatibility tests are open.
 
 The native [MRT API](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md) supports GLES for one to four single-sample RGBA8 color planes with common representable state and optional D24S8. Sparse AGAL2 outputs keep their exact locations; the adapter checks driver draw-buffer and attachment limits, stages every readback, and publishes only after all transfers and work accounting succeed. Half-float, MSAA and per-output overrides remain CPU fallback. Standard/Extended guest profile admission is unchanged. The [driver regression](../tests/graphics_gles_mrt.cpp) passed on Mesa llvmpipe; no physical GPU was tested.
 
+<a id="standard-gles-02962"></a>
+## v0.2962 — Standard diagnostic GLES
+
+With the [Standard budget](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md) enabled, the host may set ALLOW_SOFTWARE_GL for a future guest AUTO request or switch an existing plane. Guest SOFTWARE still forces CPU; normal AUTO and Standard hardware matching are unchanged. Sparse RGBA8 MRT uses the driver (exact colors); mixed half targets use CPU. The [guest regression](../tests/avm2_stage3d_standard_gles.inc) exercises both engines and domain orders, queue capture, switching with retained textures and context loss. Physical GPUs and hardware matching remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

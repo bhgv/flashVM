@@ -19,6 +19,11 @@ This switch is independent of baselineExtended. The request service checks the b
 
 [FP16 Standard Constrained](SWF27_SUBSET.md#limited) uses the same Standard host budget with an independent single-output profile. See the register and texture limits.
 
+<a id="standard-gles-02962"></a>
+## v0.2962 — Standard diagnostic GLES
+
+With the [Standard budget](FVM_STAGE3D_CONFIGURE_STANDARD_REFERENCE.md) enabled, the host may set ALLOW_SOFTWARE_GL for a future guest AUTO request or switch an existing plane. Guest SOFTWARE still forces CPU; normal AUTO and Standard hardware matching are unchanged. Sparse RGBA8 MRT uses the driver (exact colors); mixed half targets use CPU. The [guest regression](../tests/avm2_stage3d_standard_gles.inc) exercises both engines and domain orders, queue capture, switching with retained textures and context loss. Physical GPUs and hardware matching remain open.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
