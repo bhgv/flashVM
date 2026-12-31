@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.2990** · [R55 · BitmapData from FRE](FRENEWOBJECT.md): bounded local bitmap without guest execution; general method API and ExtensionContext remain open.
+
 **0.2988 · R17 / ModelIO (deferred).** [Merged GLB scene geometry](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.md): one parse, contiguous arrays preserving instance/material ranges and peak budget. SWF viewer bridge remains open.
 
 **0.2987** · [R55 · ByteArray from FRE](FRENEWOBJECT.md). Native construction and local buffer properties; general method dispatch, ExtensionContext and SDK ABI remain open.

@@ -2,7 +2,7 @@
 
 [English](FRENEWOBJECT.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Доступ к Array](FREGETARRAYELEMENTAT.ru.md)
 
-Создаёт новый встроенный Object, Array или ByteArray в действующем обработчике владельца исходного адаптера FRE FlashVM.
+Создаёт новый встроенный Object, Array, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -19,13 +19,16 @@ FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 
 - `flash.utils.ByteArray` (также `flash.utils::ByteArray` и `ByteArray`): без аргументов создаёт пустой локальный буфер в big-endian с position=0 и defaultObjectEncoding текущего домена AVM2 (AMF3 при прямом вызове хоста). Затем [задать длину](FRESETOBJECTPROPERTY.ru.md) и заполнить через [FREAcquireByteArray](FREACQUIREBYTEARRAY.ru.md).
 
+- `flash.display.BitmapData` (также `flash.display::BitmapData` и `BitmapData`): два обязательных точных целых Number width/height (1–2880), необязательная точная Boolean transparent (true по умолчанию), необязательный точный Number uint ARGB (0xffffffff по умолчанию). Используется зарегистрированный нативный тип и прямое свойство prototype, без геттера, watcher или скриптового конструктора; отсутствующий или изменённый дескриптор отклоняется. Непрозрачный режим принудительно задаёт альфу 255. В бюджет кадра списываются 4×width×height байт плюс корни токена; [захват BitmapData](FREACQUIREBITMAPDATA2.ru.md) имеет отдельный временный бюджет.
+
 Передать `argv` при ненулевом `argc` и ненулевой доступный для записи `object`. При успехе новый токен удерживает объект до возврата. Вернуть его вызывающему или использовать с другими операциями FRE; между вызовами токен не сохранять. Поиск классов гостя, вызов свойств, скриптового конструктора и преобразование типов не выполняются; подмена глобальной переменной гостя не подменяет конструктор. Необязательный `thrownException` никогда не записывается, поскольку это подмножество не выполняет гостевой код. Ошибка сохраняет `object`.
 
 | Статус | Значение |
 | --- | --- |
 | FRE_WRONG_THREAD | Нет активного обработчика в потоке |
 | FRE_ILLEGAL_STATE | Нет живого владельца, захвачен bitmap/ByteArray, нет встроенного прототипа, исчерпаны токены или бюджет работы |
-| FRE_INVALID_ARGUMENT | Нет указателя, недопустимое имя, аргументы Object/ByteArray или длина Array |
+| FRE_INVALID_ARGUMENT | Нет указателя, недопустимое имя, аргументы Object/ByteArray, размеры/цвет BitmapData или длина Array |
+| FRE_TYPE_MISMATCH | Не точный Number/Boolean для BitmapData |
 | FRE_INVALID_OBJECT | Неизвестный, устаревший или чужой токен |
 | FRE_NO_SUCH_NAME | Корректное имя за пределами поддерживаемых классов |
 | FRE_INSUFFICIENT_MEMORY | Отказ выделения либо превышение бюджета |

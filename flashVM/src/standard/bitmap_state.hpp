@@ -80,6 +80,14 @@ FVM_Result fvm_bitmap_create_pixels(
     FVM_Context *, unsigned, unsigned, bool, const fvm_detail::vector<unsigned char> &, FVM_Value *);
 
 
+/* [GC:] EN: Create one solid native BitmapData using a registered direct
+ * data prototype, without executing any guest code. Failure leaves out alone.
+ * Caller checks work and memory budgets. RU: Создать заполненный BitmapData
+ * с прямым встроенным прототипом без кода гостя. При отказе out неизменен.
+ * Бюджет памяти и работы проверяет вызывающий. */
+FVM_Result fvm_bitmap_create_solid(FVM_Context *, unsigned int, unsigned int, bool, unsigned long, FVM_Value *);
+
+
 /* EN: Transfer native commands on success to a private bitmap of the given size.
  * RU: При успехе передать команды частному изображению указанного размера. */
 FVM_Result fvm_bitmap_create_deferred(FVM_Context *, unsigned, unsigned, FVM_MovieRaster *, FVM_Value *);

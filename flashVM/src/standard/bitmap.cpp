@@ -1,6 +1,7 @@
 /* FlashVM: BitmapData pixel storage, exported resource loading, cloning and clipped pixel
  * operations. */
 #include "bitmap_state.hpp"
+#include "bitmap_pixel_constants.h"
 #include "bitmap_decode.hpp"
 #include "bitmap_draw.hpp"
 #include "bitmap_ops.hpp"
@@ -12,6 +13,7 @@
 #include "flashvm/standard.h"
 #include <cmath>
 #include <cstring>
+#include <memory>
 
 namespace
 {
@@ -86,6 +88,47 @@ void pixel(FVM_BitmapState *s, size_t index, unsigned long argb)
 }
 
 
+/* EN: Allocate and initialize a bounded solid bitmap with the common
+ * straight RGBA channel layout; convert the fill word only once.
+ * RU: Выделить и заполнить ограниченный растр RGBA; цвет преобразовать один раз. */
+void fill_storage(FVM_BitmapState &s, unsigned int width, unsigned int height, bool alpha,
+    unsigned long argb)
+{
+    s.width = width;
+    s.height = height;
+    s.transparent = alpha;
+    s.disposed = false;
+    const size_t count = static_cast<size_t>(width)*height;
+    s.pixels.resize(count*FVM_BITMAP_RGBA_BYTES);
+    for (size_t i = 0; i < count; ++i)
+    {
+        pixel(&s, i, argb);
+    }
+}
+
+
+/* [GC:] EN: Publish native pixel ownership with the caller-provided, already
+ * retained prototype. No property dispatch, even if a script replaced globals.
+ * RU: Передать владение пикселями с уже удерживаемым прототипом вызывающего.
+ * Без вызова свойств даже при подмене глобальных переменных. */
+FVM_Result publish_native_pixels(FVM_Context *c, FVM_BitmapState *s, FVM_Object *prototype, FVM_Value *out)
+{
+    std::auto_ptr<FVM_BitmapState> storage(s);
+    FVM_Object *instance = 0;
+    const FVM_Result result = fvm_object_create(c, &instance);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    instance->resource_kind = bitmap_kind;
+    instance->prototype = prototype;
+    instance->resource = storage.release();
+    instance->release_resource = release;
+    *out = managed(instance);
+    return FVM_OK;
+}
+
+
 /* [GC:] Publish an independently owned pixel buffer only after the typed instance exists. */
 FVM_Result attach(FVM_Context *c, FVM_Object *klass, FVM_BitmapState *s, FVM_Value *out)
 {
@@ -136,7 +179,7 @@ FVM_BitmapState *copy_storage(const FVM_BitmapState &source)
 /* Construct a bounded bitmap using the documented transparent/fill defaults. */
 FVM_Result constructor(FVM_Context *c, FVM_Object *, unsigned n, const FVM_Value *args, FVM_Value *out, void *u)
 {
-    double width = 0, height = 0, fill = 4294967295.0;
+    double width = 0, height = 0, fill = FVM_BITMAP_DEFAULT_ARGB;
     FVM_Result r = numeric_argument(c, n, args, 0, width);
     if (r == FVM_OK)
     {
@@ -157,17 +200,10 @@ FVM_Result constructor(FVM_Context *c, FVM_Object *, unsigned n, const FVM_Value
     FVM_BitmapState *s = new FVM_BitmapState;
     try
     {
-        if (width >= 1 && width < 2881 && height >= 1 && height < 2881)
+        if (width >= 1 && width < FVM_BITMAP_MAX_EXTENT+1.0 && height >= 1 && height < FVM_BITMAP_MAX_EXTENT+1.0)
         {
-            s->width = (unsigned int)width;
-            s->height = (unsigned int)height;
-            s->transparent = n > 2 ? truth(args[2]) : true;
-            s->disposed = false;
-            s->pixels.resize((size_t)s->width * s->height * 4);
-            for (size_t i = 0; i < (size_t)s->width * s->height; ++i)
-            {
-                pixel(s, i, word(fill));
-            }
+            fill_storage(*s, static_cast<unsigned int>(width), static_cast<unsigned int>(height),
+                n > 2 ? truth(args[2]) : true, word(fill));
         }
     }
     catch (...)
@@ -851,21 +887,40 @@ FVM_Result fvm_bitmap_create_pixels(FVM_Context *c,
         return attach(c, klass, storage, out);
     }
     /* [GC:] Basic contexts can render a private bitmap even without installed script classes. */
-    FVM_Object *object = 0;
-    FVM_Result result = fvm_object_create(c, &object);
-    if (result != FVM_OK)
+    return publish_native_pixels(c, storage, 0, out);
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — bitmap_state.hpp. */
+FVM_Result fvm_bitmap_create_solid(FVM_Context *c, unsigned int width, unsigned int height,
+    bool alpha, unsigned long argb, FVM_Value *out)
+{
+    if (!c || !out || !width || !height || width > FVM_BITMAP_MAX_EXTENT || height > FVM_BITMAP_MAX_EXTENT)
     {
-        delete storage;
-        return result;
+        return FVM_INVALID_ARGUMENT;
     }
-    object->resource_kind = bitmap_kind;
-    /* [GC:] Transfer native pixel ownership only after the managed resource exists. */
-    object->resource = storage;
-    /* [GC:] Native pixel cleanup remains independent of script finalizers. */
-    object->release_resource = release;
-    /* [GC:] Return the completed managed edge for resource-dictionary adoption. */
-    *out = managed(object);
-    return FVM_OK;
+    /* [GC:] Borrow only the registered native class and its direct data
+     * prototype. Never call a getter, watcher, guest constructor or global.
+     * RU: Заимствовать зарегистрированный встроенный класс и его прямой
+     * прототип без геттера, watcher, конструктора гостя или глобального имени. */
+    FVM_NativeCallGuard guard(c);
+    fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::iterator registered =
+        c->constructors.find("flash.display.BitmapData");
+    if (registered == c->constructors.end() || registered->second.callback != constructor ||
+        !registered->second.root || registered->second.root->owner != c)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Object *klass = registered->second.root;
+    const FVM_Value *prototype = klass->properties.get("prototype");
+    if (klass->accessors.get_entry("prototype") || klass->watchers.get_entry("prototype") ||
+        !prototype || prototype->type != FVM_VALUE_OBJECT || !prototype->object || prototype->object->owner != c)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    std::auto_ptr<FVM_BitmapState> storage(new FVM_BitmapState);
+    fill_storage(*storage, width, height, alpha, argb);
+    return publish_native_pixels(c, storage.release(), prototype->object, out);
 }
 
 

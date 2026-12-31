@@ -2,7 +2,7 @@
 
 [Русский](FRENEWOBJECT.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Array access](FREGETARRAYELEMENTAT.md)
 
-Construct a new built-in Object, Array or ByteArray in the current live owner callback of the FlashVM FRE source adapter.
+Construct a new built-in Object, Array, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -19,13 +19,16 @@ Link with `flashvm`. The NUL-terminated, valid UTF-8 class name is case-sensitiv
 
 - `flash.utils.ByteArray` (also `flash.utils::ByteArray` and `ByteArray`): no arguments creates an empty local big-endian buffer with position=0 and the AVM2 domain’s defaultObjectEncoding (AMF3 for direct host callbacks). Then [set length](FRESETOBJECTPROPERTY.md) and fill using [FREAcquireByteArray](FREACQUIREBYTEARRAY.md).
 
+- `flash.display.BitmapData` (also `flash.display::BitmapData` and `BitmapData`): two required exact integer Numbers width/height (1–2880), optional exact Boolean transparent (default true), optional exact uint Number ARGB fill (default 0xffffffff). Uses the registered native type and its direct data prototype, without a getter, watcher or guest constructor; absent/altered descriptor is rejected. Opaque mode forces alpha to 255. The frame pays 4×width×height bytes plus token roots; [BitmapData acquisition](FREACQUIREBITMAPDATA2.md) has a separate temporary budget.
+
 Provide `argv` for nonzero `argc` and a writable non-null `object`. On success a fresh callback token roots the object until return. Return it to the caller or use it with other FRE operations; never retain the handle across calls. No guest class lookup, property dispatch, constructor execution or coercion occurs; a replaced guest global cannot supply the constructor. An optional `thrownException` is never written, since this subset does not execute guest code. Failure leaves `object` unchanged.
 
 | Status | Meaning |
 | --- | --- |
 | FRE_WRONG_THREAD | No active callback on this thread |
 | FRE_ILLEGAL_STATE | No live owner, an acquired bitmap/byte view, absent built-in prototype, exhausted token or execution work budget |
-| FRE_INVALID_ARGUMENT | Missing pointer, invalid name, unsupported Object/ByteArray arguments, invalid Array length |
+| FRE_INVALID_ARGUMENT | Missing pointer, invalid name, unsupported Object/ByteArray arguments, invalid BitmapData dimensions/fill or Array length |
+| FRE_TYPE_MISMATCH | BitmapData argument is not an exact Number/Boolean |
 | FRE_INVALID_OBJECT | Unknown, stale or foreign argument token |
 | FRE_NO_SUCH_NAME | Valid class name outside the supported class subset |
 | FRE_INSUFFICIENT_MEMORY | Allocation failure or budget exceeded |

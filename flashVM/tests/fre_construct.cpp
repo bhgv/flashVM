@@ -10,6 +10,7 @@
 #include "../src/avm2/byte_array.hpp"
 #include "../src/avm2/loader.hpp"
 #include "../src/standard/movieclip_storage.hpp"
+#include "../src/standard/bitmap_state.hpp"
 #include "flashvm/air.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/fre.h"
@@ -118,6 +119,70 @@ bool exercise_bytes(bool guest, FREObject &byte)
 }
 
 
+/* [GC:] EN: Construct, acquire and edit independently owned native pixels;
+ * reject malformed input, active views and an altered prototype descriptor.
+ * RU: Создать, захватить и изменить независимые пиксели; отклонить неверные
+ * аргументы, действующий захват и изменённый дескриптор прототипа. */
+bool exercise_bitmap(bool guest, FREObject &bitmap)
+{
+    FREObject sentinel = reinterpret_cast<FREObject>(static_cast<uintptr_t>(-1));
+    FREObject result = sentinel, exception = sentinel, zero = 0;
+    FREObject args[4] = {0,0,0,0};
+    CHECK(FRENewObjectFromUint32(2,&args[0]) == FRE_OK);
+    CHECK(FRENewObjectFromUint32(3,&args[1]) == FRE_OK);
+    CHECK(FRENewObjectFromBool(1,&args[2]) == FRE_OK);
+    CHECK(FRENewObjectFromUint32(0x12345678U,&args[3]) == FRE_OK);
+    CHECK(FRENewObject(name("BitmapData"),1,args,&result,&exception) == FRE_INVALID_ARGUMENT);
+    FREObject stale[] = {sentinel,args[1]};
+    CHECK(FRENewObject(name("BitmapData"),2,stale,&result,&exception) == FRE_INVALID_OBJECT);
+    CHECK(FRENewObjectFromUint32(0,&zero) == FRE_OK);
+    FREObject invalid[] = {zero,args[1]};
+    CHECK(FRENewObject(name("BitmapData"),2,invalid,&result,&exception) == FRE_INVALID_ARGUMENT);
+    invalid[0] = args[2];
+    CHECK(FRENewObject(name("BitmapData"),2,invalid,&result,&exception) == FRE_TYPE_MISMATCH);
+    CHECK(result == sentinel && exception == sentinel);
+    fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::iterator registered =
+        probe.owner->constructors.find("flash.display.BitmapData");
+    CHECK(registered != probe.owner->constructors.end());
+    FVM_Object *klass = registered->second.root;
+    CHECK(klass);
+    // A watcher descriptor must not get invoked, nor be bypassed as a guest constructor.
+    klass->watchers["prototype"] = klass;
+    CHECK(FRENewObject(name("BitmapData"),4,args,&result,&exception) == FRE_ILLEGAL_STATE);
+    klass->watchers.erase("prototype");
+    CHECK(result == sentinel && exception == sentinel);
+    CHECK(FRENewObject(name("flash.display::BitmapData"),4,args,&bitmap,&exception) == FRE_OK &&
+        typed(bitmap,FRE_TYPE_BITMAPDATA) && exception == sentinel);
+    FREBitmapData2 view;
+    CHECK(FREAcquireBitmapData2(bitmap,&view) == FRE_OK && view.width == 2 && view.height == 3 &&
+        view.hasAlpha && !view.isPremultiplied && !view.isInvertedY && view.lineStride32 == 2);
+    for (unsigned i = 0; i < 6; ++i)
+    {
+        CHECK(view.bits32[i] == 0x12345678U);
+    }
+    CHECK(FRENewObject(name("BitmapData"),2,args,&result,&exception) == FRE_ILLEGAL_STATE);
+    view.bits32[0] = 0xaaff1100U;
+    view.bits32[1] = 0;
+    CHECK(FREInvalidateBitmapDataRect(bitmap,0,0,1,1) == FRE_OK);
+    CHECK(FREReleaseBitmapData(bitmap) == FRE_OK);
+    if (!guest)
+    {
+        CHECK(fvm_gc_collect(probe.owner,0) == FVM_OK);
+    }
+    CHECK(FREAcquireBitmapData2(bitmap,&view) == FRE_OK && view.bits32[0] == 0xaaff1100U &&
+        view.bits32[1] == 0x12345678U);
+    CHECK(FREReleaseBitmapData(bitmap) == FRE_OK);
+    CHECK(FRENewObjectFromBool(0,&args[2]) == FRE_OK);
+    CHECK(FRENewObject(name("flash.display.BitmapData"),4,args,&result,0) == FRE_OK);
+    CHECK(FREAcquireBitmapData2(result,&view) == FRE_OK && !view.hasAlpha && view.bits32[0] == 0xff345678U);
+    CHECK(FREReleaseBitmapData(result) == FRE_OK);
+    CHECK(FRENewObject(name("BitmapData"),2,args,&result,0) == FRE_OK);
+    CHECK(FREAcquireBitmapData2(result,&view) == FRE_OK && view.hasAlpha && view.bits32[5] == 0xffffffffU);
+    CHECK(FREReleaseBitmapData(result) == FRE_OK);
+    return true;
+}
+
+
 /* [GC:] EN: Check error outputs, sparse length and packed values, restoring
  * the independent root even after an explicit collection in private dispatch.
  * RU: Проверить выходы отказа, разреженную длину и элементы; удержать корень
@@ -162,13 +227,15 @@ bool exercise(uint32_t argc, FREObject argv[], FREObject &out)
     CHECK(FRENewObjectFromUTF8(sizeof(sample),sample,&text) == FRE_OK);
     FREObject byte = 0;
     CHECK(exercise_bytes(argc != 0, byte));
-    FREObject items[] = {text,0,obj,sparse,byte};
-    CHECK(FRENewObject(name("Array"),5,items,&out,&exception) == FRE_OK && exception == sentinel);
+    FREObject bitmap = 0;
+    CHECK(exercise_bitmap(argc != 0,bitmap));
+    FREObject items[] = {text,0,obj,sparse,byte,bitmap};
+    CHECK(FRENewObject(name("Array"),6,items,&out,&exception) == FRE_OK && exception == sentinel);
     if (!argc)
     {
         CHECK(fvm_gc_collect(probe.owner,0) == FVM_OK);
     }
-    CHECK(FREGetArrayLength(out,&length) == FRE_OK && length == 5);
+    CHECK(FREGetArrayLength(out,&length) == FRE_OK && length == 6);
     CHECK(FREGetArrayElementAt(out,0,&cell) == FRE_OK);
     const uint8_t *bytes = 0;
     CHECK(FREGetObjectAsUTF8(cell,&length,&bytes) == FRE_OK && length == sizeof(sample) &&
@@ -205,6 +272,26 @@ FREObject budget(FREContext, void *, uint32_t, FREObject[])
 }
 
 
+/* EN: Exact logical BitmapData budget, including the numeric token, rooted
+ * result and its four-byte pixel. RU: Точный логический бюджет BitmapData:
+ * числовой токен, корень результата и четыре байта пикселя. */
+FREObject bitmap_budget(FREContext, void *, uint32_t, FREObject[])
+{
+    FREObject result = reinterpret_cast<FREObject>(static_cast<uintptr_t>(-1));
+    FREObject prior = result, exception = result, side = 0;
+    if (FRENewObjectFromUint32(1,&side) != FRE_OK)
+    {
+        probe.valid = false;
+        return 0;
+    }
+    FREObject args[] = {side,side};
+    const FREResult status = FRENewObject(name("BitmapData"),2,args,&result,&exception);
+    probe.valid = exception == prior && (probe.short_budget ?
+        status == FRE_INSUFFICIENT_MEMORY && result == prior : status == FRE_OK && result);
+    return probe.valid && !probe.short_budget ? result : 0;
+}
+
+
 /* EN: Register constructor probe, refusing use from a lifecycle callback.
  * RU: Зарегистрировать проверку конструктора, отклоняя вызов из инициализации. */
 void publish(void *, const uint8_t *, FREContext, uint32_t *count, const FRENamedFunction **table)
@@ -232,7 +319,7 @@ bool returned(const FVM_Value &out)
 {
     CHECK(out.type == FVM_VALUE_OBJECT && out.object->resource_kind == FVM_RESOURCE_ARRAY);
     FVM_Object &array = *out.object;
-    CHECK(array.resource_result.number == 5 && array.indexed.size() == 5);
+    CHECK(array.resource_result.number == 6 && array.indexed.size() == 6);
     const FVM_Value *text = array.indexed.get(0);
     const FVM_Value *plain = array.indexed.get(2);
     const FVM_Value *sparse = array.indexed.get(3);
@@ -246,6 +333,13 @@ bool returned(const FVM_Value &out)
     fvm_avm2::ByteArray *data = fvm_avm2::byte_array(probe.owner,*byte);
     CHECK(data && data->position == 3 && data->encoding == 3 && data->little && data->data.size() == 3 &&
         data->data[0] == 1 && data->data[1] == 2 && data->data[2] == 3);
+    const FVM_Value *bitmap = array.indexed.get(5);
+    CHECK(bitmap && bitmap->type == FVM_VALUE_OBJECT);
+    FVM_BitmapState *pixels = fvm_bitmap_pixels(bitmap->object);
+    CHECK(pixels && pixels->width == 2 && pixels->height == 3 && pixels->transparent &&
+        pixels->pixels.size() == 24 && pixels->pixels[0] == 255 && pixels->pixels[1] == 17 &&
+        pixels->pixels[2] == 0 && pixels->pixels[3] == 170 && pixels->pixels[4] == 52 &&
+        pixels->pixels[5] == 86 && pixels->pixels[6] == 120 && pixels->pixels[7] == 18);
     return true;
 }
 
@@ -293,8 +387,8 @@ bool direct(FVM_Context *owner, unsigned scenario)
 {
     CHECK(fvm_standard_install(owner) == FVM_OK);
     FVM_Value result;
-    probe.short_budget = scenario == 2;
-    CHECK(fvm_fre_invoke(owner,&probe,scenario ? budget : create,0,0,0,&result) == FVM_OK && probe.valid);
+    probe.short_budget = scenario == 2 || scenario == 6;
+    CHECK(fvm_fre_invoke(owner,&probe,scenario >= 5 ? bitmap_budget : scenario ? budget : create,0,0,0,&result) == FVM_OK && probe.valid);
     if (!scenario)
     {
         CHECK(returned(result));
@@ -302,6 +396,13 @@ bool direct(FVM_Context *owner, unsigned scenario)
     else if (probe.short_budget)
     {
         CHECK(result.type == FVM_VALUE_NULL);
+    }
+    else if (scenario == 5)
+    {
+        CHECK(result.type == FVM_VALUE_OBJECT);
+        FVM_BitmapState *pixels = fvm_bitmap_pixels(result.object);
+        CHECK(pixels && pixels->width == 1 && pixels->height == 1 && pixels->pixels.size() == 4 &&
+            pixels->pixels[0] == 255 && pixels->pixels[3] == 255);
     }
     else
     {
@@ -322,7 +423,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned i = 0; i < 5; ++i)
+    for (unsigned i = 0; i < 7; ++i)
     {
         if (i == 4 && !fvm_jit_available())
         {
@@ -339,12 +440,16 @@ int main()
         {
             config.memory_limit_bytes = 3*sizeof(FVM_Value)-(i == 2 ? 1U : 0U);
         }
+        if (i == 5 || i == 6)
+        {
+            config.memory_limit_bytes = 3*sizeof(FVM_Value)+4U-(i == 6 ? 1U : 0U);
+        }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
         {
             return 1;
         }
         probe.owner = owner;
-        const bool ok = i < 3 ? direct(owner,i) : run(owner,i == 3 ? FVM_EXECUTION_INTERPRETER : FVM_EXECUTION_JIT);
+        const bool ok = i < 3 || i >= 5 ? direct(owner,i) : run(owner,i == 3 ? FVM_EXECUTION_INTERPRETER : FVM_EXECUTION_JIT);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE constructors %u %s\n",i,ok ? "PASS" : "FAIL");

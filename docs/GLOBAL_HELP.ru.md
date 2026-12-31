@@ -2,7 +2,7 @@
 
 [ModelIO · Объединение GLB-сцены](../common/modelio/doc/modelio_gltf_decode_scene_geometry.ru.md)
 
-[R55 · Именованные конструкторы Object/Array/ByteArray FRE](../flashVM/doc/FRENEWOBJECT.ru.md) · [ModelIO · Преобразование статических экземпляров GLB](../common/modelio/doc/modelio_gltf_bake_mesh.ru.md).
+[R55 · Именованные конструкторы Object/Array/ByteArray/BitmapData FRE](../flashVM/doc/FRENEWOBJECT.ru.md) · [ModelIO · Преобразование статических экземпляров GLB](../common/modelio/doc/modelio_gltf_bake_mesh.ru.md).
 
 [BitmapData.drawMesh3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) · [fvm_stage3d_mesh_renderer_info](../flashVM/doc/FVM_STAGE3D_MESH_RENDERER_INFO.ru.md)
 

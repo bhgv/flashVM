@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Construct trusted native Object, Array and ByteArray instances in a live
+ * [GC:] EN: Construct trusted native Object, Array, ByteArray and BitmapData instances in a live
  * FRE callback, without resolving guest globals or executing constructors.
- * RU: Создавать встроенные Object, Array и ByteArray в действующем вызове FRE,
+ * RU: Создавать встроенные Object, Array, ByteArray и BitmapData в действующем вызове FRE,
  * не разрешая глобальные имена гостя и не выполняя его конструкторы.
  */
 #include "fre_collections.hpp"
@@ -12,7 +12,10 @@
 #include "../avm2/loader.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/numeric_constants.h"
 #include "../standard/base_state.hpp"
+#include "../standard/bitmap_state.hpp"
+#include "../standard/bitmap_pixel_constants.h"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/fre.h"
 #include <cmath>
@@ -20,7 +23,7 @@
 namespace
 {
 using fvm_fre::Frame;
-enum ClassKind { PlainObject, Array, ByteArray }; /* Trusted builtin identities / Встроенные типы. */
+enum ClassKind { PlainObject, Array, ByteArray, BitmapData }; /* Trusted builtin identities / Встроенные типы. */
 
 
 /* EN: Match an exact bounded UTF-8 class name; never resolve guest classes.
@@ -49,6 +52,11 @@ FREResult select_class(const uint8_t *name, ClassKind &kind)
         !std::strcmp(bytes, "ByteArray"))
     {
         kind = ByteArray;
+    }
+    else if (!std::strcmp(bytes, "flash.display.BitmapData") ||
+        !std::strcmp(bytes, "flash.display::BitmapData") || !std::strcmp(bytes, "BitmapData"))
+    {
+        kind = BitmapData;
     }
     else
     {
@@ -166,6 +174,71 @@ FREResult construct_bytes(Frame &frame, FVM_ExecutionWorkScope &work, uint32_t a
 }
 
 
+/* [GC:] EN: Construct a live native BitmapData from exact primitive tokens.
+ * Charge its one RGBA allocation before publication; views later have their
+ * own temporary budget. RU: Создать живой BitmapData из точных примитивов.
+ * Учесть единственное выделение RGBA до публикации; захват имеет свой бюджет. */
+FREResult construct_bitmap(Frame &frame, FVM_ExecutionWorkScope &work, uint32_t argc,
+    FREObject argv[], FREObject *out)
+{
+    if (argc < 2 || argc > 4)
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    const FVM_Value *args[4] = {0,0,0,0};
+    for (uint32_t i = 0; i < argc; ++i)
+    {
+        args[i] = frame.find(argv[i]);
+        if (!args[i])
+        {
+            return FRE_INVALID_OBJECT;
+        }
+    }
+    if (args[0]->type != FVM_VALUE_NUMBER || args[1]->type != FVM_VALUE_NUMBER ||
+        (argc > 2 && args[2]->type != FVM_VALUE_BOOLEAN) || (argc > 3 && args[3]->type != FVM_VALUE_NUMBER))
+    {
+        return FRE_TYPE_MISMATCH;
+    }
+    const double width = args[0]->number, height = args[1]->number;
+    const double color = argc > 3 ? args[3]->number : FVM_BITMAP_DEFAULT_ARGB;
+    if (!(width >= 1 && width <= FVM_BITMAP_MAX_EXTENT && std::floor(width) == width &&
+          height >= 1 && height <= FVM_BITMAP_MAX_EXTENT && std::floor(height) == height &&
+          color >= 0 && color <= FVM_UINT32_MAX_NUMBER && std::floor(color) == color))
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    const size_t bytes = static_cast<size_t>(width)*static_cast<size_t>(height)*FVM_BITMAP_RGBA_BYTES;
+    const size_t roots = 2U*sizeof(FVM_Value);
+    if (frame.available < roots || bytes > frame.available-roots)
+    {
+        return FRE_INSUFFICIENT_MEMORY;
+    }
+    FVM_Result status = work.step();
+    if (status == FVM_OK)
+    {
+        status = fvm_avm2::charge_byte_array(work, bytes);
+    }
+    FVM_Value bitmap;
+    if (status == FVM_OK)
+    {
+        status = fvm_bitmap_create_solid(frame.owner, static_cast<unsigned int>(width),
+            static_cast<unsigned int>(height), argc < 3 || args[2]->boolean != 0,
+            static_cast<unsigned long>(color), &bitmap);
+    }
+    if (status != FVM_OK)
+    {
+        return fvm_fre_collections::result(status);
+    }
+    FVM_ObjectRootScope root(frame.owner, bitmap.object);
+    const FREResult stored = frame.store(bitmap, out, true);
+    if (stored == FRE_OK)
+    {
+        frame.available -= bytes;
+    }
+    return stored;
+}
+
+
 /* [GC:] EN: Allocate trusted storage, root it while copying own Array cells,
  * and publish one retained handle. No caller output changes on error.
  * RU: Выделить доверенное хранилище, удержать при копировании ячеек Array
@@ -255,8 +328,15 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
-        return kind == ByteArray ? construct_bytes(*frame, work, argc, object) :
-            construct(*frame, work, kind == Array, argc, argv, object);
+        if (kind == ByteArray)
+        {
+            return construct_bytes(*frame, work, argc, object);
+        }
+        if (kind == BitmapData)
+        {
+            return construct_bitmap(*frame, work, argc, argv, object);
+        }
+        return construct(*frame, work, kind == Array, argc, argv, object);
     }
     catch (const std::bad_alloc &)
     {

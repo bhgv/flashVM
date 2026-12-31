@@ -227,11 +227,13 @@ FVM_API FREResult FRESetArrayLength(FREObject arrayOrVector, uint32_t length);
 FVM_API FREResult FRESetArrayElementAt(FREObject arrayOrVector, uint32_t index, FREObject value);
 
 /* [GC:] EN: Construct a trusted local Object (no args or null) or Array
- * (sparse length or own packed values), or ByteArray (no args). No guest name lookup, coercion or
+ * (sparse length or own packed values), ByteArray (no args), BitmapData (width, height,
+ * optional transparency and ARGB). No guest name lookup, coercion or
  * scripted constructor; only a live owner callback. Leave outputs on failure
  * and optional thrownException unchanged in all cases.
  * RU: Создать локальный встроенный Object (без аргументов или null) или
- * Array (разреженная длина или собственные элементы), ByteArray (без аргументов). Без поиска имён,
+ * Array (разреженная длина или собственные элементы), ByteArray (без аргументов),
+ * BitmapData (ширина, высота, необязательные прозрачность и ARGB). Без поиска имён,
  * преобразования и скриптового конструктора; только вызов владельца.
  * При отказе выходы неизменны, thrownException всегда неизменен. */
 FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
