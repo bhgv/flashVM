@@ -1,5 +1,7 @@
 # SWF 10–43 progress
 
+**0.2986 · R17 / ModelIO.** [Bounded GLES rasterization](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): clear and draw only within readback bounds, empty frames allocate and draw nothing; pixel parity and cache preservation tested on GLES.
+
 **0.2981 · R17 / ModelIO.** [Shared-point preflight](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): indexed meshes project referenced points once per frame, retaining a map only with at least 25% fewer projections; exact bounds and work limits stay unchanged. [Parity test](../tests/graphics_gles_model_preview.cpp).
 
 **0.2977 · R17 / ModelIO.** [Reusable RGBA scratch](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): one exact-sized owner buffer exchanged with BitmapData after a successful charged draw; no repeated same-size allocation. [Clone while locked](../tests/bitmap_clone_lock.cpp) preserves independent model/pixels and frozen-picture ownership.

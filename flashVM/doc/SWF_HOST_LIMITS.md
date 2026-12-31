@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.2986** · [R17 · Bounded GPU model preview](AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Admitted scissor, empty frames skip draw commands; 100 paired frames matched on llvmpipe, physical GPU remains untested.
+
 **0.2915** · [R17 · Automatic GPU selection and Stage3D checks](STAGE3D_GLES.md). Baseline and baselineConstrained can use GLES 3 with CPU fallback. The probe and two-scene comparison passed on software Mesa. No physical adapter was available. Physical Linux, Android and Windows runs and measurements of frame time and resources are outstanding.
 
 **0.2904** · [R55 · Exact 32-bit integers in FRE](FRE_ADAPTER.md#integers). FlashVM stores integers as Number and preserves all 32 bits. Reads also accept Boolean as 0 or 1. A fraction, NaN, infinity or an out-of-range value is rejected without changing the result.

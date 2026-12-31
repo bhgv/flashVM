@@ -188,6 +188,22 @@ bool edges(const FvmGl *gl, FvmGlesPreview &cache, size_t count)
 }
 
 
+/* EN: Initialize the known background without reading any GPU pixels.
+ * RU: Заполнить известный фон без чтения пикселей GPU. */
+void background(unsigned int width, unsigned int height, bool transparent, unsigned char *pixels)
+{
+    const size_t bytes = static_cast<size_t>(width)*height*4U;
+    std::memset(pixels, 0, bytes);
+    if (!transparent)
+    {
+        for (size_t i = 3; i < bytes; i += 4)
+        {
+            pixels[i] = 255;
+        }
+    }
+}
+
+
 /* EN: Transfer only a trusted conservative rectangle. The full caller
  * scratch becomes the top-down image, including a known clear color.
  * Pack directly at the destination stride; restore GL pack row length.
@@ -202,14 +218,7 @@ bool readback(const FvmGl *gl, unsigned int width, unsigned int height,
     const unsigned int rows = region.bottom-region.top;
     if (columns != width || rows != height)
     {
-        std::memset(pixels, 0, stride*height);
-        if (!transparent)
-        {
-            for (size_t i = 3; i < stride*height; i += 4)
-            {
-                pixels[i] = 255;
-            }
-        }
+        background(width, height, transparent, pixels);
     }
     if (columns && rows)
     {
@@ -324,6 +333,16 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     {
         return false;
     }
+    /* EN: Proven empty admission needs neither GPU storage nor a draw.
+     * Preserve the retained cache for the next visible frame.
+     * RU: Доказанно пустая область не требует памяти и вывода GPU.
+     * Сохраняем кеш для следующего видимого кадра. */
+    if (read.left == read.right || read.top == read.bottom)
+    {
+        background(width, height, transparent, pixels);
+        cache.readback_pixels = 0;
+        return true;
+    }
     if (!program(gl, cache) || !geometry(gl, cache, vertices, count, revision) ||
         (wire && !edges(gl, cache, count)) || !target(gl, cache, width, height))
     {
@@ -331,7 +350,20 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     }
     gl->glDisable(GL_BLEND);
     gl->glDisable(GL_CULL_FACE);
-    gl->glDisable(GL_SCISSOR_TEST);
+    /* EN: Clear and rasterize only pixels that can be read back. All other
+     * scratch pixels receive the known background; the private FBO is not
+     * visible to consumers. RU: Очищать и рисовать только область чтения;
+     * остальные пиксели рабочей копии получают известный фон. FBO приватен. */
+    const bool clipped = read.left || read.top || read.right != width || read.bottom != height;
+    if (clipped)
+    {
+        gl->glEnable(GL_SCISSOR_TEST);
+        gl->glScissor(read.left, height-read.bottom, read.right-read.left, read.bottom-read.top);
+    }
+    else
+    {
+        gl->glDisable(GL_SCISSOR_TEST);
+    }
     gl->glDisable(GL_STENCIL_TEST);
     gl->glDisable(GL_DITHER);
     gl->glEnable(GL_DEPTH_TEST);
@@ -357,6 +389,10 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     else
     {
         gl->glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(count));
+    }
+    if (clipped)
+    {
+        gl->glDisable(GL_SCISSOR_TEST);
     }
     if (!readback(gl, width, height, transparent, read, pixels))
     {

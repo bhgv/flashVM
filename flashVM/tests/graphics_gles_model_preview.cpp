@@ -119,6 +119,47 @@ bool readback_cases(const FvmGl *gl, FvmGlesPreview &cache)
 }
 
 
+/* EN: Empty admissions must not create or replace retained GL resources.
+ * RU: Пустая область не создаёт и не изменяет ресурсы GL. */
+bool empty_frames(const FvmGl *gl)
+{
+    FvmGlesPreview cache = {};
+    unsigned char pixels[Edge*Edge*4U];
+    const FvmPreviewCamera camera = {{{1,0,0,0},{0,1,0,0},{0,0,1,0}}, 8, 16, 16};
+    const FvmPreviewRect empty = {0,0,0,0};
+    for (unsigned int pass = 0; pass < 2; ++pass)
+    {
+        std::memset(pixels, 127, sizeof(pixels));
+        const bool transparent = pass == 0;
+        if (!fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, transparent,
+                pixels, true, &empty, 1) ||
+            cache.program || cache.array || cache.buffer || cache.edges || cache.framebuffer ||
+            cache.color || cache.depth || cache.geometry_uploads || cache.readback_pixels)
+        {
+            return false;
+        }
+        for (size_t i = 0; i < sizeof(pixels); ++i)
+        {
+            if (pixels[i] != (!transparent && i%4U == 3U ? 255 : 0))
+            {
+                return false;
+            }
+        }
+    }
+    bool ok = fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, false, 0, 1);
+    FvmGlesPreview prior;
+    std::memcpy(&prior, &cache, sizeof(prior));
+    ok = ok && fvm_gles_preview_draw(gl, cache, Model, 3, camera, Edge/2U, Edge, true, pixels,
+        true, &empty, 2) && !cache.readback_pixels;
+    prior.readback_pixels = 0;
+    ok = ok && !std::memcmp(&cache, &prior, sizeof(cache)) &&
+        fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, false, 0, 1) &&
+        cache.geometry_uploads == 1;
+    fvm_gles_preview_release(gl, cache);
+    return ok;
+}
+
+
 /* EN: A shared point fan must preserve both the budget and clipped region,
  * even at the limit. Test without a GPU, including distinct face attributes.
  * RU: Общие точки сохраняют бюджет и область, включая превышение предела,
@@ -328,7 +369,7 @@ int main()
     }
     const FvmGl *gl = fvm_egl_gl(owner);
     FvmGlesPreview cache = {};
-    const bool success = exercise(gl, cache) && readback_cases(gl, cache) && revisions(gl, cache);
+    const bool success = exercise(gl, cache) && readback_cases(gl, cache) && empty_frames(gl) && revisions(gl, cache);
     std::printf("Retained model cache on %s: %s\n", fvm_egl_renderer(owner), success ? "PASS" : "FAIL");
     fvm_gles_preview_release(gl, cache);
     fvm_egl_leave(owner);

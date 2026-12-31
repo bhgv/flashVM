@@ -60,11 +60,15 @@ struct FvmPreviewRect
  * geometry until return. A nonzero revision identifies immutable geometry
  * within the owning VM context; zero compares exact copied bytes. Write only
  * a complete top-down RGBA image; no depth transfer. Region bounds all
- * fragments, NULL reads the whole target. False requests CPU.
+ * fragments, NULL reads the whole target. The trusted region also restricts
+ * clear and rasterization; empty regions complete without GPU draw or transfer.
+ * False requests CPU.
  * RU: Попытаться вывести модель GLES. Проверенные вершины заимствуются на
  * вызов, ненулевой revision обозначает неизменные вершины контекста; ноль включает
  * точное сравнение байтов. Записать полный RGBA сверху вниз без
  * чтения глубины. Region ограничивает все фрагменты, NULL читает всю цель.
+ * Область ограничивает очистку и растеризацию; пустая область не требует
+ * вывода GPU или передачи пикселей.
  * False означает повтор на CPU. */
 bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,

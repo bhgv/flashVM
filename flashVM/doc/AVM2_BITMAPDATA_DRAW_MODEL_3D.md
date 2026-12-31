@@ -26,6 +26,8 @@ regression checks unchanged viewport bytes and unchanged CPU/GLES draw counters
 at the zoom limit; changing the camera still submits a fresh frame, including
 after switching the renderer policy.
 
+Since v0.2986 the same trusted rectangle bounds GPU color/depth clear and rasterization using GL scissor. A proven empty rectangle writes only the background, without allocating or replacing GPU resources, uploading geometry, submitting primitives, or transferring pixels. The GLES path still completes a logical preview frame (the existing path result and frame counters are retained); it is not a hardware draw benchmark. Tests compare all pixels to unscissored full readback and verify that empty frames, including a change of dimensions/revision, preserve the retained cache. CPU composition and full bitmap publication remain.
+
 With wire=true GLES3 draws all edges in 0x7be6ed without depth testing. A single GL_LINES draw uses up to 24576 retained uint16 indices (six per face), rebuilt only when the corner count changes. Admission bounds padded clipped edge spans instead of triangle areas. On rejection or with CPU policy the result is 0 and pixels are unchanged; the viewer draws its Graphics fallback without a face sort. Hardware line antialiasing can differ from Graphics.
 
 ```as3
