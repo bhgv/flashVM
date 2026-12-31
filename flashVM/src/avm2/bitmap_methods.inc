@@ -3,6 +3,8 @@
  * RU: Проверенные сигнатуры диспетчера ресурсов AVM2.
  */
 const AssetMethod Methods[] = {
+    {"setModel3D", BitmapDataType, 2, 2, {ArrayType, ArrayType}, false},
+    {"drawModel3D", BitmapDataType, 1, 1, {ArrayType}, true},
     {"drawMesh3D", BitmapDataType, 1, 1, {ArrayType}, true},
     {"getPixel", BitmapDataType, 2, 2, {IntType, IntType}, false},
     {"getPixel32", BitmapDataType, 2, 2, {IntType, IntType}, false},

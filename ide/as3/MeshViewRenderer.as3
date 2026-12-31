@@ -1,0 +1,38 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Retain a native preview model until the mesh or skinned point array changes.
+ * RU: Хранить нативную модель до смены сетки или массива деформированных точек.
+ */
+package desktop {
+    public final class MeshViewRenderer {
+        private var points:* = null; // EN/RU: Uploaded point identity / загруженные точки.
+        private var faces:* = null; // EN/RU: Uploaded face identity / загруженные грани.
+
+        // EN: Render by updating five camera values only. A changed pose gets a new point array.
+        // RU: Обновить лишь пять параметров камеры. Новая поза получает новый массив точек.
+        public function draw(bitmap:*, mesh:*, yaw:Number, pitch:Number, size:Number, panX:Number, panY:Number):Number {
+            var path:Number = 0;
+            if (this.points !== mesh.points || this.faces !== mesh.faces) {
+                if (!bitmap.setModel3D(mesh.points, mesh.faces)) {
+                    return MeshProjection.raster(bitmap, mesh.faces,
+                        MeshProjection.project(mesh.points, yaw, pitch, size), panX-12, panY-54);
+                }
+                this.points = mesh.points;
+                this.faces = mesh.faces;
+            }
+            path = bitmap.drawModel3D([yaw, pitch, size, 298+panX, 159+panY]);
+            if (path == 0) {
+                return MeshProjection.raster(bitmap, mesh.faces,
+                    MeshProjection.project(mesh.points, yaw, pitch, size), panX-12, panY-54);
+            }
+            return path;
+        }
+
+        // EN: Release native geometry and the AS identities on viewer close.
+        // RU: Освободить нативную геометрию и ссылки AS при закрытии просмотра.
+        public function clear(bitmap:*):void {
+            bitmap.setModel3D([], []);
+            this.points = null;
+            this.faces = null;
+        }
+    }
+}

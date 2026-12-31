@@ -5,6 +5,7 @@
  * Отдельное устройство публикует готовое изображение с тестом глубины в BitmapData.
  */
 #include "bitmap.hpp"
+#include "bitmap_mesh_private.hpp"
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "../standard/bitmap_state.hpp"
@@ -15,16 +16,14 @@
 #include <cstring>
 
 #define FVM_MESH_MAX_FACES 4096U   /* One bounded AS3 call / Один вызов AS3. */
-#define FVM_MESH_FIELDS 10U        /* Three (x,y,z) and RGB / Три (x,y,z) и RGB. */
 #define FVM_MESH_FLOATS 8U         /* Position and colour / Позиция и цвет. */
-#define FVM_MESH_STRIDE 32U        /* Packed vertex bytes / Байт в вершине. */
 #define FVM_MESH_MAX_XY 1048576.0  /* Pixel coordinate magnitude / Модуль координаты. */
 #define FVM_MESH_MAX_RGB 16777215U /* Exact opaque RGB / Точный цвет RGB. */
 #define FVM_MESH_XYZW 228U         /* AGAL identity swizzle / Порядок xyzw. */
 
 namespace fvm_avm2
 {
-namespace
+namespace mesh_detail
 {
 
 
@@ -74,7 +73,7 @@ FVM_Result program(FVM_GraphicsDevice *device)
  * spending the old resources. No PlaneContext, guest bindings or callbacks.
  * RU: Повторно использовать устройство владельца. Проверять смену политики
  * до замены. Без PlaneContext, гостевых привязок и обратных вызовов. */
-FVM_Result prepare(FVM_Stage3DHostState &host, unsigned int width, unsigned int height)
+FVM_Result prepare(FVM_Stage3DHostState &host, unsigned int width, unsigned int height, bool reference)
 {
     FVM_GraphicsDevice *device = host.mesh;
     FVM_Result result = FVM_OK;
@@ -102,6 +101,10 @@ FVM_Result prepare(FVM_Stage3DHostState &host, unsigned int width, unsigned int 
              (host.renderer == FVM_STAGE3D_GLES3 && !device->renderer.hardware))
     {
         result = fvm_graphics_accelerator_switch(device, host.renderer);
+    }
+    if (!reference)
+    {
+        return result;
     }
     if (result == FVM_OK && (device->info.width != width || device->info.height != height))
     {
@@ -263,7 +266,7 @@ FVM_Result BitmapOperation::draw_mesh(FVM_Object &target, const FVM_Value &array
             }
             row[j] = value.number;
         }
-        if (!triangle(row, width, height, vertices.begin() + i / FVM_MESH_FIELDS *
+        if (!mesh_detail::triangle(row, width, height, vertices.begin() + i / FVM_MESH_FIELDS *
             FVM_DRAW_TRIANGLE_VERTICES * FVM_MESH_STRIDE))
         {
             return FVM_OK;
@@ -280,14 +283,14 @@ FVM_Result BitmapOperation::draw_mesh(FVM_Object &target, const FVM_Value &array
         return result;
     }
     FVM_Stage3DHostState &host = target.owner->stage3d_host;
-    result = prepare(host, width, height);
+    result = mesh_detail::prepare(host, width, height, true);
     if (result != FVM_OK)
     {
         return result == FVM_UNSUPPORTED || result == FVM_INVALID_ARGUMENT ? FVM_OK : result;
     }
     FVM_GraphicsDevice *device = host.mesh;
     const unsigned long before = device->renderer.gles_draws;
-    result = submit(device, script.work, count, vertices.begin(), indices.begin());
+    result = mesh_detail::submit(device, script.work, count, vertices.begin(), indices.begin());
     if (result == FVM_OK)
     {
         result = fvm_graphics_device_copy_render_target(device, bitmap->pixels.begin(), width, height,

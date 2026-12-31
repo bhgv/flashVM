@@ -46,6 +46,6 @@ For fractional time steps use [Ctrl+Shift+wheel](viewer-3d-time.md).
 
 ## 4. Runtime graphics
 
-Open a model and read the status line. For solid faces the viewer calls [BitmapData.drawMesh3D](../../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.md) with a private D24 depth buffer. The next redraw uses the [player’s renderer policy](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md).
+Open a model and read the status line. For solid faces the viewer uploads the model once with [BitmapData.setModel3D](../../flashVM/doc/AVM2_BITMAPDATA_SET_MODEL_3D.md), then calls [BitmapData.drawModel3D](../../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md) with a five-number camera. GLES retains geometry and a private D24 framebuffer; changing the pose uploads new geometry. The next redraw uses the [player’s renderer policy](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md).
 
 The label reports the last completed pass. **CPU D24** means FlashVM software rasterization, **GLES3 SW** means a software GLES driver and **GPU GLES3** means hardware acceleration. **Graphics** is used for wireframe and as a fallback. The skeleton stays above the model.

@@ -19,6 +19,7 @@ package desktop {
         private var filename:String = ""; // EN/RU: Displayed model name / имя модели.
         private var standalone:Boolean = false; // EN/RU: Demo without editor / пример без редактора.
         private var buttons:* = [];  // EN/RU: Input targets / кнопки управления.
+        private var nativeMesh:* = new MeshViewRenderer(); // EN/RU: Retained model / сохранённая модель.
         private var surface:*;       // EN/RU: Depth-tested image / изображение с тестом глубины.
         private var picture:*;       // EN/RU: Layer below bones / слой под костями.
         private var layer:*;         // EN/RU: Projected polygons / проекции граней.
@@ -158,6 +159,8 @@ package desktop {
             this.draft = "";
             this.current = "";
             this.mesh = null;
+            var nativeMesh:* = this.nativeMesh;
+            nativeMesh.clear(this.surface);
             this.filename = "";
             var picker:* = this.picker;
             if (picker != null) {
@@ -324,6 +327,7 @@ package desktop {
             label.textColor = 0xbce5ed;
             var picture:* = this.picture;
             var renderer:Number = 0;
+            var nativeMesh:* = this.nativeMesh;
             var ink:* = layer.graphics;
             picture.visible = false;
             ink.clear();
@@ -333,16 +337,15 @@ package desktop {
             }
             var vertices:* = mesh.points;
             var faces:* = mesh.faces;
-            var screen:* = MeshProjection.project(vertices, this.yaw, this.pitch, this.size);
             layer.x = this.panX - 12;
             layer.y = this.panY - 54;
             if (!this.wire) {
-                renderer = MeshProjection.raster(this.surface, faces, screen, layer.x, layer.y);
+                renderer = nativeMesh.draw(this.surface, mesh, this.yaw, this.pitch, this.size, this.panX, this.panY);
             }
             if (renderer > 0) {
                 picture.visible = true;
             } else {
-                MeshProjection.draw(ink, faces, screen, this.wire);
+                MeshProjection.draw(ink, faces, MeshProjection.project(vertices, this.yaw, this.pitch, this.size), this.wire);
             }
             this.boneScreen = [];
             if (mesh is RigMesh3D && this.skeleton) {

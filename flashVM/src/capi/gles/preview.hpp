@@ -1,0 +1,38 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Retained GLES names for the private fixed-shader preview.
+ * RU: Сохранённые имена GLES для отдельного просмотра модели.
+ */
+#ifndef FVM_GLES_PREVIEW_HPP
+#define FVM_GLES_PREVIEW_HPP
+#include "../preview_mesh.hpp"
+#include "../../../ports/gles/egl_runtime.hpp"
+
+
+/* EN: Zero-initialized, single model and framebuffer per device.
+ * RU: Обнулённый кеш одной модели и framebuffer на устройство. */
+struct FvmGlesPreview
+{
+    GLuint program;     /* Fixed shader / Постоянный шейдер. */
+    GLuint array;       /* Vertex format / Формат вершин. */
+    GLuint buffer;      /* Model geometry / Геометрия модели. */
+    GLuint framebuffer; /* Private color and depth / Свой цвет и глубина. */
+    GLuint color;       /* RGBA8 texture / Текстура RGBA8. */
+    GLuint depth;       /* D24 texture / Текстура D24. */
+    FvmPreviewVertex *shadow; /* Exact cached geometry / Точная копия геометрии. */
+    size_t count;       /* Cached corner count / Число углов. */
+    unsigned int width; /* Allocated width / Ширина. */
+    unsigned int height;/* Allocated height / Высота. */
+};
+
+
+/* EN: Delete all names in the active context, or abandon them on context loss.
+ * RU: Удалить имена в активном контексте или сбросить при его потере. */
+void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache);
+
+
+/* EN: Draw one checked model and read color into caller-owned scratch.
+ * RU: Вывести проверенную модель и прочитать цвет в память вызывающего. */
+bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
+    const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels);
+#endif

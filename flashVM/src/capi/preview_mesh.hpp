@@ -1,0 +1,49 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Fixed-shader model preview data shared by the AVM2 adapter and GLES.
+ * RU: Данные просмотра модели с фиксированным шейдером для AVM2 и GLES.
+ */
+#ifndef FVM_PREVIEW_MESH_HPP
+#define FVM_PREVIEW_MESH_HPP
+#include <stddef.h>
+#include <stdint.h>
+
+#define FVM_PREVIEW_FACES 4096U /* Maximal flat-shaded triangles / Предел граней. */
+#define FVM_PREVIEW_POINTS (FVM_PREVIEW_FACES * 3U) /* Unique input points / Вершины. */
+#define FVM_PREVIEW_RADIUS 3.0 /* Camera at z=4, near plane at w=1 / Ближняя плоскость. */
+#define FVM_PREVIEW_ZOOM 1024.0 /* Radius in pixels / Радиус в пикселях. */
+#define FVM_PREVIEW_CENTRE 4096.0 /* Maximum centre offset in pixels / Смещение центра. */
+
+struct FVM_GraphicsDevice;
+
+
+/* EN: Expanded corners share a face normal and RGB (0..255).
+ * RU: У углов одной грани общая нормаль и RGB (0..255). */
+struct FvmPreviewVertex
+{
+    float position[3]; /* Model XYZ / Координаты модели. */
+    float normal[3];   /* Unit face normal or zero / Нормаль или ноль. */
+    float color[3];    /* Unlit RGB / Цвет без освещения. */
+};
+
+
+/* EN: Camera rotation rows and viewport geometry derived from checked angles.
+ * RU: Строки вращения камеры и геометрия окна из проверенных углов. */
+struct FvmPreviewCamera
+{
+    float rows[3][4]; /* XYZ rotation, padding / Вращение и дополнение. */
+    float size;       /* Camera scale in pixels / Масштаб в пикселях. */
+    float x;          /* Horizontal centre in pixels / Центр по X. */
+    float y;          /* Vertical centre in pixels / Центр по Y. */
+};
+
+
+/* EN: Try the fixed GLES preview on the current device. Borrow validated
+ * geometry until return; cache compares exact copied vertex bytes. Write only
+ * a complete top-down RGBA image; no depth transfer. False requests CPU.
+ * RU: Попытаться вывести модель GLES. Проверенные вершины заимствуются на
+ * вызов, кеш сравнивает точные байты вершин. Записать полный RGBA сверху вниз без
+ * чтения глубины. False означает повтор на CPU. */
+bool fvm_graphics_preview(FVM_GraphicsDevice *device,
+    const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels);
+#endif

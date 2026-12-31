@@ -1,5 +1,7 @@
 # SWF 10–43 progress
 
+**0.2969 · R17 / ModelIO.** [Retained solid viewer GPU path](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): fixed vertex projection and lighting, persistent VBO and framebuffer, one RGBA readback; actual viewer camera avoids AS per-face work. CPU fallback and physical-adapter acceptance remain distinct.
+
 **0.2965 · R26.** [Finite RGBA16F through GLES](GRAPHICS_AGAL2.md#gles-half-mrt-02965): direct replace constants, sparse mixed MRT, exact half packing and transactional D24/S8; general half shaders and MSAA remain CPU.
 
 **0.2963 · R17/R26.** [Indexed MRT masks and blending on GLES](GRAPHICS_AGAL2.md#gles-indexed-mrt-02963): GLES 3.2 or complete OES/EXT family, sparse locations, portable D24/S8 and CPU fallback. Software Mesa verified.

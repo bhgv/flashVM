@@ -348,6 +348,14 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         }
         return raise_error(context, NativeArgumentError, "Invalid BitmapData", BitmapError);
     }
+    if (type == BitmapDataType && core_name(name, "setModel3D"))
+    {
+        return set_model(target, values.begin(), out);
+    }
+    if (type == BitmapDataType && core_name(name, "drawModel3D"))
+    {
+        return draw_model(target, values[0], out);
+    }
     if (type == BitmapDataType && core_name(name, "drawMesh3D"))
     {
         return draw_mesh(target, values[0], out);

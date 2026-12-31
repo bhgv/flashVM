@@ -6,6 +6,8 @@
  */
 #include "graphics_acceleration.h"
 #include <cstring>
+#include "preview_mesh.hpp"
+#include <climits>
 #ifdef FVM_STAGE3D_GLES
 #include "gles/batch.hpp"
 #include <new>
@@ -85,6 +87,7 @@ extern "C" void fvm_graphics_accelerator_drop(FVM_GraphicsDevice *device)
         const bool current = fvm_egl_enter(owner);
         fvm_gles_release_cache(current ? fvm_egl_gl(owner) : 0, &engine->cache);
         fvm_gles_release_depth_cache(current ? fvm_egl_gl(owner) : 0, &engine->depthCache);
+        fvm_gles_preview_release(current ? fvm_egl_gl(owner) : 0, engine->preview);
         if (current)
         {
             fvm_egl_leave(owner);
@@ -147,4 +150,44 @@ extern "C" FVM_Result fvm_graphics_accelerator_switch(FVM_GraphicsDevice *device
     device->renderer = candidate.renderer;
     device->accelerator = candidate.accelerator;
     return FVM_OK;
+}
+
+/* EN/RU: Contract/Договор — preview_mesh.hpp. */
+bool fvm_graphics_preview(FVM_GraphicsDevice *device,
+    const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels)
+{
+#ifdef FVM_STAGE3D_GLES
+    FvmAccelerator *engine = device->accelerator;
+    if (!engine)
+    {
+        return false;
+    }
+    if (!fvm_egl_enter(engine->owner))
+    {
+        describe(device->renderer.status, "Lost preview EGL binding");
+        fvm_graphics_accelerator_drop(device);
+        return false;
+    }
+    const FvmGl *gl = fvm_egl_gl(engine->owner);
+    const bool success = fvm_gles_preview_draw(gl, engine->preview,
+        vertices, count, camera, width, height, transparent, pixels);
+    if (!success)
+    {
+        fvm_gles_preview_release(gl, engine->preview);
+        describe(device->renderer.status, "Model preview GLES failed, reference retry");
+    }
+    fvm_egl_leave(engine->owner);
+    return success;
+#else
+    (void)device;
+    (void)vertices;
+    (void)count;
+    (void)camera;
+    (void)width;
+    (void)height;
+    (void)transparent;
+    (void)pixels;
+    return false;
+#endif
 }

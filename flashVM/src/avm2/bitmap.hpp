@@ -113,6 +113,14 @@ class BitmapOperation
      * отдельного устройства. В out вернуть путь либо ноль без изменения пикселей. */
     FVM_Result draw_mesh(FVM_Object &target, const FVM_Value &array, FVM_Value &out);
 
+    /* [GC:] EN: Replace checked private model data; empty input releases it.
+     * RU: Заменить проверенную сетку; пустые массивы освобождают её. */
+    FVM_Result set_model(FVM_Object &target, const FVM_Value *values, FVM_Value &out);
+
+    /* [GC:] EN: Render retained geometry with a checked camera and return actual path.
+     * RU: Вывести сохранённую сетку проверенной камерой и вернуть фактический путь. */
+    FVM_Result draw_model(FVM_Object &target, const FVM_Value &camera, FVM_Value &out);
+
 
     /* [GC:] EN: Convert one rooted Array into a channel table for the given ARGB shift.
      * Null generates identity entries. Return any script or work failure before pixel writes.

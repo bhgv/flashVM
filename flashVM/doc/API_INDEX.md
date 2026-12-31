@@ -7,7 +7,7 @@
 [Asynchronous PCM output](STYX_RPC_PCM_ASYNC.md) · [start](FVM_STYXRPC_PCM_ASYNC_START.md) · [output](FVM_STYXRPC_PCM_ASYNC_OUTPUT.md) · [status](FVM_STYXRPC_PCM_ASYNC_STATUS.md) · [destroy](FVM_STYXRPC_PCM_ASYNC_DESTROY.md)
 
 
-[BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.md)
+[BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [BitmapData.setModel3D](AVM2_BITMAPDATA_SET_MODEL_3D.md) · [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.md)
 
 [FREAcquireByteArray](FREACQUIREBYTEARRAY.md) · [FREReleaseByteArray](FRERELEASEBYTEARRAY.md)
 

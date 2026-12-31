@@ -3,6 +3,7 @@
 #define FVM_BITMAP_STATE_HPP /* Include guard for managed bitmap integration. */
 #include "geometry_support.hpp"
 #include "../render/movie_raster.hpp"
+#include "../capi/preview_mesh.hpp"
 
 #define FVM_BITMAP_MAX_EXTENT 2880U /* Maximum public BitmapData width or height in pixels. */
 
@@ -16,6 +17,7 @@ struct FVM_BitmapState
     FVM_DeferredRaster *deferred; /* Native raster recording on private snapshot bitmaps. */
     bool disposed;                            /* Whether pixel operations are invalid. */
     fvm_detail::vector<unsigned char> pixels; /* Straight RGBA bytes owned independently of script strings. */
+    fvm_detail::vector<FvmPreviewVertex> preview_vertices; /* Retained mesh / Сохранённая сетка. */
     FVM_BitmapState *locked_picture;           /* Owned read-only picture displayed during a lock. */
 
 

@@ -6,6 +6,7 @@
 #define FLASHVM_GLES_BATCH_HPP
 #include "shaders.hpp"
 #include "target.hpp"
+#include "preview.hpp"
 
 
 /* EN: One owner per Stage3D generation. No host GL names escape to guest code.
@@ -14,6 +15,7 @@ struct FvmAccelerator
 {
     FvmEgl *owner;       /* Private EGL context / Собственный контекст EGL. */
     FvmGlesCache cache;  /* One linked pair / Одна пара программ. */
+    FvmGlesPreview preview; /* Retained model and target / Сохранённая модель и цель. */
     FvmGlesDepthCache depthCache; /* D24 readback program / Программа чтения D24. */
 };
 

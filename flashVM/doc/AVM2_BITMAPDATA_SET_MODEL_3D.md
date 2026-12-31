@@ -1,0 +1,15 @@
+# BitmapData.setModel3D
+
+[Русский](AVM2_BITMAPDATA_SET_MODEL_3D.ru.md) · [API](API_INDEX.md) · [drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md)
+
+`setModel3D(points:Array, faces:Array):Boolean` is a FlashVM extension for a live BitmapData in SWF 9 and later. It copies plain, dense arrays on the display owner, without keeping any script object or requiring an external model library.
+
+- `points`: 1–12288 rows of exactly three finite Numbers, XYZ in normalized model units within a sphere of radius 3 centred at the origin.
+- `faces`: 1–4096 rows of exactly four Numbers: three integer zero-based point indices and an opaque integer RGB24 (0–16777215). The input order is preserved for equal depths.
+- Two empty arrays release the native model; the bitmap pixels are unchanged.
+
+The method calculates one two-sided face normal per triangle, expands the corners into a native immutable copy and returns true. Invalid data (including holes, wrong dimensions, out-of-range values) returns false and retains the previous model. Wrong argument types and disposed bitmaps use ordinary AVM2 errors. Allocation and execution-budget errors propagate. Keep the original arrays if you need to edit them; changes do not affect the native model until upload. Cloning the bitmap copies its native model independently; bitmap snapshot transport contains pixels only. Disposing releases the model. A device retains at most one copied GPU geometry until replacement, renderer switch or context teardown.
+
+Use [drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md) to change only the camera. The [IDE viewer](../../ide/as3/MeshViewRenderer.as3) uploads again when the points or faces array identity changes, including skinned pose changes.
+
+[Implementation](../src/avm2/bitmap_model.cpp) · [Source-only test](../tests/avm2_model_preview.cpp)

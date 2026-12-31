@@ -354,6 +354,8 @@ FVM_Result method(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value 
     {
         fvm_detail::vector<unsigned char> empty;
         s->pixels.swap(empty);
+        fvm_detail::vector<FvmPreviewVertex> no_mesh;
+        s->preview_vertices.swap(no_mesh);
         s->width = s->height = 0;
         s->disposed = true;
         delete s->locked_picture;
