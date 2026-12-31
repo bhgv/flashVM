@@ -14,8 +14,8 @@ namespace
 using namespace avm2_test;
 enum Scenario { Scalar, Convert, Sqrt, Pow, SignedZero, WrongArity, OtherReceiver,
     BranchTaken, BranchFallthrough, BranchSkipStore, BranchString, BranchWithoutElse,
-    BranchSharedArm, BranchSignedZero, BranchSharedResult, BranchSharedNumber, PredicateTaken, PredicateFallthrough, PredicateNaN,
-    PredicateNaNInverted, PredicateString };
+    BranchSharedArm, BranchSignedZero, BranchSharedResult, BranchSharedNumber, BranchChain, BranchChainOther,
+    PredicateTaken, PredicateFallthrough, PredicateNaN, PredicateNaNInverted, PredicateString };
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 
 template <size_t Size>
@@ -65,7 +65,8 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
         static_cast<unsigned char>(signed_zero ? 1 :
             scenario == Convert || scenario == BranchString || scenario == PredicateString ? 5 :
             scenario == Sqrt ? 18 : scenario == Pow ? 2 :
-            scenario == BranchFallthrough || scenario == BranchSharedArm || scenario == PredicateFallthrough ? 11 : 10),
+            scenario == BranchFallthrough || scenario == BranchSharedArm || scenario == BranchChainOther ||
+            scenario == PredicateFallthrough ? 11 : 10),
     };
     const unsigned char nan[] = {0xd0, 0x28};
     Bytes argument;
@@ -168,6 +169,20 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
         const unsigned char branch[] = {0xd1, 0x24, 10, 0x17, 11, 0, 0,
             0xd1, 0x24, 4, 0xa3, 0x2a, 0xd5, 0x92, 1, 0xd1, 0xa0, 0xd5, 0xd1, 0x48};
         append(code, branch);
+    }
+    else if (scenario == BranchChain || scenario == BranchChainOther)
+    {
+        /* EN: Three adjacent choices pass their updated local to the next
+         * predicate. Inputs 10 and 11 exercise opposite edges at every join.
+         * RU: Три соседних ветвления передают изменённую локальную следующему
+         * условию. Аргументы 10 и 11 проходят противоположные рёбра на каждом слиянии. */
+        const unsigned char branches[] = {
+            0xd1, 0x24, 10, 0x16, 6, 0, 0, 0xc2, 1, 0x10, 2, 0, 0, 0xc3, 1,
+            0xd1, 0x24, 10, 0x17, 6, 0, 0, 0xc3, 1, 0x10, 4, 0, 0, 0xc2, 1, 0xc2, 1,
+            0xd1, 0x24, 10, 0x17, 8, 0, 0, 0xc3, 1, 0xc3, 1, 0x10, 2, 0, 0, 0xc2, 1,
+            0xd1, 0x48
+        };
+        append(code, branches);
     }
     else if (scenario >= PredicateTaken)
     {
@@ -354,6 +369,7 @@ bool benchmark(Scenario scenario, const char *expected)
         std::sort(times.begin(), times.end());
         const char *label = scenario == Scalar ? "arithmetic" : scenario == Pow ? "Math.pow" :
             scenario == BranchTaken ? "branch-taken" : scenario == BranchFallthrough ? "branch-fallthrough" :
+            scenario == BranchChain ? "branch-chain" : scenario == BranchChainOther ? "branch-chain-other" :
             scenario == PredicateTaken ? "predicate-taken" : scenario == PredicateFallthrough ?
             "predicate-fallthrough" : "predicate-nan-inverted";
         std::printf("%s %s %.3f ms, %lu calls, work=%lu native=%lu\n",
@@ -375,6 +391,10 @@ int main(int argc, char **argv)
             benchmark(PredicateTaken, "truestart") && benchmark(PredicateFallthrough, "false10") &&
             benchmark(PredicateNaNInverted, "falsestart") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-branch-chain") == 0)
+    {
+        return benchmark(BranchChain, "6") && benchmark(BranchChainOther, "15") ? 0 : 1;
+    }
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-regions") == 0;
     const bool passed = check(Scalar, "13", require) && check(Convert, "13", require) &&
         check(Sqrt, "6", require) && check(Pow, "64", require) &&
@@ -384,6 +404,7 @@ int main(int argc, char **argv)
         check(BranchString, "9", require) && check(BranchWithoutElse, "10", require) &&
         check(BranchSharedArm, "12", require) && check(BranchSignedZero, "-Infinity", require) &&
         check(BranchSharedResult, "23", require) && check(BranchSharedNumber, "6", require) &&
+        check(BranchChain, "6", require) && check(BranchChainOther, "15", require) &&
         check(PredicateTaken, "truestart", require) && check(PredicateFallthrough, "false10", require) &&
         check(PredicateNaN, "false10", require) && check(PredicateNaNInverted, "falsestart", require) &&
         check(PredicateString, "truestart", require);

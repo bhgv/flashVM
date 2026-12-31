@@ -13,10 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.2964
+## Remaining work after v0.2967
 
 1. Extend Linux x64 coverage from verified regions to full hot methods.
    Keep live values through control-flow joins, typed calls and returns.
+   Handle the AS3 compiler's branch shape with explicit jumps at both arm
+   exits, temporary Boolean locals, and typed coercions.
    Verify resumption after effects, exception handlers and source-level stops.
    Measure cold compilation separately from warm execution.
 2. Share checked IR and exit descriptions between emitters. Specify the
@@ -852,6 +854,58 @@ with that baseline, the median paired ratios improved from 0.965× to
 This isolates a substantial part of the slowdown to host code placement.
 
 [The same tab replay](../../ide/as3/MEASURE.md#mixed-local-registers-on-x64-in-the-as3-tab-replay)
+
+### v0.2967. Adjacent scalar branches in one x64 region
+
+The forward scanner extends a verified branch through subsequent
+single-entry branches with stack-neutral joins. This path applies to
+numeric locals as well as typed fields. It uses the existing scan budget,
+gate checks and work quantum. Lookahead reserves enough scan budget for
+the original shorter region if the extension fails.
+
+The test calls a method with three consecutive branches and feeds each
+join into the next comparison. Two inputs take opposite edges at all
+three joins. It checks trace output, status and guest work at every
+instruction budget up to completion and requires actual register entry.
+The three x64 regions of 61, 65 and 65 bytes became one 147-byte region.
+Per measurement the full test made 48,005 native entries before the
+change and 24,003 after it. Guest work stayed at 288,038 and 276,037
+instructions for the two inputs, respectively.
+
+[Adjacent branch scanner](../src/avm2/register_jit/register_regions.cpp#L150) · [Branch chain fixture](../tests/avm2_register_regions.cpp#L173)
+
+#### Long Release series on Linux x86‑64
+
+The two executables used the same Release archive on top of v0.2965 with
+only the forward region scanner object replaced for comparison. Each
+scenario ran in 101 alternating paired batches on the AMD EPYC 9V74 host.
+Each batch for the branch chain used nine
+measurements of 12,000 calls after one warm-up call. The table shows
+medians of batch medians in milliseconds. Speedups compare the interpreter
+and legacy stack JIT with the candidate register JIT, respectively.
+
+| Workload | Interpreter | Legacy stack JIT | x64 before → after | x64 speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Branch chain, input 10 | 7.453 | 6.983 | 4.532 → 3.689 | 2.02× / 1.89× |
+| Branch chain, input 11 | 7.367 | 6.987 | 4.530 → 3.697 | 1.99× / 1.89× |
+| Full compiler-generated AS3 control | 41.410 | 37.881 | 25.924 → 26.003 | 1.59× / 1.46× |
+
+The median of the paired before/after ratios was 1.232× and 1.231×.
+The new build was faster in 95 and 97 pairs out of 101, respectively.
+The compiler-generated control alternated the two inputs across 12,000
+calls per measurement. Its materialized Booleans and explicit jumps in
+both arms kept the existing 120,015 register entries per sample.
+The paired ratio was 1.001× with 51 wins out of 101.
+
+For the standalone short branches, register-JIT times were 3.634 → 3.790 ms
+on the taken path and 3.627 → 3.771 ms on fallthrough. The 61-byte register
+region and two 86-byte predicate regions were byte-for-byte identical.
+In a diagnostic link, padding just the scanner's text sections aligned all
+but one of 13,410 shared host text symbols. Over 41 further pairs the
+before/after ratios were 1.009× and 0.999× on the two paths. This localizes
+the repeatable slowdown to the executable layout around the region.
+
+[AS3 source tab replay](../../ide/as3/MEASURE.md#adjacent-x64-branches-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

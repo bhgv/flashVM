@@ -1225,6 +1225,34 @@ A separate tab replay after integration on top of v0.2963 passed in all three mo
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02964-local-result-registers-in-mixed-x64-regions)
 
+### Adjacent x64 branches in the AS3 tab replay
+
+The two players used the same v0.2965 base with the forward scanner
+object replaced for the v0.2967 comparison. Both used identical AS3
+desktop assets, DisVM, inputs, SDL probe and dummy driver.
+On Linux x86‑64, each build and mode used 16 batches of
+32 warm switches, for 3,072 timings. The build order alternated.
+Each mode's series ran on a separate pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms |
+| --- | ---: | ---: | ---: |
+| Interpreter | 3.961 → 3.748 | 8.699 → 5.884 | 88.015 → 82.303 |
+| Legacy stack JIT | 4.031 → 3.998 | 6.298 → 7.128 | 40.358 → 18.719 |
+| x64 register JIT | 3.723 → 4.098 | 5.755 → 6.278 | 11.417 → 12.599 |
+
+The interpreter median divided by the x64 median was 0.91×.
+The legacy stack JIT ratio was 0.98×. Warm switches recorded zero
+GC captures and acceptances. The slowest x64 switch in the new build
+included 9.713 ms waiting to present the ready frame. Median ready-frame
+wait on the short tab rose from 0.062 to 0.239 ms, and on the long tab
+from 0.061 to 0.177 ms. The interpreter peak included 48.229 ms waiting
+for presentation and 25.304 ms on the render worker.
+In eight additional pairs in x64 mode, the median moved from 3.934 to
+3.722 ms and p95 from 5.725 to 5.683 ms. The separate replay after
+integration on top of v0.2966 passed in all three modes.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02967-adjacent-scalar-branches-in-one-x64-region)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

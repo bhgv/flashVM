@@ -139,12 +139,14 @@ size_t branch_join(const Instruction *operations, size_t branch, size_t length, 
 }
 
 
-/* EN: Extend an admitted field-branch shape through adjacent single-entry
- * branches so their field checks can be shared. Charge lookahead to scan_left
- * and bound the whole passage by the observed-work quantum.
- * RU: Продлить участок с полями через соседние ветвления с одним входом,
- * чтобы переиспользовать проверки. Учесть просмотр в scan_left и ограничить
- * весь участок квантом работы между контрольными точками. */
+/* EN: Extend [first, join) through adjacent single-entry branches to share
+ * local registers and field checks. Probe operations with movie, method and
+ * by_local, and account for lookahead in scan_left. The entries and gates
+ * bound the search, and the result stays within one observed-work quantum.
+ * RU: Продлить [first, join) через соседние ветвления с одним входом для
+ * общих регистров локальных и проверок полей. Использовать movie, method
+ * и by_local при проверке команд, списать просмотр из scan_left. Ограничить
+ * поиск по entries и gates, результат удержать в одном кванте работы. */
 size_t adjacent_branches(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
                          size_t first, size_t join, size_t &scan_left, fvm_detail::vector<size_t> &by_local,
                          const fvm_detail::vector<unsigned char> &entries,
@@ -448,22 +450,28 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
             !loop.texts.empty() || (end - first >= 3 && (!loop.fields.empty() || useful_region(loop)));
         const size_t join = !math && end + 1 < method.length && (end == first || (!entries[end] && !gates[end].exit)) ?
             branch_join(operations, end, method.length, scan_left, entries, gates) : 0;
-        if (join && !loop.fields.empty())
+        if (join && join - first <= scan_left)
         {
-            const size_t extended = adjacent_branches(movie, method, operations, first, join, scan_left, by_local, entries, gates);
-            if (extended > join && extended - first + (join - first) <= scan_left &&
+            /* EN: Keep enough scan budget to lower the original branch if the extension fails.
+             * RU: Сохранить бюджет перевода исходной ветви на случай отказа расширения. */
+            const size_t original_cost = join - first;
+            size_t probe_left = scan_left - original_cost;
+            const size_t extended = adjacent_branches(movie, method, operations, first, join, probe_left,
+                                                      by_local, entries, gates);
+            scan_left = probe_left + original_cost;
+            if (extended > join && extended - first <= probe_left &&
                 emit_branch_region(movie, method, operations, parent, gates[first], by_local,
                     first, extended, scan_left, available_actions, code_left))
             {
                 first = extended;
                 continue;
             }
-        }
-        if (join && emit_branch_region(movie, method, operations, parent, gates[first], by_local,
-            first, join, scan_left, available_actions, code_left))
-        {
-            first = join;
-            continue;
+            if (emit_branch_region(movie, method, operations, parent, gates[first], by_local,
+                first, join, scan_left, available_actions, code_left))
+            {
+                first = join;
+                continue;
+            }
         }
         if (stable && exit_stack && useful)
         {
@@ -480,29 +488,6 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
     }
 }
 
-/* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
-bool register_region_candidate(const FVM_AVM2Movie &movie, const Instruction &ins)
-{
-    switch (ins.opcode)
-    {
-    case Add: case Subtract: case Multiply: case Divide: case Negate:
-    case AddInt: case SubtractInt: case MultiplyInt: case BitAnd: case BitOr: case BitXor:
-    case ShiftLeft: case ShiftRight: case ShiftUnsigned: case BitNot:
-    case Increment: case Decrement: case IncrementInt: case DecrementInt:
-    case IncLocal: case DecLocal: case IncLocalInt: case DecLocalInt:
-    case LessThan: case LessEqual: case GreaterThan: case GreaterEqual: case Equals: case StrictEquals:
-        return true;
-    case GetSlot: case SetSlot: case GetPublicLate: case SetPublicLate:
-        return true;
-    case GetProperty: case SetProperty:
-        return register_public_binding(movie, movie.properties[ins.index]);
-    case GetLex:
-        return math_operand(movie, ins);
-    case CallProperty:
-        return register_char_call(movie, ins);
-    default:
-        return false;
-    }
-}
+#include "register_region_candidates.inc"
 }
 #endif
