@@ -6,6 +6,7 @@
 #define FVM_STAGE_PLANES_HPP
 #include <stdint.h>
 #include "stage_video.hpp"
+#include "../details/vector.hpp"
 #include "flashvm/stage3d_renderer.h"
 
 
@@ -21,6 +22,8 @@ struct FVM_Stage3DHostState
     double zoom;        /* Independent browser zoom / Масштаб браузера. */
     int renderer;       /* Future auto requests / Будущие запросы auto. */
     FVM_GraphicsDevice *mesh; /* One offscreen bitmap renderer, no VM roots / Внеэкранное устройство без корней. */
+    fvm_detail::vector<unsigned char> preview_rgba; /* Reusable private RGBA / Повторно используемый RGBA. */
+    size_t preview_rgba_growths; /* Scratch capacity growth / Увеличения рабочей памяти. */
     uint64_t preview_revision; /* Immutable model tickets / Номера неизменных моделей. */
     int alpha;          /* EN: 0 opaque, 1 source-over / RU: Режим альфы. */
 
@@ -28,7 +31,7 @@ struct FVM_Stage3DHostState
     /* EN: One lazy automatic plane and historical opaque presentation.
      * RU: Один ленивый автоматический слой и непрозрачный исторический вывод. */
     FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), standard_bytes(0), extended_bytes(0),
-        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), mesh(0), preview_revision(0), alpha(0)
+        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), mesh(0), preview_rgba_growths(0), preview_revision(0), alpha(0)
     {
     }
 
@@ -38,6 +41,33 @@ struct FVM_Stage3DHostState
     uint64_t next_preview_revision()
     {
         return preview_revision == UINT64_MAX ? 0 : ++preview_revision;
+    }
+
+
+    /* EN: Reserve a private RGBA image; same-size draws need no allocation.
+     * RU: Подготовить рабочий RGBA; кадры одного размера без выделения. */
+    void prepare_preview_rgba(size_t bytes)
+    {
+        if (bytes != preview_rgba.size() || bytes != preview_rgba.capacity())
+        {
+            /* EN: A smaller bitmap must not inherit a large retained buffer.
+             * RU: Маленький bitmap не должен получить большой буфер. */
+            release_preview_rgba();
+            preview_rgba.resize(bytes);
+            if (preview_rgba_growths != SIZE_MAX)
+            {
+                ++preview_rgba_growths;
+            }
+        }
+    }
+
+
+    /* EN: Release private scratch on renderer policy change.
+     * RU: Освободить рабочую память при смене политики рендерера. */
+    void release_preview_rgba()
+    {
+        fvm_detail::vector<unsigned char> empty;
+        preview_rgba.swap(empty);
     }
 
 

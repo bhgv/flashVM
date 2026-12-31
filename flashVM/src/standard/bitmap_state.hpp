@@ -32,6 +32,10 @@ struct FVM_BitmapState
         delete locked_picture;
         fvm_deferred_raster_release(deferred);
     }
+
+  private:
+    FVM_BitmapState(const FVM_BitmapState &); /* Unique picture/recording / Уникальное владение. */
+    FVM_BitmapState &operator=(const FVM_BitmapState &); /* Explicit clone only / Только явный клон. */
 };
 
 

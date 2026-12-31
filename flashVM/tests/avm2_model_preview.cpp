@@ -132,7 +132,20 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, int policy, const char
     if (ok)
     {
         FVM_Stage3DHostState &host = context->stage3d_host;
-        ok = host.preview_revision == 2;
+        ok = host.preview_revision == 2 &&
+            (cpu ? !host.preview_rgba_growths && !host.preview_rgba.capacity() :
+             host.preview_rgba_growths == 1 && host.preview_rgba.size() == 32U*32U*4U);
+        ok = ok && fvm_stage3d_set_renderer(context, FVM_STAGE3D_AUTO) == FVM_OK &&
+            !host.preview_rgba.capacity();
+        const size_t growths = host.preview_rgba_growths;
+        host.prepare_preview_rgba(16);
+        const unsigned char *scratch = host.preview_rgba.begin();
+        host.prepare_preview_rgba(16);
+        ok = ok && host.preview_rgba.begin() == scratch && host.preview_rgba_growths == growths+1;
+        host.prepare_preview_rgba(4);
+        ok = ok && host.preview_rgba.size() == 4 && host.preview_rgba.capacity() == 4 &&
+            host.preview_rgba_growths == growths+2;
+        host.release_preview_rgba();
         host.preview_revision = UINT64_MAX-1;
         ok = ok && host.next_preview_revision() == UINT64_MAX &&
             host.next_preview_revision() == 0 && host.next_preview_revision() == 0;

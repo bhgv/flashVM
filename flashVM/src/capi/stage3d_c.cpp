@@ -286,7 +286,11 @@ extern "C" FVM_Result fvm_stage3d_set_renderer(FVM_Context *context, int policy)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    context->stage3d_host.renderer = policy;
+    if (context->stage3d_host.renderer != policy)
+    {
+        context->stage3d_host.release_preview_rgba();
+        context->stage3d_host.renderer = policy;
+    }
     return FVM_OK;
 }
 

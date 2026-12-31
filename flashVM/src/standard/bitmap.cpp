@@ -104,6 +104,32 @@ FVM_Result attach(FVM_Context *c, FVM_Object *klass, FVM_BitmapState *s, FVM_Val
 }
 
 
+/* [GC:] EN: Copy writable pixels and immutable model bytes, never the
+ * owned frozen picture or recording. Both clone and loadBitmap start unlocked.
+ * RU: Копировать рабочие пиксели и модель, не владеющий снимок или запись.
+ * Клон и loadBitmap начинают без блокировки. */
+FVM_BitmapState *copy_storage(const FVM_BitmapState &source)
+{
+    FVM_BitmapState *copy = new FVM_BitmapState;
+    try
+    {
+        copy->width = source.width;
+        copy->height = source.height;
+        copy->transparent = source.transparent;
+        copy->disposed = source.disposed;
+        copy->pixels = source.pixels;
+        copy->preview_vertices = source.preview_vertices;
+        copy->preview_revision = source.preview_revision;
+    }
+    catch (...)
+    {
+        delete copy;
+        throw;
+    }
+    return copy;
+}
+
+
 /* Construct a bounded bitmap using the documented transparent/fill defaults. */
 FVM_Result constructor(FVM_Context *c, FVM_Object *, unsigned n, const FVM_Value *args, FVM_Value *out, void *u)
 {
@@ -249,19 +275,7 @@ FVM_Result load_bitmap(FVM_Context *c, FVM_Object *, unsigned n, const FVM_Value
     {
         return FVM_OK;
     }
-    /* [GC:] Allocate independently owned pixels; mutating the result never changes dictionary art.
-     */
-    FVM_BitmapState *copy = new FVM_BitmapState;
-    try
-    {
-        *copy = *source;
-    }
-    catch (...)
-    {
-        delete copy;
-        throw;
-    }
-    return attach(c, (FVM_Object *)u, copy, out);
+    return attach(c, (FVM_Object *)u, copy_storage(*source), out);
 }
 
 
@@ -336,19 +350,7 @@ FVM_Result method(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value 
         {
             return r;
         }
-        /* [GC:] Clone bytes into a separate native allocation; no pointer crosses the factory
-         * boundary. */
-        FVM_BitmapState *copy = new FVM_BitmapState;
-        try
-        {
-            *copy = *s;
-        }
-        catch (...)
-        {
-            delete copy;
-            throw;
-        }
-        return attach(c, klass, copy, out);
+        return attach(c, klass, copy_storage(*s), out);
     }
     if (Operation == 1)
     {

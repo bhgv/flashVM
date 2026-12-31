@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2977 · R17 / ModelIO.** [Reusable RGBA scratch](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): one exact-sized owner buffer exchanged with BitmapData after a successful charged draw; no repeated same-size allocation. [Clone while locked](../tests/bitmap_clone_lock.cpp) preserves independent model/pixels and frozen-picture ownership.
+
 **0.2976 · ModelIO / R17 (deferred).** [Static GLB instance baking](../../common/modelio/doc/modelio_gltf_bake_mesh.md): affine world-space positions, inverse-transpose normals, reflected winding, independent UV/material-preserving copies. Scene merge and guest viewer bridge remain open.
 
 **0.2975 · R55.** [FRENewObject](FRENEWOBJECT.md): bounded native Object and sparse/packed Array construction; no guest constructor, token roots and exact payload budget.

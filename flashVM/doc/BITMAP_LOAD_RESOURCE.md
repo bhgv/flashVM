@@ -8,7 +8,9 @@ v0.49 добавляет static BitmapData.loadBitmap(id). Linkage иденти�
 ExportAssets текущей загруженной SWF-сцены. Возвращается новый объект с
 независимой копией пикселей; исходный dictionary ресурс и другие результаты
 loadBitmap не меняются при записи/диспозе этой копии. Отсутствующая связь,
-не-bitmap symbol или disposed resource дают null.
+не-bitmap symbol или disposed resource дают null. С v0.2977 разделяется только
+номер неизменной модели, копируются рабочие пиксели и геометрия; замороженный
+снимок lock и владеющие нативные указатели не копируются. Результат не заблокирован.
 
 При вызове из AVM1 выбирается ближайший MovieClip receiver активной цепочки
 кадров. Это проверенная модель текущего вызова, а не заявление о полной
@@ -36,7 +38,10 @@ v0.49 adds static BitmapData.loadBitmap(id), returning an independent copy of
 an exported bitmap dictionary resource. Full string length is preserved;
 embedded NUL cannot accidentally match a linkage prefix. Missing/non-bitmap
 or disposed resources return null. Copies retain the calling class's own
-prototype and do not mutate the dictionary or other loaded results.
+prototype and do not mutate the dictionary or other loaded results. Since
+v0.2977 copying retains the immutable model revision and copies writable pixels
+and geometry, never a frozen lock picture or owned native pointer. The result
+starts unlocked.
 
 AVM1 calls resolve against the nearest active MovieClip receiver; C calls
 without one use a host-bound global _root. This tested scope model still

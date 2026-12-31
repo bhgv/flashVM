@@ -289,9 +289,9 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
             /* EN: A bounded driver draw writes private scratch. Charge before
              * publishing, so a stopped script cannot publish a partial picture.
              * RU: Ограниченный вызов пишет рабочую копию. Учесть работу до публикации. */
-            fvm_detail::vector<unsigned char> pixels(bitmap->pixels.size());
+            host.prepare_preview_rgba(bitmap->pixels.size());
             if (fvm_graphics_preview(device, bitmap->preview_vertices.begin(), count,
-                camera, bitmap->width, bitmap->height, bitmap->transparent, pixels.begin(), wire, &region,
+                camera, bitmap->width, bitmap->height, bitmap->transparent, host.preview_rgba.begin(), wire, &region,
                 bitmap->preview_revision))
             {
                 result = script.work.step(bound);
@@ -299,7 +299,7 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
                 {
                     return result;
                 }
-                bitmap->pixels.swap(pixels);
+                bitmap->pixels.swap(host.preview_rgba);
                 if (device->renderer.gles_draws != ULONG_MAX)
                 {
                     ++device->renderer.gles_draws;
