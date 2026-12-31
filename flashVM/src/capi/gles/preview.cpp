@@ -171,6 +171,58 @@ bool edges(const FvmGl *gl, FvmGlesPreview &cache, size_t count)
 }
 
 
+/* EN: Transfer only a trusted conservative rectangle. The full caller
+ * scratch becomes the top-down image, including a known clear color.
+ * Pack directly at the destination stride; restore GL pack row length.
+ * RU: Прочитать только проверенную консервативную область. Вся рабочая
+ * копия становится изображением сверху вниз с известным цветом очистки.
+ * Читать с шагом строки цели; восстановить GL pack row length. */
+bool readback(const FvmGl *gl, unsigned int width, unsigned int height,
+    bool transparent, const FvmPreviewRect &region, unsigned char *pixels)
+{
+    const size_t stride = static_cast<size_t>(width)*4U;
+    const unsigned int columns = region.right-region.left;
+    const unsigned int rows = region.bottom-region.top;
+    if (columns != width || rows != height)
+    {
+        std::memset(pixels, 0, stride*height);
+        if (!transparent)
+        {
+            for (size_t i = 3; i < stride*height; i += 4)
+            {
+                pixels[i] = 255;
+            }
+        }
+    }
+    if (columns && rows)
+    {
+        unsigned char *start = pixels + region.top*stride + region.left*4U;
+        gl->glPixelStorei(GL_PACK_ALIGNMENT, 1);
+        gl->glPixelStorei(GL_PACK_ROW_LENGTH, width);
+        gl->glReadPixels(region.left, height-region.bottom, columns, rows, GL_RGBA,
+            GL_UNSIGNED_BYTE, start);
+        gl->glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+        if (gl->glGetError() != GL_NO_ERROR)
+        {
+            return false;
+        }
+        const size_t bytes = static_cast<size_t>(columns)*4U;
+        for (unsigned int y = 0; y < rows/2U; ++y)
+        {
+            unsigned char *top = start+y*stride;
+            unsigned char *bottom = start+(rows-1U-y)*stride;
+            for (size_t x = 0; x < bytes; ++x)
+            {
+                const unsigned char value = top[x];
+                top[x] = bottom[x];
+                bottom[x] = value;
+            }
+        }
+    }
+    return gl->glGetError() == GL_NO_ERROR;
+}
+
+
 /* EN: Allocate one complete color/depth target on first use or resize.
  * RU: Создать цель с цветом и глубиной при первом выводе или смене размеров. */
 bool target(const FvmGl *gl, FvmGlesPreview &cache, unsigned int width, unsigned int height)
@@ -241,8 +293,16 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache)
 /* EN/RU: Contract/Договор — preview.hpp. */
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
-    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire)
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire,
+    const FvmPreviewRect *region)
 {
+    const FvmPreviewRect full = {0,0,width,height};
+    const FvmPreviewRect &read = region ? *region : full;
+    if (!width || !height || read.left > read.right || read.top > read.bottom ||
+        read.right > width || read.bottom > height)
+    {
+        return false;
+    }
     if (!count || count > FVM_PREVIEW_FACES*3U || count % 3U)
     {
         return false;
@@ -281,25 +341,10 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     {
         gl->glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(count));
     }
-    gl->glPixelStorei(GL_PACK_ALIGNMENT, 1);
-    gl->glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-    if (gl->glGetError() != GL_NO_ERROR)
+    if (!readback(gl, width, height, transparent, read, pixels))
     {
         return false;
     }
-    /* EN: Flip rows in scratch; no depth readback or prior color upload.
-     * RU: Перевернуть строки рабочей копии без чтения глубины и загрузки цвета. */
-    const size_t stride = static_cast<size_t>(width) * 4U;
-    for (unsigned int y = 0; y < height / 2U; ++y)
-    {
-        unsigned char *top = pixels + y * stride;
-        unsigned char *bottom = pixels + (height - 1U - y) * stride;
-        for (size_t x = 0; x < stride; ++x)
-        {
-            const unsigned char value = top[x];
-            top[x] = bottom[x];
-            bottom[x] = value;
-        }
-    }
+    cache.readback_pixels = static_cast<size_t>(read.right-read.left)*(read.bottom-read.top);
     return true;
 }

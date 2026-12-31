@@ -3,6 +3,7 @@
  * RU: Проверить переиспользование буфера/цели модели GLES, цвет и глубину.
  */
 #include "../src/capi/gles/preview.hpp"
+#include "../src/capi/preview_bounds.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -48,6 +49,73 @@ bool wire_pixels(const unsigned char *pixels)
     }
     const bool rear = pixels[(23*Edge+16)*4U+3] || pixels[(24*Edge+16)*4U+3];
     return covered > 70 && covered < 160 && rear && !pixels[(16*Edge+16)*4U+3];
+}
+
+
+/* EN: Compare the actual preflight rectangle to a full GPU transfer with
+ * identical draw state. Include clipped, rotated, near-plane and empty cases.
+ * RU: Сверить настоящую область допуска с полным чтением GPU при том же
+ * состоянии. Проверить отсечение, повороты, ближнюю плоскость и пустой кадр. */
+bool readback_cases(const FvmGl *gl, FvmGlesPreview &cache)
+{
+    unsigned char whole[Edge*Edge*4U], partial[Edge*Edge*4U];
+    const unsigned int Scales[] = {4,8,16,128,1024}; /* Projection sizes / Масштабы. */
+    size_t transferred = 0;
+    unsigned int empty = 0;
+    for (unsigned int i = 0; i < 25; ++i)
+    {
+        const double yaw = i*0.3490658504;
+        const double pitch = i*-0.1919862177;
+        const float cy = static_cast<float>(std::cos(yaw)), sy = static_cast<float>(std::sin(yaw));
+        const float cp = static_cast<float>(std::cos(pitch)), sp = static_cast<float>(std::sin(pitch));
+        FvmPreviewCamera camera = {{{cy,0,sy,0},{sy*sp,cp,-cy*sp,0},{-sy*cp,sp,cy*cp,0}},
+            static_cast<float>(Scales[i%5]), static_cast<float>(16+static_cast<int>(i%7)*7-14),
+            static_cast<float>(16-static_cast<int>(i%9)*6+24)};
+        if (i == 0)
+        {
+            camera.x = camera.y = 16;
+        }
+        else if (i == 24)
+        {
+            camera.x = -4096;
+        }
+        FvmPreviewVertex model[6];
+        std::memcpy(model, Model, sizeof(Model));
+        if (i % 3 == 1)
+        {
+            model[5].position[0] = 0;
+            model[5].position[1] = 0;
+            model[5].position[2] = 3;
+        }
+        for (unsigned int mode = 0; mode < 4; ++mode)
+        {
+            const bool wire = (mode & 1U) != 0;
+            const bool transparent = (mode & 2U) != 0;
+            FvmPreviewRect region = {0,0,0,0};
+            const unsigned long bound = fvm_preview::samples(camera, model, 6, Edge, Edge, wire, region);
+            const size_t area = static_cast<size_t>(region.right-region.left)*(region.bottom-region.top);
+            if (bound > FVM_GRAPHICS_DRAW_MAX_SAMPLES ||
+                !fvm_gles_preview_draw(gl, cache, model, 6, camera, Edge, Edge, transparent, whole, wire) ||
+                cache.readback_pixels != Edge*Edge ||
+                !fvm_gles_preview_draw(gl, cache, model, 6, camera, Edge, Edge, transparent, partial, wire, &region) ||
+                cache.readback_pixels != area || std::memcmp(whole, partial, sizeof(whole)))
+            {
+                std::fprintf(stderr, "Readback mismatch case %u mode %u region %u,%u..%u,%u\n",
+                    i, mode, region.left, region.top, region.right, region.bottom);
+                return false;
+            }
+            if (!area)
+            {
+                ++empty;
+            }
+            transferred += area;
+        }
+    }
+    GLint row = -1;
+    gl->glGetIntegerv(GL_PACK_ROW_LENGTH, &row);
+    std::printf("Readback %lu / %u pixels, %u empty transfers\n",
+        static_cast<unsigned long>(transferred), 100U*Edge*Edge, empty);
+    return row == 0 && empty && transferred < 100U*Edge*Edge;
 }
 
 
@@ -135,7 +203,7 @@ int main()
     }
     const FvmGl *gl = fvm_egl_gl(owner);
     FvmGlesPreview cache = {};
-    const bool success = exercise(gl, cache);
+    const bool success = exercise(gl, cache) && readback_cases(gl, cache);
     std::printf("Retained model cache on %s: %s\n", fvm_egl_renderer(owner), success ? "PASS" : "FAIL");
     fvm_gles_preview_release(gl, cache);
     fvm_egl_leave(owner);

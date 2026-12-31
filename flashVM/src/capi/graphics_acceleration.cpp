@@ -155,7 +155,7 @@ extern "C" FVM_Result fvm_graphics_accelerator_switch(FVM_GraphicsDevice *device
 /* EN/RU: Contract/Договор — preview_mesh.hpp. */
 bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
-    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire)
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire, const FvmPreviewRect *region)
 {
 #ifdef FVM_STAGE3D_GLES
     FvmAccelerator *engine = device->accelerator;
@@ -171,7 +171,7 @@ bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     }
     const FvmGl *gl = fvm_egl_gl(engine->owner);
     const bool success = fvm_gles_preview_draw(gl, engine->preview,
-        vertices, count, camera, width, height, transparent, pixels, wire);
+        vertices, count, camera, width, height, transparent, pixels, wire, region);
     if (!success)
     {
         fvm_gles_preview_release(gl, engine->preview);
@@ -189,6 +189,7 @@ bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     (void)transparent;
     (void)pixels;
     (void)wire;
+    (void)region;
     return false;
 #endif
 }

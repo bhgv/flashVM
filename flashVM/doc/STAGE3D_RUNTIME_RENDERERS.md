@@ -4,7 +4,7 @@
 
 [BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.md)
 
-The IDE viewer has its own offscreen device. A change to the default applies on the next solid redraw. Wireframe, bones and vector fallback use Graphics. The viewer reports the path of the last batch.
+The IDE viewer has its own offscreen device. A change to the default applies on the next redraw. Both solid and wireframe modes use the retained GLES preview when admitted. Bones and vector fallback use Graphics. The viewer reports the path of the last batch.
 
 The normal desktop build contains the CPU reference and (on supported platforms) the dynamically loaded EGL/GLES 3 provider. It does not choose between those providers during compilation.
 

@@ -24,6 +24,7 @@ struct FvmGlesPreview
     size_t count;       /* Cached corner count / Число углов. */
     unsigned int width; /* Allocated width / Ширина. */
     unsigned int height;/* Allocated height / Высота. */
+    size_t readback_pixels; /* Last successful transfer / Пиксели последнего чтения. */
 };
 
 
@@ -36,5 +37,6 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache);
  * RU: Вывести проверенную модель и прочитать цвет в память вызывающего. */
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
-    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false);
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false,
+    const FvmPreviewRect *region = 0);
 #endif

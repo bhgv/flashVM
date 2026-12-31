@@ -1,5 +1,7 @@
 # SWF 10–43 progress
 
+**0.2973 · R17 / ModelIO.** [Bounded GPU readback](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): conservative visible rectangle only, no depth transfer or additional rectangle buffer; empty region skips transfer.
+
 **0.2971 · R17 / ModelIO.** [Accelerated wireframe](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): retained EBO, single GL_LINES, no face sort or depth testing. CPU Graphics remains a fallback; physical-adapter acceptance remains open.
 
 **0.2969 · R17 / ModelIO.** [Retained solid viewer GPU path](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): fixed vertex projection and lighting, persistent VBO and framebuffer, one RGBA readback; actual viewer camera avoids AS per-face work. CPU fallback and physical-adapter acceptance remain distinct.

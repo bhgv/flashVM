@@ -37,13 +37,27 @@ struct FvmPreviewCamera
 };
 
 
+/* EN: Conservative clipped readback bounds, top-down and half-open.
+ * RU: Консервативная отсечённая область чтения, сверху вниз, полуинтервал. */
+struct FvmPreviewRect
+{
+    unsigned int left;   /* First column / Начальный столбец. */
+    unsigned int top;    /* First row / Начальная строка. */
+    unsigned int right;  /* Exclusive column / Конечный столбец. */
+    unsigned int bottom; /* Exclusive row / Конечная строка. */
+};
+
+
 /* EN: Try the fixed GLES preview on the current device. Borrow validated
  * geometry until return; cache compares exact copied vertex bytes. Write only
- * a complete top-down RGBA image; no depth transfer. False requests CPU.
+ * a complete top-down RGBA image; no depth transfer. Region bounds all
+ * fragments, NULL reads the whole target. False requests CPU.
  * RU: Попытаться вывести модель GLES. Проверенные вершины заимствуются на
  * вызов, кеш сравнивает точные байты вершин. Записать полный RGBA сверху вниз без
- * чтения глубины. False означает повтор на CPU. */
+ * чтения глубины. Region ограничивает все фрагменты, NULL читает всю цель.
+ * False означает повтор на CPU. */
 bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
-    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false);
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false,
+    const FvmPreviewRect *region = 0);
 #endif
