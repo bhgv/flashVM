@@ -6,6 +6,10 @@
 #define FVM_AVM2_REGISTER_X64_HPP
 #include "register_loop.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#define FVM_AVM2_X64_PUSH_REG_BASE 0x50U /* AMD64 push r64 opcode plus the low register bits. */
+#define FVM_AVM2_X64_POP_REG_BASE 0x58U  /* AMD64 pop r64 opcode plus the low register bits. */
+#define FVM_AVM2_X64_REG_LOW_MASK 0x07U  /* Register bits encoded in the opcode below REX.B. */
+
 namespace fvm_avm2
 {
 namespace register_x64
@@ -35,6 +39,26 @@ struct MixedRegisters
 /* EN: Allocate mixed values and keep live registers across direct Vector accesses.
  * RU: Разместить смешанные значения и сохранить регистры при прямом доступе к Vector. */
 void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &words);
+
+
+/* EN: Save the used callee-saved word temporaries of a callback-free leaf.
+ * RU: Сохранять использованные callee-saved регистры слов в участке без вызовов. */
+class WordSaves
+{
+public:
+    /* EN: Build a save mask from allocated values. With lanes, only word values
+     * name GPRs. Without selective, retain the established call-frame alignment.
+     * RU: Построить маску из размещённых значений. При lanes только слова
+     * указывают GPR. Без selective сохранить прежнее выравнивание кадра вызова. */
+    WordSaves(const fvm_detail::vector<Location> &values, const unsigned char *lanes, bool selective);
+
+    /* EN: Append saves to bytes, or append restores in reverse order.
+     * RU: Добавить в bytes сохранения либо восстановления в обратном порядке. */
+    void emit(Bytes &bytes, bool restore) const;
+
+private:
+    unsigned int mask_; /* Physical register bits, interpreted over WordTemporaries. */
+};
 
 
 /* EN: Check an index in eax or xmm0 and put its guarded element address in rdx.

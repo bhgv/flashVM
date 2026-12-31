@@ -382,9 +382,12 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
     MixedRegisters registers;
     assign_mixed(loop, registers, words);
     Bytes bytes;
-    const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3,
-        0x53, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57}; /* push rbx,r12,r13,r14,r15 */
+    const bool selective = loop.once && !loop.indexed && !loop.unary && !loop.binary &&
+        loop.calls.empty() && loop.texts.empty() && !loop.inline_labels;
+    const WordSaves saved(registers.values, registers.word.begin(), selective);
+    const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3};
     append(bytes, entry);
+    saved.emit(bytes, false);
     if (!loop.texts.empty())
     {
         const unsigned char frame[] = {0x49, 0x89, 0xd7}; /* mov r15,rdx */
@@ -474,9 +477,10 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
             }
         }
     }
-    const unsigned char exit[] = {0x48, 0x89, 0xf0, /* mov rax,rsi */
-        0x41, 0x5f, 0x41, 0x5e, 0x41, 0x5d, 0x41, 0x5c, 0x5b, FVM_JIT_RET};
+    const unsigned char exit[] = {0x48, 0x89, 0xf0}; /* mov rax,rsi */
     append(bytes, exit);
+    saved.emit(bytes, true);
+    bytes.push_back(FVM_JIT_RET);
     exits.finish(bytes, writeback);
     if (bytes.size() > available_bytes ||
         fvm_port_code_create(bytes.begin(), bytes.size(), &child.memory, &child.mapped) != FVM_OK)

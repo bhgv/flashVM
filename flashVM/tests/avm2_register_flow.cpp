@@ -19,7 +19,8 @@ using namespace avm2_test;
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 const unsigned long BenchmarkIterations = 30001;
 const size_t SampleCount = 24;
-enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed, ShiftVariant, NegateMixed, OverwrittenHome };
+enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed, ShiftVariant, NegateMixed,
+    OverwrittenHome, OverwrittenBranch };
 
 template <size_t Size>
 void append(Bytes &bytes, const unsigned char (&op)[Size])
@@ -152,6 +153,29 @@ void overwritten_home(Bytes &code)
     patch(code, jump(code, 0x11), head);
 }
 
+
+/* EN: Update the counter before using its old value in either arm. Read
+ * the updated counter again at the join and at the loop exit.
+ * RU: Обновить счётчик перед использованием старого значения в каждой ветви.
+ * Прочитать новый счётчик на слиянии и выходе из цикла. */
+void overwritten_branch(Bytes &code)
+{
+    const size_t head = code.size();
+    const unsigned char parity[] = {0xd1, 0x24, 1, 0xa8}; /* i & 1 */
+    append(code, parity);
+    const size_t even = jump(code, 0x12);
+    const unsigned char add[] = {0xd1, 0xc3, 1, 0xd2, 0xc5, 0xd6}; /* --i; sum += old i */
+    append(code, add);
+    const size_t join = jump(code, 0x10);
+    patch(code, even, code.size());
+    const unsigned char subtract[] = {0xd2, 0xd1, 0xc3, 1, 0xc6, 0xd6}; /* --i; sum -= old i */
+    append(code, subtract);
+    patch(code, join, code.size());
+    code.push_back(0xd1);
+    patch(code, jump(code, 0x11), head);
+}
+
+
 void number(Bytes &abc, double value)
 {
     uint64_t bits;
@@ -215,6 +239,10 @@ Bytes image(Scenario scenario, unsigned long iterations, size_t calls)
     else if (scenario == OverwrittenHome)
     {
         overwritten_home(code);
+    }
+    else if (scenario == OverwrittenBranch)
+    {
+        overwritten_branch(code);
     }
     else
     {
@@ -352,7 +380,8 @@ bool benchmark(Scenario scenario, unsigned long work, const char *answer, const 
             }
         }
         std::sort(result.milliseconds.begin() + 1, result.milliseconds.end());
-        const char *labels[] = {"Int32", "mixed", "mixed-ordered", "shift-Int32", "shift-Number"};
+        const char *labels[] = {"Int32", "mixed", "mixed-ordered", "shift-Int32", "shift-Number",
+            "shift-variant", "negate-mixed", "overwritten-home", "overwritten-branch"};
         std::printf("%s %s %.3f ms work=%lu result=%s native=%lu\n", labels[scenario],
             names[mode], result.milliseconds[SampleCount / 2], work, answer, result.native.back());
     }
@@ -369,6 +398,10 @@ int main(int argc, char **argv)
         return fvm_jit_available() && benchmark(ShiftWord, 300013, "-2", "0") &&
             benchmark(ShiftMixed, 360015, "4294967294", "0") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-live-locals") == 0)
+    {
+        return fvm_jit_available() && benchmark(OverwrittenBranch, 345015, "15001", "0") ? 0 : 1;
+    }
     if (measure)
     {
         return fvm_jit_available() && benchmark(Integer, 375015, "75015", "2") &&
@@ -381,14 +414,17 @@ int main(int argc, char **argv)
         !verify(ShiftMixed, require, 5, 0, "4294967294", "0") ||
         !verify(ShiftVariant, require, 5, 0, "1073741822", "0") ||
         !verify(NegateMixed, require, 5, 0, "-2147482748", "3") ||
-        !verify(OverwrittenHome, require, 5, 0, "15", "0"))
+        !verify(OverwrittenHome, require, 5, 0, "15", "0") ||
+        !verify(OverwrittenBranch, require, 5, 0, "3", "0") ||
+        !verify(OverwrittenBranch, require, 6, 0, "-3", "0"))
     {
         return 1;
     }
     for (unsigned long limit = 62; limit <= 88; ++limit)
     {
         if (!verify(Integer, require, BenchmarkIterations, limit, 0, 0) ||
-            !verify(MixedNaN, require, BenchmarkIterations, limit, 0, 0))
+            !verify(MixedNaN, require, BenchmarkIterations, limit, 0, 0) ||
+            !verify(OverwrittenBranch, require, BenchmarkIterations, limit, 0, 0))
         {
             return 1;
         }

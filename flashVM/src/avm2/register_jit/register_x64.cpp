@@ -50,6 +50,37 @@ void rex(Bytes &bytes, unsigned int reg, unsigned int rm, bool wide)
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+WordSaves::WordSaves(const fvm_detail::vector<Location> &values, const unsigned char *lanes, bool selective)
+    : mask_(selective ? 0U : ~0U)
+{
+    for (size_t i = 0; selective && i < values.size(); ++i)
+    {
+        if ((!lanes || lanes[i]) && values[i].reg != NoMachineRegister)
+        {
+            mask_ |= 1U << values[i].reg;
+        }
+    }
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void WordSaves::emit(Bytes &bytes, bool restore) const
+{
+    const size_t count = sizeof(WordTemporaries) / sizeof(*WordTemporaries);
+    for (size_t i = 0; i < count; ++i)
+    {
+        const unsigned int reg = WordTemporaries[restore ? count - 1 - i : i];
+        if (mask_ & (1U << reg))
+        {
+            rex(bytes, 0, reg);
+            const unsigned int opcode = restore ? FVM_AVM2_X64_POP_REG_BASE : FVM_AVM2_X64_PUSH_REG_BASE;
+            bytes.push_back(static_cast<unsigned char>(opcode + (reg & FVM_AVM2_X64_REG_LOW_MASK)));
+        }
+    }
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 size_t conditional(Bytes &bytes, unsigned char condition)
 {
     bytes.push_back(0x0f);
@@ -185,43 +216,62 @@ PredicateJumps word_condition(Bytes &bytes, const RegisterCondition &condition,
 }
 
 
-/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t count,
-              const Location *homes, fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes,
-              unsigned char lane)
+/* EN: Track the last use of one virtual value in emission order.
+ * RU: Учитывать последнее использование виртуального значения в порядке выпуска. */
+struct RegisterUse
 {
-    fvm_detail::vector<size_t> last(loop.values);
+    size_t instruction; /* IR instruction index, or the end of a block for its predicate. */
+    size_t block;       /* Last outer block using this value when block tracking is enabled. */
+};
+
+
+/* EN: Fill last for each virtual value in loop, including predicates and
+ * repeated inlined ranges. In block_local graphs record the outer block as
+ * well, so a predicate can share the next instruction's index safely.
+ * RU: Заполнить last для значений loop, включая условия и повторяемые
+ * встроенные участки. При block_local также учитывать внешний блок,
+ * поскольку условие может иметь индекс следующей команды. */
+static void last_uses(const RegisterLoop &loop, bool block_local, fvm_detail::vector<RegisterUse> &last)
+{
     const size_t instructions = loop.instructions.size();
+    size_t block_index = 0;
     for (size_t i = 0; i < instructions; ++i)
     {
+        while (block_local && block_index + 1 < loop.blocks.size() && i >= loop.blocks[block_index].end)
+        {
+            ++block_index;
+        }
         const RegisterInstruction &ins = loop.instructions[i];
+        const RegisterUse use = {i, block_index};
         if (ins.left != NoRegisterValue)
         {
-            last[ins.left] = i;
+            last[ins.left] = use;
         }
         if (ins.right != NoRegisterValue)
         {
-            last[ins.right] = i;
+            last[ins.right] = use;
         }
     }
     if (!loop.once && loop.blocks.empty())
     {
-        last[loop.condition.left] = instructions;
+        last[loop.condition.left].instruction = instructions;
         if (loop.condition.right != NoRegisterValue)
         {
-            last[loop.condition.right] = instructions;
+            last[loop.condition.right].instruction = instructions;
         }
     }
     for (size_t i = 0; i < loop.blocks.size(); ++i)
     {
         const RegisterBlock &block = loop.blocks[i];
-        if (block.condition.left != NoRegisterValue)
+        const size_t operands[] = {block.condition.left, block.condition.right};
+        for (size_t j = 0; j < sizeof(operands) / sizeof(*operands); ++j)
         {
-            last[block.condition.left] = block.end;
-        }
-        if (block.condition.right != NoRegisterValue)
-        {
-            last[block.condition.right] = block.end;
+            if (operands[j] != NoRegisterValue)
+            {
+                RegisterUse &use = last[operands[j]];
+                use.instruction = std::max(use.instruction, block.end);
+                use.block = std::max(use.block, i);
+            }
         }
     }
     for (size_t i = 0; i < loop.inline_cycles.size(); ++i)
@@ -230,20 +280,35 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
         for (size_t j = 0; j < cycle.first; ++j)
         {
             const size_t value = loop.instructions[j].output;
-            if (value != NoRegisterValue && last[value] >= cycle.first && last[value] < cycle.back_edge)
+            if (value != NoRegisterValue &&
+                last[value].instruction >= cycle.first && last[value].instruction < cycle.back_edge)
             {
-                last[value] = cycle.back_edge;
+                last[value].instruction = cycle.back_edge;
             }
         }
     }
-    /* EN: Along a straight path, the next write bounds the borrow. Across
-     * branches and back edges only homes with no writes qualify.
-     * RU: На линейном пути заимствование ограничивает следующая запись. При
-     * ветвлениях и обратных переходах подходят локальные регистры без записей. */
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t count,
+              const Location *homes, fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes,
+              unsigned char lane)
+{
+    const size_t instructions = loop.instructions.size();
     const bool linear = loop.blocks.empty() && loop.inline_edges.empty() && loop.inline_cycles.empty();
+    const bool block_local = !loop.blocks.empty() && !loop.inline_labels &&
+        loop.inline_edges.empty() && loop.inline_cycles.empty();
+    fvm_detail::vector<RegisterUse> last(loop.values);
+    last_uses(loop, block_local, last);
+
+    /* EN: The next write bounds a borrow within an outer block or a linear
+     * passage. With nested control flow borrow only homes without writes.
+     * RU: Следующая запись ограничивает заимствование внутри внешнего блока
+     * или линейного прохода. Во вложенном графе заимствовать только места без записей. */
     fvm_detail::vector<size_t> next_write(loop.homes.size());
     std::fill(next_write.begin(), next_write.end(), NoRegisterValue);
-    for (size_t i = 0; !linear && i < instructions; ++i)
+    for (size_t i = 0; !linear && !block_local && i < instructions; ++i)
     {
         const RegisterInstruction &ins = loop.instructions[i];
         if (ins.opcode == RegisterWrite)
@@ -251,16 +316,23 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
             next_write[ins.home] = 0;
         }
     }
+    size_t block_index = loop.blocks.size();
     for (size_t i = instructions; i; --i)
     {
+        while (block_local && block_index &&
+            (block_index == loop.blocks.size() || i - 1 < loop.blocks[block_index - 1].end))
+        {
+            --block_index;
+        }
         const RegisterInstruction &ins = loop.instructions[i - 1];
-        if (linear && ins.opcode == RegisterWrite)
+        if ((linear || block_local) && ins.opcode == RegisterWrite)
         {
             next_write[ins.home] = i - 1;
         }
         if (ins.opcode == RegisterRead && (!lanes || lanes[ins.output] == lane) &&
-            homes[ins.home].reg != NoMachineRegister && last[ins.output] <= next_write[ins.home] &&
-            (linear || next_write[ins.home] == NoRegisterValue))
+            homes[ins.home].reg != NoMachineRegister && last[ins.output].instruction <= next_write[ins.home] &&
+            (linear || !loop.homes[ins.home].written ||
+             (block_local && last[ins.output].block <= block_index)))
         {
             values[ins.output] = homes[ins.home];
         }
@@ -282,7 +354,7 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
         location.reg = NoMachineRegister;
         for (size_t j = 0; j < count; ++j)
         {
-            if (owner[j] == NoRegisterValue || last[owner[j]] <= i)
+            if (owner[j] == NoRegisterValue || last[owner[j]].instruction <= i)
             {
                 location.reg = temporaries[j];
                 owner[j] = output;

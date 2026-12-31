@@ -631,6 +631,68 @@ skipped that breakpoint in all three modes. All 43 selected checks passed.
 
 [The same tab replay](../../ide/as3/MEASURE.md#stored-boolean-branches-in-the-x64-register-jit)
 
+### v0.2956. Live locals and register saves on x64
+
+In the outer control-flow graph, the x64 register JIT can use a local's
+physical register directly. A mutable local can be borrowed through its
+last use in the same basic block, up to its next write. A predicate at the
+end of a block is tracked separately from the next block's first
+instruction. A value that must survive a write gets its own temporary
+register or spill cell.
+
+Single-pass Int32 regions and simple Number regions save only their
+allocated callee-saved registers. The short scalar branch went from
+five save/restore pairs to one. Its machine code went from 93 to 73
+bytes, and the stored Boolean region from 102 to 86 bytes. Regions
+that can call helpers use the full System V stack alignment prologue.
+
+[Last uses](../src/avm2/register_jit/register_x64.cpp#L234) · [Register allocation](../src/avm2/register_jit/register_x64.cpp#L294) · [Temporary saves](../src/avm2/register_jit/register_x64.cpp#L53) · [Old value fixture](../tests/avm2_register_flow.cpp#L161)
+
+#### Long Release series
+
+On AMD EPYC 9V74 under Linux x86‑64, each scenario used 81 alternating
+paired batches of v0.2955 and v0.2956. The separately labeled rechecks
+used 41 pairs. Loop batches used 23 warm calls with an input counter
+of 30,001 iterations. Short branches used nine warm measurements of
+12,000 calls. Container and native AS3 compiler fixtures used seven
+warm measurements of 2,048 calls. The table shows medians of batch
+medians in milliseconds. The last column compares the interpreter
+and legacy stack JIT with the final x64 build, respectively.
+
+| Scenario | Interpreter | Legacy stack JIT | x64 before → after | x64 speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Int32 loop with a branch | 9.0080 | 8.7960 | 0.0330 → 0.0330 | 272.97× / 266.55× |
+| Mixed Int32/Number loop | 12.0010 | 10.7720 | 0.0540 → 0.0490 | 244.92× / 219.84× |
+| Old counter retained after writes on both arms | 12.4500 | 11.3040 | 0.0720 → 0.0700 | 177.86× / 161.49× |
+| Short taken branch | 6.6650 | 5.5260 | 4.5260 → 4.4280 | 1.51× / 1.25× |
+| Short fallthrough branch | 5.6990 | 6.9290 | 3.8830 → 4.7270 | 1.21× / 1.47× |
+| Taken stored Boolean branch | 11.6970 | 11.0380 | 8.7550 → 11.9820 | 0.98× / 0.92× |
+| Taken stored Boolean branch recheck | 9.5510 | 8.8110 | 8.7030 → 8.3880 | 1.14× / 1.05× |
+| Full AS3 call | 11.3683 | 10.1463 | 8.6583 → 8.7289 | 1.30× / 1.16× |
+| Full AS3 call recheck | 6.8553 | 6.3124 | 5.4159 → 5.2783 | 1.30× / 1.20× |
+| Computed Vector store control | 21.4525 | 20.4041 | 1.5591 → 1.3463 | 15.93× / 15.16× |
+| Computed Array store control | 25.1497 | 23.7785 | 2.1859 → 2.1791 | 11.54× / 10.91× |
+| Computed Array read miss control | 9.4444 | 9.4804 | 8.9777 → 9.6626 | 0.98× / 0.98× |
+
+The Int32 branch loop went from 162 to 157 bytes and the mixed loop
+from 295 to 279 bytes. The old-counter scenario returned 15,001 after
+345,015 guest instructions per warm call. Both arms and work-budget
+exits passed. A separate machine-call probe checked all six preserved
+GPRs and both results of the scalar branch.
+
+The full AS3 method's four register regions went from 815 to 765 bytes
+of machine code. A batch executed 280,800 guest instructions and
+8,196 register entries. Successful writes, a checked read miss and a
+skipped body all matched across the three modes. Median paired changes
+in x64 runtime were −9.26% for the mixed loop, +1.26% for the
+full AS3 call and −0.21% on AS3 recheck. For the taken
+stored Boolean branch they were +1.72% and −1.86%.
+In 36 batches with three builds the short taken branch changed by
++1.28% after register borrowing and by +2.27% after reducing the
+save/restore pairs. All 43 selected checks passed.
+
+[The same tab replay](../../ide/as3/MEASURE.md#live-locals-in-the-x64-register-jit)
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions
@@ -702,6 +764,7 @@ enabled.
 cmake --build build --target flashvm_tests_avm2_register_flow flashvm_tests_avm2_register_number flashvm_tests_avm2_register_regions flashvm_tests_avm2_register_objects flashvm_tests_avm2_register_containers
 ctest --test-dir build --output-on-failure --no-tests=error -R 'flashvm_tests_avm2_register_(flow|number|regions|objects|containers)_native$'
 ./build/flashvm_tests_avm2_register_flow --benchmark
+./build/flashvm_tests_avm2_register_flow --benchmark-live-locals
 ./build/flashvm_tests_avm2_register_number --benchmark
 ./build/flashvm_tests_avm2_register_regions --benchmark-branches
 ./build/flashvm_tests_avm2_register_objects --benchmark-field-branches

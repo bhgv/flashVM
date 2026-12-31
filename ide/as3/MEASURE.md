@@ -1128,6 +1128,39 @@ time respectively.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02954-branch-bodies-after-stored-booleans-on-x64)
 
+### Live locals in the x64 register JIT
+
+Both v0.2955 and v0.2956 used the same SWFs, DisVM, probe and SDL dummy driver.
+Each build and mode used 16 batches of 32 warm switches for 3,072 timings.
+The build order alternated. Three sets of batches ran on separate CPU
+sets and overlapped with numeric checks.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median speedup |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 5.614 → 5.988 | 10.122 → 9.432 | 149.029 → 66.066 | 0.94× |
+| Legacy stack JIT | 6.144 → 6.514 | 9.433 → 9.029 | 166.403 → 138.954 | 0.94× |
+| x64 register JIT | 5.611 → 5.766 | 10.227 → 8.234 | 82.556 → 65.808 | 0.97× |
+
+The interpreter median divided by the x64 median was 1.04×. The
+corresponding legacy stack JIT ratio was 1.13×. The warm switches
+recorded 0 GC captures and 0 GC acceptances.
+The slowest x64 switch took 65.808 ms, including a 28.916 ms frame.
+The render worker spent 4.385 ms elapsed and 4.256 ms of CPU
+time. The ready frame waited 1.158 ms before presentation, and SDL
+presentation took 16.440 ms. The v0.2956 legacy stack JIT peak
+was 138.954 ms, with 80.825 ms in panel capture
+and 76.263 ms of capture CPU time. In the baseline peak
+of 166.403 ms, the ready frame waited 31.669 ms,
+and the measurement pixel probe consumed 4.354 ms inside SDL presentation.
+
+In one separately instrumented paired batch, the peak owner acceptance
+outside the warm switches took 89.286 ms on v0.2955
+and 31.562 ms on v0.2956. Liveness checks took
+88.722 and 26.780 ms respectively. The
+owner pass used 34.803 and 10.133 ms of CPU time.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02956-live-locals-and-register-saves-on-x64)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with
