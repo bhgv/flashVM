@@ -15,6 +15,8 @@ int main(int argc, char **argv)
     FVM_PairedAudioSource audio = {0};
     FVM_PairedCameraSource camera = {0};
     FVM_PairedInputSource input = {0};
+    FVM_PairedTerminalInput *terminal_input = NULL;
+    int terminal_fd = -1;
     unsigned serve_lane = PLAYER_SERVE_FORWARD;
     int flash_peer = 0;
     int windowed = 0, mode_seen = 0;
@@ -31,6 +33,7 @@ int main(int argc, char **argv)
              "       [--microphone DATA CTL RATE CHANNELS] [--audioqueue PATH RATE CHANNELS] (DisVM only)\n"
              "       [--camera DATA CTL WIDTH HEIGHT] [--input DATA CTL CONTACTS] (DisVM only)\n"
              "       [--jit | --legacy-jit | --no-jit] [--window] [--capture PATH]");
+        puts("       [--terminal-input-fd FD] (separate DisVM-mounted input provider; requires --window and --input)");
         return 0;
     }
     ide_native_report_start("FlashVM", IDE_REPORT_NATIVE_FLASH, IDE_REPORT_THREADS_FLASH);
@@ -103,6 +106,15 @@ int main(int argc, char **argv)
             }
             i += 3;
         }
+        else if (terminal_fd < 0 && !strcmp(argv[i], "--terminal-input-fd") && i + 1 < argc)
+        {
+            terminal_fd = connected(argv[++i]);
+            if (terminal_fd < 0)
+            {
+                fputs("flashvm_styx_player: invalid terminal input transport\n", stderr);
+                return 2;
+            }
+        }
         else if (!audio.path && !strcmp(argv[i], "--audioqueue") && i + 3 < argc)
         {
             if (!fvm_paired_audio_parse(&audio, argv + i + 1))
@@ -148,6 +160,11 @@ int main(int argc, char **argv)
         fputs("flashvm_styx_player: --movie requires --peer\n", stderr);
         return 2;
     }
+    if (terminal_fd >= 0 && (!windowed || !input.data || daemon_mode || flash_peer))
+    {
+        fputs("flashvm_styx_player: terminal input requires a window, --input and one DisVM session\n", stderr);
+        return 2;
+    }
     if (daemon_mode)
     {
         if (flash_peer)
@@ -182,6 +199,27 @@ int main(int argc, char **argv)
             return 2;
         }
     }
+    if (terminal_fd >= 0)
+    {
+        int distinct = 1;
+        struct stat primary, terminal;
+        if (fd >= 0)
+        {
+            distinct = !fstat(fd, &primary) && !fstat(terminal_fd, &terminal) &&
+                (primary.st_dev != terminal.st_dev || primary.st_ino != terminal.st_ino);
+        }
+        if (!distinct || !(terminal_input = fvm_paired_terminal_input_start(terminal_fd, input.contacts)))
+        {
+            fputs("flashvm_styx_player: cannot publish distinct terminal input transport\n", stderr);
+            if (fd >= 0)
+            {
+                close(fd);
+            }
+            fvm_paired_view_destroy(view);
+            return 2;
+        }
+        fvm_paired_view_terminal_input(view, fvm_paired_terminal_input_source(terminal_input));
+    }
     if (dial || listen_once)
     {
         fd = open_tcp(argv[2], argv[3], listen_once);
@@ -203,5 +241,6 @@ int main(int argc, char **argv)
         fvm_function_profile_report();
     }
     fvm_paired_view_destroy(view);
+    fvm_paired_terminal_input_destroy(terminal_input);
     return result;
 }

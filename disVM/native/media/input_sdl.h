@@ -30,6 +30,47 @@ typedef struct DvmSdlInputView
 } DvmSdlInputView;
 
 
+/* EN: Affine event-coordinate to stage-coordinate mapping. SDL logical
+ * filtering may already have converted mouse/touch coordinates.
+ * RU: Аффинное отображение координат событий в сцену. SDL мог уже
+ * преобразовать координаты мыши/касания логическим фильтром. */
+typedef struct DvmSdlInputTransform
+{
+    int touch_width;  /* Positive units covered by normalized touch X. */
+    int touch_height; /* Positive units covered by normalized touch Y. */
+    double scale_x;   /* Stage pixels per event unit. */
+    double scale_y;   /* Stage pixels per event unit. */
+    double offset_x;  /* Stage origin of event coordinate zero. */
+    double offset_y;  /* Stage origin of event coordinate zero. */
+} DvmSdlInputTransform;
+
+
+/* EN: Allocate an initially unbound publication with 0..16 contacts.
+ * May admit data before the host window exists; no input until bind.
+ * RU: Создать пока не связанный источник на 0..16 касаний. Допускает
+ * открытие данных до окна хоста; ввода до bind нет. */
+DvmSdlInput *dvm_sdl_input_create_unbound(unsigned contacts);
+
+
+/* EN: Select a nonzero window and fixed extent; focus 0/1. All zero
+ * arguments detach. Changed binding discards old mapper/FIFO and sends
+ * RESET for a live fid. Same binding leaves transitions intact. 1 success,
+ * 0 invalid, permanent retirement or live terminal fault. Host owner only.
+ * RU: Выбрать ненулевое окно и размеры, фокус 0/1. Все нули — отвязка.
+ * Смена очищает mapper/FIFO и выдаёт RESET живому fid. Та же привязка
+ * сохраняет переходы. 1 успех, 0 ошибка/отзыв. Только владелец хоста. */
+int dvm_sdl_input_bind(DvmSdlInput *source, Uint32 window_id, unsigned width,
+    unsigned height, int focused);
+
+
+/* EN: Feed one borrowed SDL event with an explicit affine transform.
+ * Result/ownership as feed; NULL transform only for non-coordinate events.
+ * RU: Передать заимствованное событие SDL с явным преобразованием.
+ * Результат и владение как feed; NULL только без координат. */
+int dvm_sdl_input_feed_transformed(DvmSdlInput *source, const SDL_Event *event,
+    const DvmSdlInputTransform *transform);
+
+
 /* EN: Create one explicitly selected nonzero SDL window ID with stage
  * dimensions and 0..16 contacts, initial focus 0/1. No SDL video calls.
  * Caller owns result; NULL on invalid input/alloc/synchronization failure.

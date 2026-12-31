@@ -32,16 +32,14 @@ static void discard(DvmSdlInput *source)
 
 
 /* EN/RU: Contract in input_sdl.h. / Контракт в input_sdl.h. */
-DvmSdlInput *dvm_sdl_input_create(Uint32 window_id, unsigned width, unsigned height,
-    unsigned contacts, int focused)
+DvmSdlInput *dvm_sdl_input_create_unbound(unsigned contacts)
 {
-    if (!window_id || !width || width > DVM_SDL_INPUT_MAX_EXTENT || !height ||
-        height > DVM_SDL_INPUT_MAX_EXTENT || contacts > STYXRPC_INPUT_MAX_CONTACTS ||
-        (focused != 0 && focused != 1))
+    DvmSdlInput *source;
+    if (contacts > STYXRPC_INPUT_MAX_CONTACTS)
     {
         return NULL;
     }
-    DvmSdlInput *source = calloc(1, sizeof(*source));
+    source = calloc(1, sizeof(*source));
     if (!source)
     {
         return NULL;
@@ -53,11 +51,26 @@ DvmSdlInput *dvm_sdl_input_create(Uint32 window_id, unsigned width, unsigned hei
         dvm_sdl_input_destroy(source);
         return NULL;
     }
-    source->window = window_id;
-    source->width = width;
-    source->height = height;
     source->contacts = contacts;
-    source->focused = focused;
+    return source;
+}
+
+
+/* EN/RU: Contract in input_sdl.h. / Контракт в input_sdl.h. */
+DvmSdlInput *dvm_sdl_input_create(Uint32 window_id, unsigned width, unsigned height,
+    unsigned contacts, int focused)
+{
+    DvmSdlInput *source;
+    if (!window_id)
+    {
+        return NULL;
+    }
+    source = dvm_sdl_input_create_unbound(contacts);
+    if (!source || !dvm_sdl_input_bind(source, window_id, width, height, focused))
+    {
+        dvm_sdl_input_destroy(source);
+        return NULL;
+    }
     return source;
 }
 
@@ -199,14 +212,47 @@ static int publish(DvmSdlInput *source, int result, const StyxRpcInputEvent *eve
 
 
 /* EN/RU: Contract in input_sdl.h. / Контракт в input_sdl.h. */
-int dvm_sdl_input_feed(DvmSdlInput *source, const SDL_Event *event, const DvmSdlInputView *view)
+int dvm_sdl_input_bind(DvmSdlInput *source, Uint32 window_id, unsigned width,
+    unsigned height, int focused)
 {
-    if (!source || !event || SDL_LockMutex(source->mutex))
+    int ok;
+    if (!source || (focused != 0 && focused != 1) ||
+        (window_id ? (!width || !height || width > DVM_SDL_INPUT_MAX_EXTENT ||
+            height > DVM_SDL_INPUT_MAX_EXTENT) : (width || height || focused)) ||
+        SDL_LockMutex(source->mutex))
     {
-        return -1;
+        return 0;
     }
+    ok = !source->retired;
+    if (ok && (source->window != window_id || source->width != width || source->height != height))
+    {
+        StyxRpcInputEvent event = {0};
+        discard(source);
+        source->window = window_id;
+        source->width = width;
+        source->height = height;
+        source->focused = focused;
+        if (source->active && !source->failed)
+        {
+            event.kind = STYXRPC_INPUT_RESET;
+            ok = publish(source, 1, &event) == 1;
+        }
+    }
+    ok = ok && !(source->active && source->failed);
+    SDL_UnlockMutex(source->mutex);
+    return ok;
+}
+
+
+/* EN: Map event with caller holding the mutex. Unbound publications ignore
+ * all SDL events, including zero IDs. Preserve lifecycle and fault fencing.
+ * RU: Преобразовать событие под mutex. Без окна игнорировать все события,
+ * в том числе нулевые ID. Сохранить lifecycle и ошибки потока. */
+static int feed_locked(DvmSdlInput *source, const SDL_Event *event,
+    const DvmSdlInputTransform *transform)
+{
     int prior = source->focused;
-    int change = lifecycle(source, event);
+    int change = source->window ? lifecycle(source, event) : 0;
     int result = 0;
     StyxRpcInputEvent normalized = {0};
     if (change < 0)
@@ -218,7 +264,7 @@ int dvm_sdl_input_feed(DvmSdlInput *source, const SDL_Event *event, const DvmSdl
     {
         result = -1;
     }
-    else if (source->active)
+    else if (source->active && source->window)
     {
         if (change > 0 && prior)
         {
@@ -228,10 +274,50 @@ int dvm_sdl_input_feed(DvmSdlInput *source, const SDL_Event *event, const DvmSdl
         }
         else if (!change && source->focused)
         {
-            result = dvm_sdl_input_map(source, event, view, &normalized);
+            result = dvm_sdl_input_map(source, event, transform, &normalized);
         }
         result = publish(source, result, &normalized);
     }
+    return result;
+}
+
+
+/* EN/RU: Contract in input_sdl.h. / Контракт в input_sdl.h. */
+int dvm_sdl_input_feed_transformed(DvmSdlInput *source, const SDL_Event *event,
+    const DvmSdlInputTransform *transform)
+{
+    int result;
+    if (!source || !event || SDL_LockMutex(source->mutex))
+    {
+        return -1;
+    }
+    result = feed_locked(source, event, transform);
+    SDL_UnlockMutex(source->mutex);
+    return result;
+}
+
+
+/* EN/RU: Contract in input_sdl.h. / Контракт в input_sdl.h. */
+int dvm_sdl_input_feed(DvmSdlInput *source, const SDL_Event *event, const DvmSdlInputView *view)
+{
+    DvmSdlInputTransform transform;
+    const DvmSdlInputTransform *mapping = NULL;
+    int result;
+    if (!source || !event || SDL_LockMutex(source->mutex))
+    {
+        return -1;
+    }
+    if (view && view->width > 0 && view->height > 0)
+    {
+        transform.touch_width = view->window_width;
+        transform.touch_height = view->window_height;
+        transform.scale_x = (double)source->width / view->width;
+        transform.scale_y = (double)source->height / view->height;
+        transform.offset_x = -(double)view->x * transform.scale_x;
+        transform.offset_y = -(double)view->y * transform.scale_y;
+        mapping = &transform;
+    }
+    result = feed_locked(source, event, mapping);
     SDL_UnlockMutex(source->mutex);
     return result;
 }

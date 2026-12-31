@@ -203,3 +203,5 @@ include their enforcement sites.
 - [Linux evdev](../disVM/native/media/EVDEV.md): 1–4 explicit devices, stage extent 1–8388608 px per axis, two pending normalized records, 10 ms idle cancellation check. Fixed relative pointer, no touch; aggregate stream retires on loss of one device or SYN_DROPPED.
 
 - [SDL2 input](../disVM/native/media/SDL_INPUT.md): one selected window, one live data fid, FIFO of 128 complete records, 1–8388608 stage pixels per axis, 0–16 contacts, 10 ms idle cancellation; overflow retires current stream. [Enforcement](../disVM/native/media/input_sdl.c) · [Boundary test](../disVM/native/media/tests/input_sdl.c).
+
+- [Terminal DVI1](../flashVM/doc/STYX_RPC_TERMINAL_INPUT.md): one windowed DisVM session and distinct connected FD, one source with fixed contact count; unbound source accepts no events. Window/extent changes reset the queue. [Test](../disVM/native/media/tests/input_sdl.c) · [CLI admission](../flashVM/src/styxrpc/player_main_cli.inc).

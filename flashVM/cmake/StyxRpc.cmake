@@ -72,7 +72,7 @@ if(FVM_ENABLE_STYXRPC)
             src/styxrpc/player_pcm_capture.c src/styxrpc/player_pcm_resample.c src/styxrpc/player_microphone.c src/styxrpc/player_audio.c src/styxrpc/player_audio_script.c src/styxrpc/player_audio_child.c
             src/styxrpc/player_camera.c src/styxrpc/player_camera_capture.c
             src/styxrpc/player_input.c src/styxrpc/player_input_worker.c src/styxrpc/player_input_delivery.c
-            src/styxrpc/player_asset_text.c src/styxrpc/player_native_source.c
+            src/styxrpc/player_input_terminal.c src/styxrpc/player_asset_text.c src/styxrpc/player_native_source.c
             "${CMAKE_CURRENT_LIST_DIR}/../../common/debug/ide_native_report.c")
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
             target_compile_options(flashvm PRIVATE -g1 -fno-omit-frame-pointer -fno-optimize-sibling-calls)

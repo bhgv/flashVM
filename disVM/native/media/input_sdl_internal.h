@@ -56,7 +56,7 @@ void dvm_sdl_input_clear(DvmSdlInput *source);
  * 1 plus complete out, 0 unsupported/orphan, -1 invalid/overflow. No SDL I/O.
  * RU: Преобразовать допущенное событие под mutex. 1 + запись out, 0
  * неподдержанное/сиротское, -1 ошибка/переполнение. Без SDL I/O. */
-int dvm_sdl_input_map(DvmSdlInput *source, const SDL_Event *event, const DvmSdlInputView *view,
+int dvm_sdl_input_map(DvmSdlInput *source, const SDL_Event *event, const DvmSdlInputTransform *view,
     StyxRpcInputEvent *out);
 
 

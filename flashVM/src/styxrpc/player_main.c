@@ -10,6 +10,7 @@
 #include "../../../common/debug/ide_report.h"
 #include "../../../common/debug/ide_native_report.h"
 #include "player_view.h"
+#include "player_input_terminal.h"
 #include "player_terminal.h"
 #include "session_methods.h"
 #include "player_peer.h"

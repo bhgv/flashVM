@@ -44,7 +44,7 @@ cmake --build build/flash-window --target flashvm_styx_player
 ```
 
 Pass `--window` on launch. The window opens after upload and sends native
-keyboard and mouse events to the SWF's ordinary input handlers. Presentation
+keyboard and mouse events to the SWF's ordinary input handlers in legacy mode without an explicit input grant. For new paired deployments use [DisVM input](STYX_RPC_PLAYER_INPUT.md) or the [delegated terminal provider](STYX_RPC_TERMINAL_INPUT.md), not the legacy route. Presentation
 continues while the timeline is paused, so methods called from DisVM can
 still update the scene. Closing the window ends the session.
 Pass `--capture frame.ppm` on a raster-enabled build to save the final frame
@@ -217,6 +217,7 @@ See [exec](STYX_VFS_EXEC.md) for calls to executable VFS nodes.
 The [paired IDE check](../../ide/DESKTOP-PAIRED.md) has the same `--tcp` switch.
 
 [Player implementation](../src/styxrpc/player_main.c) · [DisVM mount command](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/STYX-SERVING.md)
+[Paired terminal input without a direct SDL route](STYX_RPC_TERMINAL_INPUT.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

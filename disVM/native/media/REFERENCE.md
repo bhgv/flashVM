@@ -27,6 +27,9 @@
 ## Focused SDL2 input
 
 - [SDL2 tutorial](SDL_INPUT.md)
+- [dvm_sdl_input_feed_transformed](reference/dvm_sdl_input_feed_transformed.md)
+- [dvm_sdl_input_bind](reference/dvm_sdl_input_bind.md)
+- [dvm_sdl_input_create_unbound](reference/dvm_sdl_input_create_unbound.md)
 - [dvm_sdl_input_create](reference/dvm_sdl_input_create.md) — Allocate one focused input source.
 - [dvm_sdl_input_tree_create](reference/dvm_sdl_input_tree_create.md) — Publish the existing DVI1 files.
 - [dvm_sdl_input_feed](reference/dvm_sdl_input_feed.md) — Normalize one borrowed host event.

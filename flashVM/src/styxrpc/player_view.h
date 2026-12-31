@@ -22,6 +22,19 @@ FVM_PairedView *fvm_paired_view_create(int windowed, const char *capture);
 void fvm_paired_view_remote_input(FVM_PairedView *, int enabled);
 
 
+struct DvmSdlInput;
+
+/* EN: Borrow terminal publication for the view lifetime (owner only).
+ * RU: Заимствовать публикацию терминала на срок view (владелец). */
+void fvm_paired_view_terminal_input(FVM_PairedView *, struct DvmSdlInput *);
+
+
+/* EN: Detach terminal input before a movie-generation reader can open.
+ * RU: Отвязать терминальный ввод до открытия читателя нового поколения. */
+void fvm_paired_view_input_epoch(FVM_PairedView *, unsigned long epoch);
+
+
+
 /* EN: Install window services and borrow the asset VFS for the movie's lifetime.
  * RU: Подключить оконные службы и заимствовать VFS ресурсов на время жизни фильма. */
 FVM_Result fvm_paired_view_install_input(FVM_PairedView *, FVM_Context *, struct StyxClient *);

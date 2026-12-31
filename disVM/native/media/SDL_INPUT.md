@@ -60,7 +60,7 @@ if (queued < 0) {
 }
 ```
 
-A point at window (10,5) becomes stage (-20,-10), including the letterbox. The guest receives signed Q24.8 coordinates; do not clamp or transform a second time. Touch positions are normalized against the full native window before viewport mapping. Supply NULL view only for events that need no coordinates. Keep the stage dimensions fixed throughout the source lifetime; recreate and remount on stage/window replacement. Pass lifecycle events too, not only keys/buttons. The source does not collect held keys from before admission or synthesize new presses when focus returns.
+A point at window (10,5) becomes stage (-20,-10), including the letterbox. The guest receives signed Q24.8 coordinates; do not clamp or transform a second time. Touch positions are normalized against the full native window before viewport mapping. Supply NULL view only for events that need no coordinates. For publication before a window exists, use [create_unbound](reference/dvm_sdl_input_create_unbound.md) then [bind](reference/dvm_sdl_input_bind.md); window/extent changes reset queued events and holds without remounting. [feed_transformed](reference/dvm_sdl_input_feed_transformed.md) accepts an explicit affine mapping instead of the viewport. Pass lifecycle events too, not only keys/buttons. The source does not collect held keys from before admission or synthesize new presses when focus returns.
 
 Teardown: call [retire](reference/dvm_sdl_input_retire.md), close/shutdown the connection, join the server and stop the host's calls, destroy the tree, then destroy the source. The transport is consumed by [tree serve](reference/dvm_input_tree_serve.md); the tree borrows the source for its entire life.
 
@@ -79,3 +79,5 @@ No horizontal wheel, gestures, IME composition, gamepad or device discovery. The
 Remaining: connect this provider to the actual paired player/IDE event loop and namespace delegation, preserve ownership over window replacement, add real-device acceptance on Windows/Linux/macOS/Android, and improve AVM2 touch/IME/gesture coverage. The legacy direct terminal is not silently converted or used as fallback for an explicit DVI1 grant.
 
 [Header](input_sdl.h) · [Implementation](input_sdl.c) · [Mapping](input_sdl_map.c) · [Keyboard](input_sdl_keys.c)
+
+[Connect the windowed paired FlashVM](../../../flashVM/doc/STYX_RPC_TERMINAL_INPUT.md): a separate FD and DisVM mount. Legacy IDE hostInput is not migrated.

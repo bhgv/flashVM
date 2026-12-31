@@ -99,6 +99,15 @@ add_library(flashvm_player_host ${player_host_type} common/resource_frame.c comm
   common/audio.c common/audio_trace.c)
 target_include_directories(flashvm_player_host PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common)
 target_link_libraries(flashvm_player_host PUBLIC flashvm SDL2::SDL2)
+# CMake 3.10 requires modifying link dependencies in the target's own directory.
+if(TARGET flashvm_styx_player)
+  include("${PROJECT_SOURCE_DIR}/../disVM/native/media/InputSDL.cmake")
+  target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_DVI1_PROVIDER)
+  target_link_libraries(flashvm_player_host PUBLIC disvm_input_sdl)
+  if(FVM_PLAYER_HOST_SHARED)
+    set_target_properties(disvm_input_tree disvm_input_sdl PROPERTIES POSITION_INDEPENDENT_CODE YES)
+  endif()
+endif()
 # EN: Hardware provider belongs only to the real host, not synthetic player fixtures.
 # RU: Устройства подключает настоящий хост, не синтетические player fixtures.
 target_sources(flashvm_player_host PRIVATE ${PROJECT_SOURCE_DIR}/src/multimedia/input/sdl_game_input.c)

@@ -38,3 +38,5 @@ Use the [source-authored AVM1 paired test](../tests/styxrpc/player-input-wire.cp
 [The embeddable SDL2 provider](../../disVM/native/media/SDL_INPUT.md) publishes a selected window through the same files; the example uses dummy SDL and a separate server. Not automatically wired into the old terminal/IDE.
 
 In mouse emulation mode, a contact that did not acquire the primary mouse lane at begin is never promoted later; physical release does not end a touch-owned press and vice versa. Raw TOUCH_POINT mode remains independent.
+
+[Terminal window as a DisVM provider](STYX_RPC_TERMINAL_INPUT.md) — explicit `--terminal-input-fd` mode with two connections.

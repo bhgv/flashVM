@@ -25,13 +25,13 @@ static int fixed(double value, int32_t *out)
  * out-of-stage signed positions, including letterbox and captured drags.
  * RU: Преобразовать точку окна через явную область вывода; сохранить
  * знаковые координаты за сценой при letterbox и захваченном drag. */
-static int position(const DvmSdlInput *source, const DvmSdlInputView *view,
+static int position(const DvmSdlInputTransform *view,
     double x, double y, StyxRpcInputEvent *out)
 {
-    return view && view->window_width > 0 && view->window_height > 0 &&
-        view->width > 0 && view->height > 0 &&
-        fixed((x - view->x) * source->width / view->width, &out->x) &&
-        fixed((y - view->y) * source->height / view->height, &out->y);
+    return view && view->touch_width > 0 && view->touch_height > 0 &&
+        view->scale_x > 0 && view->scale_y > 0 &&
+        fixed(x * view->scale_x + view->offset_x, &out->x) &&
+        fixed(y * view->scale_y + view->offset_y, &out->y);
 }
 
 
@@ -55,7 +55,7 @@ static int primary_touch(const DvmSdlInput *source)
  * RU: Отследить парные реальные кнопки; исключить дубли SDL touch-mouse
  * и одновременное основное нажатие мыши/касания. */
 static int button(DvmSdlInput *source, const SDL_MouseButtonEvent *event,
-    const DvmSdlInputView *view, StyxRpcInputEvent *out)
+    const DvmSdlInputTransform *view, StyxRpcInputEvent *out)
 {
     unsigned code = event->button == SDL_BUTTON_LEFT ? STYXRPC_INPUT_PRIMARY :
         event->button == SDL_BUTTON_MIDDLE ? STYXRPC_INPUT_MIDDLE :
@@ -66,7 +66,7 @@ static int button(DvmSdlInput *source, const SDL_MouseButtonEvent *event,
     {
         return 0;
     }
-    if (!position(source, view, event->x, event->y, out))
+    if (!position(view, event->x, event->y, out))
     {
         return -1;
     }
@@ -87,7 +87,7 @@ static int button(DvmSdlInput *source, const SDL_MouseButtonEvent *event,
 /* EN: Signed vertical SDL preciseY, honoring FLIPPED; horizontal not in DVI1.
  * RU: Знаковая вертикаль preciseY с FLIPPED; горизонтали в DVI1 нет. */
 static int wheel(DvmSdlInput *source, const SDL_MouseWheelEvent *event,
-    const DvmSdlInputView *view, StyxRpcInputEvent *out)
+    const DvmSdlInputTransform *view, StyxRpcInputEvent *out)
 {
     if (event->which == SDL_TOUCH_MOUSEID)
     {
@@ -100,7 +100,7 @@ static int wheel(DvmSdlInput *source, const SDL_MouseWheelEvent *event,
     }
     delta = delta * STYXRPC_INPUT_SCALE + source->wheel_fraction;
     if (!(delta >= INT32_MIN && delta <= INT32_MAX) ||
-        !position(source, view, event->mouseX, event->mouseY, out))
+        !position(view, event->mouseX, event->mouseY, out))
     {
         return -1;
     }
@@ -149,7 +149,7 @@ static int slot(DvmSdlInput *source, const SDL_TouchFingerEvent *event, int *fre
  * RU: Нормализовать ID/координаты касания; размер неизвестен — ноль,
  * давление вне [0,1] неизвестно. Превышение числа контактов отзывает fid. */
 static int touch(DvmSdlInput *source, const SDL_TouchFingerEvent *event,
-    const DvmSdlInputView *view, StyxRpcInputEvent *out)
+    const DvmSdlInputTransform *view, StyxRpcInputEvent *out)
 {
     if (!source->contacts || event->touchId == SDL_MOUSE_TOUCHID)
     {
@@ -167,8 +167,8 @@ static int touch(DvmSdlInput *source, const SDL_TouchFingerEvent *event,
         return -1;
     }
     if (!view || !(event->x >= 0.0f && event->x <= 1.0f && event->y >= 0.0f && event->y <= 1.0f) ||
-        !position(source, view, (double)event->x * view->window_width,
-            (double)event->y * view->window_height, out))
+        !position(view, (double)event->x * view->touch_width,
+            (double)event->y * view->touch_height, out))
     {
         return -1;
     }
@@ -228,7 +228,7 @@ static int text_input(const SDL_TextInputEvent *event, StyxRpcInputEvent *out)
 
 
 /* EN/RU: Contract in input_sdl_internal.h. / Контракт в input_sdl_internal.h. */
-int dvm_sdl_input_map(DvmSdlInput *source, const SDL_Event *event, const DvmSdlInputView *view,
+int dvm_sdl_input_map(DvmSdlInput *source, const SDL_Event *event, const DvmSdlInputTransform *view,
     StyxRpcInputEvent *out)
 {
     switch (event->type)
@@ -245,7 +245,7 @@ int dvm_sdl_input_map(DvmSdlInput *source, const SDL_Event *event, const DvmSdlI
         {
             return 0;
         }
-        if (!position(source, view, event->motion.x, event->motion.y, out))
+        if (!position(view, event->motion.x, event->motion.y, out))
         {
             return -1;
         }

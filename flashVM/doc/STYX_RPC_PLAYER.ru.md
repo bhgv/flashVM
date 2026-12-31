@@ -44,7 +44,7 @@ cmake --build build/flash-window --target flashvm_styx_player
 ```
 
 Передайте `--window` при запуске. Окно открывается после загрузки SWF и
-подаёт события клавиатуры и мыши в его обычные обработчики. Отрисовка
+подаёт события клавиатуры и мыши в его обычные обработчики в старом режиме без явного допуска ввода. Для новых связок используйте [ввод DisVM](STYX_RPC_PLAYER_INPUT.ru.md) или [выданный терминальный провайдер](STYX_RPC_TERMINAL_INPUT.ru.md), а не старый режим. Отрисовка
 работает и в паузе, поэтому вызов метода объекта из DisVM может изменить
 кадр без продвижения шкалы времени. Закрытие окна завершает соединение.
 С `--capture frame.ppm` сборка с растером записывает последний кадр при
@@ -217,6 +217,7 @@ SWF через `.upload` на том же соединении.
 [Проверка парной IDE](../../ide/DESKTOP-PAIRED.ru.md) тоже принимает `--tcp`.
 
 [Исходник плеера](../src/styxrpc/player_main.c) · [Команда монтирования DisVM](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/STYX-SERVING.md)
+[Парный терминальный ввод без прямого SDL-маршрута](STYX_RPC_TERMINAL_INPUT.ru.md).
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

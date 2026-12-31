@@ -313,6 +313,43 @@ if(FVM_BUILD_DESKTOP_FRONTEND)
         target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_WINDOW)
         if(FVM_BUILD_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
             get_target_property(paired_player_sources flashvm_styx_player SOURCES)
+            set(FVM_DVM_INPUT_RUNTIME "" CACHE FILEPATH "Real DisVM for terminal input test")
+            set(FVM_DVM_INPUT_LIMBO "" CACHE FILEPATH "Limbo compiler for terminal input test")
+            if(FVM_DVM_INPUT_RUNTIME AND FVM_DVM_INPUT_LIMBO AND Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+                add_executable(flashvm_terminal_input_probe
+                    ${paired_player_sources} tests/styxrpc/player-terminal-input-probe.c)
+                target_compile_definitions(flashvm_terminal_input_probe
+                    PRIVATE "$<TARGET_PROPERTY:flashvm_styx_player,COMPILE_DEFINITIONS>")
+                target_link_libraries(flashvm_terminal_input_probe PRIVATE flashvm_player_host
+                    flashvm_styxrpc Styx::bidir ${CMAKE_DL_LIBS}
+                    "-Wl,--wrap=dvm_sdl_input_bind" "-Wl,--wrap=SDL_WaitEventTimeout")
+                add_test(NAME flashvm_terminal_input_interpreter
+                    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/styxrpc/terminal_input.py
+                        --player $<TARGET_FILE:flashvm_terminal_input_probe>
+                        --runtime "${FVM_DVM_INPUT_RUNTIME}" --limbo "${FVM_DVM_INPUT_LIMBO}"
+                        --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module")
+                set_tests_properties(flashvm_terminal_input_interpreter PROPERTIES TIMEOUT 35)
+                add_test(NAME flashvm_terminal_input_denied
+                    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/styxrpc/terminal_input.py
+                        --player $<TARGET_FILE:flashvm_terminal_input_probe>
+                        --runtime "${FVM_DVM_INPUT_RUNTIME}" --limbo "${FVM_DVM_INPUT_LIMBO}"
+                        --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module" --deny)
+                set_tests_properties(flashvm_terminal_input_denied PROPERTIES TIMEOUT 35)
+                add_test(NAME flashvm_terminal_input_origin
+                    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/styxrpc/terminal_input.py
+                        --player $<TARGET_FILE:flashvm_terminal_input_probe>
+                        --runtime "${FVM_DVM_INPUT_RUNTIME}" --limbo "${FVM_DVM_INPUT_LIMBO}"
+                        --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module" --offset)
+                set_tests_properties(flashvm_terminal_input_origin PROPERTIES TIMEOUT 35)
+                if(FVM_ENABLE_JIT)
+                    add_test(NAME flashvm_terminal_input_jit
+                        COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/styxrpc/terminal_input.py
+                            --player $<TARGET_FILE:flashvm_terminal_input_probe>
+                            --runtime "${FVM_DVM_INPUT_RUNTIME}" --limbo "${FVM_DVM_INPUT_LIMBO}"
+                            --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module" --jit)
+                    set_tests_properties(flashvm_terminal_input_jit PROPERTIES TIMEOUT 35)
+                endif()
+            endif()
             add_executable(flashvm_ide_clipboard_probe EXCLUDE_FROM_ALL
                 ${paired_player_sources} tests/styxrpc/crash_clipboard_probe.c)
             target_compile_definitions(flashvm_ide_clipboard_probe

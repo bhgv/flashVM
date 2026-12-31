@@ -8,6 +8,9 @@
 #include "../../src/avm2/stage_pointer_input.h"
 #include "keyboard_sdl.h"
 #include <SDL.h>
+#ifdef FVM_DESKTOP_DVI1_PROVIDER
+#include "window_dvi1.h"
+#endif
 #if defined(_WIN32) && defined(SDL_VIDEO_DRIVER_WINDOWS)
 #include <SDL_syswm.h>
 #endif
@@ -74,6 +77,11 @@ struct FVM_DesktopWindow
     int pumping_events;             /* Reject recursive host pumping from a script/native handler. */
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
     int guest_input_blocked;        /* DisVM delegated input is exclusive. */
+#ifdef FVM_DESKTOP_DVI1_PROVIDER
+    DvmSdlInput *dvi1_source;        /* Borrowed explicit terminal producer. */
+    double dvi1_origin_x;           /* Authored stage origin. */
+    double dvi1_origin_y;           /* Authored stage origin. */
+#endif
     int stage_close;                /* The paired Stage owns the native close request. */
     int stage_shortcuts;            /* The paired stage handles Escape and clipboard shortcuts. */
     unsigned int clipboard_key;     /* Clipboard shortcut being delivered to the paired stage. */
@@ -1035,6 +1043,11 @@ void fvm_desktop_window_block_guest_input(FVM_DesktopWindow *view, int enabled)
 }
 
 
+#ifdef FVM_DESKTOP_DVI1_PROVIDER
+#include "sdl_window_dvi1.inc"
+#endif
+
+
 /* Handle OS events without advancing the VM. Expose/resize can repaint during a slow frame. */
 static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
 {
@@ -1064,6 +1077,9 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     {
         return 1;
     }
+#ifdef FVM_DESKTOP_DVI1_PROVIDER
+    feed_dvi1(view, event);
+#endif
     if (event->type == SDL_QUIT || (event->type == SDL_WINDOWEVENT && event->window.event == SDL_WINDOWEVENT_CLOSE))
     {
         if (!view->guest_input_blocked && (view->direct_input || view->stage_close))
@@ -1835,6 +1851,9 @@ void fvm_desktop_window_close(FVM_DesktopWindow *view)
     {
         return;
     }
+#ifdef FVM_DESKTOP_DVI1_PROVIDER
+    fvm_desktop_window_dvi1(view, NULL, 0, 0);
+#endif
     fvm_desktop_window_host_input(view, 0);
     window_text_input(view, 0);
     reset_pending_input(view);

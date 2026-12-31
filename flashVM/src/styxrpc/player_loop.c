@@ -5,6 +5,7 @@
 #include "player_loop.h"
 #include "player_backtrace.h"
 #include "playback_clock.h"
+#include "playback_internal.h"
 #include "flashvm/gc.h"
 #include "flashvm/crash.h"
 #include "flashvm/timers.h"
@@ -348,6 +349,7 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
             fputs("flashvm_styx_player: camera dispatch failed\n", stderr);
             return 1;
         }
+        fvm_paired_view_input_epoch(view, playback->scene_epoch);
         if (fvm_paired_input_poll(input, playback, &wait_ms, &advanced) != FVM_OK)
         {
             fputs("flashvm_styx_player: input dispatch failed\n", stderr);
@@ -369,6 +371,7 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
         {
             fvm_crash_clear(context);
         }
+        fvm_paired_view_input_epoch(view, playback->scene_epoch);
         presentation = fvm_paired_view_step(view, playback, dispatch, &events, advanced, &wait_ms);
         if (presentation <= 0)
         {
@@ -411,6 +414,7 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
             return 1;
         }
         advanced = 0;
+        fvm_paired_view_input_epoch(view, playback->scene_epoch);
         if (fvm_paired_input_poll(input, playback, &wait_ms, &advanced) != FVM_OK)
         {
             fputs("flashvm_styx_player: input dispatch failed\n", stderr);

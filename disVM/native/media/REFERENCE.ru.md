@@ -27,6 +27,9 @@
 ## Ввод SDL2 с фокусом
 
 - [Урок SDL2](SDL_INPUT.ru.md)
+- [dvm_sdl_input_feed_transformed](reference/dvm_sdl_input_feed_transformed.ru.md)
+- [dvm_sdl_input_bind](reference/dvm_sdl_input_bind.ru.md)
+- [dvm_sdl_input_create_unbound](reference/dvm_sdl_input_create_unbound.ru.md)
 - [dvm_sdl_input_create](reference/dvm_sdl_input_create.ru.md) — Создать один источник ввода.
 - [dvm_sdl_input_tree_create](reference/dvm_sdl_input_tree_create.ru.md) — Опубликовать существующие файлы DVI1.
 - [dvm_sdl_input_feed](reference/dvm_sdl_input_feed.ru.md) — Нормализовать одно заимствованное событие.

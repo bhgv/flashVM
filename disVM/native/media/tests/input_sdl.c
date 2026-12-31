@@ -182,6 +182,49 @@ static void boundaries(Uint32 window)
 }
 
 
+/* EN: Open before a window exists, bind/rebind and discard old events.
+ * RU: Открыть до появления окна, менять привязку и отбрасывать старый ввод. */
+static void late_binding(Uint32 window)
+{
+    DvmSdlInput *source = dvm_sdl_input_create_unbound(2);
+    void *handle = NULL;
+    StyxRpcInputEvent record;
+    SDL_Event event = {0};
+    DvmSdlInputTransform map = {200, 100, 0.5, 2.0, 10.25, -3.75};
+    unsigned polls = 0;
+    CHECK(!dvm_sdl_input_create_unbound(17));
+    CHECK(source && dvm_input_sdl.open(source, &handle));
+    event.type = SDL_MOUSEMOTION;
+    event.motion.x = 41;
+    event.motion.y = 23;
+    CHECK(!dvm_sdl_input_feed_transformed(source, &event, &map));
+    CHECK(!dvm_sdl_input_bind(source, 0, 100, 0, 0));
+    CHECK(dvm_sdl_input_bind(source, window, 160, 100, 1));
+    CHECK(dvm_input_sdl.recv(handle, &record, never, NULL) && record.kind == STYXRPC_INPUT_RESET);
+    event.motion.windowID = window;
+    CHECK(dvm_sdl_input_feed_transformed(source, &event, &map) == 1);
+    /* Unchanged binding retains the pending event and original focus. */
+    CHECK(dvm_sdl_input_bind(source, window, 160, 100, 0));
+    CHECK(dvm_input_sdl.recv(handle, &record, never, NULL) &&
+        record.kind == STYXRPC_INPUT_POINTER && record.x == 7872 && record.y == 10816);
+    CHECK(dvm_sdl_input_feed_transformed(source, &event, &map) == 1);
+    CHECK(dvm_sdl_input_bind(source, 0, 0, 0, 0));
+    CHECK(!dvm_sdl_input_feed_transformed(source, &event, &map));
+    CHECK(dvm_input_sdl.recv(handle, &record, never, NULL) && record.kind == STYXRPC_INPUT_RESET);
+    CHECK(!dvm_input_sdl.recv(handle, &record, idle_cancel, &polls));
+    CHECK(dvm_sdl_input_bind(source, window + 1, 200, 100, 1));
+    CHECK(!dvm_sdl_input_feed_transformed(source, &event, &map));
+    CHECK(dvm_input_sdl.recv(handle, &record, never, NULL) && record.kind == STYXRPC_INPUT_RESET);
+    event.motion.windowID = window + 1;
+    CHECK(dvm_sdl_input_feed_transformed(source, &event, &map) == 1);
+    CHECK(dvm_input_sdl.recv(handle, &record, never, NULL) && record.x == 7872 && record.y == 10816);
+    dvm_sdl_input_retire(source);
+    CHECK(!dvm_sdl_input_bind(source, window, 160, 100, 1));
+    dvm_input_sdl.close(handle);
+    dvm_sdl_input_destroy(source);
+}
+
+
 /* EN: Server thread uses an owned transport and borrowed tree until joined.
  * RU: Поток сервера владеет транспортом и заимствует дерево до join. */
 typedef struct Service
@@ -298,6 +341,7 @@ static int window_service(int fd)
     {
         local(id);
         boundaries(id);
+        late_binding(id);
     }
     else
     {

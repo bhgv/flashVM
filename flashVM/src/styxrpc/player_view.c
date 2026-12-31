@@ -23,6 +23,8 @@
 #include "../../ports/monotonic_port.h"
 #ifdef FVM_STYXRPC_WINDOW
 #include "window.h"
+#include "window_dvi1.h"
+#include "flashvm/input.h"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include "../avm2/pointer_bounds.h"
 #include "../render/movie_raster.h"
@@ -70,6 +72,8 @@ struct FVM_PairedView
     ViewWake wake;            /* Native waiter for the server lane and worker completions. */
     int windowed;             /* Open a window after the first movie arrives. */
     int remote_input;         /* Exclusive DisVM grant; no native guest events. */
+    DvmSdlInput *terminal_input; /* Borrowed terminal-local provider, no guest API. */
+    unsigned long terminal_epoch; /* Generation of bound presentation window. */
     int trace_frames;         /* Opt-in capture-to-present timestamps on the SDL owner. */
     int painted;              /* The current canvas has an initial frame. */
     unsigned long seen_input; /* Native input serial applied to this movie. */
@@ -230,82 +234,7 @@ static void paired_frame_finish(double start)
 #include "player_view_raster.inc"
 
 #endif
-/* EN: Use the native input already admitted on the SDL owner and match the canvas.
- * RU: Применить принятый у SDL-владельца ввод и согласовать размеры холста. */
-static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *root, FVM_Affine *viewport)
-{
-    unsigned int previous_width = view->surface.width;
-    unsigned int previous_height = view->surface.height;
-    unsigned int bounds[4] = {0, 0, 0, 0};
-    unsigned long input;
-    FVM_Value input_object, desktop;
-    const char *title = fvm_get_global(context, "hostInput", &input_object) == FVM_OK &&
-        input_object.type == FVM_VALUE_OBJECT &&
-        fvm_object_get(context, input_object.object, "desktopIdeWindow", &desktop) == FVM_OK &&
-        desktop.type == FVM_VALUE_BOOLEAN && desktop.boolean ? "Dis IDE" : "FlashVM Styx";
-    int follow = resize_policy(context, bounds) != NULL;
-    int direct;
-    if (!stage_surface(view, context, viewport))
-    {
-        return -1;
-    }
-    if (previous_width != view->surface.width || previous_height != view->surface.height)
-    {
-#ifdef FVM_STYXRPC_ASYNC_RASTER
-        reset_ink(view);
-#endif
-        view->painted_revision = 0;
-        view->painted = 0;
-        if (view->window && !follow)
-        {
-            stop_wake(&view->wake);
-            fvm_desktop_window_close(view->window);
-            view->window = NULL;
-        }
-    }
-    if (!view->window)
-    {
-        ViewWake *wake = &view->wake;
-        view->window = fvm_desktop_window_open(title, view->surface.width, view->surface.height);
-        if (!view->window)
-        {
-            return -1;
-        }
-        fvm_desktop_window_block_guest_input(view->window, view->remote_input);
-        wake->event = SDL_RegisterEvents(1);
-        if (!wake->mux || wake->event == (Uint32)-1 || pthread_create(&wake->thread, NULL, forward_wake, wake))
-        {
-            return -1;
-        }
-        wake->running = 1;
-    }
-    fvm_desktop_window_set_title(view->window, title);
-    direct = update_input_owner(view, context);
-    if (direct < 0 || !fvm_desktop_window_follow_size(view->window, follow ? bounds[0] : 0, follow ? bounds[1] : 0,
-            follow ? bounds[2] : 0, follow ? bounds[3] : 0) ||
-        (follow && !fvm_desktop_window_canvas(view->window, view->surface.width, view->surface.height)))
-    {
-        fprintf(stderr, "flashvm_styx_player: window extent update: %s\n", fvm_desktop_window_error());
-        return -1;
-    }
-    input = fvm_desktop_window_input_serial(view->window);
-    if (view->seen_input != input
-#ifdef FVM_STYXRPC_ASYNC_RASTER
-        && !view->drag_key
-#endif
-    )
-    {
-        ++view->activity;
-    }
-    view->seen_input = input;
-    if (fvm_desktop_window_status(view->window) != FVM_OK ||
-        fvm_desktop_window_sync_stage(view->window, context) != FVM_OK ||
-        (!view->remote_input && !direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK))
-    {
-        return -1;
-    }
-    return 1;
-}
+#include "player_view_window.inc"
 #endif
 
 
@@ -324,6 +253,44 @@ void fvm_paired_view_remote_input(FVM_PairedView *view, int enabled)
 #else
     (void)view;
     (void)enabled;
+#endif
+}
+
+
+/* EN/RU: See player_view.h. / См. player_view.h. */
+void fvm_paired_view_terminal_input(FVM_PairedView *view, struct DvmSdlInput *source)
+{
+#ifdef FVM_STYXRPC_WINDOW
+    if (view)
+    {
+        view->terminal_input = source;
+    }
+#else
+    (void)view;
+    (void)source;
+#endif
+}
+
+
+/* EN/RU: See player_view.h. / См. player_view.h. */
+void fvm_paired_view_input_epoch(FVM_PairedView *view, unsigned long epoch)
+{
+#ifdef FVM_STYXRPC_WINDOW
+    if (view && view->terminal_input && view->terminal_epoch != epoch)
+    {
+        view->terminal_epoch = epoch;
+        if (view->window)
+        {
+            fvm_desktop_window_dvi1(view->window, NULL, 0, 0);
+        }
+        else
+        {
+            dvm_sdl_input_bind(view->terminal_input, 0, 0, 0, 0);
+        }
+    }
+#else
+    (void)view;
+    (void)epoch;
 #endif
 }
 
