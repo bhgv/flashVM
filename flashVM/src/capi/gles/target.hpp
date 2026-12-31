@@ -35,9 +35,9 @@ struct FvmGlesTarget
 {
     FvmGlesDepthCache *cache; /* Optional borrowed context cache / Заимствованный кеш либо NULL. */
     GLuint framebuffer;       /* Color and optional D24S8 / Цвет и необязательная D24S8. */
-    GLuint color;             /* RGBA8 texture / Текстура RGBA8. */
+    GLuint color[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS]; /* Owned RGBA8 names by output / Имена RGBA8 по выходам. */
     GLuint depth;             /* Packed depth and stencil / Упакованная глубина с трафаретом. */
-    unsigned char *rgba;      /* Pending color readback / Ещё не опубликованный цвет. */
+    unsigned char *rgba[FVM_GRAPHICS_AGAL2_COLOR_OUTPUTS]; /* Pending readback by output / Закрытое чтение по выходам. */
     GLuint *packed;           /* Native GL_UNSIGNED_INT_24_8 / Машинный порядок 24+8. */
 };
 

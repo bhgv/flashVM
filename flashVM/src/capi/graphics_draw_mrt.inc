@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: CPU-only multi-target transaction; all publication is infallible copies.
- * RU: Транзакция нескольких CPU-целей; публикация копиями без отказа.
+ * EN: Reference multi-target transaction with optional GLES; publication uses infallible copies.
+ * RU: Транзакция нескольких целей с возможным GLES; публикация копиями без отказа.
  */
 #include "flashvm/graphics_render_mrt_ex.h"
 #include "graphics_streaming.h"

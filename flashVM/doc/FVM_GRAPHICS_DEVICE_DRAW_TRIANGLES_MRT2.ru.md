@@ -57,6 +57,8 @@ status = fvm_graphics_device_draw_triangles_mrt2(device, &targets, indices,
 
 [fvm_graphics_device_draw_triangles_mrt_ex](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT_EX.ru.md) — 0.2827, независимые маски и смешивание, необязательные массивы проб MSAA.
 
+Встроенное эталонное устройство сохраняет CPU-хранилище; с 0.2961 допустимые вызовы RGBA8 MRT с одной пробой могут использовать [адаптер GLES](STAGE3D_GLES.ru.md#нативный-rgba8-mrt-02961), если подключён. Другие состояния использует эталонный путь.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -67,7 +69,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |
+| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:65](../include/flashvm/graphics_render_mrt.h#L65) |
 | `fvm_graphics_device_draw_triangles_mrt_ex` | function | [include/flashvm/graphics_render_mrt_ex.h:56](../include/flashvm/graphics_render_mrt_ex.h#L56) |
 | `FVM_GraphicsDevice` | struct | [src/capi/graphics_device_internal.h:78](../src/capi/graphics_device_internal.h#L78) |
 | `FVM_GraphicsDrawWork` | callback typedef | [include/flashvm/graphics_draw.h:88](../include/flashvm/graphics_draw.h#L88) |

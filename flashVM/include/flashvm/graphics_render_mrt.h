@@ -32,7 +32,8 @@ typedef struct FVM_GraphicsMrtAttachments2
 } FVM_GraphicsMrtAttachments2;
 
 
-/* EN: One indexed triangle transaction on the built-in CPU provider only.
+/* EN: One indexed triangle transaction on the built-in reference provider.
+ * Eligible RGBA8 draws may execute on an attached GLES accelerator.
  * Nonempty oc0, distinct RGBA8 or finite RGBA16F textures with equal selected dimensions,
  * exact shader color mask; empty slots have all fields zero. No active
  * texture scope, no MSAA. Null pipeline selects normal default state; null
@@ -46,7 +47,8 @@ typedef struct FVM_GraphicsMrtAttachments2
  * No aliasing caller records, callback mutation/re-entry or concurrent access.
  * Every failure preserves all attachments and caller depth. Zero triangles
  * validate target/state/index range, but need no bound program.
- * RU: Транзакция индексных треугольников только встроенного CPU-провайдера.
+ * RU: Транзакция индексных треугольников встроенного эталонного провайдера.
+ * Допустимые вызовы RGBA8 могут выполняться ускорителем GLES.
  * Непустой oc0, разные RGBA8/RGBA16F одинакового размера выбранных уровней,
  * точная маска выходов шейдера; у пустого слота все поля нулевые. Без
  * активной области текстуры и MSAA. Null pipeline — обычное состояние,

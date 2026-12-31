@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Fixed-function state for a single color attachment with optional D24S8.
- * RU: Фиксированные операции для одной цветовой плоскости и необязательной D24S8.
+ * EN: Common fixed-function state for RGBA8 attachments with optional D24S8.
+ * RU: Общие фиксированные операции для RGBA8 и необязательной D24S8.
  */
 #include "pipeline.hpp"
 

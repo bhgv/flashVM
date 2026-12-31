@@ -739,6 +739,11 @@ R26 compatibility tests are open.
 
 [FP16 Standard Constrained](SWF27_SUBSET.md#limited) uses the same Standard host budget with an independent single-output profile. See the register and texture limits.
 
+<a id="gles-mrt-02961"></a>
+## Native RGBA8 MRT (0.2961)
+
+The native [MRT API](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md) supports GLES for one to four single-sample RGBA8 color planes with common representable state and optional D24S8. Sparse AGAL2 outputs keep their exact locations; the adapter checks driver draw-buffer and attachment limits, stages every readback, and publishes only after all transfers and work accounting succeed. Half-float, MSAA and per-output overrides remain CPU fallback. Standard/Extended guest profile admission is unchanged. The [driver regression](../tests/graphics_gles_mrt.cpp) passed on Mesa llvmpipe; no physical GPU was tested.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -751,7 +756,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_GRAPHICS_AGAL2_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:21](../include/flashvm/graphics_program.h#L21) |
 | `FVM_GRAPHICS_AGAL2_VARYINGS` | macro / define | [include/flashvm/graphics_program2.h:16](../include/flashvm/graphics_program2.h#L16) |
 | `FVM_GRAPHICS_AGAL_MAX_SHADER_BYTES` | macro / define | [include/flashvm/graphics_program.h:14](../include/flashvm/graphics_program.h#L14) |
-| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:63](../include/flashvm/graphics_render_mrt.h#L63) |
+| `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:65](../include/flashvm/graphics_render_mrt.h#L65) |
 | `FVM_GRAPHICS_DRAW_MAX_AGAL2_STEPS` | macro / define | [include/flashvm/graphics_draw.h:18](../include/flashvm/graphics_draw.h#L18) |
 | `FVM_GRAPHICS_PROGRAM_AGAL2_SUBSET` | macro / define | [include/flashvm/graphics_program.h:87](../include/flashvm/graphics_program.h#L87) |
 | `fvm_graphics_program_get_sampler_state2` | function | [include/flashvm/graphics_program2.h:149](../include/flashvm/graphics_program2.h#L149) |

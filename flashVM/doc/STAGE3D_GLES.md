@@ -66,9 +66,13 @@ AUTO is the default. SOFTWARE bypasses the driver. [Matching profiles](AVM2_STAG
 3. [GLES submission](../src/capi/gles/batch.cpp) supports single-sample RGBA8 back buffers and texture targets, D24S8 depth tests and writes, stencil tests and updates, winding and scissor, channel masks, factor blending, 2D filtering and mipmaps, and nearest cube samples. One linked shader pair is cached by source. Re-uploading to the same Program3D cannot reuse stale code.
 4. [Readback](../src/capi/gles/target.cpp) copies color and any changed depth before publishing. Without packed depth readback, a second shader encodes D24 and preserves unchanged codes. Unsupported states and driver errors leave an intact source image for CPU rasterization. A failed EGL bind disables acceleration until reselection or recreation.
 
-MSAA, multiple color attachments, half-float targets, straight-alpha source-over, linear cube filtering and domain-sensitive fragment operations such as division or normalization use the CPU. Driver float arithmetic and subpixel snapping can affect coverage and depth. The renderer does synchronous upload and readback per batch. It does not keep an entire frame on the GPU. Measure on target hardware before estimating any speedup.
+MSAA, independent per-output blend/masks, half-float targets, straight-alpha source-over, linear cube filtering and domain-sensitive fragment operations such as division or normalization use the CPU. Driver float arithmetic and subpixel snapping can affect coverage and depth. The renderer does synchronous upload and readback per batch. It does not keep an entire frame on the GPU. Measure on target hardware before estimating any speedup.
 
 [AGAL range checks](../src/capi/gles/shaders.cpp) run before every draw, including shader cache hits. For instance, changing a constant from 2 to 1e30 may overflow float in `mul ft0, fc1, fc1` before color saturation. If safe bounds cannot be established, the CPU checks intermediate results. Cube sampling needs at least one provably nonzero XYZ component after swizzling. Otherwise it uses the CPU. Fragment matrices, branches and explicit derivatives also use the CPU.
+
+## Native RGBA8 MRT (0.2961)
+
+The native [MRT API](FVM_GRAPHICS_DEVICE_DRAW_TRIANGLES_MRT2.md) supports GLES for one to four single-sample RGBA8 color planes with common representable state and optional D24S8. Sparse AGAL2 outputs keep their exact locations; the adapter checks driver draw-buffer and attachment limits, stages every readback, and publishes only after all transfers and work accounting succeed. Half-float, MSAA and per-output overrides remain CPU fallback. Standard/Extended guest profile admission is unchanged. The [driver regression](../tests/graphics_gles_mrt.cpp) passed on Mesa llvmpipe; no physical GPU was tested.
 
 ## Stencil masks and updates
 

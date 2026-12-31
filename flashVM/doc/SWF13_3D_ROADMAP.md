@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2961 · R17/R26.** [Native RGBA8 MRT on GLES3](GRAPHICS_AGAL2.md#gles-mrt-02961): exact four/sparse outputs, atomic readback and CPU fallback; verified on Mesa software GL. Guest Standard/Extended driver admission and physical GPU remain open.
+
 **0.2915** · [R17 · Automatic GPU selection and Stage3D checks](STAGE3D_GLES.md). Baseline and baselineConstrained can use GLES 3 with CPU fallback. The probe and two-scene comparison passed on software Mesa. No physical adapter was available. Physical Linux, Android and Windows runs and measurements of frame time and resources are outstanding.
 
 **0.2900** · [GLB surface and five PBR maps](../../common/modelio/doc/modelio_gltf_decode_surface.md). The caller owns the mesh and borrows embedded images from the GLB. TEXCOORD_0 is supported. Pixel decoding and rendering remain open.

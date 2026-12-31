@@ -226,7 +226,7 @@ FVM_Result fvm_draw_triangles_scratch(FvmDrawTarget *target, FVM_GraphicsHandle 
     int paid = 0;
     FVM_Result result = FVM_OK;
     if (device->accelerator && target->sample_count == FVM_GRAPHICS_REFERENCE_SAMPLE_1 &&
-        !target->mrt && !target->half_color_mask && target->color_mask == 1U)
+        !target->half_color_mask)
     {
         result = accelerated(target, indices, first, count, &completed);
         paid = 1;

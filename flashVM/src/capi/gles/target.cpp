@@ -5,6 +5,7 @@
  * всех операций сохраняет исходные данные для повторного рисования на CPU.
  */
 #include "pipeline.hpp"
+#include "target_colors.hpp"
 #include "flashvm/graphics_multisample.h"
 extern "C"
 {
@@ -16,7 +17,6 @@ extern "C"
 #include <cstring>
 
 #define FVM_GLES_STENCIL_BITS 8U /* S8 in the low bits of GL_UNSIGNED_INT_24_8 / S8 в младших битах. */
-#define FVM_GLES_PRIMARY_OUTPUT 1U /* Only oc0 / Только oc0. */
 
 namespace
 {
@@ -29,7 +29,7 @@ bool supported(const FvmGl *gl, const FvmDrawTarget *target)
     if (!target->pixels || !target->width || !target->height ||
         target->width > FVM_GRAPHICS_DEVICE_MAX_DIM || target->height > FVM_GRAPHICS_DEVICE_MAX_DIM ||
         target->sample_count != FVM_GRAPHICS_REFERENCE_SAMPLE_1 ||
-        target->mrt || target->half_color_mask || target->color_mask != FVM_GLES_PRIMARY_OUTPUT ||
+        !fvm_gles_colors_supported(gl, target) ||
         (!target->depth && (target->state.depth_test || target->state.depth_write)))
     {
         return false;
@@ -43,32 +43,6 @@ bool supported(const FvmGl *gl, const FvmDrawTarget *target)
         static_cast<GLint>(target->height) <= dimensions[1] &&
         static_cast<GLint>(target->width) <= maximum &&
         static_cast<GLint>(target->height) <= maximum;
-}
-
-
-/* EN: Create one owned texture name and initialize the requested attachment
- * from the borrowed CPU plane. Return false on driver failure, retaining
- * partial names for the common release path.
- * RU: Создать текстуру и заполнить плоскость данными CPU. При ошибке
- * драйвера вернуть false, оставив имя для общего освобождения. */
-bool attach(const FvmGl *gl, const FvmDrawTarget *target, GLuint &name, GLenum attachment,
-    GLint storage, GLenum format, GLenum type, const void *plane)
-{
-    gl->glGenTextures(1, &name);
-    if (!name)
-    {
-        return false;
-    }
-    gl->glBindTexture(GL_TEXTURE_2D, name);
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    gl->glTexImage2D(GL_TEXTURE_2D, 0, storage, target->width, target->height, 0, format, type, plane);
-    if (attachment != GL_NONE)
-    {
-        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, name, 0);
-        gl->glBindTexture(GL_TEXTURE_2D, 0);
-    }
-    return gl->glGetError() == GL_NO_ERROR;
 }
 
 
@@ -181,7 +155,7 @@ bool encode(const FvmGl *gl, GLuint program, const FvmDrawTarget *target, const 
     }
     GLuint original = 0;
     gl->glActiveTexture(GL_TEXTURE1);
-    if (!attach(gl, target, original, GL_NONE, GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL,
+    if (!fvm_gles_attach_image(gl, target, original, GL_NONE, GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL,
             GL_UNSIGNED_INT_24_8, state->packed))
     {
         gl->glDeleteTextures(1, &original);
@@ -380,11 +354,6 @@ bool fvm_gles_begin_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget
         return false;
     }
     const size_t count = static_cast<size_t>(target->width) * target->height;
-    out->rgba = static_cast<unsigned char *>(std::malloc(count * FVM_REFERENCE_RGBA_BYTES));
-    if (!out->rgba)
-    {
-        return false;
-    }
     gl->glGenFramebuffers(1, &out->framebuffer);
     if (!out->framebuffer)
     {
@@ -392,7 +361,7 @@ bool fvm_gles_begin_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget
     }
     gl->glBindFramebuffer(GL_FRAMEBUFFER, out->framebuffer);
     gl->glActiveTexture(GL_TEXTURE0);
-    if (!attach(gl, target, out->color, GL_COLOR_ATTACHMENT0, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, target->pixels))
+    if (!fvm_gles_attach_colors(gl, target, out))
     {
         return false;
     }
@@ -409,7 +378,7 @@ bool fvm_gles_begin_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget
             out->packed[i] = static_cast<GLuint>(fvm_draw_depth_read(pixel) << FVM_GLES_STENCIL_BITS) |
                 pixel[FVM_DRAW_STENCIL_OFFSET];
         }
-        if (!attach(gl, target, out->depth, GL_DEPTH_STENCIL_ATTACHMENT, GL_DEPTH24_STENCIL8,
+        if (!fvm_gles_attach_image(gl, target, out->depth, GL_DEPTH_STENCIL_ATTACHMENT, GL_DEPTH24_STENCIL8,
                 GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8, out->packed))
         {
             return false;
@@ -423,8 +392,7 @@ bool fvm_gles_begin_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget
 /* EN/RU: Contract in target.hpp / Условия вызова в target.hpp. */
 bool fvm_gles_read_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget *state)
 {
-    gl->glReadPixels(0, 0, target->width, target->height, GL_RGBA, GL_UNSIGNED_BYTE, state->rgba);
-    if (gl->glGetError() != GL_NO_ERROR)
+    if (!fvm_gles_read_colors(gl, target, state))
     {
         return false;
     }
@@ -437,7 +405,7 @@ bool fvm_gles_read_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget 
         }
         std::memcpy(target->depth, state->packed, count * FVM_DRAW_DEPTH_STRIDE);
     }
-    std::memcpy(target->pixels, state->rgba, count * FVM_REFERENCE_RGBA_BYTES);
+    fvm_gles_commit_colors(target, state);
     return true;
 }
 
@@ -446,9 +414,8 @@ bool fvm_gles_read_target(const FvmGl *gl, FvmDrawTarget *target, FvmGlesTarget 
 void fvm_gles_release_target(const FvmGl *gl, FvmGlesTarget *state)
 {
     gl->glDeleteFramebuffers(1, &state->framebuffer);
-    gl->glDeleteTextures(1, &state->color);
+    fvm_gles_release_colors(gl, state);
     gl->glDeleteTextures(1, &state->depth);
-    std::free(state->rgba);
     std::free(state->packed);
 }
 
