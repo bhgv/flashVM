@@ -132,6 +132,7 @@ private:
     size_t budget_offset_;            /* Transfer offset for an entry-dependent reservation. */
     size_t inline_offset_;            /* Transfer offset for callee work, or NoRegisterValue. */
     size_t stride_;                   /* Transfer cell width in bytes. */
+    fvm_detail::vector<size_t> marked_flags_; /* Last one-based block emitting each scratch flag. */
 };
 
 /* EN: Collect index guard branches and bind them to normal writeback or an exact ABC exit.

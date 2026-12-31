@@ -6,20 +6,32 @@
 
 /* EN: Append a condition with a bypass and explicit jumps from both arms.
  * value is the operand local compared to boundary using compare.
- * boolean stores the condition, branch consumes it, and taken and other receive the updated counter.
+ * boolean stores the condition, branch consumes it, and taken and other
+ * receive the updated counter. A nonzero companion shares the taken write.
  * RU: Добавить условие с обходом и явными переходами из обеих ветвей.
  * compare сравнивает локальную value с boundary. Условие записывается в boolean,
- * branch читает его, а taken и other получают новое значение счётчика. */
+ * branch читает его, а taken и other получают новое значение счётчика.
+ * Ненулевой companion разделяет запись с taken. */
 void append_diamond(Bytes &code, unsigned char value, unsigned char boundary, unsigned char compare,
-                    unsigned char boolean, unsigned char branch, unsigned char taken, unsigned char other)
+                    unsigned char boolean, unsigned char branch, unsigned char taken, unsigned char other,
+                    unsigned char companion = 0)
 {
     const unsigned char diamond[] = {
         0x62, value, 0x24, boundary, compare, 0x63, boolean, 0x62, boolean, branch, 4, 0, 0,
-        0x10, 10, 0, 0,
-        0xc2, 1, 0xd1, 0x63, taken, 0x02, 0x10, 10, 0, 0,
-        0xc3, 1, 0xd1, 0x63, other, 0x02, 0x10, 0, 0, 0
+        0x10, static_cast<unsigned char>(companion ? 13 : 10), 0, 0,
+        0xc2, 1, 0xd1, 0x63, taken
     };
     append(code, diamond);
+    if (companion)
+    {
+        const unsigned char write[] = {0xd1, 0x63, companion};
+        append(code, write);
+    }
+    const unsigned char tail[] = {
+        0x02, 0x10, 10, 0, 0,
+        0xc3, 1, 0xd1, 0x63, other, 0x02, 0x10, 0, 0, 0
+    };
+    append(code, tail);
 }
 
 

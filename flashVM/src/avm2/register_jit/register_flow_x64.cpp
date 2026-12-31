@@ -76,7 +76,8 @@ void linear_back_edge(Bytes &bytes, const RegisterCondition &condition, const Pr
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
     : bytes_(bytes), loop_(loop), labels_(loop.blocks.empty() ? 0 : loop.blocks.size() + 3),
-      budget_offset_(NoRegisterValue), inline_offset_(NoRegisterValue), stride_(stride)
+      budget_offset_(NoRegisterValue), inline_offset_(NoRegisterValue), stride_(stride),
+      marked_flags_(loop.write_predicates.empty() ? 0 : loop.homes.size())
 {
     if (loop.maximum_work.expression)
     {
@@ -102,7 +103,7 @@ static void store_predicate(Bytes &bytes, size_t offset, bool value)
     const unsigned char store[] = {0xc6, 0x87}; /* mov byte [rdi+disp32],imm8 */
     append(bytes, store);
     word(bytes, static_cast<uint32_t>(offset));
-    bytes.push_back(value ? 1 : 0);
+    bytes.push_back(value ? RegisterBooleanTrue : RegisterBooleanFalse);
 }
 
 
@@ -118,10 +119,10 @@ void Flow::begin(size_t index)
     }
     if (!loop_.write_predicates.empty())
     {
-        /* EN: Explicit scalar blocks run to completion. A Boolean with no
-         * frame slot records that a guarded local was written on this path.
-         * RU: Явные скалярные блоки исполняются целиком. Boolean без слота
-         * кадра отмечает запись условной локальной на этом пути. */
+        /* EN: Scalar blocks complete without side exits. Emit one store per
+         * flag on this path, even if several writes share it.
+         * RU: Скалярные блоки исполняются без боковых выходов. Выпускать
+         * одну запись каждого флага, даже если его делят несколько записей. */
         const size_t first = index ? loop_.blocks[index - 1].end : 0;
         for (size_t i = first; i < block.end; ++i)
         {
@@ -131,9 +132,10 @@ void Flow::begin(size_t index)
                 continue;
             }
             const unsigned int flag = loop_.write_predicates[ins.home];
-            if (flag && loop_.homes[flag - 1].slot == NoRegisterValue)
+            if (flag && loop_.homes[flag - 1].slot == NoRegisterValue && marked_flags_[flag - 1] != index + 1)
             {
                 store_predicate(bytes_, flag * stride_, true);
+                marked_flags_[flag - 1] = index + 1;
             }
         }
     }

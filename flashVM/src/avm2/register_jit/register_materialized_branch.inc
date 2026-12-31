@@ -26,15 +26,11 @@ bool materialized_branch(const Instruction *code, size_t first, size_t limit)
 }
 
 
-/* EN: Find the join of the compiler's conditional bypass and two explicit
- * jumps. Every instruction between branch and join must belong to this
- * diamond. Stop at existing native gates, external entries or scan_left.
- * RU: Найти слияние в схеме компилятора с условным обходом и двумя явными
- * переходами. Все операции между branch и слиянием принадлежат ветвлению.
- * Учесть машинные входы, внешние переходы и бюджет scan_left. */
-size_t explicit_arm_join(const Instruction *code, size_t branch, size_t length, size_t scan_left,
-                         const fvm_detail::vector<unsigned char> &entries,
-                         const fvm_detail::vector<RegisterLoopGate> &gates)
+/* EN: Read the compiler's bypass and two terminal jumps at branch. Return
+ * their join within length and scan_left, or zero when the shape differs.
+ * RU: Прочитать обход и два конечных перехода у branch. Вернуть слияние
+ * в пределах length и scan_left или ноль при другой форме. */
+size_t explicit_outer_join(const Instruction *code, size_t branch, size_t length, size_t scan_left)
 {
     const size_t bypass = branch + 1;
     const size_t taken = code[branch].index;
@@ -53,6 +49,24 @@ size_t explicit_arm_join(const Instruction *code, size_t branch, size_t length, 
     {
         return 0;
     }
+    return join;
+}
+
+
+/* EN: Check both straight arms for alternate entries or internal branches.
+ * RU: Проверить обе прямые ветви на внешние входы и внутренние переходы. */
+size_t explicit_arm_join(const Instruction *code, size_t branch, size_t length, size_t scan_left,
+                         const fvm_detail::vector<unsigned char> &entries,
+                         const fvm_detail::vector<RegisterLoopGate> &gates)
+{
+    const size_t join = explicit_outer_join(code, branch, length, scan_left);
+    if (!join)
+    {
+        return 0;
+    }
+    const size_t bypass = branch + 1;
+    const size_t taken = code[branch].index;
+    const size_t other = code[bypass].index;
     for (size_t pc = bypass; pc < join; ++pc)
     {
         const Opcode opcode = code[pc].opcode;
@@ -64,6 +78,67 @@ size_t explicit_arm_join(const Instruction *code, size_t branch, size_t length, 
         }
     }
     return join;
+}
+
+
+/* EN: Check a nested forward region bounded by the outer join. Count its
+ * own forward edges and compare them with the method entries, which also
+ * include handlers and switch targets. A saturated count cannot prove
+ * an isolated entry. Charge the examined interval against scan_left.
+ * RU: Проверить вложенный прямой участок до внешнего слияния. Сравнить его
+ * переходы со входами всего метода, включая обработчики и цели switch.
+ * Насыщенный счётчик не доказывает изолированный вход. Списать интервал
+ * из бюджета просмотра scan_left. */
+size_t nested_arm_join(const Instruction *code, size_t first, size_t length, size_t &scan_left,
+                       const fvm_detail::vector<unsigned char> &entries,
+                       const fvm_detail::vector<RegisterLoopGate> &gates)
+{
+    const size_t outer = first + 5;
+    const size_t join = explicit_outer_join(code, outer, length, scan_left);
+    if (!join || join - first > FVM_AVM2_REGISTER_POLL_WORK || join - first > scan_left)
+    {
+        return 0;
+    }
+    scan_left -= join - first;
+    fvm_detail::vector<unsigned char> inside(join - first);
+    bool nested = false;
+    for (size_t pc = outer; pc < join; ++pc)
+    {
+        const Instruction &ins = code[pc];
+        if (ins.opcode == LookUpSwitch || ins.opcode == ReturnValue || ins.opcode == ReturnVoid || ins.opcode == Throw)
+        {
+            return 0;
+        }
+        if (!is_relative_branch(ins.opcode))
+        {
+            continue;
+        }
+        if (ins.index <= pc || ins.index > join)
+        {
+            return 0;
+        }
+        if (ins.index < join)
+        {
+            record_entry(inside[ins.index - first]);
+        }
+        if (ins.opcode != Jump)
+        {
+            if (ins.index != pc + 2 || ins.index >= join || code[pc + 1].opcode != Jump ||
+                !materialized_branch(code, pc - 5, pc + 1))
+            {
+                return 0;
+            }
+            nested = nested || pc != outer;
+        }
+    }
+    for (size_t pc = first + 1; pc < join; ++pc)
+    {
+        if (entries[pc] >= 3 || entries[pc] != inside[pc - first] || gates[pc].exit)
+        {
+            return 0;
+        }
+    }
+    return nested ? join : 0;
 }
 
 
@@ -110,8 +185,12 @@ size_t explicit_chain_end(const Instruction *code, size_t first, size_t join, si
                 if (isolated_predicate(pc, entries, gates))
                 {
                     next = explicit_arm_join(code, pc + 5, length, scan_left - 5, entries, gates);
+                    if (!next)
+                    {
+                        next = nested_arm_join(code, pc, length, scan_left, entries, gates);
+                    }
                 }
-                if (next && next - first <= FVM_AVM2_REGISTER_POLL_WORK)
+                if (next && next - first <= FVM_AVM2_REGISTER_POLL_WORK && next - pc <= scan_left)
                 {
                     scan_left -= next - pc;
                     break;

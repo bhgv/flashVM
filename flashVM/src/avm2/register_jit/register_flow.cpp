@@ -6,6 +6,7 @@
 #include "register_budget.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include <algorithm>
+#include <climits>
 
 namespace fvm_avm2
 {
@@ -65,6 +66,70 @@ bool maximum_work(RegisterLoop &loop)
     loop.maximum_work = remaining[0];
     return true;
 }
+
+
+/* EN: Give home a zero-initialized Boolean flag with no AVM2 frame slot.
+ * RU: Выделить для home нулевой флаг Boolean без слота кадра AVM2. */
+void append_register_write_flag(RegisterLoop &loop, size_t home)
+{
+    const RegisterHome flag = {NoRegisterValue, false, false, false, BooleanSource};
+    loop.homes.push_back(flag);
+    loop.write_predicates[home] = static_cast<unsigned int>(loop.homes.size());
+}
+
+
+/* EN: Detect a sequence of four-block compiler diamonds. The simpler
+ * analysis can use the predicate itself to guard one-arm writes.
+ * RU: Узнать последовательность ветвлений по четыре блока. Для записи
+ * с одной ветви простой анализ может использовать само условие. */
+bool serial_explicit_blocks(const RegisterLoop &loop)
+{
+    if (loop.blocks.size() % 4)
+    {
+        return false;
+    }
+    for (size_t i = 0; i < loop.blocks.size(); i += 4)
+    {
+        const RegisterBlock *const blocks = loop.blocks.begin() + i;
+        if (!blocks[0].boolean_cell || blocks[0].taken != i + 2 ||
+            blocks[1].boolean_cell || blocks[1].taken != i + 3 ||
+            blocks[2].boolean_cell || blocks[2].taken != i + 4 ||
+            blocks[3].boolean_cell || blocks[3].taken != i + 4)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* EN: Admit only callback-free scalar paths. Each stored Boolean must
+ * occupy a frame slot distinct from every numeric local used in the graph.
+ * RU: Допустить скалярные пути без обратных вызовов. Слот сохранённого
+ * Boolean не должен совпадать с используемой числовой локальной графа. */
+bool scalar_explicit_arms(const RegisterLowering &state)
+{
+    const RegisterLoop &loop = state.loop;
+    if (!loop.fields.empty() || !loop.calls.empty() || !loop.borrows.empty() ||
+        !loop.texts.empty() || loop.indexed || loop.inline_labels || loop.unary || loop.binary)
+    {
+        return false;
+    }
+    for (size_t i = 0; i < loop.homes.size(); ++i)
+    {
+        const RegisterHome &home = loop.homes[i];
+        if (home.source == BooleanSource && state.by_local[home.slot] != NoRegisterValue)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* EN: Nested arms merge definitions at their verified successors.
+ * RU: Вложенные ветви объединяют определения в проверенных преемниках. */
+#include "register_nested_flow.inc"
 
 
 /* EN: Detect a supported opcode that references the local at slot directly.
@@ -134,24 +199,15 @@ void explicit_block(RegisterLoop &loop, size_t block, unsigned char arm,
  * Для записи под разными условиями использовать временный флаг,
  * выставляемый пишущими блоками. Для повторно используемой булевой
  * локальной опубликовать только последнюю ячейку. */
-bool classify_explicit_arms(RegisterLowering &state)
+void classify_explicit_arms(RegisterLowering &state)
 {
     RegisterLoop &loop = state.loop;
-    if (!loop.fields.empty() || !loop.calls.empty() || !loop.borrows.empty() ||
-        !loop.texts.empty() || loop.indexed || loop.inline_labels || loop.unary || loop.binary)
-    {
-        return false;
-    }
     fvm_detail::vector<unsigned char> predicates(state.by_local.size());
     for (size_t i = loop.homes.size(); i; --i)
     {
         RegisterHome &home = loop.homes[i - 1];
         if (home.source == BooleanSource)
         {
-            if (state.by_local[home.slot] != NoRegisterValue)
-            {
-                return false;
-            }
             home.written = !predicates[home.slot];
             predicates[home.slot] = 1;
         }
@@ -186,10 +242,8 @@ bool classify_explicit_arms(RegisterLowering &state)
         }
         if (local.predicate == NoRegisterValue)
         {
-            const RegisterHome flag = {NoRegisterValue, false, false, false, BooleanSource};
-            loop.homes.push_back(flag);
             loop.homes[i].source = TrueLocalSource;
-            loop.write_predicates[i] = static_cast<unsigned int>(loop.homes.size());
+            append_register_write_flag(loop, i);
         }
         else
         {
@@ -198,7 +252,6 @@ bool classify_explicit_arms(RegisterLowering &state)
         }
     }
     loop.write_predicates.resize(loop.homes.size());
-    return true;
 }
 }
 
@@ -250,7 +303,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         }
     }
     const size_t count = leaders.size() - 1;
-    if (explicit_arms && (!stored_predicate || !loop.once || count % 4))
+    if (explicit_arms && (!stored_predicate || !loop.once))
     {
         return false;
     }
@@ -265,9 +318,9 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const size_t before_calls = loop.inline_work;
         const size_t before_exits = loop.index_exits.size();
         loop.routed_work = RegisterWork();
-        const bool materialized = stored_predicate && (explicit_arms ? i % 4 == 0 : i == 0);
+        const bool materialized = stored_predicate && (explicit_arms ? conditional : i == 0);
         if (materialized && explicit_arms &&
-            (!conditional || end - leaders[i] < 5 || leaders[i + 2] != end + 2 ||
+            (end - leaders[i] < 5 || last.index != end + 2 ||
              !lower_register_block(state, operations, leaders[i], end - 5, false, block.condition)))
         {
             return false;
@@ -299,7 +352,16 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     }
     if (explicit_arms)
     {
-        return classify_explicit_arms(state);
+        if (!scalar_explicit_arms(state))
+        {
+            return false;
+        }
+        if (!serial_explicit_blocks(loop))
+        {
+            return classify_nested_arms(loop);
+        }
+        classify_explicit_arms(state);
+        return true;
     }
     // EN: A skipped store must leave the original value available through the join and exit.
     // RU: Пропущенная запись должна сохранить исходное значение на слиянии ветвей и выходе.

@@ -1,0 +1,116 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Track definite register definitions across a bounded forward graph.
+ * RU: Отслеживать обязательные определения регистров в ограниченном прямом графе.
+ */
+
+const size_t DefinitionWordBits = sizeof(size_t) * CHAR_BIT; /* Bits in a definition mask word. */
+
+
+/* EN: Join one predecessor's definite definitions into the target mask.
+ * The first predecessor copies its mask. Others keep the intersection.
+ * RU: Перенести обязательные определения предшественника в маску цели.
+ * Первый предшественник копирует маску, остальные оставляют пересечение. */
+void join_register_definitions(size_t target, const size_t *defined, size_t width,
+                               fvm_detail::vector<size_t> &incoming, fvm_detail::vector<unsigned char> &seen)
+{
+    size_t *const merge = incoming.begin() + target * width;
+    if (!seen[target])
+    {
+        std::copy(defined, defined + width, merge);
+        seen[target] = 1;
+        return;
+    }
+    for (size_t i = 0; i < width; ++i)
+    {
+        merge[i] &= defined[i];
+    }
+}
+
+
+/* EN: Forward-only successors let each block receive all predecessors
+ * before analysis. Check reads before definition and guard each output
+ * absent on any path to the exit. Locals written only by the same block
+ * share an execution flag. Boolean cells encode skipped, false and true.
+ * RU: У каждого блока все предшественники разобраны до него. Проверить
+ * чтения до определения и отметить условные выходы. Локальные с записями
+ * только в одном общем блоке делят флаг. Ячейка Boolean сама кодирует
+ * пропуск, ложь и истину. */
+bool classify_nested_arms(RegisterLoop &loop)
+{
+    const size_t homes = loop.homes.size();
+    const size_t count = loop.blocks.size();
+    const size_t width = (homes + DefinitionWordBits - 1) / DefinitionWordBits;
+    fvm_detail::vector<size_t> incoming((count + 1) * width);
+    fvm_detail::vector<unsigned char> seen(count + 1);
+    fvm_detail::vector<size_t> writers(homes); /* Zero, one-based writing block, or NoRegisterValue for several. */
+    seen[0] = 1;
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (!seen[i])
+        {
+            continue;
+        }
+        size_t *const defined = incoming.begin() + i * width;
+        const RegisterBlock &block = loop.blocks[i];
+        const size_t first = i ? loop.blocks[i - 1].end : 0;
+        for (size_t pc = first; pc < block.end; ++pc)
+        {
+            const RegisterInstruction &ins = loop.instructions[pc];
+            if (ins.opcode == RegisterRead || ins.opcode == RegisterWrite)
+            {
+                const size_t word = ins.home / DefinitionWordBits;
+                const size_t bit = static_cast<size_t>(1) << (ins.home % DefinitionWordBits);
+                if (ins.opcode == RegisterWrite)
+                {
+                    defined[word] |= bit;
+                    size_t &writer = writers[ins.home];
+                    writer = !writer || writer == i + 1 ? i + 1 : NoRegisterValue;
+                }
+                else if (!(defined[word] & bit))
+                {
+                    loop.homes[ins.home].read_before_write = true;
+                }
+            }
+        }
+        if (block.boolean_cell)
+        {
+            join_register_definitions(block.next, defined, width, incoming, seen);
+        }
+        join_register_definitions(block.taken, defined, width, incoming, seen);
+    }
+    if (!seen[count])
+    {
+        return false;
+    }
+    const size_t *const defined = incoming.begin() + count * width;
+    fvm_detail::vector<unsigned int> block_flags(count);
+    loop.write_predicates.resize(homes);
+    for (size_t i = 0; i < homes; ++i)
+    {
+        RegisterHome &home = loop.homes[i];
+        const size_t bit = static_cast<size_t>(1) << (i % DefinitionWordBits);
+        if (home.source != LocalSource || !home.written || (defined[i / DefinitionWordBits] & bit))
+        {
+            continue;
+        }
+        home.source = TrueLocalSource;
+        const size_t writer = writers[i];
+        if (!writer || writer == NoRegisterValue)
+        {
+            append_register_write_flag(loop, i);
+            continue;
+        }
+        unsigned int &flag = block_flags[writer - 1];
+        if (!flag)
+        {
+            append_register_write_flag(loop, i);
+            flag = loop.write_predicates[i];
+        }
+        else
+        {
+            loop.write_predicates[i] = flag;
+        }
+    }
+    loop.write_predicates.resize(loop.homes.size());
+    return true;
+}

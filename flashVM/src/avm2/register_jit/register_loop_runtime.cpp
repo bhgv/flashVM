@@ -276,7 +276,8 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                 unsigned char predicate;
                 std::memcpy(&cell, child.source.begin() + header.write_guards + i * sizeof(cell), sizeof(cell));
                 std::memcpy(&predicate, words + cell, sizeof(predicate));
-                if ((predicate != 0) != (home.source == TrueLocalSource))
+                const RegisterBoolean required = home.source == TrueLocalSource ? RegisterBooleanTrue : RegisterBooleanFalse;
+                if (predicate != required)
                 {
                     continue;
                 }
@@ -286,7 +287,11 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             {
                 unsigned char predicate;
                 std::memcpy(&predicate, words + i + 1, sizeof(predicate));
-                fvm_value_boolean(&value, predicate != 0);
+                if (predicate == RegisterBooleanUnwritten)
+                {
+                    continue;
+                }
+                fvm_value_boolean(&value, predicate == RegisterBooleanTrue);
             }
             else if (home.word)
             {

@@ -102,6 +102,16 @@ enum RegisterSource
 };
 
 
+/* EN: Boolean transfer bytes preserve whether a comparison ran.
+ * RU: Байты переноса Boolean сохраняют признак исполнения сравнения. */
+enum RegisterBoolean
+{
+    RegisterBooleanUnwritten = 0, /* Transfer cells start with this byte. */
+    RegisterBooleanFalse = 1,     /* Executed comparison returned false. */
+    RegisterBooleanTrue = 2       /* True comparison or executed numeric write. */
+};
+
+
 /* EN: Classify an actual or synthetic scalar local by its source.
  * RU: Определить обычную или служебную скалярную локальную по её источнику. */
 inline bool register_local_home(RegisterSource source)

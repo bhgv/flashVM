@@ -1350,6 +1350,37 @@ all three modes with the installed AS3 desktop.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02978-multiple-conditional-writes-in-an-x64-region)
 
+### Nested x64 branches in the AS3 tab replay
+
+The two players used Release builds on the same v0.2979 base with the
+same AS3 desktop assets, DisVM, inputs, SDL probe and dummy driver.
+Each build and mode used 16 batches of 32 warm switches on Linux
+x86‑64, for 3,072 timings. The build order alternated. Each mode's
+series ran on its own pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 4.026 → 3.935 | 5.640 → 7.313 | 15.594 → 23.413 | 1.02× |
+| Legacy stack JIT | 4.243 → 4.018 | 7.424 → 7.269 | 20.155 → 15.207 | 1.06× |
+| x64 register JIT | 4.162 → 4.208 | 7.207 → 8.763 | 16.711 → 168.748 | 0.99× |
+
+Dividing the candidate interpreter and stack JIT medians by the x64
+median gives 0.94× and 0.95×. Warm switches recorded zero GC capture
+and acceptance turns on the owner thread. The candidate x64 peak of
+168.748 ms included 11.105 ms of panel capture, 4.705 ms on the
+raster worker and 0.726 ms waiting with a ready frame. Outside capture,
+submission, worker time and ready-frame wait, 152.131 ms remained.
+SDL presentation overlaps the pixel check, so the remainder omits
+a separate subtraction for SDL time.
+
+Eight additional x64 pairs replayed 512 warm switches. The median was
+3.871 → 4.062 ms, p95 was 6.126 → 5.755 ms, and the maximum was
+24.164 → 25.366 ms. The candidate median rose in both series. The
+direction of the p95 change differed. The release player passed a
+separate replay with the installed AS3 desktop in all three modes.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02982-nested-as3-branches-in-one-x64-region)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

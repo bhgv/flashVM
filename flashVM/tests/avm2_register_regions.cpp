@@ -18,6 +18,8 @@ enum Scenario { Scalar, Convert, Sqrt, Pow, SignedZero, WrongArity, OtherReceive
     RoutedTrue, RoutedFalse, RoutedOld, RoutedOldNaN, RoutedChainTrue, RoutedChainFalse, RoutedChainCross,
     RoutedChainExternal, RoutedChainConflict, RoutedChainConflictOther, RoutedChainConflictBoth,
     RoutedChainConflictNeither, RoutedChainReused,
+    NestedTaken, NestedOther, NestedSkipped, NestedUndefined, NestedReused,
+    NestedShared, NestedSharedSkipped, NestedExternal,
     PredicateTaken, PredicateFallthrough, PredicateNaN, PredicateNaNInverted, PredicateString };
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 
@@ -28,12 +30,14 @@ void append(Bytes &bytes, const unsigned char (&op)[Size])
 }
 
 #include "avm2_explicit_branch_chain.inc"
+#include "avm2_nested_branch.inc"
 
 Bytes program(Scenario scenario, unsigned long rounds = 0)
 {
     const bool signed_zero = scenario == SignedZero || scenario == BranchSignedZero;
     const bool routed = scenario >= RoutedTrue && scenario <= RoutedOldNaN;
     const bool routed_chain = scenario >= RoutedChainTrue && scenario <= RoutedChainReused;
+    const bool nested = scenario >= NestedTaken && scenario <= NestedExternal;
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 128};
     Bytes abc(pools, pools + sizeof(pools)); /* double #1 is -0. */
     const char *names[] = {"trace", "Math", "sqrt", "pow", "10", "start", ":"};
@@ -72,10 +76,13 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
         static_cast<unsigned char>(signed_zero ? 1 :
             scenario == Convert || scenario == BranchString || scenario == PredicateString ? 5 :
             scenario == Sqrt ? 18 : scenario == Pow ? 2 :
+            scenario == NestedExternal ? 99 :
+            scenario == NestedOther || scenario == NestedReused || scenario == NestedUndefined ? 12 :
             scenario == BranchFallthrough || scenario == BranchSharedArm || scenario == BranchChainOther ||
             scenario == RoutedTrue || scenario == RoutedOld || scenario == RoutedChainTrue ||
             scenario == RoutedChainExternal || scenario == RoutedChainConflict || scenario == RoutedChainConflictBoth ||
-            scenario == RoutedChainReused || scenario == PredicateFallthrough ? 11 : 10),
+            scenario == RoutedChainReused || scenario == NestedTaken || scenario == NestedShared ||
+            scenario == PredicateFallthrough ? 11 : 10),
     };
     const unsigned char nan[] = {0xd0, 0x28};
     Bytes argument;
@@ -227,6 +234,10 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
     {
         explicit_chain(code, scenario);
     }
+    else if (nested)
+    {
+        nested_branch(code, scenario);
+    }
     else if (scenario >= PredicateTaken)
     {
         /* EN: Make both the selected arm and the local's Boolean type visible in trace.
@@ -258,7 +269,7 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
             static_cast<unsigned char>(pair ? 2 : 1), 0x48};
         append(code, call);
     }
-    body(abc, 1, 3, routed_chain ? 9 : routed ? 5 : scenario >= PredicateTaken ? 3 : 2, 0, 0, &code[0], code.size());
+    body(abc, 1, 3, routed_chain || nested ? 9 : routed ? 5 : scenario >= PredicateTaken ? 3 : 2, 0, 0, &code[0], code.size());
     return movie(abc, 0);
 }
 
@@ -372,7 +383,8 @@ bool check(Scenario scenario, const char *expected, bool require)
             const unsigned long native = mode == 2 && scenario == RoutedChainExternal ? 4 :
                 mode == 2 && scenario != Convert && scenario != WrongArity &&
                 scenario != OtherReceiver && scenario != BranchString && scenario != BranchSharedArm &&
-                scenario != PredicateString && scenario != RoutedOldNaN && scenario != RoutedChainCross ? 3 : 2;
+                scenario != PredicateString && scenario != RoutedOldNaN && scenario != RoutedChainCross &&
+                scenario != NestedUndefined && scenario != NestedExternal ? 3 : 2;
             if (out.status != interpreted.status || out.work != interpreted.work || out.lines != interpreted.lines ||
                 (!limit && require && out.native != native))
             {
@@ -418,6 +430,7 @@ bool benchmark(Scenario scenario, const char *expected)
             scenario == RoutedChainTrue ? "explicit-chain-taken" : scenario == RoutedChainFalse ? "explicit-chain-other" :
             scenario == RoutedChainConflict ? "conditional-write-first" :
             scenario == RoutedChainConflictOther ? "conditional-write-second" :
+            scenario == NestedTaken ? "nested-taken" : scenario == NestedSkipped ? "nested-skipped" :
             scenario == PredicateTaken ? "predicate-taken" : scenario == PredicateFallthrough ?
             "predicate-fallthrough" : "predicate-nan-inverted";
         std::printf("%s %s %.3f ms, %lu calls, work=%lu native=%lu\n",
@@ -425,42 +438,16 @@ bool benchmark(Scenario scenario, const char *expected)
     }
     return true;
 }
+
+#include "avm2_register_region_benchmarks.inc"
 }
 
 int main(int argc, char **argv)
 {
-    if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
+    const int measured = run_region_benchmark(argc, argv);
+    if (measured >= 0)
     {
-        return benchmark(Scalar, "13") && benchmark(Pow, "64") ? 0 : 1;
-    }
-    if (argc == 2 && std::strcmp(argv[1], "--benchmark-branches") == 0)
-    {
-        return benchmark(BranchTaken, "9") && benchmark(BranchFallthrough, "12") &&
-            benchmark(PredicateTaken, "truestart") && benchmark(PredicateFallthrough, "false10") &&
-            benchmark(PredicateNaNInverted, "falsestart") ? 0 : 1;
-    }
-    if (argc == 2 && std::strcmp(argv[1], "--benchmark-branch-chain") == 0)
-    {
-        return benchmark(BranchChain, "6") && benchmark(BranchChainOther, "15") ? 0 : 1;
-    }
-    if (argc == 2 && std::strcmp(argv[1], "--benchmark-explicit-branches") == 0)
-    {
-        return benchmark(RoutedTrue, "12:undefined:true") && benchmark(RoutedFalse, "undefined:9:false") ? 0 : 1;
-    }
-    if (argc == 2 && std::strcmp(argv[1], "--benchmark-explicit-chain") == 0)
-    {
-        return benchmark(RoutedChainTrue, "12:undefined:13:undefined:true:false") &&
-            benchmark(RoutedChainFalse, "undefined:9:undefined:8:false:true") ? 0 : 1;
-    }
-    if (argc == 3 && std::strcmp(argv[1], "--benchmark-explicit-chain") == 0)
-    {
-        return (std::strcmp(argv[2], "taken") == 0 ? benchmark(RoutedChainTrue, "12:undefined:13:undefined:true:false") :
-                std::strcmp(argv[2], "other") == 0 && benchmark(RoutedChainFalse, "undefined:9:undefined:8:false:true")) ? 0 : 1;
-    }
-    if (argc == 3 && std::strcmp(argv[1], "--benchmark-conditional-writes") == 0)
-    {
-        return (std::strcmp(argv[2], "first") == 0 ? benchmark(RoutedChainConflict, "12:undefined:13:undefined:true:false") :
-                std::strcmp(argv[2], "second") == 0 && benchmark(RoutedChainConflictOther, "8:9:undefined:undefined:false:true")) ? 0 : 1;
+        return measured;
     }
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-regions") == 0;
     const bool passed = check(Scalar, "13", require) && check(Convert, "13", require) &&
@@ -483,6 +470,14 @@ int main(int argc, char **argv)
         check(RoutedChainConflictBoth, "11:undefined:undefined:undefined:true:true", require) &&
         check(RoutedChainConflictNeither, "start:9:10:undefined:false:false", require) &&
         check(RoutedChainReused, "12:undefined:13:undefined:false:undefined", require) &&
+        check(NestedTaken, "12:undefined:12:true:true", require) &&
+        check(NestedOther, "undefined:11:11:true:false", require) &&
+        check(NestedSkipped, "undefined:undefined:9:false:start", require) &&
+        check(NestedUndefined, "undefined:11:undefined:true:false", require) &&
+        check(NestedReused, "undefined:11:11:false:start", require) &&
+        check(NestedShared, "12:undefined:12:true:true:12", require) &&
+        check(NestedSharedSkipped, "undefined:undefined:9:false:start:undefined", require) &&
+        check(NestedExternal, "undefined:undefined:99:undefined:start", require) &&
         check(PredicateTaken, "truestart", require) && check(PredicateFallthrough, "false10", require) &&
         check(PredicateNaN, "false10", require) && check(PredicateNaNInverted, "falsestart", require) &&
         check(PredicateString, "truestart", require);

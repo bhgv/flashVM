@@ -304,11 +304,18 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
         if (scan_left >= 6 && materialized_branch(operations, first, method.length - 1))
         {
             const size_t branch = first + 5;
-            const size_t explicit_join = explicit_arm_join(operations, branch, method.length, scan_left, entries, gates);
+            const bool isolated = isolated_predicate(first, entries, gates);
+            size_t explicit_join = explicit_arm_join(operations, branch, method.length, scan_left, entries, gates);
+            if (!explicit_join && isolated)
+            {
+                size_t probe_left = scan_left - 6;
+                explicit_join = nested_arm_join(operations, first, method.length, probe_left, entries, gates);
+                scan_left = probe_left + 6;
+            }
             const size_t join = explicit_join ? explicit_join :
                 branch_join(operations, branch, method.length, scan_left, entries, gates);
             if (join && join - first <= FVM_AVM2_REGISTER_POLL_WORK && join - first <= scan_left - 6 &&
-                isolated_predicate(first, entries, gates))
+                isolated)
             {
                 if (explicit_join)
                 {
