@@ -83,45 +83,109 @@ bool uses_local(const Instruction &ins, size_t slot)
 }
 
 
-/* EN: Classify the two numeric arms after the stored predicate and bypass
- * blocks. Each arm starts from the actual incoming locals. Guard reads
- * before the arm's first write and publish a partial write on its own edge.
- * RU: Разметить две числовые ветви после блоков условия и обхода.
- * Обе начинают с входных локальных. Проверять чтения до собственной записи
- * и публиковать частичные записи только на соответствующем ребре. */
-bool classify_explicit_arms(RegisterLoop &loop)
+const unsigned char TakenWrite = 1U;       /* The conditional branch reached its target. */
+const unsigned char FallthroughWrite = 2U; /* The bypass jump entered the other arm. */
+
+
+/* EN: Track definite assignment plus the guard of any final partial write.
+ * RU: Хранить признак обязательной записи и условие частичной записи на выходе. */
+struct ExplicitLocal
 {
-    if (!loop.fields.empty() || !loop.calls.empty() || !loop.borrows.empty() ||
-        !loop.texts.empty() || loop.indexed || loop.inline_labels || loop.unary || loop.binary)
+    bool defined;          /* Written along every path so far. */
+    unsigned char writes;  /* Arms of the current diamond that have already written. */
+    size_t predicate;      /* One Boolean cell, zero for none, NoRegisterValue for several. */
+    RegisterSource source; /* True or false guard for the last partial write. */
+};
+
+
+/* EN: Process loop block accesses in order. A zero arm is a common prefix.
+ * Mark entry reads absent from both the incoming definitions and this arm.
+ * RU: Разобрать обращения блока по порядку. Нулевое arm означает общий префикс.
+ * Отметить входные чтения без записи на предшествующих путях и в этой ветви. */
+void explicit_block(RegisterLoop &loop, size_t block, unsigned char arm,
+                    fvm_detail::vector<ExplicitLocal> &locals)
+{
+    const size_t first = block ? loop.blocks[block - 1].end : 0;
+    for (size_t pc = first; pc < loop.blocks[block].end; ++pc)
     {
-        return false;
-    }
-    const unsigned char taken = 1U;
-    const unsigned char fallthrough = 2U;
-    fvm_detail::vector<unsigned char> writes(loop.homes.size());
-    for (size_t block = 2; block < loop.blocks.size(); ++block)
-    {
-        const unsigned char arm = block == 2 ? taken : fallthrough;
-        for (size_t pc = loop.blocks[block - 1].end; pc < loop.blocks[block].end; ++pc)
+        const RegisterInstruction &ins = loop.instructions[pc];
+        if (ins.opcode == RegisterWrite)
         {
-            const RegisterInstruction &ins = loop.instructions[pc];
-            if (ins.opcode == RegisterWrite)
-            {
-                writes[ins.home] |= arm;
-            }
-            else if (ins.opcode == RegisterRead && !(writes[ins.home] & arm))
+            ExplicitLocal &local = locals[ins.home];
+            local.defined = local.defined || !arm;
+            local.writes |= arm;
+        }
+        else if (ins.opcode == RegisterRead)
+        {
+            const ExplicitLocal &local = locals[ins.home];
+            if (!local.defined && !(local.writes & arm))
             {
                 loop.homes[ins.home].read_before_write = true;
             }
         }
     }
-    loop.write_predicate = loop.blocks[0].boolean_cell;
-    const unsigned char true_arm = loop.blocks[0].inverted ? fallthrough : taken;
+}
+
+
+/* EN: Carry definite definitions through the sequence of numeric diamonds.
+ * Each arm inherits the same definitions from its prefix. Leave multi-guard
+ * partial writes to a shorter region if no later write covers both paths.
+ * RU: Передать обязательные определения по цепочке числовых ветвлений.
+ * В обе ветви поступают определения общего префикса. Частичные записи с
+ * несколькими условиями оставить короткому участку, если общей записи нет. */
+bool classify_explicit_arms(RegisterLowering &state)
+{
+    RegisterLoop &loop = state.loop;
+    if (!loop.fields.empty() || !loop.calls.empty() || !loop.borrows.empty() ||
+        !loop.texts.empty() || loop.indexed || loop.inline_labels || loop.unary || loop.binary)
+    {
+        return false;
+    }
+    fvm_detail::vector<unsigned char> predicates(state.by_local.size());
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
-        if (writes[i] == taken || writes[i] == fallthrough)
+        const RegisterHome &home = loop.homes[i];
+        if (home.source == BooleanSource)
         {
-            loop.homes[i].source = writes[i] == true_arm ? TrueLocalSource : FalseLocalSource;
+            if (predicates[home.slot] || state.by_local[home.slot] != NoRegisterValue)
+            {
+                return false;
+            }
+            predicates[home.slot] = 1;
+        }
+    }
+    fvm_detail::vector<ExplicitLocal> locals(loop.homes.size());
+    for (size_t block = 0; block < loop.blocks.size(); block += 4)
+    {
+        explicit_block(loop, block, 0, locals);
+        explicit_block(loop, block + 2, TakenWrite, locals);
+        explicit_block(loop, block + 3, FallthroughWrite, locals);
+        const RegisterBlock &predicate = loop.blocks[block];
+        const unsigned char true_arm = predicate.inverted ? FallthroughWrite : TakenWrite;
+        for (size_t i = 0; i < locals.size(); ++i)
+        {
+            ExplicitLocal &local = locals[i];
+            local.defined = local.defined || local.writes == (TakenWrite | FallthroughWrite);
+            if (!local.defined && local.writes)
+            {
+                local.predicate = local.predicate ? NoRegisterValue : predicate.boolean_cell;
+                local.source = local.writes == true_arm ? TrueLocalSource : FalseLocalSource;
+            }
+            local.writes = 0;
+        }
+    }
+    loop.write_predicates.resize(loop.homes.size());
+    for (size_t i = 0; i < loop.homes.size(); ++i)
+    {
+        const ExplicitLocal &local = locals[i];
+        if (!local.defined && local.predicate)
+        {
+            if (local.predicate == NoRegisterValue)
+            {
+                return false;
+            }
+            loop.homes[i].source = local.source;
+            loop.write_predicates[i] = static_cast<unsigned int>(local.predicate);
         }
     }
     return true;
@@ -160,7 +224,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         return false;
     }
     RegisterLoop &loop = state.loop;
-    if (stored_predicate)
+    if (stored_predicate && !explicit_arms)
     {
         if (!loop.once || leaders[1] != first + 6)
         {
@@ -175,11 +239,11 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
             }
         }
     }
-    if (explicit_arms && (!stored_predicate || leaders.size() != 5 || leaders[2] != first + 7))
+    const size_t count = leaders.size() - 1;
+    if (explicit_arms && (!stored_predicate || !loop.once || count % 4))
     {
         return false;
     }
-    const size_t count = leaders.size() - 1;
     bool exits = false;
     for (size_t i = 0; i < count; ++i)
     {
@@ -191,7 +255,14 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const size_t before_calls = loop.inline_work;
         const size_t before_exits = loop.index_exits.size();
         loop.routed_work = RegisterWork();
-        const bool lowered = stored_predicate && !i ? lower_stored_predicate(state, operations + first, last.opcode, block) :
+        const bool materialized = stored_predicate && (explicit_arms ? i % 4 == 0 : i == 0);
+        if (materialized && explicit_arms &&
+            (!conditional || end - leaders[i] < 5 || leaders[i + 2] != end + 2 ||
+             !lower_register_block(state, operations, leaders[i], end - 5, false, block.condition)))
+        {
+            return false;
+        }
+        const bool lowered = materialized ? lower_stored_predicate(state, operations + end - 5, last.opcode, block) :
             lower_register_block(state, operations, leaders[i], end + (branches ? 0 : 1), conditional, block.condition);
         if (!lowered)
         {
@@ -218,7 +289,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     }
     if (explicit_arms)
     {
-        return classify_explicit_arms(loop);
+        return classify_explicit_arms(state);
     }
     // EN: A skipped store must leave the original value available through the join and exit.
     // RU: Пропущенная запись должна сохранить исходное значение на слиянии ветвей и выходе.

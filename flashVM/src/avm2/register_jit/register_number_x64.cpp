@@ -398,7 +398,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
         const Location home = registers.homes[i];
         /* EN: An explicit arm initializes its output-only locals on the chosen path.
          * RU: Явная ветвь сама инициализирует выходные локальные выбранного пути. */
-        if (home.reg != NoMachineRegister && (!loop.write_predicate || loop.homes[i].read_before_write))
+        if (home.reg != NoMachineRegister && (loop.write_predicates.empty() || loop.homes[i].read_before_write))
         {
             const Location memory = {NoMachineRegister, i + 1};
             if (loop.homes[i].word)

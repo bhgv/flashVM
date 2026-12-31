@@ -14,11 +14,13 @@ namespace
 {
 
 
-/* EN: Count alternate entries up to two, including handlers and switch edges.
- * RU: Считать альтернативные входы до двух, включая обработчики и ветви switch. */
+/* EN: Distinguish zero, one, two or additional control entries, including
+ * handlers and switch targets.
+ * RU: Различать ноль, один, два и больше входов, включая обработчики
+ * и цели switch. */
 void record_entry(unsigned char &count)
 {
-    if (count < 2)
+    if (count < 3)
     {
         ++count;
     }
@@ -305,19 +307,32 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
             const size_t explicit_join = explicit_arm_join(operations, branch, method.length, scan_left, entries, gates);
             const size_t join = explicit_join ? explicit_join :
                 branch_join(operations, branch, method.length, scan_left, entries, gates);
-            if (join && join - first <= FVM_AVM2_REGISTER_POLL_WORK && join - first <= scan_left - 6)
+            if (join && join - first <= FVM_AVM2_REGISTER_POLL_WORK && join - first <= scan_left - 6 &&
+                isolated_predicate(first, entries, gates))
             {
-                bool single_entry = true;
-                for (size_t pc = first + 1; pc <= branch; ++pc)
+                if (explicit_join)
                 {
-                    if (entries[pc] || gates[pc].exit)
+                    /* EN: Reserve the short diamond and the predicate-only fallback.
+                     * RU: Зарезервировать одну пару ветвей и выход на одно условие. */
+                    const size_t reserve = join - first + 6;
+                    size_t probe_left = scan_left - reserve;
+                    const size_t extended = explicit_chain_end(operations, first, join, method.length,
+                                                               probe_left, entries, gates);
+                    const bool emitted = extended > join && extended - first <= probe_left &&
+                        emit_branch_region(movie, method, operations, parent, gates[first], by_local,
+                            first, extended, probe_left, available_actions, code_left, true, true);
+                    scan_left = probe_left + reserve;
+                    if (emitted)
                     {
-                        single_entry = false;
-                        break;
+                        first = extended;
+                        continue;
                     }
                 }
-                if (single_entry && emit_branch_region(movie, method, operations, parent, gates[first], by_local,
-                        first, join, scan_left, available_actions, code_left, true, explicit_join != 0))
+                size_t leaf_left = scan_left - 6;
+                const bool emitted = emit_branch_region(movie, method, operations, parent, gates[first], by_local,
+                    first, join, leaf_left, available_actions, code_left, true, explicit_join != 0);
+                scan_left = leaf_left + 6;
+                if (emitted)
                 {
                     first = join;
                     continue;

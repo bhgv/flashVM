@@ -1283,6 +1283,41 @@ The release build passed a separate replay in all three modes.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02968-as3-compiler-branches-with-two-explicit-jumps)
 
+### Successive x64 branches in the AS3 tab replay
+
+The v0.2968 player and the same base with the v0.2970 JIT changes used
+identical AS3 desktop assets, DisVM, inputs, SDL probe and dummy driver.
+On Linux x86‑64, each build and mode used 16 batches of 32 warm
+switches, for 3,072 timings. The build order alternated. Each mode's
+series ran on a separate pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 4.310 → 3.758 | 8.656 → 6.019 | 40.089 → 38.158 | 1.15× |
+| Legacy stack JIT | 4.143 → 4.535 | 5.974 → 8.682 | 78.231 → 74.496 | 0.91× |
+| x64 register JIT | 4.539 → 4.038 | 7.590 → 6.119 | 101.779 → 22.186 | 1.12× |
+
+Dividing the interpreter and stack JIT medians by the x64 median gave
+0.93× and 1.12× in the candidate. The same comparison across unchanged
+execution modes varied between builds. The warm switches recorded zero
+GC captures and acceptances on the owner thread.
+
+At the 101.779 ms baseline x64 peak, the instrumented phases summed to
+14.168 ms. The remainder is outside those phases. The candidate x64 peak
+included 9.382 ms on the render worker, 3.774 ms in SDL presentation and
+2.608 ms waiting with a ready frame. The candidate interpreter peak
+included 30.816 ms in panel capture.
+
+Eight additional x64 pairs replayed 512 warm switches. The median moved
+from 3.619 to 3.888 ms and p95 from 4.782 to 5.824 ms. The candidate peak
+was 49.317 ms, with 43.158 ms outside the instrumented phases. The
+short-tab median moved from 3.196 to 3.474 ms and the long-tab median
+from 4.010 to 4.205 ms. The direction of the x64 median change differed
+between the two series. The release build with the freshly built desktop
+package passed a separate replay in all three modes.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02970-successive-as3-branches-in-one-x64-region)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

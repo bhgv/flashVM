@@ -13,12 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.2968
+## Remaining work after v0.2970
 
 1. Extend Linux x64 coverage from verified regions to full hot methods.
    Keep live values through control-flow joins, typed calls and returns.
-   Join successive AS3 compiler branches with separate stored predicates.
-   Track definitions and live values across their joins and exits.
+   Extend the sequential AS3 joins to nested control flow and locals with
+   multiple conditional definitions. Track live values at each exit.
    Verify resumption after effects, exception handlers and source-level stops.
    Measure cold compilation separately from warm execution.
 2. Share checked IR and exit descriptions between emitters. Specify the
@@ -598,7 +598,7 @@ The Jump must have no other entry. Guest work includes the Jump on the
 path that executes it. A breakpoint on the Jump falls within the region's
 checked instruction range.
 
-[Region selection](../src/avm2/register_jit/register_regions.cpp#L285) · [Graph lowering](../src/avm2/register_jit/register_flow.cpp#L152) · [Machine branch emission](../src/avm2/register_jit/register_flow_x64.cpp#L130) · [Container fixtures](../tests/avm2_register_containers.cpp#L306)
+[Region selection](../src/avm2/register_jit/register_regions.cpp#L287) · [Graph lowering](../src/avm2/register_jit/register_flow.cpp#L216) · [Machine branch emission](../src/avm2/register_jit/register_flow_x64.cpp#L130) · [Container fixtures](../tests/avm2_register_containers.cpp#L306)
 
 #### Long Release series
 
@@ -727,7 +727,7 @@ old-counter loop went from 165 to 143 bytes. A direct
 machine-call check verified both paths, the guest work and all six
 callee-saved GPRs.
 
-[Result allocation](../src/avm2/register_jit/register_x64.cpp#L303) · [Int32 temporary register](../src/avm2/register_jit/register_loop_x64.cpp#L23) · [Result live across two writes](../tests/avm2_register_regions.cpp#L155)
+[Result allocation](../src/avm2/register_jit/register_x64.cpp#L303) · [Int32 temporary register](../src/avm2/register_jit/register_loop_x64.cpp#L23) · [Result live across two writes](../tests/avm2_register_regions.cpp#L160)
 
 #### Long Release series
 
@@ -802,7 +802,7 @@ from 365 to 356. The 142-byte Int32 control emitted identical bytes.
 All 20 selected Release checks passed, including those that require native
 register entries.
 
-[Result allocation](../src/avm2/register_jit/register_x64.cpp#L303) · [Division result live across two writes](../tests/avm2_register_regions.cpp#L165)
+[Result allocation](../src/avm2/register_jit/register_x64.cpp#L303) · [Division result live across two writes](../tests/avm2_register_regions.cpp#L170)
 
 #### Long Release series on Linux x86‑64
 
@@ -872,7 +872,7 @@ Per measurement the full test made 48,005 native entries before the
 change and 24,003 after it. Guest work stayed at 288,038 and 276,037
 instructions for the two inputs, respectively.
 
-[Adjacent branch scanner](../src/avm2/register_jit/register_regions.cpp#L150) · [Branch chain fixture](../tests/avm2_register_regions.cpp#L175)
+[Adjacent branch scanner](../src/avm2/register_jit/register_regions.cpp#L152) · [Branch chain fixture](../tests/avm2_register_regions.cpp#L180)
 
 #### Long Release series on Linux x86‑64
 
@@ -934,7 +934,7 @@ at 1,752,267 guest instructions. The capture contained 13 distinct
 machine regions totaling 2,232 bytes on the base and nine totaling
 2,393 bytes in the candidate.
 
-[Explicit joins](../src/avm2/register_jit/register_materialized_branch.inc#L35) · [Path-local reads and writes](../src/avm2/register_jit/register_flow.cpp#L92) · [Writeback](../src/avm2/register_jit/register_loop_runtime.cpp#L267) · [ABC fixture](../tests/avm2_register_regions.cpp#L189)
+[Explicit joins](../src/avm2/register_jit/register_materialized_branch.inc#L35) · [Path-local reads and writes](../src/avm2/register_jit/register_flow.cpp#L136) · [Writeback](../src/avm2/register_jit/register_loop_runtime.cpp#L267) · [ABC fixture](../tests/avm2_register_regions.cpp#L194)
 
 #### Long Release series on Linux x86‑64
 
@@ -960,6 +960,58 @@ pairs, respectively. The two existing scalar chains kept the same counts
 of 24,003 native entries and measured paired ratios of 0.982× and 0.985×.
 
 [AS3 source tab replay](../../ide/as3/MEASURE.md#explicit-x64-branches-in-the-as3-tab-replay)
+
+### v0.2970. Successive AS3 branches in one x64 region
+
+The scanner joins successive AS3 compiler branches, each with its own
+stored Boolean and two arms that jump to the same continuation. A scalar
+prefix may compute values for the next predicate. An extra entry at
+the join ends the region so ordinary dispatch can still resume there.
+
+The compiler tracks the locals defined on each path. A value defined on
+both paths stays in its register home across the join. A value written
+on one path is copied back only if that path ran. An incoming value that
+may be read before a definition still has to pass the numeric entry
+check. If one local has partial definitions under different predicates
+and no later unconditional definition, the compiler uses a shorter
+region. The fixture checks both paths, an undefined input at a join,
+an external entry to a join, and the shorter-region case. It compares all
+three modes at each guest instruction budget.
+
+On the compiler-generated SWF the count went from 84,009 to 60,005
+native entries with 1,752,267 guest instructions per measurement.
+The targeted ABC fixture went from 36,004 to 24,003 on both paths at
+636,067 and 660,069 guest instructions, respectively.
+The targeted machine code went from two distinct regions totaling 258
+bytes to one of 239 bytes. The full SWF went from nine distinct regions
+totaling 2,393 bytes to seven totaling 2,497 bytes.
+
+[Scanner](../src/avm2/register_jit/register_materialized_branch.inc#L94) · [Local definitions](../src/avm2/register_jit/register_flow.cpp#L136) · [Writeback](../src/avm2/register_jit/register_loop_runtime.cpp#L267) · [Path tests](../tests/avm2_explicit_branch_chain.inc)
+
+#### Long Release series on Linux x86‑64
+
+The test ran on an AMD EPYC 9V74, alternating v0.2968 with the same base
+plus the v0.2970 JIT changes for 101 paired batches per workload. The
+ABC batches took nine measurements of 12,000 calls after one warm-up.
+The compiler-generated batches took seven measurements of 12,000 calls
+after warming both inputs. The table gives medians of batch medians in
+milliseconds. Both speedups use the candidate x64 register JIT as the
+denominator.
+
+| Workload | Interpreter | Legacy stack JIT | x64 before → after | vs interpreter | vs stack |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Explicit chain, taken | 56.144 | 54.829 | 53.531 → 52.775 | 1.06× | 1.04× |
+| Explicit chain, other path | 54.880 | 53.723 | 49.016 → 48.212 | 1.14× | 1.11× |
+| Full compiler-generated AS3 | 41.628 | 37.923 | 24.621 → 23.120 | 1.80× | 1.64× |
+| Existing scalar chain, input 10 | 7.625 | 7.193 | 3.815 → 3.817 | 2.00× | 1.88× |
+| Existing scalar chain, input 11 | 7.539 | 7.133 | 3.827 → 3.777 | 2.00× | 1.89× |
+
+The explicit chains yielded paired ratios of 1.009× and 1.028× with
+54 and 60 wins in 101 pairs, respectively. On the full SWF the paired
+x64 speedup was 1.063× with 86 wins. The existing scalar chains retained
+24,003 native entries and yielded paired ratios of 0.994× and 1.007×.
+
+[AS3 source tab replay](../../ide/as3/MEASURE.md#successive-x64-branches-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 
@@ -1036,6 +1088,7 @@ ctest --test-dir build --output-on-failure --no-tests=error -R 'flashvm_tests_av
 ./build/flashvm_tests_avm2_register_number --benchmark
 ./build/flashvm_tests_avm2_register_regions --benchmark-branches
 ./build/flashvm_tests_avm2_register_regions --benchmark-explicit-branches
+./build/flashvm_tests_avm2_register_regions --benchmark-explicit-chain
 ./build/flashvm_tests_avm2_register_objects --benchmark-field-branches
 ./build/flashvm_tests_avm2_register_containers --benchmark-index-branches
 ./build/flashvm_tests_avm2_register_containers --benchmark-stored-branches

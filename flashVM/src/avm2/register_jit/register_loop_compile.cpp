@@ -345,7 +345,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                                  loop.inline_bytes, loop.inline_depth, loop.borrows.size(),
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, loop.texts.size(),
                                  !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size(),
-                                 0, 0, loop.indexed, static_cast<unsigned int>(loop.write_predicate)};
+                                 0, 0, loop.indexed, 0};
     /* EN: Verification appends marks in body order. An inherited line has no stop
      * at this opcode. A debugfile change may clear the source before the region ends.
      * RU: Верификатор добавляет метки по порядку тела. Наследование строки не создаёт
@@ -381,7 +381,13 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     const size_t ranges = loop.count_ranges.size() * sizeof(RegisterCountRange);
     const size_t prices = loop.work_expressions.size() * sizeof(RegisterWorkExpression);
     const size_t fixed = sizeof(header) + homes + fields + uses + calls + borrows + texts;
-    const size_t resume_offset = fixed + ranges + prices;
+    const size_t guard_offset = fixed + ranges + prices;
+    const size_t guards = loop.write_predicates.size() * sizeof(unsigned int);
+    const size_t resume_offset = guard_offset + guards;
+    if (guards)
+    {
+        header.write_guards = static_cast<unsigned int>(guard_offset);
+    }
     child->source.resize(resume_offset + resumes * sizeof(unsigned int));
     unsigned char *const source = child->source.begin();
     std::memcpy(source, &header, sizeof(header));
@@ -416,6 +422,10 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     if (prices)
     {
         std::memcpy(source + fixed + ranges, loop.work_expressions.begin(), prices);
+    }
+    if (guards)
+    {
+        std::memcpy(source + guard_offset, loop.write_predicates.begin(), guards);
     }
     if (resumes)
     {

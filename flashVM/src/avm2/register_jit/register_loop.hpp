@@ -227,7 +227,7 @@ struct RegisterLoop
     fvm_detail::vector<RegisterBlock> blocks; /* Empty for the constant-work linear loop. */
     fvm_detail::vector<RegisterText> texts;   /* Invariant string locals passed as prepared views. */
     size_t values;
-    size_t write_predicate; /* One-based Boolean cell controlling conditional local publication, or zero. */
+    fvm_detail::vector<unsigned int> write_predicates; /* Per-home Boolean write guards for explicit branches. */
     RegisterCondition condition; /* Back edge of the constant-work linear loop. */
     bool binary64;   /* Locals and virtual values use Number; word operations convert explicitly. */
     size_t inline_work;   /* Callee instructions charged by the outer blocks. */
@@ -283,7 +283,7 @@ struct RegisterLoopHeader
     unsigned int first_mark; /* First one-based debugline index in the region, zero if absent. */
     unsigned int last_mark;  /* Inclusive final mark, excluding the continuation. */
     bool indexed;            /* Indexed helpers can initialize owner-local lookup state. */
-    unsigned int write_predicate; /* Boolean cell for conditional local writes, or zero. */
+    unsigned int write_guards; /* Byte offset of per-home Boolean guards before resume targets, or zero. */
 };
 
 /* EN: Fold AVM2 literal word operands before assigning machine locations in loop.
