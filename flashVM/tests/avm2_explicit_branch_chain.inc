@@ -23,16 +23,21 @@ void append_diamond(Bytes &code, unsigned char value, unsigned char boundary, un
 }
 
 
-/* EN: Carry the updated counter to the next comparison, which stores the
- * opposite Boolean. CrossRead observes an undefined input along one path.
- * ExternalEntry also admits control at the join from outside the first diamond.
- * RU: Передать обновлённый счётчик следующему сравнению с обратным Boolean.
- * CrossRead читает исходный undefined на одном пути. ExternalEntry
- * добавляет вход в слияние извне первого ветвления. */
+/* EN: Append the branch chain selected by scenario to code. Exercise an
+ * undefined input, an external join entry, overlapping writes and reuse
+ * of the predicate's frame slot. A skipped write must preserve a string.
+ * RU: Добавить в code цепочку для scenario. Проверить неопределённый вход,
+ * внешний переход к слиянию, повторные записи и повторное использование
+ * слота условия. При пропуске записи строка должна сохраниться. */
 void explicit_chain(Bytes &code, Scenario scenario)
 {
     Bytes first;
     append_diamond(first, 1, 10, 0xaf, 2, 0x11, 3, 4);
+    if (scenario == RoutedChainConflictNeither)
+    {
+        const unsigned char old[] = {0x2c, 6, 0xd7}; /* Preserve the original "start" in local 3. */
+        append(code, old);
+    }
     if (scenario == RoutedChainExternal)
     {
         const unsigned char entry[] = {0xd1, 0x24, 99, 0x17, static_cast<unsigned char>(first.size()), 0, 0};
@@ -43,7 +48,10 @@ void explicit_chain(Bytes &code, Scenario scenario)
         0x62, static_cast<unsigned char>(scenario == RoutedChainCross ? 3 : 1), 0x63, 8
     };
     append(code, prefix);
-    append_diamond(code, 8, 11, 0xae, 5, 0x12, 6, scenario == RoutedChainConflict ? 3 : 7);
+    const unsigned char boundary = scenario == RoutedChainConflictBoth ? 12 : scenario == RoutedChainConflictNeither ? 8 : 11;
+    const unsigned char boolean = scenario == RoutedChainReused ? 2 : 5;
+    const unsigned char other = scenario >= RoutedChainConflict ? 3 : 7;
+    append_diamond(code, 8, boundary, 0xae, boolean, 0x12, 6, other);
     const unsigned char result[] = {
         0xd3, 0x2c, 7, 0xa0, 0x62, 4, 0xa0, 0x2c, 7, 0xa0, 0x62, 6, 0xa0,
         0x2c, 7, 0xa0, 0x62, 7, 0xa0, 0x2c, 7, 0xa0, 0xd2, 0xa0, 0x2c, 7, 0xa0, 0x62, 5, 0xa0, 0x48

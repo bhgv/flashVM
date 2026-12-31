@@ -95,6 +95,17 @@ Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
     }
 }
 
+/* EN: Write one Boolean byte to the transfer cell at offset from rdi.
+ * RU: Записать булев байт в ячейку обмена со смещением offset от rdi. */
+static void store_predicate(Bytes &bytes, size_t offset, bool value)
+{
+    const unsigned char store[] = {0xc6, 0x87}; /* mov byte [rdi+disp32],imm8 */
+    append(bytes, store);
+    word(bytes, static_cast<uint32_t>(offset));
+    bytes.push_back(value ? 1 : 0);
+}
+
+
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void Flow::begin(size_t index)
 {
@@ -105,24 +116,35 @@ void Flow::begin(size_t index)
     {
         work_immediate(bytes_, 0xc5, static_cast<uint32_t>(block.inline_work)); /* add rbp */
     }
+    if (!loop_.write_predicates.empty())
+    {
+        /* EN: Explicit scalar blocks run to completion. A Boolean with no
+         * frame slot records that a guarded local was written on this path.
+         * RU: Явные скалярные блоки исполняются целиком. Boolean без слота
+         * кадра отмечает запись условной локальной на этом пути. */
+        const size_t first = index ? loop_.blocks[index - 1].end : 0;
+        for (size_t i = first; i < block.end; ++i)
+        {
+            const RegisterInstruction &ins = loop_.instructions[i];
+            if (ins.opcode != RegisterWrite)
+            {
+                continue;
+            }
+            const unsigned int flag = loop_.write_predicates[ins.home];
+            if (flag && loop_.homes[flag - 1].slot == NoRegisterValue)
+            {
+                store_predicate(bytes_, flag * stride_, true);
+            }
+        }
+    }
 }
+
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void Flow::connect(size_t at, size_t target)
 {
     const Link link = {at, target ? target : loop_.blocks.size() + 1};
     links_.push_back(link);
-}
-
-
-/* EN: Write one Boolean byte to the transfer cell at offset from rdi.
- * RU: Записать булев байт в ячейку обмена со смещением offset от rdi. */
-static void store_predicate(Bytes &bytes, size_t offset, bool value)
-{
-    const unsigned char store[] = {0xc6, 0x87}; /* mov byte [rdi+disp32],imm8 */
-    append(bytes, store);
-    word(bytes, static_cast<uint32_t>(offset));
-    bytes.push_back(value ? 1 : 0);
 }
 
 

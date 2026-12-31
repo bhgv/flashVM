@@ -87,8 +87,8 @@ const unsigned char TakenWrite = 1U;       /* The conditional branch reached its
 const unsigned char FallthroughWrite = 2U; /* The bypass jump entered the other arm. */
 
 
-/* EN: Track definite assignment plus the guard of any final partial write.
- * RU: Хранить признак обязательной записи и условие частичной записи на выходе. */
+/* EN: Track definite assignment and the guards of incomplete assignments.
+ * RU: Хранить признак обязательной записи и условия частичных записей. */
 struct ExplicitLocal
 {
     bool defined;          /* Written along every path so far. */
@@ -127,12 +127,13 @@ void explicit_block(RegisterLoop &loop, size_t block, unsigned char arm,
 }
 
 
-/* EN: Carry definite definitions through the sequence of numeric diamonds.
- * Each arm inherits the same definitions from its prefix. Leave multi-guard
- * partial writes to a shorter region if no later write covers both paths.
+/* EN: Carry definite definitions through successive numeric branches. A
+ * local written under multiple conditions gets a scratch flag set by the
+ * writing blocks. A reused Boolean local publishes only its last cell.
  * RU: Передать обязательные определения по цепочке числовых ветвлений.
- * В обе ветви поступают определения общего префикса. Частичные записи с
- * несколькими условиями оставить короткому участку, если общей записи нет. */
+ * Для записи под разными условиями использовать временный флаг,
+ * выставляемый пишущими блоками. Для повторно используемой булевой
+ * локальной опубликовать только последнюю ячейку. */
 bool classify_explicit_arms(RegisterLowering &state)
 {
     RegisterLoop &loop = state.loop;
@@ -142,15 +143,16 @@ bool classify_explicit_arms(RegisterLowering &state)
         return false;
     }
     fvm_detail::vector<unsigned char> predicates(state.by_local.size());
-    for (size_t i = 0; i < loop.homes.size(); ++i)
+    for (size_t i = loop.homes.size(); i; --i)
     {
-        const RegisterHome &home = loop.homes[i];
+        RegisterHome &home = loop.homes[i - 1];
         if (home.source == BooleanSource)
         {
-            if (predicates[home.slot] || state.by_local[home.slot] != NoRegisterValue)
+            if (state.by_local[home.slot] != NoRegisterValue)
             {
                 return false;
             }
+            home.written = !predicates[home.slot];
             predicates[home.slot] = 1;
         }
     }
@@ -175,19 +177,27 @@ bool classify_explicit_arms(RegisterLowering &state)
         }
     }
     loop.write_predicates.resize(loop.homes.size());
-    for (size_t i = 0; i < loop.homes.size(); ++i)
+    for (size_t i = 0; i < locals.size(); ++i)
     {
         const ExplicitLocal &local = locals[i];
-        if (!local.defined && local.predicate)
+        if (local.defined || !local.predicate)
         {
-            if (local.predicate == NoRegisterValue)
-            {
-                return false;
-            }
+            continue;
+        }
+        if (local.predicate == NoRegisterValue)
+        {
+            const RegisterHome flag = {NoRegisterValue, false, false, false, BooleanSource};
+            loop.homes.push_back(flag);
+            loop.homes[i].source = TrueLocalSource;
+            loop.write_predicates[i] = static_cast<unsigned int>(loop.homes.size());
+        }
+        else
+        {
             loop.homes[i].source = local.source;
             loop.write_predicates[i] = static_cast<unsigned int>(local.predicate);
         }
     }
+    loop.write_predicates.resize(loop.homes.size());
     return true;
 }
 }

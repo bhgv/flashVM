@@ -1318,6 +1318,38 @@ package passed a separate replay in all three modes.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02970-successive-as3-branches-in-one-x64-region)
 
+### Multiple conditional writes in the AS3 tab replay
+
+The comparison used a shared v0.2974 Release build, changing only the
+two JIT objects for lowering and emitting the new x64 regions. The
+AS3 desktop assets, DisVM, inputs, SDL probe and dummy driver were identical.
+Each build and mode used 16 batches of 32 warm switches on Linux x86‑64,
+for 3,072 timings. The order alternated within each pair of batches. Each
+mode ran on its own pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 4.551 → 4.316 | 8.619 → 11.322 | 16.026 → 73.104 | 1.05× |
+| Legacy stack JIT | 4.143 → 4.253 | 7.686 → 8.444 | 24.429 → 34.310 | 0.97× |
+| x64 register JIT | 4.566 → 4.348 | 6.872 → 8.603 | 115.726 → 49.402 | 1.05× |
+
+Dividing the candidate interpreter and stack JIT medians by the x64
+median gives 0.99× and 0.98×. Warm switches recorded zero GC capture
+and acceptance turns on the owner thread. The 115.726 ms baseline x64
+peak included 30.932 ms on the render worker. Outside panel capture,
+submission, worker time and ready-frame wait, 73.745 ms remained.
+The same remainder at the 49.402 ms candidate x64 peak was 41.467 ms.
+This accounting omits a separate subtraction for SDL time because that
+phase overlaps the pixel probe.
+
+Eight additional x64 pairs replayed 512 warm switches. The median was
+3.982 → 4.073 ms, p95 was 5.697 → 5.423 ms, and the maximum was
+27.592 → 6.411 ms. The two series differed in the direction of their
+median and p95 changes. A separate replay of the release build passed in
+all three modes with the installed AS3 desktop.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02978-multiple-conditional-writes-in-an-x64-region)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

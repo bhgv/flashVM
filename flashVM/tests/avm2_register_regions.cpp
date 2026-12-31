@@ -16,7 +16,8 @@ enum Scenario { Scalar, Convert, Sqrt, Pow, SignedZero, WrongArity, OtherReceive
     BranchTaken, BranchFallthrough, BranchSkipStore, BranchString, BranchWithoutElse,
     BranchSharedArm, BranchSignedZero, BranchSharedResult, BranchSharedNumber, BranchChain, BranchChainOther,
     RoutedTrue, RoutedFalse, RoutedOld, RoutedOldNaN, RoutedChainTrue, RoutedChainFalse, RoutedChainCross,
-    RoutedChainExternal, RoutedChainConflict,
+    RoutedChainExternal, RoutedChainConflict, RoutedChainConflictOther, RoutedChainConflictBoth,
+    RoutedChainConflictNeither, RoutedChainReused,
     PredicateTaken, PredicateFallthrough, PredicateNaN, PredicateNaNInverted, PredicateString };
 const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
 
@@ -32,7 +33,7 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
 {
     const bool signed_zero = scenario == SignedZero || scenario == BranchSignedZero;
     const bool routed = scenario >= RoutedTrue && scenario <= RoutedOldNaN;
-    const bool routed_chain = scenario >= RoutedChainTrue && scenario <= RoutedChainConflict;
+    const bool routed_chain = scenario >= RoutedChainTrue && scenario <= RoutedChainReused;
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 128};
     Bytes abc(pools, pools + sizeof(pools)); /* double #1 is -0. */
     const char *names[] = {"trace", "Math", "sqrt", "pow", "10", "start", ":"};
@@ -73,7 +74,8 @@ Bytes program(Scenario scenario, unsigned long rounds = 0)
             scenario == Sqrt ? 18 : scenario == Pow ? 2 :
             scenario == BranchFallthrough || scenario == BranchSharedArm || scenario == BranchChainOther ||
             scenario == RoutedTrue || scenario == RoutedOld || scenario == RoutedChainTrue ||
-            scenario == RoutedChainExternal || scenario == RoutedChainConflict || scenario == PredicateFallthrough ? 11 : 10),
+            scenario == RoutedChainExternal || scenario == RoutedChainConflict || scenario == RoutedChainConflictBoth ||
+            scenario == RoutedChainReused || scenario == PredicateFallthrough ? 11 : 10),
     };
     const unsigned char nan[] = {0xd0, 0x28};
     Bytes argument;
@@ -367,7 +369,7 @@ bool check(Scenario scenario, const char *expected, bool require)
         for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
         {
             const Outcome out = play(swf, Modes[mode], limit);
-            const unsigned long native = mode == 2 && (scenario == RoutedChainExternal || scenario == RoutedChainConflict) ? 4 :
+            const unsigned long native = mode == 2 && scenario == RoutedChainExternal ? 4 :
                 mode == 2 && scenario != Convert && scenario != WrongArity &&
                 scenario != OtherReceiver && scenario != BranchString && scenario != BranchSharedArm &&
                 scenario != PredicateString && scenario != RoutedOldNaN && scenario != RoutedChainCross ? 3 : 2;
@@ -414,6 +416,8 @@ bool benchmark(Scenario scenario, const char *expected)
             scenario == BranchChain ? "branch-chain" : scenario == BranchChainOther ? "branch-chain-other" :
             scenario == RoutedTrue ? "explicit-taken" : scenario == RoutedFalse ? "explicit-fallthrough" :
             scenario == RoutedChainTrue ? "explicit-chain-taken" : scenario == RoutedChainFalse ? "explicit-chain-other" :
+            scenario == RoutedChainConflict ? "conditional-write-first" :
+            scenario == RoutedChainConflictOther ? "conditional-write-second" :
             scenario == PredicateTaken ? "predicate-taken" : scenario == PredicateFallthrough ?
             "predicate-fallthrough" : "predicate-nan-inverted";
         std::printf("%s %s %.3f ms, %lu calls, work=%lu native=%lu\n",
@@ -453,6 +457,11 @@ int main(int argc, char **argv)
         return (std::strcmp(argv[2], "taken") == 0 ? benchmark(RoutedChainTrue, "12:undefined:13:undefined:true:false") :
                 std::strcmp(argv[2], "other") == 0 && benchmark(RoutedChainFalse, "undefined:9:undefined:8:false:true")) ? 0 : 1;
     }
+    if (argc == 3 && std::strcmp(argv[1], "--benchmark-conditional-writes") == 0)
+    {
+        return (std::strcmp(argv[2], "first") == 0 ? benchmark(RoutedChainConflict, "12:undefined:13:undefined:true:false") :
+                std::strcmp(argv[2], "second") == 0 && benchmark(RoutedChainConflictOther, "8:9:undefined:undefined:false:true")) ? 0 : 1;
+    }
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-regions") == 0;
     const bool passed = check(Scalar, "13", require) && check(Convert, "13", require) &&
         check(Sqrt, "6", require) && check(Pow, "64", require) &&
@@ -470,6 +479,10 @@ int main(int argc, char **argv)
         check(RoutedChainCross, "undefined:9:10:undefined:false:false", require) &&
         check(RoutedChainExternal, "12:undefined:13:undefined:true:false", require) &&
         check(RoutedChainConflict, "12:undefined:13:undefined:true:false", require) &&
+        check(RoutedChainConflictOther, "8:9:undefined:undefined:false:true", require) &&
+        check(RoutedChainConflictBoth, "11:undefined:undefined:undefined:true:true", require) &&
+        check(RoutedChainConflictNeither, "start:9:10:undefined:false:false", require) &&
+        check(RoutedChainReused, "12:undefined:13:undefined:false:undefined", require) &&
         check(PredicateTaken, "truestart", require) && check(PredicateFallthrough, "false10", require) &&
         check(PredicateNaN, "false10", require) && check(PredicateNaNInverted, "falsestart", require) &&
         check(PredicateString, "truestart", require);
