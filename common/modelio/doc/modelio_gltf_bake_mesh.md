@@ -48,3 +48,5 @@ if (status == MODELIO_GLB_OK) {
 The [source-only regression](../tests/gltf_bake_test.c) makes an actual GLB in memory with two references to one mesh. It verifies translation, non-uniform scale, mirror winding, inverse-transpose normals, UVs and material identity; it also checks shear, tiny scales, independent ownership and the exact budget boundary. Run `ctest -R modelio_gltf_bake_test --output-on-failure` in the configured ModelIO build directory.
 
 [Declaration](../include/modelio/gltf.h) · [Implementation](../src/gltf_bake.c). This operation does not yet assemble a whole scene, load textures, skin vertices, evaluate animation or integrate GLB/STEP directly into the SWF viewer.
+
+[Scene assembly](modelio_gltf_decode_scene_geometry.md) applies this transform to all reachable primitives under one peak budget.

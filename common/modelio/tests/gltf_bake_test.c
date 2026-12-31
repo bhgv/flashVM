@@ -25,7 +25,7 @@ static const char json[] =
     "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},"
     "{\"bufferView\":1,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},"
     "{\"bufferView\":2,\"componentType\":5126,\"count\":3,\"type\":\"VEC2\"}],"
-    "\"materials\":[{}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1,\"TEXCOORD_0\":2},\"material\":0}]}],"
+    "\"materials\":[{}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1,\"TEXCOORD_0\":2},\"material\":0},{\"attributes\":{\"POSITION\":0}}]}],"
     "\"nodes\":[{\"translation\":[10,5,0],\"children\":[1,2]},"
     "{\"mesh\":0,\"scale\":[-2,3,4]},{\"mesh\":0,\"translation\":[1,0,0]}],"
     "\"scenes\":[{\"nodes\":[0]}],\"scene\":0}";
@@ -104,6 +104,110 @@ static void scene(void)
 }
 
 
+/* EN: Verify one aggregated geometry, distinct draw ranges for two
+ * instances with two primitives, index rebasing and optional attribute flags.
+ * RU: Проверить общую геометрию, диапазоны двух экземпляров с двумя
+ * примитивами, новые индексы и необязательные атрибуты. */
+static void merged(void)
+{
+    unsigned char bin[96];
+    void *bytes = NULL;
+    size_t size = 0, i, j, lo = 0, hi = 65536;
+    modelio_gltf_scene_geometry *geometry = NULL;
+    modelio_gltf_scene_geometry sentinel;
+    floats(bin,positions,9);
+    floats(bin+36,normals,9);
+    floats(bin+72,texcoords,6);
+    CHECK(modelio_glb_encode(json,strlen(json),bin,sizeof(bin),65536,&bytes,&size) == MODELIO_GLB_OK);
+    CHECK(modelio_gltf_decode_scene_geometry(bytes,size,MODELIO_GLTF_NO_INDEX,hi,&geometry) == MODELIO_GLB_OK);
+    CHECK(geometry && geometry->scene_index == 0 && geometry->range_count == 4 &&
+        geometry->vertex_count == 12 && geometry->index_count == 12);
+    /* Find the minimum whole-call budget. Every insufficient budget must
+     * preserve the caller's output, including failure during temporary bake. */
+    while (lo+1 < hi) {
+        size_t mid = lo+(hi-lo)/2;
+        modelio_gltf_scene_geometry *probe = &sentinel;
+        modelio_glb_status status = modelio_gltf_decode_scene_geometry(bytes,size,0,mid,&probe);
+        if (status == MODELIO_GLB_OK) {
+            CHECK(probe != &sentinel);
+            modelio_gltf_scene_geometry_free(probe);
+            hi = mid;
+        } else {
+            CHECK(status == MODELIO_GLB_LIMIT && probe == &sentinel);
+            lo = mid;
+        }
+    }
+    {
+        modelio_gltf_scene_geometry *probe = &sentinel;
+        CHECK(modelio_gltf_decode_scene_geometry(bytes,size,0,hi-1,&probe) == MODELIO_GLB_LIMIT &&
+            probe == &sentinel);
+        CHECK(modelio_gltf_decode_scene_geometry(bytes,size,0,hi,&probe) == MODELIO_GLB_OK);
+        modelio_gltf_scene_geometry_free(probe);
+        probe = &sentinel;
+        CHECK(modelio_gltf_decode_scene_geometry(bytes,size,1,hi,&probe) == MODELIO_GLB_ARGUMENT &&
+            probe == &sentinel);
+    }
+    modelio_glb_free_bytes(bytes);
+    for (i = 0; i < 4; ++i) {
+        const modelio_gltf_draw_range *r = geometry->ranges+i;
+        const int mirror = i < 2;
+        const int present = (i % 2) == 0;
+        CHECK(r->node_index == 1+i/2 && r->mesh_index == 0 && r->primitive_index == i%2);
+        CHECK(r->first_vertex == 3*i && r->first_index == 3*i && r->vertex_count == 3 && r->index_count == 3);
+        CHECK(r->has_normals == present && r->has_texcoords == present && r->has_material == present && !r->material_index);
+        CHECK(geometry->indices[3*i] == 3*i && geometry->indices[3*i+1] == 3*i+(mirror ? 2 : 1) &&
+            geometry->indices[3*i+2] == 3*i+(mirror ? 1 : 2));
+        for (j = 0; j < 3; ++j) {
+            const modelio_gltf_vertex *v = geometry->vertices+3*i+j;
+            CHECK(fabs(v->position[0]-(mirror ? 10-2*positions[3*j] : 11+positions[3*j])) < 1e-6);
+            CHECK(fabs(v->position[1]-(5+(mirror ? 3 : 1)*positions[3*j+1])) < 1e-6);
+            CHECK(fabs(v->position[2]-(mirror ? 4 : 1)*positions[3*j+2]) < 1e-6);
+            CHECK(fabs(v->normal[1]-(present ? (mirror ? 0.8 : 0.70710678) : 0)) < 1e-6);
+            CHECK(v->texcoord[0] == (present ? texcoords[2*j] : 0));
+        }
+    }
+    modelio_gltf_scene_geometry_free(geometry);
+    printf("Static scene: 4 draw ranges, exact call budget %lu bytes\n",(unsigned long)hi);
+}
+
+
+/* EN: Refuse a late malformed primitive atomically and allow empty scenes.
+ * RU: Атомарно отклонить поздний неверный примитив, разрешить пустую сцену. */
+static void merged_errors(void)
+{
+    const char empty[] = "{\"asset\":{\"version\":\"2.0\"},\"scenes\":[{}],\"scene\":0}";
+    char invalid[sizeof(json)];
+    char *scale;
+    unsigned char bin[96];
+    void *bytes = NULL;
+    size_t size = 0;
+    modelio_gltf_scene_geometry sentinel, *geometry = &sentinel;
+    CHECK(modelio_glb_encode(empty,strlen(empty),NULL,0,65536,&bytes,&size) == MODELIO_GLB_OK);
+    CHECK(modelio_gltf_decode_scene_geometry(bytes,size,0,65536,&geometry) == MODELIO_GLB_OK);
+    CHECK(!geometry->vertex_count && !geometry->index_count && !geometry->range_count &&
+        !geometry->vertices && !geometry->indices && !geometry->ranges);
+    modelio_gltf_scene_geometry_free(geometry);
+    modelio_glb_free_bytes(bytes);
+    geometry = &sentinel;
+    memcpy(invalid,json,sizeof(json));
+    /* Reverse the scene child order: first translate the valid instance,
+     * then encounter a singular scale on the reflected instance. */
+    scale = strstr(invalid,"[1,2]");
+    CHECK(scale);
+    memcpy(scale,"[2,1]",5);
+    scale = strstr(invalid,"[-2,3,4]");
+    CHECK(scale);
+    scale[2] = '0';
+    floats(bin,positions,9);
+    floats(bin+36,normals,9);
+    floats(bin+72,texcoords,6);
+    CHECK(modelio_glb_encode(invalid,strlen(invalid),bin,sizeof(bin),65536,&bytes,&size) == MODELIO_GLB_OK);
+    CHECK(modelio_gltf_decode_scene_geometry(bytes,size,0,65536,&geometry) == MODELIO_GLB_UNSUPPORTED &&
+        geometry == &sentinel);
+    modelio_glb_free_bytes(bytes);
+}
+
+
 /* EN: Refuse malformed and singular/projective transforms without modifying
  * sentinel output, including numerically overflowing coordinates.
  * RU: Отклонить неверные, вырожденные и проективные матрицы, переполнение
@@ -178,6 +282,8 @@ static void shear(void)
 int main(void)
 {
     scene();
+    merged();
+    merged_errors();
     negative();
     shear();
     puts("PASS static GLB instance bake, reflections, normals and bounds");

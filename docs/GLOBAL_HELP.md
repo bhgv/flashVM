@@ -1,6 +1,8 @@
 # Global project help
 
-[R55 · Named Object/Array FRE constructors](../flashVM/doc/FRENEWOBJECT.md) · [ModelIO · Bake static GLB instances](../common/modelio/doc/modelio_gltf_bake_mesh.md).
+[ModelIO · Merge GLB scene geometry](../common/modelio/doc/modelio_gltf_decode_scene_geometry.md)
+
+[R55 · Named Object/Array/ByteArray FRE constructors](../flashVM/doc/FRENEWOBJECT.md) · [ModelIO · Bake static GLB instances](../common/modelio/doc/modelio_gltf_bake_mesh.md).
 
 [BitmapData.drawMesh3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [fvm_stage3d_mesh_renderer_info](../flashVM/doc/FVM_STAGE3D_MESH_RENDERER_INFO.md)
 

@@ -1,5 +1,7 @@
 # ModelIO — shared model exchange
 
+[Static GLB scene geometry](doc/modelio_gltf_decode_scene_geometry.md): merged vertex and index arrays with material ranges, parsed once.
+
 [Static instance baking](doc/modelio_gltf_bake_mesh.md) converts a decoded primitive to world coordinates, including inverse-transpose normals and reflected winding.
 
 [Borrowed embedded GLB image bytes](doc/modelio_gltf_view_image.md) — PNG/JPEG declared type and bounded BIN range; no URI resolution or pixel decoding.

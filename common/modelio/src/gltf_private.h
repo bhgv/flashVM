@@ -107,4 +107,27 @@ modelio_glb_status modelio_gltf_locate_image(const cgltf_data *doc, const unsign
  * передать владение mesh только при успехе. При ошибке mesh остаётся у вызывающего. */
 modelio_glb_status modelio_gltf_bind_surface(const cgltf_data *doc, const unsigned char *bin,
     size_t size, modelio_gltf_mesh *mesh, modelio_gltf_surface *out);
+/* EN: Probe, check float32 and parse strict scene metadata once. Budget is
+ * initialized even on refusal; free doc and clear budget on return.
+ * RU: Проверить GLB и float32, однократно разобрать строгую сцену; budget
+ * инициализируется даже при отказе. Освободить doc и очистить budget. */
+modelio_glb_status modelio_gltf_parse_scene(const void *data, size_t size, size_t max_bytes,
+    modelio_glb_info *info, GltfBudget *budget, cgltf_data **doc);
+
+/* EN: Extract one prepared scene hierarchy from checked parser metadata.
+ * RU: Извлечь иерархию сцены из проверенных метаданных. */
+modelio_glb_status modelio_gltf_extract_scene(const cgltf_data *doc, size_t selector,
+    size_t remaining, modelio_gltf_scene **out);
+
+/* EN: Validate selected accessor spans and return vertex/index counts without
+ * allocating or reading geometry values. RU: Проверить диапазоны и вернуть
+ * числа вершин/индексов без выделения и чтения значений геометрии. */
+modelio_glb_status modelio_gltf_primitive_layout(const cgltf_data *doc, const unsigned char *bin,
+    size_t bin_size, size_t mesh_index, size_t primitive_index, size_t *vertices, size_t *indices);
+
+/* EN: Decode the checked primitive using the already parsed document.
+ * RU: Извлечь проверенный примитив из уже разобранного документа. */
+modelio_glb_status modelio_gltf_extract_primitive(const cgltf_data *doc, const unsigned char *bin,
+    size_t bin_size, size_t mesh_index, size_t primitive_index,
+    size_t remaining, modelio_gltf_mesh **out);
 #endif

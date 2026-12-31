@@ -207,7 +207,7 @@ static modelio_glb_status fill(const cgltf_data *doc, modelio_gltf_scene *scene,
  * within the remaining parser budget. No recursive hierarchy traversal.
  * RU: Выбор сцены, scratch и точного результата в остатке бюджета парсера;
  * обход иерархии без рекурсии. */
-static modelio_glb_status extract(const cgltf_data *doc, size_t selector,
+modelio_glb_status modelio_gltf_extract_scene(const cgltf_data *doc, size_t selector,
     size_t remaining, modelio_gltf_scene **out)
 {
     size_t count = 0, bytes;
@@ -276,20 +276,16 @@ done:
 }
 
 
-/* EN/RU: Public contract / Договор — modelio/gltf.h. */
-modelio_glb_status modelio_gltf_decode_scene(const void *data, size_t size,
-    size_t scene_index, size_t max_bytes, modelio_gltf_scene **out)
+/* EN/RU: Contract/Договор — gltf_private.h. */
+modelio_glb_status modelio_gltf_parse_scene(const void *data, size_t size, size_t max_bytes,
+    modelio_glb_info *info, GltfBudget *budget, cgltf_data **doc)
 {
-    modelio_glb_info info;
-    GltfBudget budget;
-    cgltf_data *doc = NULL;
     modelio_glb_status status;
     const float one = 1.0f;
     uint32_t bits = 0;
-    if (!out) {
-        return MODELIO_GLB_ARGUMENT;
-    }
-    status = modelio_glb_probe(data,size,&info);
+    memset(budget,0,sizeof(*budget));
+    budget->limit = max_bytes;
+    status = modelio_glb_probe(data,size,info);
     if (status != MODELIO_GLB_OK) {
         return status;
     }
@@ -300,12 +296,25 @@ modelio_glb_status modelio_gltf_decode_scene(const void *data, size_t size,
     if (bits != UINT32_C(0x3f800000)) {
         return MODELIO_GLB_UNSUPPORTED;
     }
-    memset(&budget,0,sizeof(budget));
-    budget.limit = max_bytes;
-    status = modelio_gltf_parse(&budget,(const char *)data+info.json_offset,
-        info.json_size,MODELIO_GLTF_CHECK_SCENE,&doc);
+    return modelio_gltf_parse(budget,(const char *)data+info->json_offset,
+        info->json_size,MODELIO_GLTF_CHECK_SCENE,doc);
+}
+
+
+/* EN/RU: Public contract / Договор — modelio/gltf.h. */
+modelio_glb_status modelio_gltf_decode_scene(const void *data, size_t size,
+    size_t scene_index, size_t max_bytes, modelio_gltf_scene **out)
+{
+    modelio_glb_info info;
+    GltfBudget budget;
+    cgltf_data *doc = NULL;
+    modelio_glb_status status;
+    if (!out) {
+        return MODELIO_GLB_ARGUMENT;
+    }
+    status = modelio_gltf_parse_scene(data,size,max_bytes,&info,&budget,&doc);
     if (status == MODELIO_GLB_OK) {
-        status = extract(doc,scene_index,budget.limit-budget.used,out);
+        status = modelio_gltf_extract_scene(doc,scene_index,budget.limit-budget.used,out);
     }
     if (doc) {
         cgltf_free(doc);

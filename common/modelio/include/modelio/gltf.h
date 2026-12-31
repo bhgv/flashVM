@@ -125,6 +125,44 @@ modelio_glb_status modelio_gltf_decode_scene(const void *data, size_t size,
 /* EN: Release owned static scene or NULL. RU: Освободить сцену или NULL. */
 void modelio_gltf_scene_free(modelio_gltf_scene *scene);
 
+/* EN: One draw range in the merged scene, with global vertex indices.
+ * RU: Диапазон вывода объединённой сцены, глобальные индексы вершин. */
+typedef struct modelio_gltf_draw_range {
+    size_t node_index, mesh_index, primitive_index; /* Original identities / Исходные индексы. */
+    size_t first_vertex, vertex_count; /* Contiguous vertex slice / Диапазон вершин. */
+    size_t first_index, index_count; /* Contiguous index slice / Диапазон индексов. */
+    unsigned has_normals, has_texcoords; /* Attributes valid in this range / Наличие атрибутов. */
+    unsigned has_material; /* Material reference present / Наличие материала. */
+    size_t material_index; /* Original reference or zero / Индекс или ноль. */
+} modelio_gltf_draw_range;
+
+typedef struct modelio_gltf_scene_geometry {
+    size_t scene_index; /* Resolved selector / Выбранная сцена. */
+    size_t vertex_count, index_count, range_count; /* Exact array counts / Размеры массивов. */
+    modelio_gltf_vertex *vertices; /* Owned world-space vertices / Мировые вершины. */
+    size_t *indices; /* Owned global triangles / Глобальные треугольники. */
+    modelio_gltf_draw_range *ranges; /* Owned draw ranges / Диапазоны вывода. */
+} modelio_gltf_scene_geometry;
+
+/* EN: Merge reachable static GLB primitives in breadth-first node and
+ * primitive order, retaining distinct instances and material references.
+ * Parse once; bake affine positions, normalized normals and reflected winding;
+ * rebase triangle indices. max_bytes bounds peak parser, hierarchy, output
+ * and temporary primitive storage. Trusted host data, no I/O, textures or
+ * animation. Independent owned result, unchanged on failure.
+ * RU: Объединить достижимые статические примитивы GLB в порядке обхода в
+ * ширину и примитивов; отдельные экземпляры и ссылки материалов сохранены.
+ * Один разбор, affine-позиции, нормали, отражённый обход и новые индексы.
+ * max_bytes ограничивает пик парсера, иерархии, выхода и рабочих примитивов.
+ * Доверенный вход, без I/O, текстур и анимации. Независимый владеющий выход,
+ * при отказе не изменяется. */
+modelio_glb_status modelio_gltf_decode_scene_geometry(const void *data, size_t size,
+    size_t scene_index, size_t max_bytes, modelio_gltf_scene_geometry **out);
+
+/* EN/RU: Release merged geometry or NULL / Освободить геометрию или NULL. */
+void modelio_gltf_scene_geometry_free(modelio_gltf_scene_geometry *geometry);
+
+
 /* EN: Camera projection kind / RU: Вид проекции камеры. */
 typedef enum modelio_gltf_camera_kind {
     MODELIO_GLTF_PERSPECTIVE = 1,

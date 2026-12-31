@@ -1,5 +1,7 @@
 # modelio_gltf_decode_scene
 
+[Объединённая геометрия сцены](modelio_gltf_decode_scene_geometry.ru.md) использует этот обход и готовит единые буферы мировых вершин и индексов.
+
 Используйте [modelio_gltf_bake_mesh](modelio_gltf_bake_mesh.ru.md) для преобразования отдельно декодированного примитива мировой матрицей узла.
 
 [English](modelio_gltf_decode_scene.md) · [glTF](GLTF.ru.md) · [Заголовок](../include/modelio/gltf.h) · [Реализация](../src/gltf_scene.c)

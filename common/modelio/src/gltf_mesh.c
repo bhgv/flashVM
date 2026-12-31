@@ -208,13 +208,12 @@ static modelio_glb_status build_mesh(const GltfSpan attrs[3], const GltfSpan *in
 /* EN/RU: Select exact mesh/primitive and checked spans / Выбрать точный
  * примитив и проверенные диапазоны. doc: metadata / метаданные;
  * bin,bin_size: chunk / чанк; mesh_index,primitive_index: selectors / индексы;
- * remaining: bytes / байты; out: owned result / владеющий результат.
+ * attrs,ind: spans; primitive: borrowed metadata / диапазоны, метаданные.
  */
-static modelio_glb_status extract(const cgltf_data *doc, const unsigned char *bin,
+static modelio_glb_status primitive_spans(const cgltf_data *doc, const unsigned char *bin,
     size_t bin_size, size_t mesh_index, size_t primitive_index,
-    size_t remaining, modelio_gltf_mesh **out)
+    GltfSpan attrs[3], GltfSpan *ind, const cgltf_primitive **primitive)
 {
-    GltfSpan attrs[3], ind;
     const cgltf_primitive *p;
     const cgltf_mesh *source;
     modelio_glb_status status;
@@ -234,8 +233,8 @@ static modelio_glb_status extract(const cgltf_data *doc, const unsigned char *bi
         p->targets_count || source->weights_count) {
         return MODELIO_GLB_UNSUPPORTED;
     }
-    memset(attrs, 0, sizeof(attrs));
-    memset(&ind, 0, sizeof(ind));
+    memset(attrs, 0, 3*sizeof(*attrs));
+    memset(ind, 0, sizeof(*ind));
     status = attributes(doc, bin, p, attrs);
     if (status != MODELIO_GLB_OK) {
         return status;
@@ -258,12 +257,46 @@ static modelio_glb_status extract(const cgltf_data *doc, const unsigned char *bi
         if (p->indices->type != cgltf_type_scalar) {
             return MODELIO_GLB_UNSUPPORTED;
         }
-        status = span(doc, bin, p->indices, width, width, 1, &ind);
+        status = span(doc, bin, p->indices, width, width, 1, ind);
         if (status != MODELIO_GLB_OK) {
             return status;
         }
     }
-    status = build_mesh(attrs, &ind, remaining, out);
+    *primitive = p;
+    return MODELIO_GLB_OK;
+}
+
+
+/* EN/RU: Contract/Договор — gltf_private.h. */
+modelio_glb_status modelio_gltf_primitive_layout(const cgltf_data *doc, const unsigned char *bin,
+    size_t bin_size, size_t mesh_index, size_t primitive_index, size_t *vertices, size_t *indices)
+{
+    GltfSpan attrs[3], ind;
+    const cgltf_primitive *p = NULL;
+    modelio_glb_status status = primitive_spans(doc,bin,bin_size,mesh_index,primitive_index,attrs,&ind,&p);
+    if (status == MODELIO_GLB_OK) {
+        size_t ni = ind.bytes ? ind.count : attrs[0].count;
+        if (!ni || ni % 3) {
+            return MODELIO_GLB_MALFORMED;
+        }
+        *vertices = attrs[0].count;
+        *indices = ni;
+    }
+    return status;
+}
+
+
+/* EN/RU: Contract/Договор — gltf_private.h. */
+modelio_glb_status modelio_gltf_extract_primitive(const cgltf_data *doc, const unsigned char *bin,
+    size_t bin_size, size_t mesh_index, size_t primitive_index,
+    size_t remaining, modelio_gltf_mesh **out)
+{
+    GltfSpan attrs[3], ind;
+    const cgltf_primitive *p = NULL;
+    modelio_glb_status status = primitive_spans(doc,bin,bin_size,mesh_index,primitive_index,attrs,&ind,&p);
+    if (status == MODELIO_GLB_OK) {
+        status = build_mesh(attrs, &ind, remaining, out);
+    }
     if (status == MODELIO_GLB_OK && p->material) {
         (*out)->has_material = 1;
         (*out)->material_index = (size_t)(p->material - doc->materials);
@@ -309,7 +342,7 @@ static modelio_glb_status decode(const void *data, size_t size, size_t mesh_inde
     status = modelio_gltf_parse(&budget, (const char *)bytes + info.json_offset,
         info.json_size, surface ? MODELIO_GLTF_CHECK_SURFACE : 0, &doc);
     if (status == MODELIO_GLB_OK) {
-        status = extract(doc, bytes + info.bin_offset, info.bin_size, mesh_index,
+        status = modelio_gltf_extract_primitive(doc, bytes + info.bin_offset, info.bin_size, mesh_index,
             primitive_index, budget.limit - budget.used, &mesh);
     }
     if (status == MODELIO_GLB_OK) {
