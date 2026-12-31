@@ -129,6 +129,8 @@ R53 · [C89](BINARY_TEXT.ru.md) · [AIR 51 ByteArray](AIR_RUNTIME.ru.md#binary-t
 
 ## R55: нативные расширения, контексты и DisVM
 
+0.2975: [FRENewObject](FRENEWOBJECT.ru.md) создаёт встроенный Object и разреженный/заполненный Array без исполнения гостя. Общие конструкторы классов, вызовы методов и чужой SDK ABI открыты.
+
 Начальная локальная [таблица функций v1](NATIVE_API.ru.md) повторно использует существующие указатели C API. [Хостовый локальный загрузчик](AIR_RUNTIME.ru.md#native-module-loader) поддерживает учтённые регистрации одного контекста. 0.2874: [Уничтожение владельца нативного модуля](AIR_RUNTIME.ru.md#native-module-owner-teardown); явное close после завершения владельца, независимые загрузки одной библиотеки. ANE/FRE и удалённые контексты не закрыты. [Таблица v2](AIR_RUNTIME.ru.md#native-leases) сохраняет v1 и добавляет отзыв отдельной регистрации. [Групповой отзыв и тест выгрузки в Linux](AIR_RUNTIME.ru.md#native-group). [Рабочие потоки и отмена](AIR_RUNTIME.ru.md#native-workers). [0.2866: Согласуемая локальная таблица v3](AIR_RUNTIME.ru.md#native-table-v3).
 
 0.2877: [Вызов явно переданных нативных функций из AVM2](AIR_RUNTIME.ru.md#native-module-avm2).

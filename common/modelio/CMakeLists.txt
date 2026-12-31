@@ -15,7 +15,7 @@ add_library(modelio STATIC src/stl.c src/stl_binary.c src/stl_ascii_read.c src/s
     src/text_decimal.c src/obj_read.c src/obj_write.c src/obj_triangulate.c src/mtl_read.c src/mtl_write.c src/mtl_options.c
     src/ply_header.c src/ply_scalar.c src/ply_read.c src/ply_write.c
     src/glb.c src/glb_json.c src/gltf_parse.c src/gltf_mesh.c src/gltf_scene.c src/gltf_camera.c src/gltf_material.c src/gltf_texture.c src/gltf_image.c
-    src/gltf_surface.c src/gltf_write.c)
+    src/gltf_surface.c src/gltf_write.c src/gltf_bake.c)
 set_target_properties(modelio PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
 target_include_directories(modelio PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 if(NOT WIN32)
@@ -93,6 +93,10 @@ if(MODELIO_BUILD_TESTS)
     set_target_properties(modelio_gltf_camera_test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
     target_link_libraries(modelio_gltf_camera_test PRIVATE modelio)
     add_test(NAME modelio_gltf_camera_test COMMAND modelio_gltf_camera_test)
+    add_executable(modelio_gltf_bake_test tests/gltf_bake_test.c)
+    set_target_properties(modelio_gltf_bake_test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_link_libraries(modelio_gltf_bake_test PRIVATE modelio)
+    add_test(NAME modelio_gltf_bake_test COMMAND modelio_gltf_bake_test)
     add_executable(modelio_gltf_scene_test tests/gltf_scene_test.c)
     set_target_properties(modelio_gltf_scene_test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
     target_link_libraries(modelio_gltf_scene_test PRIVATE modelio)

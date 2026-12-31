@@ -1,5 +1,11 @@
 # SWF 10–43 progress
 
+**0.2976 · ModelIO / R17 (deferred).** [Static GLB instance baking](../../common/modelio/doc/modelio_gltf_bake_mesh.md): affine world-space positions, inverse-transpose normals, reflected winding, independent UV/material-preserving copies. Scene merge and guest viewer bridge remain open.
+
+**0.2975 · R55.** [FRENewObject](FRENEWOBJECT.md): bounded Object and sparse/packed Array, retained roots and no guest constructor.
+
+**0.2974 · R17 / ModelIO.** [Model revisions](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): retained VBO without a duplicate CPU shadow, linked uniform locations, clone and redraw checks.
+
 **0.2973 · R17 / ModelIO.** [Bounded GPU readback](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): conservative visible rectangle only, no depth transfer or additional rectangle buffer; empty region skips transfer.
 
 **0.2971 · R17 / ModelIO.** [Accelerated wireframe](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): retained EBO, single GL_LINES, no face sort or depth testing. CPU Graphics remains a fallback; physical-adapter acceptance remains open.

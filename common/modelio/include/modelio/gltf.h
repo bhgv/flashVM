@@ -60,6 +60,24 @@ modelio_glb_status modelio_gltf_decode_primitive(const void *data, size_t size,
 modelio_glb_status modelio_gltf_encode_mesh(const modelio_gltf_mesh *mesh,
     size_t max_bytes, void **out, size_t *out_size);
 
+/* EN: Create one independently owned static instance in world coordinates
+ * using a finite, invertible column-major affine matrix (e.g. scene node.world).
+ * Transform NORMAL by inverse-transpose and renormalize; reverse each triangle
+ * winding on reflection, keep UV and material references. Zero absent fields.
+ * max_bytes bounds output struct/vertices/indices, not borrowed source/matrix.
+ * Source arrays remain stable and untouched; out unchanged on failure.
+ * No skin, morph, animation, scene merge, I/O or texture evaluation.
+ * RU: Создать независимый статический экземпляр в мировых координатах
+ * конечной обратимой affine-матрицей по столбцам (например node.world).
+ * NORMAL — обратная транспонированная с нормированием; при отражении
+ * обратить обход треугольников, сохранить UV и ссылки материала. Отсутствующие
+ * поля обнулить. max_bytes — структура/вершины/индексы выхода без входа.
+ * Стабильные входы и выход при отказе не меняются. Без skin, morph, анимации,
+ * слияния сцены, I/O и вычисления текстур. */
+modelio_glb_status modelio_gltf_bake_mesh(const modelio_gltf_mesh *source,
+    const float matrix[16], size_t max_bytes, modelio_gltf_mesh **out);
+
+
 /* EN/RU: Free owned mesh or NULL / Освободить владеющую сетку или NULL. */
 void modelio_gltf_free(modelio_gltf_mesh *mesh);
 

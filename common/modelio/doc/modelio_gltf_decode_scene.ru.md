@@ -1,5 +1,7 @@
 # modelio_gltf_decode_scene
 
+Используйте [modelio_gltf_bake_mesh](modelio_gltf_bake_mesh.ru.md) для преобразования отдельно декодированного примитива мировой матрицей узла.
+
 [English](modelio_gltf_decode_scene.md) · [glTF](GLTF.ru.md) · [Заголовок](../include/modelio/gltf.h) · [Реализация](../src/gltf_scene.c)
 
 ```c

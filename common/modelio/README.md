@@ -1,5 +1,7 @@
 # ModelIO — shared model exchange
 
+[Static instance baking](doc/modelio_gltf_bake_mesh.md) converts a decoded primitive to world coordinates, including inverse-transpose normals and reflected winding.
+
 [Borrowed embedded GLB image bytes](doc/modelio_gltf_view_image.md) — PNG/JPEG declared type and bounded BIN range; no URI resolution or pixel decoding.
 
 Use [modelio_gltf_decode_surface](doc/modelio_gltf_decode_surface.md) to inspect a primitive together with its material. One call returns a mesh and up to five PBR maps with borrowed embedded image ranges. [Build and run the example](examples/gltf_surface/README.md).

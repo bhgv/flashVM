@@ -1,5 +1,7 @@
 # modelio_gltf_decode_scene
 
+Use [modelio_gltf_bake_mesh](modelio_gltf_bake_mesh.md) to transform an independently decoded primitive through a node world matrix.
+
 [Русский](modelio_gltf_decode_scene.ru.md) · [glTF](GLTF.md) · [Header](../include/modelio/gltf.h) · [Implementation](../src/gltf_scene.c)
 
 ```c

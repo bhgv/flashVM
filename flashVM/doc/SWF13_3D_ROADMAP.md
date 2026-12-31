@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2976 · ModelIO / R17 (deferred).** [Static GLB instance baking](../../common/modelio/doc/modelio_gltf_bake_mesh.md): affine world-space positions, inverse-transpose normals, reflected winding, independent UV/material-preserving copies. Scene merge and guest viewer bridge remain open.
+
 **0.2975 · R55.** [FRENewObject](FRENEWOBJECT.md): bounded native Object and sparse/packed Array construction; no guest constructor, token roots and exact payload budget.
 
 **0.2974 · R17 / ModelIO.** [Revision-based VBO reuse](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): immutable owner-local model tickets, no CPU shadow for versioned geometry, cached uniform locations; clone/replacement and counter exhaustion regressions.

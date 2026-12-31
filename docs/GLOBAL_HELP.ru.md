@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[R55 · Именованные конструкторы Object/Array FRE](../flashVM/doc/FRENEWOBJECT.ru.md) · [ModelIO · Преобразование статических экземпляров GLB](../common/modelio/doc/modelio_gltf_bake_mesh.ru.md).
+
 [BitmapData.drawMesh3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) · [fvm_stage3d_mesh_renderer_info](../flashVM/doc/FVM_STAGE3D_MESH_RENDERER_INFO.ru.md)
 
 [FREAcquireByteArray](../flashVM/doc/FREACQUIREBYTEARRAY.ru.md) · [FREReleaseByteArray](../flashVM/doc/FRERELEASEBYTEARRAY.ru.md)
