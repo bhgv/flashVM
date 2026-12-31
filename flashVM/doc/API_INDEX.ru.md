@@ -15,6 +15,8 @@
 
 [FREGetArrayLength](FREGETARRAYLENGTH.ru.md) · [FREGetArrayElementAt](FREGETARRAYELEMENTAT.ru.md) · [FRESetArrayLength](FRESETARRAYLENGTH.ru.md) · [FRESetArrayElementAt](FRESETARRAYELEMENTAT.ru.md)
 
+[FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) · [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md)
+
 [Опрос провайдеров и смена живого рендерера](STAGE3D_RUNTIME_RENDERERS.ru.md).
 
 [R17 · Автоматический выбор GPU и проверка Stage3D](STAGE3D_GLES.ru.md) · [fvm_stage3d_set_renderer](FVM_STAGE3D_SET_RENDERER.ru.md) · [fvm_stage3d_renderer_info](FVM_STAGE3D_RENDERER_INFO.ru.md)

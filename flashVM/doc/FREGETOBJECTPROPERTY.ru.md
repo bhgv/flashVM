@@ -1,0 +1,63 @@
+# FREGetObjectProperty
+
+[English](FREGETOBJECTPROPERTY.md) · [Адаптер FRE](FRE_ADAPTER.ru.md#properties) · [API](API_INDEX.ru.md)
+
+Прочитать существующее собственное открытое свойство обычного Object владельца.
+
+```c
+#include "flashvm/fre_values.h"
+FREResult FREGetObjectProperty(FREObject object, const uint8_t *propertyName,
+    FREObject *value, FREObject *thrownException);
+```
+
+Линковка с flashvm. `object` — действующий токен FRE_TYPE_OBJECT.
+`propertyName` — UTF-8 с завершающим нулём, от 0 до 1024 байтов без нуля;
+ведущие управляющие символы отклоняются. Числовые имена используют обычные
+правила индексов. `value` — обязательный изменяемый выход токена.
+`thrownException` необязателен и не изменяется: это подмножество без запуска скрипта.
+
+FRE_OK выдаёт новый локальный токен; null — NULL, существующий undefined —
+ненулевой недействительный токен. Извлечённые поддержанные объекты удерживаются
+до возврата даже после изменения родителя. Каждый дополнительный корень
+расходует sizeof([FVM_Value](../include/flashvm/value.h#L26)); копии строк — байты с нулём. Токен принадлежит
+обработчику, недоступен другим потокам и не сохраняется после возврата.
+
+FRE_NO_SUCH_NAME для отсутствующего, унаследованного имени и __proto__;
+FRE_ILLEGAL_STATE при accessor, watcher, альтернативном индексном
+представлении, неподдержанных атрибутах или активном захвате ByteArray/BitmapData.
+FRE_INVALID_OBJECT для старого токена; FRE_TYPE_MISMATCH для неподдержанного
+объекта или значения; FRE_INVALID_ARGUMENT для неверного имени или выхода;
+FRE_WRONG_THREAD вне вызова; FRE_INSUFFICIENT_MEMORY при отказе выделения
+или бюджете. Свойства readonly читаются. При отказе оба выхода неизменны.
+
+## Пример
+
+В теле зарегистрированного обработчика с argc и argv:
+
+```c
+FREObject field;
+if (argc == 1 && FREGetObjectProperty(argv[0],
+        (const uint8_t *)"score", &field, NULL) == FRE_OK)
+{
+    FREObjectType type;
+    if (FREGetObjectType(field, &type) == FRE_OK)
+    {
+        return field;
+    }
+}
+return NULL;
+```
+
+[FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) · [FREGetObjectType](FREGETOBJECTTYPE.ru.md) · [Тесты](../tests/fre_properties.cpp) · [Реализация](../src/capi/fre_properties.cpp) · [Объявление](../include/flashvm/fre_values.h#L237)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
+<!-- source-links:end -->

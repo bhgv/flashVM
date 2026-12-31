@@ -3,7 +3,7 @@
 [English](FREGETOBJECTTYPE.md) · [Адаптер FRE](FRE_ADAPTER.ru.md)
 
 Определить тип аргумента, чтобы выбрать функцию чтения. Адаптер FlashVM
-для исходного кода расширений различает Number, Boolean, String, ByteArray, BitmapData, Array, Vector и null.
+для исходного кода расширений различает Number, Boolean, String, Object, ByteArray, BitmapData, Array, Vector и null.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -17,7 +17,7 @@ FREResult FREGetObjectType(FREObject object, FREObjectType *objectType);
 ненулевой указатель на переменную для записи.
 
 При `FRE_OK` результат равен `FRE_TYPE_NUMBER`, `FRE_TYPE_BOOLEAN`,
-`FRE_TYPE_STRING`, `FRE_TYPE_BYTEARRAY`, `FRE_TYPE_BITMAPDATA`, `FRE_TYPE_ARRAY`, `FRE_TYPE_VECTOR` или `FRE_TYPE_NULL`. При ошибке выход не меняется.
+`FRE_TYPE_STRING`, `FRE_TYPE_BYTEARRAY`, `FRE_TYPE_BITMAPDATA`, `FRE_TYPE_ARRAY`, `FRE_TYPE_VECTOR`, `FRE_TYPE_OBJECT` или `FRE_TYPE_NULL`. При ошибке выход не меняется.
 Если в текущем потоке нет активного вызова, функция возвращает
 `FRE_WRONG_THREAD`. Нулевой указатель на результат даёт `FRE_INVALID_ARGUMENT`,
 ненулевой дескриптор вне текущего вызова — `FRE_INVALID_OBJECT`.

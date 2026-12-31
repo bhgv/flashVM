@@ -35,11 +35,11 @@ typedef enum FREResult
 } FREResult;
 
 
-/* EN: FRE type codes. Admit Number, String, Boolean, null, ByteArray, BitmapData, Array and Vector.
- * RU: Коды типов FRE. Допускаются Number, String, Boolean, null, ByteArray, BitmapData, Array и Vector. */
+/* EN: FRE type codes. Admit Number, String, Boolean, null, ordinary Object, ByteArray, BitmapData, Array and Vector.
+ * RU: Коды типов FRE. Допускаются Number, String, Boolean, null, обычный Object, ByteArray, BitmapData, Array и Vector. */
 typedef enum FREObjectType
 {
-    FRE_TYPE_OBJECT = 0,            /* Object, reserved / Объект, резерв. */
+    FRE_TYPE_OBJECT = 0,            /* Ordinary Object / Обычный Object. */
     FRE_TYPE_NUMBER = 1,            /* Number / Число. */
     FRE_TYPE_STRING = 2,            /* UTF-8 string / Строка UTF-8. */
     FRE_TYPE_BYTEARRAY = 3,         /* Callback-local ByteArray / ByteArray в вызове. */
@@ -225,6 +225,28 @@ FVM_API FREResult FRESetArrayLength(FREObject arrayOrVector, uint32_t length);
 /* [GC:] EN: Write a current local value at index, with exact Vector type checks.
  * RU: Записать текущее локальное значение в index с точной проверкой типа Vector. */
 FVM_API FREResult FRESetArrayElementAt(FREObject arrayOrVector, uint32_t index, FREObject value);
+
+/* [GC:] EN: Read an existing own public data property of an admitted local
+ * Object. propertyName is a NUL-terminated UTF-8 name; value is required.
+ * No getter/prototype/script dispatch. Leave thrownException (optional) and
+ * failure outputs unchanged. Extracted object tokens are rooted until return.
+ * RU: Прочитать существующее собственное открытое свойство локального Object.
+ * propertyName — UTF-8 с нулём; value обязателен. Без геттера, прототипного
+ * или скриптового вызова. thrownException (необязательный) и выходы при
+ * отказе не менять. Извлечённые объекты удерживаются до возврата. */
+FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *propertyName,
+    FREObject *value, FREObject *thrownException);
+
+
+/* [GC:] EN: Replace an existing writable own data property of object with a
+ * current local value. No creation, coercion, accessor or watcher execution.
+ * Optional thrownException is never written by this subset. Owner callback.
+ * RU: Заменить существующее собственное записываемое свойство object
+ * действующим локальным value. Без создания, преобразования, вызова
+ * accessors и watchers. Необязательный thrownException не меняется.
+ * Обработчик владельца. */
+FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
+    FREObject value, FREObject *thrownException);
 
 #ifdef __cplusplus
 }

@@ -41,8 +41,9 @@ Inspect the type with [FREGetObjectType](FREGETOBJECTTYPE.md). NULL represents A
 | ByteArray | [FREAcquireByteArray](FREACQUIREBYTEARRAY.md) | Supply from AVM2 |
 | BitmapData | [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.md) | Supply from AVM2 |
 | Array / Vector | [FREGetArrayLength](FREGETARRAYLENGTH.md), [FREGetArrayElementAt](FREGETARRAYELEMENTAT.md) | Supply from AVM2 |
+| Object | [FREGetObjectProperty](FREGETOBJECTPROPERTY.md), [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) | Supply from AVM2 |
 
-FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects other than supported ordinary Array, Vector, ByteArray and BitmapData, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
+FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects other than supported ordinary Object, Array, Vector, ByteArray and BitmapData, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
 
 A [context](../src/capi/fre_context.cpp) accepts up to 4096 unique functions and up to 1024 UTF-8 bytes per name or type excluding the terminator. The [value store](../src/capi/fre_values.cpp) limits each invocation to 64 MiB or a smaller nonzero memory_limit_bytes. It counts the argc × sizeof(FREObject) array, sizeof([FVM_Value](../include/flashvm/value.h#L26)) per non-null token and copied strings including the terminator. This is a payload limit excluding container overhead. One nonrecycling counter supplies context and value tokens through UINTPTR_MAX.
 
@@ -121,6 +122,13 @@ Regression: [flashvm_tests_fre_bitmap_data](../tests/fre_bitmap_data.cpp).
 [FREGetArrayLength](FREGETARRAYLENGTH.md) · [FREGetArrayElementAt](FREGETARRAYELEMENTAT.md) · [FRESetArrayLength](FRESETARRAYLENGTH.md) · [FRESetArrayElementAt](FRESETARRAYELEMENTAT.md)
 
 Ordinary local Array admits sparse indices through 0xfffffffe and logical length through 0xffffffff; Vector uses dense typed cells and honors fixed length. A hole returns an invalid non-null token, AS null a null token. Reading an object retains it until callback exit for one additional sizeof([FVM_Value](../include/flashvm/value.h#L26)). Writes apply immediately; strings are copied into VM storage. Script getters, authored Array subclasses, arbitrary objects and remote tokens are outside this adapter. [Tutorial](../../ide/tutorials/fre-c-array.md). [Regression](../tests/fre_collections.cpp).
+
+<a id="properties"></a>
+## v0.2966 — Ordinary Object properties
+
+[FREGetObjectProperty](FREGETOBJECTPROPERTY.md) · [FRESetObjectProperty](FRESETOBJECTPROPERTY.md)
+
+An owner-local ordinary Object with the original built-in Object prototype, no callable or opaque resource, reports FRE_TYPE_OBJECT. Read and replace existing own public data, including numeric keys. Names use valid NUL-terminated UTF-8, at most 1024 bytes excluding the NUL; leading control characters and __proto__ are excluded. Inherited or absent properties are not created. Accessor/watcher descriptors, alternate numeric representations and unsupported flags return FRE_ILLEGAL_STATE; readonly writes return FRE_READ_ONLY. No getters, setters, script exceptions or coercion run. Existing undefined returns a never-valid non-null token, null returns zero. Extracted objects gain a distinct GC root; writes use the common GC barrier, and strings are copied into VM storage within the shared budget. ExtensionContext script data still admits primitives only. Named class construction, full prototype resolution, method invocation, arbitrary objects/classes and foreign SDK ABI loading remain open. [Tests](../tests/fre_properties.cpp): AIR SWF51, interpreter/JIT, two budget boundaries and collection after detachment.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

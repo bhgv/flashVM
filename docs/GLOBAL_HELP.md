@@ -8,6 +8,8 @@
 
 [FREGetArrayLength](../flashVM/doc/FREGETARRAYLENGTH.md) · [FREGetArrayElementAt](../flashVM/doc/FREGETARRAYELEMENTAT.md) · [FRESetArrayLength](../flashVM/doc/FRESETARRAYLENGTH.md) · [FRESetArrayElementAt](../flashVM/doc/FRESETARRAYELEMENTAT.md)
 
+[FREGetObjectProperty](../flashVM/doc/FREGETOBJECTPROPERTY.md) · [FRESetObjectProperty](../flashVM/doc/FRESETOBJECTPROPERTY.md)
+
 [R17 · Runtime GPU and CPU selection](../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md) · [3D viewer](../ide/tutorials/viewer-3d.md).
 
 [R55 · Exact 32-bit integers in FRE](../flashVM/doc/FRE_ADAPTER.md#integers).

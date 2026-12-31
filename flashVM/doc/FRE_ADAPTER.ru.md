@@ -41,8 +41,9 @@ cmake --build . --target flashvm_tests_fre_example
 | ByteArray | [FREAcquireByteArray](FREACQUIREBYTEARRAY.ru.md) | Передать из AVM2 |
 | BitmapData | [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.ru.md) | Передать из AVM2 |
 | Array / Vector | [FREGetArrayLength](FREGETARRAYLENGTH.ru.md), [FREGetArrayElementAt](FREGETARRAYELEMENTAT.ru.md) | Из AVM2 |
+| Object | [FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md), [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) | Из AVM2 |
 
-У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Функции Double, Bool и UTF-8 требуют точного соответствия типа. Объекты, кроме обычного Array, Vector, ByteArray и BitmapData, а также undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
+У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Функции Double, Bool и UTF-8 требуют точного соответствия типа. Объекты, кроме обычного Object, Array, Vector, ByteArray и BitmapData, а также undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
 
 [Контекст](../src/capi/fre_context.cpp) допускает до 4096 уникальных функций, имя или тип занимает до 1024 байтов UTF-8 без завершающего нуля. [Хранилище значений](../src/capi/fre_values.cpp) ограничивает вызов 64 МиБ либо меньшим ненулевым memory_limit_bytes. Учитываются массив argc × sizeof(FREObject), sizeof([FVM_Value](../include/flashvm/value.h#L26)) на каждый ненулевой токен и копии строк с конечным нулём. Это лимит полезных данных без накладных расходов контейнеров. Токены контекстов и значений выдаются из одного счётчика до UINTPTR_MAX без повторений.
 
@@ -120,6 +121,13 @@ cmake --build . --target flashvm_tests_fre_byte_array
 [FREGetArrayLength](FREGETARRAYLENGTH.ru.md) · [FREGetArrayElementAt](FREGETARRAYELEMENTAT.ru.md) · [FRESetArrayLength](FRESETARRAYLENGTH.ru.md) · [FRESetArrayElementAt](FRESETARRAYELEMENTAT.ru.md)
 
 Обычный локальный Array поддерживает разреженные индексы до 0xfffffffe, логическую длину до 0xffffffff; Vector — плотные типизированные ячейки, с проверкой фиксированной длины. Пропущенная ячейка даёт недействительный ненулевой токен; AS null — нулевой. Чтение объекта удерживает его до конца обработчика, за дополнительный sizeof([FVM_Value](../include/flashvm/value.h#L26)). Записи применяются сразу, копия строки принадлежит VM. Скриптовые геттеры, авторские наследники Array, произвольные объекты и удалённые токены не входят в этот адаптер. [Урок](../../ide/tutorials/fre-c-array.ru.md). [Проверка](../tests/fre_collections.cpp).
+
+<a id="properties"></a>
+## v0.2966 — Свойства обычного Object
+
+[FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) · [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md)
+
+Локальный обычный Object без вызываемого или непрозрачного ресурса, с исходным встроенным прототипом Object, получает FRE_TYPE_OBJECT. Разрешено точное чтение и замена уже существующих собственных открытых данных (включая числовые ключи). Только корректное UTF-8 имя до 1024 байтов без завершающего нуля; ведущие управляющие символы и __proto__ недоступны. Унаследованные/отсутствующие свойства не создаются. Дескриптор accessor/watcher, альтернативное индексное представление и неподдержанные флаги дают FRE_ILLEGAL_STATE, readonly даёт FRE_READ_ONLY при записи. Геттеры, сеттеры, скриптовые исключения и приведение не выполняются. Настоящий undefined получает недействительный ненулевой токен; null — ноль. Результат извлечения объекта удерживается дополнительным корнем, запись использует общий GC-барьер, строки копируются в VM и расходуют общий бюджет. Данные ExtensionContext по-прежнему только примитивы; создание объектов по имени класса, полный прототипный поиск, вызовы методов, произвольные объекты/классы и загрузка чужого SDK ABI открыты. [Проверки](../tests/fre_properties.cpp): AIR SWF51, интерпретатор/JIT, две границы бюджета и сборка после отсоединения.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

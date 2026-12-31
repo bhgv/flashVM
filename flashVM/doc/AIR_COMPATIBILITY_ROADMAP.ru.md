@@ -2,6 +2,8 @@
 
 [English](AIR_COMPATIBILITY_ROADMAP.md) · [Полный роадмап](SWF13_3D_ROADMAP.ru.md) · [Глобальная справка](../../docs/GLOBAL_HELP.ru.md) · [История SWF/Player](SWF_HISTORY.ru.md) · [Журнал ограничений](SWF_HOST_LIMITS.ru.md)
 
+**0.2966 · R55.** [Свойства обычного Object](FRE_ADAPTER.ru.md#properties): токены, собственные данные и числовые ключи, readonly/дескрипторы, GC-корни, точный бюджет; классы, скриптовые методы и чужой SDK ABI открыты.
+
 **0.2925 · R55.** [Коллекции FRE](FRE_ADAPTER.ru.md#collections): Array/Vector, длина, индексное чтение и запись; отдельные корни для извлечённых объектов; проверка разреженных индексов, типов, фиксированной длины, GC и бюджета.
 
 **0.2923 · R55.** [Захват BitmapData](FRE_ADAPTER.ru.md#bitmap) из C: ARGB32 с точной маской прямоугольников, без прямого указателя в VM. Проверки AIR SWF 51: JIT, интерпретатор, лимит памяти, отмена и lock/unlock. Полный AIR ExtensionContext и совместимость произвольных ANE ещё не реализованы.

@@ -123,7 +123,7 @@ extern "C" FREResult FREGetObjectType(FREObject object, FREObjectType *objectTyp
             else
             {
                 const FREObjectType type = fvm_fre::collection_type(current->owner, *entry);
-                if (type == FRE_TYPE_OBJECT)
+                if (type == FRE_TYPE_OBJECT && !fvm_fre::plain_argument(current->owner, *entry))
                 {
                     return FRE_INVALID_OBJECT;
                 }

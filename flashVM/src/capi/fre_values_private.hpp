@@ -30,11 +30,11 @@ uintptr_t fvm_fre_next_token();
 /* [GC:] EN: On the thread owning owner, call trusted function with borrowed ctx
  * and function_data. Convert argc argv values to invocation-local
  * handles. Snapshot the result before cleanup and only change out on success.
- * Caller roots supported collection/bitmap/byte resources. Reject other objects, reentry, undefined, malformed UTF-8 and stale results.
+ * Caller roots supported Object/collection/bitmap/byte resources. Reject other objects, reentry, undefined, malformed UTF-8 and stale results.
  * RU: В потоке owner вызвать доверенную function с заимствованными ctx и
  * function_data. Преобразовать argc значений argv в локальные дескрипторы.
  * Удержать результат до очистки, менять out только при успехе. Отклонить
- * объекты кроме удерживаемых вызывающим Array, Vector, ByteArray и BitmapData, повторный вход, undefined, неверный UTF-8 и чужие результаты. */
+ * объекты кроме удерживаемых вызывающим Object, Array, Vector, ByteArray и BitmapData, повторный вход, undefined, неверный UTF-8 и чужие результаты. */
 FVM_Result fvm_fre_invoke(FVM_Context *owner, FREContext ctx, FREFunction function,
     void *function_data, unsigned int argc, const FVM_Value *argv, FVM_Value *out);
 
