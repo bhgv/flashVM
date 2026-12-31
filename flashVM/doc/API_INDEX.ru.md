@@ -15,7 +15,7 @@
 
 [FREGetArrayLength](FREGETARRAYLENGTH.ru.md) · [FREGetArrayElementAt](FREGETARRAYELEMENTAT.ru.md) · [FRESetArrayLength](FRESETARRAYLENGTH.ru.md) · [FRESetArrayElementAt](FRESETARRAYELEMENTAT.ru.md)
 
-[FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) · [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md)
+[FRENewObject](FRENEWOBJECT.ru.md) · [FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) · [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md)
 
 [Опрос провайдеров и смена живого рендерера](STAGE3D_RUNTIME_RENDERERS.ru.md).
 

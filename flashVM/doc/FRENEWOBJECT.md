@@ -1,0 +1,61 @@
+# FRENewObject
+
+[Русский](FRENEWOBJECT.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Array access](FREGETARRAYELEMENTAT.md)
+
+Construct a new built-in Object or Array in the current live owner callback of the FlashVM FRE source adapter.
+
+```c
+#include "flashvm/fre_values.h"
+
+FREResult FRENewObject(const uint8_t *className, uint32_t argc,
+                      FREObject argv[], FREObject *object,
+                      FREObject *thrownException);
+```
+
+Link with `flashvm`. The NUL-terminated, valid UTF-8 class name is case-sensitive, at most 1024 bytes excluding NUL. The exact supported names are:
+
+- `Object`: zero arguments or one AS null; a new plain Object with the original built-in prototype. The property API still permits only existing own data.
+- `Array`: zero arguments makes an empty Array. One Number makes a sparse array of that exact integral length (0..4294967295), without allocating holes. Other argument lists copy each supported current local handle into an own element, including AS null. Strings are copied into VM storage with their counted length, including embedded NUL. Objects remain identity-preserving references.
+
+Provide `argv` for nonzero `argc` and a writable non-null `object`. On success a fresh callback token roots the object until return. Return it to the caller or use it with other FRE operations; never retain the handle across calls. No guest class lookup, property dispatch, constructor execution or coercion occurs; a replaced guest global cannot supply the constructor. An optional `thrownException` is never written, since this subset does not execute guest code. Failure leaves `object` unchanged.
+
+| Status | Meaning |
+| --- | --- |
+| FRE_WRONG_THREAD | No active callback on this thread |
+| FRE_ILLEGAL_STATE | No live owner, an acquired bitmap/byte view, absent built-in prototype, exhausted token or execution work budget |
+| FRE_INVALID_ARGUMENT | Missing pointer, invalid name, unsupported Object arguments, invalid Array length |
+| FRE_INVALID_OBJECT | Unknown, stale or foreign argument token |
+| FRE_NO_SUCH_NAME | Valid class name outside the two-class subset |
+| FRE_INSUFFICIENT_MEMORY | Allocation failure or budget exceeded |
+
+The existing 64 MiB callback budget (or smaller configured memory limit) charges two sizeof([FVM_Value](../include/flashvm/value.h#L26)) for the returned handle/root, one sizeof([FVM_Value](../include/flashvm/value.h#L26)) per packed cell, plus copied string bytes and terminators. Sparse holes are not cells. Array scanning and filling consume the existing execution-work budget. No external input, blocking I/O or general AIR class construction is performed.
+
+### Example
+
+Create a two-element Array containing a Number and null. If either call fails, return AS null rather than an invalid token.
+
+```c
+FREObject items[2], result;
+if (FRENewObjectFromInt32(42, &items[0]) != FRE_OK) {
+    return NULL;
+}
+items[1] = NULL;
+if (FRENewObject((const uint8_t *)"Array", 2, items, &result, NULL) != FRE_OK) {
+    return NULL;
+}
+return result;
+```
+
+[Declaration](../include/flashvm/fre_values.h) · [Implementation](../src/capi/fre_construct.cpp) · [Source-only AIR SWF51/GC/budget tests](../tests/fre_construct.cpp). Arbitrary named class construction, full exception propagation, added dynamic properties and foreign SDK ABI are separate open tasks.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
+<!-- source-links:end -->

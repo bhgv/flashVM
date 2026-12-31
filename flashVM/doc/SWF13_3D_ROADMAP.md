@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2975 · R55.** [FRENewObject](FRENEWOBJECT.md): bounded native Object and sparse/packed Array construction; no guest constructor, token roots and exact payload budget.
+
 **0.2974 · R17 / ModelIO.** [Revision-based VBO reuse](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): immutable owner-local model tickets, no CPU shadow for versioned geometry, cached uniform locations; clone/replacement and counter exhaustion regressions.
 
 **0.2973 · R17 / ModelIO.** [Bounded GPU readback](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): conservative visible rectangle only, no depth transfer or additional rectangle buffer; empty region skips transfer.

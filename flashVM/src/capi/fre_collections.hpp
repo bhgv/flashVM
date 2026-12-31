@@ -12,6 +12,11 @@ namespace fvm_fre_collections
 {
 
 
+/* EN: Translate native status without an AS exception.
+ * RU: Преобразовать статус без создания исключения AS. */
+FREResult result(FVM_Result status);
+
+
 /* [GC:] EN: Borrow a native collection from token, returning logical length.
  * RU: Заимствовать локальную коллекцию token, вернуть логическую длину. */
 FREResult resolve(FREObject token, FVM_Object *&array, fvm_avm2::VectorValue *&vector, uint32_t &length);
