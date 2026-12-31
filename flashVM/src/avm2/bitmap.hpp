@@ -119,7 +119,7 @@ class BitmapOperation
 
     /* [GC:] EN: Render retained geometry with a checked camera and return actual path.
      * RU: Вывести сохранённую сетку проверенной камерой и вернуть фактический путь. */
-    FVM_Result draw_model(FVM_Object &target, const FVM_Value &camera, FVM_Value &out);
+    FVM_Result draw_model(FVM_Object &target, const FVM_Value &camera, bool wire, FVM_Value &out);
 
 
     /* [GC:] EN: Convert one rooted Array into a channel table for the given ARGB shift.

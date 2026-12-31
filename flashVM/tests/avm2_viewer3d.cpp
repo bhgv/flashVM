@@ -203,6 +203,13 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
     for (int i = 0; i < Count; ++i)
     {
         const Step &step = steps[i];
+        const bool wire_step = i == Edges || i == WireAgain || i == Outline;
+        if (wire_step)
+        {
+            CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK);
+        }
+        const unsigned long before = info.gles_draws;
+        const unsigned long cpu_before = info.cpu_draws;
         if (i != Boat)
         {
             CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, step.x, step.y) == FVM_OK);
@@ -213,6 +220,11 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
         if (i == WireAgain || i == Triangle)
         {
             CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+        }
+        if (wire_step)
+        {
+            CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK);
+            CHECK(info.gles_draws == before + (gl ? 1UL : 0UL) && info.cpu_draws == cpu_before);
         }
         CHECK(render(context, trace.root, frames[i]));
         const unsigned int delta = i ? difference(frames[i], frames[i-1]) : 0;

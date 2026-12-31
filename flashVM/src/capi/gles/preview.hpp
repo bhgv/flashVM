@@ -15,6 +15,8 @@ struct FvmGlesPreview
     GLuint program;     /* Fixed shader / Постоянный шейдер. */
     GLuint array;       /* Vertex format / Формат вершин. */
     GLuint buffer;      /* Model geometry / Геометрия модели. */
+    GLuint edges;       /* Edge index buffer / Индексы рёбер. */
+    size_t edge_corners; /* Corner count of index buffer / Число углов в индексах. */
     GLuint framebuffer; /* Private color and depth / Свой цвет и глубина. */
     GLuint color;       /* RGBA8 texture / Текстура RGBA8. */
     GLuint depth;       /* D24 texture / Текстура D24. */
@@ -34,5 +36,5 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache);
  * RU: Вывести проверенную модель и прочитать цвет в память вызывающего. */
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
-    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels);
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false);
 #endif

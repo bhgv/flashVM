@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2971 · R17 / ModelIO.** [Accelerated wireframe](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): retained EBO, single GL_LINES, no face sort or depth testing. CPU Graphics remains a fallback; physical-adapter acceptance remains open.
+
 **0.2969 · R17 / ModelIO.** [Retained solid viewer GPU path](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): fixed vertex projection and lighting, persistent VBO and framebuffer, one RGBA readback; actual viewer camera avoids AS per-face work. CPU fallback and physical-adapter acceptance remain distinct.
 
 **0.2965 · R26.** [Finite RGBA16F through GLES](GRAPHICS_AGAL2.md#gles-half-mrt-02965): direct replace constants, sparse mixed MRT, exact half packing and transactional D24/S8; general half shaders and MSAA remain CPU.

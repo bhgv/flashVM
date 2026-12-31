@@ -354,7 +354,7 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     }
     if (type == BitmapDataType && core_name(name, "drawModel3D"))
     {
-        return draw_model(target, values[0], out);
+        return draw_model(target, values[0], count > 1 && values[1].boolean, out);
     }
     if (type == BitmapDataType && core_name(name, "drawMesh3D"))
     {

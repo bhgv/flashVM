@@ -54,6 +54,10 @@ Bytes preview_movie()
         0x5d,1,0xd1,0x56,0,0x24,0,0x56,1,0x46,3,2,0x4f,1,1, /* invalid model */
         0x5d,1,0xd1,0x24,0,0x24,0,0x24,0,0x24,16,0x24,16,0x56,5,0x46,4,1,0x4f,1,1,
         0x5d,1,0xd1,0x24,24,0x24,16,0x46,5,2,0x4f,1,1, /* invalid camera leaves pixels */
+        0x5d,1,0xd1,0x24,0,0x24,0,0x24,8,0x24,24,0x24,16,0x56,5,0x26,0x46,4,2,0x4f,1,1, /* wire */
+        0x5d,1,0xd1,0x24,24,0x24,16,0x46,5,2,0x4f,1,1, /* clear on GL, unchanged CPU */
+        0x5d,1,0xd1,0x24,0,0x24,0,0x24,8,0x24,24,0x24,16,0x56,5,0x27,0x46,4,2,0x4f,1,1, /* explicit solid */
+        0x5d,1,0xd1,0x24,24,0x24,16,0x46,5,2,0x4f,1,1,
         0x5d,1,0xd1,0x56,0,0x56,0,0x46,3,2,0x4f,1,1, /* release */
         0x5d,1,0xd1,0x24,0,0x24,0,0x24,8,0x24,16,0x24,16,0x56,5,0x46,4,1,0x4f,1,1,
         0x47
@@ -80,11 +84,13 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, int policy, const char
     const FVM_Result result = ready ? first_frame(swf, trace, context) : FVM_ERROR;
     FVM_Stage3DRendererInfo info = {};
     info.struct_size = sizeof(info);
-    const char *expected[] = {"true",path,"57344","0",path,"57344","0","false","0","57344","true","0"};
+    const bool cpu = policy == FVM_STAGE3D_CPU;
+    const char *expected[] = {"true",path,"57344","0",path,"57344","0","false","0","57344",
+        cpu ? "0" : path,cpu ? "57344" : "0",path,"57344","true","0"};
     bool ok = result == FVM_OK && trace.lines.size() == sizeof(expected)/sizeof(*expected);
     for (size_t i = 0; ok && i < trace.lines.size(); ++i)
     {
-        if (i == 2 || i == 5 || i == 9)
+        if (i == 2 || i == 5 || i == 9 || (cpu && i == 11) || i == 13)
         {
             const unsigned long pixel = std::strtoul(trace.lines[i].c_str(), 0, 10);
             ok = pixel >= 57088UL && pixel <= 57600UL && pixel % 256UL == 0;
@@ -97,8 +103,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, int policy, const char
     if (ok)
     {
         ok = fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK &&
-            (policy == FVM_STAGE3D_CPU ? info.cpu_draws == 2 && !info.gles_draws :
-             info.gles_draws == 2 && !info.cpu_draws);
+            (policy == FVM_STAGE3D_CPU ? info.cpu_draws == 3 && !info.gles_draws :
+             info.gles_draws == 4 && !info.cpu_draws);
     }
     if (!ok)
     {

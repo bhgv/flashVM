@@ -339,9 +339,7 @@ package desktop {
             var faces:* = mesh.faces;
             layer.x = this.panX - 12;
             layer.y = this.panY - 54;
-            if (!this.wire) {
-                renderer = nativeMesh.draw(this.surface, mesh, this.yaw, this.pitch, this.size, this.panX, this.panY);
-            }
+            renderer = nativeMesh.draw(this.surface, mesh, this.yaw, this.pitch, this.size, this.panX, this.panY, this.wire);
             if (renderer > 0) {
                 picture.visible = true;
             } else {

@@ -9,18 +9,21 @@ package desktop {
 
         // EN: Render by updating five camera values only. A changed pose gets a new point array.
         // RU: Обновить лишь пять параметров камеры. Новая поза получает новый массив точек.
-        public function draw(bitmap:*, mesh:*, yaw:Number, pitch:Number, size:Number, panX:Number, panY:Number):Number {
+        public function draw(bitmap:*, mesh:*, yaw:Number, pitch:Number, size:Number, panX:Number, panY:Number, wire:Boolean):Number {
             var path:Number = 0;
             if (this.points !== mesh.points || this.faces !== mesh.faces) {
                 if (!bitmap.setModel3D(mesh.points, mesh.faces)) {
+                    if (wire) {
+                        return 0;
+                    }
                     return MeshProjection.raster(bitmap, mesh.faces,
                         MeshProjection.project(mesh.points, yaw, pitch, size), panX-12, panY-54);
                 }
                 this.points = mesh.points;
                 this.faces = mesh.faces;
             }
-            path = bitmap.drawModel3D([yaw, pitch, size, 298+panX, 159+panY]);
-            if (path == 0) {
+            path = bitmap.drawModel3D([yaw, pitch, size, 298+panX, 159+panY], wire);
+            if (path == 0 && !wire) {
                 return MeshProjection.raster(bitmap, mesh.faces,
                     MeshProjection.project(mesh.points, yaw, pitch, size), panX-12, panY-54);
             }

@@ -85,13 +85,27 @@ void project(const FvmPreviewCamera &camera, const FvmPreviewVertex &vertex, dou
 }
 
 
+/* EN: Conservative one-pixel GL_LINES visit bound from a padded clipped
+ * segment box. Manhattan span bounds a line even after viewport clipping.
+ * RU: Верхняя оценка проб GL_LINES шириной один пиксель по расширенному
+ * отсечённому прямоугольнику ребра. Сумма длин по осям ограничивает линию. */
+unsigned long line_samples(const double *a, const double *b, unsigned int width, unsigned int height)
+{
+    const double left = std::max(0.0, std::floor(std::min(a[0], b[0])) - 2);
+    const double right = std::min(static_cast<double>(width), std::ceil(std::max(a[0], b[0])) + 2);
+    const double top = std::max(0.0, std::floor(std::min(a[1], b[1])) - 2);
+    const double bottom = std::min(static_cast<double>(height), std::ceil(std::max(a[1], b[1])) + 2);
+    return right > left && bottom > top ? static_cast<unsigned long>(right-left+bottom-top+2) : 0UL;
+}
+
+
 /* EN: Bound clipped pixel visits by a padded bounding box for driver work.
  * Only lightweight arithmetic; no generic shader interpreter, color
  * conversion, triangle clipping or pixel iteration on the GPU path.
  * RU: Ограничить работу драйвера расширенным прямоугольником. Без
  * интерпретации шейдера, преобразования цвета, отсечения граней и обхода пикселей. */
 unsigned long samples(const FvmPreviewCamera &camera, const FvmPreviewVertex *vertices,
-    size_t count, unsigned int width, unsigned int height)
+    size_t count, unsigned int width, unsigned int height, bool wire)
 {
     unsigned long total = 0;
     for (size_t i = 0; i < count; i += 3)
@@ -100,6 +114,17 @@ unsigned long samples(const FvmPreviewCamera &camera, const FvmPreviewVertex *ve
         for (unsigned int j = 0; j < 3; ++j)
         {
             project(camera, vertices[i+j], p+j*3U);
+        }
+        if (wire)
+        {
+            const unsigned long bound = line_samples(p, p+3, width, height) +
+                line_samples(p+3, p+6, width, height) + line_samples(p+6, p, width, height);
+            if (bound > FVM_GRAPHICS_DRAW_MAX_SAMPLES - total)
+            {
+                return FVM_GRAPHICS_DRAW_MAX_SAMPLES + 1UL;
+            }
+            total += bound;
+            continue;
         }
         const double left = std::max(0.0, std::floor(std::min(p[0], std::min(p[3], p[6]))) - 1);
         const double right = std::min(static_cast<double>(width), std::ceil(std::max(p[0], std::max(p[3], p[6]))) + 1);
@@ -264,7 +289,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
 
 
 /* [GC:] EN/RU: Contract/Договор — bitmap.hpp. */
-FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &array, FVM_Value &out)
+FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &array, bool wire, FVM_Value &out)
 {
     fvm_value_number(&out, 0);
     Script &script = frame_.script_;
@@ -329,7 +354,7 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
     if (device->renderer.gles)
     {
         const unsigned long bound = samples(camera, bitmap->preview_vertices.begin(), count,
-            bitmap->width, bitmap->height);
+            bitmap->width, bitmap->height, wire);
         if (bound <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
         {
             /* EN: A bounded driver draw writes private scratch. Charge before
@@ -337,7 +362,7 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
              * RU: Ограниченный вызов пишет рабочую копию. Учесть работу до публикации. */
             fvm_detail::vector<unsigned char> pixels(bitmap->pixels.size());
             if (fvm_graphics_preview(device, bitmap->preview_vertices.begin(), count,
-                camera, bitmap->width, bitmap->height, bitmap->transparent, pixels.begin()))
+                camera, bitmap->width, bitmap->height, bitmap->transparent, pixels.begin(), wire))
             {
                 result = script.work.step(bound);
                 if (result != FVM_OK)
@@ -353,6 +378,14 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
                 return fvm_bitmap_publish_write(target);
             }
         }
+    }
+    /* EN: A rejected wire draw leaves the bitmap alone. The SWF retains
+     * its vector wire fallback; do not silently substitute filled faces.
+     * RU: При отказе каркаса bitmap не меняется. SWF рисует каркас
+     * векторным путём; не подменять его сплошными гранями. */
+    if (wire)
+    {
+        return FVM_OK;
     }
     result = reference(host, *bitmap, camera, script.work);
     if (result != FVM_OK)

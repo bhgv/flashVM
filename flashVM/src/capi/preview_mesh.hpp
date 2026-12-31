@@ -45,5 +45,5 @@ struct FvmPreviewCamera
  * чтения глубины. False означает повтор на CPU. */
 bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
-    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels);
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false);
 #endif

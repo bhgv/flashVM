@@ -149,7 +149,8 @@ package desktop {
         // EN: Replace only the mesh layer. Draw either edges or solid faces on the borrowed Graphics.
         // RU: Обновить лишь слой сетки. Вывести рёбра или закрашенные грани в переданный Graphics.
         public static function draw(ink:*, faces:*, screen:*, wire:Boolean):void {
-            var queue:* = MeshProjection.order(faces, screen);
+            var queue:* = null;
+            var edge:Number = 0;
             var entry:* = null;
             var a:* = null;
             var b:* = null;
@@ -157,22 +158,30 @@ package desktop {
             ink.clear();
             if (wire) {
                 ink.lineStyle(1, 0x7be6ed);
+                for (edge = 0; edge < faces.length; edge = edge + 1) {
+                    entry = faces[edge];
+                    a = screen[entry[0]];
+                    b = screen[entry[1]];
+                    c = screen[entry[2]];
+                    ink.moveTo(a[0], a[1]);
+                    ink.lineTo(b[0], b[1]);
+                    ink.lineTo(c[0], c[1]);
+                    ink.lineTo(a[0], a[1]);
+                }
+                return;
             }
+            queue = MeshProjection.order(faces, screen);
             for (var i:Number = 0; i < queue.length; i = i + 1) {
                 entry = queue[i];
                 a = entry[1];
                 b = entry[2];
                 c = entry[3];
-                if (!wire) {
-                    ink.beginFill(MeshProjection.shade(a, b, c, entry[4]));
-                }
+                ink.beginFill(MeshProjection.shade(a, b, c, entry[4]));
                 ink.moveTo(a[0], a[1]);
                 ink.lineTo(b[0], b[1]);
                 ink.lineTo(c[0], c[1]);
                 ink.lineTo(a[0], a[1]);
-                if (!wire) {
-                    ink.endFill();
-                }
+                ink.endFill();
             }
         }
     }

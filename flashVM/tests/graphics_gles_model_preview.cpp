@@ -27,6 +27,30 @@ bool green(const unsigned char *pixels, unsigned int x, unsigned int y)
 }
 
 
+/* EN: Verify that only cyan one-pixel lines cover the image, including a
+ * rear edge crossing the nearer face. Half-pixel rounding varies by driver.
+ * RU: Проверить только голубые линии, включая заднее ребро внутри ближней
+ * грани. Округление на полпикселя может различаться между драйверами. */
+bool wire_pixels(const unsigned char *pixels)
+{
+    unsigned int covered = 0;
+    for (unsigned int i = 0; i < Edge*Edge; ++i)
+    {
+        const unsigned char *pixel = pixels+i*4U;
+        if (pixel[3])
+        {
+            if (pixel[0] != 123 || pixel[1] != 230 || pixel[2] != 237 || pixel[3] != 255)
+            {
+                return false;
+            }
+            ++covered;
+        }
+    }
+    const bool rear = pixels[(23*Edge+16)*4U+3] || pixels[(24*Edge+16)*4U+3];
+    return covered > 70 && covered < 160 && rear && !pixels[(16*Edge+16)*4U+3];
+}
+
+
 /* EN: Move the camera alone, then change geometry, then recreate the target.
  * RU: Сменить только камеру, затем геометрию, затем пересоздать цель. */
 bool exercise(const FvmGl *gl, FvmGlesPreview &cache)
@@ -44,7 +68,20 @@ bool exercise(const FvmGl *gl, FvmGlesPreview &cache)
     const GLuint color = cache.color;
     const GLuint depth = cache.depth;
     const GLuint program = cache.program;
+    if (cache.edges ||
+        !fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, true) ||
+        !wire_pixels(pixels) || !cache.edges || cache.edge_corners != 6 || cache.shadow != shadow)
+    {
+        return false;
+    }
+    const GLuint ebo = cache.edges;
     camera.x = 24;
+    if (!fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, true) ||
+        cache.edges != ebo || cache.edge_corners != 6 || cache.shadow != shadow ||
+        pixels[(16*Edge+24)*4U+3])
+    {
+        return false;
+    }
     if (!fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels) ||
         !green(pixels, 24, 16) || pixels[(16*Edge+8)*4U+3] ||
         cache.shadow != shadow || cache.buffer != vbo || cache.framebuffer != target ||
@@ -66,6 +103,15 @@ bool exercise(const FvmGl *gl, FvmGlesPreview &cache)
     const unsigned char *pixel = pixels+(16*Edge+24)*4U;
     if (pixel[0] || pixel[1] || pixel[2] < 223 || pixel[3] != 255 || pixels[3] != 255 ||
         cache.buffer != vbo || std::memcmp(cache.shadow, changed, sizeof(changed)))
+    {
+        return false;
+    }
+    if (!fvm_gles_preview_draw(gl, cache, changed, 6, camera, Edge, Edge, true, pixels, true) ||
+        cache.edges != ebo || cache.edge_corners != 6 ||
+        !fvm_gles_preview_draw(gl, cache, changed, 3, camera, Edge, Edge, true, pixels, true) ||
+        cache.edges != ebo || cache.edge_corners != 3 ||
+        !fvm_gles_preview_draw(gl, cache, changed, 6, camera, Edge, Edge, true, pixels, true) ||
+        cache.edges != ebo || cache.edge_corners != 6)
     {
         return false;
     }

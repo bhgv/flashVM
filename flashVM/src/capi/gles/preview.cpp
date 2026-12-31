@@ -19,6 +19,7 @@ const char Vertex[] =
     "layout(location=2) in vec3 rgb;\n"
     "uniform vec4 rows[3];\n"
     "uniform vec4 viewport;\n"
+    "uniform int wire;\n"
     "flat out vec3 shade;\n"
     "void main(){\n"
     "  vec3 p=vec3(dot(rows[0].xyz,position),dot(rows[1].xyz,position),dot(rows[2].xyz,position));\n"
@@ -26,7 +27,7 @@ const char Vertex[] =
     "  float w=4.0-p.z;\n"
     "  gl_Position=vec4(p.x*viewport.x+w*viewport.z,p.y*viewport.y+w*viewport.w,w-2.0,w);\n"
     "  float light=0.53+0.47*abs(dot(n,vec3(-2.0,3.0,4.0)))/sqrt(29.0);\n"
-    "  shade=floor(rgb*min(1.0,light))/255.0;\n"
+    "  shade=wire!=0 ? vec3(123.0,230.0,237.0)/255.0 : floor(rgb*min(1.0,light))/255.0;\n"
     "}\n"; /* Model shader / Шейдер модели. */
 const char Fragment[] =
     "#version 300 es\n"
@@ -126,6 +127,50 @@ bool geometry(const FvmGl *gl, FvmGlesPreview &cache,
 }
 
 
+/* EN: Upload two indices per edge, only when the expanded corner count
+ * changes. The active VAO owns the binding; vertices remain in the same VBO.
+ * RU: Загрузить по два индекса ребра только при смене числа углов.
+ * Привязка принадлежит активному VAO, вершины остаются в том же VBO. */
+bool edges(const FvmGl *gl, FvmGlesPreview &cache, size_t count)
+{
+    if (cache.edges && cache.edge_corners == count)
+    {
+        return true;
+    }
+    if (!cache.edges)
+    {
+        gl->glGenBuffers(1, &cache.edges);
+    }
+    if (!cache.edges)
+    {
+        return false;
+    }
+    uint16_t *indices = static_cast<uint16_t *>(std::malloc(count * 2U * sizeof(uint16_t)));
+    if (!indices)
+    {
+        return false;
+    }
+    for (size_t i = 0; i < count; i += 3)
+    {
+        indices[2*i] = static_cast<uint16_t>(i);
+        indices[2*i+1] = static_cast<uint16_t>(i+1);
+        indices[2*i+2] = static_cast<uint16_t>(i+1);
+        indices[2*i+3] = static_cast<uint16_t>(i+2);
+        indices[2*i+4] = static_cast<uint16_t>(i+2);
+        indices[2*i+5] = static_cast<uint16_t>(i);
+    }
+    gl->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, cache.edges);
+    gl->glBufferData(GL_ELEMENT_ARRAY_BUFFER, count*2U*sizeof(uint16_t), indices, GL_STATIC_DRAW);
+    std::free(indices);
+    if (gl->glGetError() != GL_NO_ERROR)
+    {
+        return false;
+    }
+    cache.edge_corners = count;
+    return true;
+}
+
+
 /* EN: Allocate one complete color/depth target on first use or resize.
  * RU: Создать цель с цветом и глубиной при первом выводе или смене размеров. */
 bool target(const FvmGl *gl, FvmGlesPreview &cache, unsigned int width, unsigned int height)
@@ -183,6 +228,7 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache)
         }
         gl->glDeleteVertexArrays(1, &cache.array);
         gl->glDeleteBuffers(1, &cache.buffer);
+        gl->glDeleteBuffers(1, &cache.edges);
         gl->glDeleteFramebuffers(1, &cache.framebuffer);
         gl->glDeleteTextures(1, &cache.color);
         gl->glDeleteTextures(1, &cache.depth);
@@ -195,10 +241,14 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache)
 /* EN/RU: Contract/Договор — preview.hpp. */
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
-    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels)
+    unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire)
 {
+    if (!count || count > FVM_PREVIEW_FACES*3U || count % 3U)
+    {
+        return false;
+    }
     if (!program(gl, cache) || !geometry(gl, cache, vertices, count) ||
-        !target(gl, cache, width, height))
+        (wire && !edges(gl, cache, count)) || !target(gl, cache, width, height))
     {
         return false;
     }
@@ -219,7 +269,18 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
         2.0f * camera.x / width - 1.0f, 1.0f - 2.0f * camera.y / height};
     gl->glUniform4fv(gl->glGetUniformLocation(cache.program, "rows[0]"), 3, camera.rows[0]);
     gl->glUniform4fv(gl->glGetUniformLocation(cache.program, "viewport"), 1, viewport);
-    gl->glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(count));
+    gl->glUniform1i(gl->glGetUniformLocation(cache.program, "wire"), wire ? 1 : 0);
+    if (wire)
+    {
+        /* EN: Show every edge, including behind other faces.
+         * RU: Показать все рёбра, в том числе за другими гранями. */
+        gl->glDisable(GL_DEPTH_TEST);
+        gl->glDrawElements(GL_LINES, static_cast<GLsizei>(count*2U), GL_UNSIGNED_SHORT, 0);
+    }
+    else
+    {
+        gl->glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(count));
+    }
     gl->glPixelStorei(GL_PACK_ALIGNMENT, 1);
     gl->glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     if (gl->glGetError() != GL_NO_ERROR)
