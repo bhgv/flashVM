@@ -1,5 +1,7 @@
 # Direct GLES3 model textures
 
+**0.3045.** The [skin shader](../src/capi/gles/preview_skin.inc) now draws unlit edges from the same weighted vertices as the faces. Each VAO binds the index buffer of the requested mode even on a cache hit. Camera motion and mode changes keep the previous joint uniforms. The [grid test](../tests/graphics_gles_model_skin.inc) exercises 120 poses and six extra mode switches with one geometry upload and 120 palette uploads. An incomplete or excessively large projected bound takes the exact CPU path.
+
 **0.3040.** With a static desktop, a new mesh pose needs no repeat upload of the desktop pixels. On a changed layer the [shared update code](../frontend/common/sdl_window_damage.inc) compares 64-pixel bands, trims identical rows and merges adjacent matching bounds. The model still gets a swap when neither plane changed. Each layer still requires CPU rasterization and comparison.
 
 The [index batch](../src/avm2/bitmap_mesh.cpp) ends at 65,535 entries, a whole number of triangles. [Point maps](../src/capi/preview_mesh.hpp) reserve the all-ones 32-bit value. These limits are derived from the unsigned index types to build under C++98 toolchains that omit the optional stdint limit macros.

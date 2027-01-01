@@ -108,8 +108,8 @@ static FVM_Result draw_model(FVM_ModelTexture *renderer, FVM_Context *context, F
     FVM_ObjectRootScope root(context, bitmap);
     FvmPreviewRect region = {0,0,0,0};
     FvmBitmapSkin &skin = state->skin;
-    const bool rig = !wire && !skin.palette.empty() &&
-        fvm_preview::skin_samples(skin,camera,state->width,state->height,region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES;
+    const bool rig = !skin.palette.empty() &&
+        fvm_preview::skin_samples(skin, camera, state->width, state->height, wire != 0, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES;
     try
     {
         if (rig)

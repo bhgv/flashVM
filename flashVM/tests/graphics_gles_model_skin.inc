@@ -41,6 +41,11 @@ bool weighted_grid(const FvmGl *gl, FvmGlesPreview &cache)
             }
         }
     }
+    const FvmSkinBox box = {{-0.5,-0.5,0},{0.5,0.5,0}};
+    for (size_t offset = 0; offset < skin.faces.size(); offset += FVM_SKIN_BATCH)
+    {
+        skin.boxes.push_back(box);
+    }
     unsigned char pixels[Edge*Edge*4U];
     const FvmPreviewCamera camera = {{{1,0,0,0},{0,1,0,0},{0,0,1,0}},8,16,16};
     const size_t count = skin.faces.size()*3;
@@ -58,8 +63,62 @@ bool weighted_grid(const FvmGl *gl, FvmGlesPreview &cache)
             return false;
         }
     }
+    if (cache.palette_uploads != frames || cache.skin_draws != frames || cache.skin_uploads != 1)
+    {
+        return false;
+    }
+    /* EN: Keep the last weighted pose. Alternate plain and skinned VAOs,
+     * filled and wire modes, without uploading another bone or mesh.
+     * RU: Оставить последнюю позу. Чередовать VAO обычной сетки и скелета,
+     * каркас и заливку без новой загрузки костей и вершин скелета. */
+    for (size_t i = 0; i < skin.boxes.size(); ++i)
+    {
+        skin.boxes[i].low[0] += 1;
+        skin.boxes[i].high[0] += 1;
+    }
+    FvmPreviewRect region = {0, 0, 0, 0};
+    const unsigned long samples = fvm_preview::skin_samples(skin, camera, Edge, Edge, true, region);
+    if (samples != 3UL * (12 + 12 + 2) * skin.faces.size() ||
+        region.left != 18 || region.right != 30 || region.top != 10 || region.bottom != 22)
+    {
+        return false;
+    }
+    for (unsigned int pass = 0; pass < 3; ++pass)
+    {
+        if (!fvm_gles_preview_draw(gl, cache, unused.begin(), count, camera, Edge, Edge,
+            true, pixels, true, &region, 0, 0, &skin))
+        {
+            return false;
+        }
+        unsigned int hits = 0;
+        for (size_t i = 0; i < Edge * Edge; ++i)
+        {
+            const unsigned char *p = pixels + i * 4;
+            if (p[3])
+            {
+                if (p[0] != 123 || p[1] != 230 || p[2] != 237 || p[3] != 255 ||
+                    i % Edge < region.left || i % Edge >= region.right ||
+                    i / Edge < region.top || i / Edge >= region.bottom)
+                {
+                    return false;
+                }
+                ++hits;
+            }
+        }
+        if (!hits || !fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, true) ||
+            !fvm_gles_preview_draw(gl, cache, unused.begin(), count, camera, Edge, Edge,
+                true, pixels, false, 0, 0, 0, &skin) || !green(pixels, 24, 16))
+        {
+            return false;
+        }
+    }
+    skin.boxes.pop_back();
+    if (fvm_preview::skin_samples(skin, camera, Edge, Edge, true, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
+    {
+        return false;
+    }
     std::printf("Skin grid %lu points, %lu triangles, %lu draws, %lu uploads\n",
         static_cast<unsigned long>(skin.points.size()),static_cast<unsigned long>(skin.faces.size()),
         static_cast<unsigned long>(cache.skin_draws),static_cast<unsigned long>(cache.skin_uploads));
-    return cache.skin_draws == frames && cache.skin_uploads == 1;
+    return cache.skin_draws == frames + 6 && cache.skin_uploads == 1 && cache.palette_uploads == frames;
 }

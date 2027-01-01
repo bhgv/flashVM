@@ -5,6 +5,7 @@
 #ifndef FVM_GLES_PREVIEW_HPP
 #define FVM_GLES_PREVIEW_HPP
 #include "../preview_mesh.hpp"
+#include "../../standard/bitmap_skin_constants.h"
 #include "../../../ports/gles/egl_runtime.hpp"
 
 
@@ -18,6 +19,10 @@ struct FvmGlesPreview
     uint64_t skin_revision; /* Retained skeleton geometry / Номер сетки. */
     size_t skin_uploads; /* Full uploads / Полные загрузки. */
     size_t skin_draws;   /* Palette draws / Показы с матрицами. */
+    GLint skin_wire;     /* Unlit edge pass / Рёбра без освещения. */
+    size_t palette_uploads; /* Changed palettes / Загрузки поз. */
+    size_t palette_bones;   /* Valid uniform prefix / Число загруженных костей. */
+    GLfloat palette[FVM_SKIN_BONES][FVM_SKIN_GL_ROWS][4]; /* Linked program state / Матрицы программы. */
     GLint skin_palette;  /* Joint transforms / Преобразования суставов. */
     GLint skin_rows;     /* Camera axes / Оси камеры. */
     GLint skin_viewport; /* Projection / Проекция. */

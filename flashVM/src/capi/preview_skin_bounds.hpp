@@ -17,8 +17,14 @@ namespace fvm_preview
  * RU: Спроецировать восемь углов группы. При положительном знаменателе проекции
  * прямоугольник содержит все фрагменты. Ограничить суммарное перекрытие. */
 inline unsigned long skin_samples(const FvmBitmapSkin &skin, const FvmPreviewCamera &camera,
-    unsigned int width, unsigned int height, FvmPreviewRect &region)
+    unsigned int width, unsigned int height, bool wire, FvmPreviewRect &region)
 {
+    region.left = region.top = region.right = region.bottom = 0;
+    if (!skin.revision || skin.faces.empty() ||
+        skin.boxes.size() != 1 + (skin.faces.size() - 1) / FVM_SKIN_BATCH)
+    {
+        return FVM_GRAPHICS_DRAW_MAX_SAMPLES + 1UL;
+    }
     unsigned long total = 0;
     for (size_t i = 0; i < skin.boxes.size(); ++i)
     {
@@ -40,14 +46,25 @@ inline unsigned long skin_samples(const FvmBitmapSkin &skin, const FvmPreviewCam
                 high[a] = std::max(high[a],xy[a]);
             }
         }
-        unsigned long area = 0;
-        const size_t faces = std::min<size_t>(FVM_SKIN_BATCH,skin.faces.size()-i*FVM_SKIN_BATCH);
-        if (!fvm_preview::add_face(low,high,high,width,height,false,area,region) ||
-            area > (FVM_GRAPHICS_DRAW_MAX_SAMPLES-total)/faces)
+        unsigned long samples = 0;
+        const size_t faces = std::min<size_t>(FVM_SKIN_BATCH, skin.faces.size() - i * FVM_SKIN_BATCH);
+        if (!add_face(low, high, high, width, height, wire, samples, region))
         {
-            return FVM_GRAPHICS_DRAW_MAX_SAMPLES+1UL;
+            return FVM_GRAPHICS_DRAW_MAX_SAMPLES + 1UL;
         }
-        total += area*faces;
+        if (wire)
+        {
+            /* EN: Every edge fits inside the projected box. Charge all three
+             * full diagonals, including hidden edges and nearly flat faces.
+             * RU: Каждое ребро помещается в проекцию блока. Учесть три полные
+             * диагонали, включая скрытые рёбра и почти плоские грани. */
+            samples = 3UL * line_samples(low, high, width, height);
+        }
+        if (samples > (FVM_GRAPHICS_DRAW_MAX_SAMPLES - total) / faces)
+        {
+            return FVM_GRAPHICS_DRAW_MAX_SAMPLES + 1UL;
+        }
+        total += samples * faces;
     }
     return total;
 }

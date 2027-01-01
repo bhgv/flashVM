@@ -161,6 +161,14 @@ bool check(FvmEgl *host, FVM_Context *context)
         }
     }
     CHECK(hits > 0);
+    /* EN: Wire mode must leave pose data available for a later filled draw.
+     * RU: Каркас сохраняет матрицы для следующего прохода с заливкой. */
+    CHECK(!skin.palette.empty() && !skin.boxes.empty());
+    gl->glBindTexture(GL_TEXTURE_2D, first);
+    CHECK(fvm_model_texture_draw_bound(renderer, context, image.object, camera, 1) == FVM_INVALID_ARGUMENT);
+    gl->glBindTexture(GL_TEXTURE_2D, 0);
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
+    CHECK(sample(gl, texture, 16, 24, true));
     camera[3] = -500;
     CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
     CHECK(sample(gl, texture, 16, 24, false));

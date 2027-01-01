@@ -157,7 +157,10 @@ bool edges(const FvmGl *gl, FvmGlesPreview &cache, size_t count)
 {
     if (cache.edges && cache.edge_corners >= count)
     {
-        return true;
+        /* EN: Element buffer bindings belong to the currently selected VAO.
+         * RU: Привязка индексов относится к текущему VAO, в том числе у скелета. */
+        gl->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, cache.edges);
+        return gl->glGetError() == GL_NO_ERROR;
     }
     if (!cache.edges)
     {
@@ -320,7 +323,7 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
         return true;
     }
     const bool ready = skin ?
-        !wire && skin_program(gl,cache) && skin_geometry(gl,cache,*skin,count) :
+        skin_program(gl,cache) && skin_geometry(gl,cache,*skin,count) :
         program(gl,cache) && geometry(gl,cache,vertices,count,revision);
     if (!ready ||
         (wire && !edges(gl, cache, count)) || !target(gl, cache, width, height, wire))
@@ -378,10 +381,7 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     {
         skin_uniforms(gl,cache,*skin);
     }
-    else
-    {
-        gl->glUniform1i(cache.wire_uniform, wire ? 1 : 0);
-    }
+    gl->glUniform1i(skin ? cache.skin_wire : cache.wire_uniform, wire ? 1 : 0);
     if (wire)
     {
         /* EN: Show every edge, including behind other faces.

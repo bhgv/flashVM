@@ -328,8 +328,8 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
             return result;
         }
         FvmPreviewRect region = {0,0,0,0};
-        const bool rig = !wire && !bitmap->skin.palette.empty() &&
-            fvm_preview::skin_samples(bitmap->skin,camera,bitmap->width,bitmap->height,region)
+        const bool rig = !bitmap->skin.palette.empty() &&
+            fvm_preview::skin_samples(bitmap->skin, camera, bitmap->width, bitmap->height, wire, region)
             <= FVM_GRAPHICS_DRAW_MAX_SAMPLES;
         if (!rig && !bitmap->skin.palette.empty() && !fvm_materialize_skin(bitmap,bitmap->skin.palette))
         {
@@ -390,14 +390,14 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
     if (!bitmap->skin.palette.empty())
     {
         FvmPreviewRect region = {0,0,0,0};
-        if (!wire && device->renderer.gles)
+        if (device->renderer.gles)
         {
-            const unsigned long bound = fvm_preview::skin_samples(bitmap->skin,camera,bitmap->width,bitmap->height,region);
+            const unsigned long bound = fvm_preview::skin_samples(bitmap->skin, camera, bitmap->width, bitmap->height, wire, region);
             if (bound <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
             {
                 host.prepare_preview_rgba(bitmap->pixels.size());
                 if (fvm_graphics_preview(device,bitmap->preview_vertices.begin(),count,camera,bitmap->width,
-                    bitmap->height,bitmap->transparent,host.preview_rgba.begin(),false,&region,
+                    bitmap->height,bitmap->transparent,host.preview_rgba.begin(),wire,&region,
                     bitmap->preview_revision,&bitmap->skin))
                 {
                     result = work.step(bound);

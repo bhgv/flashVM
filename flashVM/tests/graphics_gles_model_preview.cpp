@@ -5,6 +5,7 @@
 #include "../src/capi/gles/preview.hpp"
 #include "../src/standard/bitmap_skin.hpp"
 #include "../src/capi/preview_bounds.hpp"
+#include "../src/capi/preview_skin_bounds.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

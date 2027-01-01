@@ -38,9 +38,11 @@ const char SkinFragment[] =
     "#version 300 es\n"
     "precision highp float;\n"
     "smooth in vec3 viewPoint;\n"
+    "uniform int wire;\n"
     "flat in vec3 material;\n"
     "out vec4 color;\n"
     "void main(){\n"
+    "  if(wire!=0){color=vec4(123.0,230.0,237.0,255.0)/255.0; return;}\n"
     "  vec3 n=cross(dFdx(viewPoint),dFdy(viewPoint));\n"
     "  float scale=length(n);\n"
     "  if(scale>0.0) n/=scale;\n"
@@ -84,8 +86,9 @@ bool skin_program(const FvmGl *gl, FvmGlesPreview &cache)
     }
     cache.skin_rows = gl->glGetUniformLocation(id,"rows[0]");
     cache.skin_viewport = gl->glGetUniformLocation(id,"viewport");
+    cache.skin_wire = gl->glGetUniformLocation(id, "wire");
     cache.skin_palette = gl->glGetUniformLocation(id,"bones[0]");
-    return cache.skin_rows >= 0 && cache.skin_viewport >= 0 && cache.skin_palette >= 0;
+    return cache.skin_rows >= 0 && cache.skin_viewport >= 0 && cache.skin_palette >= 0 && cache.skin_wire >= 0;
 }
 
 
@@ -179,7 +182,21 @@ void skin_uniforms(const FvmGl *gl, FvmGlesPreview &cache, const FvmBitmapSkin &
             dest[3] = static_cast<GLfloat>(m[12+k]-(r[0]*m[9]+r[1]*m[10]+r[2]*m[11]));
         }
     }
-    gl->glUniform4fv(cache.skin_palette,static_cast<GLsizei>(skin.bones*FVM_SKIN_GL_ROWS),transforms[0][0]);
+    /* EN: Camera and wire changes preserve the program's joint uniforms.
+     * Compare the exact packed rows, independent of owner-local mesh tickets.
+     * RU: Камера и режим каркаса не меняют матриц костей в программе.
+     * Сравнить готовые строки независимо от номера сетки в конкретной VM. */
+    const size_t bytes = skin.bones * sizeof(transforms[0]);
+    if (cache.palette_bones != skin.bones || std::memcmp(cache.palette, transforms, bytes))
+    {
+        gl->glUniform4fv(cache.skin_palette, static_cast<GLsizei>(skin.bones * FVM_SKIN_GL_ROWS), transforms[0][0]);
+        std::memcpy(cache.palette, transforms, bytes);
+        cache.palette_bones = skin.bones;
+        if (cache.palette_uploads != static_cast<size_t>(-1))
+        {
+            ++cache.palette_uploads;
+        }
+    }
     if (cache.skin_draws != static_cast<size_t>(-1))
     {
         ++cache.skin_draws;
