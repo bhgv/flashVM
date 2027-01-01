@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3107 · StatusEvent.** Each successful unpaused [fvm_advance](FVM_ADVANCE.md) with an active AIR root, even with zero elapsed time, delivers at most one queued status to an AS3-created ExtensionContext after normal playback work. The [dispatcher](../src/capi/fre_dispatch.cpp) rotates extensions and instances before entering a listener. Each instance retains FIFO order. No listener runs under the registry lock. The listener may call dispose, which drops all remaining messages on that instance. Listener errors propagate with the event consumed. Explicitly created host contexts still use [manual dispatch](FVM_FRE_CONTEXT_DISPATCH_STATUS.md). A direct movie clip step does not poll. [Regression](../tests/fre_air.cpp) covers pause, reentry, exceptions, self-disposal and three simultaneous queues.
+
 The [AIR factory](FVM_FRE_EXTENSION_PUBLISH.md) limits one registration to a copied ID of 1 through 1024 bytes and a positive host-selected count of live AS3 instances. At capacity creation returns null without entering the initializer. [Tests](../tests/fre_air.cpp) exercise rejection, release and slot reuse.
 
 **0.3104 · Shared data.** On a [host-issued object](FVM_FRE_CONTEXT_OBJECT.md) use `ctx.actionScriptData = value` or `ctx["actionScriptData"]`. The [native getter](FREGETCONTEXTACTIONSCRIPTDATA.md) and [setter](FRESETCONTEXTACTIONSCRIPTDATA.md) see the same slot. It starts as null and stays separate from native data and other contexts. Assignment accepts null, Boolean, Number, valid counted UTF-8 strings and supported local FRE objects. The adapter pins objects by identity, copies strings including embedded zero bytes and validates the replacement before releasing the old value. An unsupported value or exhausted FRE budget leaves the slot unchanged. Retained guest references lose access on disposal.
@@ -91,7 +93,7 @@ Since v0.2972 a context keeps a private primitive copy or a separate GC pin for 
 
 [FREDispatchStatusEventAsync](FREDISPATCHSTATUSEVENTASYNC.md) · [fvm_fre_context_poll_status](FVM_FRE_CONTEXT_POLL_STATUS.md) · [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.md)
 
-An extension thread posts two UTF-8 strings using a token. The owner reads an event in C or delivers it as an AVM2 StatusEvent. The host chooses the dispatcher. ExtensionContext class binding and automatic AIR event pumping remain open. From the initializer, share only the FREContext token with a worker, using the application’s normal synchronization. Post job.done at level info. On a host update choose one way to receive the event. Calling poll consumes a record, so dispatch would receive the next one. Shutdown drops pending records. Join workers before unloading native code.
+An extension thread posts two UTF-8 strings using a token. The owner reads an event in C or delivers it as an AVM2 StatusEvent. The host chooses the dispatcher for manual contexts. The AIR loop delivers messages on AS3-created instances. From the initializer, share only the FREContext token with a worker, using the application’s normal synchronization. Post job.done at level info. On a host update choose one way to receive the event. Calling poll consumes a record, so dispatch would receive the next one. Shutdown drops pending records. Join workers before unloading native code.
 
 [FIFO](../tests/fre_status.cpp) · [AVM2](../tests/fre_status_avm2.cpp).
 
@@ -175,6 +177,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_context_function_serve` | function | [include/flashvm/capability.h:80](../include/flashvm/capability.h#L80) |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
 | `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:199](../include/flashvm/fre.h#L199) |

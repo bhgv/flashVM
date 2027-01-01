@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3107 · R55.** [Dispatch AIR status events during playback](FVM_FRE_EXTENSION_PUBLISH.md). A successful [fvm_advance](../include/flashvm/flashvm.h#L97) delivers up to one notification, rotating among guest instances and extensions.
+
 **0.3106 · R55.** [Create and dispose AIR ExtensionContext instances](FVM_FRE_EXTENSION_PUBLISH.md). Publish an explicit owner-local ID for AS3, with a host-selected limit on simultaneous guests.
 
 **0.3105 · R55.** [FlashVM and DisVM in two processes](G8_LOCAL_BRIDGE.md). Select 90 local CTest cases covering both call directions, channels, VFS, launch and native module lifetime with the flashvm-g8-local label.
@@ -432,3 +434,15 @@ Release-specific sources and uncertainty: [SWF and Flash Player history](SWF_HIS
 - [FP15 release](https://community.adobe.com/questions-638/9-9-2014-release-flash-player-15-701922)
 - [FP19 release](https://community.adobe.com/questions-638/9-21-2015-release-flash-player-19-708651)
 - [FP21 release](https://community.adobe.com/questions-638/5-12-2016-release-flash-player-21-711211)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
+<!-- source-links:end -->

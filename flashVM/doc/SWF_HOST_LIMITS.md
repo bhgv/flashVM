@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.3107 · StatusEvent.** Each successful unpaused [fvm_advance](FVM_ADVANCE.md) with an active AIR root, even with zero elapsed time, delivers at most one queued status to an AS3-created ExtensionContext after normal playback work. The [dispatcher](../src/capi/fre_dispatch.cpp) rotates extensions and instances before entering a listener. Each instance retains FIFO order. No listener runs under the registry lock. The listener may call dispose, which drops all remaining messages on that instance. Listener errors propagate with the event consumed. Explicitly created host contexts still use [manual dispatch](FVM_FRE_CONTEXT_DISPATCH_STATUS.md). A direct movie clip step does not poll. [Regression](../tests/fre_air.cpp) covers pause, reentry, exceptions, self-disposal and three simultaneous queues.
+
 The [AIR factory](FVM_FRE_EXTENSION_PUBLISH.md) limits one registration to a copied ID of 1 through 1024 bytes and a positive host-selected count of live AS3 instances. At capacity creation returns null without entering the initializer. [Tests](../tests/fre_air.cpp) exercise rejection, release and slot reuse.
 
 **0.3105 · [Local G8 bridge](G8_LOCAL_BRIDGE.md).** 90 cases passed on Linux x64 with CMake 3.10.3, a socket pair and loopback TCP. After an earlier undiagnosed channel failure, load tests reproduced two premature stops before submission. The fixture now checks both cancellation phases and never retries a possible effect. The local group covers neither a second machine nor the full AIR or physical GPU matrix.
@@ -498,6 +500,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_construct` | function | [include/flashvm/value.h:232](../include/flashvm/value.h#L232) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |

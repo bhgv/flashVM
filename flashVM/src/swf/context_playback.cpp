@@ -2,6 +2,8 @@
  * EN: Expose SWF import and advance the context-owned movie with elapsed host time.
  * RU: Предоставлять импорт SWF и продвигать фильм контекста по времени хоста.
  */
+#include "../avm2/fre_status.hpp"
+#include "air_profile.hpp"
 #include "../core/runtime.hpp"
 #include "../standard/movieclip_constants.h"
 #include "decode.hpp"
@@ -101,6 +103,22 @@ extern "C" FVM_Result fvm_stage_get_frame_rate(FVM_Context *context, double *out
 }
 
 
+/* [GC:] EN: Only successful, unpaused AIR playback may deliver guest
+ * messages. Keep the existing reentry guard through the last listener.
+ * RU: Доставлять уведомления только после успешного продвижения AIR без
+ * паузы. Удерживать защиту от повторного входа до последнего слушателя. */
+static FVM_Result finish_advance(FVM_Context *context, FVM_Result result)
+{
+    if (result == FVM_OK && context->fre_extensions && context->swf_root &&
+        !context->player9_system_paused && fvm_air::retained(context->swf_info.version))
+    {
+        result = fvm_fre_air_pump(context);
+    }
+    context->swf_advancing = false;
+    return result;
+}
+
+
 /* EN/RU: See flashvm/flashvm.h. / См. flashvm/flashvm.h. */
 extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
 {
@@ -117,9 +135,7 @@ extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
     if (context->player9_system_paused)
     {
         context->swf_advancing = true;
-        const FVM_Result result = fvm_avm1_poll_connections(context, 0);
-        context->swf_advancing = false;
-        return result;
+        return finish_advance(context, fvm_avm1_poll_connections(context, 0));
     }
     double rate = 0;
     const FVM_Result clock = fvm_stage_get_frame_rate(context, &rate);
@@ -138,9 +154,7 @@ extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
     {
         context->swf_frame_fraction = frames;
         context->swf_advancing = true;
-        const FVM_Result result = fvm_avm1_poll_connections(context, 0);
-        context->swf_advancing = false;
-        return result;
+        return finish_advance(context, fvm_avm1_poll_connections(context, 0));
     }
     FVM_Object *root;
     const FVM_Result loaded = fvm_swf_root(context, &root);
@@ -153,7 +167,5 @@ extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
      * RU: Учесть порцию до действий скрипта. После ошибки такты не повторяются. */
     context->swf_frame_fraction = frames - ticks;
     context->swf_advancing = true;
-    const FVM_Result result = fvm_movieclip_advance(context, root, ticks);
-    context->swf_advancing = false;
-    return result;
+    return finish_advance(context, fvm_movieclip_advance(context, root, ticks));
 }

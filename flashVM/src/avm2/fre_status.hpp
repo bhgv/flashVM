@@ -41,6 +41,13 @@ FVM_Result fvm_fre_proxy_script(FVM_Context *owner, FVM_Object *proxy,
     const FVM_Value *input, FVM_Value *output);
 
 
+/* [GC:] EN: Deliver at most one guest notification on an idle player tick.
+ * A listener may dispose any instance, including its own target.
+ * RU: Доставить не более одного уведомления AS3 при продвижении плеера.
+ * Слушатель вправе завершить любой экземпляр, включая свою цель. */
+FVM_Result fvm_fre_air_pump(FVM_Context *owner);
+
+
 /* [GC:] EN: Test a live target for EventDispatcher compatibility before taking
  * a message from the owner queue. This does not retain the target.
  * RU: Проверить живую цель target на совместимость с EventDispatcher до

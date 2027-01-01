@@ -1,5 +1,7 @@
 # FREDispatchStatusEventAsync
 
+**0.3107 · StatusEvent.** Каждый успешный вызов [fvm_advance](FVM_ADVANCE.ru.md) для активного корня AIR вне паузы, даже с нулевым временем, после обычной работы плеера доставляет не более одного уведомления в созданный из AS3 ExtensionContext. [Диспетчер](../src/capi/fre_dispatch.cpp) чередует расширения и экземпляры до входа в слушатель. У каждого экземпляра своя очередь FIFO. Во время вызова слушателя блокировка реестра снята. Слушатель вправе вызвать dispose, который удалит оставшиеся сообщения своего контекста. При исключении ошибка передаётся вызывающему, событие уже извлечено. Контексты, явно созданные хостом, по-прежнему используют [ручную доставку](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md). Прямой шаг MovieClip не опрашивает очередь. [Тест](../tests/fre_air.cpp) проверяет паузу, повторный вход, исключения, самоотзыв и три одновременные очереди.
+
 [English](FREDISPATCHSTATUSEVENTASYNC.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Чтение из хоста](FVM_FRE_CONTEXT_POLL_STATUS.ru.md)
 
 [R55 · Асинхронные события FRE в AVM2](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md)
@@ -71,6 +73,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `FVM_FRE_STATUS_LIMIT` | macro / define | [include/flashvm/fre.h:165](../include/flashvm/fre.h#L165) |
 | `FVM_FRE_STATUS_TEXT_LIMIT` | macro / define | [include/flashvm/fre.h:166](../include/flashvm/fre.h#L166) |
 <!-- source-links:end -->

@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3107 · R55.** [Dispatch AIR status events during playback](FVM_FRE_EXTENSION_PUBLISH.md). A successful [fvm_advance](../include/flashvm/flashvm.h#L97) delivers up to one notification, rotating among guest instances and extensions.
+
 **0.3106 · R55.** [Create and dispose AIR ExtensionContext instances](FVM_FRE_EXTENSION_PUBLISH.md). Publish an explicit owner-local ID for AS3, with a host-selected limit on simultaneous guests.
 
 **0.3105 · R55.** [FlashVM and DisVM in two processes](G8_LOCAL_BRIDGE.md). Select 90 local CTest cases covering both call directions, channels, VFS, launch and native module lifetime with the flashvm-g8-local label.
@@ -287,6 +289,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |

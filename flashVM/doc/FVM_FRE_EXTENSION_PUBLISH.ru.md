@@ -1,5 +1,7 @@
 # fvm_fre_extension_publish
 
+**0.3107 · StatusEvent.** Каждый успешный вызов [fvm_advance](FVM_ADVANCE.ru.md) для активного корня AIR вне паузы, даже с нулевым временем, после обычной работы плеера доставляет не более одного уведомления в созданный из AS3 ExtensionContext. [Диспетчер](../src/capi/fre_dispatch.cpp) чередует расширения и экземпляры до входа в слушатель. У каждого экземпляра своя очередь FIFO. Во время вызова слушателя блокировка реестра снята. Слушатель вправе вызвать dispose, который удалит оставшиеся сообщения своего контекста. При исключении ошибка передаётся вызывающему, событие уже извлечено. Контексты, явно созданные хостом, по-прежнему используют [ручную доставку](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md). Прямой шаг MovieClip не опрашивает очередь. [Тест](../tests/fre_air.cpp) проверяет паузу, повторный вход, исключения, самоотзыв и три одновременные очереди.
+
 [English](FVM_FRE_EXTENSION_PUBLISH.md) · [FRE](FRE_ADAPTER.ru.md) · [Заголовок](../include/flashvm/fre.h) · [Реализация](../src/capi/fre_factory.inc)
 
 Фильм AIR может выбрать тип контекста после явной публикации доверенной фабрики хостом. Сначала [откройте расширение](FVM_FRE_EXTENSION_OPEN.ru.md) или [проверьте пару библиотек ANE](FVM_FRE_EXTENSION_OPEN_ANE.ru.md). Используйте согласованное имя, для ANE укажите ID из дескриптора. К регистрации имеют доступ все фильмы AIR в этой VM, включая загруженные домены AIR. Недоверенный фильм размещайте в отдельной VM.
@@ -30,6 +32,17 @@ if (ctx != null) {
 
 Фабрика принимает тип в UTF-8 без внутренних нулей длиной до [FVM_FRE_NAME_LIMIT](../include/flashvm/fre.h#L15) байт. Пустая строка и null различаются. При отсутствии ID, исчерпании лимита и отказе инициализатора результат равен null. Неверный ID или тип вызывает ArgumentError. Ошибка выделения памяти передаётся вызывающему. Повторный dispose безвреден. Завершение отбрасывает ожидающие события и отзывает сохранённые функции. Для освобождения места явно вызывайте dispose. До этого или до закрытия расширения хостом экземпляры закреплены. [API AIR](https://airsdk.dev/reference/actionscript/3.0/flash/external/ExtensionContext.html) реализован частично. Динамическая загрузка пакетов, доступ к каталогу и полное соответствие ошибок SDK открыты. CTest flashvm_tests_fre_air проверяет SWF 44, 50 и 51 в интерпретаторе и JIT, в том числе извлечение метода dispose и завершение после отсоединения.
 
+Зарегистрируйте обработчик до возврата в плеер. В этом фрагменте слушатель закрывает контекст после первого успешного результата. Отправители должны прекратить использование отозванного токена.
+
+~~~as3
+ctx.addEventListener("status", function(event:Object):void {
+    trace(event.code, event.level);
+    if (event.code == "job.done") {
+        ctx.dispose();
+    }
+});
+~~~
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -39,6 +52,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_fre_extension_publish` | function | [include/flashvm/fre.h:161](../include/flashvm/fre.h#L161) |
 | `FVM_FRE_NAME_LIMIT` | macro / define | [include/flashvm/fre.h:15](../include/flashvm/fre.h#L15) |
 | `FVM_FREExtension` | struct | [src/capi/fre_context_private.hpp:16](../src/capi/fre_context_private.hpp#L16) |

@@ -1,5 +1,7 @@
 # AIR и SWF 44–51: дорожная карта совместимости R49–R55
 
+**0.3107 · R55.** [Доставка событий AIR при воспроизведении](FVM_FRE_EXTENSION_PUBLISH.ru.md). После успешного продвижения [fvm_advance](../include/flashvm/flashvm.h#L97) доставляет до одного уведомления с чередованием экземпляров AS3 и расширений.
+
 **0.3106 · R55.** [Создание и завершение ExtensionContext в AIR](FVM_FRE_EXTENSION_PUBLISH.ru.md). Хост явно публикует ID только в своей VM и задаёт число одновременных экземпляров AS3.
 
 **0.3105 · R55.** [FlashVM и DisVM в двух процессах](G8_LOCAL_BRIDGE.ru.md). Метка flashvm-g8-local выбирает 90 локальных проверок CTest. В набор входят вызовы в обе стороны, каналы, VFS, запуск и срок жизни модулей.
@@ -286,6 +288,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |

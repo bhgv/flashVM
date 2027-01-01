@@ -26,13 +26,13 @@ using namespace avm2_test;
 
 enum Key
 {
-    Class = 1, Create, Dispose, Call, Data, MethodName, FirstSlot
+    Class = 1, Create, Dispose, Call, Data, MethodName, Status, Add, Code, Target, Print, FirstSlot
 };
 enum Slot
 {
-    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, End
+    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, End
 };
-const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1}; /* Arguments / Аргументы. */
+const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1}; /* Arguments / Аргументы. */
 unsigned int starts; /* Native initializations / Инициализации. */
 unsigned int stops;  /* Finalizers / Финализаторы. */
 FREContext token;    /* Last live identity / Последний токен. */
@@ -45,8 +45,9 @@ FREContext token;    /* Last live identity / Последний токен. */
 Bytes film(unsigned char version)
 {
     const char *names[] = {"ExtensionContext", "createExtensionContext", "dispose", "call",
-        "actionScriptData", "read", "factory", "isContext", "use", "release", "save",
-        "extract", "bound", "flash.external"};
+        "actionScriptData", "read", "status", "addEventListener", "code", "target", "trace",
+        "factory", "isContext", "use", "release", "save",
+        "extract", "bound", "watch", "note", "retire", "fail", "flash.external"};
     const unsigned char package = sizeof(names) / sizeof(*names);
     const unsigned char header[] = {16,0,46,0,0,0,0,package+1};
     Bytes abc(header, header + sizeof(header));
@@ -88,9 +89,14 @@ Bytes film(unsigned char version)
     const unsigned char save[] = {0xd1,0xd2,0x61,Data,0x47};
     const unsigned char extract[] = {0xd1,0x66,Call,0x48};
     const unsigned char bound[] = {0xd1,0x66,Dispose,0x20,0x41,0,0x47};
-    const unsigned char *code[] = {make,is,use,release,save,extract,bound};
+    const unsigned char watch[] = {0xd1,0x2c,Status,0xd2,0x4f,Add,2,0x47};
+    const unsigned char note[] = {0x5d,Print,0xd1,0x66,Code,0x4f,Print,1,0x47};
+    const unsigned char retire[] = {0x5d,Print,0xd1,0x66,Code,0x4f,Print,1,
+        0xd1,0x66,Target,0x4f,Dispose,0,0x47};
+    const unsigned char fail[] = {0xd1,0x66,Code,0x03};
+    const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail};
     const size_t sizes[] = {sizeof(make),sizeof(is),sizeof(use),sizeof(release),
-        sizeof(save),sizeof(extract),sizeof(bound)};
+        sizeof(save),sizeof(extract),sizeof(bound),sizeof(watch),sizeof(note),sizeof(retire),sizeof(fail)};
     for (unsigned char i = 1; i < End; ++i)
     {
         body(abc, i, 3, arity[i]+1, 1, 1, code[i-1], sizes[i-1]);
@@ -154,6 +160,77 @@ FVM_Result run(FVM_Object *root, Slot slot, const FVM_Value *args, FVM_Value &ou
     FVM_ExecutionWorkScope work(root->owner);
     return fvm_avm2::invoke_function(root->owner, plan->entries[0].state.values[slot].object,
         receiver, arity[slot], args, 1024*1024, 0, work, out);
+}
+
+
+/* [GC:] EN: Create one scripted subscriber on root, retain only the native
+ * posting token. listener selects the closure to invoke on notification.
+ * RU: Создать подписчика AS3 на root и сохранить только токен отправителя.
+ * listener выбирает замыкание для обработки уведомления. */
+bool subscribe(FVM_Object *root, const char *identity, Slot listener, FREContext &address)
+{
+    FVM_Value args[2], values[2], unused;
+    CHECK(fvm_value_string(args, identity) == FVM_OK && fvm_value_string(args+1, "demo") == FVM_OK);
+    CHECK(run(root, Factory, args, values[0]) == FVM_OK && values[0].type == FVM_VALUE_OBJECT);
+    address = token;
+    FVM_AVM2Movie *plan = fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
+    values[1] = plan->entries[0].state.values[listener];
+    CHECK(run(root, Watch, values, unused) == FVM_OK);
+    return true;
+}
+
+
+/* EN: Post one short code to the supplied token, reporting queue admission.
+ * RU: Отправить короткий код по токену и вернуть результат постановки в очередь. */
+bool post(FREContext address, const char *code)
+{
+    return FREDispatchStatusEventAsync(address, reinterpret_cast<const uint8_t *>(code),
+        reinterpret_cast<const uint8_t *>("info")) == FRE_OK;
+}
+
+
+/* [GC:] EN: Check pause, zero-time polling, reentry protection, fair order,
+ * self-disposal and exceptions. No listener can replay a popped message.
+ * RU: Проверить паузу, нулевой шаг, запрет повторного входа, чередование,
+ * самоотзыв и исключение. Слушатель не повторяет извлечённое сообщение. */
+bool events(FVM_Context *owner, Trace &trace)
+{
+    FVM_FREExtension *left = 0;
+    FVM_FREExtension *right = 0;
+    CHECK(fvm_fre_extension_open(owner, open_extension, 0, &left) == FVM_OK);
+    CHECK(fvm_fre_extension_open(owner, open_extension, 0, &right) == FVM_OK);
+    CHECK(fvm_fre_extension_publish(left, "left", 2) == FVM_OK);
+    CHECK(fvm_fre_extension_publish(right, "right", 1) == FVM_OK);
+    FREContext a, b, c;
+    CHECK(subscribe(trace.root, "left", Retire, a));
+    CHECK(subscribe(trace.root, "left", Note, b));
+    CHECK(subscribe(trace.root, "right", Note, c));
+    CHECK(post(a, "A") && post(a, "discard") && post(b, "B") && post(b, "D"));
+    CHECK(post(c, "C") && post(c, "E"));
+    owner->player9_system_paused = true;
+    CHECK(fvm_advance(owner, 0) == FVM_OK && trace.lines.empty());
+    owner->player9_system_paused = false;
+    const char *expected[] = {"C","B","E","A","D"};
+    for (unsigned int i = 0; i < 5; ++i)
+    {
+        CHECK(fvm_gc_collect(owner, 0) == FVM_OK);
+        CHECK(fvm_advance(owner, i == 2 ? 100 : 0) == FVM_OK);
+        CHECK(trace.lines.size() == i+1 && trace.lines[i] == expected[i]);
+    }
+    CHECK(!post(a, "stale") && fvm_advance(owner, 0) == FVM_OK && trace.lines.size() == 5);
+    CHECK(subscribe(trace.root, "left", Fail, a) && post(a, "first") && post(a, "second"));
+    const char *messages[] = {"first","second"};
+    for (unsigned int i = 0; i < 2; ++i)
+    {
+        CHECK(fvm_advance(owner, 0) == FVM_EXCEPTION);
+        FVM_Value error;
+        CHECK(fvm_exception_get(owner, &error) == FVM_OK && error.type == FVM_VALUE_STRING);
+        CHECK(!std::strcmp(error.string, messages[i]));
+        CHECK(fvm_exception_clear(owner) == FVM_OK);
+    }
+    CHECK(fvm_advance(owner, 0) == FVM_OK);
+    CHECK(fvm_fre_extension_close(left) == FVM_OK && fvm_fre_extension_close(right) == FVM_OK);
+    return true;
 }
 
 
@@ -240,6 +317,7 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char versio
     CHECK(fvm_fre_context_create(extension, 0, &manual) == FVM_OK);
     CHECK(fvm_fre_extension_close(extension) == FVM_INVALID_ARGUMENT && stops == 3);
     CHECK(fvm_fre_context_dispose(manual) == FVM_OK && stops == 4);
+    CHECK(events(owner, trace) && starts == 9 && stops == 8);
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     CHECK(fvm_execution_get_stats(owner, &stats) == FVM_OK);
@@ -249,9 +327,9 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char versio
     {
         fvm_context_destroy(owner);
         owner = 0;
-        CHECK(stops == 4);
+        CHECK(stops == 8);
     }
-    CHECK(fvm_fre_extension_close(extension) == FVM_OK && starts == 5 && stops == 5);
+    CHECK(fvm_fre_extension_close(extension) == FVM_OK && starts == 9 && stops == 9);
     if (owner)
     {
         CHECK(fvm_fre_extension_publish(second, "org.demo", 1) == FVM_OK);

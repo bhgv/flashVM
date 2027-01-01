@@ -1,5 +1,7 @@
 # fvm_fre_context_object
 
+**0.3107 · StatusEvent.** Каждый успешный вызов [fvm_advance](FVM_ADVANCE.ru.md) для активного корня AIR вне паузы, даже с нулевым временем, после обычной работы плеера доставляет не более одного уведомления в созданный из AS3 ExtensionContext. [Диспетчер](../src/capi/fre_dispatch.cpp) чередует расширения и экземпляры до входа в слушатель. У каждого экземпляра своя очередь FIFO. Во время вызова слушателя блокировка реестра снята. Слушатель вправе вызвать dispose, который удалит оставшиеся сообщения своего контекста. При исключении ошибка передаётся вызывающему, событие уже извлечено. Контексты, явно созданные хостом, по-прежнему используют [ручную доставку](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md). Прямой шаг MovieClip не опрашивает очередь. [Тест](../tests/fre_air.cpp) проверяет паузу, повторный вход, исключения, самоотзыв и три одновременные очереди.
+
 Для [фабрики AIR](FVM_FRE_EXTENSION_PUBLISH.ru.md) копируется ID длиной от 1 до 1024 байт. Хост задаёт положительный лимит живых экземпляров AS3. При исчерпании лимита создание возвращает null без входа в инициализатор. [Тесты](../tests/fre_air.cpp) проверяют отказ, завершение и повторное использование места.
 
 **0.3104 · Общие данные.** На [объекте, выданном хостом](FVM_FRE_CONTEXT_OBJECT.ru.md), используйте `ctx.actionScriptData = value` или `ctx["actionScriptData"]`. [Чтение](FREGETCONTEXTACTIONSCRIPTDATA.ru.md) и [запись](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) в FRE обращаются к тому же значению. Начальное значение null. Данные хоста и других контекстов независимы. Допустимы null, Boolean, Number, корректные строки UTF-8 явной длины и поддерживаемые локальные объекты FRE. Объект закрепляется с сохранением идентичности. Строка копируется вместе с внутренними нулями. Новое значение проверяется до освобождения старого. При неподдерживаемом типе или нехватке бюджета FRE сохраняются прежние данные. После закрытия контекста сохранённые ссылки теряют доступ.
@@ -21,7 +23,7 @@ function share(ctx:*):void {
 FVM_Result fvm_fre_context_object(FVM_FREContext *context, FVM_Object **out);
 ~~~
 
-Передайте объект в AS3 как динамически типизированное значение. Вызов context.call("change", 2) и обращение context["call"]("change", 2) используют [одну Function](FVM_FRE_CONTEXT_DISPATCHER.ru.md). Свойство call хранит закрытую отзываемую функцию. Обычные EventDispatcher такого метода не получают. Слушатель status устанавливается через addEventListener. Для доставки одного сообщения вызовите [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md) с этим же объектом. Получатель видит его в target и currentTarget. Автоматического опроса очереди нет.
+Передайте объект в AS3 как динамически типизированное значение. Вызов context.call("change", 2) и обращение context["call"]("change", 2) используют [одну Function](FVM_FRE_CONTEXT_DISPATCHER.ru.md). Свойство call хранит закрытую отзываемую функцию. Обычные EventDispatcher такого метода не получают. Слушатель status устанавливается через addEventListener. Для доставки одного сообщения вызовите [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md) с этим же объектом. Получатель видит его в target и currentTarget. Для этого объекта хоста используется ручной опрос.
 
 Слинкуйте хост C89 с flashvm. Передайте живой context и отдельный выход out в потоке владельца вне сборки мусора и чужих вызовов. [FVM_OK](../include/flashvm/flashvm.h#L44) возвращает один и тот же заимствованный объект на каждый запрос. Разные контексты имеют разные объекты. Сборщик удерживает объект до [удаления контекста](FVM_FRE_CONTEXT_DISPOSE.ru.md). Сохранившийся у гостя вызов после отзыва даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Хост отвечает за создание и удаление. Отдавайте этот объект только гостю, которому разрешена вся таблица функций.
 
@@ -36,6 +38,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:199](../include/flashvm/fre.h#L199) |
 | `fvm_fre_context_object` | function | [include/flashvm/fre.h:217](../include/flashvm/fre.h#L217) |
 | `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:52](../src/capi/fre_context_private.hpp#L52) |

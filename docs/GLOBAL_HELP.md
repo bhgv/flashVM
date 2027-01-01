@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3107 · R55.** [Dispatch AIR status events during playback](../flashVM/doc/FVM_FRE_EXTENSION_PUBLISH.md). A successful fvm_advance delivers up to one notification, rotating among guest instances and extensions.
+
 **0.3106 · R55.** [Create and dispose AIR ExtensionContext instances](../flashVM/doc/FVM_FRE_EXTENSION_PUBLISH.md). Publish an explicit owner-local ID for AS3, with a host-selected limit on simultaneous guests.
 
 **0.3105 · R55.** [FlashVM and DisVM in two processes](../flashVM/doc/G8_LOCAL_BRIDGE.md). Select 90 local CTest cases covering both call directions, channels, VFS, launch and native module lifetime with the flashvm-g8-local label.

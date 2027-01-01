@@ -1,5 +1,7 @@
 # fvm_fre_extension_publish
 
+**0.3107 · StatusEvent.** Each successful unpaused [fvm_advance](FVM_ADVANCE.md) with an active AIR root, even with zero elapsed time, delivers at most one queued status to an AS3-created ExtensionContext after normal playback work. The [dispatcher](../src/capi/fre_dispatch.cpp) rotates extensions and instances before entering a listener. Each instance retains FIFO order. No listener runs under the registry lock. The listener may call dispose, which drops all remaining messages on that instance. Listener errors propagate with the event consumed. Explicitly created host contexts still use [manual dispatch](FVM_FRE_CONTEXT_DISPATCH_STATUS.md). A direct movie clip step does not poll. [Regression](../tests/fre_air.cpp) covers pause, reentry, exceptions, self-disposal and three simultaneous queues.
+
 [Русский](FVM_FRE_EXTENSION_PUBLISH.ru.md) · [FRE](FRE_ADAPTER.md) · [Header](../include/flashvm/fre.h) · [Source](../src/capi/fre_factory.inc)
 
 An AIR movie can choose a context type only after the owner has published a trusted factory. First [open the extension](FVM_FRE_EXTENSION_OPEN.md) or [verify its ANE pair](FVM_FRE_EXTENSION_OPEN_ANE.md). Pass the ID agreed with your extension, using the descriptor ID for ANE. The registration is shared by AIR code in this VM, including loaded AIR domains. Keep untrusted movies in a separate VM.
@@ -30,6 +32,17 @@ if (ctx != null) {
 
 The factory accepts a UTF-8 type without internal NUL up to [FVM_FRE_NAME_LIMIT](../include/flashvm/fre.h#L15) bytes. Empty and null remain distinct. Unknown IDs, exhausted quotas and rejected initializers return null. Invalid IDs and types raise ArgumentError. Allocation failures propagate. Calling dispose again is harmless. It drops pending status messages and revokes saved callbacks. Release instances explicitly to return capacity. Guests stay pinned until disposal or host close. The [AIR API](https://airsdk.dev/reference/actionscript/3.0/flash/external/ExtensionContext.html) is partially covered. Dynamic package loading, directory access and full SDK error mapping remain open. The CTest flashvm_tests_fre_air exercises SWF 44, 50 and 51 in the interpreter and JIT, including an extracted dispose method and cleanup after detach.
 
+Register before yielding to the player. The listener below closes the context after the first successful result. Native producers must stop using a retired token.
+
+~~~as3
+ctx.addEventListener("status", function(event:Object):void {
+    trace(event.code, event.level);
+    if (event.code == "job.done") {
+        ctx.dispose();
+    }
+});
+~~~
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -39,6 +52,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_fre_extension_publish` | function | [include/flashvm/fre.h:161](../include/flashvm/fre.h#L161) |
 | `FVM_FRE_NAME_LIMIT` | macro / define | [include/flashvm/fre.h:15](../include/flashvm/fre.h#L15) |
 | `FVM_FREExtension` | struct | [src/capi/fre_context_private.hpp:16](../src/capi/fre_context_private.hpp#L16) |

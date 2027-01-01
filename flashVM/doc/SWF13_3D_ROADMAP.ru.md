@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3107 · R55.** [Доставка событий AIR при воспроизведении](FVM_FRE_EXTENSION_PUBLISH.ru.md). После успешного продвижения [fvm_advance](../include/flashvm/flashvm.h#L97) доставляет до одного уведомления с чередованием экземпляров AS3 и расширений.
+
 **0.3106 · R55.** [Создание и завершение ExtensionContext в AIR](FVM_FRE_EXTENSION_PUBLISH.ru.md). Хост явно публикует ID только в своей VM и задаёт число одновременных экземпляров AS3.
 
 **0.3105 · R55.** [FlashVM и DisVM в двух процессах](G8_LOCAL_BRIDGE.ru.md). Метка flashvm-g8-local выбирает 90 локальных проверок CTest. В набор входят вызовы в обе стороны, каналы, VFS, запуск и срок жизни модулей.
@@ -532,3 +534,15 @@ Modern AIR docs provide useful API descriptions, but exact Player 9–32 signatu
 - [FP15 release](https://community.adobe.com/questions-638/9-9-2014-release-flash-player-15-701922)
 - [FP19 release](https://community.adobe.com/questions-638/9-21-2015-release-flash-player-19-708651)
 - [FP21 release](https://community.adobe.com/questions-638/5-12-2016-release-flash-player-21-711211)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
+<!-- source-links:end -->
