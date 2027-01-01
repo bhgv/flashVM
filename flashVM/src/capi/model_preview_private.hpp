@@ -6,10 +6,8 @@
 #define FVM_MODEL_PREVIEW_PRIVATE_HPP
 #include "../standard/bitmap_state.hpp"
 
-#define FVM_PREVIEW_STL_TEXT_LIMIT 131072U /* DisVM text bytes / Текст DisVM в байтах. */
 #define FVM_PREVIEW_STL_HEADER 84U /* Header and count / Заголовок и счётчик. */
 #define FVM_PREVIEW_STL_RECORD 50U /* One binary facet / Одна двоичная грань. */
-#define FVM_PREVIEW_STL_LIMIT (FVM_PREVIEW_STL_HEADER + FVM_PREVIEW_STL_RECORD*FVM_PREVIEW_FACES) /* Bytes / Байты. */
 
 
 /* [GC:] EN: The caller holds a live writable bitmap in context and stable GLB

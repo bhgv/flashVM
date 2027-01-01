@@ -19,6 +19,7 @@ package {
         public function DesktopView() {
             super();
             this.palette();
+            this.nativeRig();
             this.rotated();
             this.boundaries();
             this.wave();
@@ -61,6 +62,48 @@ package {
         }
 
 
+        // EN: Exercise the native solver directly, including a straight limb and
+        // a rejected update. A wrong parent must not change previously drawn pixels.
+        // RU: Проверить нативное решение для прямой конечности и отказ обновления.
+        // Неверный родитель не должен менять результат предыдущей позы.
+        private function nativeRig():void {
+            var image:* = new BitmapData(32,32,true,0);
+            var vertices:* = [[-0.25,-0.25,0],[0.25,-0.25,0],[0,0.25,0]];
+            var matrix:* = [1,0,0,0,1,0,0,0,1];
+            var bind:* = [1,0,0,0,1,0,0,0,1,0,0,0,0,0,0];
+            var origin:* = [0,0,0];
+            var step:* = [0.5,0,0];
+            var joints:* = [["root",-1,origin,0,0,null,matrix],["base",0,origin,0,0,null,matrix],
+                ["middle",1,step,0,0,null,matrix],["tip",2,[1,0,0],0,0,null,matrix]];
+            var frame:* = [[origin,matrix],[origin,matrix],[step,matrix],[step,matrix]];
+            var camera:* = [0,0,8,16,16];
+            image.setSkinnedModel3D(vertices,[[0,1,2,16711680]],[[0,1],[0,1],[0,1]],[bind,bind,bind,bind]);
+            var q:* = [0,0,0,1];
+            var lower:* = [[origin,matrix,q],[origin,matrix,q],[step,matrix,q],[step,matrix,q]];
+            var upper:* = [[step,matrix,[0,0,1,0]],[origin,matrix,[0,0,0,-1]],[step,matrix,q],[step,matrix,q]];
+            var mid:* = image.solveRig3D(joints,lower,[],upper,0.5);
+            trace("native blend " + this.near(mid[3],0.25,1,0) + " " +
+                image.solveRig3D(joints,lower,[],upper,1.1) + " " + image.solveRig3D(joints,lower,[],frame,0.5));
+            var fk:* = image.solveRig3D(joints,frame,[]);
+            var ik:* = image.solveRig3D(joints,frame,[3,2,0.5,0.5,0]);
+            var one:* = image.solveRig3D(joints,frame,[3,1,0,0,0]);
+            trace("native solve " + this.near(fk[3],1,0,0) + " " + this.near(ik[3],0.5,0.5,0) +
+                " " + this.near(one[3],0,0,0) + " " + (one[4] == 2));
+            frame[0] = [[1,0,0],matrix];
+            var moved:* = image.solveRig3D(joints,frame,[]);
+            trace("native move " + this.near(moved[3],2,0,0) + " " + (image.drawModel3D(camera) > 0) +
+                " " + (image.getPixel32(24,16) != 0));
+            frame[0] = [origin,matrix];
+            trace("native reject " + image.solveRig3D(joints,frame,[3,2,0,0,0]) + " " +
+                image.solveRig3D(joints,frame,[4,1,1,1,1]) + " " + image.solveRig3D(joints,frame,[3,1,101,0,0]));
+            var broken:* = joints[1];
+            broken[1] = 2;
+            trace("native cycle " + image.solveRig3D(joints,frame,[]) + " " +
+                (image.drawModel3D(camera) > 0) + " " + (image.getPixel32(24,16) != 0));
+            image.dispose();
+        }
+
+
         // EN: Compare point p to the expected position x,y,z, tolerating roundoff.
         // RU: Сравнить точку p с ожидаемой позицией x,y,z с допуском на округление.
         private function near(p:*,x:Number,y:Number,z:Number):Boolean {
@@ -79,7 +122,13 @@ package {
                 "triangles\nink\n1 1 0 0 0 1 0 0 0\n0 -1 0 0 0 1 0 0 0 2 0 0.5 1 0.5\n" +
                 "0 0 0 1 0 1 0 0 0\nink\n0 -1 0 0 0 1 0 0 0\n0 1 0 0 0 1 0 0 0\n" +
                 "0 0 0 -1 0 1 0 0 0\nend\n";
-            trace("load " + mesh.parse(text) + " " + mesh.frameCount);
+            // EN: Put the first required record beyond the former file cutoff.
+            // RU: Первый обязательный элемент находится за прежним пределом файла.
+            var comment:String = "#";
+            while (comment.length < 262144) {
+                comment = comment + comment;
+            }
+            trace("load " + mesh.parse(comment + "\n" + text) + " " + mesh.frameCount);
             var joints:* = mesh.joints;
             var posed:* = mesh.posedJoints;
             var points:* = mesh.points;

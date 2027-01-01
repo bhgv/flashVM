@@ -171,10 +171,9 @@ init()
     jobs <-= syntax->Request(202, -1, syntax->ActionScript, changed, 0);
     result = <-answers;
     require(result.status == syntax->Invalid && len result.tokens == 0, "invalid job is atomic");
-    oversized := array[syntax->MaxCharacters+1] of { * => byte 'x' };
-    jobs <-= syntax->Request(203, 203, syntax->ActionScript, string oversized, 0);
+    jobs <-= syntax->Request(203, 203, -1, changed, 0);
     result = <-answers;
-    require(result.status == syntax->TooLarge && len result.tokens == 0, "quota job is atomic");
+    require(result.status == syntax->Invalid && len result.tokens == 0, "invalid profile is atomic");
     jobs <-= syntax->Request(204, 204, syntax->ActionScript, changed, 0);
     result = <-answers;
     require(result.status == syntax->Ok && result.scanned == 0 && result.reused > 600,

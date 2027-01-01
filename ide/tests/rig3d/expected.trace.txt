@@ -2,6 +2,11 @@ upload false true
 skin reject false false false false false
 skin move true true true true
 skin clear true false true true true
+native blend true false false
+native solve true true true true
+native move true true true
+native reject false false false
+native cycle false true true
 load true 3
 bind my root true true true true
 select true 1 4

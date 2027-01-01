@@ -12,6 +12,11 @@ extern "C"
 #endif
 
 
+/* EN: Read private preview counters for the current EGL generation without touching GL.
+ * RU: Получить счётчики просмотра текущего поколения EGL без обращения к GL. */
+void fvm_graphics_skin_stats(const FVM_GraphicsDevice *device, size_t *draws, size_t *uploads);
+
+
 /* EN: Select a renderer without retiring buffers. A missing driver leaves CPU usable.
  * RU: Сменить рендерер с сохранением буферов. Без драйвера работает CPU. */
 void fvm_graphics_accelerate(FVM_GraphicsDevice *device, int policy);

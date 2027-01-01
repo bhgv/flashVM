@@ -118,6 +118,13 @@ class BitmapOperation
     FVM_Result model_row(const FVM_Value &array, unsigned long index, double *fields,
         unsigned long capacity, unsigned long &length);
 
+    /* [GC:] EN: Read rooted joint and frame rows plus a goal and optional sample pair from argc values. Solve on the
+     * owner and return the new joints in out, or false with target unchanged.
+     * RU: Прочитать суставы, кадры и цель из argc значений в потоке владельца. В out выдать
+     * позиции суставов или false без изменения модели target. */
+    FVM_Result solve_rig(FVM_Object &target, const FVM_Value *values, size_t argc, FVM_Value &out);
+
+
     /* [GC:] EN: Replace private geometry only after all rooted inputs pass validation.
      * arrays is 1 for a new palette, 2 for static geometry or 4 with weights and palette.
      * RU: Проверить все входные корни. arrays равно 1 для новой позы, 2 для статической

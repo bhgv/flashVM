@@ -78,7 +78,19 @@ package {
             }
             result = image.drawMesh3D(many);
             many.push(0,0,0, 1,0,0, 0,1,0, 0xffffff);
-            trace("batch " + (result > 0) + " " + image.drawMesh3D(many));
+            trace("batch " + (result > 0) + " " + (image.drawMesh3D(many) > 0));
+            // EN: Keep the near red triangle across the U16 boundary and draw
+            // a new green pixel in the second batch. The blue triangle is behind red.
+            // RU: Сохранить ближнюю красную грань при переходе границы U16.
+            // Вторая порция добавляет зелёную грань и синюю позади красной.
+            many.push(0,0,0.1, 8,0,0.1, 0,8,0.1, 0xff0000);
+            for (i = 4098; i < 21845; i = i + 1) {
+                many.push(0,0,0, 1,0,0, 0,1,0, 0x123456);
+            }
+            many.push(0,0,0.9, 8,0,0.9, 0,8,0.9, 0x0000ff);
+            many.push(8,8,0.5, 16,8,0.5, 8,16,0.5, 0x00ff00);
+            result = image.drawMesh3D(many);
+            trace("batches " + (result > 0) + " " + image.getPixel(2,2) + " " + image.getPixel(10,10));
         }
 
 

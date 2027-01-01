@@ -5,6 +5,9 @@
  * проекции, освещения граней и пересборки геометрии в AS при работе GPU.
  */
 #include "bitmap.hpp"
+#include "data_literals.hpp"
+#include "../standard/bitmap_rig.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "bitmap_model_render.hpp"
 #include "bitmap_model_wire.hpp"
 #include "activation.hpp"
@@ -15,7 +18,7 @@
 #include "../standard/bitmap_state.hpp"
 #include "../standard/bitmap_preview_model.hpp"
 #include "../capi/graphics_acceleration.h"
-#include "../capi/preview_bounds.hpp"
+#include "../capi/preview_skin_bounds.hpp"
 #include "../capi/model_texture_host.h"
 #include "flashvm/graphics_target.h"
 #include "flashvm/stage3d_renderer.h"
@@ -74,7 +77,6 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
             bitmap.preview_first_corners.begin(),bitmap.preview_projection.size(),bitmap.preview_projection.begin());
     }
     fvm_detail::vector<unsigned char> packed(count * FVM_MESH_STRIDE);
-    fvm_detail::vector<unsigned char> indices(count * 2U);
     for (size_t i = 0; i < count; i += 3)
     {
         double row[FVM_MESH_FIELDS];
@@ -98,8 +100,6 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
                 colors[j] = std::equal(corner.normal,corner.normal+3,v.normal) &&
                     std::equal(corner.color,corner.color+3,v.color) ? colors[0] : shade(camera,v);
             }
-            indices[2U*(i+j)] = static_cast<unsigned char>(i+j);
-            indices[2U*(i+j)+1U] = static_cast<unsigned char>((i+j) >> 8);
         }
         row[9] = colors[0];
         const bool varying = colors[0] != colors[1] || colors[0] != colors[2];
@@ -112,7 +112,7 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
     FVM_Result result = mesh_detail::prepare(host, bitmap.width, bitmap.height, true);
     if (result == FVM_OK)
     {
-        result = mesh_detail::submit(host.mesh, work, count, packed.begin(), indices.begin());
+        result = mesh_detail::submit(host.mesh, work, count, packed.begin());
     }
     if (result == FVM_OK)
     {
@@ -124,7 +124,9 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
 }
 
 
+#include "bitmap_skin_bounds.inc"
 #include "bitmap_skin.inc"
+#include "bitmap_rig.inc"
 
 
 /* [GC:] EN/RU: Contract/Договор — bitmap.hpp. */
@@ -141,7 +143,14 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
         {
             return FVM_OK;
         }
-        const FVM_Result result = frame_.array_scan_length(values[i], lengths[update ? 3 : i]);
+        unsigned long &length = lengths[update ? 3 : i];
+        const FVM_Result result = frame_.array_scan_length(values[i], length);
+        /* EN: Reject sparse outer arrays before allocating from a guest length.
+         * RU: Проверить заполнение внешних массивов до выделения памяти по длине из AS. */
+        if (result == FVM_OK && length > values[i].object->indexed.size())
+        {
+            return FVM_OK;
+        }
         if (result != FVM_OK)
         {
             return result;
@@ -171,6 +180,11 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     {
         return apply_pose(target, palette, script.work, out);
     }
+    if (lengths[0] > static_cast<size_t>(-1) / sizeof(FvmSkinPoint) ||
+        lengths[1] > static_cast<size_t>(-1) / (3U * sizeof(FvmPreviewVertex)))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
     FvmBitmapSkin source;
     if (skin)
     {
@@ -180,12 +194,12 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     }
     fvm_detail::vector<FvmPreviewPoint> points(lengths[0]);
     fvm_detail::vector<FvmPreviewVertex> vertices(lengths[1]*3U);
-    fvm_detail::vector<uint16_t> input_to_point(lengths[0]);
-    fvm_detail::vector<uint16_t> corner_points(vertices.size());
-    fvm_detail::vector<uint16_t> first_corners;
+    fvm_detail::vector<uint32_t> input_to_point(lengths[0]);
+    fvm_detail::vector<uint32_t> corner_points(vertices.size());
+    fvm_detail::vector<uint32_t> first_corners;
     for (size_t i = 0; i < input_to_point.size(); ++i)
     {
-        input_to_point[i] = UINT16_MAX;
+        input_to_point[i] = UINT32_MAX;
     }
     for (unsigned int stream = 0; stream < 2; ++stream)
     {
@@ -206,7 +220,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
                     FvmSkinPoint &p = source.points[i];
                     std::copy(fields, fields+3, p.rest);
                     result = model_row(values[2], i, p.links, FVM_SKIN_LINK_FIELDS, p.length);
-                    if (result != FVM_OK || !skin_point(fields, p.links, p.length, palette))
+                    if (result != FVM_OK || !fvm_skin_point(fields, p.links, p.length, palette))
                     {
                         return result;
                     }
@@ -231,12 +245,12 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
                         return FVM_OK;
                     }
                     indices[j] = static_cast<size_t>(fields[j]);
-                    uint16_t &point = input_to_point[indices[j]];
+                    uint32_t &point = input_to_point[indices[j]];
                     const size_t corner = i*3U+j;
-                    if (point == UINT16_MAX)
+                    if (point == UINT32_MAX)
                     {
-                        point = static_cast<uint16_t>(first_corners.size());
-                        first_corners.push_back(static_cast<uint16_t>(corner));
+                        point = static_cast<uint32_t>(first_corners.size());
+                        first_corners.push_back(static_cast<uint32_t>(corner));
                     }
                     corner_points[corner] = point;
                 }
@@ -258,6 +272,11 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     if (!bitmap || bitmap->disposed || bitmap->deferred)
     {
         return FVM_OK;
+    }
+    if (skin)
+    {
+        skin_batches(source,first_corners.size());
+        source.revision = target.owner->stage3d_host.next_preview_revision();
     }
     fvm_preview_commit_model(*target.owner, *bitmap, vertices, corner_points, first_corners);
     bitmap->skin.swap(source);
@@ -309,7 +328,14 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
             return result;
         }
         FvmPreviewRect region = {0,0,0,0};
-        if (samples(camera, bitmap->preview_vertices.begin(), count, bitmap->width, bitmap->height,
+        const bool rig = !wire && !bitmap->skin.palette.empty() &&
+            fvm_preview::skin_samples(bitmap->skin,camera,bitmap->width,bitmap->height,region)
+            <= FVM_GRAPHICS_DRAW_MAX_SAMPLES;
+        if (!rig && !bitmap->skin.palette.empty() && !fvm_materialize_skin(bitmap,bitmap->skin.palette))
+        {
+            return FVM_OK;
+        }
+        if (rig || samples(camera, bitmap->preview_vertices.begin(), count, bitmap->width, bitmap->height,
             wire, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
         {
             result = fvm_bitmap_publish_write(target);
@@ -361,6 +387,41 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
     }
     FVM_GraphicsDevice *device = host.mesh;
     const unsigned long before = device->renderer.gles_draws;
+    if (!bitmap->skin.palette.empty())
+    {
+        FvmPreviewRect region = {0,0,0,0};
+        if (!wire && device->renderer.gles)
+        {
+            const unsigned long bound = fvm_preview::skin_samples(bitmap->skin,camera,bitmap->width,bitmap->height,region);
+            if (bound <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
+            {
+                host.prepare_preview_rgba(bitmap->pixels.size());
+                if (fvm_graphics_preview(device,bitmap->preview_vertices.begin(),count,camera,bitmap->width,
+                    bitmap->height,bitmap->transparent,host.preview_rgba.begin(),false,&region,
+                    bitmap->preview_revision,&bitmap->skin))
+                {
+                    result = work.step(bound);
+                    if (result != FVM_OK)
+                    {
+                        return result;
+                    }
+                    bitmap->pixels.swap(host.preview_rgba);
+                    if (device->renderer.gles_draws != ULONG_MAX)
+                    {
+                        ++device->renderer.gles_draws;
+                    }
+                    fvm_value_number(&out,device->renderer.hardware ? 3 : 2);
+                    return fvm_bitmap_publish_write(target);
+                }
+            }
+        }
+        /* EN: A lost driver or a loose bound must draw the new pose, never stale corners.
+         * RU: При потере драйвера или неточной границе выводить новую позу, а не старые углы. */
+        if (!fvm_materialize_skin(bitmap,bitmap->skin.palette))
+        {
+            return FVM_OK;
+        }
+    }
     bool projected = false;
     if (device->renderer.gles || (wire && cpu_wire))
     {

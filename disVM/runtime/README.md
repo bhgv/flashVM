@@ -176,7 +176,7 @@ endpoint. Guest supervisor capabilities and portable priority control remain pen
 unmount and retained file/module operations; full provider VFS remains pending. See [current API readiness and
 next control-plane contracts](CONTROL-PLANE.md).
 
-The standalone executable owns one bounded 64 MiB arena. Stable block headers
+The standalone executable reserves a contiguous arena up to the aligned signed block extent. It retries smaller reservations on failure. Stable block headers
 allow the retained Inferno RC and cycle collector to traverse it; first-fit
 allocation currently splits blocks without coalescing, so fragmentation can hit
 the limit. The allocator is private to this experimental host and can be replaced.

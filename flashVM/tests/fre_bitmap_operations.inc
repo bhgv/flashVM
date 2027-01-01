@@ -103,7 +103,7 @@ bool clone_budget(FVM_Context *owner, FVM_Value &input, FVM_BitmapState &bitmap)
             bitmap.skin.faces[0].indices[1] = 1;
         }
         const unsigned long total = base + (scenario ? 3U*(sizeof(FvmPreviewVertex)+
-            2U*sizeof(uint16_t)+sizeof(FvmPreviewProjected)) : 0U) +
+            2U*sizeof(uint32_t)+sizeof(FvmPreviewProjected)) : 0U) +
             (scenario == 2 ? 3U*sizeof(FvmSkinPoint)+sizeof(FvmSkinFace) : 0U);
         for (unsigned i = 0; i < 2; ++i)
         {

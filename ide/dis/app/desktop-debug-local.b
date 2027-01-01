@@ -187,7 +187,7 @@ localincludebefore(desktop: ref DesktopState, path: string): string
             return string data;
         }
     }
-    (status, before) := desktop.files->read(desktop.sys, path, Idefileops->MaxBytes);
+    (status, before) := desktop.files->read(desktop.sys, path, Idefileops->WholeFile);
     if (status == Idefileops->Ok) {
         return before;
     }

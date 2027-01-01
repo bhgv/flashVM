@@ -7,14 +7,17 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define FVM_PREVIEW_FACES 4096U /* Maximal preview triangles / Предел граней. */
-#define FVM_PREVIEW_POINTS (FVM_PREVIEW_FACES * 3U) /* Unique input points / Вершины. */
+/* EN: Six GLsizei edge indices per face. Point maps reserve UINT32_MAX.
+ * RU: Шесть индексов рёбер GLsizei на грань. UINT32_MAX служит признаком пустого слота. */
+#define FVM_PREVIEW_FACES (INT32_MAX / 6U)
+#define FVM_PREVIEW_POINTS UINT32_MAX
 #define FVM_PREVIEW_RADIUS 3.0 /* Camera at z=4, near plane at w=1 / Ближняя плоскость. */
 #define FVM_PREVIEW_ANGLE 3600.0 /* Absolute angle in degrees / Модуль угла в градусах. */
 #define FVM_PREVIEW_ZOOM 1024.0 /* Radius in pixels / Радиус в пикселях. */
 #define FVM_PREVIEW_CENTRE 4096.0 /* Maximum centre offset in pixels / Смещение центра. */
 
 struct FVM_GraphicsDevice;
+struct FvmBitmapSkin;
 
 
 /* EN: Expanded corners retain independent normals and RGB (0..255).
@@ -74,5 +77,5 @@ struct FvmPreviewRect
 bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false,
-    const FvmPreviewRect *region = 0, uint64_t revision = 0);
+    const FvmPreviewRect *region = 0, uint64_t revision = 0, const FvmBitmapSkin *skin = 0);
 #endif

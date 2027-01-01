@@ -26,7 +26,7 @@ bool triangle(const double *row, unsigned int width, unsigned int height, unsign
 /* EN: Draw borrowed packed geometry to private reference storage.
  * RU: Вывести заимствованную упакованную геометрию в закрытую цель. */
 FVM_Result submit(FVM_GraphicsDevice *device, FVM_ExecutionWorkScope &work, size_t count,
-    const unsigned char *vertices, const unsigned char *indices);
+    const unsigned char *vertices);
 }
 }
 #endif

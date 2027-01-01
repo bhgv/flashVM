@@ -58,7 +58,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.startpage = paired && path == "";
     source := "";
     initialkind := workspacekind(path);
-    limit := Idefileops->MaxBytes;
+    limit := Idefileops->WholeFile;
     if (initialkind == desktop.panes->Vector) {
         limit = Idevector->MaxSVG;
     }

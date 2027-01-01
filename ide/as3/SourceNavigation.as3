@@ -162,7 +162,7 @@ package desktop {
                 this.focusQuery = false;
             }
             var valid:Boolean = symbolIndex.hasPage(field.text, query.text);
-            return this.paint(width, height, valid, symbolIndex.tab == 0 && field.length > 131072) || changed;
+            return this.paint(width, height, valid) || changed;
         }
 
 
@@ -200,9 +200,9 @@ package desktop {
 
         // EN: Repaint only when the dock size or accepted results change.
         // RU: Перерисовывать после смены размера либо подтверждённых результатов.
-        private function paint(width:Number, height:Number, valid:Boolean, limited:Boolean):Boolean {
+        private function paint(width:Number, height:Number, valid:Boolean):Boolean {
             var symbolIndex:* = this.index;
-            var key:String = symbolIndex.version + "/" + symbolIndex.tab + "/" + width + "/" + height + "/" + valid + "/" + limited + "/" + this.russian + "/" + symbolIndex.filter + "/" + symbolIndex.cursor;
+            var key:String = symbolIndex.version + "/" + symbolIndex.tab + "/" + width + "/" + height + "/" + valid + "/" + this.russian + "/" + symbolIndex.filter + "/" + symbolIndex.cursor;
             if (key == this.drawn) {
                 return false;
             }
@@ -253,8 +253,7 @@ package desktop {
                     }
                 }
             } else {
-                text = limited ? (ru ? "Лимит файла" : "File size limit") :
-                    valid ? (ru ? "Совпадений нет" : "No matches") : (ru ? "Поиск…" : "Indexing…");
+                text = valid ? (ru ? "Совпадений нет" : "No matches") : (ru ? "Поиск…" : "Indexing…");
                 this.tile(text, 5, 73, width - 10, 19, 0xdce5ee);
             }
             this.tile("‹", 5, height - 19, 22, 18, valid && symbolIndex.first > 0 ? 0xf6f8fc : 0xdce5ee);

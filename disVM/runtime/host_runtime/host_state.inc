@@ -106,7 +106,9 @@ extern int dvm_editor_attached(void);
 extern void dvm_editor_stop(void);
 #endif
 
-#define ARENA_BYTES (64UL * 1024UL * 1024UL) /* Bounded experimental heap arena. */
+/* EN: Bhdr.csize is a signed int. Reserve aligned address space before any Prog starts.
+ * RU: Bhdr.csize имеет тип int. Резервируем выровненные адреса до запуска Prog. */
+#define ARENA_BYTES ((ulong)INT_MAX & ~15UL)
 #define PROCESS_MAX DVM_RUNTIME_PROCESS_MAX  /* Maximum simultaneous Limbo processes. */
 
 #include "heap_pool.h"

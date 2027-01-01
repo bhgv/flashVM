@@ -59,7 +59,7 @@ contender(commands: chan of core->Request, id: int, text: string, done: chan of 
 }
 
 
-# Exercise exact character bounds, immutable channel values and serial conflict resolution.
+# Exercise large documents, immutable channel values and serial conflict resolution.
 init()
 {
     sys = load Sys Sys->PATH;
@@ -67,23 +67,17 @@ init()
     require(core != nil, "load core");
     commands := core->start();
     huge := "中";
-    while(len huge < core->MaxCharacters)
+    # EN: Cross both former document and UTF-8 transfer budgets.
+    # RU: Перейти обе старые границы документа и передачи UTF-8.
+    while(len huge < 2097152)
     {
         huge += huge;
     }
-    require(len huge == core->MaxCharacters, "Unicode character limit fixture");
-    result := exchange(commands, 1, core->Open, 0, 0, 0, huge + "x");
-    require(result.status == core->TooLarge && !result.opened && result.revision == 0,
-    "oversize open preserves closed state");
-    result = exchange(commands, 2, core->Open, 0, 0, 0, huge);
-    require(result.status == core->Ok && len result.text == core->MaxCharacters,
-    "exact limit accepted");
-    result = exchange(commands, 3, core->Replace, 1, 0, 0, "x");
-    require(result.status == core->TooLarge && result.revision == 1 && result.text == huge,
-    "oversize insertion preserves content/revision");
-    result = exchange(commands, 4, core->Replace, 1, 0, 1, "x");
-    require(result.status == core->Ok && result.revision == 2 && len result.text == core->MaxCharacters,
-    "replacement at limit uses surviving length");
+    result := exchange(commands, 1, core->Open, 0, 0, 0, huge);
+    require(result.status == core->Ok && result.text == huge, "large document accepted");
+    result = exchange(commands, 3, core->Replace, 1, len huge, len huge, "x");
+    require(result.status == core->Ok && result.revision == 2 && result.text == huge + "x",
+    "large append preserves all characters");
     result = exchange(commands, 5, core->Close, 2, 0, 0, "");
     require(result.status == core->Ok && result.revision == 3 && result.text == "", "close limit document");
     result = exchange(commands, 6, core->Shutdown, 3, 0, 0, "");

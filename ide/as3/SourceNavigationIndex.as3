@@ -134,8 +134,6 @@ package desktop {
                 } else {
                     this.note = "No earlier position in this draft";
                 }
-            } else if (field.length > 131072) {
-                this.note = "Symbol index limit: 131072 UTF-16 units";
             } else {
                 this.command = action.charAt(8);
             }
@@ -260,7 +258,7 @@ package desktop {
                 }
             }
             if ((editable || this.tab == 0) && this.requested == null && !this.active &&
-                (!editable || !this.offer(field)) && width > 0 && (this.tab != 0 || field.length <= 131072) &&
+                (!editable || !this.offer(field)) && width > 0 &&
                 (this.listed != text || this.shown != header)) {
                 if (this.tab == 0 && text == "") {
                     this.adopt(text, query, 0, 0, []);

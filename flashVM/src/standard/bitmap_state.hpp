@@ -19,8 +19,8 @@ struct FVM_BitmapState
     bool disposed;                            /* Whether pixel operations are invalid. */
     fvm_detail::vector<unsigned char> pixels; /* Straight RGBA bytes owned independently of script strings. */
     fvm_detail::vector<FvmPreviewVertex> preview_vertices; /* Retained mesh / Сохранённая сетка. */
-    fvm_detail::vector<uint16_t> preview_corner_points; /* Compact index for each corner / Индекс угла. */
-    fvm_detail::vector<uint16_t> preview_first_corners; /* First corner per point / Первый угол. */
+    fvm_detail::vector<uint32_t> preview_corner_points; /* Compact index for each corner / Индекс угла. */
+    fvm_detail::vector<uint32_t> preview_first_corners; /* First corner per point / Первый угол. */
     fvm_detail::vector<FvmPreviewProjected> preview_projection; /* Reusable admission scratch / Рабочие проекции. */
     FvmBitmapSkin skin; /* Optional private pose source / Данные скелета. */
     double preview_pose[5]; /* EN: Display camera / RU: Камера показа. */

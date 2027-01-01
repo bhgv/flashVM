@@ -379,7 +379,16 @@ static void arena_init(void)
 {
     native_waits_stopping = 0;
     channel_queue_mutex = fvm_port_sync_create();
-    if (!channel_queue_mutex || !dvm_heap_pool_init(&memory, ARENA_BYTES))
+    /* [GC:] EN: The POSIX host backs calloc pages on demand. Try smaller
+     * contiguous reservations on constrained hosts. Never relocate live roots.
+     * RU: На POSIX страницы calloc заполняются по обращению. При отказе пробовать
+     * меньший непрерывный диапазон. Не переносить живые корни. */
+    ulong bytes = ARENA_BYTES;
+    while (channel_queue_mutex && bytes && !dvm_heap_pool_init(&memory, bytes))
+    {
+        bytes = (bytes / 2UL) & ~15UL;
+    }
+    if (!channel_queue_mutex || !bytes)
     {
         error(exNomem);
     }

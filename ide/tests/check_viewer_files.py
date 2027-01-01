@@ -77,7 +77,7 @@ def main():
             shutil.copyfile(root / "ide/as3/models" / filename, models / filename)
         (models / "space name.obj").write_text("v 0 0 0\n")
         (models / "bad.txt").write_bytes(b"\xff")
-        (models / "large.txt").write_bytes(b"x" * 131073)
+        (models / "large.txt").write_bytes(b"x" * 4194305 + "Я".encode())
         (models / "child/deeper").mkdir(parents=True)
         for relative in ("child/ship.obj", "child/deeper/ship.OBJ", "child/deeper/skip.txt"):
             file = models / relative
@@ -94,7 +94,7 @@ def main():
                         "-I", root / "ide/dis/bridge", "-I", root / "ide/dis/app",
                         "-o", module, source], check=True)
         for mode in ("--no-jit", "--jit"):
-            subprocess.run([runtime, mode, module], cwd=base, check=True, timeout=180)
+            subprocess.run([runtime, mode, module], cwd=base, check=True, timeout=620)
 
 if __name__ == "__main__":
     main()

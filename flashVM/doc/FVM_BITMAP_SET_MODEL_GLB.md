@@ -26,7 +26,7 @@ FVM_Result fvm_bitmap_set_model_glb(FVM_Context *context, FVM_Object *bitmap,
 | rgb | One flat RGB24 for all triangles, 0 to [`FVM_MODEL_PREVIEW_RGB_MAX`](../include/flashvm/model_preview.h#L14) inclusive. |
 | max_bytes | Nonzero new transient payload limit in bytes, capped by the nonzero runtime memory limit. Covers decoder peak or its retained result plus candidate arrays, whichever is larger; excludes borrowed input, previous retained model and allocator metadata. |
 
-The supported static ModelIO profile bakes each reachable node's affine transform including reflected winding. The bridge centres referenced positions at the bounding box midpoint and uniformly scales by the maximum radial distance to a unit sphere (collapsed points remain zero). Flat normals are computed from the transformed triangles. The model accepts at most 12,288 decoded points and 4,096 triangles (existing preview limits). It does not evaluate UVs, PBR materials, textures, animation or skin. The single supplied color is intentional. Input arrays are not retained.
+The supported static ModelIO profile bakes each reachable node's affine transform including reflected winding. The bridge centres referenced positions at the bounding box midpoint and uniformly scales by the maximum radial distance to a unit sphere (collapsed points remain zero). Flat normals are computed from the transformed triangles. The conversion budget includes 32-bit projection indices. It does not evaluate UVs, PBR materials, textures, animation or skin. The single supplied color is intentional. Input arrays are not retained.
 
 ## Return values and ownership
 

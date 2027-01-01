@@ -17,7 +17,9 @@ PairedText: adt
 textnamed: Styxnamed; # Immutable named-channel provider for this desktop.
 RecordPort, RecordMessage: import textnamed;
 TextPart: con 2048;    # Unicode scalars per named-channel source fragment.
-TextParts: con 1024;   # Allows splitting at UTF-16 boundaries on the AS side.
+# EN: Each nonfinal chunk carries at least 1024 scalars, even for surrogate pairs.
+# RU: В непоследней порции не менее 1024 символов даже с суррогатными парами.
+TextParts: con 1 + Idecore->MaxCharacters / (TextPart / 2);
 SourceFetch, SourceReplace, SourceSelect, SourceSubmit, SourceApply, SourceBuildMovie: con iota; # Decoded wire operations.
 SourceColors, SourceComplete: con iota + 6; # Read-only analysis operations on the separate port.
 SourceReadAttached: con 8; # Read one embedded source range from the mounted debugger.
@@ -73,7 +75,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     if (count > TextParts) {
         return nil;
     }
-    source := "";
+    chunks := array[count] of string;
+    used := 0;
     accepted := 1;
     limit := Idecore->MaxCharacters;
     analysis := header[0] == 'y' || header[0] == 'c';
@@ -91,17 +94,29 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     }
     for (i = 0; i < count; i++) {
         part := textrecv(port);
-        if (len part > TextPart || len part > limit - len source) {
+        if (len part > TextPart || len part > limit - used) {
             accepted = 0;
         }
         if (accepted) {
-            source += part;
+            chunks[i] = part;
+            used += len part;
         }
     }
     if (!accepted || (!analysis && header[0] != 's' && header[0] != 'e' &&
         header[0] != 'm' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' &&
         header[0] != 'D' && header[0] != 'Q' && header[0] != 'B' && count != 0)) {
         return nil;
+    }
+    # EN: Balanced join avoids copying the growing prefix once per record.
+    # RU: Попарное соединение не копирует растущий префикс на каждой порции.
+    for (step := 1; step < count; step *= 2) {
+        for (i = 0; i + step < count; i += 2*step) {
+            chunks[i] += chunks[i+step];
+        }
+    }
+    source := "";
+    if (count > 0) {
+        source = chunks[0];
     }
     operation := SourceFetch;
     case header[0] {
@@ -144,15 +159,16 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
 # RU: Передать фиксированный ответ и порции текста через принадлежащий задаче порт.
 textanswer(codec: Uibridge, port: ref RecordPort, revision, saved, anchor, caret: int, reply: string)
 {
-    parts := (len reply + TextPart - 1) / TextPart;
+    parts := len reply / TextPart + (len reply % TextPart != 0);
     textsend(port, "k" + codec->hexword(revision) + codec->hexword(saved) +
         codec->hexword(anchor) + codec->hexword(caret) + codec->hexword(parts));
-    for (first := 0; first < len reply; first += TextPart) {
-        last := first + TextPart;
-        if (last > len reply) {
-            last = len reply;
+    for (first := 0; first < len reply; ) {
+        last := len reply;
+        if (last-first > TextPart) {
+            last = first + TextPart;
         }
         textsend(port, reply[first:last]);
+        first = last;
     }
 }
 

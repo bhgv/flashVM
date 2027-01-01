@@ -1796,6 +1796,18 @@ The frozen editor and v0.3026 VM replay isolates the direct call plan and execut
 
 The first run partly overlapped a build. The repeat used a separate CPU set. Across 8448 switches, warm tabs reused cached pixels and showed no consistent gain from [Graphics argument handling](../../flashVM/doc/REGISTER_JIT_ROADMAP.md).
 
+## v0.3039 · x64 Graphics change in isolation
+
+Frozen v0.3030 desktop, cached AS3 tabs, alternating builds, 128 switches per run in interpreter / legacy / register order. Cells give old → new medians in ms.
+
+| Pairs | Interpreter | Legacy | Register |
+|--:|--:|--:|--:|
+| 11 | 9.106 → 8.717 | 8.902 → 9.329 | 8.448 → 9.219 |
+| 3 | 9.708 → 7.915 | 23.113 → 9.352 | 22.271 → 9.152 |
+| 2 | 8.210 → 7.347 | 8.384 → 7.441 | 8.378 → 7.193 |
+
+Other jobs overlapped the first two series. With separate CPU sets in the last series the new register path had p95 12.498 ms and maximum 25.522 ms. All modes changed together. These 12,288 switches do not establish a repeatable gain from the [JIT change](../../flashVM/doc/REGISTER_JIT_ROADMAP.md).
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

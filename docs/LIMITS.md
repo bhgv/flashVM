@@ -1,5 +1,9 @@
 # Component limit register
 
+The [editor](../ide/dis/idecore.m) uses signed offsets and reserves up to four UTF-8 bytes per scalar. The [file service](../ide/dis/bridge/idefileops.b) reads a full document or model, then [transfers](../ide/dis/app/desktop-text.b) fragments of up to 2048 scalars. Available memory must cover live copies, conversion and editing. Clipboard, thumbnails and compiler jobs have separate contracts.
+
+The [SMD reader](../ide/as3/RigMesh3D.as3) accepts complete files. The [solver](../flashVM/src/avm2/bitmap_rig.inc) takes up to 64 joints, one or two links, a target within radius 100 and an interpolation fraction in [0,1]. [GLES3](../flashVM/src/avm2/bitmap_skin_bounds.inc) bounds groups of eight faces. Inconclusive bounds require exact CPU point checks. [Grid test](../flashVM/tests/graphics_gles_model_skin.inc).
+
 [AS3 compilation](../disVM/compiler/abc_target.c) accepts SWF 44, 50 and 51 only with explicit AIR encodings. Other AIR numbers and mixed families fail before source resolution. The [test](../tools/native-as3/check_air.py) verifies that an invalid selector leaves the output untouched.
 
 In [SWL](../linker/src/abc_movie.c) explicit AIR encodings accept only SWF numbers 44, 50 and 51, matching the separate loader profiles. Versions 45–49, AIR ZWS and mixed families fail before output. [Boundary tests](../linker/tests/abc_movie.c).
@@ -10,7 +14,7 @@ An [SMD pose](../flashVM/src/standard/bitmap_skin_constants.h) has at most 64 jo
 
 [FRE color bounds](../flashVM/src/capi/fre_bitmap_operations.inc) reserve six FVM_Value cells per Rectangle result including four fields plus token and root. The [test](../flashVM/tests/fre_bitmap_bounds.inc) checks an exact fit and a one-byte shortage.
 
-[ModelIO text STL](../flashVM/src/capi/model_preview_stl.inc) accepts up to 131,072 text bytes. Check the shared 4096-facet ceiling and candidate budget before allocation. Excess input preserves the model. [Tests](../flashVM/tests/model_preview_glb.cpp) cover exact length, one byte over and a budget one byte short. The AS3 fallback retains its 384-facet cap.
+[ModelIO text STL](../flashVM/src/capi/model_preview_stl.inc) checks decoded storage against available scratch before replacing a mesh. [Tests](../flashVM/tests/model_preview_glb.cpp) cover 262,145 text bytes and a budget one byte short.
 
 [FRE getPixels](../flashVM/src/capi/fre_bitmap_argb.inc) charges 4 bytes per clipped pixel and two FVM_Value records to the callback budget. An exact fit succeeds, one byte short returns FRE_INSUFFICIENT_MEMORY without publishing the token. [Boundary test](../flashVM/tests/fre_bitmap_argb.inc).
 
@@ -18,21 +22,21 @@ The shared dialog keeps up to 32 confirmed folder visits per window. Entering a 
 
 [FRE geometry](../flashVM/tests/fre_geometry.inc) · 4 or 6 FVM_Value records per Point or Rectangle. [Masked copies](../flashVM/tests/fre_bitmap_transfer.inc) · up to 4 bytes per clipped pixel for a snapshot.
 
-[Colored PLY models in the IDE](../ide/tutorials/viewer-3d-ply.md) · 768 KiB, 12,288 vertices, 4096 triangles. [Test](../flashVM/tests/model_preview_ply.inc).
+[Colored PLY](../ide/tutorials/viewer-3d-ply.md) checks storage and triangulation work. [Test](../flashVM/tests/model_preview_ply.inc).
 
 [Shared point projections for CPU and GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Binary STL indexing allows two uint16 values and one double triple per corner within the same import budget. Smaller headroom selects the expanded path. [Boundary frame comparisons](../flashVM/tests/model_preview_glb.cpp).
 
 [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#bytearray) charges each new codec result length against 64 MiB per callback or a smaller nonzero VM limit. [Exact and one-byte-short checks](../flashVM/tests/fre_method_codec.inc).
 
-[Binary STL in the IDE](../ide/tutorials/viewer-3d-stl.md) Exact length 84 + 50 × N bytes for 1–4096 facets. [VFS](../ide/dis/app/desktop-viewer-files.b) caps reads at 204884 bytes. [Import](../flashVM/src/capi/model_preview.cpp) counts facets, points and expanded vertices with the decoded file against the existing 8388608-byte player limit. [Boundary tests](../flashVM/tests/model_preview_glb.cpp).
+[Binary STL](../ide/tutorials/viewer-3d-stl.md) requires exactly 84 + 50 × N bytes. The [VFS](../ide/dis/app/desktop-viewer-files.b) reads all four bytes of N. [Import checks](../flashVM/tests/model_preview_glb.cpp).
 
 **0.3010 · R17.** [GLB colors in the viewer and thumbnails](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md) Each draw range costs four floats in the existing decoder and conversion budgets. See [ModelIO boundary and atomicity tests](../common/modelio/tests/gltf_bake_test.c).
 
 [BitmapData operations from FRE extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md#bitmapdata). Clone accounting includes working pixels and 3D arrays. Scroll and fill validate temporary storage before pixel edits.
 
-[Image and model thumbnails](../ide/as3/FILE_DIALOG.md) · 88 × 48, up to 192 KiB for images and 4 MiB of decoded RGBA. IDE models up to 32 KiB. At most one request in flight.
+[Image and model thumbnails](../ide/as3/FILE_DIALOG.md) · 88 × 48, up to 192 KiB for images and 4 MiB of decoded RGBA. The 32 KiB model threshold only affects automatic thumbnails. At most one request in flight.
 
-[GLB in the IDE with StyxTerminal.previewGLB](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md) accepts at most 786432 GLB bytes for 512 Base64 fragments of 2048 characters plus a fragment for the status prefix. Player scratch is capped at 8388608 bytes or the smaller nonzero VM memory limit. The preview accepts 12288 vertices and 4096 triangles. Oversize input leaves geometry intact. [Exact and one-byte-over VFS checks](../ide/dis/tests/viewer-files.b).
+[GLB in the IDE](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md) shares the configured VM memory budget with decoded data and scratch. Base64 must fit the signed reply length. [VFS checks](../ide/dis/tests/viewer-files.b).
 
 The [shared file dialog](../ide/as3/FILE_DIALOG.md) uses VFS paths up to 256 characters and masks up to 128 characters excluding a leading `**/`. [Parsing](../ide/dis/app/desktop-file-mask.b) caps brace expansion at 32 alternatives per component. The [service](../ide/dis/app/desktop-file-page.b) admits up to 65,536 entries and 1,024 dirread calls per query to bound memory and traversal. Exceeding these budgets fails the query to prevent incomplete sorting. A 60-row cache bounds one response. Overlong paths are skipped. [Boundary tests](../ide/dis/tests/viewer-files.b) cover 32 and 64 alternatives, 128 and 129 characters, invalid offsets, empty tails and sizes above 4 GiB.
 

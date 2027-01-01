@@ -1,5 +1,7 @@
 # Shared file dialog
 
+**Opening large files.** Thumbnail thresholds apply to automatic previews. Explicit Open reads a full source file or 3D model. The [file service](../dis/bridge/idefileops.b) sizes the buffer from the open file and checks for growth and invalid UTF-8. Rebuild the desktop modules, the AS3 movie and both runtimes together.
+
 Back and Forward work in the shared IDE and Linux FileReference window. In the IDE use Alt+Left, Alt+Right and Alt+Up for back, forward and parent. Ctrl+1, Ctrl+2 and Ctrl+3 select details, columns and icons. The IDE retains the layout and date format when reopening with the same file provider.
 
 [Colored PLY models in the IDE](../tutorials/viewer-3d-ply.md)

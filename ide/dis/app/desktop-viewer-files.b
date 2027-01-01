@@ -5,9 +5,9 @@
 ViewerPage: con 10; # Entries visible at once / Записей на странице.
 ViewerMaxOffset: con 65536; # Directory cursor bound in entries / Предел смещения в записях.
 ViewerMaxBatches: con 1024; # Bounded directory read attempts / Число порций чтения каталога.
-ViewerBinaryLimit: con 786432; # 512 Base64 fragments / 512 порций Base64.
-ViewerStlBytes: con 204884; # 84 + 50 * 4096 binary STL / 4096 двоичных граней.
-ViewerMaxBytes: con 131072; # 32 Ki UTF-16 units with room for UTF-8 / Бюджет UTF-8.
+# EN: Largest byte count whose padded Base64 plus k!STL! fits a signed string.
+# RU: Учитываем дополнение Base64 и k!STL! в знаковой длине строки.
+ViewerBase64Bytes: con ((2147483647 - 6) / 4) * 3;
 
 
 # EN: Preserve exact visible names. Newlines and control characters cannot
@@ -86,9 +86,9 @@ viewerlist(sys: Sys, path: string, offset: int): string
 }
 
 
-# EN: Read a bounded strict UTF-8 snapshot through the standard file service.
+# EN: Read a complete strict UTF-8 snapshot through the standard file service.
 # Prefix success with k. Never borrow an editor draft or modify a file.
-# RU: Прочитать ограниченный UTF-8 через штатную службу файлов.
+# RU: Прочитать весь UTF-8 через штатную службу файлов.
 # Префикс k означает успех. Не брать черновик редактора и не менять файл.
 viewerread(sys: Sys, files: Idefileops, path: string): string
 {
@@ -102,7 +102,7 @@ viewerread(sys: Sys, files: Idefileops, path: string): string
     if (len path >= 4 && viewerfold(path[len path-4:]) == ".stl") {
         return viewerstl(sys, files, path);
     }
-    (result, contents) := files->read(sys, path, ViewerMaxBytes);
+    (result, contents) := files->read(sys, path, Idefileops->WholeFile);
     if (result != Idefileops->Ok) {
         return "!";
     }
@@ -153,10 +153,10 @@ viewerbinary(sys: Sys, files: Idefileops, path: string): string
         return "!";
     }
     (status, info) := sys->stat(path);
-    if (status < 0 || (info.mode & Sys->DMDIR) || info.length > big ViewerBinaryLimit) {
+    if (status < 0 || (info.mode & Sys->DMDIR) || info.length > big ViewerBase64Bytes) {
         return "!";
     }
-    (result, data) := files->readbytes(sys, path, ViewerBinaryLimit);
+    (result, data) := files->readbytes(sys, path, ViewerBase64Bytes);
     if (result != Idefileops->Ok || len data == 0) {
         return "!";
     }
@@ -166,22 +166,22 @@ viewerbinary(sys: Sys, files: Idefileops, path: string): string
 
 # EN: Read path once through files. An exact little-endian record count
 # identifies binary STL even with a solid header. Keep the UTF-8 source
-# contract for text and reject NULs, truncated binary and oversized inputs.
+# contract for text and reject NULs, truncated binary.
 # RU: Один раз прочитать path через files. Точное число записей little-endian
 # отличает двоичный STL даже с заголовком solid. Для текста сохранить UTF-8,
-# отклонить нули, усечённый двоичный файл и превышение размера.
+# отклонить нули, усечённый двоичный файл.
 viewerstl(sys: Sys, files: Idefileops, path: string): string
 {
-    (result, data) := files->readbytes(sys, path, ViewerStlBytes);
+    (result, data) := files->readbytes(sys, path, Idefileops->WholeFile);
     if (result != Idefileops->Ok || len data == 0) {
         return "!";
     }
-    if (len data >= 134 && (len data-84)%50 == 0 && data[82] == byte 0 && data[83] == byte 0 &&
-        (int data[80] | (int data[81] << 8)) == (len data-84)/50) {
+    if (len data >= 134 && (len data-84)%50 == 0 && (int data[80] | (int data[81] << 8) |
+        (int data[82] << 16) | (int data[83] << 24)) == (len data-84)/50) {
+        if (len data > ViewerBase64Bytes) {
+            return "!";
+        }
         return "k!STL!" + librarybase64(data);
-    }
-    if (len data > ViewerMaxBytes) {
-        return "!";
     }
     text := string data;
     encoded := array of byte text;

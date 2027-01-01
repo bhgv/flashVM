@@ -2,7 +2,7 @@
 
 # Hosted allocator metadata — runtime0.79
 
-The hosted runtime's fixed 64 MiB first-fit arena now lives in `heap_pool.c`,
+The hosted runtime's stable first-fit arena now lives in `heap_pool.c`,
 separate from VM startup. Every allocation split, free transition and live-size
 lookup takes the pool's native port mutex. Initialization privately creates the
 arena and mutex before publishing the Pool fields. Capacity/overflow refusal

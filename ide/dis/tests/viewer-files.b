@@ -28,22 +28,22 @@ init(nil: ref Draw->Context, nil: list of string)
     }
     binary := viewerbinary(sys, files, "@BASE@/limit.glb");
     if (len binary != 1048577 || binary[:5] != "kAP+A" || binary[len binary-4:] != "AP+A" ||
-        viewerbinary(sys, files, "@BASE@/over.glb") != "!" ||
+        len viewerbinary(sys, files, "@BASE@/over.glb") != 1048581 ||
         viewerbinary(sys, files, "@BASE@/short.glb") != "kAP8=" ||
         viewerbinary(sys, files, "@BASE@/../short.glb") != "!" ||
         viewerbinary(sys, files, "@MODEL_DIR@") != "!") {
         raise "fail: binary snapshot limit or encoding";
     }
-    sys->print("PASS binary VFS snapshot, exact limit and one byte over\n");
+    sys->print("PASS binary VFS snapshot, across old byte threshold\n");
     stl := viewerread(sys, files, "@BASE@/4096.StL");
     if (len stl != 6+4*((204884+2)/3) || stl[:10] != "k!STL!c29s" ||
-        viewerread(sys, files, "@BASE@/4097.StL") != "!" ||
+        len viewerread(sys, files, "@BASE@/4097.StL") != 6+4*((204934+2)/3) ||
         viewerread(sys, files, "@BASE@/short.stl") != "!" ||
         viewerread(sys, files, "@BASE@/bad.stl") != "!" ||
         viewerread(sys, files, "@BASE@/marker.stl") != "!") {
         raise "fail: STL format detection";
     }
-    sys->print("PASS binary STL solid header, exact size, overflow and bad text\n");
+    sys->print("PASS binary STL solid header, 4096 and 4097 faces and bad text\n");
     for (order := 0; order < 9; order++) {
         query := "@" + string order + "\n@BASE@/ranked";
         if (order == 8) {
@@ -119,13 +119,22 @@ init(nil: ref Draw->Context, nil: list of string)
         crystal[len crystal - 19:] != "endsolid Brilliant\n") {
         raise "fail: STL source copy";
     }
+    # EN: Read beyond the former 4 MiB editor cap, save and reopen the tail.
+    # RU: Прочитать больше прежних 4 МиБ, сохранить и проверить конец файла.
+    path := "@MODEL_DIR@/large.txt";
+    large := viewerread(sys, files, path);
+    if (len large != 4194307 || large[len large-1] != 'Я' ||
+        files->write(sys, "@BASE@/saved.as3", large[1:]) != Idefileops->Ok ||
+        viewerread(sys, files, "@BASE@/saved.as3") != large) {
+        raise "fail: large UTF-8 read/save";
+    }
+    sys->print("PASS large UTF-8 read, save and reopen\n");
     boat := viewerread(sys, files, "@MODEL_DIR@/boat.obj");
     if (len boat < 100 || boat[0:3] != "k# ") {
         raise "fail: OBJ source copy";
     }
     if (viewerread(sys, files, "@MODEL_DIR@/space name.obj") != "kv 0 0 0\n" ||
         viewerread(sys, files, "@MODEL_DIR@/bad.txt") != "!" ||
-        viewerread(sys, files, "@MODEL_DIR@/large.txt") != "!" ||
         viewerread(sys, files, "@MODEL_DIR@") != "!" ||
         viewerlist(sys, "@MODEL_DIR@/woman.smd", 0) != "!" ||
         viewerlist(sys, "@MODEL_DIR@/../models", 0) != "!") {

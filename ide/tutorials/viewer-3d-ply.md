@@ -12,6 +12,6 @@ The decoder accepts PLY 1.0 ASCII, binary LE and BE. Simple planar polygons, inc
 
 ## Limits and checks
 
-The 88 × 48 icon uses files up to 32 KiB. Opening accepts up to 768 KiB before Base64, 12,288 input vertices and 4096 output triangles. The decoded snapshot and working arrays share 8 MiB or the smaller runtime cap. Triangulation has 4,194,304 work units. Invalid indices, degenerate and self-intersecting polygons fail.
+The 32 KiB threshold applies to automatic thumbnails only. Opening a PLY uses the configured memory budget. Triangulation has 4,194,304 work units. Invalid indices, degenerate and self-intersecting polygons fail.
 
 The [native test](../../flashVM/tests/model_preview_ply.inc) checks a notch and malformed inputs. Use `--ply` in the [paired test](../tests/check_as3_file_dialog.py) to check icon and viewer pixels, or `--launcher` to check draw counters in both modes. See [player diagnostics](../../flashVM/doc/STYX_RPC_PLAYER.md#mesh-renderer) for the video driver.

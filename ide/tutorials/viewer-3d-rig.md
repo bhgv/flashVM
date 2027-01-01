@@ -36,7 +36,7 @@ Pass the complete SMD text in `sourceText`. Use a fresh instance for each file a
 
 A single SMD version 1 file must contain `nodes`, `skeleton` and `triangles` in order. Use contiguous parent-first IDs, one root and up to 64 joints. Names may contain spaces within double quotes. Provide 1–256 keys starting at time 0 with strictly increasing integers up to 1,000,000. The first key must contain every bone. Bone rows may be in any order, but an ID may appear only once per key. Later keys may contain only changed bones; omitted bones keep the preceding local translation and rotation. An empty later key explicitly holds the previous pose. Each bone row contains local XYZ translation and three Euler angles in radians. All six values must be finite and at most 1,000,000 in absolute value. The viewer composes Z × Y × X rotations and converts file coordinates to X, Z, −Y.
 
-The first sample defines the bind transformation. The viewer applies its inverse before each bone's current world transformation. The mesh remains in the original shape at time zero even when the bind rotations are nonzero. The viewer accepts up to four explicit weights per vertex and assigns any missing weight to the declared parent bone. The file chooser admits up to 131,072 UTF-8 bytes and the mesh reader accepts up to 1,800 triangle corners. Separate animation files and automatic playback are outside this profile.
+The first sample defines the bind transformation. The viewer applies its inverse before each bone's current world transformation. The mesh remains in the original shape at time zero even when the bind rotations are nonzero. The viewer accepts up to four explicit weights per vertex and assigns any missing weight to the declared parent bone. Separate animation files and automatic playback are outside this profile.
 
 ## Measuring motion
 
@@ -45,6 +45,27 @@ The [viewer](../as3/Viewer3D.as3) retains the latest target until presentation o
 Add `--series` to the command below to compare 15 captures across all three modes. A separate Linux x64 Release CPU measurement included event handling, mesh drawing and stage rendering to memory. On `woman.smd` (17 joints, 497 triangles), each mode and version ran five sets of 24 events per gesture. Register JIT median wrist motion fell from 297.402 to 31.432 ms and wheel rotation from 215.870 to 22.910 ms.
 
 On a separate three-joint, one-triangle model with 240 moves per version and mode, the register JIT median fell from 16.475 to 12.066 ms. Independent medians were 0.018 ms for native mesh update, 1.791 ms for mesh drawing and 7.731 ms for rendering the stage. These measurements exclude window driver and display waits.
+
+## Native poses and GLES3
+
+After `setSkinnedModel3D`, call `bitmap.solveRig3D(joints, frame, goal)` with the [RigMesh3D](../as3/RigMesh3D.as3) and [RigPose3D](../as3/RigPose3D.as3) tables. An empty goal selects forward kinematics. Use `[id, links, x, y, z]` for a one- or two-link target. For interpolation supply two more arguments, the upper sample and a fraction in [0,1]. Joint rows hold name, parent, bind pivot, Z and Y edits, a local override or null and inverse bind rotation. Sample rows hold translation, row-major rotation and an XYZW quaternion for interpolation.
+
+The [native solver](../../flashVM/src/standard/bitmap_rig.hpp) interpolates translation linearly and rotation on the short arc, traverses the hierarchy and solves IK. The [method](../../flashVM/src/avm2/bitmap_rig.inc) returns world pivots followed by up to two pairs of joint ID and local matrix. A rejected pose returns false without replacing the mesh. Initial SMD import, controls and picking remain in AS3. Standalone meshes retain the AS3 path.
+
+For solid faces [GLES3](../../flashVM/src/capi/gles/preview_skin.inc) keeps points and weights in a VBO. Pose changes upload three matrix rows per bone. The vertex shader blends up to five influences. The fragment shader derives face normals. [Group bounds](../../flashVM/src/avm2/bitmap_skin_bounds.inc) cap work without evaluating every posed point. Wireframes, driver failures or loose bounds use exact CPU deformation. The shared texture route also checks bind inputs across VM owners.
+
+The `--gles` run on Mesa llvmpipe used one geometry upload for 14 palette draws per mode. The [connected grid](../../flashVM/tests/graphics_gles_model_skin.inc) with 12,513 points, 24,576 triangles and 64 joints passed 120 pose changes on one upload. This was software GLES3. Physical GPU performance remains unmeasured.
+
+### v0.3039 · CPU gesture comparison
+
+Five alternating pairs on Linux x64 Release replayed 120 events per gesture, mode and version. Medians include input, mesh and rendering to memory. Other checks ran concurrently. Baseline v0.3031, candidate including the shared presentation changes on v0.3033.
+
+| Gesture on woman.smd | Interpreter, ms | Stack JIT, ms | Register JIT, ms |
+|---|---:|---:|---:|
+| Wrist drag | 48.324 → 23.402 | 47.274 → 22.590 | 46.435 → 22.892 |
+| Intermediate pose | 36.228 → 21.078 | 34.305 → 20.112 | 33.106 → 21.846 |
+
+For wrist input and mesh drawing the register JIT took 10.851 ms versus 34.455. The separate stage median was 11.867 ms. This excludes physical presentation.
 
 ## Reproduce the gesture test
 

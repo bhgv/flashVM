@@ -39,14 +39,19 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 }
 
 
+#include "register_draw_x64.inc"
+
+
 /* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
  * A branch into the middle still has all the ordinary instruction labels.
  * RU: Выбирать локальные операнды или числовые константы и прямого потребителя. При переходе
  * внутрь последовательности доступны все обычные метки команд. */
-void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const Instruction *code,
+bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const Instruction *code,
                        const fvm_detail::vector<RegisterLoopGate> &gates,
-                       fvm_detail::vector<RegisterDirectSite> &sites, size_t &actions)
+                       fvm_detail::vector<RegisterDirectSite> &sites, size_t &actions, FVM_JitCode &parent)
 {
+    register_x64::Bytes bytes;
+    FVM_JitCode *group = 0;
     for (size_t pc = 1; pc + 1 < method.length && actions < FVM_JIT_MAX_ACTIONS; ++pc)
     {
         const size_t end = transfer_end(code, pc, method.length, gates);
@@ -75,32 +80,17 @@ void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         {
             continue;
         }
-        unsigned int pairs = 0;
-        size_t first = pc;
-        size_t arg = ins.arguments;
-        while (arg && first)
-        {
-            --arg;
-            const unsigned int op = code[first - 1].opcode;
-            const bool pair = pen != fvm_pen::None &&
-                (op == Add || op == Subtract || op == Multiply || op == Divide);
-            if (pair)
-            {
-                pairs |= 1U << arg;
-                --first;
-            }
-            if (!first || !draw_source(code[--first], pen) ||
-                (pair && (!first || !draw_source(code[--first], pen))))
-            {
-                first = 0;
-                break;
-            }
-        }
-        if (!first || code[--first].opcode != GetLocal)
+        if (ins.arguments > FVM_GRAPHICS_NUMERIC_SLOTS)
         {
             continue;
         }
-        RegisterDirectSite site = {first, pc, pc + 1, 0, pairs, pen};
+        size_t ends[FVM_GRAPHICS_NUMERIC_SLOTS];
+        const size_t first = draw_arguments(code, pc, pen, ends);
+        if (first == pc)
+        {
+            continue;
+        }
+        RegisterDirectSite site = {first, pc, pc + 1, 0, 0, pen};
         if (ins.opcode == CallProperty)
         {
             const Instruction &sink = code[pc + 1];
@@ -120,6 +110,27 @@ void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         }
         if (site.exit < method.length)
         {
+            if (first + 1 + ins.arguments != pc)
+            {
+                const size_t start = bytes.size();
+                if (!emit_draw_leaf(bytes, code, site, ends) || bytes.size() > FVM_JIT_MAX_CODE_BYTES)
+                {
+                    bytes.resize(start);
+                    continue;
+                }
+                if (!group)
+                {
+                    parent.blocks.push_back(FVM_JitBlock(0, first));
+                    group = new FVM_JitCode;
+                    parent.blocks.back().code = group;
+                }
+                const RegisterDrawLeaf plan = {static_cast<unsigned int>(first), static_cast<unsigned int>(pc),
+                    static_cast<unsigned int>(pen), static_cast<unsigned int>(start)};
+                const size_t offset = group->source.size();
+                group->source.resize(offset + sizeof(plan));
+                std::memcpy(group->source.begin() + offset, &plan, sizeof(plan));
+                site.leaf = FVM_DRAW_LEAF_MARK | static_cast<unsigned int>(offset);
+            }
             sites.push_back(site);
             ++actions;
             if (site.branch)
@@ -128,6 +139,12 @@ void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
             }
         }
     }
+    if (group)
+    {
+        group->bytes = bytes.size();
+        return fvm_port_code_create(bytes.begin(), group->bytes, &group->memory, &group->mapped) == FVM_OK;
+    }
+    return true;
 }
 
 
@@ -142,10 +159,7 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
     entry.offset = index++;
     if (site.call)
     {
-        /* EN: 16 bits of PC, four for the pen and one bit per argument.
-         * RU: 16 бит позиции, четыре для пера и по биту на аргумент. */
-        const size_t descriptor = ((site.call * fvm_pen::OperationCount + site.pen) <<
-            FVM_GRAPHICS_NUMERIC_SLOTS) | site.pairs;
+        const size_t descriptor = site.leaf ? site.leaf : site.call * fvm_pen::OperationCount + site.pen;
         entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_draw>, static_cast<unsigned int>(descriptor)));
     }
     else

@@ -176,19 +176,24 @@ static FVM_Result finish_draw(Invocation &state, int accepted)
  * позиция вызова, даже если операция заменила привязку. */
 FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor)
 {
-    const unsigned int pairs = descriptor & ((1U << FVM_GRAPHICS_NUMERIC_SLOTS) - 1);
-    descriptor >>= FVM_GRAPHICS_NUMERIC_SLOTS;
-    const size_t pc = descriptor / fvm_pen::OperationCount;
-    const fvm_pen::Operation pen = static_cast<fvm_pen::Operation>(descriptor % fvm_pen::OperationCount);
+    typedef int (*DrawNumbers)(const FVM_Value *, double *);
+    DrawNumbers evaluate = 0;
+    RegisterDrawLeaf plan;
+    if (descriptor & FVM_DRAW_LEAF_MARK)
+    {
+        const FVM_JitCode &group = *state.code->blocks.back().code;
+        std::memcpy(&plan, group.source.begin() + (descriptor & ~FVM_DRAW_LEAF_MARK), sizeof(plan));
+        const unsigned char *entry = static_cast<const unsigned char *>(group.memory) + plan.entry;
+        std::memcpy(&evaluate, &entry, sizeof(evaluate));
+    }
+    const size_t pc = evaluate ? plan.call : descriptor / fvm_pen::OperationCount;
+    const fvm_pen::Operation pen = static_cast<fvm_pen::Operation>(
+        evaluate ? plan.pen : descriptor % fvm_pen::OperationCount);
     Activation &activation = state.activation;
     FVM_Context *context = state.context;
     const Instruction *code = state.operations;
     const Instruction &call = code[pc];
-    size_t first = pc - call.arguments - 1;
-    for (unsigned int bits = pairs; bits; bits &= bits - 1)
-    {
-        first -= 2;
-    }
+    const size_t first = evaluate ? plan.first : pc - call.arguments - 1;
     const bool consume = call.opcode == CallProperty;
     state.next = first;
     if (!direct_interval(state, pc + 1 - first + consume))
@@ -209,31 +214,21 @@ FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor)
             return FVM_OK;
         }
         double v[FVM_GRAPHICS_NUMERIC_SLOTS] = {};
-        size_t cursor = first + 1;
-        for (size_t i = 0; i < call.arguments; ++i)
+        if (evaluate)
         {
-            const Instruction &load = code[cursor++];
-            if (!capture_number(load.opcode == GetLocal ? locals[load.index] : load.literal, v[i]))
+            if (!evaluate(locals, v))
             {
                 return FVM_OK;
             }
-            /* EN: Only primitive Number pairs can bypass dynamic addition.
-             * RU: Только два простых Number допускают обход динамического сложения. */
-            if (pairs & (1U << i))
+        }
+        else
+        {
+            for (size_t i = 0; i < call.arguments; ++i)
             {
-                const Instruction &rhs = code[cursor++];
-                double b;
-                if (!capture_number(rhs.opcode == GetLocal ? locals[rhs.index] : rhs.literal, b))
+                const Instruction &load = code[first + i + 1];
+                if (!capture_number(load.opcode == GetLocal ? locals[load.index] : load.literal, v[i]))
                 {
                     return FVM_OK;
-                }
-                switch (code[cursor++].opcode)
-                {
-                case Add: v[i] += b; break;
-                case Subtract: v[i] -= b; break;
-                case Multiply: v[i] *= b; break;
-                case Divide: v[i] /= b; break;
-                default: return FVM_OK;
                 }
             }
         }

@@ -42,7 +42,7 @@ openworkspacefile(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: arra
     if (free < 0) {
         return (0, 0, "Desktop window limit reached. Close a window before opening " + path);
     }
-    limit := Idefileops->MaxBytes;
+    limit := Idefileops->WholeFile;
     if (kind == panes->Vector) {
         limit = Idevector->MaxSVG;
     }

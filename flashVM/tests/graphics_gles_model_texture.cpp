@@ -10,6 +10,7 @@
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/model_texture.h"
 #include "flashvm/standard.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -108,6 +109,39 @@ bool check(FvmEgl *host, FVM_Context *context)
         gl->glBindTexture(GL_TEXTURE_2D, 0);
         CHECK(sample(gl, name, x, 24, true) && sample(gl, name, Edge-x, 24, false));
     }
+    /* EN: Send the same skin into a host attachment and a shared texture. Reuse
+     * the ticket with changed rest positions to simulate two unrelated owners.
+     * RU: Вывести позу в текстуру хоста и общую текстуру. Повторить номер сетки
+     * с новыми точками, имитируя совпадение номеров у разных владельцев. */
+    FvmBitmapSkin &skin = state->skin;
+    skin.revision = 1;
+    skin.bones = 1;
+    const SkinTransform moved = {{1,0,0,0,1,0,0,0,1,0,0,0,1,0,0}};
+    const FvmSkinFace face = {{0,1,2},0xff0000};
+    const FvmSkinBox box = {{0,-1,0},{2,1,0}};
+    skin.palette.push_back(moved);
+    skin.faces.push_back(face);
+    skin.boxes.push_back(box);
+    for (unsigned int i = 0; i < 3; ++i)
+    {
+        FvmSkinPoint point = {{0,0,0},{0,1},2};
+        std::copy(Model[i].position,Model[i].position+3,point.rest);
+        skin.points.push_back(point);
+    }
+    camera[3] = 16;
+    gl->glBindTexture(GL_TEXTURE_2D,external[0]);
+    CHECK(fvm_model_texture_draw_bound(renderer, context, image.object, camera, 0) == FVM_OK);
+    gl->glBindTexture(GL_TEXTURE_2D,0);
+    CHECK(sample(gl,external[0],28,24,true) && sample(gl,external[0],16,24,false));
+    for (size_t i = 0; i < skin.points.size(); ++i)
+    {
+        skin.points[i].rest[0] -= 1;
+    }
+    skin.boxes[0].low[0] -= 1;
+    skin.boxes[0].high[0] -= 1;
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
+    CHECK(sample(gl,texture,16,24,true) && sample(gl,texture,28,24,false));
+    CHECK(!skin.palette.empty());
     CHECK(fvm_model_texture_draw_bound(renderer, context, image.object, camera, 0) == FVM_INVALID_ARGUMENT);
     gl->glBindTexture(GL_TEXTURE_2D, first);
     CHECK(fvm_model_texture_draw_bound(renderer, context, image.object, camera, 0) == FVM_INVALID_ARGUMENT);

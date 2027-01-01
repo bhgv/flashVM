@@ -118,7 +118,7 @@ package desktop {
             var triangles:* = this.faces;
             var indices:* = [];
             var index:Number = 0;
-            if (fields.length < 4 || fields.length > 33 || triangles.length + fields.length - 3 > 384) {
+            if (fields.length < 4) {
                 return false;
             }
             for (var i:Number = 1; i < fields.length; i = i + 1) {
@@ -155,7 +155,7 @@ package desktop {
                     return false;
                 }
             }
-            if (kind == "v" && vertices.length < 256) {
+            if (kind == "v") {
                 vertices.push([Number(fields[1]), Number(fields[2]), Number(fields[3])]);
             } else if (kind == "vn") {
                 this.normals = this.normals + 1;
@@ -188,13 +188,10 @@ package desktop {
         }
 
 
-        // EN: Bound work before splitting the snapshot. False leaves line at the error, zero for size.
-        // RU: Ограничить работу до разбиения снимка. При отказе line укажет строку или ноль для размера.
+        // EN: Read the complete snapshot. On failure line identifies the bad record.
+        // RU: Разобрать весь снимок. При отказе line укажет строку ошибки.
         public function parse(text:String):Boolean {
             this.clearMesh();
-            if (text.length > 32768) {
-                return false;
-            }
             var rows:* = text.split(text.indexOf("\n") < 0 ? "\r" : "\n");
             var fields:* = null;
             for (var i:Number = 0; i < rows.length; i = i + 1) {

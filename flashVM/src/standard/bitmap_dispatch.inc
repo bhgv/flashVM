@@ -35,7 +35,7 @@ FVM_Result method(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value 
         s->pixels.swap(empty);
         fvm_detail::vector<FvmPreviewVertex> no_mesh;
         s->preview_vertices.swap(no_mesh);
-        fvm_detail::vector<uint16_t> no_corner_points, no_first_corners;
+        fvm_detail::vector<uint32_t> no_corner_points, no_first_corners;
         s->preview_corner_points.swap(no_corner_points);
         s->preview_first_corners.swap(no_first_corners);
         fvm_detail::vector<FvmPreviewProjected> no_projection;

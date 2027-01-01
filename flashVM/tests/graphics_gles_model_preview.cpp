@@ -3,6 +3,7 @@
  * RU: Проверить переиспользование буфера/цели модели GLES, цвет и глубину.
  */
 #include "../src/capi/gles/preview.hpp"
+#include "../src/standard/bitmap_skin.hpp"
 #include "../src/capi/preview_bounds.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -26,6 +27,8 @@ bool green(const unsigned char *pixels, unsigned int x, unsigned int y)
     const unsigned char *pixel = pixels+(y*Edge+x)*4U;
     return pixel[0] == 0 && pixel[1] >= 223 && pixel[1] <= 225 && pixel[2] == 0 && pixel[3] == 255;
 }
+
+#include "graphics_gles_model_skin.inc"
 
 
 /* EN: Verify that only cyan one-pixel lines cover the image, including a
@@ -236,15 +239,15 @@ bool indexed_bounds()
     const unsigned int Faces = 64, Points = Faces+1, Corners = Faces*3;
     FvmPreviewVertex mesh[Corners];
     FvmPreviewProjected scratch[Points];
-    uint16_t corner_points[Corners], first_corners[Points];
+    uint32_t corner_points[Corners], first_corners[Points];
     for (unsigned int i = 0; i < Corners; ++i)
     {
         const unsigned int face = i/3, corner = i%3;
         const unsigned int point = corner == 0 ? 0 : (face+corner-1)%Faces+1;
-        corner_points[i] = static_cast<uint16_t>(point);
+        corner_points[i] = static_cast<uint32_t>(point);
         if (!i || (corner == 1 && face == 0) || (corner == 2 && face+1 < Faces))
         {
-            first_corners[point] = static_cast<uint16_t>(i);
+            first_corners[point] = static_cast<uint32_t>(i);
         }
         const float angle = static_cast<float>(point)*6.28318530718f/Faces;
         FvmPreviewVertex value = {{0,0,0},{0,0,1},{255,0,0}};
@@ -439,7 +442,8 @@ int main()
     }
     const FvmGl *gl = fvm_egl_gl(owner);
     FvmGlesPreview cache = {};
-    const bool success = depth_cases(gl) && exercise(gl, cache) && readback_cases(gl, cache) && wide_readback(gl, cache) && empty_frames(gl) && revisions(gl, cache);
+    const bool success = depth_cases(gl) && exercise(gl, cache) && readback_cases(gl, cache) && wide_readback(gl, cache) && empty_frames(gl) &&
+        revisions(gl, cache) && weighted_grid(gl, cache);
     std::printf("Retained model cache on %s: %s\n", fvm_egl_renderer(owner), success ? "PASS" : "FAIL");
     fvm_gles_preview_release(gl, cache);
     fvm_egl_leave(owner);

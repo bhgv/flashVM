@@ -187,15 +187,13 @@ bool ascii_limits(FVM_Context &context, FVM_BitmapState &bitmap)
             "endloop\nendfacet\n";
     }
     text += "endsolid source\n";
-    CHECK(text.size() < FVM_PREVIEW_STL_TEXT_LIMIT);
-    text.resize(FVM_PREVIEW_STL_TEXT_LIMIT,' ');
+    CHECK(text.size() < 262145U);
+    text.resize(262145U,' ');
     CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0x7dc7d4UL,exact,true) == FVM_OK);
     CHECK(bitmap.preview_vertices.size() == count*3 && bitmap.preview_vertices[0].color[1] == 199);
     const uint64_t active = bitmap.preview_revision;
     const FvmPreviewVertex *prior = bitmap.preview_vertices.begin();
     CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0,exact-1,true) == FVM_OUT_OF_MEMORY);
-    text += ' ';
-    CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0,exact,true) == FVM_UNSUPPORTED);
     text.resize(text.find("endsolid"));
     CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0,exact,true) == FVM_INVALID_ARGUMENT);
     text = "solid empty\nendsolid empty\n";
@@ -212,17 +210,17 @@ bool ascii_limits(FVM_Context &context, FVM_BitmapState &bitmap)
 bool stl_limits(FVM_Context &context, FVM_BitmapState &bitmap)
 {
     const size_t unit = sizeof(modelio_stl_triangle)+3*(sizeof(FvmPreviewPoint)+sizeof(FvmPreviewVertex));
-    Bytes data = stl_fixture(FVM_PREVIEW_FACES);
-    const size_t budget = unit*FVM_PREVIEW_FACES;
+    Bytes data = stl_fixture(32768U);
+    const size_t budget = unit*32768U;
     CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0x123456UL,budget) == FVM_OK);
-    CHECK(bitmap.preview_vertices.size() == FVM_PREVIEW_FACES*3U && bitmap.preview_projection.empty());
+    CHECK(bitmap.preview_vertices.size() == 32768U*3U && bitmap.preview_projection.empty());
     const FvmPreviewVertex *prior = bitmap.preview_vertices.begin();
     const uint64_t revision = bitmap.preview_revision;
     CHECK(prior[2].normal[2] == 1 && prior[0].color[2] == 0x56);
     CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget-1) == FVM_OUT_OF_MEMORY);
     CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size()-1,0,budget) == FVM_INVALID_ARGUMENT);
-    data = stl_fixture(FVM_PREVIEW_FACES+1);
-    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget+unit) == FVM_UNSUPPORTED);
+    data = stl_fixture(32768U+1);
+    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget) == FVM_OUT_OF_MEMORY);
     data = stl_fixture(1);
     data[80] = 2;
     CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget) == FVM_INVALID_ARGUMENT);
@@ -256,7 +254,7 @@ bool compare_projections(FVM_Context &context, FVM_Object &image, int policy)
     }
     std::memcpy(&data[84+50+12],&payload[0],payload.size());
     const size_t base = 2*sizeof(modelio_stl_triangle)+6*(sizeof(FvmPreviewPoint)+sizeof(FvmPreviewVertex));
-    const size_t extra = 6*(2*sizeof(uint16_t)+sizeof(FvmPreviewProjected));
+    const size_t extra = 6*(2*sizeof(uint32_t)+sizeof(FvmPreviewProjected));
     Bytes frames[4];
     unsigned long cost[4];
     for (unsigned int indexed = 0; indexed < 2; ++indexed)

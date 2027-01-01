@@ -145,10 +145,10 @@ package desktop {
 
 
         // EN: Return [lower sample index, local transforms] at the requested finite
-        // source time. Exact keys borrow the existing immutable sample.
+        // source time. With defer, pass both keys and their fraction to the native solver.
         // RU: Вернуть [индекс нижнего кадра, локальные преобразования] в конечный
-        // момент исходного времени. Точные ключи используют уже готовые кадры.
-        public function interpolate(time:Number):* {
+        // момент времени. При defer передать оба ключа и долю нативному решателю.
+        public function interpolate(time:Number,defer:Boolean = false):* {
             var times:* = this.times;
             var frames:* = this.frames;
             var last:Number = times.length-1;
@@ -165,6 +165,7 @@ package desktop {
             var u:Number = (time-times[i])/(times[i+1]-times[i]);
             var a:* = frames[i];
             var b:* = frames[i+1];
+            if (defer) { return [i,a,b,u]; }
             var rows:* = [];
             var p:* = null;
             var q:* = null;
@@ -224,6 +225,50 @@ package desktop {
                 }
             }
         }
+
+
+        // EN: Matrix times vector, row-major 3x3 with translation kept separately.
+        // RU: Матрица 3x3 на вектор; перенос хранится отдельно.
+        public static function rotate(m:*, p:*):* {
+            return [m[0]*p[0]+m[1]*p[1]+m[2]*p[2],
+                    m[3]*p[0]+m[4]*p[1]+m[5]*p[2],
+                    m[6]*p[0]+m[7]*p[1]+m[8]*p[2]];
+        }
+
+        // EN: Multiply two rotation matrices without translation.
+        // RU: Перемножить две матрицы вращения без переноса.
+        public static function multiply(a:*, b:*):* {
+            var out:* = [];
+            var col:Number = 0;
+            for (var row:Number = 0; row < 3; row = row + 1) {
+                for (col = 0; col < 3; col = col + 1) {
+                    out.push(a[row*3]*b[col]+a[row*3+1]*b[3+col]+a[row*3+2]*b[6+col]);
+                }
+            }
+            return out;
+        }
+
+
+        // EN: Native result starts with the pivots. Consume the optional pairs of
+        // edited local rotations so that later FK and the script fallback see them.
+        // RU: В начале ответа лежат центры. Применить пары с изменёнными поворотами
+        // к суставам для дальнейшего расчёта прямой кинематики и запасного пути AS.
+        public static function solve(surface:*,joints:*,frame:*,goal:*,blend:*):* {
+            var answer:* = blend == null ? surface.solveRig3D(joints,frame,goal) :
+                surface.solveRig3D(joints,frame,goal,blend[2],blend[3]);
+            var rotation:* = null;
+            var joint:* = null;
+            if (!answer) { return null; }
+            while (answer.length > joints.length) {
+                rotation = answer.pop();
+                joint = joints[answer.pop()];
+                joint[3] = 0;
+                joint[4] = 0;
+                joint[5] = rotation;
+            }
+            return answer;
+        }
+
 
         // EN: Reference linear blend for scripts and rejected native previews.
         // RU: Эталонное взвешивание для скриптов и отказа нативного просмотра.

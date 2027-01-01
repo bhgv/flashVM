@@ -1,5 +1,7 @@
 # Прямой вывод модели в текстуру GLES3
 
+**v0.3039.** [Поза скелета](../../ide/tutorials/viewer-3d-rig.ru.md) доступна через общую текстуру и текстуру хоста. [Рендерер](../src/capi/model_texture.cpp) проверяет исходные точки, веса и грани при совпадении локальных номеров ревизий разных VM. При изменении одной позы повторная загрузка VBO не нужна. [Проверка смены владельца](../tests/graphics_gles_model_texture.cpp) имитирует совпадающие номера и разные координаты.
+
 **0.3034.** В обоих [ожиданиях](../ports/gles/egl_shared.cpp) используется значение GLuint64 со всеми установленными битами, как требует GL_TIMEOUT_IGNORED. [Номер сетки](../src/core/stage_planes.hpp) и [счётчик загрузок](../src/capi/gles/preview.cpp) ограничены максимумами своих беззнаковых типов. Строгая сборка C++98 обходится без литералов ULL из заголовков Android и macOS и без необязательных макросов MinGW. [Исчерпание номеров](../tests/avm2_model_preview.cpp) по-прежнему включает побайтовое сравнение.
 
 **0.3032 · Просмотрщик AS3.** Запустите `./8.sh` и откройте модель. При аппаратном EGL ES3 окно может запросить **GPU direct**. Параметр `--renderer gles3-software` допускает также диагностический драйвер (**GLES3 SW direct**). Для сравнения используйте `--renderer cpu`. При выходе строка `FlashVM direct model hardware=1 frames=N` показывает число кадров, реально выведенных аппаратно. Нулевой флаг означает программный драйвер. Обычный счётчик сеток по-прежнему включает миниатюры.
@@ -81,7 +83,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_model_texture_close` | function | [include/flashvm/model_texture.h:49](../include/flashvm/model_texture.h#L49) |
 | `fvm_model_texture_draw` | function | [include/flashvm/model_texture.h:41](../include/flashvm/model_texture.h#L41) |
 | `fvm_model_texture_open` | function | [include/flashvm/model_texture.h:24](../include/flashvm/model_texture.h#L24) |
-| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:22](../src/capi/model_texture.cpp#L22) |
+| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:23](../src/capi/model_texture.cpp#L23) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

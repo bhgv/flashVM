@@ -303,7 +303,13 @@ scan(job, baseline: Request, catalog: Result, cancel: chan of int,
     if (!resetok) {
         return result;
     }
-    storage := array[MaxTokens] of Token;
+    # EN: Grow with the actual tokens. Each token covers at least one scalar.
+    # RU: Расширять по фактическому числу токенов. Токен занимает хотя бы один символ.
+    capacity := retained;
+    if (capacity < 256) {
+        capacity = 256;
+    }
+    storage := array[capacity] of Token;
     if (retained != 0) {
         storage[0:] = catalog.tokens[0:retained];
     }
@@ -336,6 +342,15 @@ scan(job, baseline: Request, catalog: Result, cancel: chan of int,
             result.status = TooLarge;
             return result;
         }
+        if (count == len storage) {
+            capacity = count * 2;
+            if (capacity > MaxTokens) {
+                capacity = MaxTokens;
+            }
+            more := array[capacity] of Token;
+            more[0:] = storage;
+            storage = more;
+        }
         token := Token(kind, boundaries[first], boundaries[last]);
         storage[count++] = token;
         scanned++;
@@ -360,6 +375,11 @@ scan(job, baseline: Request, catalog: Result, cancel: chan of int,
                 if (remaining > MaxTokens - count) {
                     result.status = TooLarge;
                     return result;
+                }
+                if (remaining > len storage - count) {
+                    joined := array[count+remaining] of Token;
+                    joined[0:] = storage[:count];
+                    storage = joined;
                 }
                 for (tail := low + 1; tail < len catalog.tokens; tail++) {
                     old := catalog.tokens[tail];

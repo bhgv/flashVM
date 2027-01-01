@@ -117,13 +117,6 @@ package desktop {
             if (operation == "") {
                 return false;
             }
-            if (text.length > 131072 || text.scalarCount(0, text.length) > 65536) {
-                this.analyzedText = text;
-                if (operation == "c") {
-                    completion.limit();
-                }
-                return false;
-            }
             if (worker == null) {
                 worker = new SourceExchange();
                 this.analyzer = worker;

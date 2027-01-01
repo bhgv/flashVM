@@ -26,9 +26,6 @@ package desktop {
         // EN: Read a text snapshot into mesh. Keep one vertex per corner and the first bad line.
         // RU: Прочитать текст в mesh. Сохранять отдельные вершины углов и номер строки ошибки.
         public static function read(mesh:*, text:String):Boolean {
-            if (text.length > 131072) {
-                return false;
-            }
             var vertices:* = mesh.points;
             var triangles:* = mesh.faces;
             var rows:* = text.split(text.indexOf("\n") < 0 ? "\r" : "\n");
@@ -49,7 +46,7 @@ package desktop {
                 } else if (state == 1 && kind == "endsolid" && triangles.length > 0) {
                     state = 8;
                 } else if (state == 1 && kind == "facet" && fields.length == 5 && fields[1] == "normal") {
-                    if (triangles.length >= 384 || AsciiStl3D.triple(fields, 2) == null) {
+                    if (AsciiStl3D.triple(fields, 2) == null) {
                         return false;
                     }
                     state = 2;

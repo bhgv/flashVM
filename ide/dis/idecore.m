@@ -6,7 +6,7 @@ Idecore: module
 
     # Interface 0.5: clients must be recompiled with this header.
     # Document and insertion lengths count Unicode characters, not UTF-8 bytes or screen columns.
-    MaxCharacters: con 1048576;   # Maximum document/insertion length in Unicode characters.
+    MaxCharacters: con 2147483647 / 4; # Signed UTF-8 span, four bytes/scalar / Знаковое смещение UTF-8.
     MaxRevision: con 2147483647;  # Last representable service revision; never wrap.
     # Combined Undo/Redo snapshot budgets; current text is separate.
     MaxHistoryEntries: con 64;          # Combined maximum number of Undo and Redo snapshots.

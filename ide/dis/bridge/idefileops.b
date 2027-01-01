@@ -45,16 +45,58 @@ read(sys: Sys, path: string, limit: int): (int, string)
 # sys/path are borrowed; failure closes the local descriptor and returns nil.
 readbytes(sys: Sys, path: string, limit: int): (int, array of byte)
 {
-    if (sys == nil || !validpath(path) || limit < 1 || limit > MaxBytes) {
+    if (sys == nil || !validpath(path) || limit < 1) {
         return (Invalid, nil);
     }
     fd := sys->open(path, Sys->OREAD);
     if (fd == nil) {
         return (Io, nil);
     }
-    bytes := array[limit + 1] of byte;
+    # EN: Start at the actual size on the open FD, grow on short metadata
+    # or streams. Probe EOF separately so the signed limit never wraps.
+    # RU: Взять размер открытого файла. Для потока или роста файла расширять
+    # буфер. Проверять конец отдельно, чтобы не переполнить длину массива.
+    (status, info) := sys->fstat(fd);
+    capacity := 0;
+    if (status >= 0) {
+        if (info.mode & Sys->DMDIR) {
+            return (Invalid, nil);
+        }
+        if (info.length > big limit) {
+            return (TooLarge, nil);
+        }
+        if (info.length > big 0) {
+            capacity = int info.length;
+        }
+    }
+    bytes := array[capacity] of byte;
     count := 0;
-    while (count < len bytes) {
+    probe := array[1] of byte;
+    for (;;) {
+        if (count == len bytes) {
+            extra := sys->read(fd, probe, 1);
+            if (extra < 0) {
+                return (Io, nil);
+            }
+            if (!extra) {
+                break;
+            }
+            if (count == limit) {
+                return (TooLarge, nil);
+            }
+            grow := count;
+            if (grow < 8192) {
+                grow = 8192;
+            }
+            if (grow > limit - count) {
+                grow = limit - count;
+            }
+            next := array[count+grow] of byte;
+            next[0:] = bytes;
+            bytes = next;
+            bytes[count++] = probe[0];
+            continue;
+        }
         n := sys->read(fd, bytes[count:], len bytes - count);
         if (n < 0) {
             return (Io, nil);
@@ -63,9 +105,6 @@ readbytes(sys: Sys, path: string, limit: int): (int, array of byte)
             break;
         }
         count += n;
-    }
-    if (count > limit) {
-        return (TooLarge, nil);
     }
     return (Ok, bytes[:count]);
 }
@@ -89,9 +128,6 @@ writebytes(sys: Sys, path: string, bytes: array of byte, exclusive: int): int
 {
     if (sys == nil || !validpath(path) || (exclusive != 0 && exclusive != 1)) {
         return Invalid;
-    }
-    if (len bytes > MaxBytes) {
-        return TooLarge;
     }
     mode := Sys->OWRITE;
     if (exclusive) {

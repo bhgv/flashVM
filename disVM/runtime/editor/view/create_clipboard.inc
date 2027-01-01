@@ -126,7 +126,8 @@ int dvm_editor_create(void)
     }
     pixels_valid = 0;
     pixels = malloc(canvas_width * canvas_height * 4U);
-    snapshot = malloc(EDITOR_SOURCE_MAX + 1U);
+    snapshot = calloc(1, 1);
+    snapshot_capacity = 1;
     if (!pixels || !snapshot ||
         fvm_render_queue_create(1, dvm_editor_frame_render, dvm_editor_frame_destroy, &raster_queue) != FVM_OK)
     {

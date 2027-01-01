@@ -5,9 +5,9 @@ Idesyntax: module
     Limbo, ActionScript: con iota + 1; # Lexical profiles, not compiler acceptance.
     Ok, Invalid, TooLarge, Pending, Cancelled: con iota; # Complete result, failure, pending or explicit cooperative cancellation.
     Update, Snapshot, Shutdown: con iota; # Lazy-owner operations; exactly one reply each.
-    MaxCharacters: con 65536; # Scalar budget for one immutable source snapshot.
-    MaxBytes: con 262144; # UTF-8 scanner allocation bound.
-    MaxTokens: con 8192; # Complete catalog bound; never return a partial success.
+    MaxCharacters: con 2147483647 / 4; # Signed worst-case UTF-8 span / Смещение UTF-8.
+    MaxBytes: con 2147483646; # Leave room for EOF / Место для конца текста.
+    MaxTokens: con 2147483647 / 17; # Signed range reply length / Длина ответа с интервалами.
 
 
     # Half-open Unicode scalar interval; copied values owned by the result receiver.

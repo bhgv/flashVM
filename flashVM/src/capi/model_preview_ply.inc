@@ -158,9 +158,9 @@ FVM_Result ply_model(FVM_Context &context, FVM_BitmapState &bitmap, PlyOwner &ow
         return status;
     }
     if (!take(budget,count,sizeof(*owner.triangles)) ||
-        !take(budget,m.vertex_count,sizeof(FvmPreviewPoint)+sizeof(uint16_t)) ||
-        !take(budget,corners,sizeof(FvmPreviewVertex)+sizeof(uint16_t)) ||
-        !take(budget,unique,sizeof(FvmPreviewProjected)+sizeof(uint16_t)))
+        !take(budget,m.vertex_count,sizeof(FvmPreviewPoint)+sizeof(uint32_t)) ||
+        !take(budget,corners,sizeof(FvmPreviewVertex)+sizeof(uint32_t)) ||
+        !take(budget,unique,sizeof(FvmPreviewProjected)+sizeof(uint32_t)))
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -170,8 +170,8 @@ FVM_Result ply_model(FVM_Context &context, FVM_BitmapState &bitmap, PlyOwner &ow
         return FVM_INVALID_ARGUMENT;
     }
     fvm_detail::vector<FvmPreviewVertex> vertices(corners);
-    fvm_detail::vector<uint16_t> map(m.vertex_count), indices(corners), first;
-    std::fill(map.begin(),map.end(),UINT16_MAX);
+    fvm_detail::vector<uint32_t> map(m.vertex_count), indices(corners), first;
+    std::fill(map.begin(),map.end(),UINT32_MAX);
     first.reserve(unique);
     for (size_t i = 0; i < count; ++i)
     {
@@ -180,11 +180,11 @@ FVM_Result ply_model(FVM_Context &context, FVM_BitmapState &bitmap, PlyOwner &ow
         for (size_t j = 0; j < 3; ++j)
         {
             ids[j] = m.indices[triangle.corner[j]];
-            uint16_t &slot = map[ids[j]];
-            if (slot == UINT16_MAX)
+            uint32_t &slot = map[ids[j]];
+            if (slot == UINT32_MAX)
             {
-                slot = static_cast<uint16_t>(first.size());
-                first.push_back(static_cast<uint16_t>(3*i+j));
+                slot = static_cast<uint32_t>(first.size());
+                first.push_back(static_cast<uint32_t>(3*i+j));
             }
             indices[3*i+j] = slot;
         }

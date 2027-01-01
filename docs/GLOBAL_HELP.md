@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3039.** [Skeleton, IK and GLES3 deformation](../ide/tutorials/viewer-3d-rig.md) and [Graphics coordinate expressions in XMM](../flashVM/doc/REGISTER_JIT_ROADMAP.md). Update FlashVM and desktop-view-as3.swf together.
+
 **0.3038 · R49–R51.** [Build and run standalone AIR sources](../flashVM/doc/AIR_RUNTIME.md). The native AS3 compiler and timeline runner accept explicit AIR SWF 44, 50 and 51. The AIR 51 example edits a byte packet and checks its text representation.
 
 **0.3037 · R49–R51.** [Explicit AIR output in SWL 0.3.57](../flashVM/doc/AIR_RUNTIME.md). Link ABC 46.16 with or without a timeline and SWC resources as AIR SWF 44, 50 or 51. Player encodings keep the 9–43 boundary.

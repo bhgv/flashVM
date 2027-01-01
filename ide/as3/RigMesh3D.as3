@@ -14,8 +14,10 @@ package desktop {
         public var frameTime:Number = 0;  // EN/RU: SMD time / метка времени SMD.
         public var duration:Number = 0; // EN/RU: Last authored time / время последнего кадра.
         private var clip:* = null; // EN/RU: Decoded pose samples / кадры анимации.
+        private var blend:* = null; // EN/RU: Adjacent keys and fraction / соседние ключи и доля.
         private var frame:* = null; // EN/RU: Active local transforms / локальные преобразования.
         private var rest:* = [];     // EN/RU: Original normalized vertices / исходные вершины.
+        private var surface:* = null; // EN/RU: Bound native skin / нативная сетка.
         private var matrices:* = []; // EN/RU: World rotations at current pose / мировые вращения.
         public var target:* = null; // EN/RU: Latest drag target / последняя цель жеста.
         public var deferred:Boolean = false; // EN/RU: Skin on paint / деформация при выводе.
@@ -45,7 +47,7 @@ package desktop {
             var weight:Number = 0;
             var influence:Number = 0;
             if (fields.length < 9 || bone < 0 || bone >= joints.length || Math.floor(bone) != bone ||
-                p == null || rest.length >= 1800) { return false; }
+                p == null) { return false; }
             for (var k:Number = 4; k < 9; k = k + 1) {
                 if (!(Math.abs(Number(fields[k])) <= 1000000)) { return false; }
             }
@@ -85,7 +87,7 @@ package desktop {
             var rest:* = this.rest;
             var faces:* = this.faces;
             var first:Number = 0;
-            if (text.length > 131072 || joints.length != 0) {
+            if (joints.length != 0) {
                 return false;
             }
             this.clip = clip;
@@ -188,27 +190,6 @@ package desktop {
             return true;
         }
 
-        // EN: Matrix times vector, row-major 3x3 with translation kept separately.
-        // RU: Матрица 3x3 на вектор; перенос хранится отдельно.
-        private function rotate(m:*, p:*):* {
-            return [m[0]*p[0]+m[1]*p[1]+m[2]*p[2],
-                    m[3]*p[0]+m[4]*p[1]+m[5]*p[2],
-                    m[6]*p[0]+m[7]*p[1]+m[8]*p[2]];
-        }
-
-        // EN: Multiply two rotation matrices without translation.
-        // RU: Перемножить две матрицы вращения без переноса.
-        private function multiply(a:*, b:*):* {
-            var out:* = [];
-            var col:Number = 0;
-            for (var row:Number = 0; row < 3; row = row + 1) {
-                for (col = 0; col < 3; col = col + 1) {
-                    out.push(a[row*3]*b[col]+a[row*3+1]*b[3+col]+a[row*3+2]*b[6+col]);
-                }
-            }
-            return out;
-        }
-
         // EN: Return the local FK rotation, optionally following a previously solved IK rotation.
         // RU: Вернуть локальное FK-вращение после ранее найденного IK-вращения.
         private function localRotation(j:*,base:*):* {
@@ -217,12 +198,18 @@ package desktop {
             var cy:Number = Math.cos(j[4]);
             var sy:Number = Math.sin(j[4]);
             var m:* = [cz*cy,-sz,cz*sy,sz*cy,cz,sz*sy,-sy,0,cy];
-            return this.multiply(j[5] == null ? base : j[5],m);
+            return RigPose3D.multiply(j[5] == null ? base : j[5],m);
         }
 
         // EN: Recompute world rotations and joint origins without skinning the vertices.
         // RU: Пересчитать мировые вращения и начала костей без деформации вершин.
         private function kinematics():void {
+            var clip:* = this.clip;
+            var sample:* = this.blend == null ? null : clip.interpolate(this.frameTime);
+            if (sample != null) {
+                this.frame = sample[1];
+                this.blend = null;
+            }
             var joints:* = this.joints;
             var matrices:* = [];
             var origins:* = [];
@@ -242,11 +229,11 @@ package desktop {
                 if (j[1] >= 0) {
                     parent = matrices[j[1]];
                     q = origins[j[1]];
-                    origin = this.rotate(parent,p);
+                    origin = RigPose3D.rotate(parent,p);
                     for (k = 0; k < 3; k = k + 1) {
                         origin[k] = origin[k] + q[k];
                     }
-                    local = this.multiply(parent,local);
+                    local = RigPose3D.multiply(parent,local);
                 }
                 origins.push(origin);
                 matrices.push(local);
@@ -255,9 +242,23 @@ package desktop {
             this.matrices = matrices;
         }
 
+        // EN: Apply a frame or goal to the retained skin. Rebuild AS matrices only for fallback.
+        // RU: Передать кадр или цель сохранённой сетке. Матрицы AS нужны лишь при отказе.
+        private function solve(goal:*):Boolean {
+            if (this.surface == null) { return false; }
+            var pivots:* = RigPose3D.solve(this.surface,this.joints,this.frame,goal,this.blend);
+            if (!pivots) { return false; }
+            this.posedJoints = pivots;
+            this.matrices = null;
+            this.points = null;
+            return true;
+        }
+
+
         // EN: Keep joint picking current even if several events precede one paint.
         // RU: Обновить суставы для выбора даже между событиями до одной отрисовки.
         public function pose():void {
+            if (this.solve([])) { return; }
             this.kinematics();
             this.changed();
         }
@@ -272,6 +273,10 @@ package desktop {
         // EN: Submit one transform per bone. Materialize AS points only on fallback.
         // RU: Передать по матрице на кость. Создавать точки AS лишь для запасного пути.
         public function skin(bitmap:*,update:Boolean = false):Boolean {
+            if (this.matrices == null) {
+                if (update && bitmap != null && this.surface === bitmap) { return true; }
+                this.kinematics();
+            }
             var joints:* = this.joints;
             var matrices:* = this.matrices;
             var origins:* = this.posedJoints;
@@ -280,7 +285,7 @@ package desktop {
             var b:* = null;
             var q:* = null;
             for (var i:Number = 0; i < joints.length; i = i + 1) {
-                m = this.multiply(matrices[i],joints[i][6]);
+                m = RigPose3D.multiply(matrices[i],joints[i][6]);
                 if (bitmap != null) {
                     b = joints[i][2];
                     q = origins[i];
@@ -290,8 +295,10 @@ package desktop {
             }
             if (bitmap != null && ((update && bitmap.poseModel3D(palette)) ||
                 bitmap.setSkinnedModel3D(this.rest,this.faces,this.weights,palette))) {
+                if (this.deferred) { this.surface = bitmap; }
                 return true;
             }
+            this.surface = null;
             this.points = RigPose3D.deform(this.rest,this.weights,joints,origins,palette);
             return false;
         }
@@ -361,7 +368,7 @@ package desktop {
                            y*x*h+z*sine,cosine+y*y*h,y*z*h-x*sine,
                            z*x*h-y*sine,z*y*h+x*sine,cosine+z*z*h];
             var frame:* = this.frame;
-            j[5] = this.multiply(delta,this.localRotation(j,frame[bone][1]));
+            j[5] = RigPose3D.multiply(delta,this.localRotation(j,frame[bone][1]));
             j[3] = 0;
             j[4] = 0;
             this.kinematics();
@@ -387,7 +394,10 @@ package desktop {
             var middle:Number = end[1];
             var base:Number = joints[middle][1];
             var name:String = end[0];
-            if (base < 1 || (name.indexOf("hand_") != 0 && name.indexOf("foot_") != 0)) {
+            var dual:Boolean = base >= 1 && (name.indexOf("hand_") == 0 || name.indexOf("foot_") == 0);
+            if (this.solve([index,dual ? 2 : 1,target[0],target[1],target[2]])) { return true; }
+            if (this.matrices == null) { this.kinematics(); }
+            if (!dual) {
                 this.aim(middle,index,target);
                 this.changed();
                 return true;
@@ -454,17 +464,18 @@ package desktop {
                 return false;
             }
             var clip:* = this.clip;
-            var sample:* = clip.interpolate(time);
+            var sample:* = clip.interpolate(time,this.surface != null);
             if (sample == null) {
                 return false;
             }
-            this.setPose(sample[1],sample[0],time);
+            this.setPose(sample[1],sample[0],time,sample.length == 4 ? sample : null);
             return true;
         }
 
         // EN: Publish local transforms and counters, then rebuild the weighted skin.
         // RU: Показать локальные преобразования и счётчики, затем пересчитать сетку.
-        private function setPose(rows:*,index:Number,time:Number):void {
+        private function setPose(rows:*,index:Number,time:Number,blend:* = null):void {
+            this.blend = blend;
             var joints:* = this.joints;
             var j:* = null;
             this.target = null;

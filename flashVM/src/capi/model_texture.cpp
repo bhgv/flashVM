@@ -5,8 +5,9 @@
  * Без сохранения указателей VM и без чтения через BitmapData.
  */
 #include "model_texture_host.h"
-#include "preview_bounds.hpp"
-#include "../standard/bitmap_state.hpp"
+#include "preview_skin_bounds.hpp"
+#include <cstring>
+#include "../standard/bitmap_preview_model.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include <new>
@@ -23,6 +24,8 @@ struct FVM_ModelTexture
 {
     FvmEgl *producer;      /* Shared private context / Общий закрытый контекст. */
     FvmGlesPreview cache;  /* Owned names and exact VBO copy / Имена и копия VBO. */
+    fvm_detail::vector<FvmSkinPoint> points; /* Exact bind inputs / Копия точек и весов. */
+    fvm_detail::vector<FvmSkinFace> faces;   /* Exact topology / Копия граней. */
     bool lost;             /* Unusable after sync loss / Сбой синхронизации. */
 };
 #endif
@@ -103,10 +106,44 @@ static FVM_Result draw_model(FVM_ModelTexture *renderer, FVM_Context *context, F
     }
     FVM_NativeCallGuard guard(context);
     FVM_ObjectRootScope root(context, bitmap);
+    FvmPreviewRect region = {0,0,0,0};
+    FvmBitmapSkin &skin = state->skin;
+    const bool rig = !wire && !skin.palette.empty() &&
+        fvm_preview::skin_samples(skin,camera,state->width,state->height,region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES;
+    try
+    {
+        if (rig)
+        {
+            /* EN: A producer may receive equal revision numbers from unrelated VMs.
+             * Check bind inputs before allowing reuse without another driver upload.
+             * RU: У разных VM номера ревизий совпадают. Сверить исходные данные
+             * перед повторным использованием буфера без загрузки в драйвер. */
+            if (renderer->cache.skin_revision != skin.revision || renderer->points.size() != skin.points.size() ||
+                renderer->faces.size() != skin.faces.size() ||
+                std::memcmp(renderer->points.begin(),skin.points.begin(),skin.points.size()*sizeof(FvmSkinPoint)) ||
+                std::memcmp(renderer->faces.begin(),skin.faces.begin(),skin.faces.size()*sizeof(FvmSkinFace)))
+            {
+                renderer->cache.skin_revision = 0;
+                renderer->points = skin.points;
+                renderer->faces = skin.faces;
+            }
+        }
+        else if (!skin.palette.empty() && !fvm_materialize_skin(state,skin.palette))
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
     const FvmPreviewVertex *vertices = state->preview_vertices.begin();
     const size_t count = state->preview_vertices.size();
-    FvmPreviewRect region;
-    const unsigned long bound = state->preview_projection.empty() ?
+    const unsigned long bound = rig ? 0 : state->preview_projection.empty() ?
         fvm_preview::samples(camera, vertices, count, state->width, state->height, wire != 0, region) :
         fvm_preview::samples_indexed(camera, vertices, count, state->preview_corner_points.begin(),
             state->preview_first_corners.begin(), state->preview_projection.size(),
@@ -132,7 +169,8 @@ static FVM_Result draw_model(FVM_ModelTexture *renderer, FVM_Context *context, F
         return FVM_ERROR;
     }
     const bool success = fvm_gles_preview_draw(gl, renderer->cache, vertices, count,
-        camera, state->width, state->height, state->transparent, 0, wire != 0, 0, 0, static_cast<GLuint>(attachment));
+        camera, state->width, state->height, state->transparent, 0, wire != 0, 0, 0, static_cast<GLuint>(attachment),
+        rig ? &skin : 0);
     if (!success)
     {
         fvm_gles_preview_release(gl, renderer->cache);

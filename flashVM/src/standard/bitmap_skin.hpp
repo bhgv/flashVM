@@ -6,6 +6,7 @@
 #define FVM_BITMAP_SKIN_HPP
 #include "geometry_support.hpp"
 #include "bitmap_skin_constants.h"
+#include <stdint.h>
 
 
 struct FvmSkinPoint
@@ -23,16 +24,40 @@ struct FvmSkinFace
 };
 
 
+struct SkinTransform
+{
+    double v[FVM_SKIN_FIELDS]; /* Rotation, bind and posed pivots / Поворот и два центра. */
+};
+
+
+struct FvmSkinBox
+{
+    double low[3];  /* Lower corner / Минимум. */
+    double high[3]; /* Upper corner / Максимум. */
+};
+
+
+struct FvmSkinBatch
+{
+    FvmSkinBox box; /* Rest bounds / Исходные границы. */
+    uint64_t mask;  /* Influencing joints / Список влияющих костей. */
+};
+
+
 struct FvmBitmapSkin
 {
     fvm_detail::vector<FvmSkinPoint> points; /* Checked source points / Проверенные вершины. */
     fvm_detail::vector<FvmSkinFace> faces; /* Checked topology / Проверенная сетка. */
+    fvm_detail::vector<FvmSkinBatch> batches; /* Immutable rest bounds / Исходные группы. */
+    fvm_detail::vector<SkinTransform> palette; /* Pending GPU transforms / Матрицы для GPU. */
+    fvm_detail::vector<FvmSkinBox> boxes; /* Conservative posed bounds / Границы позы. */
+    uint64_t revision; /* Immutable VBO identity / Номер неизменной сетки. */
     size_t bones; /* Required palette size / Размер палитры. */
 
 
     /* EN: New and static bitmaps have no pose target.
      * RU: У новых и статических изображений нет скелета. */
-    FvmBitmapSkin() : bones(0) {}
+    FvmBitmapSkin() : revision(0), bones(0) {}
 
 
     /* EN: Transfer a complete validated snapshot without allocation.
@@ -41,6 +66,12 @@ struct FvmBitmapSkin
     {
         points.swap(other.points);
         faces.swap(other.faces);
+        batches.swap(other.batches);
+        palette.swap(other.palette);
+        boxes.swap(other.boxes);
+        const uint64_t ticket = revision;
+        revision = other.revision;
+        other.revision = ticket;
         const size_t saved = bones;
         bones = other.bones;
         other.bones = saved;

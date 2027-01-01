@@ -1,5 +1,7 @@
 # Direct GLES3 model textures
 
+**v0.3039.** [Skeletal poses](../../ide/tutorials/viewer-3d-rig.md) work with shared and host-owned targets. The [renderer](../src/capi/model_texture.cpp) compares bind points, weights and faces across matching owner-local revision numbers. Pose-only edits reuse the VBO. The [owner test](../tests/graphics_gles_model_texture.cpp) simulates equal tickets with different geometry.
+
 **0.3034.** Both [server waits](../ports/gles/egl_shared.cpp) use the all-ones value of GLuint64 required for GL_TIMEOUT_IGNORED. The [preview ticket](../src/core/stage_planes.hpp) and [upload counter](../src/capi/gles/preview.cpp) use the unsigned limits of their own types. This keeps strict C++98 builds independent of ULL literals in Android and macOS headers and of optional MinGW limit macros. [Ticket exhaustion](../tests/avm2_model_preview.cpp) still selects the byte comparison path.
 
 **0.3032 · AS3 viewer.** Start `./8.sh` and open a model. With a hardware EGL ES3 context the window can request **GPU direct**. `--renderer gles3-software` also allows a diagnostic driver (**GLES3 SW direct**). Use `--renderer cpu` to compare. On exit, `FlashVM direct model hardware=1 frames=N` counts frames actually presented using hardware. A zero hardware flag denotes software. The ordinary mesh counters still include thumbnails.
@@ -81,7 +83,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_model_texture_close` | function | [include/flashvm/model_texture.h:49](../include/flashvm/model_texture.h#L49) |
 | `fvm_model_texture_draw` | function | [include/flashvm/model_texture.h:41](../include/flashvm/model_texture.h#L41) |
 | `fvm_model_texture_open` | function | [include/flashvm/model_texture.h:24](../include/flashvm/model_texture.h#L24) |
-| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:22](../src/capi/model_texture.cpp#L22) |
+| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:23](../src/capi/model_texture.cpp#L23) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

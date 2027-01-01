@@ -3,6 +3,7 @@
  * RU: Постоянный VBO модели, камера/освещение на GPU и одно чтение RGBA.
  */
 #include "preview.hpp"
+#include "../../standard/bitmap_skin.hpp"
 #include "preview_readback.hpp"
 #include <cstring>
 #include <cstdlib>
@@ -58,6 +59,9 @@ bool attach(const FvmGl *gl, GLuint program, GLenum stage, const char *source)
     gl->glDeleteShader(shader);
     return ok == GL_TRUE;
 }
+
+
+#include "preview_skin.inc"
 
 
 /* EN: Compile once per EGL generation. Failed names are released by caller.
@@ -163,22 +167,22 @@ bool edges(const FvmGl *gl, FvmGlesPreview &cache, size_t count)
     {
         return false;
     }
-    uint16_t *indices = static_cast<uint16_t *>(std::malloc(count * 2U * sizeof(uint16_t)));
+    uint32_t *indices = static_cast<uint32_t *>(std::malloc(count * 2U * sizeof(uint32_t)));
     if (!indices)
     {
         return false;
     }
     for (size_t i = 0; i < count; i += 3)
     {
-        indices[2*i] = static_cast<uint16_t>(i);
-        indices[2*i+1] = static_cast<uint16_t>(i+1);
-        indices[2*i+2] = static_cast<uint16_t>(i+1);
-        indices[2*i+3] = static_cast<uint16_t>(i+2);
-        indices[2*i+4] = static_cast<uint16_t>(i+2);
-        indices[2*i+5] = static_cast<uint16_t>(i);
+        indices[2*i] = static_cast<uint32_t>(i);
+        indices[2*i+1] = static_cast<uint32_t>(i+1);
+        indices[2*i+2] = static_cast<uint32_t>(i+1);
+        indices[2*i+3] = static_cast<uint32_t>(i+2);
+        indices[2*i+4] = static_cast<uint32_t>(i+2);
+        indices[2*i+5] = static_cast<uint32_t>(i);
     }
     gl->glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, cache.edges);
-    gl->glBufferData(GL_ELEMENT_ARRAY_BUFFER, count*2U*sizeof(uint16_t), indices, GL_STATIC_DRAW);
+    gl->glBufferData(GL_ELEMENT_ARRAY_BUFFER, count*2U*sizeof(uint32_t), indices, GL_STATIC_DRAW);
     std::free(indices);
     if (gl->glGetError() != GL_NO_ERROR)
     {
@@ -268,6 +272,12 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache)
         {
             gl->glDeleteProgram(cache.program);
         }
+        if (cache.skin_program)
+        {
+            gl->glDeleteProgram(cache.skin_program);
+        }
+        gl->glDeleteVertexArrays(1,&cache.skin_array);
+        gl->glDeleteBuffers(1,&cache.skin_buffer);
         gl->glDeleteVertexArrays(1, &cache.array);
         gl->glDeleteBuffers(1, &cache.buffer);
         gl->glDeleteBuffers(1, &cache.edges);
@@ -284,7 +294,7 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache)
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire,
-    const FvmPreviewRect *region, uint64_t revision, GLuint borrowed)
+    const FvmPreviewRect *region, uint64_t revision, GLuint borrowed, const FvmBitmapSkin *skin)
 {
     const FvmPreviewRect full = {0,0,width,height};
     const FvmPreviewRect &read = region ? *region : full;
@@ -293,7 +303,8 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     {
         return false;
     }
-    if (!count || count > FVM_PREVIEW_FACES*3U || count % 3U)
+    if (!count || count > FVM_PREVIEW_FACES*3U || count % 3U ||
+        count > static_cast<size_t>(-1)/2U/sizeof(SkinVertexData))
     {
         return false;
     }
@@ -308,7 +319,10 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
         cache.cpu_flip_rows = 0;
         return true;
     }
-    if (!program(gl, cache) || !geometry(gl, cache, vertices, count, revision) ||
+    const bool ready = skin ?
+        !wire && skin_program(gl,cache) && skin_geometry(gl,cache,*skin,count) :
+        program(gl,cache) && geometry(gl,cache,vertices,count,revision);
+    if (!ready ||
         (wire && !edges(gl, cache, count)) || !target(gl, cache, width, height, wire))
     {
         return false;
@@ -355,17 +369,24 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     gl->glViewport(0, 0, width, height);
     gl->glClearColor(0, 0, 0, transparent ? 0.0f : 1.0f);
     gl->glClear(wire ? GL_COLOR_BUFFER_BIT : GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    gl->glUseProgram(cache.program);
+    gl->glUseProgram(skin ? cache.skin_program : cache.program);
     const float viewport[4] = {8.0f * camera.size / width, 8.0f * camera.size / height,
         2.0f * camera.x / width - 1.0f, 1.0f - 2.0f * camera.y / height};
-    gl->glUniform4fv(cache.rows_uniform, 3, camera.rows[0]);
-    gl->glUniform4fv(cache.viewport_uniform, 1, viewport);
-    gl->glUniform1i(cache.wire_uniform, wire ? 1 : 0);
+    gl->glUniform4fv(skin ? cache.skin_rows : cache.rows_uniform, 3, camera.rows[0]);
+    gl->glUniform4fv(skin ? cache.skin_viewport : cache.viewport_uniform, 1, viewport);
+    if (skin)
+    {
+        skin_uniforms(gl,cache,*skin);
+    }
+    else
+    {
+        gl->glUniform1i(cache.wire_uniform, wire ? 1 : 0);
+    }
     if (wire)
     {
         /* EN: Show every edge, including behind other faces.
          * RU: Показать все рёбра, в том числе за другими гранями. */
-        gl->glDrawElements(GL_LINES, static_cast<GLsizei>(count*2U), GL_UNSIGNED_SHORT, 0);
+        gl->glDrawElements(GL_LINES, static_cast<GLsizei>(count*2U), GL_UNSIGNED_INT, 0);
     }
     else
     {

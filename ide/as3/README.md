@@ -263,8 +263,7 @@ the filter chooses the first result. Escape closes the shelf and
 to outline jumps.
 
 A local FlashVM worker indexes the draft on the first jump or outline query.
-Both use the same index until the text changes. The limit is 131072
-UTF-16 units. The status line shows the match number and line, or a reason
+Both use the same index until the text changes. The status line shows the match number and line, or a reason
 when navigation is unavailable. The search is lexical and file-local.
 It skips comments and quoted literals. Names in distinct scopes can match,
 and declarations from imported files are outside this index. The editor

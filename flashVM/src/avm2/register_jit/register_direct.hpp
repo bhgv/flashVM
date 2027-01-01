@@ -21,8 +21,19 @@ struct RegisterDirectSite
     size_t call;    /* Verified property call or zero for local transfers. */
     size_t exit;    /* Fallthrough after consuming the result. */
     size_t branch;  /* Optional second continuation, zero when absent. */
-    unsigned int pairs; /* Bit i joins two numeric sources for argument i. */
+    unsigned int leaf;  /* Marked offset of the compiled argument plan, or zero. */
     fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
+};
+
+
+/* EN: Pointer-free descriptor copied from the owning method after its guards pass.
+ * RU: Описание без указателей для машинной функции данного метода. */
+struct RegisterDrawLeaf
+{
+    unsigned int first; /* Receiver and fallback PC. */
+    unsigned int call;  /* Original call PC for charging and diagnostics. */
+    unsigned int pen;   /* Numeric Graphics operation. */
+    unsigned int entry; /* Machine code offset inside the shared mapping. */
 };
 
 

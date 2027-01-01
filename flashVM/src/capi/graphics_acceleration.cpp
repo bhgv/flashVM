@@ -156,7 +156,7 @@ extern "C" FVM_Result fvm_graphics_accelerator_switch(FVM_GraphicsDevice *device
 bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire,
-    const FvmPreviewRect *region, uint64_t revision)
+    const FvmPreviewRect *region, uint64_t revision, const FvmBitmapSkin *skin)
 {
 #ifdef FVM_STAGE3D_GLES
     FvmAccelerator *engine = device->accelerator;
@@ -172,7 +172,7 @@ bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     }
     const FvmGl *gl = fvm_egl_gl(engine->owner);
     const bool success = fvm_gles_preview_draw(gl, engine->preview,
-        vertices, count, camera, width, height, transparent, pixels, wire, region, revision);
+        vertices, count, camera, width, height, transparent, pixels, wire, region, revision, 0, skin);
     if (!success)
     {
         fvm_gles_preview_release(gl, engine->preview);
@@ -192,6 +192,24 @@ bool fvm_graphics_preview(FVM_GraphicsDevice *device,
     (void)wire;
     (void)region;
     (void)revision;
+    (void)skin;
     return false;
+#endif
+}
+
+
+/* EN/RU: Contract/Договор — graphics_acceleration.h. */
+extern "C" void fvm_graphics_skin_stats(const FVM_GraphicsDevice *device, size_t *draws, size_t *uploads)
+{
+    *draws = 0;
+    *uploads = 0;
+#ifdef FVM_STAGE3D_GLES
+    if (device && device->accelerator)
+    {
+        *draws = device->accelerator->preview.skin_draws;
+        *uploads = device->accelerator->preview.skin_uploads;
+    }
+#else
+    (void)device;
 #endif
 }

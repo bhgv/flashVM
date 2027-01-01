@@ -12,6 +12,15 @@
  * RU: Обнулённый кеш одной модели и framebuffer на устройство. */
 struct FvmGlesPreview
 {
+    GLuint skin_program; /* Skin shader / Программа скелета. */
+    GLuint skin_array;   /* Bind data format / Формат данных скелета. */
+    GLuint skin_buffer;  /* Bind positions and weights / Координаты и веса. */
+    uint64_t skin_revision; /* Retained skeleton geometry / Номер сетки. */
+    size_t skin_uploads; /* Full uploads / Полные загрузки. */
+    size_t skin_draws;   /* Palette draws / Показы с матрицами. */
+    GLint skin_palette;  /* Joint transforms / Преобразования суставов. */
+    GLint skin_rows;     /* Camera axes / Оси камеры. */
+    GLint skin_viewport; /* Projection / Проекция. */
     GLuint program;     /* Fixed shader / Постоянный шейдер. */
     GLint rows_uniform, viewport_uniform, wire_uniform; /* Linked locations / Адреса uniform. */
     GLuint array;       /* Vertex format / Формат вершин. */
@@ -46,5 +55,5 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache);
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false,
-    const FvmPreviewRect *region = 0, uint64_t revision = 0, GLuint borrowed = 0);
+    const FvmPreviewRect *region = 0, uint64_t revision = 0, GLuint borrowed = 0, const FvmBitmapSkin *skin = 0);
 #endif

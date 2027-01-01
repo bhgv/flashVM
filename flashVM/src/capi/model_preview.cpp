@@ -102,9 +102,9 @@ bool fits(const modelio_gltf_scene_geometry &scene, size_t budget, bool colors)
         (!colors || take(budget,scene.range_count,sizeof(modelio_gltf_base_color))) &&
         take(budget,points,sizeof(FvmPreviewPoint)) &&
         take(budget,corners,sizeof(FvmPreviewVertex)) &&
-        take(budget,points,sizeof(uint16_t)) &&
-        take(budget,corners,sizeof(uint16_t)) &&
-        take(budget,unique,sizeof(uint16_t)) &&
+        take(budget,points,sizeof(uint32_t)) &&
+        take(budget,corners,sizeof(uint32_t)) &&
+        take(budget,unique,sizeof(uint32_t)) &&
         take(budget,unique,sizeof(FvmPreviewProjected));
 }
 
@@ -144,7 +144,7 @@ struct PositionOrder
 
     /* EN: Compare two checked corner IDs by position, then by ID.
      * RU: Сравнить два проверенных угла по позиции, затем по номеру. */
-    bool operator()(uint16_t a, uint16_t b) const
+    bool operator()(uint32_t a, uint32_t b) const
     {
         for (size_t axis = 0; axis < 3; ++axis)
         {
@@ -167,10 +167,10 @@ struct PositionOrder
  * Если budget мал, оставить обычный путь без индексов. Не объединять
  * близкие точки по допуску. */
 void index_stl(const fvm_detail::vector<FvmPreviewVertex> &vertices, size_t budget,
-    fvm_detail::vector<uint16_t> &indices, fvm_detail::vector<uint16_t> &first)
+    fvm_detail::vector<uint32_t> &indices, fvm_detail::vector<uint32_t> &first)
 {
     const size_t count = vertices.size();
-    if (!take(budget,count,2U*sizeof(uint16_t)+sizeof(FvmPreviewProjected)))
+    if (!take(budget,count,2U*sizeof(uint32_t)+sizeof(FvmPreviewProjected)))
     {
         return;
     }
@@ -178,20 +178,20 @@ void index_stl(const fvm_detail::vector<FvmPreviewVertex> &vertices, size_t budg
     first.resize(count);
     for (size_t i = 0; i < count; ++i)
     {
-        first[i] = static_cast<uint16_t>(i);
+        first[i] = static_cast<uint32_t>(i);
     }
     const PositionOrder less = {vertices.begin()};
     std::sort(first.begin(),first.end(),less);
     size_t unique = 0;
     for (size_t i = 0; i < count; ++i)
     {
-        const uint16_t corner = first[i];
+        const uint32_t corner = first[i];
         if (!unique || !std::equal(vertices[corner].position,vertices[corner].position+3,
             vertices[first[unique-1]].position))
         {
             first[unique++] = corner;
         }
-        indices[corner] = static_cast<uint16_t>(unique-1);
+        indices[corner] = static_cast<uint32_t>(unique-1);
     }
     first.resize(unique);
 }
@@ -304,19 +304,19 @@ FVM_Result convert(FVM_Context &context, FVM_BitmapState &bitmap,
         return FVM_INVALID_ARGUMENT;
     }
     fvm_detail::vector<FvmPreviewVertex> vertices(corners);
-    fvm_detail::vector<uint16_t> input_to_point(points), corner_points(corners), first_corners;
+    fvm_detail::vector<uint32_t> input_to_point(points), corner_points(corners), first_corners;
     first_corners.reserve(std::min(points,corners));
     for (size_t i = 0; i < points; ++i)
     {
-        input_to_point[i] = UINT16_MAX;
+        input_to_point[i] = UINT32_MAX;
     }
     for (size_t i = 0; i < corners; ++i)
     {
-        uint16_t &point = input_to_point[scene.indices[i]];
-        if (point == UINT16_MAX)
+        uint32_t &point = input_to_point[scene.indices[i]];
+        if (point == UINT32_MAX)
         {
-            point = static_cast<uint16_t>(first_corners.size());
-            first_corners.push_back(static_cast<uint16_t>(i));
+            point = static_cast<uint32_t>(first_corners.size());
+            first_corners.push_back(static_cast<uint32_t>(i));
         }
         corner_points[i] = point;
     }

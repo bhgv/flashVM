@@ -148,7 +148,7 @@ int dvm_editor_present(const DVM_UIMessage *message)
         unsigned long ticket;
         if (assembling || message->size != 24 || message->first < 0 || message->second < message->first ||
             !hexword(message->text, &top) || !hexword(message->text + 8, &scalars) ||
-            !hexword(message->text + 16, &ticket) || scalars > 1048576UL || (unsigned long)message->second > scalars ||
+            !hexword(message->text + 16, &ticket) || scalars > 2147483647UL / 4UL || (unsigned long)message->second > scalars ||
             ticket == 0 || ticket > 2147483647UL || ticket <= view_ticket)
         {
             return 0;
@@ -219,7 +219,7 @@ int dvm_editor_present(const DVM_UIMessage *message)
         return 1;
     }
     if (message->size < EDITOR_REPLY_META || !hexword(message->text + 40, &offset) ||
-        !hexword(message->text + 48, &total) || total > EDITOR_SOURCE_MAX || offset > total ||
+        !hexword(message->text + 48, &total) || total > 2147483647UL || offset > total ||
         message->size - EDITOR_REPLY_META > total - offset)
     {
         return 0;
@@ -229,6 +229,18 @@ int dvm_editor_present(const DVM_UIMessage *message)
         if (offset != 0)
         {
             return 0;
+        }
+        /* EN: Grow only on a validated first fragment. Keep the prior bytes on failure.
+         * RU: Расширять по проверенной первой порции. При отказе сохранить старый буфер. */
+        if (total >= snapshot_capacity)
+        {
+            char *larger = realloc(snapshot, total + 1U);
+            if (!larger)
+            {
+                return 0;
+            }
+            snapshot = larger;
+            snapshot_capacity = total + 1U;
         }
         revision = message->flags;
         status = message->code;

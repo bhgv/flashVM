@@ -14,21 +14,22 @@ reverse true true
 quad true 2 true
 bad streams false false false false false
 bad loops false false false false
-corners true 30 false
+corners true 30 true
 stl true 1 3
 bad stl false false false false false
-stl text true false
+stl text true true
 stl rejected false false
-stl facets true false
+stl facets true true
 load stl true false false
-vertices true false
+vertices true true
 CR true
-faces true false
-length true false
+faces true true
+length true true
 coordinate true false
 reject false false false false
 depth true 16711680 255 0
 fraction 0
 invalid z 0 255
 range 0 0 0 16711680
-batch true 0
+batch true true
+batches true 16711680 65280

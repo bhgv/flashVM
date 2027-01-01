@@ -12,6 +12,7 @@
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "core_members.hpp"
 #include "register_jit/register_direct.hpp"
+#include "register_jit/register_x64.hpp"
 #include "register_jit/register_lowering.hpp"
 #endif
 
@@ -111,7 +112,10 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     fvm_detail::vector<RegisterDirectSite> sites;
     if (registers)
     {
-        plan_direct_sites(movie, method, operations, gates, sites, actions);
+        if (!plan_direct_sites(movie, method, operations, gates, sites, actions, code))
+        {
+            return FVM_UNSUPPORTED;
+        }
     }
     size_t direct = 0;
 #else

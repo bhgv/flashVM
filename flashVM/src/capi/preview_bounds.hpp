@@ -148,7 +148,7 @@ inline unsigned long samples(const FvmPreviewCamera &camera, const FvmPreviewVer
  * RU: Спроецировать unique_count позиций для этой камеры. Сохранить одну
  * тройку XYZ на точку в scratch, не меняя нормали граней. */
 inline void project_indexed(const FvmPreviewCamera &camera, const FvmPreviewVertex *vertices,
-    const uint16_t *first_corners, size_t unique_count, FvmPreviewProjected *scratch)
+    const uint32_t *first_corners, size_t unique_count, FvmPreviewProjected *scratch)
 {
     for (size_t i = 0; i < unique_count; ++i)
     {
@@ -165,7 +165,7 @@ inline void project_indexed(const FvmPreviewCamera &camera, const FvmPreviewVert
  * координаты у всех граней. Неизменная карта указывает первый угол вершины,
  * scratch содержит unique_count точек. Без выделения и изменения допуска. */
 inline unsigned long samples_indexed(const FvmPreviewCamera &camera, const FvmPreviewVertex *vertices,
-    size_t count, const uint16_t *corner_to_point, const uint16_t *first_corners,
+    size_t count, const uint32_t *corner_to_point, const uint32_t *first_corners,
     size_t unique_count, FvmPreviewProjected *scratch, unsigned int width, unsigned int height,
     bool wire, FvmPreviewRect &region)
 {

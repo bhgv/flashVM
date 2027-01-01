@@ -11,6 +11,7 @@ enum PenCase
     PenLines,        /* Move, line, quadratic and cubic segments. */
     PenExpressions,  /* Paired local and literal arguments in all four segments. */
     PenDynamic,      /* A string in a pair must coerce through the original handler. */
+    PenChains,       /* Nested expressions and noncommutative operators. */
     PenShapes,       /* All five compound operations. */
     PenStyles,       /* Both defaults, NaN and a consumed void result. */
     PenRebound,      /* A replacement line handler inside a rectangle. */
@@ -96,6 +97,19 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
             pairs[2] = 6;
         }
         append(code, pairs);
+    }
+    else if (test == PenChains)
+    {
+        /* EN: Build the same contour with right-nested and balanced arithmetic.
+         * RU: Построить тот же контур с правой вложенностью и парными поддеревьями. */
+        const unsigned char chains[] = {
+            0xd2, 0x62, 4, 0x62, 4, 0x24, 2, 0xa2, 0x24, 2, 0xa3, 0xa1, 0x24, 0, 0x4f, 6, 2,
+            0xd2, 0x62, 4, 0x24, 3, 0xa2, 0x24, 4, 0x24, 1, 0xa1, 0xa3,
+            0x62, 4, 0x24, 8, 0x24, 3, 0xa2, 0xa1, 0x4f, 7, 2,
+            0xd2, 0x24, 6, 0x62, 4, 0x24, 6, 0xa3, 0xa2, 0x24, 8, 0x62, 4, 0x2f, 1, 0xa2,
+            0x62, 4, 0x24, 6, 0x24, 3, 0xa3, 0xa3, 0x46, 8, 4, 0x29,
+            0xd2, 0x24, 8, 0x24, 12, 0x24, 4, 0x24, 8, 0x24, 0, 0x62, 4, 0x24, 0, 0x24, 0, 0xa0, 0xa2, 0x4f, 9, 6};
+        append(code, chains);
     }
     else if (test == PenShapes)
     {
@@ -279,9 +293,9 @@ FVM_Result install_capture(FVM_Context *context, void *data)
 bool verify_pen_pixels(bool require)
 {
     unsigned int rounded_alpha = 0;
-    for (unsigned int primitive = 0; primitive <= 6; ++primitive)
+    for (unsigned int primitive = 0; primitive <= 7; ++primitive)
     {
-        const Bytes swf = pen_movie(primitive == 6 ? PenExpressions : primitive ? PenShapes : PenLines, 1, primitive);
+        const Bytes swf = pen_movie(primitive == 7 ? PenChains : primitive == 6 ? PenExpressions : primitive ? PenShapes : PenLines, 1, primitive);
         PenSurface baseline = PenSurface();
         const Outcome ref = play(swf, Modes[0], 0, install_capture, &baseline);
         const unsigned char *center = baseline.pixels + 4 * (6 * 32 + 8);
@@ -328,7 +342,7 @@ bool verify_graphics_calls(bool require)
         return false;
     }
 #endif
-    const unsigned long entries[] = {7, 7, 6, 8, 4, 0, 0, 3, 0, 1, 0, 3};
+    const unsigned long entries[] = {7, 7, 6, 6, 8, 4, 0, 0, 3, 0, 1, 0, 3};
     for (int id = PenLines; id <= PenVersion; ++id)
     {
         const PenCase test = static_cast<PenCase>(id);

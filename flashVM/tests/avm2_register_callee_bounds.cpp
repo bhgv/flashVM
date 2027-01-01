@@ -172,6 +172,10 @@ int main(int argc, char **argv)
         return !swf.empty() && measure(swf, calls ? "compiled-field-call-loop-returns" : "compiled-field-loop-returns",
             calls ? "10550" : "56690", calls ? "8 calls" : "16 calls") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-chains") == 0)
+    {
+        return measure(pen_movie(PenChains, 128), "graphics-chains", "24", "128 contours") ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-expressions") == 0)
     {
         return measure(pen_movie(PenExpressions, 128), "graphics-expressions", "24", "128 contours") ? 0 : 1;

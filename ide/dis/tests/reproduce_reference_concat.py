@@ -24,14 +24,14 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     source_root = Path(__file__).resolve().parent.parent
     source = (source_root / "tests/replaceall_test.b").read_text(encoding="utf-8")
-    first = source.index("    # Reject expansion beyond the document limit")
+    first = source.index("    # EN: Exercise both sides")
     prefix = source[:first]
     # Keep the exact ordinary workload, then stop BEFORE sending the huge string
     # to the owner: a crash here is outside ReplaceAll admission/rendering.
     probe = (
         prefix
         + """    huge := "x";
-    while(len huge < core->MaxCharacters)
+    while(len huge < 1048576)
         huge += huge;
     sys->print("CONSTRUCTED %d characters\\n", len huge);
     halt();

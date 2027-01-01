@@ -88,7 +88,7 @@ cancelchecks()
     result := <-answers;
     require(result.status == syntax->Ok, "successful private baseline before cancellation");
     tokens := len result.tokens;
-    filler := array[syntax->MaxCharacters] of { * => byte '+' };
+    filler := array[65536] of { * => byte '+' };
     for (ticket := 2; ticket <= 8; ticket++) {
         cancel <-= ticket;
         jobs <-= syntax->Request(ticket, ticket, syntax->ActionScript, string filler, 0);
@@ -168,18 +168,18 @@ init()
     jobs <-= syntax->Request(22, -1, syntax->Limbo, "x", 0);
     second = <-answers;
     require(second.status == syntax->Invalid && len second.tokens == 0, "invalid revision");
-    oversized := array[syntax->MaxCharacters+1] of { * => byte 'x' };
+    oversized := array[131073] of { * => byte 'x' };
     jobs <-= syntax->Request(23, 13, syntax->Limbo, string oversized, 0);
     second = <-answers;
-    require(second.status == syntax->TooLarge && len second.tokens == 0, "snapshot quota");
-    repeated := array[syntax->MaxTokens*2+2] of { * => byte '+' };
+    require(second.status == syntax->Ok && len second.tokens == 1 && second.tokens[0].last == len oversized, "large snapshot");
+    repeated := array[16386] of { * => byte '+' };
     jobs <-= syntax->Request(24, 14, syntax->Limbo, string repeated, 0);
     second = <-answers;
-    require(second.status == syntax->TooLarge && len second.tokens == 0, "token quota is atomic");
+    require(second.status == syntax->Ok && len second.tokens > 8192, "large catalog");
     jobs <-= syntax->Request(25, 15, syntax->Limbo, "", 1);
     second = <-answers;
     require(second.status == syntax->Ok && second.ticket == 25, "shutdown acknowledged");
     lazychecks();
     cancelchecks();
-    sys->print("PASS Coco/R syntax: worker channels, scalar spans, immutable catalogs, cooperative cancellation, stale projection, incomplete text and quotas\n");
+    sys->print("PASS Coco/R syntax: worker channels, scalar spans, immutable catalogs, cooperative cancellation, stale projection, incomplete text and large snapshots\n");
 }

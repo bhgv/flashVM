@@ -118,23 +118,22 @@ init()
     require(r.status == core->Ok && r.text == longtext && r.revision == 3, "all matches undo together");
     r = exchange(commands, core->Shutdown, r.revision, 0, 0, "", "");
 
-    # Reject expansion beyond the document limit before publishing text/history.
+    # EN: Exercise both sides of the former character limit.
+    # RU: Проверить расширение за старый предел и последующее сокращение.
     commands = core->start();
-    # Construct the exact-size fixture once, avoiding self-concatenation in the
-    # older reference runtime after the high-allocation rendering workload.
-    data = array[core->MaxCharacters] of byte;
-    for(index = 0; index < len data; index++)
-    {
-        data[index] = byte 'x';
-    }
+    data = array[1048576] of { * => byte 'x' };
     huge := string data;
     r = exchange(commands, core->Open, 0, 0, 0, huge, "");
-    state(exchange(commands, core->ReplaceAll, 1, 0, len huge, "x", "xx"),
+    # EN: Cross the signed span in the preflight without allocating the result.
+    # RU: Выйти за знаковое смещение при проверке, без выделения результата.
+    state(exchange(commands, core->ReplaceAll, 1, 0, 1024, "x", huge),
     core->TooLarge, 1, 1, -1, huge);
     r = exchange(commands, core->Undo, 1, 0, 0, "", "");
     require(r.status == core->NotFound && r.text == huge, "failed bulk edit creates no history");
-    r = exchange(commands, core->ReplaceAll, 1, 0, len huge, "xx", "x");
-    require(r.status == core->Ok && r.matches == 524288 && len r.text == 524288, "large shrink is admitted");
+    r = exchange(commands, core->ReplaceAll, 1, len huge-1, len huge, "x", "xx");
+    require(r.status == core->Ok && len r.text == len huge+1 && r.matches == 1, "large expansion");
+    r = exchange(commands, core->ReplaceAll, r.revision, len huge-1, len r.text, "xx", "x");
+    require(r.status == core->Ok && r.matches == 1 && r.text == huge, "large shrink");
     r = exchange(commands, core->Shutdown, r.revision, 0, 0, "", "");
     sys->print("PASS idecore replaceall %d checks\n", checks);
     halt();

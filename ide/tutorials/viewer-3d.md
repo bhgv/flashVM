@@ -22,7 +22,7 @@ In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [sh
 
 The original source models are in `ide/as3/models/` in a checkout, and `models/` in an installed AS3 desktop. They are separate, ordinary model files, never embedded in the IDE SWF. Choose `boat.obj` (97 vertices, 149 triangles) or `beacon.obj` (164 vertices, 290 triangles). Their material library is `palette.mtl`; the viewer currently recognizes its named palette, not arbitrary external textures. The separately built standalone diagnostic movie still contains its two demo meshes for offline regression.
 
-Open [brilliant.stl](../as3/models/brilliant.stl), a faceted gemstone with 158 triangles. Switch on Wireframe to see the rings of facets and their diagonals. When exporting from CAD, choose one solid in text STL. The [ASCII STL reader](viewer-3d-stl.md) accepts up to 384 facets. With ModelIO, the same dialog opens binary STL up to 4096 facets.
+Open [brilliant.stl](../as3/models/brilliant.stl), a faceted gemstone with 158 triangles. Switch on Wireframe to see the rings of facets and their diagonals. When exporting from CAD, choose one solid in text STL. The [ASCII STL reader](viewer-3d-stl.md) and ModelIO both accept large meshes. Binary STL requires ModelIO.
 
 ### Make your own OBJ
 
@@ -41,7 +41,7 @@ f 1//1 2//1 3//1 4//1 5//1
 
 The `v` records give positions and `vn` gives a normal. Each pair `i//1` selects position i and the first normal. [Mesh3D.parse](../as3/Mesh3D.as3) also accepts `v`, `v/vt` and `v/vt/vn` face entries. Negative indices count back from the end of the respective stream already read, starting at −1. Texture and normal indices are checked. The viewer computes flat lighting from the faces. Textures are not drawn yet.
 
-The [triangulator](../as3/Polygon3D.as3) supports simple planar faces with 3–32 distinct positions, including concave faces. Avoid self-intersections, degeneracy and nearly coincident points. The OBJ budgets are 32,768 AS3 string units, 256 positions and 384 output triangles. Absolute coordinate values must not exceed 1,000,000.
+The [triangulator](../as3/Polygon3D.as3) supports simple planar faces with at least three distinct positions, including concave faces. Avoid self-intersections, degeneracy and nearly coincident points. Absolute coordinate values must not exceed 1,000,000.
 
 ## 2. Move the camera
 

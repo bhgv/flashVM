@@ -15,7 +15,7 @@ FVM_Result fvm_preview_import_stl(FVM_Context &context, FVM_BitmapState &bitmap,
         return FVM_INVALID_ARGUMENT;
     }
     const size_t expected = text ? 0 : (size-FVM_PREVIEW_STL_HEADER)/FVM_PREVIEW_STL_RECORD;
-    if (expected > FVM_PREVIEW_FACES || (text && size > FVM_PREVIEW_STL_TEXT_LIMIT))
+    if (expected > FVM_PREVIEW_FACES)
     {
         return FVM_UNSUPPORTED;
     }
@@ -65,7 +65,7 @@ FVM_Result fvm_preview_import_stl(FVM_Context &context, FVM_BitmapState &bitmap,
                 return FVM_INVALID_ARGUMENT;
             }
         }
-        fvm_detail::vector<uint16_t> indices, first;
+        fvm_detail::vector<uint32_t> indices, first;
         index_stl(vertices,budget,indices,first);
         fvm_preview_commit_model(context,bitmap,vertices,indices,first);
         return FVM_OK;

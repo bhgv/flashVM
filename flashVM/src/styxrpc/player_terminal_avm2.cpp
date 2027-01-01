@@ -52,8 +52,6 @@ enum PreviewFormat { PreviewGlb, PreviewStl, PreviewPly };
 static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *args,
     FVM_Value *out, PreviewFormat format)
 {
-    const size_t max_input = format == PreviewStl ? FVM_PREVIEW_STL_LIMIT : 786432U; /* 512 source records / 512 порций источника. */
-    const size_t max_working = 8388608U; /* Combined scratch bytes / Общий буфер в байтах. */
     fvm_value_number(out, 0);
     if (argc != 2 || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
         args[0].object->owner != context || args[1].type != FVM_VALUE_STRING ||
@@ -69,12 +67,12 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
     }
     FVM_BitmapState *bitmap = fvm_bitmap_pixels(args[0].object);
     const size_t length = fvm_value_string_size(args+1);
-    if (!bitmap || bitmap->disposed || bitmap->deferred || !length || length > (max_input+2U)/3U*4U)
+    if (!bitmap || bitmap->disposed || bitmap->deferred || !length)
     {
         return FVM_OK;
     }
     const size_t limit = context->runtime->config.memory_limit_bytes;
-    const size_t budget = limit && limit < max_working ? limit : max_working;
+    const size_t budget = limit ? limit : static_cast<size_t>(-1);
     FVM_ExecutionWorkScope work(context);
     FVM_Result charged = work.step(length);
     if (charged != FVM_OK)
@@ -90,7 +88,7 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
     if (format == PreviewStl && length > prefix && !std::memcmp(args[1].string,ascii,prefix))
     {
         const size_t bytes = length-prefix;
-        if (bytes <= FVM_PREVIEW_STL_TEXT_LIMIT && bytes < budget &&
+        if (bytes < budget &&
             fvm_preview_import_stl(*context,*bitmap,args[1].string+prefix,bytes,0x7dc7d4UL,budget-bytes,true) == FVM_OK)
         {
             fvm_value_number(out,static_cast<double>(bitmap->preview_vertices.size()/3U));
@@ -99,7 +97,7 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
     }
     size_t size = 0;
     if (fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64,args[1].string,length,0,0,&size) != FVM_OK ||
-        size < 12U || size > max_input || size >= budget)
+        size < 12U || size >= budget)
     {
         return FVM_OK;
     }

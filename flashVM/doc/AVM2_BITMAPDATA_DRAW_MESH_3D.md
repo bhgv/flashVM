@@ -8,7 +8,7 @@ Use this FlashVM extension to render projected triangles into a live bitmap. A s
 
 `drawMesh3D(records:Array):Number` is an instance method of `flash.display.BitmapData` in FlashVM AVM2 from SWF 9. Use a dynamic receiver when compiling against standard Flash declarations. Adobe Flash Player does not provide this method.
 
-Pass one dense Array of 1–4096 consecutive records. Each record has exactly ten Numbers, in this order.
+Pass one dense Array of one or more consecutive records. Each record has exactly ten Numbers, in this order.
 
 | Fields | Meaning |
 | --- | --- |

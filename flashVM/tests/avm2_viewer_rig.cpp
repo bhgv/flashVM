@@ -3,6 +3,8 @@
  * RU: Проверить переходы между позами SMD, ИК и камеру через события FlashVM.
  */
 #include "avm2_fixture.hpp"
+#include "../src/core/runtime.hpp"
+#include "../src/capi/graphics_acceleration.h"
 #include "../ports/monotonic_port.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/keyboard.h"
@@ -266,6 +268,12 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
     CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK);
     std::printf("Rig: %s (%s) GL=%lu CPU=%lu\n", info.renderer, info.status, info.gles_draws, info.cpu_draws);
     CHECK(gl ? (!info.cpu_draws && info.gles_draws >= Count) : (!info.gles_draws && info.cpu_draws >= Count));
+    size_t draws = 0;
+    size_t uploads = 0;
+    fvm_graphics_skin_stats(context->stage3d_host.mesh,&draws,&uploads);
+    std::printf("Rig skin draws=%lu uploads=%lu\n",static_cast<unsigned long>(draws),
+        static_cast<unsigned long>(uploads));
+    CHECK(gl ? draws > 1 && uploads == 1 : !draws && !uploads);
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     CHECK(fvm_execution_get_stats(context, &stats) == FVM_OK);

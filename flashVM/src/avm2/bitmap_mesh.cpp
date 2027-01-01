@@ -15,7 +15,7 @@
 #include <cmath>
 #include <cstring>
 
-#define FVM_MESH_MAX_FACES 4096U   /* One bounded AS3 call / Один вызов AS3. */
+#include <stdint.h>
 #define FVM_MESH_FLOATS 8U         /* Position and colour / Позиция и цвет. */
 #define FVM_MESH_MAX_XY 1048576.0  /* Pixel coordinate magnitude / Модуль координаты. */
 #define FVM_MESH_MAX_RGB 16777215U /* Exact opaque RGB / Точный цвет RGB. */
@@ -180,8 +180,8 @@ FVM_Result charge(void *state, size_t units)
 
 /* EN: The caller owns both temporary uploads. Release every token before returning.
  * RU: Обе временные загрузки принадлежат вызывающему. Освободить токены при выходе. */
-FVM_Result submit(FVM_GraphicsDevice *device, FVM_ExecutionWorkScope &work, size_t count,
-                  const unsigned char *vertices, const unsigned char *indices)
+static FVM_Result batch(FVM_GraphicsDevice *device, FVM_ExecutionWorkScope &work, size_t count,
+                  const unsigned char *vertices, const unsigned char *indices, bool first)
 {
     const FVM_RasterColor clear = {0, 0, 0, 0};
     FVM_GraphicsHandle vb = {};
@@ -208,7 +208,7 @@ FVM_Result submit(FVM_GraphicsDevice *device, FVM_ExecutionWorkScope &work, size
     {
         result = fvm_graphics_vertex_bind(device, 1, vb, 4, FVM_GRAPHICS_VERTEX_FLOAT_4);
     }
-    if (result == FVM_OK)
+    if (result == FVM_OK && first)
     {
         result = fvm_graphics_device_clear_reference(device, FVM_GRAPHICS_REFERENCE_CLEAR_ALL, clear, 1, 0);
     }
@@ -227,6 +227,35 @@ FVM_Result submit(FVM_GraphicsDevice *device, FVM_ExecutionWorkScope &work, size
     }
     return result;
 }
+
+
+/* [GC:] EN: Reuse zero-based U16 indices per batch. Only the first draw clears
+ * color and depth. The caller publishes pixels after the last successful draw.
+ * RU: В каждом пакете свои индексы U16 от нуля. Очищать цвет и глубину только
+ * вначале. Вызывающий код публикует пиксели после успеха всех пакетов. */
+FVM_Result submit(FVM_GraphicsDevice *device, FVM_ExecutionWorkScope &work, size_t count,
+                  const unsigned char *vertices)
+{
+    const size_t capacity = count < UINT16_MAX ? count : UINT16_MAX;
+    fvm_detail::vector<unsigned char> indices(capacity * 2U);
+    for (size_t i = 0; i < capacity; ++i)
+    {
+        indices[2U*i] = static_cast<unsigned char>(i);
+        indices[2U*i+1U] = static_cast<unsigned char>(i >> 8);
+    }
+    for (size_t offset = 0; offset < count; offset += capacity)
+    {
+        const size_t n = count - offset < capacity ? count - offset : capacity;
+        const FVM_Result status = batch(device,work,n,vertices + offset*FVM_MESH_STRIDE,
+            indices.begin(),offset == 0);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    return FVM_OK;
+}
+
 }
 
 
@@ -237,7 +266,7 @@ FVM_Result BitmapOperation::draw_mesh(FVM_Object &target, const FVM_Value &array
     fvm_value_number(&out, 0);
     FVM_Result result = frame_.array_scan_length(array, length);
     if (result != FVM_OK || !length || length % FVM_MESH_FIELDS ||
-        length > FVM_MESH_MAX_FACES * FVM_MESH_FIELDS)
+        length / FVM_MESH_FIELDS > static_cast<size_t>(-1) / (FVM_DRAW_TRIANGLE_VERTICES * FVM_MESH_STRIDE))
     {
         return result;
     }
@@ -256,13 +285,7 @@ FVM_Result BitmapOperation::draw_mesh(FVM_Object &target, const FVM_Value &array
     const unsigned int width = bitmap->width;
     const unsigned int height = bitmap->height;
     const size_t count = length / FVM_MESH_FIELDS * FVM_DRAW_TRIANGLE_VERTICES;
-    fvm_detail::vector<unsigned char> vertices(count * FVM_MESH_STRIDE);
-    fvm_detail::vector<unsigned char> indices(count * 2U);
-    for (size_t i = 0; i < count; ++i)
-    {
-        indices[2U*i] = static_cast<unsigned char>(i);
-        indices[2U*i+1U] = static_cast<unsigned char>(i >> 8);
-    }
+    fvm_detail::vector<unsigned char> vertices;
     for (unsigned long i = 0; i < length; i += FVM_MESH_FIELDS)
     {
         double row[FVM_MESH_FIELDS];
@@ -276,6 +299,15 @@ FVM_Result BitmapOperation::draw_mesh(FVM_Object &target, const FVM_Value &array
             }
             row[j] = value.number;
         }
+        /* EN: Grow geometrically, without trusting a sparse guest length.
+         * RU: Удваивать ёмкость, не выделяя весь буфер по длине разреженного массива. */
+        const size_t required = vertices.size() + FVM_DRAW_TRIANGLE_VERTICES * FVM_MESH_STRIDE;
+        if (required > vertices.capacity())
+        {
+            const size_t total = count * FVM_MESH_STRIDE;
+            vertices.reserve(required > total / 2U ? total : 2U * required);
+        }
+        vertices.resize(required);
         if (!mesh_detail::triangle(row, width, height, vertices.begin() + i / FVM_MESH_FIELDS *
             FVM_DRAW_TRIANGLE_VERTICES * FVM_MESH_STRIDE))
         {
@@ -300,7 +332,7 @@ FVM_Result BitmapOperation::draw_mesh(FVM_Object &target, const FVM_Value &array
     }
     FVM_GraphicsDevice *device = host.mesh;
     const unsigned long before = device->renderer.gles_draws;
-    result = mesh_detail::submit(device, script.work, count, vertices.begin(), indices.begin());
+    result = mesh_detail::submit(device, script.work, count, vertices.begin());
     if (result == FVM_OK)
     {
         result = fvm_graphics_device_copy_render_target(device, bitmap->pixels.begin(), width, height,

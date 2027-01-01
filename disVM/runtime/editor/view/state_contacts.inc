@@ -4,7 +4,6 @@
  */
 #define EDITOR_WIDTH 960U                /* Initial viewport width in pixels. */
 #define EDITOR_HEIGHT 640U               /* Initial viewport height in pixels. */
-#define EDITOR_SOURCE_MAX 4194304U       /* Maximum assembled UTF-8 document snapshot. */
 #define EDITOR_VIEW_BYTES 4096U          /* Bounded first-page TextField preview. */
 #define EDITOR_REPLY_META 56U            /* Seven canonical eight-character hexadecimal words. */
 #define EDITOR_SELECTION 65536UL         /* Dis selection notification code. */
@@ -119,6 +118,7 @@ static Uint32 desktop_dirty_since;      /* First unpainted snapshot time; unsign
 
 static char *snapshot;                /* Owned assembly storage, independent of both VM heaps. */
 static size_t assembled;              /* Next expected UTF-8 byte offset. */
+static size_t snapshot_capacity;      /* Allocated bytes including NUL / Размер буфера с нулём. */
 static size_t extent;                 /* Total expected snapshot bytes. */
 static unsigned long revision;        /* Dis revision of the pending/published snapshot. */
 static unsigned long status;          /* Dis status published with that snapshot. */

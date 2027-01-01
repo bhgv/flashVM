@@ -31,5 +31,18 @@ void fvm_preview_face(const FvmPreviewPoint *points, const size_t *indices,
  * проекций. При исключении выделения состояние неизменно. */
 void fvm_preview_commit_model(FVM_Context &owner, FVM_BitmapState &bitmap,
     fvm_detail::vector<FvmPreviewVertex> &vertices,
-    fvm_detail::vector<uint16_t> &corner_points, fvm_detail::vector<uint16_t> &first_corners);
+    fvm_detail::vector<uint32_t> &corner_points, fvm_detail::vector<uint32_t> &first_corners);
+
+
+/* EN: Validate links and replace point with the weighted result. False rejects the scratch point.
+ * RU: Проверить связи и перенести point по весам. При отказе временную точку отбросить. */
+bool fvm_skin_point(double *point, const double *links, unsigned long length,
+    const fvm_detail::vector<SkinTransform> &palette);
+
+
+/* EN: On the bitmap owner, build CPU corners and discard any pending GPU palette only
+ * after validation. The palette may alias bitmap's own copy. Allocation can throw.
+ * RU: В потоке владельца собрать углы CPU. Сбросить матрицы GPU лишь при успехе.
+ * Допускается собственная палитра bitmap. Выделение памяти может вызвать исключение. */
+bool fvm_materialize_skin(FVM_BitmapState *bitmap, const fvm_detail::vector<SkinTransform> &palette);
 #endif
