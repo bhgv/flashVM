@@ -1,5 +1,7 @@
 # Component limit register
 
+[Embedded playback](../ide/as3/ViewerMotion3D.as3) retains one Base64 string for the active rigged GLB. The 4,359,280-byte woman-high file needs 5,812,376 characters. Ordinary ModelIO limits apply when switching.
+
 [FRE Matrix](../flashVM/src/capi/fre_matrix.hpp) costs eight FVM_Value cells including the token and root. Its clone adds another eight. [Test](../flashVM/tests/fre_matrix.inc) checks the exact budget and one byte less.
 
 [Derived FRE fields](../flashVM/src/capi/fre_geometry_properties.inc) use four FVM_Value slots per returned Point and six for BitmapData.rect. The [budget test](../flashVM/tests/fre_geometry.inc) checks a Rectangle plus its size at ten slots and one byte short. A failed read leaves the output token unchanged.

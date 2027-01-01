@@ -22,6 +22,7 @@ def main():
     parser.add_argument("--sample",choices=("woman","cow","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
+    parser.add_argument("--embedded",action="store_true",help="Use Play and Clip+ with only the GLB model in the workspace")
     parser.add_argument("--next-glb",action="store_true",help="Reopen the same GLB to play its second clip")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
     parser.add_argument("--clip",choices=("walk","hop","sniff","wave"))
@@ -42,6 +43,10 @@ def main():
     outputs = [path for path in (args.shot,args.wait_shot,args.metrics) if path]
     if len(set(outputs)) != len(outputs):
         parser.error("use separate paths for viewport, waiting window and measurements")
+    if args.embedded:
+        if not args.glb or args.clip:
+            parser.error("--embedded requires --glb and no external clip")
+        args.format = "glb"
     if args.next_glb and args.format != "glb":
         parser.error("--next-glb requires --format glb")
     primary = "hop" if args.sample == "hare" else "walk"
@@ -87,7 +92,8 @@ def main():
         if args.format == "glb":
             if args.sample == "woman" or args.clip != primary:
                 parser.error("GLB playback starts with the first generated motion")
-            shutil.copyfile(samples/(args.sample+"-rigged.glb"),workspace/motion)
+            if not args.embedded:
+                shutil.copyfile(samples/(args.sample+"-rigged.glb"),workspace/motion)
         else:
             shutil.copyfile(samples/(args.sample+"-"+args.clip+"."+suffix),workspace/motion)
         mode = "--"+args.mode
@@ -99,6 +105,8 @@ def main():
             environment.append("FVM_TEST_ASSET_WAIT_MS="+str(args.wait_ms))
             if args.wait_shot:
                 environment.append("FVM_TEST_ASSET_WAIT_SHOT="+str(args.wait_shot))
+            if args.embedded:
+                environment.append("FVM_TEST_ASSET_EMBEDDED=1")
             if args.next_glb:
                 environment.append("FVM_TEST_ASSET_NEXT=1")
             if args.shot:

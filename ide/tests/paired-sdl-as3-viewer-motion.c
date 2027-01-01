@@ -162,6 +162,7 @@ static void motion(SDL_Renderer *renderer)
     static int step, saw_loading, repeated;
     static unsigned long prior;
     static unsigned int changes, began, load_begin;
+    const int embedded = getenv("FVM_TEST_ASSET_EMBEDDED") != NULL;
     unsigned long now;
     motion_checkpoint(renderer,step,repeated,changes);
     switch (step)
@@ -200,6 +201,14 @@ static void motion(SDL_Renderer *renderer)
         puts("PASS visible loading meter");
         printf("mesh first visible ms=%u\n", SDL_GetTicks()-load_begin);
         measurement("load_ms",SDL_GetTicks()-load_begin,0);
+        if (embedded)
+        {
+            prior = now;
+            began = SDL_GetTicks();
+            click(780,142);
+            step = 7;
+            return;
+        }
         click(600,142);
         break;
     case 5:
@@ -231,8 +240,16 @@ static void motion(SDL_Renderer *renderer)
         {
             repeated = 1;
             changes = 0;
-            step = 5;
-            click(600,142);
+            if (embedded)
+            {
+                step = 6;
+                click(780,528);
+            }
+            else
+            {
+                step = 5;
+                click(600,142);
+            }
             return;
         }
         if (repeated)

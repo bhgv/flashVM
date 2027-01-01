@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+**0.3094.** Use [Play and Clip+](../../tutorials/viewer-motion.md) on `*-rigged.glb` without reopening the file.
+
 [Embedded GLB animation](../../tutorials/viewer-motion.md) · `PREFIX-rigged.glb` · 2 × 49 @ 24 Hz
 
 **0.3085.** All five animals have a weighted `PREFIX.smd` and `PREFIX-rigged.glb` with the same joint layout. GLB embeds a small PNG palette. Each triangle samples a single coat color. For the hare, choose `hare-hop.bvh` to see two jumps with coordinated ear, foot and root movement. The [asset test](../../tests/check_rig_assets.py) checks all three motion encodings, skin weights and the loop seam.

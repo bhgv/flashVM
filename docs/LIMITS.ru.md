@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+[Клипы открытой модели](../ide/as3/ViewerMotion3D.as3) удерживают одну строку Base64 скелетного GLB. Для 4 359 280 байт woman-high это 5 812 376 символов. При переключении действуют обычные ограничения ModelIO.
+
 [Matrix в FRE](../flashVM/src/capi/fre_matrix.hpp) занимает восемь ячеек FVM_Value вместе с токеном и корнем. Для клона нужны ещё восемь. [Проверка](../flashVM/tests/fre_matrix.inc) сравнивает точный бюджет и нехватку одного байта.
 
 [Вычисляемые поля FRE](../flashVM/src/capi/fre_geometry_properties.inc) используют четыре ячейки FVM_Value на результат Point и шесть на BitmapData.rect. [Тест бюджета](../flashVM/tests/fre_geometry.inc) проверяет Rectangle и его size при десяти ячейках и нехватке байта. При отказе токен выхода сохраняется.

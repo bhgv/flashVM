@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3094 · IDE.** [Play clips from the open GLB](../ide/tutorials/viewer-motion.md). Use Play and Clip+ on a rigged GLB without sending the file again. Motion still reads a fresh copy.
+
 **0.3093 · x64 and MouseDown.** Dependent calls across local assignments and comparisons. Allocation-free service identity checks. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
 
 **0.3092 · IDE.** [Playback timeout diagnostics](../ide/tutorials/viewer-motion.md). The paired viewer test records its last phase and clip number. An optional full window capture shows a slow chooser or playback state.

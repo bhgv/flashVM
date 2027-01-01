@@ -75,6 +75,7 @@ package desktop {
             if (!this.standalone) {
                 this.button(344,12,124);
                 this.button(552,12,56);
+                this.button(550,399,58);
                 picker = new WorkspaceFiles(this.loadFile);
                 this.picker = picker;
                 this.addChild(picker);
@@ -125,8 +126,7 @@ package desktop {
             var layer:* = this.layer;
             this.endPointer(null);
             var motion:* = this.motion;
-            motion.pauseClock();
-            motion.name = "";
+            motion.model(null,"","");
             var picture:* = this.picture;
             picture.visible = false;
             this.visible = false;
@@ -218,8 +218,7 @@ package desktop {
                 return false;
             }
             var motion:* = this.motion;
-            motion.pauseClock();
-            motion.name = "";
+            motion.model(candidate,name,text);
             this.current = renderer.textual ? text : "";
             this.filename = name;
             this.mesh = candidate;
@@ -290,9 +289,10 @@ package desktop {
                     this.paint();
                     this.selectingMotion = true;
                     picker.open(this.ru,0,"",true);
-                } else if (index == 12) {
-                    motion.toggle(mesh);
-                    this.paint();
+                } else if (index == 12 || index == 13) {
+                    if (motion.command(index,mesh,this.ru,this.surface,this.status)) {
+                        this.paint();
+                    }
                 }
                 return;
             }

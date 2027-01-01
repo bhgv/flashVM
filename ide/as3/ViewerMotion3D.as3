@@ -9,6 +9,8 @@ package desktop {
     // EN: This state belongs to one viewer, not to the underlying model or VFS worker.
     // RU: Состояние принадлежит одному просмотрщику, а не модели или потоку VFS.
     public final class ViewerMotion3D {
+        private var snapshot:String = ""; // EN/RU: Open rigged GLB bytes in Base64 / Открытый GLB в Base64.
+        private var modelName:String = ""; // EN/RU: File label for embedded clips / Имя файла клипов.
         private var source:String = ""; // EN/RU: Last GLB path / Путь последнего GLB.
         private var nextClip:Number = 0; // EN/RU: Next animation index / Номер следующего клипа.
         public var name:String = ""; // EN/RU: Independent motion file / отдельный файл движения.
@@ -17,6 +19,43 @@ package desktop {
         private var fpsAt:Number = 0; // EN/RU: Start of FPS measurement / начало измерения FPS.
         private var count:Number = 0; // EN/RU: Presented pose requests / запросы позы на вывод.
         public var fps:Number = 0; // EN/RU: Observed pose requests per second / частота запросов позы.
+
+
+        // EN: Replace the single owner-local snapshot after a successful load.
+        // An empty name releases it on close. Never retain text models or static GLB.
+        // RU: Заменить снимок владельца после успешного открытия. При закрытии
+        // передать пустое имя. Текстовые модели и статические GLB не сохранять.
+        public function model(mesh:*,file:String,data:String):void {
+            this.pauseClock();
+            this.source = "";
+            this.name = "";
+            this.nextClip = 0;
+            this.snapshot = mesh is RigMesh3D && file.substr(-4).toLowerCase() == ".glb" ? data : "";
+            this.modelName = this.snapshot == "" ? "" : file;
+        }
+
+
+        // EN: On first Play, or on Clip+, decode from this open model only.
+        // Failed selection keeps the previous clip and clock. The file picker
+        // still reads a fresh VFS snapshot even for this same path.
+        // RU: При первом Пуске или по «Клип+» взять движение открытой модели.
+        // При ошибке сохранить прежний клип и часы. Диалог файлов всегда
+        // читает свежую копию из VFS, даже при совпадении пути.
+        public function command(index:Number,mesh:*,ru:Boolean,surface:*,label:*):Boolean {
+            var resume:Boolean = this.playing;
+            if (this.snapshot != "" && (index == 13 || (index == 12 && this.name == ""))) {
+                var error:String = this.attach(mesh,this.modelName,this.snapshot,".glb",ru,surface,"");
+                if (error != "") {
+                    label.textColor = 0xffb49a;
+                    label.text = error;
+                    return false;
+                }
+            }
+            if (index == 12 || (index == 13 && resume)) {
+                this.toggle(mesh);
+            }
+            return true;
+        }
 
 
         // EN: Stop the clock; next Play resumes from the visible pose.
@@ -89,6 +128,13 @@ package desktop {
                 labels[1] = ru ? "Сброс позы" : "Reset pose";
                 labels[2] = ru ? "Скелет" : "Skeleton";
                 labels.push(ru ? "Движение…" : "Motion…",this.playing ? (ru ? "Пауза" : "Pause") : (ru ? "Пуск" : "Play"));
+                labels.push(ru ? "Клип+" : "Clip+");
+                var extra:* = buttons[13];
+                var reset:* = buttons[10];
+                if (extra.visible != (this.snapshot != "")) {
+                    extra.visible = this.snapshot != "";
+                    reset.setWidth(extra.visible ? 63 : 128);
+                }
             }
             var button:* = null;
             for (var i:Number=0;i<buttons.length;i=i+1) {
