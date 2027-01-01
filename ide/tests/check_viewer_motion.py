@@ -19,13 +19,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm","player","movie","font"):
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
-    parser.add_argument("--sample",choices=("woman","cow","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
+    parser.add_argument("--sample",choices=("woman","cow","orca","hammerhead","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--embedded",action="store_true",help="Use Play and Clip+ with only the GLB model in the workspace")
     parser.add_argument("--next-glb",action="store_true",help="Reopen the same GLB to play its second clip")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
-    parser.add_argument("--clip",choices=("walk","hop","sniff","wave"))
+    parser.add_argument("--clip",choices=("walk","hop","sniff","wave","swim","dive"))
     parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","glb"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
@@ -49,9 +49,11 @@ def main():
         args.format = "glb"
     if args.next_glb and args.format != "glb":
         parser.error("--next-glb requires --format glb")
-    primary = "hop" if args.sample == "hare" else "walk"
+    sea = args.sample in ("orca","hammerhead")
+    primary = "swim" if sea else "hop" if args.sample == "hare" else "walk"
+    second = "dive" if sea else "wave" if args.sample.startswith("woman") else "sniff"
     args.clip = args.clip or primary
-    if args.clip not in (primary,"wave" if args.sample.startswith("woman") else "sniff"):
+    if args.clip not in (primary,second):
         parser.error("this model has no such clip")
     os.environ.setdefault("SDL_VIDEODRIVER","dummy")
     os.environ.setdefault("SDL_AUDIODRIVER","dummy")

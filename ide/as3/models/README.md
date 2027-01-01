@@ -1,10 +1,12 @@
 # 3D test assets and independent motion examples
 
+**0.3096.** The [marine rigs](marine_rigs.py) face local +Z. The orca beats its flukes about X. The shark moves its tail about Y. Each has a distinct 13-bone hierarchy. Keep clips with the matching rig. Both provide two-second swim and dive loops. Dive combines two beats with a descent and return. Standalone clips are available as BVH, SMD and MD5Anim.
+
 **0.3094.** Use [Play and Clip+](../../tutorials/viewer-motion.md) on `*-rigged.glb` without reopening the file.
 
 [Embedded GLB animation](../../tutorials/viewer-motion.md) · `PREFIX-rigged.glb` · 2 × 49 @ 24 Hz
 
-**0.3085.** All five animals have a weighted `PREFIX.smd` and `PREFIX-rigged.glb` with the same joint layout. GLB embeds a small PNG palette. Each triangle samples a single coat color. For the hare, choose `hare-hop.bvh` to see two jumps with coordinated ear, foot and root movement. The [asset test](../../tests/check_rig_assets.py) checks all three motion encodings, skin weights and the loop seam.
+**0.3085.** All animals have a weighted `PREFIX.smd` and `PREFIX-rigged.glb` with the same joint layout. GLB embeds a small PNG palette. Each triangle samples a single coat color. For the hare, choose `hare-hop.bvh` to see two jumps with coordinated ear, foot and root movement. The [asset test](../../tests/check_rig_assets.py) checks all three motion encodings, skin weights and the loop seam.
 
 The generator also writes two standalone MD5Anim 10 clips per model. Each has 49 samples at 24 Hz, including the repeated endpoint of a two-second loop. Choose a matching `.md5anim` in **Motion…**. To verify all generated clips, closed surfaces and GLB metadata after the command below, run `python3 ide/tests/check_rig_assets.py /tmp/flashvm-models --high`.
 
@@ -27,6 +29,8 @@ python3 ide/as3/models/generate_rigs.py /tmp/flashvm-models --high
 | cow | Original spotted cow | walk, sniff | 9,212 triangles / 18 bones |
 | basset-hound | Original tricolor dog with moving ears | walk, sniff | 16,888 triangles / 20 bones |
 | red-fox | Original fox with a three-joint tail | walk, sniff | 21,092 triangles / 22 bones |
+| orca | Orca with paired tail flukes | swim, dive | 28,392 triangles / 13 bones |
+| hammerhead | Hammerhead shark with unequal caudal lobes | swim, dive | 23,028 triangles / 13 bones |
 | hare | Original long-eared hare | hop, sniff | 20,552 triangles / 19 bones |
 | woman-detailed | CC0 MakeHuman-derived detailed adult female | walk, wave | 27,432 triangles / 17 bones |
 | woman-high | Four-way subdivision of detailed mesh for stress testing | walk, wave | 109,728 triangles / 17 bones |

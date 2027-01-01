@@ -1,5 +1,7 @@
 # Component limit register
 
+The [two marine rigs](../ide/as3/models/README.md) have equal joint counts but different names and parents. Select a clip with the same model prefix.
+
 [FRE draw](../flashVM/doc/FRECALLOBJECTMETHOD.md) requires a live BitmapData and 4 available callback bytes per target pixel. The shared VM drawing limit requires 12 bytes per target pixel for bitmap sources. Absolute matrix, color and clip components are bounded by 1,000,000, 65,536 and 2,000,000 respectively.
 
 [Embedded playback](../ide/as3/ViewerMotion3D.as3) retains one Base64 string for the active rigged GLB. The 4,359,280-byte woman-high file needs 5,812,376 characters. Ordinary ModelIO limits apply when switching.

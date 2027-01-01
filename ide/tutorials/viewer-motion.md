@@ -1,5 +1,7 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+Open [orca-rigged.glb or hammerhead-rigged.glb](../as3/models/README.md), press Play, then Clip+ for the dive. For comparison open orca.smd and select orca-dive.md5anim with Motion.
+
 **0.3094 · One file.** Open `woman-high-rigged.glb` in the paired IDE. Press Play for the first clip. Clip+ in the bottom row cycles through the embedded animations. During playback the next clip starts immediately. When paused it shows its first pose. Check the ordinal in the status bar. An unavailable animation leaves the old pose intact.
 
 The viewer retains one Base64 string for the active skinned GLB until closing or successfully replacing the model. Switching still [decodes the clip](../../flashVM/doc/STYX_TERMINAL_PREVIEW_MOTION_GLB.md) but requires no new VFS read. Use Motion to choose an updated file or another animation. After an external animation, Clip+ returns to the first embedded clip. The [test](../tests/check_viewer_motion.py) with `--glb --sample woman-high --embedded --next-glb` stages only the model and checks both clips for pose changes.

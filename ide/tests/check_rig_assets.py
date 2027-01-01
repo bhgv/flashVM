@@ -13,6 +13,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"as3/models"))
 from animal_rigs import anatomy, surface, hound
 from forest_rigs import fox, hare
+from marine_rigs import anatomy as marine, swimming
 from human_rig import load
 from generate import BONES
 
@@ -54,6 +55,8 @@ def tracks(path,metadata,binary):
     clips = metadata["animations"]
     names = ["walk","wave"] if path.name.startswith("woman") else [
         "hop" if path.name.startswith("hare-") else "walk","sniff"]
+    if path.name.startswith(("orca-","hammerhead-")):
+        names = ["swim","dive"]
     if [clip["name"] for clip in clips] != names:
         raise ValueError(f"{path}: wrong animation table")
 
@@ -172,7 +175,8 @@ def dense_clips(directory,stem,bones,kind):
 # EN: Verify sparse motion tracks against their model, including the loop seam.
 # RU: Проверить разреженные дорожки по модели, включая стык цикла.
 def motions(directory,stem,bones,second):
-    for kind in ("hop" if stem=="hare" else "walk",second):
+    first = "swim" if second=="dive" else "hop" if stem=="hare" else "walk"
+    for kind in (first,second):
         dense_clips(directory,stem,bones,kind)
         path = directory/f"{stem}-{kind}.md5anim"
         lines = path.read_text(encoding="ascii").splitlines()
@@ -212,9 +216,17 @@ def main():
                ("cow",anatomy(False),.09,4608,9212,18),
                ("basset-hound",hound(),.055,8446,16888,20),
                ("red-fox",fox(),.048,10548,21092,22),
-               ("hare",hare(),.042,10278,20552,19))
+               ("hare",hare(),.042,10278,20552,19),
+               ("orca",marine(False),.058,14198,28392,13),
+               ("hammerhead",marine(True),.058,11516,23028,13))
     for stem,(parts,bones),step,count,faces,joints in animals:
-        motions(args.generated,stem,bones,"sniff")
+        sea = stem in ("orca","hammerhead")
+        motions(args.generated,stem,bones,"dive" if sea else "sniff")
+        if sea:
+            lateral = stem=="hammerhead"
+            bend = swimming(lateral,"swim","caudal",0)[1]
+            if abs(bend[int(lateral)])<10 or bend[int(not lateral)]!=0:
+                raise ValueError(f"{stem}: wrong tail axis")
         points,indices = surface(parts,step)
         topology(points,indices,count)
         if len(indices)!=faces or len(bones)!=joints:
