@@ -6,6 +6,9 @@
  */
 #include "fre_collections.hpp"
 #include "fre_bitmap_members.hpp"
+#include "../avm2/geometry_queries.hpp"
+#include "../standard/geometry_state.hpp"
+#include "flashvm/property.h"
 #include "../avm2/byte_array_integer.hpp"
 #include "../avm2/byte_array_codec.hpp"
 #include "../avm2/abc_ids.h"
@@ -352,6 +355,7 @@ bool direct_method(const FVM_Object &object, const char *name)
 
 
 #include "fre_color_method.inc"
+#include "fre_geometry_methods.inc"
 }
 
 
@@ -381,7 +385,8 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     ByteArray *bytes = fvm_avm2::byte_array(frame->owner,*entry);
     const bool color = entry->type == FVM_VALUE_OBJECT && entry->object &&
         entry->object->resource_kind == FVM_RESOURCE_COLOR_TRANSFORM;
-    if (!bytes && !color && !fvm_fre::bitmap_argument(frame->owner,*entry))
+    const unsigned fields_count = fvm_fre::geometry_fields(frame->owner,*entry);
+    if (!bytes && !color && !fields_count && !fvm_fre::bitmap_argument(frame->owner,*entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -401,6 +406,10 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     }
     try
     {
+        if (fields_count)
+        {
+            return geometry_method(*frame,*entry->object,fields_count,name,argc,argv,out);
+        }
         if (color)
         {
             return fvm_fre::color_argument(frame->owner, *entry) ?

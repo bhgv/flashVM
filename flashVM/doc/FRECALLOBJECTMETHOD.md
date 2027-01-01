@@ -1,5 +1,14 @@
 # FRECallObjectMethod
 
+**Local geometry (0.3086).** Create a [Point or Rectangle](FRENEWOBJECT.md) and pass a method name exactly as listed. The adapter verifies its native prototype and captured class. Numbers must be finite. It snapshots both operands before mutation. A watcher, accessor, read-only destination or nonfinite coordinate result prevents the whole write.
+
+| Receiver | Independent object | Boolean | In-place, null result |
+|---|---|---|---|
+| Point | clone(), add(p), subtract(p) | equals(p) | normalize(length), offset(dx,dy) |
+| Rectangle | clone(), intersection(r), union(r) | equals(r), isEmpty(), contains(x,y), containsPoint(p), containsRect(r), intersects(r) | setEmpty(), inflate(dx,dy), inflatePoint(p), offset(dx,dy), offsetPoint(p) |
+
+Here p is a Point and r is a Rectangle. The right and bottom edges are excluded for points. Touching rectangles yield an empty intersection at the origin. Pass the returned rectangle directly to BitmapData.fillRect within the same callback. The [tests](../tests/fre_geometry_methods.inc) cover self-aliasing, collection, exact allocation limits and method substitution. Script methods and toString remain outside this subset.
+
 **ColorTransform.concat** takes one local ColorTransform token and returns a null token. Both sets of channels are read before any write, even for self-concatenation. For each channel the receiver gets `offset + multiplier * otherOffset` and `multiplier * otherMultiplier`. The method requires the original native prototype. Unrelated methods such as toString remain unavailable. This C fragment runs within an active owner callback with a valid bitmap and rectangle. It sets the RGB color while retaining alpha.
 
 ```c

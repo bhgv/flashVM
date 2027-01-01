@@ -264,17 +264,19 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
-/* [GC:] EN: Call an admitted native ByteArray, ColorTransform or BitmapData method on a
+/* [GC:] EN: Call an native Point, Rectangle, ByteArray, ColorTransform or BitmapData method on a
  * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
  * are current callback tokens. No guest code or coercion. result is
- * optional. BitmapData.clone, getPixels and getColorBoundsRect return a
+ * optional. Geometry calls return a rooted copy, Boolean or null.
+ * BitmapData.clone, getPixels and getColorBoundsRect return a
  * rooted BitmapData, ByteArray and Rectangle respectively. Writes, codecs and byte transfers
  * return a null token. On refusal neither output nor
  * cursor/data changes; thrownException is never written by this subset.
- * RU: Вызвать встроенный метод ByteArray, ColorTransform или метод
+ * RU: Вызвать встроенный метод Point, Rectangle, ByteArray, ColorTransform или
  * локального BitmapData. Точное имя UTF-8 methodName с нулём, argc/argv —
  * токены текущего вызова. Без кода гостя и преобразований. result
- * необязателен. BitmapData.clone, getPixels и getColorBoundsRect возвращают
+ * необязателен. Для геометрии результатом служит копия с корнем, Boolean или null.
+ * BitmapData.clone, getPixels и getColorBoundsRect возвращают
  * BitmapData, ByteArray и Rectangle с корнем GC соответственно. Запись, кодеки и
  * перенос байтов возвращают null. При отказе выходы, курсор и данные
  * неизменны; thrownException этот профиль не записывает. */

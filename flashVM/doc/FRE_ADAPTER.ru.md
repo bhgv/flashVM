@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+[Локальные вызовы геометрии](FRECALLOBJECTMETHOD.ru.md) принимают токены Point и Rectangle. Корень результата сохраняется до выхода из обработчика.
+
 [ColorTransform](FRENEWOBJECT.ru.md) поддерживает [чтение](FREGETOBJECTPROPERTY.ru.md), [запись](FRESETOBJECTPROPERTY.ru.md), [concat и применение к растру](FRECALLOBJECTMETHOD.ru.md). Адаптер сверяет встроенные функции в текущем локальном обработчике.
 
 **0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.

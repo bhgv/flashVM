@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+[Local geometry calls](FRECALLOBJECTMETHOD.md) accept Point and Rectangle tokens. A returned object stays rooted until the callback exits.
+
 [ColorTransform](FRENEWOBJECT.md) supports [reads](FREGETOBJECTPROPERTY.md), [writes](FRESETOBJECTPROPERTY.md), [concat and bitmap application](FRECALLOBJECTMETHOD.md). The adapter checks native identities in the active local callback.
 
 **0.3029 · R55.** [Masked BitmapData bounds through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The getColorBoundsRect method returns an independent Rectangle.

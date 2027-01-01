@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3087 · R55.** [Point and Rectangle methods in FRE](FRECALLOBJECTMETHOD.md). Six Point and fourteen Rectangle calls share typed bounds and normalization with AVM2.
+
 **0.3085 · IDE.** [Red fox and jumping hare](../../ide/as3/models/README.md). Generate five quadrupeds as SMD or rigged GLB, each with two independent motions in BVH, SMD and MD5Anim.
 
 **0.3084 · R17.** [CPU preview drawing](AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Packed triangles now use the same clipping, pixel and work rules as indexed drawing.

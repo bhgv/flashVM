@@ -18,19 +18,7 @@ const char *const RectangleFields[] = {"x", "y", "width", "height"}; /* Public N
 const char *const PointFields[] = {"x", "y"}; /* Public Point coordinate slots. */
 
 
-/* EN: Identify a Rectangle query with typed comparisons.
- * RU: Определить запрос Rectangle с типизированным сравнением. */
-enum Query
-{
-    NoQuery,       /* Continue through the shared geometry adapter. */
-    Empty,         /* Test whether either extent is nonpositive. */
-    Contains,      /* Check numeric coordinates in half-open bounds. */
-    ContainsPoint, /* Check a typed point in half-open bounds. */
-    ContainsRect,  /* Check the origin and terminal edges of a rectangle. */
-    Intersection,  /* Allocate the common extent. */
-    Intersects,    /* Test the common extent without allocating a rectangle. */
-    Union          /* Allocate an enclosing rectangle. */
-};
+using namespace geometry_math;
 
 
 /* EN: Resolve an exact method key from the typed asset interface.
@@ -75,6 +63,72 @@ FVM_Result new_rectangle(FVM_Context *context, const double *rectangle, FVM_Valu
     }
     return result;
 }
+}
+
+
+/* EN/RU: Contract/Договор — geometry_queries.hpp. */
+bool geometry_math::evaluate(Query query, const double *left, const double *right, double *bounds)
+{
+    if (query == Empty)
+    {
+        return empty(left);
+    }
+    if (query <= ContainsRect)
+    {
+        const double max_x = left[0] + left[2], max_y = left[1] + left[3];
+        bool inside = right[0] >= left[0] && right[0] < max_x && right[1] >= left[1] && right[1] < max_y;
+        if (inside && query == ContainsRect)
+        {
+            const double right_x = right[0] + right[2], right_y = right[1] + right[3];
+            inside = right_x > left[0] && right_x <= max_x && right_y > left[1] && right_y <= max_y;
+        }
+        return inside;
+    }
+    if (query == Union && (empty(left) || empty(right)))
+    {
+        const double *source = empty(left) ? right : left;
+        for (size_t i = 0; i < 4; ++i)
+        {
+            bounds[i] = source[i];
+        }
+        return !empty(bounds);
+    }
+    const bool intersects = query != Union;
+    if (!intersects || (!empty(left) && !empty(right)))
+    {
+        const bool outer = query == Union;
+        for (size_t axis = 0; axis < 2; ++axis)
+        {
+            const double origin = math_extremum(left[axis], right[axis], outer);
+            const double edge = math_extremum(left[axis] + left[axis + 2], right[axis] + right[axis + 2], !outer);
+            bounds[axis] = origin;
+            bounds[axis + 2] = edge - origin;
+        }
+        if (!intersects || !empty(bounds))
+        {
+            return true;
+        }
+    }
+    for (size_t i = 0; i < 4; ++i)
+    {
+        bounds[i] = 0;
+    }
+    return false;
+}
+
+
+/* EN/RU: Contract/Договор — geometry_queries.hpp. */
+bool geometry_math::normalize(double *coordinates, double length)
+{
+    const double old = std::sqrt(coordinates[0] * coordinates[0] + coordinates[1] * coordinates[1]);
+    if (old > 0)
+    {
+        const double factor = length / old;
+        coordinates[0] *= factor;
+        coordinates[1] *= factor;
+        return true;
+    }
+    return false;
 }
 
 
@@ -129,40 +183,14 @@ FVM_Result rectangle_query(FVM_Object &target, const FVM_Value &name, const FVM_
             return result;
         }
     }
-    if (query <= ContainsRect)
+    double bounds[4];
+    const bool predicate = geometry_math::evaluate(query,left,right,bounds);
+    if (query == Union || query == Intersection)
     {
-        const double max_x = left[0] + left[2], max_y = left[1] + left[3];
-        bool inside = right[0] >= left[0] && right[0] < max_x && right[1] >= left[1] && right[1] < max_y;
-        if (inside && query == ContainsRect)
-        {
-            const double right_x = right[0] + right[2], right_y = right[1] + right[3];
-            inside = right_x > left[0] && right_x <= max_x && right_y > left[1] && right_y <= max_y;
-        }
-        fvm_value_boolean(&out, inside);
-        return FVM_OK;
+        return new_rectangle(context,bounds,out);
     }
-    if (query == Union && (empty(left) || empty(right)))
-    {
-        return new_rectangle(context, empty(left) ? right : left, out);
-    }
-    double bounds[4] = {0, 0, 0, 0};
-    if (!intersects || !empty(right))
-    {
-        const bool outer = query == Union;
-        for (size_t axis = 0; axis < 2; ++axis)
-        {
-            const double origin = math_extremum(left[axis], right[axis], outer);
-            const double edge = math_extremum(left[axis] + left[axis + 2], right[axis] + right[axis + 2], !outer);
-            bounds[axis] = origin;
-            bounds[axis + 2] = edge - origin;
-        }
-    }
-    if (query == Intersects)
-    {
-        fvm_value_boolean(&out, !empty(bounds));
-        return FVM_OK;
-    }
-    return new_rectangle(context, query == Intersection && empty(bounds) ? zero : bounds, out);
+    fvm_value_boolean(&out,predicate);
+    return FVM_OK;
 }
 
 
@@ -177,13 +205,11 @@ FVM_Result normalize_point(FVM_Object &point, double length, FVM_Value &out)
     {
         return result;
     }
-    const double old = std::sqrt(coordinates[0] * coordinates[0] + coordinates[1] * coordinates[1]);
-    if (old > 0)
+    if (geometry_math::normalize(coordinates,length))
     {
-        const double factor = length / old;
         for (unsigned int axis = 0; axis < 2 && result == FVM_OK; ++axis)
         {
-            const FVM_Value value = fvm_geometry_detail::scalar(coordinates[axis] * factor);
+            const FVM_Value value = fvm_geometry_detail::scalar(coordinates[axis]);
             result = fvm_object_set(context, &point, PointFields[axis], &value);
         }
     }

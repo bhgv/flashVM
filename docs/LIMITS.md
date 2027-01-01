@@ -1,5 +1,7 @@
 # Component limit register
 
+[FRE geometry calls](../flashVM/tests/fre_geometry_methods.inc) reserve four FVM_Value slots per returned Point or six per Rectangle, including token and root. Predicates need one token. All coordinates must be finite.
+
 [GLB skin import](../flashVM/src/capi/model_preview_skin.inc) reuses the SMD palette, ±10⁶ coordinates and local translations, the current memory budget and up to 4 MiB of decoded RGBA for an atlas. [Atomic refusal check](../flashVM/tests/model_preview_skin.inc).
 
 [GLB skins](../common/modelio/src/gltf_skin.inc) use 1–64 joints to match the FlashVM palette, up to 127 UTF-8 bytes per name plus NUL and four influence lanes per vertex. Weight sums, squared quaternion length and each world × inverse identity element allow 0.0001 absolute error. [Boundary test](../common/modelio/tests/gltf_skin_test.c) checks atomic refusal and a one-byte budget deficit.
