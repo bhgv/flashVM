@@ -8,6 +8,7 @@ package desktop {
     // EN: A display-owned clip. Each row stores a translation and a row-major rotation.
     // RU: Клип принадлежит потоку интерфейса. Запись хранит перенос и матрицу по строкам.
     public final class RigPose3D {
+        private var spline:* = null; // EN/RU: Hermite data / Касательные Эрмита.
         private var steps:* = null; // EN/RU: Held paths per joint / Ступенчатые каналы костей.
         public var frames:* = [];   // EN/RU: [frame][bone][translation,rotation] / движения.
         public var times:* = [];    // EN/RU: SMD sample numbers / номера кадров SMD.
@@ -199,15 +200,35 @@ package desktop {
             var u:Number = (time-times[i])/(times[i+1]-times[i]);
             var a:* = frames[i];
             var b:* = this.upper(a,frames[i+1]);
-            if (defer) { return [i,a,b,u]; }
+            var spline:* = this.spline;
+            if (defer && spline == null) { return [i,a,b,u]; }
+            var dt:Number = times[i+1]-times[i];
+            var position:* = null;
+            var spin:* = null;
+            var norm:Number = 0;
             var rows:* = [];
             var p:* = null;
             var q:* = null;
             for (var j:Number = 0; j < a.length; j = j+1) {
                 p = a[j][0];
                 q = b[j][0];
-                rows.push([[p[0]+u*(q[0]-p[0]),p[1]+u*(q[1]-p[1]),p[2]+u*(q[2]-p[2])],
-                           this.blendRotation(a[j][2],b[j][2],u)]);
+                if (spline != null) {
+                    position = spline.sample(i,j,p,q,u,dt,false);
+                    spin = spline.sample(i,j,a[j][2],b[j][2],u,dt,true);
+                }
+                if (position == null) {
+                    position = [p[0]+u*(q[0]-p[0]),p[1]+u*(q[1]-p[1]),p[2]+u*(q[2]-p[2])];
+                } else if (!(position[0]*position[0]+position[1]*position[1]+position[2]*position[2] <= 10000)) {
+                    return null;
+                }
+                if (spin == null) {
+                    rows.push([position,this.blendRotation(a[j][2],b[j][2],u)]);
+                } else {
+                    norm = spin[0]*spin[0]+spin[1]*spin[1]+spin[2]*spin[2]+spin[3]*spin[3];
+                    if (!(norm > 0 && norm < 1e200)) { return null; }
+                    rows.push([position,this.blendRotation(spin,spin,0)]);
+                }
+                position = null;
             }
             return [i,rows];
         }
@@ -302,7 +323,10 @@ package desktop {
                 data[1] != joints.length || data[2] < 2 || data[2] > 256 ||
                 Math.floor(data[2]) != data[2]) { return false; }
             var end:Number = 3+2*joints.length+data[2]*(1+7*joints.length);
-            if (data.length != end && data.length != end+joints.length) { return false; }
+            if (data.length < end) { return false; }
+            var cubic:Boolean = false;
+            var curve:* = null;
+            var lower:Number = 0;
             var cursor:Number = 3;
             var count:Number = data[2];
             var j:Number = 0;
@@ -312,9 +336,19 @@ package desktop {
                 masks = [];
                 for (j=0; j<joints.length; j=j+1) {
                     mask = data[end+j];
-                    if (!(mask >= 0 && mask <= 3 && Math.floor(mask) == mask)) { return false; }
-                    masks.push(mask);
+                    if (!(mask >= 0 && mask <= 12 && Math.floor(mask) == mask)) { return false; }
+                    lower = mask%4;
+                    if ((lower & Math.floor(mask/4)) != 0) { return false; }
+                    if (mask >= 4) { cubic = true; }
+                    masks.push(lower);
                 }
+            }
+            if (cubic) {
+                curve = new RigSpline3D();
+                if (!curve.read(data,end+joints.length,count,fit[1],masks)) { return false; }
+                this.spline = curve;
+            } else if (data.length != end && data.length != end+joints.length) {
+                return false;
             }
             this.steps = masks;
             for (j=0; j<joints.length; j=j+1) {

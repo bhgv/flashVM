@@ -21,6 +21,17 @@ typedef struct modelio_gltf_pose {
 } modelio_gltf_pose;
 
 
+/* EN: Derivatives per second before normalization. At a merged key,
+ * multiply the unit quaternion by magnitude before Hermite interpolation.
+ * RU: Производные в секунду до нормировки. Для добавленного ключа
+ * восстановить длину кватерниона перед интерполяцией Эрмита. */
+typedef struct modelio_gltf_curve {
+    modelio_gltf_pose incoming; /* Incoming derivative / Входящая производная. */
+    modelio_gltf_pose outgoing; /* Outgoing derivative / Исходящая производная. */
+    float magnitude; /* Raw quaternion length / Исходная длина кватерниона. */
+} modelio_gltf_curve;
+
+
 typedef struct modelio_gltf_motion {
     size_t clip_count;  /* Source animation count / Число клипов в файле. */
     size_t joint_count; /* Active joints / Число суставов. */
@@ -29,6 +40,8 @@ typedef struct modelio_gltf_motion {
     float seconds[MODELIO_MOTION_KEYS]; /* Strictly increasing / Строго возрастают. */
     modelio_gltf_pose *poses; /* [key * joint_count + joint] / Ключи по порядку суставов. */
     unsigned char step[MODELIO_SKIN_JOINTS]; /* Per-joint path bits / Маска STEP по суставам. */
+    unsigned char cubic[MODELIO_SKIN_JOINTS]; /* Same bits for splines / Те же биты для сплайнов. */
+    modelio_gltf_curve *curves; /* Parallel to poses or NULL / Как poses либо NULL. */
 } modelio_gltf_motion;
 
 

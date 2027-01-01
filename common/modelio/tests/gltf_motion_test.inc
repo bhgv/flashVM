@@ -48,6 +48,28 @@ static const char independent[] =
     "\"scenes\":[{\"nodes\":[0,1]}],\"scene\":0}";
 
 
+static const char splines[] =
+    "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":312}],"
+    "\"bufferViews\":[{\"buffer\":0,\"byteLength\":128},"
+    "{\"buffer\":0,\"byteOffset\":128,\"byteLength\":8},"
+    "{\"buffer\":0,\"byteOffset\":136,\"byteLength\":72},"
+    "{\"buffer\":0,\"byteOffset\":208,\"byteLength\":96},"
+    "{\"buffer\":0,\"byteOffset\":304,\"byteLength\":8}],"
+    "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":2,\"type\":\"MAT4\"},"
+    "{\"bufferView\":1,\"componentType\":5126,\"count\":2,\"type\":\"SCALAR\",\"min\":[2],\"max\":[4]},"
+    "{\"bufferView\":2,\"componentType\":5126,\"count\":6,\"type\":\"VEC3\"},"
+    "{\"bufferView\":3,\"componentType\":5126,\"count\":6,\"type\":\"VEC4\"},"
+    "{\"bufferView\":4,\"componentType\":5126,\"count\":2,\"type\":\"SCALAR\",\"min\":[1],\"max\":[3]}],"
+    "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":2}}]}],"
+    "\"nodes\":[{\"mesh\":0,\"skin\":0},{\"name\":\"body\",\"children\":[2]},"
+    "{\"name\":\"ear\",\"translation\":[1,0,0]}],"
+    "\"skins\":[{\"joints\":[1,2],\"skeleton\":1,\"inverseBindMatrices\":0}],"
+    "\"animations\":[{\"samplers\":[{\"input\":1,\"output\":2,\"interpolation\":\"CUBICSPLINE\"},{\"input\":4,\"output\":3,\"interpolation\":\"CUBICSPLINE\"}],"
+    "\"channels\":[{\"sampler\":0,\"target\":{\"node\":1,\"path\":\"translation\"}},"
+    "{\"sampler\":1,\"target\":{\"node\":1,\"path\":\"rotation\"}}]}],"
+    "\"scenes\":[{\"nodes\":[0,1]}],\"scene\":0}";
+
+
 static const char boundary[] =
     "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":4288}],"
     "\"bufferViews\":[{\"buffer\":0,\"byteLength\":128},"
@@ -112,6 +134,70 @@ static void clock_limit(const unsigned char *original)
     CHECK(clip == before);
     modelio_glb_free_bytes(bytes);
     modelio_gltf_motion_free(clip);
+}
+
+
+/* EN: Intersect translation keys [2,4] with rotation keys [1,3].
+ * End holds must not inherit the endpoint derivatives. Splitting a
+ * quaternion curve keeps both the length and the unnormalized slope.
+ * RU: Пересечь ключи переноса [2,4] и поворота [1,3]. При удержании
+ * обнулить производные. При разделении кривой поворота хранить длину
+ * и ненормированную производную. */
+static void cubic_clocks(const unsigned char *original)
+{
+    unsigned char bin[312] = {0};
+    modelio_gltf_motion *clip = NULL, *preserved;
+    size_t size, low = 0, high = 65536;
+    void *bytes = NULL;
+    memcpy(bin,original,128);
+    bin[131] = 64;
+    bin[134] = 128;
+    bin[135] = 64;
+    unit(bin+304,0);
+    bin[310] = 64;
+    bin[311] = 64;
+    unit(bin+136,0);
+    unit(bin+160,0);
+    unit(bin+184,0);
+    unit(bin+196,0);
+    unit(bin+236,0);
+    unit(bin+272,0);
+    CHECK(modelio_glb_encode(splines,strlen(splines),bin,sizeof(bin),65536,&bytes,&size) == MODELIO_GLB_OK);
+    CHECK(modelio_gltf_decode_motion(bytes,size,0,65536,&clip) == MODELIO_GLB_OK);
+    CHECK(clip->key_count == 5 && clip->curves && clip->cubic[0] == 3 && !clip->cubic[1]);
+    CHECK(!clip->step[0] && clip->poses[6].translation[0] == 0.75f);
+    CHECK(clip->curves[4].incoming.translation[0] == 0 && clip->curves[4].outgoing.translation[0] == 1);
+    CHECK(clip->curves[6].incoming.translation[0] == 0.5f && clip->curves[6].outgoing.translation[0] == 0.5f);
+    CHECK(clip->curves[8].outgoing.translation[0] == 0 && clip->poses[8].translation[0] == 1);
+    CHECK(clip->curves[4].magnitude > 0.7071f && clip->curves[4].magnitude < 0.7072f);
+    CHECK(clip->poses[4].rotation[0] > 0.7071f && clip->poses[4].rotation[0] < 0.7072f);
+    CHECK(clip->curves[4].incoming.rotation[0] == 0.75f && clip->curves[4].outgoing.rotation[3] == -0.75f);
+    preserved = clip;
+    while (high-low > 1) {
+        size_t mid = low+(high-low)/2;
+        modelio_glb_status status = modelio_gltf_decode_motion(bytes,size,0,mid,&clip);
+        if (status == MODELIO_GLB_OK) {
+            modelio_gltf_motion_free(clip);
+            clip = preserved;
+            high = mid;
+        } else {
+            CHECK(status == MODELIO_GLB_LIMIT && clip == preserved);
+            low = mid;
+        }
+    }
+    modelio_glb_free_bytes(bytes);
+    bin[139] = 127;
+    bin[138] = 128;
+    CHECK(modelio_glb_encode(splines,strlen(splines),bin,sizeof(bin),65536,&bytes,&size) == MODELIO_GLB_OK);
+    CHECK(modelio_gltf_decode_motion(bytes,size,0,65536,&clip) == MODELIO_GLB_MALFORMED && clip == preserved);
+    modelio_glb_free_bytes(bytes);
+    memset(bin+136,0,4);
+    memset(bin+272,0,4);
+    unit(bin+284,1);
+    CHECK(modelio_glb_encode(splines,strlen(splines),bin,sizeof(bin),65536,&bytes,&size) == MODELIO_GLB_OK);
+    CHECK(modelio_gltf_decode_motion(bytes,size,0,65536,&clip) == MODELIO_GLB_MALFORMED && clip == preserved);
+    modelio_glb_free_bytes(bytes);
+    modelio_gltf_motion_free(preserved);
 }
 
 
@@ -204,6 +290,7 @@ static void motion_cases(const unsigned char *matrices)
     unit(bin+172,0);
     unit(bin+176,0);
     mixed_clocks(bin);
+    cubic_clocks(bin);
     clock_limit(bin);
     CHECK(read_clip(animated,bin,0,high) == MODELIO_GLB_OK);
     CHECK(read_clip(animated,bin,1,high) == MODELIO_GLB_ARGUMENT);

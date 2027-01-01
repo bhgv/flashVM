@@ -62,31 +62,38 @@ def tracks(path,metadata,binary):
 
     # EN: Read the generator's exact packed float32 accessor subset.
     # RU: Прочитать плотные массивы float32 в формате генератора.
-    def rows(index,width):
+    def rows(index,width,count=49):
         item = metadata["accessors"][index]
         view = metadata["bufferViews"][item["bufferView"]]
-        if (item["count"]!=49 or item["componentType"]!=5126 or
+        if (item["count"]!=count or item["componentType"]!=5126 or
                 item["type"]!=("SCALAR" if width==1 else f"VEC{width}") or
-                view["byteLength"]!=49*width*4):
+                view["byteLength"]!=count*width*4):
             raise ValueError(f"{path}: invalid track accessor")
         return [struct.unpack_from("<"+str(width)+"f",binary,view["byteOffset"]+i*width*4)
-                for i in range(49)]
+                for i in range(count)]
 
     for clip in clips:
         used = set()
         moving = False
+        cubic = clip["name"]=="dive"
         for channel in clip["channels"]:
             sampler = clip["samplers"][channel["sampler"]]
             target = channel["target"]
             key = (target["node"],target["path"])
             if (key in used or key[0] not in metadata["skins"][0]["joints"] or
-                    key[1] not in ("translation","rotation") or sampler["interpolation"]!="LINEAR"):
+                    key[1] not in ("translation","rotation") or
+                    sampler["interpolation"]!=("CUBICSPLINE" if cubic else "LINEAR")):
                 raise ValueError(f"{path}: invalid target or interpolation")
             used.add(key)
             clock = rows(sampler["input"],1)
             if any(not abs(t[0]-i/24)<1e-6 for i,t in enumerate(clock)):
                 raise ValueError(f"{path}: wrong animation clock")
-            values = rows(sampler["output"],4 if key[1]=="rotation" else 3)
+            values = rows(sampler["output"],4 if key[1]=="rotation" else 3,147 if cubic else 49)
+            if cubic:
+                if (any(values[0]) or any(values[-1]) or values[2]!=values[-3] or
+                        not any(any(slope) for slope in values[2::3])):
+                    raise ValueError(f"{path}: invalid loop derivatives")
+                values = values[1::3]
             if (values[0]!=values[-1] or (key[1]=="rotation" and
                     any(not abs(sum(v*v for v in q)-1)<1e-5 for q in values))):
                 raise ValueError(f"{path}: invalid loop or quaternion")

@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+**0.3097.** In both marine GLBs swim uses LINEAR and dive uses [CUBICSPLINE](../../../common/modelio/doc/modelio_gltf_decode_motion.md). Slopes match across the loop. Separate BVH, MD5Anim and SMD retain their own sampling rates.
+
 **0.3096.** The [marine rigs](marine_rigs.py) face local +Z. The orca beats its flukes about X. The shark moves its tail about Y. Each has a distinct 13-bone hierarchy. Keep clips with the matching rig. Both provide two-second swim and dive loops. Dive combines two beats with a descent and return. Standalone clips are available as BVH, SMD and MD5Anim.
 
 **0.3094.** Use [Play and Clip+](../../tutorials/viewer-motion.md) on `*-rigged.glb` without reopening the file.

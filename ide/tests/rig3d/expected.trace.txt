@@ -55,4 +55,6 @@ glb mid true true
 glb step xyz true true true
 glb step xyzw true true true
 glb step end true false 0.5
+glb cubic true true true
+glb cubic reject false false 0.25
 glb reject false false 0.25

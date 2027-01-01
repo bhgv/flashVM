@@ -408,11 +408,34 @@ package {
                 + " " + this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],
                     radius*Math.sqrt(0.5),radius*Math.sqrt(0.5),0));
             this.stepKeys(mesh,glb,zero,radius);
+            this.cubicKeys(mesh,glb,zero,radius);
             glb[5] = "unknown";
             var accepted:Boolean = mesh.attachMotion("",false,false,glb);
             glb[5] = "tip";
             glb[22] = 0;
             trace("glb reject " + accepted + " " + mesh.attachMotion("",false,false,glb) + " " + mesh.frameTime);
+        }
+
+
+        // EN: Verify duration scaling, quaternion normalization and malformed suffixes.
+        // RU: Проверить масштаб времени, нормировку поворота и ошибки в суффиксе.
+        private function cubicKeys(mesh:*,glb:*,zero:*,radius:Number):void {
+            var inputClip:* = glb.slice(0);
+            inputClip[37] = 12;
+            for (var i:Number=0;i<4;i=i+1) {
+                inputClip.push(1,0,0,0,0,0,0,0);
+                inputClip.push(i == 0 ? 4 : 0,0,0,0,0,i == 0 ? 8 : 0,0);
+            }
+            var valid:Boolean = mesh.attachMotion("",false,false,inputClip) && mesh.selectTime(0.25);
+            var mid:* = mesh.posedJoints;
+            trace("glb cubic " + valid + " " + this.near([mid[0][0]-zero[0][0],mid[0][1]-zero[0][1],
+                mid[0][2]-zero[0][2]],radius*0.75,0,0) + " " +
+                this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],0,radius,0));
+            inputClip[37] = 5;
+            valid = mesh.attachMotion("",false,false,inputClip);
+            inputClip[37] = 12;
+            inputClip[39] = 0;
+            trace("glb cubic reject " + valid + " " + mesh.attachMotion("",false,false,inputClip) + " " + mesh.frameTime);
         }
 
 

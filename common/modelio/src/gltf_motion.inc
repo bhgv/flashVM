@@ -9,6 +9,7 @@
 void modelio_gltf_motion_free(modelio_gltf_motion *motion)
 {
     if (motion) {
+        free(motion->curves);
         free(motion->poses);
         free(motion);
     }
@@ -125,6 +126,9 @@ static int motion_key(const GltfSpan *samples, size_t index, size_t lanes, float
 }
 
 
+#include "gltf_curve.inc"
+
+
 /* EN: Apply a translation or unit quaternion column from channel. Record
  * written paths per joint in mask to reject duplicates before publication.
  * RU: Применить смещения или единичные кватернионы channel. В mask отметить
@@ -140,12 +144,14 @@ static modelio_glb_status motion_track(const cgltf_data *doc, const unsigned cha
     size_t joint, i, key = 0;
     modelio_glb_status status;
     GltfSpan samples, times;
+    int cubic;
     float start, next;
     if (!sampler || !sampler->input || !sampler->output || !channel->target_node) {
         return MODELIO_GLB_MALFORMED;
     }
+    cubic = sampler->interpolation == cgltf_interpolation_type_cubic_spline;
     if ((!rotation && channel->target_path != cgltf_animation_path_type_translation) ||
-        (sampler->interpolation != cgltf_interpolation_type_linear &&
+        (!cubic && sampler->interpolation != cgltf_interpolation_type_linear &&
          sampler->interpolation != cgltf_interpolation_type_step)) {
         return MODELIO_GLB_UNSUPPORTED;
     }
@@ -170,12 +176,18 @@ static modelio_glb_status motion_track(const cgltf_data *doc, const unsigned cha
     }
     output = sampler->output;
     if (output->type != (rotation ? cgltf_type_vec4 : cgltf_type_vec3) ||
-        output->component_type != cgltf_component_type_r_32f || output->count != times.count) {
+        output->component_type != cgltf_component_type_r_32f || output->count != times.count*(cubic ? 3u : 1u)) {
         return MODELIO_GLB_UNSUPPORTED;
     }
     status = span(doc, bin, output, lanes*sizeof(float), sizeof(float), 0, &samples);
     if (status != MODELIO_GLB_OK) {
         return status;
+    }
+    if (cubic) {
+        if (times.count < 2) {
+            return MODELIO_GLB_MALFORMED;
+        }
+        motion->cubic[joint] |= flag;
     }
     if (!read_floats(times.bytes, &start, 1)) {
         return MODELIO_GLB_MALFORMED;
@@ -194,6 +206,13 @@ static modelio_glb_status motion_track(const cgltf_data *doc, const unsigned cha
             }
             start = next;
             ++key;
+        }
+        if (cubic) {
+            if (!motion_curve(&samples,key,lanes,dst,motion->curves+i*motion->joint_count+joint,
+                    t,start,next)) {
+                return MODELIO_GLB_MALFORMED;
+            }
+            continue;
         }
         if (!motion_key(&samples,key,lanes,dst)) {
             return MODELIO_GLB_MALFORMED;
@@ -220,6 +239,7 @@ static modelio_glb_status motion_build(const cgltf_data *doc, const unsigned cha
     const cgltf_animation *clip;
     modelio_gltf_motion *motion;
     size_t count, i;
+    size_t cell = sizeof(modelio_gltf_pose);
     unsigned char mask[MODELIO_SKIN_JOINTS] = {0};
     modelio_glb_status status = modelio_gltf_check_bin(doc, bin, size);
     if (status != MODELIO_GLB_OK) {
@@ -248,11 +268,14 @@ static modelio_glb_status motion_build(const cgltf_data *doc, const unsigned cha
     motion->key_count = 1;
     for (i = 0; status == MODELIO_GLB_OK && i < clip->channels_count; ++i) {
         const cgltf_animation_sampler *sampler = clip->channels[i].sampler;
+        if (sampler && sampler->interpolation == cgltf_interpolation_type_cubic_spline) {
+            cell = sizeof(modelio_gltf_pose)+sizeof(modelio_gltf_curve);
+        }
         status = sampler ? motion_times(doc, bin, sampler->input, motion) : MODELIO_GLB_MALFORMED;
     }
     count = motion->key_count*motion->joint_count;
     if (status == MODELIO_GLB_OK && (motion->key_count < 2 ||
-        count > (remaining-sizeof(*motion))/sizeof(*motion->poses))) {
+        count > (remaining-sizeof(*motion))/cell)) {
         status = MODELIO_GLB_LIMIT;
     }
     if (status == MODELIO_GLB_OK) {
@@ -264,8 +287,17 @@ static modelio_glb_status motion_build(const cgltf_data *doc, const unsigned cha
             status = MODELIO_GLB_MEMORY;
         }
     }
+    if (status == MODELIO_GLB_OK && cell > sizeof(modelio_gltf_pose)) {
+        motion->curves = (modelio_gltf_curve *)calloc(count,sizeof(*motion->curves));
+        if (!motion->curves) {
+            status = MODELIO_GLB_MEMORY;
+        }
+    }
     for (i = 0; status == MODELIO_GLB_OK && i < count; ++i) {
         const modelio_gltf_joint *joint = motion->joints + i%motion->joint_count;
+        if (motion->curves) {
+            motion->curves[i].magnitude = 1;
+        }
         memcpy(motion->poses[i].translation, joint->translation, sizeof(joint->translation));
         memcpy(motion->poses[i].rotation, joint->rotation, sizeof(joint->rotation));
     }

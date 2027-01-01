@@ -1,0 +1,72 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Checked glTF Hermite tangents on the common joint clock.
+ * RU: Проверенные касательные Эрмита glTF на общей шкале суставов.
+ */
+package desktop {
+
+
+    // EN: One immutable snapshot of the optional GLB spline suffix.
+    // RU: Неизменяемый снимок необязательной части GLB со сплайнами.
+    public final class RigSpline3D {
+        private var cells:* = []; // EN/RU: Raw length and two slopes / Длина и две касательные.
+        private var masks:* = []; // EN/RU: Cubic paths per joint / Каналы сплайнов по суставам.
+
+
+        // EN: Copy checked slopes, scaling XYZ to mesh units. Keep the
+        // quaternion derivatives in the original four-dimensional space.
+        // RU: Скопировать проверенные касательные, привести XYZ к масштабу
+        // сетки. Сохранить производные кватерниона в исходном пространстве.
+        public function read(data:*,start:Number,keys:Number,radius:Number,steps:*):Boolean {
+            var n:Number = steps.length;
+            var pathMasks:* = this.masks;
+            var tangents:* = this.cells;
+            if (!(radius > 0) || data.length != start+n*keys*15) { return false; }
+            var i:Number = 0;
+            for (i=0;i<n;i=i+1) {
+                pathMasks.push(Math.floor(data[start-n+i]/4));
+            }
+            var row:* = null;
+            var v:Number = 0;
+            var cursor:Number = start;
+            var k:Number = 0;
+            for (i=0;i<n*keys;i=i+1) {
+                row = [];
+                for (k=0;k<15;k=k+1) {
+                    v = data[cursor];
+                    if (!(Math.abs(v) <= 3.403e38) || (k == 0 && !(v > 0))) { return false; }
+                    if ((k >= 1 && k <= 3) || (k >= 8 && k <= 10)) { v = v/radius; }
+                    row.push(v);
+                    cursor = cursor+1;
+                }
+                tangents.push(row);
+            }
+            return true;
+        }
+
+
+        // EN: Evaluate position or quaternion on an open segment. Multiply
+        // slopes by seconds. Recover the raw quaternion at inserted keys.
+        // RU: Вычислить перенос или поворот внутри интервала. Умножить
+        // производные на секунды. Восстановить длину во вставленных ключах.
+        public function sample(i:Number,j:Number,p:*,q:*,u:Number,dt:Number,rotation:Boolean):* {
+            var pathMasks:* = this.masks;
+            var tangents:* = this.cells;
+            var mask:Number = pathMasks[j];
+            if (rotation ? mask < 2 : mask == 0 || mask == 2) { return null; }
+            var n:Number = pathMasks.length;
+            var a:* = tangents[i*n+j];
+            var b:* = tangents[(i+1)*n+j];
+            var f:Number = rotation ? 4 : 1;
+            var s:Number = 1-u;
+            var left:Number = (1+2*u)*s*s*(rotation ? a[0] : 1);
+            var right:Number = (1+2*s)*u*u*(rotation ? b[0] : 1);
+            var samples:* = [];
+            var v:Number = 0;
+            for (var k:Number=0;k<(rotation ? 4 : 3);k=k+1) {
+                v = left*p[k]+right*q[k]+dt*u*s*(s*a[f+7+k]-u*b[f+k]);
+                samples.push(v);
+            }
+            return samples;
+        }
+    }
+}

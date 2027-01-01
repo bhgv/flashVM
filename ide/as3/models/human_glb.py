@@ -54,11 +54,26 @@ def rotation(angles):
             sz*cx*cy+cz*sx*sy,cz*cx*cy-sz*sx*sy)
 
 
+# EN: Compute central differences per second at 24 Hz, wrapping past the
+# repeated endpoint. Discard the unused outer tangents. Match loop slopes.
+# RU: Взять центральную разность в секунду при 24 Гц с переходом через
+# повторный ключ. Обнулить внешние касательные, уравнять наклоны на стыке.
+def hermite(rows):
+    end = len(rows)-1
+    zero = (0,)*len(rows[0])
+    result = []
+    for i,value in enumerate(rows):
+        before,after = rows[(i-1)%end],rows[(i+1)%end]
+        slope = tuple(12*(b-a) for a,b in zip(before,after))
+        result.extend((slope if i else zero,value,slope if i<end else zero))
+    return result
+
+
 # EN: Emit only animated paths, preserving a nonidentity constant track.
 # Time is in seconds with the first sample repeated at the loop seam.
 # RU: Записать изменяемые дорожки и постоянные отличия от исходной позы.
 # Время в секундах с повтором начальной позы в конце цикла.
-def animation(bones,accessor,kind,pose):
+def animation(bones,accessor,kind,pose,cubic=False):
     times = accessor([(i/24,) for i in range(49)],"f",5126,"SCALAR",bounds=True)
     samplers,channels = [],[]
     for i,(name,_,_) in enumerate(bones):
@@ -72,9 +87,11 @@ def animation(bones,accessor,kind,pose):
             if all(row==default for row in rows):
                 continue
             n = len(default)
+            if cubic:
+                rows = hermite(rows)
             values = accessor(rows,str(n)+"f",5126,"VEC"+str(n))
             channels.append({"sampler":len(samplers),"target":{"node":i+1,"path":path}})
-            samplers.append({"input":times,"output":values,"interpolation":"LINEAR"})
+            samplers.append({"input":times,"output":values,"interpolation":"CUBICSPLINE" if cubic else "LINEAR"})
     return {"name":kind,"channels":channels,"samplers":samplers}
 
 
@@ -161,7 +178,7 @@ def write_glb(path,bones,points,links,triangles,texture,rigged,clips=()):
         nodes[0]["skin"] = 0
         scene["scenes"][0]["nodes"].append(1)
         if clips:
-            scene["animations"] = [animation(bones,accessor,kind,pose) for kind,pose in clips]
+            scene["animations"] = [animation(bones,accessor,*clip) for clip in clips]
     data.extend(b"\0"*(-len(data)%4))
     scene["buffers"] = [{"byteLength":len(data)}]
     text = json.dumps(scene,separators=(",",":")).encode("ascii")

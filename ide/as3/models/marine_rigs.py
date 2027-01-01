@@ -120,4 +120,4 @@ def swimming(shark,kind,name,phase):
 def generate_marine(directory):
     for shark,stem,paint in ((False,"orca",orca_coat),(True,"hammerhead",shark_coat)):
         export_animal(directory,stem,*anatomy(shark),.058,paint,
-                      lambda kind,name,phase: swimming(shark,kind,name,phase),("swim","dive"))
+                      lambda kind,name,phase: swimming(shark,kind,name,phase),("swim","dive"),("dive",))

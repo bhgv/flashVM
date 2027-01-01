@@ -1,5 +1,7 @@
 # Component limit register
 
+[GLB splines](../flashVM/doc/STYX_TERMINAL_PREVIEW_MOTION_GLB.md) add 15 numbers per key and joint. The AS3 sampler rejects zero quaternions and out-of-range translations.
+
 The [two marine rigs](../ide/as3/models/README.md) have equal joint counts but different names and parents. Select a clip with the same model prefix.
 
 [FRE draw](../flashVM/doc/FRECALLOBJECTMETHOD.md) requires a live BitmapData and 4 available callback bytes per target pixel. The shared VM drawing limit requires 12 bytes per target pixel for bitmap sources. Absolute matrix, color and clip components are bounded by 1,000,000, 65,536 and 2,000,000 respectively.
@@ -10,7 +12,7 @@ The [two marine rigs](../ide/as3/models/README.md) have equal joint counts but d
 
 [Derived FRE fields](../flashVM/src/capi/fre_geometry_properties.inc) use four FVM_Value slots per returned Point and six for BitmapData.rect. The [budget test](../flashVM/tests/fre_geometry.inc) checks a Rectangle plus its size at ten slots and one byte short. A failed read leaves the output token unchanged.
 
-[GLB animation](../common/modelio/doc/modelio_gltf_decode_motion.md) allows up to 64 joints and 2–256 distinct times including zero across independent LINEAR and STEP tracks. The [player](../flashVM/src/capi/model_preview_motion.inc) limits local translation components to ±10⁶. The viewer caps normalized translation length at 100.
+[GLB animation](../common/modelio/doc/modelio_gltf_decode_motion.md) allows up to 64 joints and 2–256 distinct times including zero across independent LINEAR, STEP and CUBICSPLINE tracks. The [player](../flashVM/src/capi/model_preview_motion.inc) limits local translation components to ±10⁶. The viewer caps normalized translation length at 100.
 
 [FRE geometry calls](../flashVM/tests/fre_geometry_methods.inc) reserve four FVM_Value slots per returned Point or six per Rectangle, including token and root. Predicates need one token. All coordinates must be finite.
 
