@@ -182,6 +182,7 @@ def human_pose(kind, name, phase):
 # RU: Создать два отдельных BVH человека (25 Гц, две секунды) для bones.
 def human_clips(directory, prefix, bones):
     from acclaim import write_amc
+    write_iqe(directory,prefix,bones,("walk","wave"),human_pose)
     for kind in ("walk","wave"):
         write_bvh(directory/f"{prefix}-{kind}.bvh", bones, 2, 25,
                   lambda name, phase: human_pose(kind,name,phase))
@@ -245,3 +246,36 @@ def write_md5anim(path,bones,seconds,callback):
     for f,row in enumerate(frames):
         lines.extend(["frame "+str(f)+" {","  "+" ".join(row[index] for index in animated),"}"])
     path.write_text("\n".join(lines)+"\n", encoding="ascii")
+
+
+# EN: Write standalone clips and their two-animation IQE companion. Bones
+# carry model-space positions. The callback provides local angles and root
+# displacement for each kind at phase 0..2pi. Repeat the first key exactly.
+# RU: Вывести отдельные движения и общий IQE с двумя клипами. Кости заданы
+# в пространстве модели. Функция pose даёт углы и смещение корня для каждой
+# фазы клипа от 0 до 2pi. Последний ключ совпадает с первым.
+def write_iqe(directory,stem,bones,kinds,pose):
+    header = ["# Inter-Quake Export"]
+    for name,parent,_ in bones:
+        header.append(f'joint "{name}" {parent}')
+    all_tracks = list(header)
+    rate = 24
+    intervals = 2*rate
+    for kind in kinds:
+        track = [f'animation "{kind}"',f'framerate {rate}',"loop"]
+        for frame in range(intervals+1):
+            track.append("frame")
+            phase = 2*math.pi*(frame%intervals)/intervals
+            for i,(name,parent,_) in enumerate(bones):
+                translation,angles = pose(kind,name,phase)
+                position = offset(bones,i)
+                if parent < 0:
+                    position = tuple(a+b for a,b in zip(position,translation))
+                q = md5_rotation(angles)
+                w = -math.sqrt(max(0,1-sum(v*v for v in q)))
+                track.append("pq "+" ".join(map(number,xyz(position)+q+(w,))))
+        path = directory/f"{stem}-{kind}.iqe"
+        path.write_text("\n".join(header+track)+"\n",encoding="ascii")
+        all_tracks.extend(track)
+    path = directory/f"{stem}-motions.iqe"
+    path.write_text("\n".join(all_tracks)+"\n",encoding="ascii")

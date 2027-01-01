@@ -242,7 +242,7 @@ static void motion(SDL_Renderer *renderer)
         click(780,142);
         break;
     case 8:
-        /* EN: Use Clip+ for a snapshot or reopen the GLB to test a fresh VFS read.
+        /* EN: Use Clip+ for a snapshot or reopen the clip file to test a fresh VFS read.
          * RU: «Клип+» берёт снимок. Повторный выбор проверяет чтение из VFS. */
         if (!repeated && getenv("FVM_TEST_ASSET_NEXT"))
         {
@@ -271,7 +271,7 @@ static void motion(SDL_Renderer *renderer)
         }
         if (repeated)
         {
-            puts("PASS repeated GLB motion selection and playback");
+            puts("PASS repeated multi-clip motion selection and playback");
         }
         puts("PASS shared motion file dialog and playback");
         ++round;

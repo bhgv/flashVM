@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3123 · [IQE](../ide/tutorials/viewer-motion.md).** Animation only with local pq quaternions. Meshes and non-unit scale are unsupported.
+
 **0.3122 · FRE.** [Vector3D](../flashVM/doc/FRECALLOBJECTMETHOD.md#vector3d) supports 13 numeric instance methods on owner-local vectors. Static methods, toString and shadowed fields are outside this adapter.
 
 **0.3121 · FRE.** [Date](../flashVM/doc/FRECALLOBJECTMETHOD.md#date) supports zero to seven numeric constructor arguments and owner-local numeric fields. Tokens live for one callback. The adapter excludes string parsing, formatting and guest method dispatch.

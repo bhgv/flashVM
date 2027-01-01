@@ -237,10 +237,46 @@ def acclaim(path,bones):
         raise ValueError(f"{path}: no motion")
 
 
+# EN: Rebuild the IQE companion from standalone clips. Check the joint order,
+# quaternion norm, loop seam and six pose channels against sparse MD5Anim.
+# RU: Восстановить общий IQE из отдельных клипов. Проверить порядок костей,
+# норму кватерниона, стык цикла и шесть компонент поз по разреженному MD5Anim.
+def iqe(directory,stem,bones,kinds):
+    header = ["# Inter-Quake Export"]+[f'joint "{name}" {parent}' for name,parent,_ in bones]
+    companion = list(header)
+    for kind in kinds:
+        path = directory/f"{stem}-{kind}.iqe"
+        lines = path.read_text(encoding="ascii").splitlines()
+        prefix = header+[f'animation "{kind}"',"framerate 24","loop"]
+        if lines[:len(prefix)] != prefix or len(lines) != len(prefix)+49*(1+len(bones)):
+            raise ValueError(f"{path}: invalid header or length")
+        companion.extend(lines[len(header):])
+        sparse = path.with_suffix(".md5anim").read_text(encoding="ascii").splitlines()
+        base = sparse.index("baseframe {")+1
+        for frame in range(49):
+            pos = len(prefix)+frame*(1+len(bones))
+            if lines[pos] != "frame":
+                raise ValueError(f"{path}: frame {frame}")
+            dynamic = sparse[sparse.index(f"frame {frame} {{")+1].split()
+            for i in range(len(bones)):
+                _,_,mask,offset = sparse[7+i].split()
+                key = lines[pos+i+1].split()
+                if len(key)!=8 or key[0]!="pq" or not abs(sum(float(x)**2 for x in key[4:])-1)<.00003:
+                    raise ValueError(f"{path}: invalid quaternion")
+                default = sparse[base+i].replace("(","").replace(")","").split()
+                fields = iter(dynamic[int(offset):])
+                expected = [next(fields) if int(mask)&(1<<j) else default[j] for j in range(6)]
+                if key[1:7]!=expected or (frame==48 and lines[pos+i+1]!=lines[len(prefix)+i+1]):
+                    raise ValueError(f"{path}: pose mismatch at {frame}/{i}")
+    if (directory/f"{stem}-motions.iqe").read_text(encoding="ascii").splitlines()!=companion:
+        raise ValueError(f"{stem}: invalid IQE companion")
+
+
 # EN: Verify sparse motion tracks against their model, including the loop seam.
 # RU: Проверить разреженные дорожки по модели, включая стык цикла.
 def motions(directory,stem,bones,second):
     first = "flap" if second=="bank" else "swim" if second=="dive" else "hop" if stem=="hare" else "walk"
+    iqe(directory,stem,bones,(first,second))
     for kind in (first,second):
         acclaim(directory/f"{stem}-{kind}.amc",bones)
         dense_clips(directory,stem,bones,kind)
@@ -267,7 +303,7 @@ def motions(directory,stem,bones,second):
         if (len(rows)!=49 or any(len(row)!=count for row in rows) or
                 len(set(rows))<2 or rows[0]!=rows[-1]):
             raise ValueError(f"{path}: invalid loop")
-        print("PASS",stem,kind,"AMC, BVH, SMD and MD5Anim,",count,"sparse components",flush=True)
+        print("PASS",stem,kind,"IQE, AMC, BVH, SMD and MD5Anim,",count,"sparse components",flush=True)
 
 
 # EN: Recompute synthetic surfaces and inspect authored body topology and generated exports.

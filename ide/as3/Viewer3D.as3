@@ -170,7 +170,7 @@ package desktop {
             var name:String = path.substr(path.lastIndexOf("/") + 1);
             var ext:String = name.substr(name.lastIndexOf(".")).toLowerCase();
             var clip:Boolean = this.selectingMotion || ext == ".bvh" || ext == ".bhv" ||
-                ext == ".bip" || ext == ".md5anim" || ext == ".amc";
+                ext == ".bip" || ext == ".iqe" || ext == ".md5anim" || ext == ".amc";
             var picker:* = this.picker;
             if (picker != null && picker.visible) {
                 // [GC:] EN: Only a completed VFS model read replaces the rig. Keep it for motion.

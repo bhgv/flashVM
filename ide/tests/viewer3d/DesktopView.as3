@@ -7,6 +7,8 @@ package {
     import flash.display.Sprite;
     import desktop.Mesh3D;
     import desktop.RigMesh3D;
+    import desktop.ViewerMotion3D;
+    import desktop.IqeMotion3D;
     import desktop.Viewer3D;
     import desktop.MeshProjection;
     import desktop.ViewerModels;
@@ -17,10 +19,40 @@ package {
     public final class DesktopView extends Sprite {
 
 
+        // EN: Check both clips, quaternion basis, rollback and hostile IQE rows.
+        // RU: Проверить оба клипа, базис кватерниона, откат и неверные строки IQE.
+        private function iqe():void {
+            var model:String = "version 1\nnodes\n0 \"root\" -1\n1 \"tip\" 0\nend\nskeleton\n" +
+                "time 0\n0 0 0 0 0 0 0\n1 1 0 0 0 0 0\nend\ntriangles\nink\n" +
+                "0 -1 0 0 0 1 0 0 0\n1 1 0 0 0 1 0 0 0\n0 0 0 1 0 1 0 0 0\nend\n";
+            var mesh:* = new RigMesh3D();
+            var reader:* = new IqeMotion3D();
+            var player:* = new ViewerMotion3D();
+            var header:String = "# Inter-Quake Export\r\njoint \"root\" -1\njoint tip 0\n";
+            var start:String = "animation turn\nframerate 2\nloop\nframe\npq 0 0 0 0 0 0\npq 1 0 0 0 0 0 1\nframe\n";
+            var end:String = "pq 1 0 0 0 -0.70710678 0 0.70710678\npq 1 0 0 0 0 0 1 1 1 1\n";
+            var other:String = "animation fall\nframerate 4\nframe\npq 0 0 0 0 0 0\npq 1 0 0 0 0 0\nframe\n"+end;
+            var text:String = header+start+end+other;
+            trace("iqe load " + mesh.parse(model) + " " +
+                (player.attach(mesh,"pair.iqe",text,".iqe",false,null,"pair.iqe") == "") + " " + mesh.duration);
+            mesh.selectFrame(1);
+            var pair:* = mesh.posedJoints;
+            trace("iqe axis " + (Math.abs(pair[1][0]-pair[0][0]) < 0.00001 && pair[1][1] > pair[0][1]));
+            trace("iqe next " + player.command(13,mesh,false,null,{}) + " " + mesh.duration + " " + player.name);
+            mesh.selectFrame(1);
+            trace("iqe reject " + (player.attach(mesh,"bad.iqe",text+"frame\n",".iqe",false) != "") + " " +
+                (reader.parse(header+start+"pq 1 0 0 0 0 0 0\npq 0 0 0 0 0 0 1\n",mesh.joints,0) == null) + " " +
+                (reader.parse(header+start+"pq 1 0 0 0 0 0 1 1 2 1\npq 0 0 0 0 0 0 1\n",mesh.joints,0) == null) + " " +
+                (reader.parse(text,mesh.joints,2) == null) + " " + mesh.frameTime + " " + player.name);
+            trace("iqe wrap " + player.command(13,mesh,false,null,{}) + " " + mesh.duration);
+        }
+
+
         // EN: Run both examples, then exercise the exact budgets and one excess item in each case.
         // RU: Запустить оба примера, затем проверить точные границы и превышение на единицу.
         public function DesktopView() {
             super();
+            this.iqe();
             var shallow:* = new RigMesh3D();
             shallow.joints = [["root",-1,[-.5,0,-.5]],["end",0,[.5,.1,.5]]];
             shallow.posedJoints = [[0,-1,0],[0,1,0]];

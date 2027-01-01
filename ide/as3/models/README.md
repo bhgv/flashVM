@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+**0.3123 · [IQE](../../tutorials/viewer-motion.md).** The generator writes both clips into *-motions.iqe and saves each separately. The test compares every sample with MD5Anim and checks the loop seam.
+
 **0.3120 · Reef.** These [original rigs](reef_rigs.py) have closed surfaces. The manta's stroke travels to the outer fin tips with a delay, with independent head lobes and a trailing tail. The hawksbill uses its front flippers for thrust and rear paddles to steer through the dive.
 
 | Name | Triangles | Joints | Clips |

@@ -7,7 +7,7 @@ import math
 from itertools import product
 from acclaim import write_amc
 from human_glb import write_coat_glb
-from rig_assets import weights, write_smd, write_bvh, write_smd_motion, write_md5anim, subtract, normal
+from rig_assets import weights, write_iqe, write_smd, write_bvh, write_smd_motion, write_md5anim, subtract, normal
 
 
 # EN/RU: Cube corners and a consistent six-tetrahedron partition / Углы куба и разбиение.
@@ -284,6 +284,7 @@ def export_animal(directory,stem,parts,bones,step,paint,pose=animal_pose,kinds=(
     write_smd(directory/(stem+".smd"),bones,points,links,faces)
     write_coat_glb(directory/(stem+"-rigged.glb"),bones,points,links,faces,
                    [(kind,pose,kind in cubic) for kind in kinds])
+    write_iqe(directory,stem,bones,kinds,pose)
     for kind in kinds:
         write_bvh(directory/f"{stem}-{kind}.bvh",bones,2,25,
                   lambda name,phase: pose(kind,name,phase))

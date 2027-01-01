@@ -1,0 +1,155 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Read animation-only Inter-Quake Export text into the same local
+ * pose records used by the glTF player. No geometry or filesystem access.
+ * RU: Прочитать текстовые движения Inter-Quake Export в локальные записи
+ * проигрывателя glTF. Без чтения геометрии и доступа к файловой системе.
+ */
+package desktop {
+
+
+    // EN: One pass validates every clip and retains only the selected keys.
+    // RU: За один проход проверить все клипы и оставить ключи только выбранного.
+    public final class IqeMotion3D {
+
+
+        // EN: Return a single identifier with an optional matching quote pair.
+        // RU: Вернуть одно имя без парных кавычек, если они присутствуют.
+        private function label(word:String):String {
+            if (word.charAt(0) == "\"") {
+                if (word.length < 3 || word.charAt(word.length-1) != "\"") {
+                    return "";
+                }
+                word = word.substring(1,word.length-1);
+            }
+            return word.indexOf("\"") < 0 ? word : "";
+        }
+
+
+        // EN: Validate a pq row. Complete missing negative w, rotate the Z-up
+        // basis to X,Z,-Y and append only when target denotes the selected clip.
+        // RU: Проверить строку pq. Восстановить пропущенный отрицательный w,
+        // сменить базис на X,Z,-Y и записать позу только для выбранного target.
+        private function pose(fields:*,target:*):Boolean {
+            var n:Number = fields.length;
+            if (n != 7 && n != 8 && n != 11) {
+                return false;
+            }
+            var value:Number = 0;
+            for (var i:Number=1;i<n;i=i+1) {
+                value = Number(fields[i]);
+                if (!(Math.abs(value) <= 1000000) || (i > 7 && value != 1)) {
+                    return false;
+                }
+                fields[i] = value;
+            }
+            var x:Number = fields[4];
+            var y:Number = fields[6];
+            var z:Number = -fields[5];
+            var square:Number = x*x+y*y+z*z;
+            var w:Number = n == 7 ? -Math.sqrt(Math.max(0,1-square)) : fields[7];
+            var norm:Number = Math.sqrt(square+w*w);
+            if (!(Math.abs(norm-1) <= 0.001)) {
+                return false;
+            }
+            if (target != null) {
+                target.push(fields[1],fields[3],-fields[2],x/norm,y/norm,z/norm,w/norm);
+            }
+            return true;
+        }
+
+
+        // EN: Require an exact ordered skeleton, bounded rates and complete
+        // pose groups in text. Return sample records for index or null on error.
+        // RU: Сверить порядок joints, частоту и полноту поз в text. Вернуть
+        // отсчёты клипа index либо null при ошибке, не меняя активную сцену.
+        public function parse(text:String,joints:*,index:Number):* {
+            var bones:Number = joints.length;
+            if (text.length > 2097152 || bones < 1 || bones > 64 || index < 0 || index != Math.floor(index)) {
+                return null;
+            }
+            var result:* = [0,bones,0];
+            var total:Number = 0;
+            var joint:Number = 0;
+            var clips:Number = 0;
+            var frames:Number = 0;
+            var rows:Number = 0;
+            var rate:Number = 0;
+            var looped:Boolean = false;
+            var take:Boolean = false;
+            var at:Number = 0;
+            var end:Number = 0;
+            var line:String = "";
+            var fields:* = null;
+            var tag:String = "";
+            while (at < text.length) {
+                end = text.indexOf("\n",at);
+                if (end < 0) {
+                    end = text.length;
+                }
+                if (end-at > 4096) {
+                    return null;
+                }
+                line = text.substring(at,end);
+                if (at == 0 && line != "# Inter-Quake Export" && line != "# Inter-Quake Export\r") {
+                    return null;
+                }
+                at = end+1;
+                fields = Mesh3D.words(line);
+                if (!fields.length) {
+                    continue;
+                }
+                tag = fields[0];
+                if (tag == "joint") {
+                    if (clips || joint >= bones || fields.length != 3 ||
+                        this.label(fields[1]) != joints[joint][0] || fields[2] != String(joints[joint][1])) {
+                        return null;
+                    }
+                    result.push(joints[joint][0],joints[joint][1]);
+                    joint = joint+1;
+                } else if (tag == "animation") {
+                    if (joint != bones || fields.length != 2 || this.label(fields[1]) == "" ||
+                        clips >= 64 || (clips && frames < 2) || (rows != bones && (clips || rows))) {
+                        return null;
+                    }
+                    take = index == clips;
+                    clips = clips+1;
+                    frames = 0;
+                    rows = 0;
+                    rate = 0;
+                    looped = false;
+                } else if (tag == "framerate") {
+                    rate = fields.length == 2 && clips && !frames && !rate ? Number(fields[1]) : 0;
+                    if (!(rate >= 1 && rate <= 10000)) {
+                        return null;
+                    }
+                } else if (tag == "loop") {
+                    if (fields.length != 1 || !clips || frames || looped) {
+                        return null;
+                    }
+                    looped = true;
+                } else if (tag == "frame") {
+                    if (fields.length != 1 || !rate || (frames && rows != bones) ||
+                        frames >= 256 || total+bones > 32768) {
+                        return null;
+                    }
+                    total = total+bones;
+                    if (take) {
+                        result.push(frames/rate);
+                        result[2] = frames+1;
+                    }
+                    frames = frames+1;
+                    rows = 0;
+                } else if (tag == "pq") {
+                    if (rows >= joint || (clips && !frames) || !this.pose(fields,take ? result : null)) {
+                        return null;
+                    }
+                    rows = rows+1;
+                } else {
+                    return null;
+                }
+            }
+            result[0] = clips;
+            return index < clips && frames >= 2 && rows == bones ? result : null;
+        }
+    }
+}

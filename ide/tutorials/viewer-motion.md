@@ -1,4 +1,28 @@
-# Apply BVH, SMD and MD5Anim clips in the 3D viewer
+# Load motions and switch clips in the 3D viewer
+
+## 0.3123 · Inter-Quake Export (.iqe)
+
+Open cow.smd from the [sample set](../as3/models/README.md), choose Motion, select cow-motions.iqe and press Play. Clip+ switches between walking and sniffing without a second file read. The separate cow-sniff.iqe contains just the second clip. Embedded GLB and glTF animations take priority for Clip+. Use the dialog to read the file again through DisVM.
+
+The [reader](../as3/IqeMotion3D.as3) accepts motion text without mesh data. Match the exact joint order, name case and parents. Use single-word names with optional quotes. A complete base pose before the first clip is optional. Give every joint a local translation and pq quaternion in joint order each frame. The viewer converts Z-up coordinates to X,Z,−Y and applies the loaded model scale. It reconstructs a missing w with negative sign. Explicit scales must be unit values. The viewer repeats playback with or without loop.
+
+Example for a single-joint rig
+
+~~~text
+# Inter-Quake Export
+joint "root" -1
+animation "lift"
+framerate 2
+loop
+frame
+pq 0 0 0 0 0 0 1
+frame
+pq 0 0 0.1 0 0 0 1
+frame
+pq 0 0 0 0 0 0 1
+~~~
+
+The profile allows 2,097,152 text units, 4096 per line, up to 64 joints and 64 clips, 2–256 frames per clip and a total of 32,768 joint samples at 1–10,000 Hz. Mesh commands, pm and pa are outside this subset. An incomplete final frame rejects the file and preserves current playback. See the [format description](https://fileformats.org/3d/game-model/iqe/).
 
 **0.3120.** Open hawksbill.smd, choose hawksbill-rigged.gltf under Motion, press Play and then Clip+ to switch from swimming to diving. Use the [generator](../as3/models/README.md) to create the pair. One embedded buffer is supported.
 

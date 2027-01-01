@@ -1,5 +1,7 @@
 # Shared file dialog
 
+**0.3123 · [IQE](../tutorials/viewer-motion.md).** For the paired viewer test use `--sample cow --format iqe --cycle-external`.
+
 **0.3117.** The DisVM pool can reuse a released snapshot of the same aligned size across consecutive loads. See [arena search](../../disVM/runtime/METADATA-PROGRESS.md) and its [generation, split and merge tests](../../disVM/runtime/test_pool_search.c).
 
 **0.3117 · Cancellation.** Only the file worker closes the eight-slot mailbox. The owner marks its private cancellation channel and makes one slot available for the one send already in progress. The worker consumes the rest of the counted reply on the old port, discarding cancelled records. This also applies when closing the window. Previously the next request could wait forever opposite an unread directory record. The wire format and port names are unchanged.
