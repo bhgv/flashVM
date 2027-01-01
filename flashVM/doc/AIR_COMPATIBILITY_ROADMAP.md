@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3043 · R55.** [Compare bitmaps inside a native extension](FRECALLOBJECTMETHOD.md). AS3 and FRE share the difference scan. Equal blocks skip pixel arithmetic and only changed images need an output raster.
+
 [Explicit AIR targets in the AS3 compiler and runner](AIR_RUNTIME.md) with cross-profile checks for FWS/CWS.
 
 [SWL 0.3.57](../../linker/swl_link_abc_movie_ex.md) packages ABC 46.16 for AIR 33.1 (SWF 44), 50 and 51. Load it through the matching AIR profile.

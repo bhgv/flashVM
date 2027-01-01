@@ -1,5 +1,7 @@
 # Растровые изображения, геометрия и таймеры SWF 9
 
+[CompareMovie.as](../examples/actionscript/bitmap_compare/CompareMovie.as) проверяет приоритет ширины, пропуск совпадающего блока и изменение альфа-канала последнего пикселя. Сопоставьте [трассу](../examples/actionscript/bitmap_compare/CompareMovie.trace.txt) с [правилами для нативных расширений](FRECALLOBJECTMETHOD.ru.md).
+
 **0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.
 
 [English](AVM2_BITMAP_TIMER.md) · [План завершения SWF 9](SWF9_COMPLETION.ru.md)

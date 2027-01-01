@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3043 · R55.** [Compare bitmaps inside a native extension](../flashVM/doc/FRECALLOBJECTMETHOD.md). AS3 and FRE share the difference scan. Equal blocks skip pixel arithmetic and only changed images need an output raster.
+
 **0.3042 · R23 / R47.** [Portable signed 32-bit bounds](../flashVM/doc/AVM2_BYTE_ARRAY_ATOMIC_LENGTH.md). ByteArray CAS, AMD64 immediate selection and the StyxRPC adapters use the shared integer bounds even when strict C++98 headers omit C99 limit macros.
 
 **0.3041 · R04–R05.** [Build projected meshes from AS3](../flashVM/doc/AVM2_SPATIAL_RENDER.md). The native compiler resolves SWF 10 graphics classes and Vector conversions. CTest compares masked and near-clipped textured triangles before and after a detached replay.

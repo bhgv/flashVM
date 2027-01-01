@@ -65,6 +65,13 @@ function(fvm_add_as3_target_tests target)
     add_test(NAME flashvm_tests_as3_vector_calls
         COMMAND "${PYTHON_EXECUTABLE}" "${fvm_as3_tools}/check_vectors.py" ${tools}
             "${examples}/swf10_projective_mesh/VectorCalls.as")
+    set(compare "${examples}/bitmap_compare/CompareMovie.as")
+    foreach(version 9 43)
+        add_test(NAME flashvm_tests_as3_compare_swf${version}
+            COMMAND ${trace} --swf-version "${version}" "${compare}")
+    endforeach()
+    add_test(NAME flashvm_tests_as3_compare_air_swf51
+        COMMAND ${trace} --air-swf-version 51 "${compare}")
     set(threshold "${examples}/bitmap_threshold/ThresholdMovie.as")
     foreach(version RANGE 9 43)
         add_test(NAME flashvm_tests_as3_threshold_swf${version}

@@ -93,6 +93,14 @@ FVM_Result fvm_bitmap_create_pixels(
 FVM_Result fvm_bitmap_create_solid(FVM_Context *, unsigned int, unsigned int, bool, unsigned long, FVM_Value *);
 
 
+/* [GC:] EN: Consume the caller's private RGBA scratch buffer for a transparent
+ * bitmap without guest dispatch. On error discard the scratch and ignore out.
+ * RU: Забрать временный буфер RGBA для прозрачного изображения без вызова
+ * гостя. При ошибке отбросить временный буфер и не использовать out. */
+FVM_Result fvm_bitmap_take_rgba(FVM_Context *, unsigned int, unsigned int,
+    fvm_detail::vector<unsigned char> &, FVM_Value *);
+
+
 /* EN: Transfer native commands on success to a private bitmap of the given size.
  * RU: При успехе передать команды частному изображению указанного размера. */
 FVM_Result fvm_bitmap_create_deferred(FVM_Context *, unsigned, unsigned, FVM_MovieRaster *, FVM_Value *);

@@ -1,5 +1,7 @@
 # SWF 9 bitmaps, display geometry and timers
 
+[CompareMovie.as](../examples/actionscript/bitmap_compare/CompareMovie.as) checks width precedence, a skipped equal block and a final alpha change. Compare its [trace](../examples/actionscript/bitmap_compare/CompareMovie.trace.txt) with the [native extension contract](FRECALLOBJECTMETHOD.md).
+
 **0.3024 · R55.** [BitmapData and ByteArray pixel exchange through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The getPixels and setPixels methods share the AVM2 ARGB conversion.
 
 [Русский](AVM2_BITMAP_TIMER.ru.md) · [SWF 9 completion plan](SWF9_COMPLETION.md)

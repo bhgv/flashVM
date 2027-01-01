@@ -6,6 +6,7 @@
  */
 #include "fre_bitmap_members.hpp"
 #include "fre_byte_properties.hpp"
+#include "../avm2/bitmap_difference.hpp"
 #include "../avm2/bitmap_argb.hpp"
 #include "../avm2/byte_array_shared.hpp"
 #include "fre_collections.hpp"
@@ -308,6 +309,7 @@ const FVM_Object *bitmap_prototype(const FVM_Object &object, const char *name)
     return base;
 }
 
+#include "fre_bitmap_compare.inc"
 #include "fre_bitmap_operations.inc"
 #include "fre_bitmap_transfer.inc"
 #include "fre_bitmap_threshold.inc"
@@ -357,7 +359,8 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
         return FRE_ILLEGAL_STATE;
     }
     const FVM_Object *base = bitmap_prototype(*value.object,name);
-    if (base && (!std::strcmp(name,"getPixels") || !std::strcmp(name,"setPixels")))
+    const bool compare = !std::strcmp(name,"compare");
+    if (base && (compare || !std::strcmp(name,"getPixels") || !std::strcmp(name,"setPixels")))
     {
         /* EN: AVM2 intrinsics have no standard-method slot. Reject any
          * prototype override instead of treating it as a builtin.
@@ -369,6 +372,10 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
             native == base->methods.end() || fvm_bitmap_callback_id(native->second.callback) != ReadARGB)
         {
             return FRE_NO_SUCH_NAME;
+        }
+        if (compare)
+        {
+            return compare_image(frame,*bitmap,argc,argv,out);
         }
         return exchange_argb(frame,*value.object,name[0] == 's',argc,argv,out);
     }

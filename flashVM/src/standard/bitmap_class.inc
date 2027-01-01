@@ -109,9 +109,10 @@ FVM_Result fvm_bitmap_create_pixels(FVM_Context *c,
 }
 
 
-/* [GC:] EN/RU: Contract/Договор — bitmap_state.hpp. */
-FVM_Result fvm_bitmap_create_solid(FVM_Context *c, unsigned int width, unsigned int height,
-    bool alpha, unsigned long argb, FVM_Value *out)
+/* [GC:] EN: Use the trusted prototype for a new solid or an owned RGBA image.
+ * RU: Использовать проверенный прототип для заливки или готового растра RGBA. */
+static FVM_Result create_direct_bitmap(FVM_Context *c, unsigned int width, unsigned int height,
+    bool alpha, unsigned long argb, fvm_detail::vector<unsigned char> *pixels, FVM_Value *out)
 {
     if (!c || !out || !width || !height || width > FVM_BITMAP_MAX_EXTENT || height > FVM_BITMAP_MAX_EXTENT)
     {
@@ -137,8 +138,39 @@ FVM_Result fvm_bitmap_create_solid(FVM_Context *c, unsigned int width, unsigned 
         return FVM_UNSUPPORTED;
     }
     std::auto_ptr<FVM_BitmapState> storage(new FVM_BitmapState);
-    fill_storage(*storage, width, height, alpha, argb);
+    if (pixels)
+    {
+        if (pixels->size() != static_cast<size_t>(width) * height * FVM_BITMAP_RGBA_BYTES)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        storage->width = width;
+        storage->height = height;
+        storage->transparent = true;
+        storage->disposed = false;
+        storage->pixels.swap(*pixels);
+    }
+    else
+    {
+        fill_storage(*storage, width, height, alpha, argb);
+    }
     return publish_native_pixels(c, storage.release(), prototype->object, out);
+}
+
+
+/* [GC:] EN/RU: See bitmap_state.hpp. / См. bitmap_state.hpp. */
+FVM_Result fvm_bitmap_create_solid(FVM_Context *c, unsigned int width, unsigned int height,
+    bool alpha, unsigned long argb, FVM_Value *out)
+{
+    return create_direct_bitmap(c, width, height, alpha, argb, 0, out);
+}
+
+
+/* [GC:] EN/RU: See bitmap_state.hpp. / См. bitmap_state.hpp. */
+FVM_Result fvm_bitmap_take_rgba(FVM_Context *c, unsigned int width, unsigned int height,
+    fvm_detail::vector<unsigned char> &pixels, FVM_Value *out)
+{
+    return create_direct_bitmap(c, width, height, true, 0, &pixels, out);
 }
 
 

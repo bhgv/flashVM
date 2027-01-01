@@ -1,5 +1,7 @@
 # Native AS3 movie builder
 
+The [bitmap comparison example](../../flashVM/examples/actionscript/bitmap_compare/CompareMovie.as) covers a 2049-pixel row with one untouched block. Run `ctest -R as3_compare --output-on-failure` in the FlashVM build directory after building `flashvm_tests_avm2_timeline` to check SWF 9, SWF 43 and AIR 51 with both FIR settings.
+
 Use `Vector.<Number>(values)` to convert a single array or vector in a SWF 10 or later document. The compiler resolves the element class before evaluating the argument once. An immediate index or property access reads the converted result. The SWF 9 target rejects the implicit factory and fully qualified SWF 10 classes even without an import. [Examples and tests](../../flashVM/examples/actionscript/swf10_projective_mesh/README.md) cover numeric, wildcard and reference elements.
 
 Select an AIR root with `--air-swf-version 44`, `50` or `51`. Version 44 selects AIR 33.1. The target flags are mutually exclusive. The default stays Player SWF 9. This produces an uncompressed root movie containing ABC 46.16. Application installation requires separate descriptor, resources and signing.
