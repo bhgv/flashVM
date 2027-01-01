@@ -1,5 +1,7 @@
 # Роадмап FlashVM: журнал ограничений, доступа и доказательств
 
+**0.3111 · AIR 50/51.** Для активации через `ExtensionContext.loadExtension(id, null)` хост может заранее зарегистрировать [проверенный ANE](FVM_FRE_EXTENSION_DEFER_ANE.ru.md) или [обработчики FRE](FVM_FRE_EXTENSION_DEFER.ru.md). До активации createExtensionContext возвращает null, а [fvm_fre_context_create](../include/flashvm/fre.h#L101) возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49).
+
 **0.3107 · StatusEvent.** Каждый успешный вызов [fvm_advance](FVM_ADVANCE.ru.md) для активного корня AIR вне паузы, даже с нулевым временем, после обычной работы плеера доставляет не более одного уведомления в созданный из AS3 ExtensionContext. [Диспетчер](../src/capi/fre_dispatch.cpp) чередует расширения и экземпляры до входа в слушатель. У каждого экземпляра своя очередь FIFO. Во время вызова слушателя блокировка реестра снята. Слушатель вправе вызвать dispose, который удалит оставшиеся сообщения своего контекста. При исключении ошибка передаётся вызывающему, событие уже извлечено. Контексты, явно созданные хостом, по-прежнему используют [ручную доставку](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md). Прямой шаг MovieClip не опрашивает очередь. [Тест](../tests/fre_air.cpp) проверяет паузу, повторный вход, исключения, самоотзыв и три одновременные очереди.
 
 Для [фабрики AIR](FVM_FRE_EXTENSION_PUBLISH.ru.md) копируется ID длиной от 1 до 1024 байт. Хост задаёт положительный лимит живых экземпляров AS3. При исчерпании лимита создание возвращает null без входа в инициализатор. [Тесты](../tests/fre_air.cpp) проверяют отказ, завершение и повторное использование места.
@@ -503,6 +505,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_construct` | function | [include/flashvm/value.h:232](../include/flashvm/value.h#L232) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |
 | `FVM_TouchAction` | enum | [include/flashvm/gesture_recognizer.h:17](../include/flashvm/gesture_recognizer.h#L17) |
 <!-- source-links:end -->

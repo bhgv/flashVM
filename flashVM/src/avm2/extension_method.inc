@@ -18,7 +18,9 @@ static FVM_Result extension_method(FVM_Context *context, const FVM_Value &receiv
         return FVM_NOT_FOUND;
     }
     const bool create = klass == NativeExtensionContext;
-    if (!core_name(name, create ? "createExtensionContext" : "dispose"))
+    const bool load = create && core_name(name, "loadExtension") &&
+        fvm_avm2_domain_plan(context->avm2_calling_movie)->swf_version >= fvm_air::Air50Header;
+    if (!load && !core_name(name, create ? "createExtensionContext" : "dispose"))
     {
         return FVM_NOT_FOUND;
     }
@@ -29,10 +31,11 @@ static FVM_Result extension_method(FVM_Context *context, const FVM_Value &receiv
     }
     if (create)
     {
-        const FVM_Result result = fvm_fre_air_create(context, args, out);
+        const FVM_Result result = load ? fvm_fre_air_load(context, args, out) :
+            fvm_fre_air_create(context, args, out);
         if (result == FVM_INVALID_ARGUMENT)
         {
-            return raise_error(context, NativeArgumentError, "Invalid extension ID or context type",
+            return raise_error(context, NativeArgumentError, "Invalid extension ID, folder or context type",
                 FVM_AVM2_COERCION_ERROR);
         }
         return result;

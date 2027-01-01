@@ -223,13 +223,12 @@ static FVM_Result verify_pair(const void *archive, size_t size, const ANE_Member
  * existing owner-thread FRE adapter. Never call a pointer from an archive.
  * RU: До вызова существующего адаптера FRE в потоке владельца проверить
  * все заимствованные байты. Не вызывать указатели из архива. */
-FVM_Result fvm_fre_extension_open_ane(FVM_Context *owner, const void *archive,
-    size_t archive_size, const FVM_FREBinding *binding, FVM_FREExtension **out)
+static FVM_Result verify_registration(const void *archive, size_t archive_size, const FVM_FREBinding *binding)
 {
     ANE_Member xml;
     FVM_ANEInfo selected;
     FVM_Result result;
-    if (!owner || !archive || !archive_size || !out || !binding ||
+    if (!archive || !archive_size || !binding ||
         binding->struct_size != sizeof(*binding) || !binding->open || !binding->image ||
         !binding->image_size || binding->image_size > FVM_ANE_LIBRARY_LIMIT ||
         !selector(binding->id) || !selector(binding->version) || !selector(binding->platform) ||
@@ -259,9 +258,41 @@ FVM_Result fvm_fre_extension_open_ane(FVM_Context *owner, const void *archive,
         result = verify_pair(archive,archive_size,&xml,&selected,binding);
     }
     free(xml.scratch);
+    return result;
+}
+
+
+/* [GC:] EN/RU: Eager entry in fre.h / Немедленный запуск по fre.h. */
+FVM_Result fvm_fre_extension_open_ane(FVM_Context *owner, const void *archive,
+    size_t archive_size, const FVM_FREBinding *binding, FVM_FREExtension **out)
+{
+    FVM_Result result;
+    if (!owner || !out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = verify_registration(archive, archive_size, binding);
+    return result == FVM_OK ? fvm_fre_extension_open(owner, binding->open, binding->close, out) : result;
+}
+
+
+/* [GC:] EN/RU: Delayed entry in fre.h / Отложенный запуск по fre.h. */
+FVM_Result fvm_fre_extension_defer_ane(FVM_Context *owner, const void *archive,
+    size_t archive_size, const FVM_FREBinding *binding, size_t guest_limit, FVM_FREExtension **out)
+{
+    FVM_Result result;
+    char identity[FVM_FRE_NAME_LIMIT + 1];
+    if (!owner || !out || !guest_limit || !binding || binding->struct_size != sizeof(*binding) ||
+        binding->id.size > FVM_FRE_NAME_LIMIT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = verify_registration(archive, archive_size, binding);
     if (result != FVM_OK)
     {
         return result;
     }
-    return fvm_fre_extension_open(owner,binding->open,binding->close,out);
+    memcpy(identity, binding->id.data, binding->id.size);
+    identity[binding->id.size] = 0;
+    return fvm_fre_extension_defer(owner, identity, guest_limit, binding->open, binding->close, out);
 }

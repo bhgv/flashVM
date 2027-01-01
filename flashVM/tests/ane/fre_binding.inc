@@ -126,6 +126,7 @@ bool bound_extension(FVM_Context *owner, const Bytes &image, const char *target,
         }
         const FVM_Result expected = i >= 7 ? FVM_INVALID_ARGUMENT : i == 2 ? FVM_UNSUPPORTED : FVM_NOT_FOUND;
         CHECK(fvm_fre_extension_open_ane(owner,&bytes[0],bytes.size(),&bad,&extension) == expected);
+        CHECK(fvm_fre_extension_defer_ane(owner, &bytes[0], bytes.size(), &bad, 1, &extension) == expected);
         CHECK(extension == sentinel && starts == before && stops == closed);
     }
     Archive wrong;
@@ -137,6 +138,9 @@ bool bound_extension(FVM_Context *owner, const Bytes &image, const char *target,
     CHECK(extension == sentinel && starts == before && stops == closed);
     CHECK(fvm_fre_extension_open_ane(owner,&bytes[0],bytes.size(),&binding,&extension) == FVM_OK);
     CHECK(starts == before+1 && extension != sentinel);
+    FVM_FREExtension *delayed = 0;
+    CHECK(fvm_fre_extension_defer_ane(owner, &bytes[0], bytes.size(), &binding, 1, &delayed) == FVM_OK);
+    CHECK(starts == before+1);
     bytes.assign(bytes.size(),0);
     FVM_FREContext *ctx = 0;
     FVM_Object *fn = 0;
@@ -156,6 +160,18 @@ bool bound_extension(FVM_Context *owner, const Bytes &image, const char *target,
     CHECK(fvm_function_invoke(owner,fn,0,0,0,&result) == FVM_NOT_FOUND);
     CHECK(fvm_gc_unpin(owner,fn) == FVM_OK);
     CHECK(fvm_fre_extension_close(extension) == FVM_OK && stops == closed+(cleanup ? 1U : 0U));
+    /* EN: The archive is gone. Load through the same gate as AIR, twice.
+     * RU: Архив удалён. Дважды пройти тот же путь загрузки, что и AIR. */
+    FVM_Value args[2];
+    fvm_value_undefined(args+1);
+    args[1].type = FVM_VALUE_NULL;
+    CHECK(fvm_value_string(args, identity) == FVM_OK);
+    CHECK(fvm_fre_air_load(owner, args, result) == FVM_OK && result.boolean);
+    CHECK(fvm_fre_air_load(owner, args, result) == FVM_OK && result.boolean);
+    CHECK(starts == before+2);
+    CHECK(fvm_fre_air_create(owner, args, result) == FVM_OK && result.type == FVM_VALUE_OBJECT);
+    CHECK(fvm_fre_air_dispose(owner, result.object) == FVM_OK);
+    CHECK(fvm_fre_extension_close(delayed) == FVM_OK && stops == closed+(cleanup ? 2U : 0U));
     return true;
 }
 

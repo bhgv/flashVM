@@ -4,6 +4,7 @@
  * RU: Проверить связь дескриптора с библиотекой на собранных фильмах AVM2
  * и, при наличии, на настоящей DSO из исходника теста нативного модуля.
  */
+#include "../src/avm2/fre_status.hpp"
 #include "ane/zip_fixture.hpp"
 #include "flashvm/ane.h"
 #include "flashvm/fre.h"

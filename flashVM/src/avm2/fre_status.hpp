@@ -17,6 +17,11 @@ const unsigned long FvmFreAirSlot = 2; /* AS3 lifetime marker / Владение
 FVM_Result fvm_fre_air_create(FVM_Context *owner, const FVM_Value *args, FVM_Value &out);
 
 
+/* EN: Load the exact delayed AIR ID with a null folder on owner.
+ * RU: Активировать у owner точный отложенный ID AIR с каталогом null. */
+FVM_Result fvm_fre_air_load(FVM_Context *owner, const FVM_Value *args, FVM_Value &out);
+
+
 /* [GC:] EN: Dispose only the exact AS3-owned receiver. Host proxies stay private.
  * RU: Завершить только исходный объект AS3. Объекты хоста остаются частными. */
 FVM_Result fvm_fre_air_dispose(FVM_Context *owner, FVM_Object *proxy);

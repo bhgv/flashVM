@@ -89,10 +89,15 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
         return core_name(name, "getDefinition") || core_name(name, "hasDefinition") ? 1 : FVM_AVM2_NO_METHOD;
     }
     const GlobalNative klass = builtin_class_id(context, receiver);
-    if (klass == NativeExtensionContext && core_name(name, "createExtensionContext") &&
-        air_permissions_admitted(context))
+    if (klass == NativeExtensionContext && air_permissions_admitted(context))
     {
-        return 2;
+        const FVM_AVM2Movie *caller = fvm_avm2_domain_plan(context->avm2_calling_movie);
+        if (core_name(name, "createExtensionContext") ||
+            (caller->swf_version >= fvm_air::Air50Header && core_name(name, "loadExtension")))
+        {
+            return 2;
+        }
+        return FVM_AVM2_NO_METHOD;
     }
     if (game_input_class(klass))
     {

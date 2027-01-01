@@ -21,6 +21,7 @@ struct FVM_FREExtension
     FREContextInitializer init;    /* Mandatory context setup / Создание контекста. */
     FREContextFinalizer finish;    /* Optional per-context cleanup / Очистка контекста. */
     FREFinalizer close;            /* Optional extension cleanup / Очистка расширения. */
+    FREInitializer pending;         /* One delayed activation / Одна отложенная активация. */
     size_t contexts;               /* Undisposed children / Живые контексты. */
     FVM_FREExtension *published_next; /* Same owner only / Только тот же владелец. */
     FVM_FREContext *guests;           /* Children owned by AS3 / Экземпляры AS3. */

@@ -106,7 +106,7 @@ FVM_Result fvm_fre_air_create(FVM_Context *owner, const FVM_Value *args, FVM_Val
     const char *kind = args[1].type == FVM_VALUE_NULL ? 0 : type;
     fvm_value_undefined(&out);
     out.type = FVM_VALUE_NULL;
-    if (!extension || extension->guest_count >= extension->guest_limit)
+    if (!extension || !extension->init || extension->guest_count >= extension->guest_limit)
     {
         return FVM_OK;
     }
@@ -137,6 +137,32 @@ FVM_Result fvm_fre_air_create(FVM_Context *owner, const FVM_Value *args, FVM_Val
     }
     const FVM_Result cleanup = fvm_fre_context_dispose(context);
     return cleanup == FVM_OK ? result : cleanup;
+}
+
+
+/* [GC:] EN: Activate a previously checked registration, never a path
+ * supplied by a movie. Repeated loads observe the first outcome.
+ * RU: Запустить проверенную регистрацию без доступа к путям из фильма.
+ * Повторная загрузка возвращает результат первой попытки. */
+FVM_Result fvm_fre_air_load(FVM_Context *owner, const FVM_Value *args, FVM_Value &out)
+{
+    if (!available(owner) || !args || args[0].type != FVM_VALUE_STRING || args[0].metatable ||
+        !extension_identity(args[0].string, fvm_value_string_size(args)) || args[1].type != FVM_VALUE_NULL)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_FREExtension *extension = published_extension(owner, args[0].string, fvm_value_string_size(args));
+    if (extension && extension->pending)
+    {
+        Operation operation(extension, 0);
+        const FVM_Result result = activate_extension(extension);
+        if (result == FVM_ERROR)
+        {
+            return result;
+        }
+    }
+    fvm_value_boolean(&out, extension && extension->init);
+    return FVM_OK;
 }
 
 

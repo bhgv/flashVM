@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+**0.3111 · AIR 50/51.** Для активации через `ExtensionContext.loadExtension(id, null)` хост может заранее зарегистрировать [проверенный ANE](FVM_FRE_EXTENSION_DEFER_ANE.ru.md) или [обработчики FRE](FVM_FRE_EXTENSION_DEFER.ru.md). До активации createExtensionContext возвращает null, а [fvm_fre_context_create](../include/flashvm/fre.h#L101) возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49).
+
 [fvm_fre_extension_publish](FVM_FRE_EXTENSION_PUBLISH.ru.md) открывает доступ к доверенной фабрике коду AIR одной VM.
 
 [fvm_fre_context_object](FVM_FRE_CONTEXT_OBJECT.ru.md) · [fvm_fre_context_dispatcher](FVM_FRE_CONTEXT_DISPATCHER.ru.md)
@@ -501,6 +503,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
 | `fvm_native_lease_create` | function | [include/flashvm/native_lease.h:38](../include/flashvm/native_lease.h#L38) |
 | `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../include/flashvm/native_module.h#L123) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_runtime_acceleration` | function | [include/flashvm/acceleration.h:26](../include/flashvm/acceleration.h#L26) |
 | `fvm_runtime_compute_info` | function | [include/flashvm/compute_provider.h:82](../include/flashvm/compute_provider.h#L82) |
 | `fvm_runtime_copy_backend` | function | [include/flashvm/acceleration.h:33](../include/flashvm/acceleration.h#L33) |

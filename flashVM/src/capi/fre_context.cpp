@@ -146,79 +146,7 @@ FVM_Result copy_table(FVM_FREContext *context, uint32_t count, const FRENamedFun
 }
 
 
-/* [GC:] EN: Pin an owner sentinel before invoking a trusted initializer.
- * RU: Закрепить маркер владельца перед вызовом инициализатора. См. fre.h. */
-extern "C" FVM_Result fvm_fre_extension_open(FVM_Context *owner, FREInitializer initializer,
-    FREFinalizer finalizer, FVM_FREExtension **out)
-{
-    if (!available(owner) || !initializer || !out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_FREExtension *extension = new (std::nothrow) FVM_FREExtension();
-    if (!extension)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    extension->owner = owner;
-    extension->close = finalizer;
-    FVM_Result status;
-    {
-        Operation operation(extension, 0);
-        FVM_Object *object = 0;
-        status = fvm_object_create(owner, &object);
-        if (status == FVM_OK)
-        {
-            status = fvm_gc_pin(owner, object);
-            if (status == FVM_OK)
-            {
-                status = fvm_userdata_attach(owner, object, extension, detach);
-                if (status != FVM_OK)
-                {
-                    fvm_gc_unpin(owner, object);
-                }
-            }
-        }
-        if (status == FVM_OK)
-        {
-            extension->sentinel = object;
-            try
-            {
-                initializer(&extension->data, &extension->init, &extension->finish);
-                if (!extension->init)
-                {
-                    status = FVM_UNSUPPORTED;
-                }
-            }
-            catch (...)
-            {
-                status = FVM_ERROR;
-            }
-            if (status != FVM_OK)
-            {
-                try
-                {
-                    if (finalizer)
-                    {
-                        finalizer(extension->data);
-                    }
-                }
-                catch (...)
-                {
-                    status = FVM_ERROR;
-                }
-                release_sentinel(extension);
-            }
-        }
-    }
-    if (status != FVM_OK)
-    {
-        delete extension;
-        return status;
-    }
-    *out = extension;
-    return FVM_OK;
-}
+#include "fre_open.inc"
 
 
 /* EN: Initialize one private context and copy its complete export table.
@@ -230,6 +158,10 @@ extern "C" FVM_Result fvm_fre_context_create(FVM_FREExtension *extension,
         (type && !valid_text(type)))
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (!extension->init)
+    {
+        return FVM_NOT_FOUND;
     }
     FVM_FREContext *context;
     try
@@ -393,7 +325,7 @@ extern "C" FVM_Result fvm_fre_extension_close(FVM_FREExtension *extension)
         Operation operation(extension, 0);
         try
         {
-            if (extension->close)
+            if (extension->init && extension->close)
             {
                 extension->close(extension->data);
             }

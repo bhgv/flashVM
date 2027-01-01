@@ -1,5 +1,7 @@
 # fvm_fre_extension_open_ane
 
+**0.3111 · AIR 50/51.** Для активации через `ExtensionContext.loadExtension(id, null)` хост может заранее зарегистрировать [проверенный ANE](FVM_FRE_EXTENSION_DEFER_ANE.ru.md) или [обработчики FRE](FVM_FRE_EXTENSION_DEFER.ru.md). До активации createExtensionContext возвращает null, а [fvm_fre_context_create](../include/flashvm/fre.h#L101) возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49).
+
 [English](FVM_FRE_EXTENSION_OPEN_ANE.md) · [FRE](FRE_ADAPTER.ru.md) · [ANE](FVM_ANE_READ_LIBRARY.ru.md) · [fre.h](../include/flashvm/fre.h) · [ane_library.c](../src/capi/ane_library.c)
 
 ~~~c
@@ -54,6 +56,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
 | `fvm_fre_extension_open_ane` | function | [include/flashvm/fre.h:93](../include/flashvm/fre.h#L93) |
 | `FVM_FREBinding` | struct | [include/flashvm/fre.h:71](../include/flashvm/fre.h#L71) |
 | `FVM_FREExtension` | struct | [src/capi/fre_context_private.hpp:16](../src/capi/fre_context_private.hpp#L16) |

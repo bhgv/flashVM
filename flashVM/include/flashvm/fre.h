@@ -216,6 +216,25 @@ FVM_API FVM_Result fvm_fre_context_dispatcher(FVM_FREContext *context, FVM_Objec
  * владельца. Повторный успешный запрос возвращает тот же объект. */
 FVM_API FVM_Result fvm_fre_context_object(FVM_FREContext *context, FVM_Object **out);
 
+
+
+/* EN: Reserve a published ID and a positive guest quota on owner. The
+ * initializer runs only when AIR 50+ requests this registration. Keep
+ * both callbacks live until closing the returned extension.
+ * RU: Занять имя и положительный лимит экземпляров у owner. Запускать
+ * инициализатор только по запросу AIR 50+. Хранить оба обработчика до
+ * закрытия возвращённого расширения. */
+FVM_API FVM_Result fvm_fre_extension_defer(FVM_Context *owner, const char *identity,
+    size_t guest_limit, FREInitializer initializer, FREFinalizer finalizer, FVM_FREExtension **out);
+
+
+/* EN: Verify archive and binding now, reserve the exact descriptor ID and
+ * defer just the host initializer. Borrow input bytes only during the call.
+ * RU: Проверить архив и привязку сразу, занять точный ID дескриптора,
+ * отложить только запуск инициализатора хоста. Байты нужны до возврата. */
+FVM_API FVM_Result fvm_fre_extension_defer_ane(FVM_Context *owner, const void *archive,
+    size_t archive_size, const FVM_FREBinding *binding, size_t guest_limit, FVM_FREExtension **out);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3111 · R55.** [Load registered ANE on demand](FVM_FRE_EXTENSION_DEFER_ANE.md). In AIR 50 and 51, loadExtension(id, null) starts a trusted registration at most once.
+
 **0.3109 · IDE.** [Acclaim AMC motion for SMD and GLB](../../ide/tutorials/viewer-motion.md). Load full XYZ tracks from the shared file picker. Generate two independent AMC clips per rig.
 
 **0.3108 · IDE.** [Snowy owl and flying fox](../../ide/as3/models/README.md). Use two original wing rigs to compare delayed wingtip motion in steady flight and a banked turn.

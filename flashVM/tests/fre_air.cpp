@@ -26,13 +26,13 @@ using namespace avm2_test;
 
 enum Key
 {
-    Class = 1, Create, Dispose, Call, Data, MethodName, Status, Add, Code, Target, Print, FirstSlot
+    Class = 1, Create, Dispose, Call, Data, MethodName, Status, Add, Code, Target, Print, Load, FirstSlot
 };
 enum Slot
 {
-    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, End
+    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, Activate, End
 };
-const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1}; /* Arguments / Аргументы. */
+const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 2}; /* Arguments / Аргументы. */
 unsigned int starts; /* Native initializations / Инициализации. */
 unsigned int stops;  /* Finalizers / Финализаторы. */
 FREContext token;    /* Last live identity / Последний токен. */
@@ -45,9 +45,9 @@ FREContext token;    /* Last live identity / Последний токен. */
 Bytes film(unsigned char version)
 {
     const char *names[] = {"ExtensionContext", "createExtensionContext", "dispose", "call",
-        "actionScriptData", "read", "status", "addEventListener", "code", "target", "trace",
+        "actionScriptData", "read", "status", "addEventListener", "code", "target", "trace", "loadExtension",
         "factory", "isContext", "use", "release", "save",
-        "extract", "bound", "watch", "note", "retire", "fail", "flash.external"};
+        "extract", "bound", "watch", "note", "retire", "fail", "activate", "flash.external"};
     const unsigned char package = sizeof(names) / sizeof(*names);
     const unsigned char header[] = {16,0,46,0,0,0,0,package+1};
     Bytes abc(header, header + sizeof(header));
@@ -94,9 +94,11 @@ Bytes film(unsigned char version)
     const unsigned char retire[] = {0x5d,Print,0xd1,0x66,Code,0x4f,Print,1,
         0xd1,0x66,Target,0x4f,Dispose,0,0x47};
     const unsigned char fail[] = {0xd1,0x66,Code,0x03};
-    const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail};
+    const unsigned char activate[] = {0x60,Class,0xd1,0xd2,0x46,Load,2,0x48};
+    const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail,activate};
     const size_t sizes[] = {sizeof(make),sizeof(is),sizeof(use),sizeof(release),
-        sizeof(save),sizeof(extract),sizeof(bound),sizeof(watch),sizeof(note),sizeof(retire),sizeof(fail)};
+        sizeof(save),sizeof(extract),sizeof(bound),sizeof(watch),sizeof(note),sizeof(retire),sizeof(fail),
+        sizeof(activate)};
     for (unsigned char i = 1; i < End; ++i)
     {
         body(abc, i, 3, arity[i]+1, 1, 1, code[i-1], sizes[i-1]);
@@ -234,6 +236,9 @@ bool events(FVM_Context *owner, Trace &trace)
 }
 
 
+#include "fre_air_delayed.inc"
+
+
 /* [GC:] EN: Exercise duplicate IDs, failed startup, per-owner isolation,
  * revocation, quota reuse and finalization on explicit or detached close.
  * RU: Проверить совпадение имён, откат, изоляцию VM, отзыв, повторное
@@ -318,6 +323,7 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char versio
     CHECK(fvm_fre_extension_close(extension) == FVM_INVALID_ARGUMENT && stops == 3);
     CHECK(fvm_fre_context_dispose(manual) == FVM_OK && stops == 4);
     CHECK(events(owner, trace) && starts == 9 && stops == 8);
+    CHECK(delayed(owner, root, version));
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     CHECK(fvm_execution_get_stats(owner, &stats) == FVM_OK);
@@ -327,9 +333,9 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char versio
     {
         fvm_context_destroy(owner);
         owner = 0;
-        CHECK(stops == 8);
+        CHECK(stops == starts-1);
     }
-    CHECK(fvm_fre_extension_close(extension) == FVM_OK && starts == 9 && stops == 9);
+    CHECK(fvm_fre_extension_close(extension) == FVM_OK && starts == stops);
     if (owner)
     {
         CHECK(fvm_fre_extension_publish(second, "org.demo", 1) == FVM_OK);
