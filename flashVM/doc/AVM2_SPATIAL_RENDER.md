@@ -1,5 +1,7 @@
 # SWF10: projective solid, bitmap, gradient and mesh rendering
 
+**0.3056.** [CTest](../cmake/tests/NativeAs3.cmake) runs the mesh, [paint](../tests/fixtures/avm2/graphics_projective_paint/GraphicsProjectivePaintMovie.as) and [stroke](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as) pixel checks for each SWF version from 10 to 43. Run `ctest -R avm2_graphics_projective_` in a native test build. Each scene is compiled both with and without optimization and the raster runner compares both execution modes. This exercises the same three authored scenes across versions. It does not establish support for all APIs in those releases.
+
 [MeshCamera](../examples/actionscript/swf10_projective_mesh/MeshCamera.as) uses Matrix3D, UVT, a mask and a bitmap changed after submission. The [pixel test](../tests/avm2_graphics_projective_mesh_render.cpp) checks 14 points at two view transforms on both live and detached surfaces after GC. The native compiler runs both optimization modes in interpreter and JIT. The [independent ASC source](../tests/fixtures/avm2/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as) remains available separately.
 
 [Русский](AVM2_SPATIAL_RENDER.ru.md) · [AS3 tutorial](../examples/actionscript/swf10_spatial_render/README.md) · [C89 tutorial](../examples/embedding/scene3d_path_device/README.md)

@@ -1,5 +1,7 @@
 # SWF10: пространственный вывод одноцветных, bitmap-, градиентных заливок и mesh
 
+**0.3056.** [CTest](../cmake/tests/NativeAs3.cmake) сверяет пиксели сетки, [заливок](../tests/fixtures/avm2/graphics_projective_paint/GraphicsProjectivePaintMovie.as) и [обводок](../tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as) для каждой версии SWF от 10 до 43. В каталоге нативной сборки с тестами запустите `ctest -R avm2_graphics_projective_`. Каждый исходник собирается с оптимизацией и без неё. Проверяются оба режима выполнения. Результат относится к трём сценам и не доказывает полноту API этих версий.
+
 [MeshCamera](../examples/actionscript/swf10_projective_mesh/MeshCamera.as) использует Matrix3D, UVT, маску и изменение текстуры после передачи геометрии. [Проверка пикселей](../tests/avm2_graphics_projective_mesh_render.cpp) сверяет 14 точек при двух преобразованиях вида, напрямую и по записи после сборки мусора. Штатный компилятор собирает оба варианта оптимизации для интерпретатора и JIT. Отдельно сохранён [независимый исходник ASC](../tests/fixtures/avm2/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as).
 
 [English](AVM2_SPATIAL_RENDER.md) · [Урок AS3](../examples/actionscript/swf10_spatial_render/README.ru.md) · [Урок C89](../examples/embedding/scene3d_path_device/README.ru.md)

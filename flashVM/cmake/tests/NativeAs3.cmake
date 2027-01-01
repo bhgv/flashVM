@@ -13,6 +13,14 @@ set(fvm_as3_source_flashvm_tests_avm2_bitmaps "tests/fixtures/avm2/demo")
 set(fvm_as3_source_flashvm_tests_avm2_graphics_projective_mesh_render
     "actionscript/swf10_projective_mesh/MeshCamera.as")
 set(fvm_as3_version_flashvm_tests_avm2_graphics_projective_mesh_render 10)
+set(fvm_as3_source_flashvm_tests_avm2_graphics_projective_paint_render
+    "tests/fixtures/avm2/graphics_projective_paint/GraphicsProjectivePaintMovie.as")
+set(fvm_as3_source_flashvm_tests_avm2_graphics_projective_stroke_render
+    "tests/fixtures/avm2/graphics_projective_stroke/GraphicsProjectiveStrokeMovie.as")
+set(fvm_as3_version_flashvm_tests_avm2_graphics_projective_paint_render 10)
+set(fvm_as3_version_flashvm_tests_avm2_graphics_projective_stroke_render 10)
+set(fvm_as3_source_flashvm_tests_avm2_graphics_options_admission
+    "tests/fixtures/avm2/graphics_options_static_gate/GraphicsOptionsStaticGateMovie.as")
 set(fvm_as3_source_flashvm_tests_avm2_remove_children "actionscript/swf13_remove_children/RemoveChildrenMovie.as")
 set(fvm_as3_source_flashvm_tests_avm2_gc_hint "actionscript/swf13_gc_hint/GCHintMovie.as")
 set(fvm_as3_source_flashvm_tests_avm2_timeline_paths "actionscript/swf13_timeline_paths/TimelinePathMovie.as")
@@ -36,6 +44,10 @@ function(fvm_add_native_as3_test target source)
         add_test(NAME ${target} COMMAND ${command} "${fvm_as3_tools}/check_bitmaps.py"
             --compiler "${compiler}" --runner "$<TARGET_FILE:${target}>" "${PROJECT_SOURCE_DIR}/${source}")
         return()
+    elseif(target STREQUAL "flashvm_tests_avm2_graphics_options_admission")
+        add_test(NAME ${target} COMMAND ${command} "${fvm_as3_tools}/check_graphics_gate.py"
+            --compiler "${compiler}" --runner "$<TARGET_FILE:${target}>" "${PROJECT_SOURCE_DIR}/${source}")
+        return()
     elseif(target STREQUAL "flashvm_tests_avm2_zws")
         if(TARGET fvm_test_zws_markerless)
             add_dependencies(${target} fvm_test_zws_markerless)
@@ -50,7 +62,22 @@ function(fvm_add_native_as3_test target source)
         list(APPEND command "${fvm_as3_tools}/run_trace.py"
             --compiler "${compiler}" --runner "$<TARGET_FILE:${target}>" --swf-version "${version}")
     endif()
-    add_test(NAME ${target} COMMAND ${command} "${PROJECT_SOURCE_DIR}/examples/${source}")
+    if(source MATCHES "^tests/")
+        set(document "${PROJECT_SOURCE_DIR}/${source}")
+    else()
+        set(document "${PROJECT_SOURCE_DIR}/examples/${source}")
+    endif()
+    add_test(NAME ${target} COMMAND ${command} "${document}")
+    # EN: Use each authored camera with every later Player version, retaining the SWF 10 pixel oracle.
+    # RU: Проверить каждую камеру во всех последующих версиях Player по эталонным пикселям SWF 10.
+    if(target MATCHES "^flashvm_tests_avm2_graphics_projective_.*_render$")
+        foreach(later RANGE 11 43)
+            set(test_name "${target}_swf${later}")
+            add_test(NAME ${test_name} COMMAND "${PYTHON_EXECUTABLE}" "${fvm_as3_tools}/run_trace.py"
+                --compiler "${compiler}" --runner "$<TARGET_FILE:${target}>" --swf-version "${later}" "${document}")
+            set_tests_properties(${test_name} PROPERTIES TIMEOUT 300)
+        endforeach()
+    endif()
 endfunction()
 
 
@@ -68,6 +95,8 @@ function(fvm_add_as3_target_tests target)
     set(implicit "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo/ImplicitReceiverMovie.as")
     add_test(NAME flashvm_tests_as3_implicit_receiver COMMAND ${trace} --swf-version 9 "${implicit}")
     add_test(NAME flashvm_tests_as3_air_implicit_receiver COMMAND ${trace} --air-swf-version 51 "${implicit}")
+    add_test(NAME flashvm_tests_as3_graphics_options_swf10 COMMAND ${trace} --swf-version 10
+        "${PROJECT_SOURCE_DIR}/${fvm_as3_source_flashvm_tests_avm2_graphics_options_admission}")
     add_test(NAME flashvm_tests_as3_projective_mesh
         COMMAND ${trace} --swf-version 10 "${examples}/swf10_projective_mesh/GraphicsProjectiveMeshTutorial.as")
     add_test(NAME flashvm_tests_as3_vector_calls

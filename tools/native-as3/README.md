@@ -1,5 +1,7 @@
 # Native AS3 movie builder
 
+For the [projective rendering tests](../../flashVM/doc/AVM2_SPATIAL_RENDER.md), CTest compiles original AS3 scenes without Flex. The [GraphicsPathCommand check](check_graphics_gate.py) first verifies that targeting SWF 9 fails without replacing a valid SWF 10. It then changes the version byte of the temporary movie to test runtime rejection of the same ABC in both engines. A separate SWF 10 trace checks the accepted class.
+
 **0.3051.** The [implicit receiver example](../../flashVM/tests/fixtures/avm2/demo/ImplicitReceiverMovie.as) uses previously declared instance fields, inherited display properties, a later instance method, loop-local arrays and a parameter hiding a field. Asset callbacks can refer to an instance method by name. Imported functions and local callables retain their usual lookup. Static methods cannot borrow an instance. A boxed declaration inside a block belongs to that lexical block in this compiler profile.
 
 Direct imports of getTimer (no arguments), getDefinitionByName, getQualifiedClassName and getQualifiedSuperclassName (one argument each) are checked as package functions in flash.utils. They cannot serve as class types. The [bitmap regression](check_bitmaps.py) also checks rejection of missing members, writes to constants, wrong arity, leaked block bindings and output replacement on errors.
