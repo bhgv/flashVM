@@ -110,11 +110,17 @@ Version 0.3024 adds ARGB rectangle exchange. Each edge rounds to nearest with ti
 
 ## ByteArray
 
+### AMF0 data
+
+Set objectEncoding to 0 with [FRESetObjectProperty](FRESETOBJECTPROPERTY.md). readObject() and writeObject(value) then use the shared [AMF0 codec](../src/standard/shared/sol.hpp) in network order. The native data subset supports Number, Boolean, null, counted UTF-8 strings, ordinary records, arrays and Date values. A record can refer back to its own array or object. A second call starts a new reference table. A null result pointer still consumes a valid record.
+
+For example, write the Number 42 at position zero, set position back to zero and call readObject(). The read returns 42 at position nine. The first byte is the Number marker followed by the eight IEEE bytes. A truncated record, an invalid reference, XML, a typed object or an embedded AMF3 marker gives FRE_ILLEGAL_STATE. An unsupported write such as a ByteArray value gives FRE_TYPE_MISMATCH. The cursor, data and output tokens stay untouched on failure. The frame pays for decoded fields, references, keys, strings and output or for the staged bytes plus growth on write. Budget overflow gives FRE_INSUFFICIENT_MEMORY. The shared per-record limit also applies.
+
 ### AMF3 data
 
 With objectEncoding 3, readObject() consumes one record and returns a callback-local token. writeObject(value) writes one record at position and returns a null token. Both use AMF network order independent of endian. The [adapter](../src/capi/fre_amf.inc) calls the same data codec as transport. This includes numbers, Boolean, null, counted strings, ordinary data objects, arrays, supported vectors and ByteArrays. Aliases and cycles within one record are preserved. Returned objects are rooted in the current frame. The FRE token must be representable when a result is requested. An undefined root yields FRE_TYPE_MISMATCH. A null result pointer discards the decoded value. No dynamic property writer, class constructor or externalizable hook runs.
 
-The frame budget covers decoded data, the optional result, staged wire bytes and target growth. An overrun gives FRE_INSUFFICIENT_MEMORY. Truncation, invalid references, unsupported externalizable input and execution limits give FRE_ILLEGAL_STATE. AMF0 gives FRE_NO_SUCH_NAME. Failed reads leave the previous result, cursor and thrownException intact. A self-write snapshots the previous bytes. [Tests](../tests/fre_method_amf.inc) include an embedded NUL, reference cycles, unsupported hooks and exact memory boundaries.
+The frame budget covers decoded data, the optional result, staged wire bytes and target growth. An overrun gives FRE_INSUFFICIENT_MEMORY. Truncation, invalid references, unsupported externalizable input and execution limits give FRE_ILLEGAL_STATE. Failed reads leave the previous result, cursor and thrownException intact. A self-write snapshots the previous bytes. [Tests](../tests/fre_method_amf.inc) include an embedded NUL, reference cycles, unsupported hooks and exact memory boundaries.
 
 This example reads and appends a copy of a single record from position zero. It assumes that the record fills the input.
 
@@ -177,7 +183,7 @@ Both endian settings use the existing AVM2 field codec. Writes grow the array wi
 | FRE_NO_SUCH_NAME | Unsupported or shadowed method |
 | FRE_INSUFFICIENT_MEMORY | Size, callback growth/result budget or allocation failure |
 
-A returned token is valid only for the current callback. No new memory limit is introduced. AMF0 methods, arbitrary script and inherited dispatch, exception propagation and foreign SDK ABI compatibility are not part of this subset.
+A returned token is valid only for the current callback. No new memory limit is introduced. Arbitrary script and inherited dispatch, exception propagation and foreign SDK ABI compatibility are not part of this subset.
 
 [Declaration](../include/flashvm/fre_values.h) · [Implementation](../src/capi/fre_methods.cpp) · [Native descriptor/codec](../src/avm2/byte_array.cpp) · [SWF51 interpreter/JIT and budget tests](../tests/fre_methods.cpp).
 

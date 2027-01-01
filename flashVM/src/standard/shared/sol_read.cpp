@@ -63,8 +63,21 @@ class Reader
     unsigned int version_;               /* Version of the movie that opened this record. */
     FVM_Object *registry_;                /* Stored local class aliases, borrowed during decode. */
     FVM_ExecutionWorkScope *work_;         /* Borrowed AVM2 traversal budget for bare values. */
+    size_t *remaining_;                  /* EN/RU: Optional data allowance / остаток места данных. */
     Initializers *initializers_;           /* Optional record constructor work, staged until decode succeeds. */
     fvm_detail::vector<FVM_Object *> refs_; /* [GC:] Borrowed complex objects in wire order. */
+
+
+    /* [GC:] EN: Reserve count bytes before constructing callback-local data.
+     * RU: Проверить место для count байт данных до создания значения. */
+    void reserve(size_t count)
+    {
+        if (remaining_)
+        {
+            require(count <= *remaining_, FVM_OUT_OF_MEMORY);
+            *remaining_ -= count;
+        }
+    }
 
 
     /* [GC:] EN: Retain a wire reference under the surrounding native-call barrier.
@@ -105,6 +118,7 @@ class Reader
     {
         const char *data = reinterpret_cast<const char *>(take(length));
         require(fvm_utf8_validate(data, length, 0) == FVM_UTF8_OK);
+        reserve(length);
         return data;
     }
 
@@ -203,6 +217,7 @@ class Reader
      * RU: Прочитать Object или Array и зарегистрировать ссылку до его дочерних значений. */
     FVM_Value complex(unsigned long marker, unsigned int depth)
     {
+        reserve(sizeof(FVM_Object) + sizeof(FVM_Object *));
         FVM_Object *node = 0, *constructor = 0;
         unsigned long count = 0;
         if (marker == OBJECT || marker == TYPED_OBJECT)
@@ -227,6 +242,7 @@ class Reader
         {
             for (unsigned long i = 0; i < count; ++i)
             {
+                reserve(sizeof(fvm_detail::map<unsigned long, FVM_Value>::entry));
                 const FVM_Result result = fvm_array_store_own(context_, node, i, value(depth + 1));
                 require(result == FVM_OK, result);
             }
@@ -242,6 +258,7 @@ class Reader
                     ++pos_;
                     break;
                 }
+                reserve(sizeof(fvm_detail::map<fvm_detail::string, FVM_Value>::entry));
                 property(node, fvm_detail::string(key, length), value(depth + 1));
             }
         }
@@ -264,6 +281,7 @@ class Reader
             require(status == FVM_OK, status);
         }
         const unsigned long marker = integer(1);
+        require(!remaining_ || (marker != XML && marker != TYPED_OBJECT && marker != AVMPLUS), FVM_UNSUPPORTED);
         FVM_Value out;
         fvm_value_undefined(&out);
         switch (marker)
@@ -290,6 +308,7 @@ class Reader
         }
         case DATE:
         {
+            reserve(sizeof(FVM_Object));
             const FVM_Value time = fvm_xml::number(real());
             take(2); /* The legacy timezone does not alter the stored UTC time. */
             if (work_)
@@ -344,11 +363,11 @@ class Reader
      * RU: Заимствовать полную запись на время разбора. */
     Reader(FVM_Context *context, FVM_Object *factories, const void *input, size_t size,
            unsigned int version = 0, Initializers *initializers = 0, FVM_Object *registry = 0,
-           FVM_ExecutionWorkScope *work = 0)
+           FVM_ExecutionWorkScope *work = 0, size_t *remaining = 0)
         : context_(context), factories_(factories), bytes_(static_cast<const unsigned char *>(input)), size_(size),
           pos_(0), little_(little_double()), message_(!initializers),
           adobe_(initializers && context->avm1_shared.sol_format == FVM_AVM1_SHARED_SOL_ADOBE), version_(version),
-          registry_(registry), work_(work), initializers_(initializers)
+          registry_(registry), work_(work), remaining_(remaining), initializers_(initializers)
     {
     }
 
@@ -451,28 +470,5 @@ FVM_Result read_arguments(FVM_Context *context, FVM_Object *factories, const Byt
 }
 
 
-/* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
-FVM_Result read_value(FVM_Context *context, FVM_Object *factories, const void *input, size_t size,
-    FVM_Value *out, size_t *consumed, FVM_ExecutionWorkScope *work)
-{
-    if (!context || !input || !size || size > FVM_SOL_MAX_BYTES || !out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    try
-    {
-        FVM_NativeCallGuard guard(context);
-        Reader reader(context, factories, input, size, 0, 0, 0, work);
-        *out = reader.bare(consumed);
-        return FVM_OK;
-    }
-    catch (const Failure &error)
-    {
-        return error.result;
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-}
+#include "sol_read_value.inc"
 }

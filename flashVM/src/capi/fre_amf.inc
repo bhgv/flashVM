@@ -1,6 +1,6 @@
 /* Copyright (c) 2027 bhgv
- * [GC:] EN: AMF3 on private FRE ByteArrays without invoking guest callbacks.
- * RU: AMF3 на локальных ByteArray FRE без вызовов гостевых обработчиков.
+ * [GC:] EN: AMF0 and AMF3 on private FRE ByteArrays without invoking guest callbacks.
+ * RU: AMF0 и AMF3 на локальных ByteArray FRE без вызовов гостевых обработчиков.
  */
 
 
@@ -20,8 +20,10 @@ FREResult amf_read(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes,
             return FRE_ILLEGAL_STATE;
         }
         const unsigned char *data = access.data().begin() + bytes.position;
-        const FVM_Result status = fvm_avm2::read_amf3_data(frame.owner, work, data, access.available(),
-            remaining, result, used);
+        const size_t limit = std::min(access.available(), static_cast<size_t>(FVM_SOL_MAX_BYTES));
+        const FVM_Result status = bytes.encoding == FVM_AMF_ENCODING_0 ?
+            fvm_sol::read_value(frame.owner, 0, data, limit, &result, &used, &work, &remaining) :
+            fvm_avm2::read_amf3_data(frame.owner, work, data, access.available(), remaining, result, used);
         if (status != FVM_OK)
         {
             return fvm_fre_collections::result(status);
@@ -56,8 +58,11 @@ FREResult amf_write(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes
         return FRE_INSUFFICIENT_MEMORY;
     }
     fvm_avm2::Bytes wire;
-    const FVM_Result encoded = fvm_avm2::write_amf3_data(frame.owner, work, value,
-        frame.available, limit - bytes.position, wire);
+    const size_t capacity = std::min(frame.available, limit - bytes.position);
+    const FVM_Result encoded = bytes.encoding == FVM_AMF_ENCODING_0 ?
+        fvm_sol::write_remoting(frame.owner, 1, &value,
+            std::min(capacity, static_cast<size_t>(FVM_SOL_MAX_BYTES)), false, wire, &work, FVM_OUT_OF_MEMORY) :
+        fvm_avm2::write_amf3_data(frame.owner, work, value, frame.available, limit - bytes.position, wire);
     if (encoded != FVM_OK)
     {
         return encoded == FVM_UNSUPPORTED ? FRE_TYPE_MISMATCH : fvm_fre_collections::result(encoded);
@@ -92,7 +97,7 @@ FREResult amf_write(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes
 /* EN: Check the exact read or write arity and the current frame token.
  * Leave other encodings outside this callback-free subset.
  * RU: Проверить число аргументов чтения или записи и токен текущего кадра.
- * В этом подмножестве без гостевого вызова поддерживается только AMF3. */
+ * Поддерживаются AMF0 и AMF3 без вызова гостя. */
 FREResult amf_method(Frame &frame, ByteArray &bytes, bool input, uint32_t argc,
     FREObject *argv, FREObject *out)
 {
@@ -105,7 +110,7 @@ FREResult amf_method(Frame &frame, ByteArray &bytes, bool input, uint32_t argc,
     {
         return FRE_INVALID_OBJECT;
     }
-    if (bytes.encoding != FVM_AMF_ENCODING_3)
+    if (bytes.encoding != FVM_AMF_ENCODING_3 && bytes.encoding != FVM_AMF_ENCODING_0)
     {
         return FRE_NO_SUCH_NAME;
     }

@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3119.** В локальном частном ByteArray с objectEncoding 0 доступны чтение и запись [AMF0](FRECALLOBJECTMETHOD.ru.md#данные-amf0).
+
 **0.3115 · Обычный Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.
 
 **0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) поддерживает readObject() и writeObject(value) на полном локальном ByteArray с objectEncoding 3. При сериализации гостевые обработчики не запускаются. При отказе позиция и данные сохраняются.

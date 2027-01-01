@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3119 · R55.** [AMF0 for native extensions](FRECALLOBJECTMETHOD.md). Use ByteArray.objectEncoding 0 to exchange one data record at a time with cursor rollback and bounded decoding.
+
 **0.3115 · R55.** [Build result objects from FRE](FRESETOBJECTPROPERTY.md). Add own fields during the creating callback, retain aliases through GC and round-trip data with AMF3.
 
 **0.3114 · R55.** [Read and write AMF3 records from FRE](FRECALLOBJECTMETHOD.md). Local ByteArray methods use the existing data codec with one transaction per record and no guest callbacks.

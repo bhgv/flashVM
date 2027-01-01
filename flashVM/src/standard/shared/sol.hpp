@@ -129,6 +129,14 @@ FVM_Result write_remoting(FVM_Context *, unsigned int count, const FVM_Value *, 
     bool arguments, Bytes &output, FVM_ExecutionWorkScope *work = 0);
 
 
+/* [GC:] EN: Same record encoder, reporting space exhaustion separately for
+ * a bounded host frame. The caller retains the input values and work scope.
+ * RU: Тот же кодек с отдельным статусом исчерпания места в кадре хоста.
+ * Входные значения и бюджет исполнения остаются у вызывающего. */
+FVM_Result write_remoting(FVM_Context *, unsigned int count, const FVM_Value *, size_t limit,
+    bool arguments, Bytes &output, FVM_ExecutionWorkScope *work, FVM_Result space_error);
+
+
 /* [GC:] EN: Decode the complete native argument buffer into values in the receiving context.
  * RU: Декодировать полный нативный буфер аргументов в значения принимающего контекста. */
 FVM_Result read_arguments(FVM_Context *, FVM_Object *factories, const Bytes &, fvm_detail::vector<FVM_Value> &);
@@ -144,6 +152,14 @@ FVM_Result read_arguments(FVM_Context *, FVM_Object *factories, const Bytes &, f
  * правила AS3 и возвращать FVM_NOT_FOUND при нехватке данных. */
 FVM_Result read_value(FVM_Context *, FVM_Object *factories, const void *, size_t, FVM_Value *,
     size_t *consumed = 0, FVM_ExecutionWorkScope *work = 0);
+
+
+/* [GC:] EN: As above. A non-null remaining selects callback-free native
+ * data and charges decoded storage to this local copy of the host budget.
+ * RU: Как выше. Ненулевой remaining выбирает данные без вызовов гостя.
+ * Место под них вычитается из локальной копии бюджета хоста. */
+FVM_Result read_value(FVM_Context *, FVM_Object *factories, const void *, size_t, FVM_Value *,
+    size_t *consumed, FVM_ExecutionWorkScope *work, size_t *remaining);
 
 
 /* [GC:] EN: Read uncounted transport arguments with one AMF0 identity table and bound count.

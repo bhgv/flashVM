@@ -74,6 +74,7 @@ class Writer
     Bytes bytes_;                              /* Staged output that is published on success. */
     bool little_;                              /* Native IEEE byte order. */
     size_t limit_;                             /* Byte limit for this AMF0 container. */
+    FVM_Result space_error_;                  /* EN/RU: Bounded output overflow / переполнение буфера. */
     size_t reserved_;                          /* Geometrically grown backing capacity. */
     bool message_;                             /* Apply LocalConnection array snapshot rules. */
     FVM_ExecutionWorkScope *work_;              /* Borrowed AVM2 budget and strict data mode. */
@@ -89,7 +90,7 @@ class Writer
     /* EN: Append a bounded byte range. / RU: Добавить байты в пределах ограничения записи. */
     void append(const void *data, size_t count)
     {
-        require(count <= limit_ - bytes_.size(), FVM_UNSUPPORTED);
+        require(count <= limit_ - bytes_.size(), space_error_);
         if (count)
         {
             const size_t offset = bytes_.size();
@@ -180,7 +181,7 @@ class Writer
         if (eligible(object, key, value))
         {
             const size_t min_field_bytes = 3; /* Two key-length bytes and one AMF marker. */
-            require(fields.size() < (limit_ - bytes_.size()) / min_field_bytes, FVM_UNSUPPORTED);
+            require(fields.size() < (limit_ - bytes_.size()) / min_field_bytes, space_error_);
             const Field field = {key, value};
             fields.push_back(field);
         }
@@ -367,8 +368,8 @@ class Writer
      * RU: Подготовить пустую запись с текущим порядком байтов IEEE. */
     explicit Writer(FVM_Context *context, size_t limit = FVM_SOL_MAX_BYTES, bool message = false,
                     unsigned int version = 0, FVM_Object *registry = 0, bool remoting = false,
-                    FVM_ExecutionWorkScope *work = 0)
-        : context_(context), little_(little_double()), limit_(limit), reserved_(0), message_(message),
+                    FVM_ExecutionWorkScope *work = 0, FVM_Result space_error = FVM_UNSUPPORTED)
+        : context_(context), little_(little_double()), limit_(limit), space_error_(space_error), reserved_(0), message_(message),
           work_(work), remoting_(remoting), adobe_(!message && !remoting &&
               context->avm1_shared.sol_format == FVM_AVM1_SHARED_SOL_ADOBE), reserved_refs_(0), record_root_(0),
           version_(version)

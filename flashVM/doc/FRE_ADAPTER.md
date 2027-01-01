@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3119.** Read and write [AMF0 records](FRECALLOBJECTMETHOD.md#amf0-data) in a private local ByteArray with objectEncoding 0.
+
 **0.3115 · Plain Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
 
 **0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports readObject() and writeObject(value) on a private complete ByteArray with objectEncoding 3. No ActionScript serialization callbacks are invoked. Failed calls leave both cursor and data unchanged.

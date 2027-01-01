@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3119 · R55.** [AMF0 for native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). Use ByteArray.objectEncoding 0 to exchange one data record at a time with cursor rollback and bounded decoding.
+
 **v0.3118 · Tab and shelf target lookup.** The layout records the document slot by control identity. [Tab replay](../ide/as3/MEASURE.md).
 
 **0.3117 · IDE.** [Open and animate successive meshes](../ide/tutorials/viewer-3d.md). Drain cancelled directory replies, release the native preview, collect old poses and reuse large DisVM snapshot buffers.

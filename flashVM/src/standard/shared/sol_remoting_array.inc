@@ -26,7 +26,7 @@
             }
         }
 
-        require(length <= limit_ - bytes_.size(), FVM_UNSUPPORTED);
+        require(length <= limit_ - bytes_.size(), space_error_);
         integer(STRICT_ARRAY, 1);
         integer(length, 4);
         for (unsigned long i = 0; i < length; ++i)

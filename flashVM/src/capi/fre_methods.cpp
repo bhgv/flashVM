@@ -20,6 +20,7 @@
 #include "../avm2/byte_array_shared.hpp"
 #include "../avm2/byte_array_transfer.hpp"
 #include "../avm2/amf3.hpp"
+#include "../standard/shared/sol.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "flashvm/fre.h"
 #include <cstring>
