@@ -52,4 +52,7 @@ smd reject false false 0.25
 smd range false 0.25
 glb load true 2 0.5
 glb mid true true
+glb step xyz true true true
+glb step xyzw true true true
+glb step end true false 0.5
 glb reject false false 0.25

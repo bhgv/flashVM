@@ -8,6 +8,7 @@ package desktop {
     // EN: A display-owned clip. Each row stores a translation and a row-major rotation.
     // RU: Клип принадлежит потоку интерфейса. Запись хранит перенос и матрицу по строкам.
     public final class RigPose3D {
+        private var steps:* = null; // EN/RU: Held paths per joint / Ступенчатые каналы костей.
         public var frames:* = [];   // EN/RU: [frame][bone][translation,rotation] / движения.
         public var times:* = [];    // EN/RU: SMD sample numbers / номера кадров SMD.
         private var rows:* = null;  // EN/RU: Unfinished pose / заполняемая поза.
@@ -154,6 +155,29 @@ package desktop {
         }
 
 
+        // EN: Keep the lower value only on STEP paths until the exact next
+        // key. Give AS3 and the native solver the same effective upper pose.
+        // RU: До следующего ключа удерживать только каналы STEP. Передать
+        // AS3 и нативному решателю одну и ту же верхнюю позу интервала.
+        private function upper(a:*,b:*):* {
+            var steps:* = this.steps;
+            if (steps == null) { return b; }
+            var result:* = [];
+            var mask:Number = 0;
+            var rotation:* = null;
+            for (var j:Number=0;j<a.length;j=j+1) {
+                mask = steps[j];
+                if (mask == 0 || mask == 3) {
+                    result.push(mask == 0 ? b[j] : a[j]);
+                } else {
+                    rotation = mask == 2 ? a[j] : b[j];
+                    result.push([mask == 1 ? a[j][0] : b[j][0],rotation[1],rotation[2]]);
+                }
+            }
+            return result;
+        }
+
+
         // EN: Return [lower sample index, local transforms] at the requested finite
         // source time. With defer, pass both keys and their fraction to the native solver.
         // RU: Вернуть [индекс нижнего кадра, локальные преобразования] в конечный
@@ -174,7 +198,7 @@ package desktop {
             }
             var u:Number = (time-times[i])/(times[i+1]-times[i]);
             var a:* = frames[i];
-            var b:* = frames[i+1];
+            var b:* = this.upper(a,frames[i+1]);
             if (defer) { return [i,a,b,u]; }
             var rows:* = [];
             var p:* = null;
@@ -276,10 +300,23 @@ package desktop {
         public function motionGlb(data:*,joints:*,fit:*):Boolean {
             if (!(data is Array) || data.length < 3 || data[0] < 1 ||
                 data[1] != joints.length || data[2] < 2 || data[2] > 256 ||
-                data.length != 3+2*joints.length+data[2]*(1+7*joints.length)) { return false; }
+                Math.floor(data[2]) != data[2]) { return false; }
+            var end:Number = 3+2*joints.length+data[2]*(1+7*joints.length);
+            if (data.length != end && data.length != end+joints.length) { return false; }
             var cursor:Number = 3;
             var count:Number = data[2];
             var j:Number = 0;
+            var masks:* = null;
+            var mask:Number = 0;
+            if (data.length > end) {
+                masks = [];
+                for (j=0; j<joints.length; j=j+1) {
+                    mask = data[end+j];
+                    if (!(mask >= 0 && mask <= 3 && Math.floor(mask) == mask)) { return false; }
+                    masks.push(mask);
+                }
+            }
+            this.steps = masks;
             for (j=0; j<joints.length; j=j+1) {
                 if (data[cursor] != joints[j][0] || data[cursor+1] != joints[j][1]) { return false; }
                 cursor = cursor+2;

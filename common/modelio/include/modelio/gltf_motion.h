@@ -11,6 +11,8 @@ extern "C" {
 #endif
 
 #define MODELIO_MOTION_KEYS 256u /* Shared key times / Общие моменты ключей. */
+#define MODELIO_STEP_TRANSLATION 1u /* Hold XYZ / Удерживать XYZ. */
+#define MODELIO_STEP_ROTATION 2u    /* Hold XYZW / Удерживать XYZW. */
 
 
 typedef struct modelio_gltf_pose {
@@ -26,6 +28,7 @@ typedef struct modelio_gltf_motion {
     modelio_gltf_joint joints[MODELIO_SKIN_JOINTS]; /* Bind transforms / Исходные позы. */
     float seconds[MODELIO_MOTION_KEYS]; /* Strictly increasing / Строго возрастают. */
     modelio_gltf_pose *poses; /* [key * joint_count + joint] / Ключи по порядку суставов. */
+    unsigned char step[MODELIO_SKIN_JOINTS]; /* Per-joint path bits / Маска STEP по суставам. */
 } modelio_gltf_motion;
 
 

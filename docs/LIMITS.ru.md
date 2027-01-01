@@ -2,7 +2,7 @@
 
 [Вычисляемые поля FRE](../flashVM/src/capi/fre_geometry_properties.inc) используют четыре ячейки FVM_Value на результат Point и шесть на BitmapData.rect. [Тест бюджета](../flashVM/tests/fre_geometry.inc) проверяет Rectangle и его size при десяти ячейках и нехватке байта. При отказе токен выхода сохраняется.
 
-[Движения GLB](../common/modelio/doc/modelio_gltf_decode_motion.ru.md) допускают до 64 костей и 2–256 общих ключей LINEAR. [Плеер](../flashVM/src/capi/model_preview_motion.inc) ограничивает компоненты переноса по модулю 10⁶, просмотрщик ограничивает длину после нормировки значением 100.
+[Движения GLB](../common/modelio/doc/modelio_gltf_decode_motion.ru.md) допускают до 64 костей и 2–256 разных меток времени с учётом нуля по всем независимым каналам LINEAR и STEP. [Плеер](../flashVM/src/capi/model_preview_motion.inc) ограничивает компоненты переноса по модулю 10⁶, просмотрщик ограничивает длину после нормировки значением 100.
 
 [Методы геометрии FRE](../flashVM/tests/fre_geometry_methods.inc) резервируют четыре ячейки FVM_Value на результат Point или шесть на Rectangle, включая токен и корень. Логическим результатам нужен один токен. Все координаты должны быть конечными.
 

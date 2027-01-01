@@ -46,7 +46,16 @@ FVM_Result fvm_avm2::import_glb_motion(FVM_Context &owner, const void *data, siz
     const modelio_gltf_motion &clip = *source.clip;
     const size_t joints = clip.joint_count;
     const size_t poses = clip.key_count*joints;
-    const size_t count = 3+2*joints+clip.key_count+7*poses;
+    size_t masks = 0;
+    for (size_t j = 0; j < joints; ++j)
+    {
+        if (clip.step[j])
+        {
+            masks = joints;
+            break;
+        }
+    }
+    const size_t count = 3+2*joints+clip.key_count+7*poses+masks;
     if (!take(budget,1,sizeof(clip)) || !take(budget,poses,sizeof(modelio_gltf_pose)) ||
         !take(budget,count,2*sizeof(FVM_Value)) || !take(budget,joints,MODELIO_SKIN_NAME))
     {
@@ -69,7 +78,7 @@ FVM_Result fvm_avm2::import_glb_motion(FVM_Context &owner, const void *data, siz
     }
     for (size_t t = 0; t < clip.key_count; ++t)
     {
-        fvm_value_number(row++,static_cast<double>(clip.seconds[t])-clip.seconds[0]);
+        fvm_value_number(row++,static_cast<double>(clip.seconds[t]));
         for (size_t j = 0; j < joints; ++j)
         {
             const modelio_gltf_pose &pose = clip.poses[t*joints+j];
@@ -86,6 +95,10 @@ FVM_Result fvm_avm2::import_glb_motion(FVM_Context &owner, const void *data, siz
                 fvm_value_number(row++,pose.rotation[k]);
             }
         }
+    }
+    for (size_t j = 0; j < masks; ++j)
+    {
+        fvm_value_number(row++,clip.step[j]);
     }
     return packed_array(&owner,work,count,values.begin(),out);
 #else

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3090 · R17.** [Independent GLB animation clocks](STYX_TERMINAL_PREVIEW_MOTION_GLB.md). Merge up to 256 distinct times, keep initial holds and mix STEP with LINEAR per joint and path.
+
 **0.3089 · R55.** [Geometry properties in FRE](FREGETOBJECTPROPERTY.md). Read Point.length and BitmapData.rect. Read or set rectangle edges, corners and size with atomic coordinate updates.
 
 **0.3088 · R17.** [Embedded GLB animation](STYX_TERMINAL_PREVIEW_MOTION_GLB.md). Choose the same GLB again in Motion to advance to the next clip. Seven rigged examples each include two clips.

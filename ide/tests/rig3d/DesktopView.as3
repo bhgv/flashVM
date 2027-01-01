@@ -407,11 +407,37 @@ package {
             trace("glb mid " + this.near([mid[0][0]-zero[0][0],mid[0][1]-zero[0][1],mid[0][2]-zero[0][2]],radius*0.5,0,0)
                 + " " + this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],
                     radius*Math.sqrt(0.5),radius*Math.sqrt(0.5),0));
+            this.stepKeys(mesh,glb,zero,radius);
             glb[5] = "unknown";
             var accepted:Boolean = mesh.attachMotion("",false,false,glb);
             glb[5] = "tip";
             glb[22] = 0;
             trace("glb reject " + accepted + " " + mesh.attachMotion("",false,false,glb) + " " + mesh.frameTime);
+        }
+
+
+        // EN: Exercise both path masks and switch the held component exactly at the key.
+        // RU: Проверить обе маски и переключение удержанного канала точно на ключе.
+        private function stepKeys(mesh:*,glb:*,zero:*,radius:Number):void {
+            glb.push(1,0);
+            var held:Boolean = mesh.attachMotion("",false,false,glb) && mesh.selectTime(0.25);
+            var mid:* = mesh.posedJoints;
+            trace("glb step xyz " + held + " " + this.near(mid[0],zero[0][0],zero[0][1],zero[0][2]) +
+                " " + this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],
+                    radius*Math.sqrt(0.5),radius*Math.sqrt(0.5),0));
+            glb[37] = 2;
+            held = mesh.attachMotion("",false,false,glb) && mesh.selectTime(0.25);
+            mid = mesh.posedJoints;
+            trace("glb step xyzw " + held + " " + this.near([mid[0][0]-zero[0][0],mid[0][1]-zero[0][1],
+                mid[0][2]-zero[0][2]],radius*0.5,0,0) + " " +
+                this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],radius,0,0));
+            mesh.selectTime(0.5);
+            mid = mesh.posedJoints;
+            glb[37] = 4;
+            trace("glb step end " + this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],0,radius,0)
+                + " " + mesh.attachMotion("",false,false,glb) + " " + mesh.frameTime);
+            mesh.selectTime(0.25);
+            glb[37] = 3;
         }
     }
 }
