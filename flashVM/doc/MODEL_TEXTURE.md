@@ -1,5 +1,7 @@
 # Direct GLES3 model textures
 
+**0.3049.** [presentModel3D](../src/avm2/bitmap_model.cpp) now uses the indexed point map when available. It records the checked mesh revision only on successful presentation. The [texture backend](../src/capi/model_texture.cpp) can skip the second projection and sample count for that same bitmap, mesh and pose revision, five camera values and fill or wire mode. It still compares the geometry before sharing GPU storage across VM owners. [Regression coverage](../tests/graphics_gles_model_texture.cpp) marks projection scratch and checks reuse, camera changes, mode switches, revision rollover, edits and pixel materialization.
+
 **0.3045.** The [skin shader](../src/capi/gles/preview_skin.inc) now draws unlit edges from the same weighted vertices as the faces. Each VAO binds the index buffer of the requested mode even on a cache hit. Camera motion and mode changes keep the previous joint uniforms. The [grid test](../tests/graphics_gles_model_skin.inc) exercises 120 poses and six extra mode switches with one geometry upload and 120 palette uploads. An incomplete or excessively large projected bound takes the exact CPU path.
 
 **0.3040.** With a static desktop, a new mesh pose needs no repeat upload of the desktop pixels. On a changed layer the [shared update code](../frontend/common/sdl_window_damage.inc) compares 64-pixel bands, trims identical rows and merges adjacent matching bounds. The model still gets a swap when neither plane changed. Each layer still requires CPU rasterization and comparison.
@@ -91,7 +93,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_model_texture_close` | function | [include/flashvm/model_texture.h:49](../include/flashvm/model_texture.h#L49) |
 | `fvm_model_texture_draw` | function | [include/flashvm/model_texture.h:41](../include/flashvm/model_texture.h#L41) |
 | `fvm_model_texture_open` | function | [include/flashvm/model_texture.h:24](../include/flashvm/model_texture.h#L24) |
-| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:23](../src/capi/model_texture.cpp#L23) |
+| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:24](../src/capi/model_texture.cpp#L24) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

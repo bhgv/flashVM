@@ -64,6 +64,7 @@ FVM_Result fvm_bitmap_publish_write(FVM_Object &object)
     if (bitmap)
     {
         bitmap->preview_layer = 0;
+        bitmap->preview_admission = 0;
     }
     return bitmap && bitmap->locked_picture ? FVM_OK : fvm_stage_request_update(object.owner);
 }

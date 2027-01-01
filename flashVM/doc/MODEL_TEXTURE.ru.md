@@ -1,5 +1,7 @@
 # Прямой вывод модели в текстуру GLES3
 
+**0.3049.** [presentModel3D](../src/avm2/bitmap_model.cpp) использует карту общих точек, когда она доступна. Номер проверенной ревизии запоминается только после успешной подготовки вывода. [Вывод в текстуру](../src/capi/model_texture.cpp) пропускает повторное проецирование и подсчёт проб для того же растра при совпадении ревизии сетки и позы, пяти параметров камеры и режима заливки или каркаса. При общем использовании памяти GPU разными VM по-прежнему сверяется геометрия. [Тест](../tests/graphics_gles_model_texture.cpp) ставит метку в рабочем буфере и проверяет повторный показ, смену камеры и режима, исчерпание ревизий, запись в растр и вывод в пиксели.
+
 **0.3045.** [Шейдер скелета](../src/capi/gles/preview_skin.inc) рисует рёбра без освещения по тем же вершинам и весам, что и грани. Для каждого VAO выбирается буфер индексов нужного режима даже при попадании в кэш. Поворот камеры и смена режима сохраняют матрицы костей. В [тесте сетки](../tests/graphics_gles_model_skin.inc) на 120 поз и шесть дополнительных смен режима приходится одна загрузка геометрии и 120 загрузок матриц. При неполных или слишком больших границах проекции выполняется точный расчёт на CPU.
 
 **0.3040.** Когда интерфейс неподвижен, поворот модели не требует повторной передачи пикселей рабочего стола. При изменении слоя [общий алгоритм](../frontend/common/sdl_window_damage.inc) сравнивает полосы шириной 64 пикселя, отсекает совпадающие строки и объединяет соседние участки одинаковой высоты и положения. Новая поза выводится даже при неизменных слоях. Растеризация и сравнение обоих слоёв остаются на CPU.
@@ -91,7 +93,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_model_texture_close` | function | [include/flashvm/model_texture.h:49](../include/flashvm/model_texture.h#L49) |
 | `fvm_model_texture_draw` | function | [include/flashvm/model_texture.h:41](../include/flashvm/model_texture.h#L41) |
 | `fvm_model_texture_open` | function | [include/flashvm/model_texture.h:24](../include/flashvm/model_texture.h#L24) |
-| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:23](../src/capi/model_texture.cpp#L23) |
+| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:24](../src/capi/model_texture.cpp#L24) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

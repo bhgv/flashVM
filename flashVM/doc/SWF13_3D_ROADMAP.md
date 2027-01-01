@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3049 · R17.** [One projection check per direct submission](MODEL_TEXTURE.md). The AS3 viewer projects shared points once. A matching GLES texture draw reuses the result.
+
 **0.3048 · R55.** [Map bitmap channels in native extensions](FRECALLOBJECTMETHOD.md). Native Arrays and AS3 use the same clipped snapshot, color sums and Flash alpha rounding.
 
 **0.3047 · R55.** [Pixel hit tests in FRE](FRECALLOBJECTMETHOD.md). AS3 and native callbacks share the clipped alpha scan for points, rectangles and pairs of bitmaps.

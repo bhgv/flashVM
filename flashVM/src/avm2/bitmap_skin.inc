@@ -29,6 +29,8 @@ FVM_Result apply_pose(FVM_Object &target, const fvm_detail::vector<SkinTransform
     {
         return FVM_OK;
     }
+    bitmap->preview_materialized = false;
+    bitmap->preview_admission = 0;
     bitmap->preview_revision = target.owner->stage3d_host.next_preview_revision();
     fvm_value_boolean(&out, true);
     return FVM_OK;

@@ -19,6 +19,7 @@
 #include "../standard/bitmap_preview_model.hpp"
 #include "../capi/graphics_acceleration.h"
 #include "../capi/preview_skin_bounds.hpp"
+#include "../capi/preview_admission.hpp"
 #include "../capi/model_texture_host.h"
 #include "flashvm/graphics_target.h"
 #include "flashvm/stage3d_renderer.h"
@@ -41,7 +42,6 @@ bool plain_array(FVM_Context *context, const FVM_Value &value)
 
 using fvm_preview::dot;
 using fvm_preview::project;
-using fvm_preview::samples;
 
 
 /* EN: Mirror the two-sided vertex shader before perspective interpolation.
@@ -335,8 +335,7 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
         {
             return FVM_OK;
         }
-        if (rig || samples(camera, bitmap->preview_vertices.begin(), count, bitmap->width, bitmap->height,
-            wire, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
+        if (rig || fvm_preview::mesh_samples(*bitmap, camera, wire, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
         {
             result = fvm_bitmap_publish_write(target);
             if (result == FVM_OK)
@@ -346,6 +345,7 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
                     bitmap->preview_pose[i] = v[i];
                 }
                 bitmap->preview_layer = wire ? 2 : 1;
+                bitmap->preview_admission = bitmap->preview_revision;
                 bitmap->preview_materialized = false;
                 fvm_value_number(&out, target.owner->stage3d_host.presentation & ~FVM_MODEL_DIRTY);
                 target.owner->stage3d_host.presentation |= FVM_MODEL_DIRTY;
@@ -426,12 +426,7 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
     if (device->renderer.gles || (wire && cpu_wire))
     {
         FvmPreviewRect region = {0,0,0,0};
-        const unsigned long bound = bitmap->preview_projection.empty() ?
-            samples(camera, bitmap->preview_vertices.begin(), count, bitmap->width, bitmap->height, wire, region) :
-            fvm_preview::samples_indexed(camera, bitmap->preview_vertices.begin(), count,
-                bitmap->preview_corner_points.begin(), bitmap->preview_first_corners.begin(),
-                bitmap->preview_projection.size(), bitmap->preview_projection.begin(),
-                bitmap->width, bitmap->height, wire, region);
+        const unsigned long bound = fvm_preview::mesh_samples(*bitmap, camera, wire, region);
         projected = !bitmap->preview_projection.empty();
         if (bound <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
         {

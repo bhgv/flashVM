@@ -26,12 +26,13 @@ struct FVM_BitmapState
     double preview_pose[5]; /* EN: Display camera / RU: Камера показа. */
     int preview_layer;      /* EN: 0 pixels, 1 solid, 2 wire / RU: Растр, грани, рёбра. */
     bool preview_materialized; /* EN: This pose also has readable pixels / RU: Пиксели позы уже сохранены. */
+    uint64_t preview_admission; /* Checked direct draw / Ревизия проверенного прямого вывода. */
     uint64_t preview_revision; /* Owner-local immutable model ticket / Номер модели владельца. */
     FVM_BitmapState *locked_picture;           /* Owned read-only picture displayed during a lock. */
 
 
     /* Initialize an invalid empty allocation before construction or restoration. */
-    FVM_BitmapState() : width(0), height(0), transparent(true), deferred(0), disposed(true), preview_layer(0), preview_materialized(false), preview_revision(0), locked_picture(0)
+    FVM_BitmapState() : width(0), height(0), transparent(true), deferred(0), disposed(true), preview_layer(0), preview_materialized(false), preview_admission(0), preview_revision(0), locked_picture(0)
     {
     }
     /* EN: Retire the private recording with its bitmap. / RU: Освободить запись вместе с изображением. */

@@ -6,6 +6,7 @@
  */
 #include "model_texture_host.h"
 #include "preview_skin_bounds.hpp"
+#include "preview_admission.hpp"
 #include <cstring>
 #include "../standard/bitmap_preview_model.hpp"
 #include "../core/native_call_guard.hpp"
@@ -108,8 +109,10 @@ static FVM_Result draw_model(FVM_ModelTexture *renderer, FVM_Context *context, F
     FVM_ObjectRootScope root(context, bitmap);
     FvmPreviewRect region = {0,0,0,0};
     FvmBitmapSkin &skin = state->skin;
-    const bool rig = !skin.palette.empty() &&
-        fvm_preview::skin_samples(skin, camera, state->width, state->height, wire != 0, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES;
+    const bool admitted = fvm_preview::already_admitted(*state, values, wire != 0);
+    const bool rig = !skin.palette.empty() && (admitted ||
+        fvm_preview::skin_samples(skin, camera, state->width, state->height, wire != 0, region) <=
+            FVM_GRAPHICS_DRAW_MAX_SAMPLES);
     try
     {
         if (rig)
@@ -143,11 +146,8 @@ static FVM_Result draw_model(FVM_ModelTexture *renderer, FVM_Context *context, F
     }
     const FvmPreviewVertex *vertices = state->preview_vertices.begin();
     const size_t count = state->preview_vertices.size();
-    const unsigned long bound = rig ? 0 : state->preview_projection.empty() ?
-        fvm_preview::samples(camera, vertices, count, state->width, state->height, wire != 0, region) :
-        fvm_preview::samples_indexed(camera, vertices, count, state->preview_corner_points.begin(),
-            state->preview_first_corners.begin(), state->preview_projection.size(),
-            state->preview_projection.begin(), state->width, state->height, wire != 0, region);
+    const unsigned long bound = rig || admitted ? 0 :
+        fvm_preview::mesh_samples(*state, camera, wire != 0, region);
     if (bound > FVM_GRAPHICS_DRAW_MAX_SAMPLES)
     {
         return FVM_UNSUPPORTED;

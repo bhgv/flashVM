@@ -51,6 +51,7 @@ void fvm_preview_commit_model(FVM_Context &owner, FVM_BitmapState &bitmap,
     }
     bitmap.skin.reset();
     bitmap.preview_layer = 0;
+    bitmap.preview_admission = 0;
     bitmap.preview_vertices.swap(vertices);
     bitmap.preview_corner_points.swap(corner_points);
     bitmap.preview_first_corners.swap(first_corners);
@@ -117,6 +118,7 @@ bool fvm_materialize_skin(FVM_BitmapState *bitmap, const fvm_detail::vector<Skin
         const FvmSkinFace &face = skin.faces[i];
         fvm_preview_face(points.begin(), face.indices, face.rgb, vertices.begin()+3*i);
     }
+    bitmap->preview_admission = 0;
     bitmap->preview_vertices.swap(vertices);
     skin.palette.clear();
     skin.boxes.clear();

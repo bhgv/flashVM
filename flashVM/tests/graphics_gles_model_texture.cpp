@@ -6,6 +6,7 @@
  */
 #include "../ports/gles/egl_runtime.hpp"
 #include "../src/capi/model_texture_host.h"
+#include "../src/capi/preview_admission.hpp"
 #include "../src/standard/bitmap_state.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/model_texture.h"
@@ -67,6 +68,53 @@ bool check(FvmEgl *host, FVM_Context *context)
     {
         state->preview_vertices.push_back(Model[i]);
     }
+    /* EN: Confirm a second projection is skipped only for the exact
+     * submission. Poison scratch, never the source vertices or the camera.
+     * RU: Убедиться, что повторная проекция пропускается лишь для того же
+     * вывода. Менять только рабочий буфер, сохраняя исходные точки и камеру. */
+    for (unsigned i = 0; i < 3; ++i)
+    {
+        state->preview_corner_points.push_back(i);
+        state->preview_first_corners.push_back(i);
+    }
+    state->preview_projection.resize(3);
+    FvmPreviewCamera prepared;
+    FvmPreviewRect region;
+    CHECK(fvm_preview::make_camera(camera, prepared));
+    CHECK(fvm_preview::mesh_samples(*state, prepared, false, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES);
+    std::copy(camera, camera + 5, state->preview_pose);
+    state->preview_layer = 1;
+    state->preview_revision = state->preview_admission = 1;
+    double &projected = state->preview_projection[0].values[0];
+    const double marker = -123456;
+    projected = marker;
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
+    CHECK(projected == marker && sample(gl, texture, 16, 24, true));
+    for (unsigned field = 0; field < 5; ++field)
+    {
+        ++camera[field];
+        CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
+        CHECK(projected != marker);
+        --camera[field];
+        projected = marker;
+    }
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 1, &texture) == FVM_OK);
+    CHECK(projected != marker);
+    state->preview_materialized = true;
+    CHECK(!fvm_preview::already_admitted(*state, camera, false));
+    state->preview_materialized = false;
+    ++state->preview_revision;
+    projected = marker;
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
+    CHECK(projected != marker);
+    state->preview_admission = state->preview_revision = 0;
+    CHECK(!fvm_preview::already_admitted(*state, camera, false));
+    state->preview_revision = state->preview_admission = 2;
+    CHECK(fvm_bitmap_publish_write(*image.object) == FVM_OK);
+    CHECK(!state->preview_admission && !fvm_preview::already_admitted(*state, camera, false));
+    state->preview_projection.clear();
+    state->preview_first_corners.clear();
+    state->preview_corner_points.clear();
     unsigned int first = 0;
     for (unsigned int i = 0; i < 100; ++i)
     {
