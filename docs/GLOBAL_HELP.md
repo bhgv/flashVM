@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3072 · x64.** [Inlining numeric methods and passing results to Graphics](../flashVM/doc/REGISTER_JIT_ROADMAP.md). [Three-mode tab replay](../ide/as3/MEASURE.md).
+
 **0.3071 · IDE.** [Faster shared file dialog and model loading](../ide/as3/FILE_DIALOG.md). Native wildcard matching, bounded UTC conversion, retained rows, 120 ms mask coalescing and observed transfer progress.
 
 **0.3070 · x64.** [Scalar assignments and branches after property reads](../flashVM/doc/REGISTER_JIT_ROADMAP.md). [Updating changed bounds, clip depths and tab timing](../ide/as3/MEASURE.md).

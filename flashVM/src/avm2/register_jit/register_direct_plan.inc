@@ -53,6 +53,7 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 #include "register_draw_successor.inc"
 #include "register_compare_x64.inc"
 #include "register_assign_x64.inc"
+#include "register_invoke_plan.inc"
 
 
 /* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
@@ -173,6 +174,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     {
         link_draw_successors(movie, method, code, gates, sites, actions, parent, group, bytes);
     }
+    fill_invoke_gaps(movie, parent, group, bytes, code, method.length, sites, actions);
     fill_assignment_gaps(parent, group, bytes, code, method.length, gates, sites, actions);
     if (group)
     {
@@ -192,7 +194,13 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
 {
     FVM_JitAction &entry = code.actions[index];
     entry.offset = index++;
-    if (site.call)
+    if (site.call && (site.leaf & FVM_INVOKE_LOCAL))
+    {
+        const unsigned int plan = site.leaf & FVM_INVOKE_PLAN ? site.leaf :
+            (site.leaf & ~(FVM_READ_PCS - 1U)) | static_cast<unsigned int>(site.call);
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_invoke>, plan));
+    }
+    else if (site.call)
     {
         const size_t descriptor = site.leaf ? site.leaf : site.call * fvm_pen::OperationCount + site.pen;
         entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_draw>, static_cast<unsigned int>(descriptor)));

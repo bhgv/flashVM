@@ -203,7 +203,7 @@ Bytes counted_return_movie(ReturnLoop shape, double initial, double limit, unsig
 /* EN: Compare observable outcomes against interpretation at each requested cutoff.
  * RU: Сверить наблюдаемый результат с интерпретатором на каждом заданном лимите. */
 bool verify_counted_return(ReturnLoop shape, double initial, double limit, const char *answer,
-                           bool require, bool fast, bool every_cutoff = false, bool extra_work = false,
+                           bool require, unsigned long expected_regions, bool every_cutoff = false, bool extra_work = false,
                            size_t exit_padding = 0)
 {
     const Bytes swf = counted_return_movie(shape, initial, limit, 0, false, extra_work, exit_padding);
@@ -222,7 +222,7 @@ bool verify_counted_return(ReturnLoop shape, double initial, double limit, const
         {
             const Outcome out = play(swf, Modes[mode], cutoff);
             if (out.status != ref.status || out.work != ref.work || out.lines != ref.lines || out.error != ref.error ||
-                (require && !cutoff && mode == 2 && out.regions != static_cast<unsigned long>(fast)))
+                (require && !cutoff && mode == 2 && out.regions != expected_regions))
             {
                 std::fprintf(stderr, "counted return shape %d cutoff %lu mode %d work %lu/%lu status %d/%d regions %lu\n",
                     shape, cutoff, Modes[mode], out.work, ref.work, out.status, ref.status, out.regions);
@@ -299,28 +299,32 @@ bool verify_counted_returns(bool require)
     const int32_t maximum = std::numeric_limits<int32_t>::max();
     const size_t padded_exit = FVM_AVM2_REGISTER_POLL_WORK - 96; /* Leave room for setup, tests and the return. */
     const size_t edge_exit = FVM_AVM2_REGISTER_POLL_WORK - 48; /* Setup, longest repeat and final early return. */
-    if (!verify_counted_return(ReturnUp, -3, 4, "7", require, true) ||
-        !verify_counted_return(ReturnTop, -3, 4, "7", require, true, true) ||
-        !verify_counted_return(ReturnTop, 7, 4, "0", require, true) ||
-        !verify_counted_return(ReturnDown, 6, 0, "6", require, true) ||
-        !verify_counted_return(ReturnFixed, 0, 0, "12", require, true) ||
-        !verify_counted_return(ReturnTwoLoops, -3, 4, "14", require, true) ||
-        !verify_counted_return(ReturnCompilerTop, -3, 4, "7", require, true, true) ||
-        !verify_counted_return(ReturnCompilerTop, 7, 4, "0", require, true) ||
-        !verify_counted_return(ReturnUp, 0.5, 4, "4", require, false) ||
-        !verify_counted_return(ReturnCompilerTop, 0, 4.5, "5", require, false) ||
-        !verify_counted_return(ReturnMovingLimit, 0, 8, "4", require, true) ||
-        !verify_counted_return(ReturnThrough, maximum - 1, maximum, "2", require, false) ||
-        !verify_counted_return(ReturnUp, 0, 511, "511", require, true, false) ||
-        !verify_counted_return(ReturnUp, 0, 511, "511", require, false, false, true) ||
-        !verify_counted_return(ReturnCompilerExit, 0, 6, "8", require, true, true, false, 48) ||
-        !verify_counted_return(ReturnCompilerExit, 3, 6, "0", require, true) ||
-        !verify_counted_return(ReturnCompilerExit, 4, 6, "2", require, true) ||
-        !verify_counted_return(ReturnCompilerExit, 7, 6, "0", require, true, false, false, padded_exit) ||
-        !verify_counted_return(ReturnCompilerExit, 2, 3, "7", require, true, false, false, padded_exit) ||
-        !verify_counted_return(ReturnCompilerExit, 1, 3, "7", require, true, false, false, edge_exit) ||
-        !verify_counted_return(ReturnCompilerExit, 1, 3, "7", require, false, false, false, edge_exit + 1) ||
-        !verify_counted_return(ReturnCompilerExit, 0, 600, "8", require, false))
+    if (!verify_counted_return(ReturnUp, -3, 4, "7", require, 1) ||
+        !verify_counted_return(ReturnTop, -3, 4, "7", require, 1, true) ||
+        !verify_counted_return(ReturnTop, 7, 4, "0", require, 1) ||
+        !verify_counted_return(ReturnDown, 6, 0, "6", require, 1) ||
+        !verify_counted_return(ReturnFixed, 0, 0, "12", require, 1) ||
+        !verify_counted_return(ReturnTwoLoops, -3, 4, "14", require, 1) ||
+        !verify_counted_return(ReturnCompilerTop, -3, 4, "7", require, 1, true) ||
+        !verify_counted_return(ReturnCompilerTop, 7, 4, "0", require, 1) ||
+        !verify_counted_return(ReturnUp, 0.5, 4, "4", require, 0) ||
+        /* EN: A fractional limit rejects the integer loop. The comparison still has one native entry.
+         * RU: Дробная граница исключает целочисленный цикл. Остаётся один вход в машинное сравнение. */
+        !verify_counted_return(ReturnCompilerTop, 0, 4.5, "5", require, 1, true) ||
+        !verify_counted_return(ReturnMovingLimit, 0, 8, "4", require, 1) ||
+        !verify_counted_return(ReturnThrough, maximum - 1, maximum, "2", require, 0) ||
+        !verify_counted_return(ReturnUp, 0, 511, "511", require, 1, false) ||
+        !verify_counted_return(ReturnUp, 0, 511, "511", require, 0, false, true) ||
+        !verify_counted_return(ReturnCompilerExit, 0, 6, "8", require, 1, true, false, 48) ||
+        !verify_counted_return(ReturnCompilerExit, 3, 6, "0", require, 1) ||
+        !verify_counted_return(ReturnCompilerExit, 4, 6, "2", require, 1) ||
+        !verify_counted_return(ReturnCompilerExit, 7, 6, "0", require, 1, false, false, padded_exit) ||
+        !verify_counted_return(ReturnCompilerExit, 2, 3, "7", require, 1, false, false, padded_exit) ||
+        !verify_counted_return(ReturnCompilerExit, 1, 3, "7", require, 1, false, false, edge_exit) ||
+        /* EN: Above the whole-loop bound the shorter comparisons still enter machine code.
+         * RU: За границей целого цикла короткие сравнения по-прежнему входят в машинный код. */
+        !verify_counted_return(ReturnCompilerExit, 1, 3, "7", require, 5, false, false, edge_exit + 1) ||
+        !verify_counted_return(ReturnCompilerExit, 0, 600, "8", require, 8))
     {
         return false;
     }

@@ -1951,6 +1951,26 @@ A separate thread CPU profile of 12,288 picks found 46 own area phases above 10 
 
 [x64 changes and microbenchmarks](../../flashVM/doc/REGISTER_JIT_ROADMAP.md).
 
+## v0.3072 · Tabs after inlining numeric x64 methods
+
+The [replay](../tests/check_as3_source_tabs.py) alternated /Entry.as3 (151 lines) and /tools/scale.as3 (one line). Linux x64 Release, software SDL, NO_MEDIA, the same DisVM and AS3 workspace v0.3066. Elapsed time includes input and painting from the injected click to image verification. Two runs per mode with `--measure-tabs --warm-tab-pairs 512` partly overlapped builds and other tests.
+
+A diagnostic player switched modes with fvm_execution_set_mode for each pair within one process. After 42 warmup clicks each mode saw equal numbers of long and short files. The second control ran without concurrent project tests or builds. All 22,344 retained clicks matched the expected image. Times in ms. Speedup uses the interpreter median from the same series.
+
+| Series | Mode | Clicks | Median | p95 | p99 | Maximum | Input median | Speedup |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Separate | Interpreter | 2048 | 15.2065 | 44.959 | 96.721 | 913.081 | 6.1935 | 1.000× |
+| Separate | Stack | 2048 | 14.0840 | 54.969 | 176.875 | 1206.791 | 5.8290 | 1.080× |
+| Separate | Register | 2048 | 14.5510 | 42.533 | 151.267 | 962.536 | 6.3375 | 1.045× |
+| Rotating | Interpreter | 3600 | 12.7475 | 36.776 | 73.792 | 465.386 | 5.0690 | 1.000× |
+| Rotating | Stack | 3600 | 13.1025 | 37.552 | 82.677 | 942.250 | 5.1180 | 0.973× |
+| Rotating | Register | 3600 | 13.1590 | 36.752 | 67.861 | 612.316 | 5.3010 | 0.969× |
+| Repeat | Interpreter | 1800 | 12.9160 | 37.150 | 69.724 | 591.083 | 5.1645 | 1.000× |
+| Repeat | Stack | 1800 | 12.7955 | 35.563 | 60.310 | 480.075 | 5.3930 | 1.009× |
+| Repeat | Register | 1800 | 12.8780 | 36.272 | 70.557 | 369.785 | 5.4310 | 1.003× |
+
+In the repeat the register JIT reached 1.003× vs interpreter and 0.994× vs stack. Both controls logged 86 cache hits per click for either JIT, with zero new compiled bodies and zero VM fallbacks. The slowest register click in the repeat took 369.785 ms. Input accounted for 312.647 ms, including 305.952 ms of thread CPU, and capture took 12.955 ms. Input includes event delivery and scripts. These measurements do not separate the costs of individual functions within input. Faster [individual calls](../../flashVM/doc/REGISTER_JIT_ROADMAP.md) did not yield a consistent speedup for a complete tab change.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

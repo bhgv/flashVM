@@ -13,13 +13,13 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3070
+## Remaining work after v0.3072
 
-1. Forward loop results across method returns to Graphics. Support computed
-   receivers while preserving authored getters. Resume native execution after
-   dynamic operations, including nonnumeric keys and indices with side effects.
-   Verify exception handlers in the current method and source stops. Reduce
-   cold compilation cost for methods with fields.
+1. Pass a number from a loop with multiple method exits to Graphics.
+   Extend machine code across dependent calls. Cover effectful getters,
+   stops inside callees and indices with user conversions. Reduce cold
+   compilation cost for methods with fields. Time input handling separately
+   from ABC execution.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -1903,6 +1903,29 @@ Run `./flashvm_tests_avm2_register_flow --benchmark-comparisons` from the build 
 | `mixed_stores` | 1.0313 | 0.9024 | 0.6408 | 1.609× | 1.408× | 1.487× |
 
 In `mixed_stores` a string store separates numeric regions. A repeat with 12 fresh process pairs and 101 samples per variant gave 1.476× over the previous register JIT. The first `indexed` run showed a slowdown. On repeat, medians were 0.01803 and 0.01826 ms and the paired ratio was 0.995×. The `assignments` repeat gave 1.015×. Both of these loops already had whole-loop support. These results do not establish a clear gain for either. [Tab measurements](../../ide/as3/MEASURE.md).
+
+### v0.3072 · Numeric method results in XMM0
+
+The [planner](../src/avm2/register_jit/register_invoke_plan.inc) links calls to a store, discard, branch or Graphics consumer. The [runtime](../src/avm2/register_jit/register_invoke_runtime.inc) borrows consecutive arguments directly from rooted locals. Mixed literals and scattered slots use a temporary array for up to eight values. Longer scattered lists keep their normal AVM2 path.
+
+For a [pure numeric callstatic](../src/avm2/register_jit/register_invoke_scalar.inc) in the same script, x64 substitutes caller loads into the expression. XMM0 can feed the rest of a Graphics argument directly, skipping a separate activation and intermediate [FVM_Value](../include/flashvm/value.h#L26). Work includes both methods. This requires a straight-line expression, valid input types and sufficient budget. Debugging keeps the original entries.
+
+Dynamic calls keep normal dispatch and a tagged return value. A later type miss restores evaluated operands and resumes after the call. [Tests](../tests/avm2_register_invoke.inc) compare output, errors and work at every cutoff. A local catch protects only the call instruction. Use `--require-register-callee-bounds` for the strict x64 checks.
+
+Run `./flashvm_tests_avm2_register_callee_bounds --benchmark-register-invoke` in the build directory. The Linux x64 Release comparison interleaved two builds on one CPU, rotating modes and alternating build order against v0.3070. Four warmups and 501 retained samples per combination gave 24,048 measurements. Each drawing sample runs 128 iterations, the others 1,001. Times are medians in ms. The last column is the median of paired old/new register JIT ratios.
+
+| Case | Interpreter | Stack | Register | I / R | S / R | R v0.3070 / R |
+|---|---:|---:|---:|---:|---:|---:|
+| Method → width × 2 | 2.0229 | 2.1021 | 1.3960 | 1.45× | 1.51× | 1.15× |
+| Method → pen | 2.1176 | 2.0009 | 1.3437 | 1.58× | 1.49× | 1.10× |
+| Field → pen | 2.5038 | 2.5007 | 1.8420 | 1.36× | 1.36× | 1.08× |
+| Key → pen | 2.2604 | 2.1739 | 1.4367 | 1.57× | 1.51× | 1.11× |
+| Method → local | 1.0272 | 1.0161 | 0.3488 | 2.95× | 2.91× | 2.39× |
+| Method → branch | 1.1767 | 1.1512 | 0.4167 | 2.82× | 2.76× | 2.27× |
+| Fixed name | 0.5392 | 0.5155 | 0.0123 | 43.70× | 41.78× | 0.97× |
+| Runtime name | 0.6650 | 0.6464 | 0.4695 | 1.42× | 1.38× | 1.30× |
+
+The fixed-name case already executed as a whole native loop in v0.3070 and shows no further speedup. [Tab measurements](../../ide/as3/MEASURE.md) also include input, drawing and image checks.
 
 ## 2. Establish the shared porting contract
 

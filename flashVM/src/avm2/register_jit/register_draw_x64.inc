@@ -8,7 +8,7 @@
  * guarded Numbers reach convert_d, so this conversion needs no machine code.
  * RU: Найти целое постфиксное выражение в интервале опроса. До convert_d
  * доходят только проверенные Number, поэтому преобразование не требует кода. */
-bool draw_operand_start(const Instruction *code, size_t pc, fvm_pen::Operation pen, size_t &cursor)
+bool draw_operand_start(const Instruction *code, size_t pc, fvm_pen::Operation pen, size_t &cursor, size_t producer = 0)
 {
     size_t needed = 1;
     while (needed)
@@ -16,6 +16,11 @@ bool draw_operand_start(const Instruction *code, size_t pc, fvm_pen::Operation p
         if (!cursor || pc - cursor >= FVM_JIT_POLL_MASK)
         {
             return false;
+        }
+        if (producer && cursor == producer + 1)
+        {
+            --cursor;
+            return needed == 1;
         }
         const Instruction &ins = code[--cursor];
         const unsigned int op = ins.opcode;
@@ -216,10 +221,10 @@ void draw_copy(register_x64::Bytes &bytes, unsigned int low, unsigned int high, 
  * RU: Сохранить порядок ABC. Смена знака инвертирует только знаковый бит,
  * включая минус ноль. Не читать сохранённый регистр до его определения. */
 bool draw_expression(register_x64::Bytes &bytes, const Instruction *code, size_t &cursor, size_t end,
-                     DrawRegisters &regs, const RegisterDrawLeaf &plan, bool prefix, bool compare = false)
+                     DrawRegisters &regs, const RegisterDrawLeaf &plan, bool prefix, bool compare = false,
+                     unsigned int live = 0, bool scalar = false)
 {
     using namespace register_x64;
-    unsigned int live = 0;
     while (cursor < end)
     {
         const Instruction &ins = code[cursor++];
@@ -235,7 +240,7 @@ bool draw_expression(register_x64::Bytes &bytes, const Instruction *code, size_t
             regs.valid[slot] = true;
             live = 0;
         }
-        else if (draw_source(ins, static_cast<fvm_pen::Operation>(plan.pen)) || (compare && number_literal(ins.opcode)))
+        else if (draw_source(ins, static_cast<fvm_pen::Operation>(plan.pen)) || ((compare || scalar) && number_literal(ins.opcode)))
         {
             if (live == FVM_DRAW_XMM_COUNT)
             {
@@ -258,7 +263,7 @@ bool draw_expression(register_x64::Bytes &bytes, const Instruction *code, size_t
             }
             ++live;
         }
-        else if (compare && (op == Increment || op == Decrement))
+        else if ((compare || scalar) && (op == Increment || op == Decrement))
         {
             if (!live || live == FVM_DRAW_XMM_COUNT)
             {

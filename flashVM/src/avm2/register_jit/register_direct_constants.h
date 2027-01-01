@@ -16,6 +16,12 @@
 #define FVM_COMPARE_STORES 64U      /* Closed arithmetic assignments without a branch. */
 #define FVM_COMPARE_DIRECT 32U      /* The comparison branches without a materialized Boolean. */
 
+#define FVM_INVOKE_LOCAL 0x20000000U /* Nonzero call PC with borrowed operands. */
+#define FVM_INVOKE_PLAN 0x10000000U  /* Compiled method or Graphics continuation. */
+#define FVM_INVOKE_TEST 0x08000000U  /* Third route to the taken branch target. */
+#define FVM_INVOKE_SPAN 0x04000000U  /* All actual arguments occupy consecutive local slots. */
+#define FVM_INVOKE_SCRATCH 8U        /* Larger scattered lists use ordinary operand loads. */
+
 #define FVM_READ_LOCAL 0x40000000U /* Direct property read with a separate store continuation. */
 #define FVM_READ_BRANCH 0x10000000U /* Getter result consumed by a local test and forward branch. */
 #define FVM_READ_PCS 65536U         /* Low 16 bits hold a verified PC, the rest hold flags. */

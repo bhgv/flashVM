@@ -14,6 +14,7 @@
 #include "../../jit/mode_internal.hpp"
 #include "../../core/exception_internal.hpp"
 #include "../../core/native_call_guard.hpp"
+#include "../../core/object_root_scope.hpp"
 #include "../../core/property_lookup.hpp"
 #include "../core_members.hpp"
 #include "../loader.hpp"
@@ -92,6 +93,17 @@ struct RegisterLoopFrame
     /* [GC:] EN: Commit successful native results from the plan at offset.
      * RU: Записать результаты успешного машинного участка по смещению offset. */
     static FVM_Result compare(Invocation &state, size_t offset);
+
+
+    /* [GC:] EN: Borrow call operands from state. Plan encodes a PC or a drawing continuation.
+     * RU: Заимствовать операнды вызова в state. Plan задаёт позицию либо продолжение рисования. */
+    static FVM_Result invoke(Invocation &state, unsigned int plan);
+
+
+    /* [GC:] EN: Execute a guarded callstatic with its consumer. Only output contains scratch data.
+     * RU: Выполнить проверенный callstatic с потребителем. Временные данные находятся в output. */
+    static FVM_Result scalar(Invocation &state, const RegisterInvokeDraw &plan,
+                             RegisterDrawOutput &output, const FVM_Value &receiver);
 
 
     /* [GC:] EN: Resolve the typed call descriptor over the rooted activation in state.
@@ -266,6 +278,7 @@ static unsigned long register_work_left(const FVM_Context &context)
 
 #include "register_loop_resume.inc"
 #include "register_direct_runtime.inc"
+#include "register_invoke_runtime.inc"
 
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */

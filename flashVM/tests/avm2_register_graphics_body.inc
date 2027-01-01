@@ -18,7 +18,7 @@ enum PenCase
     PenCaught,       /* Catch only the invalid lineTo and read both committed locals. */
     PenCold,         /* First graphics access allocates the pen through the ordinary getter. */
     PenPressure,     /* All eight saved registers, including the last disp8. */
-    PenSpill,        /* Nine writes keep the original bytecode path. */
+    PenSpill,        /* One ordinary write precedes a separate eight-slot arithmetic region. */
     PenLoopWord,     /* Int32 result, signed conversion at exit. */
     PenLoopNumber,   /* Number and word lanes, direct numeric arguments. */
     PenLoopDisplay,  /* Post-loop arithmetic and an existing shape.graphics. */

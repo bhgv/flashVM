@@ -33,6 +33,10 @@ struct RegisterDirectSite
         {
             return 1;
         }
+        if (call && (leaf & FVM_INVOKE_LOCAL) && (leaf & FVM_INVOKE_TEST))
+        {
+            return 3;
+        }
         return !call && (leaf & FVM_READ_LOCAL) && (leaf & FVM_READ_BRANCH) ? 3 : 2;
     }
 };
@@ -50,6 +54,26 @@ struct RegisterDrawLeaf
     unsigned int stores; /* Distinct locals that must be published before the call. */
     unsigned int targets[FVM_DRAW_SAVED]; /* Ordered by first assignment. */
 };
+
+
+/* EN: A producer and the numeric argument suffix immediately following it.
+ * RU: Источник значения и следующий за ним числовой хвост вызова. */
+struct RegisterInvokeDraw
+{
+    unsigned int first; /* First load, including the outer receiver when present. */
+    unsigned int producer; /* Getter or method PC. */
+    unsigned int call; /* Drawing PC or zero for a local consumer. */
+    unsigned int entry; /* Machine code offset for remaining arguments. */
+    unsigned int pen; /* Numeric operation. */
+    bool receiver; /* The producer supplies the Graphics object itself. */
+    bool span; /* Consecutive arguments in the rooted frame. */
+    bool scalar; /* Exact callstatic body starts this machine entry. */
+};
+
+
+/* [GC:] EN: Execute a call plan on frame. Restore operands only on a side exit.
+ * RU: Выполнить вызов в frame. Восстановить операнды только при побочном выходе. */
+FVM_Result enter_register_invoke(FVM_JitInvocation *frame, unsigned int plan);
 
 
 /* [GC:] EN: Private unboxed output. Discard the whole record on a guard miss.

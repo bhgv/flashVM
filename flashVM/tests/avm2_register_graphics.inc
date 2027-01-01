@@ -427,7 +427,7 @@ bool verify_graphics_calls(bool require)
         return false;
     }
 #endif
-    const unsigned long entries[] = {7, 7, 6, 6, 6, 6, 5, 4, 6, 6, 6, 7, 6, 6, 5, 8, 4, 0, 0, 3, 0, 1, 0, 3};
+    const unsigned long entries[] = {7, 7, 6, 6, 6, 6, 5, 4, 6, 6, 7, 7, 6, 6, 5, 8, 4, 0, 0, 3, 0, 1, 0, 3};
     for (int id = PenLines; id <= PenVersion; ++id)
     {
         const PenCase test = static_cast<PenCase>(id);
