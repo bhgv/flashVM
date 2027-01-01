@@ -38,10 +38,19 @@ def main():
     parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
     parser.add_argument("--pad-bytes",type=int,default=0,
                         help="Prefix the input with one hash comment of this many bytes")
+    parser.add_argument("--rounds",type=int,default=1,
+                        help="Reload the mesh and play again in one viewer, 1..50")
+    parser.add_argument("--alternate",action="store_true",
+                        help="Alternate SMD and GLB of the same rig on successive rounds")
     parser.add_argument("--timeout",type=int,default=300)
     args = parser.parse_args()
     if not 1 <= args.wait_ms <= 300000:
         parser.error("--wait-ms must be between 1 and 300000")
+    if args.rounds < 1 or args.rounds > 50:
+        parser.error("--rounds requires 1..50")
+    if args.alternate and (args.sample == "woman" or args.rounds < 2 or args.pad_bytes or
+                           args.embedded or args.next_glb or args.cycle_external):
+        parser.error("--alternate requires a generated rig, external motion and multiple unpadded rounds")
     outputs = [path for path in (args.shot,args.wait_shot,args.metrics) if path]
     if len(set(outputs)) != len(outputs):
         parser.error("use separate paths for viewport, waiting window and measurements")
@@ -96,6 +105,10 @@ def main():
                 shutil.copyfileobj(source,target)
         else:
             shutil.copyfile(mesh,workspace/model)
+        if args.alternate:
+            alternate = "model.smd" if args.glb else "model.glb"
+            source = samples/(args.sample+(".smd" if args.glb else "-rigged.glb"))
+            shutil.copyfile(source,workspace/alternate)
         motion = "motion."+args.format
         suffix = "bvh" if args.format == "bhv" else args.format
         if args.format == "glb":
@@ -112,6 +125,9 @@ def main():
         def player(connection):
             environment = ["env","FVM_TEST_ASSET_MOTION=/"+motion,"FVM_TEST_ASSET_MODEL=/"+model]
             environment.append("FVM_TEST_ASSET_WAIT_MS="+str(args.wait_ms))
+            environment.append("FVM_TEST_ASSET_ROUNDS="+str(args.rounds))
+            if args.alternate:
+                environment.append("FVM_TEST_ASSET_ALTERNATE=/"+alternate)
             if args.wait_shot:
                 environment.append("FVM_TEST_ASSET_WAIT_SHOT="+str(args.wait_shot))
             if args.embedded:
@@ -133,8 +149,9 @@ def main():
                     "--native-spawn",mode,assets/"desktop-paired.dis")
 
         markers = ("PASS shared motion file dialog and playback",)
+        markers *= args.rounds
         if args.next_glb:
-            markers += ("PASS repeated GLB motion selection and playback",)
+            markers += ("PASS repeated GLB motion selection and playback",)*args.rounds
         paired_exchange(workspace,player,desktop,
                         "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         markers,timeout=args.timeout)

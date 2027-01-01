@@ -13,6 +13,38 @@ package desktop {
     public final class ViewerLayout3D {
 
 
+        // EN: Add a toolbar button to owner and the ordered command array. Coordinates use local pixels.
+        // RU: Добавить кнопку владельцу и в массив команд. Координаты в местных пикселях.
+        private static function button(owner:*,buttons:*,listener:*,x:Number,y:Number,width:Number):void {
+            var control:* = new ToolbarButton("", y);
+            control.x = x;
+            control.setWidth(width);
+            control.paper();
+            control.addEventListener("click", listener);
+            buttons.push(control);
+            owner.addChild(control);
+        }
+
+
+        // EN: Preserve command IDs for both toolbars. Only desktop owners have a file chooser.
+        // RU: Сохранить номера команд обеих панелей. Выбор файлов доступен только на рабочем столе.
+        public static function buttons(owner:*,buttons:*,listener:*,standalone:Boolean):void {
+            ViewerLayout3D.button(owner,buttons,listener,12, 12, 118);
+            ViewerLayout3D.button(owner,buttons,listener,138, 12, 110);
+            ViewerLayout3D.button(owner,buttons,listener,256, 12, standalone ? 212 : 80);
+            ViewerLayout3D.button(owner,buttons,listener,476, 12, standalone ? 132 : 70);
+            for (var i:Number = 0; i < 6; i = i + 1) {
+                ViewerLayout3D.button(owner,buttons,listener,12 + i * 78, 399, 70);
+            }
+            ViewerLayout3D.button(owner,buttons,listener,480, 399, 128);
+            if (!standalone) {
+                ViewerLayout3D.button(owner,buttons,listener,344,12,124);
+                ViewerLayout3D.button(owner,buttons,listener,552,12,56);
+                ViewerLayout3D.button(owner,buttons,listener,550,399,58);
+            }
+        }
+
+
         // EN: Build viewport nodes under owner and return layer, bitmap data, picture and label.
         // RU: Создать узлы просмотра у owner и вернуть слой, растр, изображение и подпись.
         public static function create(owner:*):* {

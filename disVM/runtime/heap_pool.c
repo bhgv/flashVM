@@ -123,6 +123,7 @@ int dvm_heap_pool_init(Pool *pool, ulong bytes)
     pool->bytes = bytes;
     pool->sync = sync;
     pool->cursor = block;
+    memset(pool->large, 0, sizeof(pool->large));
     memset(&pool->statistics, 0, sizeof(pool->statistics));
     pool->statistics.arena_bytes = bytes;
     pool->statistics.header_bytes = header;
@@ -131,6 +132,9 @@ int dvm_heap_pool_init(Pool *pool, ulong bytes)
     pool->statistics.block_overhead = overhead();
     return 1;
 }
+
+
+#include "memory/bulk_reuse.inc"
 
 
 /* EN: Search the borrowed block interval [start,end) under pool exclusion.
@@ -186,6 +190,8 @@ static Bhdr *merge_free_run(Pool *pool, uchar *end, ulong need, int *corrupt)
         {
             if (span >= need)
             {
+                /* [GC:] EN/RU: Coalescing invalidates interior headers / слияние удаляет внутренние заголовки. */
+                memset(pool->large, 0, sizeof(pool->large));
                 first->size = span;
                 pool->statistics.free_blocks -= blocks - 1;
                 return first;
@@ -241,7 +247,8 @@ static void *allocate(Pool *pool, ulong size, int report_fault)
     fvm_port_sync_lock(pool->sync);
     end = (uchar *)pool->arena + pool->bytes;
     Bhdr *start = pool->cursor;
-    block = find_free(start, end, need, &corrupt);
+    block = large_match(pool, need);
+    block = block ? block : find_free(start, end, need, &corrupt);
     if (!block && !corrupt && start != B2NB(pool->arena))
     {
         block = find_free(B2NB(pool->arena), (uchar *)start, need, &corrupt);
@@ -252,6 +259,7 @@ static void *allocate(Pool *pool, ulong size, int report_fault)
     }
     if (block)
     {
+        large_forget(pool, block);
         if (block->size - need >= sizeof(Bhdr) + 16UL)
         {
             remainder = (Bhdr *)((uchar *)block + need);
@@ -325,11 +333,11 @@ static Bhdr *owned_block(Pool *pool, void *value)
 }
 
 
-/* [GC:] EN: Consume caller-owned value in live pool and publish it as the next
- * search start under mutex. Invalid input faults after unlock without changing
+/* [GC:] EN: Consume caller-owned value under the pool mutex. Large blocks
+ * get a reuse hint, small blocks become the next search start. Invalid input faults after unlock without changing
  * metadata. Payload destructors never run here; no result or implicit retain.
- * RU: Снять собственное выделение value в pool и сделать его началом поиска
- * под мьютексом. Неверный ввод даёт fault после unlock без изменения метаданных.
+ * RU: Снять собственное выделение под мьютексом pool. Запомнить крупный блок
+ * в подсказках, мелкий сделать началом поиска. Неверный ввод даёт fault после unlock без изменения метаданных.
  * Деструкторы данных здесь не вызываются; результата и скрытого retain нет. */
 void poolfree(Pool *pool, void *value)
 {
@@ -347,7 +355,14 @@ void poolfree(Pool *pool, void *value)
         memcpy(generation_slot(block), &invalid, sizeof(invalid));
         block->magic = MAGIC_F;
         record_pool_release(pool, block->size);
-        pool->cursor = block;
+        if (block->size >= DVM_POOL_LARGE_MIN)
+        {
+            large_remember(pool, block);
+        }
+        else
+        {
+            pool->cursor = block;
+        }
     }
     fvm_port_sync_unlock(pool->sync);
     if (!block)
@@ -475,6 +490,7 @@ int dvm_heap_pool_destroy(Pool *pool)
     pool->sync = nil;
     pool->bytes = 0;
     pool->cursor = nil;
+    memset(pool->large, 0, sizeof(pool->large));
     memset(&pool->statistics, 0, sizeof(pool->statistics));
     fvm_port_sync_unlock(sync);
     fvm_port_sync_destroy(sync);

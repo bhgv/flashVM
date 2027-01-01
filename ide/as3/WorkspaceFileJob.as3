@@ -10,48 +10,17 @@ package desktop {
         // directory page or text. The blocking exchange and port belong to this worker.
         // RU: Передать один запрос без идентификатора редактора. Ответ владеет копией
         // страницы или текста. Блокирующий обмен и порт принадлежат этому потоку.
-        public static asinc function run(reply:*, reading:Boolean, path:String, offset:Number, lane:Number):void {
+        public static asinc function run(reply:*, reading:Boolean, path:String, offset:Number, lane:Number, cancelToken:*):void {
             var ext:String = path.substr(path.length-4).toLowerCase();
             var binary:Boolean = ext == ".ply" || ext == ".glb" || ext == ".png" || ext == ".gif" || ext == ".jpg" ||
                 path.substr(path.length-5).toLowerCase() == ".jpeg";
             var operation:String = reading ? (binary ? "B" : "Q") : "D";
             var header:String = operation + "0000000000000000" + SourceExchange.word(offset) + "0000000000000000";
-            var response:String = SourceExchange.exchange(header, path, "/ide-files-" + lane, reply);
-            if (response != "k") {
+            var response:String = SourceExchange.exchange(header, path, "/ide-files-" + lane, reply, cancelToken);
+            if (response != "k" && cancelToken.pending() == 0) {
                 reply.send("!");
             }
             reply.close();
         }
-
-
-        // EN: Only visible icon cells can schedule a read. Cache success or
-        // failure on the exact listing record. User requests always take priority.
-        // RU: Читать только для видимых значков. Кэшировать результат или
-        // отказ в записи списка. Запрос пользователя имеет приоритет.
-        public static function previewJob(rows:*,start:Number,page:Number,notice:String,folder:String,epoch:Number):* {
-            var row:* = null;
-            var kind:String = "";
-            var path:String = "";
-            var size:Number = 0;
-            if (page != 15 || notice != "") {
-                return null;
-            }
-            for (var i:Number = start; i >= 0 && i < rows.length && i < start+page; i = i+1) {
-                row = rows[i];
-                if (!row[4] && row.length == 6) {
-                    kind = row[1].toLowerCase();
-                    size = Number(row[2]);
-                    if (size > 0 && (((kind == "png" || kind == "gif" || kind == "jpg" || kind == "jpeg") &&
-                        size <= 196608) || ((kind == "obj" || kind == "stl" || kind == "smd" ||
-                        kind == "glb" || kind == "ply") && size <= 32768))) {
-                        path = (folder == "/" ? "/" : folder+"/")+row[0];
-                        return [true,path,0,path,epoch,0,row,i,kind];
-                    }
-                }
-            }
-            return null;
-        }
-
-
     }
 }

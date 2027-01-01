@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3117 · IDE.** [Open and animate successive meshes](../../ide/tutorials/viewer-3d.md). Drain cancelled directory replies, release the native preview, collect old poses and reuse large DisVM snapshot buffers.
+
 **0.3115 · R55.** [Build result objects from FRE](FRESETOBJECTPROPERTY.md). Add own fields during the creating callback, retain aliases through GC and round-trip data with AMF3.
 
 **0.3114 · R55.** [Read and write AMF3 records from FRE](FRECALLOBJECTMETHOD.md). Local ByteArray methods use the existing data codec with one transaction per record and no guest callbacks.

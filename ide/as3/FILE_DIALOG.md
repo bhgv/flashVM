@@ -1,5 +1,11 @@
 # Shared file dialog
 
+**0.3117.** The DisVM pool can reuse a released snapshot of the same aligned size across consecutive loads. See [arena search](../../disVM/runtime/METADATA-PROGRESS.md) and its [generation, split and merge tests](../../disVM/runtime/test_pool_search.c).
+
+**0.3117 · Cancellation.** Only the file worker closes the eight-slot mailbox. The owner marks its private cancellation channel and makes one slot available for the one send already in progress. The worker consumes the rest of the counted reply on the old port, discarding cancelled records. This also applies when closing the window. Previously the next request could wait forever opposite an unread directory record. The wire format and port names are unchanged.
+
+Run [the paired playback test](../tests/check_viewer_motion.py) with the normal player fixture and add `--sample cow --clip walk --format md5anim --rounds 8 --alternate`. Each round must load a model in the same window and show at least three changes in the viewport. The default is one round, the maximum is 50. Alternation requires a generated rig, external motion and two or more unpadded rounds. It switches between SMD and GLB, starting with SMD unless `--glb` is set.
+
 **0.3076.** For up to 256 matching entries the [directory service](../dis/app/desktop-file-page.b) passes all keys to [Filebytes.order](../../disVM/runtime/FILEBYTES.md). Directories come first. Only the selected column changes direction, with ascending names for ties. Sizes retain all 64 bits. When more rows match or acceleration is unavailable, the service feeds the collected rows to the heap and continues the same scan. The small-page formatter reuses repeated dates.
 
 **0.3075.** For text models and motions over 512 KiB the service validates the full [UTF-8 byte snapshot](../../disVM/runtime/FILEBYTES.md) before replying. The existing named channel carries the success prefix separately, then Text records of up to 512 KiB on scalar boundaries. Progress counts records including the prefix. STL, explicit binary requests and the portable fallback retain their handling. The full VFS snapshot and a receiver string still exist. Automatic bulk channel selection remains open.

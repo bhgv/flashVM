@@ -1,5 +1,7 @@
 # 3D workshop. Inspect models and pose the skeleton
 
+**0.3117 · Changing a model.** The IDE runs a synchronous full System.gc() before fetching a chosen file. After a successful VFS transfer of a supported model it stops playback, drops the old source, clip, bones and native geometry and collects again before parsing. A malformed replacement can therefore leave an empty viewport. Use Open again. Motion keeps the rig and validates the new clip before switching. The viewer collects temporary data after the callback returns and releases the active model on close. A full pass can pause the UI. It reclaims unreachable VM values, with no promise that the process will return memory to the OS immediately.
+
 **0.3032 · AS3 viewer.** Start `./8.sh` and open a model. With a hardware EGL ES3 context the window can request **GPU direct**. `--renderer gles3-software` also allows a diagnostic driver (**GLES3 SW direct**). Use `--renderer cpu` to compare. On exit, `FlashVM direct model hardware=1 frames=N` counts frames actually presented using hardware. A zero hardware flag denotes software. The ordinary mesh counters still include thumbnails.
 
 **0.3025 · IDE camera.** The desktop processes every pointer delta, wheel step and pose change in order. It draws the accumulated pose once per turn. Direction changes at a zoom limit apply within the burst. A new joint pick uses its updated projection. Standalone SWF playback still draws immediately.
@@ -14,7 +16,7 @@ Run the [paired test](../tests/check_as3_file_dialog.py) with `--camera-burst` a
 
 [Русский](viewer-3d.ru.md) · [Course](flash-3d-start.md) · [Projection API](flash-3d-api-camera.md)
 
-In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [shared file dialog](../as3/FILE_DIALOG.md) shows GLB, OBJ, PLY, STL and SMD files. For example, enter `/models/**/*.obj` and press Enter. Click a row, check the full path and press **Open**. A damaged or oversized file leaves the previous model available.
+In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [shared file dialog](../as3/FILE_DIALOG.md) shows GLB, OBJ, PLY, STL and SMD files. For example, enter `/models/**/*.obj` and press Enter. Click a row, check the full path and press **Open**. Cancel or a failed VFS read keeps the current model.
 
 ![Viewer controls and skeleton joint handles, schematic](images/viewer-3d.svg)
 

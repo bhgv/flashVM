@@ -8,7 +8,7 @@ package desktop {
 
         // EN: Send one page through the same local channel. Unknown requests fail.
         // RU: Передать страницу по штатному локальному каналу. Неизвестный запрос отклонить.
-        public static function run(reply:*, reading:Boolean, path:String, offset:Number, lane:Number):* {
+        public static function run(reply:*, reading:Boolean, path:String, offset:Number, lane:Number, cancelToken:*):* {
             var stalled:* = null;
             if (path.indexOf("wait.*") >= 0) {
                 stalled = new WorkspaceFileJob();
@@ -40,6 +40,9 @@ package desktop {
             } else if (path == "@5*.obj\n/" || path.indexOf("@0") == 0) {
                 response = "0\n";
             }
+            // EN: Follow the counted local protocol for directory, thumbnail and file replies.
+            // RU: Передать счётчик локальных записей для каталога, миниатюры и файла.
+            reply.send("#00000001");
             reply.send(response);
             reply.close();
             return new WorkspaceFileJob();

@@ -6,6 +6,7 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.system.System;
     import flashvm.Channel;
 
 
@@ -383,7 +384,7 @@ package desktop {
             var transfer:* = this.transfer;
             var task:* = this.task;
             var mailbox:* = this.mailbox;
-            if (mailbox != null) { mailbox.close(); }
+            transfer.cancel(mailbox);
             if (task != null && this.retiring == null) {
                 this.lane = 1-this.lane;
                 this.retiring = task;
@@ -465,18 +466,23 @@ package desktop {
                 if (this.queued != null && transfer.wait() > 0) {
                     return transfer.wait();
                 }
-                job = this.queued == null ? WorkspaceFileJob.previewJob(rows,this.first-this.offset,
+                job = this.queued == null ? MeshViewRenderer.previewJob(rows,this.first-this.offset,
                     this.page,this.notice,this.folder,this.epoch) : this.queued;
                 if (job == null) {
                     return -1;
                 }
                 this.queued = null;
                 transfer.reset();
+                // [GC:] EN: Reclaim playback debris before a full viewer read, never per directory or thumbnail.
+                // RU: Собрать мусор до чтения файла просмотра, без сборок на каталогах и миниатюрах.
+                if (job[0] && job.length == 6) {
+                    System.gc();
+                }
                 mailbox = new Channel("local",8);
                 this.mailbox = mailbox;
                 this.active = job;
                 this.task = WorkspaceFileJob.run(mailbox,job[0],job[3],job[2],
-                    this.lane + (this.operation == 0 ? 0 : 2));
+                    this.lane + (this.operation == 0 ? 0 : 2),transfer.signal(new Channel("local",1)));
                 if (job[0] && job.length == 6 && transfer.paint(dialog,this.ru)) {
                     return 0;
                 }

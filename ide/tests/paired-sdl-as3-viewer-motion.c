@@ -160,6 +160,10 @@ static void motion_checkpoint(SDL_Renderer *renderer, int step, int repeated, un
 static void motion(SDL_Renderer *renderer)
 {
     static int step, saw_loading, repeated;
+    static unsigned int round; /* EN/RU: Finished model load cycles / завершённые загрузки. */
+    const char *limit = getenv("FVM_TEST_ASSET_ROUNDS");
+    const char *alternate = getenv("FVM_TEST_ASSET_ALTERNATE");
+    const char *model = getenv("FVM_TEST_ASSET_MODEL");
     static unsigned long prior;
     static unsigned int changes, began, load_begin;
     const int embedded = getenv("FVM_TEST_ASSET_EMBEDDED") != NULL;
@@ -183,7 +187,11 @@ static void motion(SDL_Renderer *renderer)
     case 3:
         if (pixel(renderer,209,119) != 0xeaf0f6) { return; }
         load_begin = SDL_GetTicks();
-        choose(getenv("FVM_TEST_ASSET_MODEL") ? getenv("FVM_TEST_ASSET_MODEL") : "/model.smd");
+        if (alternate && round % 2)
+        {
+            model = alternate;
+        }
+        choose(model ? model : "/model.smd");
         break;
     case 4:
         if (pixel(renderer,209,119) == 0xeaf0f6) {
@@ -266,6 +274,19 @@ static void motion(SDL_Renderer *renderer)
             puts("PASS repeated GLB motion selection and playback");
         }
         puts("PASS shared motion file dialog and playback");
+        ++round;
+        if (limit && round < strtoul(limit,NULL,10))
+        {
+            /* EN: Exercise Open on the same live viewer, with the old pose still visible.
+             * RU: Снова открыть файл в том же просмотрщике с видимой предыдущей позой. */
+            prior = viewport(renderer,0);
+            changes = 0;
+            repeated = 0;
+            saw_loading = 0;
+            step = 3;
+            click(248,142);
+            return;
+        }
         close_native_window(renderer);
         break;
     default:

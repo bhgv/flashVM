@@ -1,3 +1,4 @@
+drain 1 7 true
 pending 0
 entered /models entered.obj
 pending 1

@@ -9,6 +9,9 @@
 #include "disvm/heap_settings.h"
 
 
+#define DVM_POOL_LARGE_SLOTS 16U /* EN/RU: Bounded free hints per arena / подсказки для одной арены. */
+
+
 /* [GC:] EN: Private native owner published only after complete initialization.
  * sync protects cursor/headers; raw GC walks require independent quiescence.
  * RU: Частный native-владелец публикуется после полной инициализации. sync
@@ -18,6 +21,7 @@ struct Pool
     Bhdr *arena;        /* Owned arena/header, stable until quiescent destruction. */
     ulong bytes;        /* Native checked extent, not a serialized VM field. */
     Bhdr *cursor;       /* Next-fit search boundary, under sync. */
+    Bhdr *large[DVM_POOL_LARGE_SLOTS]; /* [GC:] Free headers only, under sync / свободные блоки под мьютексом. */
     FVM_PortSync *sync; /* Protects allocation headers, not managed payload. */
     DVM_HeapPoolStats statistics; /* Exact gauges and saturating history, under sync. */
 };

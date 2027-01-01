@@ -98,7 +98,7 @@ package desktop {
         // Null означает чтение, строка содержит снимок исходника или ввод терминала.
         // Необязательный ящик получает исходные записи с их числом.
         // Возвращает "k" после передачи (либо дочитывания при отмене), без склейки.
-        public static function exchange(header:String, body:*, endpoint:String, sink:* = null):String {
+        public static function exchange(header:String, body:*, endpoint:String, sink:* = null, cancelToken:* = null):String {
             var factory:* = Channel;
             var text:* = body;
             var parts:* = [];
@@ -138,13 +138,16 @@ package desktop {
                         }
                         output = parts.join("");
                     } else {
-                        accepted = sink.send("#"+SourceExchange.word(count));
+                        // EN: Do not abandon the named port after a local cancellation.
+                        // RU: При локальной отмене дочитать порт до конца ответа.
+                        accepted = cancelToken == null || cancelToken.pending() == 0;
+                        if (accepted) { accepted = sink.send("#"+SourceExchange.word(count)); }
                         for (index = 0; index < count; index = index + 1) {
                             part = port.recv();
                             if (part == null) {
                                 break;
                             }
-                            if (accepted) {
+                            if (accepted && (cancelToken == null || cancelToken.pending() == 0)) {
                                 accepted = sink.send(part);
                             }
                         }

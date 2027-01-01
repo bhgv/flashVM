@@ -8,6 +8,7 @@ package desktop {
     // EN: One generation's local file handoff, consumed only by the display owner.
     // RU: Передача файла одного поколения, которую читает только владелец интерфейса.
     public final class WorkspaceFileReply {
+        private var cancelToken:* = null; // EN/RU: Sticky cancellation token / односторонний сигнал отмены.
         private var blocks:* = []; // EN/RU: Held copied parts / принятые копии.
         private var expected:Number = -1; // EN/RU: Expected record count / число записей.
         private var received:Number = 0; // EN/RU: Accepted records / принятые записи.
@@ -20,9 +21,32 @@ package desktop {
         private var expires:Number = 0; // EN/RU: Mask typing deadline / ожидание набора маски.
 
 
+        // EN: Bind the fresh per-job signal before starting its producer.
+        // RU: Сохранить новый сигнал запроса до запуска рабочего потока.
+        public function signal(token:*):* {
+            this.cancelToken = token;
+            return token;
+        }
+
+
+        // EN: Only the sender closes the mailbox. Signal before freeing a slot
+        // for the single send that might already have passed the token check.
+        // RU: Ящик закрывает только отправитель. Сначала сообщить об отмене,
+        // затем дать место единственной уже начатой передаче после проверки.
+        public function cancel(mailbox:*):void {
+            var token:* = this.cancelToken;
+            if (token != null && mailbox != null) {
+                token.send(true,1);
+                if (mailbox.pending() > 0) { mailbox.recv(1); }
+                this.cancelToken = null;
+            }
+        }
+
+
         // EN: Drop obsolete fragments before admitting another job.
         // RU: Отбросить старые порции перед новым запросом.
         public function reset():void {
+            this.cancelToken = null;
             this.blocks = [];
             this.expected = -1;
             this.received = 0;

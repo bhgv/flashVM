@@ -4,6 +4,8 @@
  */
 package {
     import desktop.WorkspaceFiles;
+    import desktop.WorkspaceFileReply;
+    import flashvm.Channel;
     import desktop.WorkspaceDialog;
     import flash.display.Sprite;
     import flash.events.Event;
@@ -20,6 +22,7 @@ package {
         // RU: Открыть настоящий диалог и управлять кнопками по индексам списка отображения.
         public function DesktopView() {
             super();
+            this.cancelFull();
             this.stall();
             var dialog:* = new WorkspaceFiles(this.loaded);
             this.addChild(dialog);
@@ -133,7 +136,7 @@ package {
             var ui:* = dialog.view;
             var rows:* = ui.rows;
             var folder:* = rows[0];
-            ui.command("pattern","wait.*");
+            ui.command("unfilter","wait.*");
             dialog.turn();
             dialog.turn();
             ui.command("pattern","*.obj");
@@ -142,7 +145,7 @@ package {
             this.flush(dialog);
             var data:* = dialog.snapshot();
             trace("entered " + data[9] + " " + data[4][0][0]);
-            ui.command("pattern","wait.*");
+            ui.command("unfilter","wait.*");
             dialog.turn();
             this.click(dialog,13);
             trace("cancel pending " + dialog.visible + " " + dialog.turn());
@@ -160,6 +163,22 @@ package {
             var sources:* = {vectors:null};
             var wire:String = owner.request("01234567",false,accept,sources,1);
             trace(accept ? wire.substr(29) : "cancel " + wire.substr(21,8));
+        }
+
+
+        // EN: Model a sender already between checking the signal and sending
+        // into a full local mailbox. Cancellation must leave that send possible.
+        // RU: Отправитель уже проверил сигнал перед отправкой в полный ящик.
+        // После отмены эта последняя передача должна завершиться без ошибки.
+        private function cancelFull():void {
+            var stream:* = new WorkspaceFileReply();
+            var token:* = stream.signal(new Channel("local",1));
+            var box:* = new Channel("local",8);
+            for (var i:Number=0;i<8;i=i+1) { box.send("part",1); }
+            stream.cancel(box);
+            stream.cancel(box);
+            trace("drain " + token.pending() + " " + box.pending() + " " + box.send("last",1));
+            box.close();
         }
 
 

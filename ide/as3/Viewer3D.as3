@@ -4,6 +4,7 @@
  */
 package desktop {
     import flash.display.Sprite;
+    import flash.system.System;
     import flash.geom.Point;
     import flashvm.StyxTerminal;
 
@@ -11,6 +12,7 @@ package desktop {
     // EN: Keep the preview independent of the editor. Never write to the source buffer.
     // RU: Отделить просмотр от редактора. Исходный буфер остаётся без изменений.
     public final class Viewer3D extends Sprite {
+        private var sweep:Boolean = false; // [GC:] EN/RU: Reclaim after callback return / сбор после возврата из обработчика.
         private var shownPlaying:Boolean = false; // EN/RU: Last control state / вид кнопки.
         private var selectingMotion:Boolean = false; // EN/RU: Motion picker / выбор анимации.
         private var motion:* = new ViewerMotion3D(); // EN/RU: Clip clock / часы клипа.
@@ -63,37 +65,13 @@ package desktop {
             this.addEventListener("mouseDown", this.beginPointer);
             this.addEventListener("middleMouseDown", this.beginPointer);
             this.addEventListener("mouseWheel", this.wheel);
-            this.button(12, 12, 118);
-            this.button(138, 12, 110);
-            this.button(256, 12, this.standalone ? 212 : 80);
-            this.button(476, 12, this.standalone ? 132 : 70);
-            for (var i:Number = 0; i < 6; i = i + 1) {
-                this.button(12 + i * 78, 399, 70);
-            }
-            this.button(480, 399, 128);
+            ViewerLayout3D.buttons(viewer,this.buttons,this.clickControl,this.standalone);
             var picker:* = null;
             if (!this.standalone) {
-                this.button(344,12,124);
-                this.button(552,12,56);
-                this.button(550,399,58);
                 picker = new WorkspaceFiles(this.loadFile);
                 this.picker = picker;
                 this.addChild(picker);
             }
-        }
-
-
-        // EN: Add a toolbar button at local x,y with width in pixels, ordered by command.
-        // RU: Добавить кнопку с локальными x,y и шириной в пикселях в порядке команд.
-        private function button(x:Number, y:Number, width:Number):void {
-            var buttons:* = this.buttons;
-            var button:* = new ToolbarButton("", y);
-            button.x = x;
-            button.setWidth(width);
-            button.paper();
-            button.addEventListener("click", this.clickControl);
-            buttons.push(button);
-            this.addChild(button);
         }
 
 
@@ -104,7 +82,7 @@ package desktop {
             if (this.layer == null) {
                 this.build();
             }
-            this.draft = field == null ? "" : field.text;
+            this.draft = !this.standalone || field == null ? "" : field.text;
             this.ru = russian;
             this.visible = true;
             if (this.mesh == null) {
@@ -120,29 +98,37 @@ package desktop {
         }
 
 
-        // EN: Forget the draft, geometry and drawing when the auxiliary window is closed.
-        // RU: Освободить снимок, геометрию и рисунок при закрытии вспомогательного окна.
-        public function close():void {
-            var layer:* = this.layer;
+        // [GC:] EN: Drop both native geometry and all AS roots to this model before collecting.
+        // RU: Удалить нативную геометрию и ссылки AS на эту модель до запуска сборщика.
+        private function unload():void {
             this.endPointer(null);
             var motion:* = this.motion;
             motion.model(null,"","");
-            var picture:* = this.picture;
-            picture.visible = false;
-            this.visible = false;
-            this.draft = "";
-            this.current = "";
             this.mesh = null;
+            this.current = "";
+            this.filename = "";
+            this.boneScreen = [];
             this.cameraDirty = false;
             var nativeMesh:* = this.nativeMesh;
             nativeMesh.clear(this.surface);
-            this.filename = "";
+            this.paint();
+        }
+
+
+        // [GC:] EN: Close the chooser first. Collect after unload returns so its locals are gone.
+        // RU: Сначала закрыть диалог. Собирать после выхода из unload без его локальных ссылок.
+        public function close():void {
+            this.visible = false;
+            this.draft = "";
+            this.sweep = false;
             var picker:* = this.picker;
             if (picker != null) {
                 picker.close();
             }
-            var ink:* = layer.graphics;
-            ink.clear();
+            if (this.layer != null) {
+                this.unload();
+                System.gc();
+            }
         }
 
 
@@ -183,7 +169,20 @@ package desktop {
             }
             var name:String = path.substr(path.lastIndexOf("/") + 1);
             var ext:String = name.substr(name.lastIndexOf(".")).toLowerCase();
-            if (this.selectingMotion || ext == ".bvh" || ext == ".bhv" || ext == ".bip" || ext == ".md5anim" || ext == ".amc") {
+            var clip:Boolean = this.selectingMotion || ext == ".bvh" || ext == ".bhv" ||
+                ext == ".bip" || ext == ".md5anim" || ext == ".amc";
+            var picker:* = this.picker;
+            if (picker != null && picker.visible) {
+                // [GC:] EN: Only a completed VFS model read replaces the rig. Keep it for motion.
+                // RU: Только полный ответ VFS о модели заменяет риг. Для движения он нужен.
+                if (!clip && this.mesh != null && (ext == ".smd" || ext == ".glb" ||
+                    ext == ".obj" || ext == ".ply" || ext == ".stl")) {
+                    this.unload();
+                }
+                System.gc();
+                this.sweep = true;
+            }
+            if (clip) {
                 return this.attachMotion(path,name,text,ext);
             }
             return this.replaceModel(text,name,2);
@@ -205,8 +204,8 @@ package desktop {
             return true;
         }
 
-        // EN: Publish only a fully parsed snapshot; refuse without disturbing camera or mesh.
-        // RU: Показать только проверенный снимок; при отказе сохранить камеру и сетку.
+        // EN: Publish only a fully parsed snapshot. Direct calls retain their rollback model.
+        // RU: Показать только проверенный снимок. Прямые вызовы сохраняют модель при ошибке.
         private function replaceModel(text:String, name:String, id:Number):Boolean {
             var renderer:* = this.nativeMesh;
             var candidate:* = renderer.load(this.surface,text,name,this.standalone);
@@ -252,6 +251,10 @@ package desktop {
                 this.repaintOwner();
             }
             var delay:Number = picker == null ? -1 : picker.turn();
+            if (this.sweep) {
+                this.sweep = false;
+                System.gc();
+            }
             if (motion.playing && (delay < 0 || delay > 33)) {
                 delay = 33;
             }

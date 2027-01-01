@@ -34,9 +34,11 @@ Keeping thousands of blocks live caused repeated prefix scans under the pool
 mutex. A private per-pool cursor now starts the search near the last allocation
 or free. Allocation searches the suffix, then wraps through the prefix once.
 Each interval validates block geometry. Splitting moves no existing headers;
-free makes its validated block the next search start. A full last block wraps
+a small free makes its validated block the next search start. A full last block wraps
 the cursor to the first header. Quiescent destruction clears the cursor together
 with the arena and mutex.
+
+Since 0.3117 the pool records up to sixteen recently released spans of at least 64 KiB including allocator overhead. The [private table](memory/bulk_reuse.inc) stores headers only. A matching aligned size takes precedence over the cursor, even when small metadata has just been freed. Ordinary search can split a remembered block. Allocation invalidates its hint before use and coalescing clears all hints before absorbing headers. A reused address receives a fresh generation. Repeated reads can still require distinct spans for overlapping snapshots.
 
 The cursor and all block metadata use the existing pool mutex. Allocation/refusal,
 generation assignment, invalid-pointer contracts and callback-after-unlock rules
@@ -102,9 +104,15 @@ TSan instruments native C/host/fixture code, not emitted JIT instructions.
 Нового отказа выделения памяти для индекса нет.
 
 Аллокатор начинает поиск от защищённого курсора, при необходимости один раз
-обходит префикс. Удаление указывает на повторно доступный блок; поколения адресов
-не переиспользуются. Заголовки не перемещаются, блоки не объединяются, callbacks
-остаются вне мьютекса. Сырой обход GC по-прежнему требует отдельного покоя.
+обходит префикс. При освобождении небольшого блока курсор указывает на него.
+С версии 0.3117 [таблица](memory/bulk_reuse.inc) хранит до 16 заголовков
+освобождённых блоков от 64 КиБ с учётом накладных расходов. При совпадении
+выровненного размера такой блок выбирается до обхода от курсора. Обычный поиск
+также может разделить этот блок. Перед выделением соответствующая подсказка
+снимается, а перед слиянием смежных блоков удаляются все подсказки.
+При повторном использовании адрес получает новое поколение. Одновременно
+живые снимки по-прежнему могут занимать разные блоки. Обработчики вызываются
+вне мьютекса. Сырой обход GC по-прежнему требует отдельного покоя.
 
 Проверки используют реальные native-объекты, обычные/пакетные корни и реальную
 арену. Измеряется число просмотренных заголовков, а не время; возвращение старых

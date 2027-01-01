@@ -51,7 +51,7 @@ The example prints `1 3`. Each triangle has three independent positions. The fou
 
 ## Result, ownership and limits
 
-A successful call returns true and replaces the receiver's arrays. Invalid input returns false. The line number is one-based, or zero when the text exceeds the budget. A truncated file can report the final line. Use a fresh candidate and discard it after failure because it can contain a partially decoded mesh. The desktop retains its last valid model until a replacement succeeds.
+A successful call returns true and replaces the receiver's arrays. Invalid input returns false. The line number is one-based, or zero when the text exceeds the budget. A truncated file can report the final line. Use a fresh candidate and discard it after failure because it can contain a partially decoded mesh. The [desktop viewer](viewer-3d.md) releases the previous mesh before parsing a fully transferred replacement.
 
 The AS3 reader requires nondegenerate facets and coordinate and normal components of magnitude at most 1,000,000. It reads a single text solid. Binary STL needs ModelIO.
 
