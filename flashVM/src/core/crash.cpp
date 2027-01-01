@@ -80,38 +80,7 @@ void identity(Bytes &out, const void *p)
 }
 
 
-/* Format raw typed values without getters, coercion, graph traversal or script entry. */
-void value(Bytes &out, const FVM_Value &v)
-{
-    text(out, "{\"type\":");
-    integer(out, (unsigned long)v.type);
-    text(out, ",\"value\":");
-    if (v.type == FVM_VALUE_OBJECT)
-    {
-        identity(out, v.object);
-    }
-    else if (v.type == FVM_VALUE_STRING)
-    {
-        quoted(out, v.string, fvm_value_string_size(&v));
-    }
-    else if (v.type == FVM_VALUE_NUMBER)
-    {
-        char b[64];
-        std::sprintf(b, "%.17g", v.number);
-        quoted(out, b, std::strlen(b));
-    }
-    else if (v.type == FVM_VALUE_BOOLEAN)
-    {
-        text(out, v.boolean ? "true" : "false");
-    }
-    else
-    {
-        text(out, "null");
-    }
-    text(out, ",\"primitive_meta\":");
-    identity(out, v.metatable);
-    text(out, "}");
-}
+#include "crash_value.inc"
 
 
 /* A section is copied independently so postmortem storage owns no live VM references. */

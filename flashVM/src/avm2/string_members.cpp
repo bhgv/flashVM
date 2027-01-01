@@ -45,7 +45,8 @@ double ascii_char_code(const char *text, size_t length, double index)
 
 /* EN: Test whether a complete surrogate pair fits in the requested UTF-16 range.
  * RU: Проверить, помещается ли суррогатная пара в заданный диапазон UTF-16. */
-static bool pair_at(const Units &units, size_t at, size_t end)
+template<class Text>
+static bool pair_at(const Text &units, size_t at, size_t end)
 {
     return at + 1 < end && units[at] >= FVM_UTF16_HIGH_SURROGATE_BASE &&
         units[at] <= FVM_UTF16_HIGH_SURROGATE_MAX && units[at + 1] >= FVM_UTF16_LOW_SURROGATE_BASE &&
@@ -55,7 +56,8 @@ static bool pair_at(const Units &units, size_t at, size_t end)
 
 /* EN: Encode a copied range into context-owned WTF-8, keeping lone surrogates and zero bytes.
  * RU: Записать копию диапазона в WTF-8 контекста с одиночными суррогатами и нулевыми байтами. */
-FVM_Result encode_text(Script &script, const Units &units, size_t begin, size_t end, FVM_Value &out)
+template<class Text>
+static FVM_Result encode_units(Script &script, const Text &units, size_t begin, size_t end, FVM_Value &out)
 {
     fvm_detail::vector<char> bytes;
     for (size_t i = begin; i < end; ++i)
@@ -85,6 +87,13 @@ FVM_Result encode_text(Script &script, const Units &units, size_t begin, size_t 
     fvm_value_string_bytes(&borrowed, bytes.begin(), size);
     return fvm_value_to_string(script.context, &borrowed, &out);
 }
+
+/* EN/RU: See string_ranges.hpp. / См. string_ranges.hpp. */
+FVM_Result encode_text(Script &script, const Units &units, size_t begin, size_t end, FVM_Value &out)
+{
+    return encode_units(script, units, begin, end, out);
+}
+
 
 namespace
 {
@@ -129,13 +138,9 @@ unsigned int string_code_at(const FVM_Value &text, size_t bytes, size_t index)
 
 /* [GC:] EN: Read an already numeric index without allocating an owned UTF-16 copy per call.
  * RU: Прочитать по готовому числовому индексу без выделения отдельной копии UTF-16 на вызов. */
-FVM_Result numeric_char_code(Script &script, const FVM_Value &text, size_t limit, double index, FVM_Value &out)
+FVM_Result numeric_char_code(Script &script, const FVM_Value &text, double index, FVM_Value &out)
 {
     const size_t bytes = fvm_string_size(text);
-    if (bytes > limit)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
     size_t units = 0;
     FVM_Result status = script.work.step(bytes);
     if (status == FVM_OK)
@@ -200,217 +205,8 @@ TextMethod string_method(const FVM_Value &key)
 }
 
 
-/* EN: Convert a numeric bound to a clamped position, with optional negative offsets.
- * RU: Ограничить числовую позицию размером строки с возможными отрицательными смещениями. */
-size_t string_position(double value, size_t size, bool relative)
-{
-    if (relative && value < 0)
-    {
-        value = std::ceil(value) + static_cast<double>(size);
-    }
-    if (!(value > 0))
-    {
-        return 0;
-    }
-    return value >= static_cast<double>(size) ? size : static_cast<size_t>(value);
-}
-
-
-/* EN: Compare units at a bounded candidate position, charging every comparison.
- * RU: Сравнить единицы с заданной позиции, учитывая каждое сравнение. */
-FVM_Result text_match(Script &script, const Units &text, const Units &needle, size_t at, bool &equal)
-{
-    equal = false;
-    for (size_t i = 0; i < needle.size(); ++i)
-    {
-        const FVM_Result status = script.work.step();
-        if (status != FVM_OK || text[at + i] != needle[i])
-        {
-            return status;
-        }
-    }
-    equal = true;
-    return FVM_OK;
-}
-
-
-/* EN: Find a UTF-16 substring from the provided bound and direction.
- * RU: Найти подстроку UTF-16 от заданной границы в указанном направлении. */
-FVM_Result text_search(Script &script, const Units &text, const Units &needle, double start,
-                      bool backwards, FVM_Value &out)
-{
-    const size_t first = string_position(start, text.size(), false);
-    if (needle.empty())
-    {
-        fvm_value_number(&out, static_cast<double>(first));
-        return FVM_OK;
-    }
-    if (needle.size() <= text.size())
-    {
-        const size_t last = text.size() - needle.size();
-        size_t at = backwards && first > last ? last : first;
-        while (at <= last)
-        {
-            bool equal;
-            const FVM_Result status = text_match(script, text, needle, at, equal);
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            if (equal)
-            {
-                fvm_value_number(&out, static_cast<double>(at));
-                return FVM_OK;
-            }
-            if (backwards && !at)
-            {
-                break;
-            }
-            at = backwards ? at - 1 : at + 1;
-        }
-    }
-    fvm_value_number(&out, -1);
-    return FVM_OK;
-}
-
-
-/* EN: Compare the first unequal UTF-16 units or the lengths of equal prefixes.
- * RU: Сравнить первые несовпавшие единицы UTF-16 либо длины одинаковых префиксов. */
-FVM_Result compare_text(Script &script, const Units &text, const Units &other, FVM_Value &out)
-{
-    const size_t common = text.size() < other.size() ? text.size() : other.size();
-    for (size_t i = 0; i < common; ++i)
-    {
-        const FVM_Result status = script.work.step();
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        if (text[i] != other[i])
-        {
-            fvm_value_number(&out, static_cast<long>(text[i]) - static_cast<long>(other[i]));
-            return FVM_OK;
-        }
-    }
-    fvm_value_number(&out, text.size() < other.size() ? -1 : text.size() > other.size() ? 1 : 0);
-    return FVM_OK;
-}
-
-
-/* [GC:] EN: Split a copied string into a rooted native Array with a bounded element limit.
- * RU: Разделить копию строки в удерживаемый Array с заданным пределом элементов. */
-FVM_Result text_split(Script &script, const Units &text, const Units &separator, bool absent, size_t limit, FVM_Value &out)
-{
-    FVM_Object *array = 0;
-    FVM_Result status = fvm_array_create_like(script.context, 0, 0, &array, true);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    FVM_ObjectRootScope root(script.context, array);
-    size_t start = 0;
-    for (size_t i = 0; i < limit; ++i)
-    {
-        size_t end = text.size();
-        if (!absent && separator.empty())
-        {
-            if (start == text.size())
-            {
-                break;
-            }
-            end = start + 1;
-        }
-        else if (!absent && separator.size() <= text.size())
-        {
-            for (size_t at = start; at <= text.size() - separator.size(); ++at)
-            {
-                bool equal;
-                status = text_match(script, text, separator, at, equal);
-                if (status != FVM_OK)
-                {
-                    return status;
-                }
-                if (equal)
-                {
-                    end = at;
-                    break;
-                }
-            }
-        }
-        FVM_Value field;
-        status = encode_text(script, text, start, end, field);
-        if (status == FVM_OK)
-        {
-            status = fvm_table_set_index(script.context, array, static_cast<unsigned long>(i), &field);
-        }
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        if (end == text.size())
-        {
-            break;
-        }
-        start = end + separator.size();
-    }
-    fvm_value_undefined(&out);
-    out.type = FVM_VALUE_OBJECT;
-    out.object = array;
-    return FVM_OK;
-}
-
-
-/* EN: Run a character, range or scalar-offset operation with converted bounds.
- * RU: Выполнить операцию над символом, диапазоном или смещением с готовыми границами. */
-FVM_Result text_range(Script &script, TextMethod method, const Units &text, double first, double second, FVM_Value &out)
-{
-    const size_t size = text.size();
-    if (method == CharAt || method == CharCodeAt)
-    {
-        const size_t at = first >= 0 ? string_position(first, size, false) : size;
-        if (method == CharCodeAt)
-        {
-            fvm_value_number(&out, at < size ? static_cast<double>(text[at]) : std::numeric_limits<double>::quiet_NaN());
-            return FVM_OK;
-        }
-        return at < size ? encode_text(script, text, at, at + 1, out) : fvm_value_string(&out, "");
-    }
-    size_t start = string_position(first, size, method == Slice || method == Substr);
-    size_t end = method == Substr ? start + string_position(second, size - start, false) :
-        string_position(second, size, method == Slice);
-    if (method == ScalarCount || method == ScalarOffset)
-    {
-        const size_t limit = method == ScalarOffset ? start : size;
-        size_t at = method == ScalarOffset ? 0 : start;
-        size_t count = 0;
-        while (at < end && count < limit)
-        {
-            const FVM_Result status = script.work.step();
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            at += pair_at(text, at, end) ? 2 : 1;
-            ++count;
-        }
-        fvm_value_number(&out, static_cast<double>(method == ScalarCount ? count : at));
-        return FVM_OK;
-    }
-    if (start > end)
-    {
-        if (method == Substring)
-        {
-            const size_t old = start;
-            start = end;
-            end = old;
-        }
-        else
-        {
-            end = start;
-        }
-    }
-    return encode_text(script, text, start, end, out);
-}
+#include "string_span.inc"
+#include "string_index_operations.inc"
 }
 
 
@@ -467,10 +263,37 @@ FVM_Result Activation::call_string(const FVM_Value &receiver, const FVM_Value &k
     const size_t limit = available_ / sizeof(unsigned int);
     if (method == CharCodeAt && (!count || (args[0].type == FVM_VALUE_NUMBER && !args[0].metatable)))
     {
-        return numeric_char_code(script_, receiver, limit, count ? args[0].number : 0, out);
+        return numeric_char_code(script_, receiver, count ? args[0].number : 0, out);
+    }
+    /* [GC:] EN: Retain the snapshot path for scripted argument coercion.
+     * The primitive indexed path borrows immutable bytes, with no allocation
+     * proportional to receiver size. Charge the same virtual work as before.
+     * RU: Для вызовов скрипта при приведении оставить снимок. При простых
+     * аргументах заимствовать байты с прежним учётом работы без полной копии. */
+    bool borrow = method == CharAt || method == CharCodeAt || method == Slice || method == Substr ||
+        method == Substring || method == IndexOf || method == LastIndexOf ||
+        method == ScalarCount || method == ScalarOffset;
+    for (size_t i = 0; borrow && i < count; ++i)
+    {
+        borrow = args[i].type != FVM_VALUE_OBJECT && !args[i].metatable;
     }
     Units text;
-    FVM_Result status = decode_text(script_, receiver, limit, text);
+    size_t length = 0;
+    FVM_Result status;
+    if (borrow)
+    {
+        const size_t bytes = fvm_string_size(receiver);
+        status = script_.work.step(bytes);
+        if (status == FVM_OK)
+        {
+            status = fvm_context_string_length(script_.context, receiver, bytes, length);
+        }
+    }
+    else
+    {
+        status = decode_text(script_, receiver, limit, text);
+        length = text.size();
+    }
     if (status != FVM_OK)
     {
         return status;
@@ -533,7 +356,7 @@ FVM_Result Activation::call_string(const FVM_Value &receiver, const FVM_Value &k
     }
     const bool uses_delimiter = method == IndexOf || method == LastIndexOf || method == Split;
     const bool absent = method == Split && (!count || args[0].type == FVM_VALUE_UNDEFINED);
-    double numbers[] = {0, static_cast<double>(text.size())};
+    double numbers[] = {0, static_cast<double>(length)};
     Units needle;
     if (uses_delimiter && !absent)
     {
@@ -567,8 +390,16 @@ FVM_Result Activation::call_string(const FVM_Value &receiver, const FVM_Value &k
     if (method == IndexOf || method == LastIndexOf)
     {
         const bool backwards = method == LastIndexOf;
-        const double start = count > 1 ? numbers[1] : backwards ? static_cast<double>(text.size()) : 0;
+        const double start = count > 1 ? numbers[1] : backwards ? static_cast<double>(length) : 0;
+        if (borrow)
+        {
+            return text_search(script_, StringSpan(receiver, length), needle, start, backwards, out);
+        }
         return text_search(script_, text, needle, start, backwards, out);
+    }
+    if (borrow)
+    {
+        return text_range(script_, method, StringSpan(receiver, length), numbers[0], numbers[1], out);
     }
     return text_range(script_, method, text, numbers[0], numbers[1], out);
 }

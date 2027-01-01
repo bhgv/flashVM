@@ -350,7 +350,7 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     }
     if (type == BitmapDataType && core_name(name, "setSmdSkin3D"))
     {
-        return set_smd(target,values.begin(),out);
+        return set_smd(target, values.begin(), count == 3 ? values[2].number : 0, out);
     }
     if (type == BitmapDataType && core_name(name, "solveRig3D"))
     {

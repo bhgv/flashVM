@@ -77,7 +77,7 @@ package desktop {
                     }
                 } else if (section == 6 && fields[0] == "triangles" && fields.length == 1) {
                     if (tail >= 0) {
-                        var fit:* = bitmap.setSmdSkin3D(text.substring(tail),joints.length);
+                        var fit:* = bitmap.setSmdSkin3D(text,joints.length,tail);
                         if (!fit) { return false; }
                         this.nativeFaceCount = fit[4];
                         this.deferred = true;

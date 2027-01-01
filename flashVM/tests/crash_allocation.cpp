@@ -4,6 +4,8 @@
 #include "flashvm/movieclip.h"
 #include "flashvm/gc.h"
 #include <cstdlib>
+#include <cstring>
+#include <string>
 #include <new>
 
 static long allowance = -1;
@@ -246,6 +248,41 @@ int main()
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
+    }
+    /* EN: A model-sized argument must not suppress the original fault.
+     * RU: Аргумент размером с модель не должен скрывать исходный отказ. */
+    if (fvm_crash_clear(c) != FVM_OK || fvm_crash_set_detail(c, FVM_CRASH_DETAIL_NATURAL) != FVM_OK ||
+        fvm_crash_configure(c, FVM_CRASH_BACKTRACE, 0, 0, 0) != FVM_OK)
+    {
+        return EXIT_FAILURE;
+    }
+    {
+        std::string source(27691211, 'x');
+        source[0] = 0;
+        if (fvm_value_string_bytes(&arg, source.data(), source.size()) != FVM_OK)
+        {
+            return EXIT_FAILURE;
+        }
+        FVM_CrashScope scope(c, &name, bytes, sizeof(bytes), 1, &arg);
+        fvm_crash_failure(c, FVM_OUT_OF_MEMORY);
+    }
+    const void *raw = 0;
+    size_t size = 0;
+    size_t frames = 0;
+    FVM_Result fault, diagnostics;
+    if (fvm_crash_info(c, &frames, &fault, &diagnostics) != FVM_OK || frames != 1 ||
+        fault != FVM_OUT_OF_MEMORY || diagnostics != FVM_OK ||
+        fvm_crash_data(c, 0, &raw, &size) != FVM_OK || !raw || size > 65536)
+    {
+        fprintf(stderr, "large fault argument erased the original trace\n");
+        return EXIT_FAILURE;
+    }
+    const std::string json(static_cast<const char *>(raw), size);
+    if (json.find("\"truncated\":true,\"byte_length\":27691211") == std::string::npos ||
+        json.find("\\u0000") == std::string::npos || json.find("\"frames_truncated\":false}") == std::string::npos)
+    {
+        fprintf(stderr, "incomplete large string diagnostics\n");
+        return EXIT_FAILURE;
     }
     fvm_context_destroy(c);
     fvm_runtime_destroy(rt);

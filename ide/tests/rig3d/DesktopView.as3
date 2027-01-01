@@ -50,6 +50,19 @@ package {
                 image.setSmdSkin3D("ink\n0 0 0 0 0 0 0 0 0 1 0 2\nend",2) + " " +
                 image.setSmdSkin3D("ink\n0 0 0 0 0 0 0 0 0 1-0 1\nend",2) + " " +
                 (image.drawModel3D(camera) > 0));
+            // EN: Count supplementary characters in UTF-16 and reject a split pair.
+            // RU: Считать дополнительные символы в UTF-16, отклонить разрезанную пару.
+            var prefix:String = "Я🙂Z";
+            var tagged:String = prefix + tail;
+            var offsetFit:* = image.setSmdSkin3D(tagged,2,prefix.length);
+            trace("smd offset " + (offsetFit[4] == 1) + " " + image.setSmdSkin3D(tagged,2,2) + " " +
+                image.setSmdSkin3D(tagged,2,-1) + " " + image.setSmdSkin3D(tagged,2,0.5) + " " +
+                image.setSmdSkin3D(tagged,2,tagged.length) + " " + (image.drawModel3D(camera) > 0));
+            var multi:String = prefix + prefix;
+            trace("unit view " + multi.length + " " + multi.indexOf("🙂Z") + " " +
+                multi.lastIndexOf("Я🙂") + " " + multi.substring(2,3).charCodeAt(0) + " " +
+                multi.slice(-3,-2).charCodeAt(0) + " " + multi.charAt(1).charCodeAt(0) + " " +
+                multi.scalarCount() + " " + multi.scalarOffset(5) + " " + multi.substr(-4,1));
             var header:String = "version 1\r\nnodes\r\n0 \"root\" -1\r\n1 \"tip\" 0\r\nend\r\nskeleton\r\n" +
                 "time 0\r\n0 0 0 0 0 0 0\r\n1 1 0 0 0 0 0\r\ntime 1\r\n0 0.2 0 0 0 0 0\r\nend\r\ntriangles\r\n";
             var mesh:* = new RigMesh3D();

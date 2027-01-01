@@ -274,7 +274,7 @@ bool smd_normalize(FvmBitmapSkin &skin, double *fit, fvm_detail::vector<FvmPrevi
 
 
 /* [GC:] EN/RU: Contract/Договор — bitmap.hpp. */
-FVM_Result BitmapOperation::set_smd(FVM_Object &target, const FVM_Value *values, FVM_Value &out)
+FVM_Result BitmapOperation::set_smd(FVM_Object &target, const FVM_Value *values, double offset, FVM_Value &out)
 {
     fvm_value_boolean(&out,false);
     FVM_BitmapState *bitmap = fvm_bitmap_pixels(&target);
@@ -287,7 +287,32 @@ FVM_Result BitmapOperation::set_smd(FVM_Object &target, const FVM_Value *values,
     Script &script = frame_.script_;
     FvmBitmapSkin skin;
     skin.bones = static_cast<size_t>(values[1].number);
-    FVM_Result status = smd_triangles(values[0].string,fvm_value_string_size(values),script.work,skin);
+    const size_t size = fvm_value_string_size(values);
+    if (!(offset >= 0 && offset < static_cast<double>(size) && offset == std::floor(offset)))
+    {
+        return FVM_OK;
+    }
+    /* EN: Skip only the header, rejecting a boundary inside a surrogate pair.
+     * RU: Пропустить заголовок, отклонить границу внутри суррогатной пары. */
+    const size_t units = static_cast<size_t>(offset);
+    size_t start = 0;
+    for (size_t i = 0; i < units; ++i)
+    {
+        unsigned long code = 0;
+        if (start >= size || fvm_string_read(values[0].string, size, start, code) != FVM_OK)
+        {
+            return FVM_OK;
+        }
+        if (code >= FVM_UTF16_SUPPLEMENTARY_OFFSET && ++i == units)
+        {
+            return FVM_OK;
+        }
+    }
+    FVM_Result status = script.work.step(start);
+    if (status == FVM_OK)
+    {
+        status = smd_triangles(values[0].string + start, size - start, script.work, skin);
+    }
     if (status != FVM_OK)
     {
         return status == FVM_INVALID_ARGUMENT ? FVM_OK : status;

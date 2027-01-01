@@ -5,6 +5,7 @@
  * проекции, освещения граней и пересборки геометрии в AS при работе GPU.
  */
 #include "bitmap.hpp"
+#include "../core/string_internal.hpp"
 #include "data_literals.hpp"
 #include "../standard/bitmap_rig.hpp"
 #include "../core/value_vector_root_scope.hpp"

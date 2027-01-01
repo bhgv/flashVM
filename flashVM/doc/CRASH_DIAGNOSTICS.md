@@ -1,5 +1,9 @@
 # VM fault diagnostics / диагностика сбоев VM
 
+String previews preserve up to 4096 bytes per JSON value. Longer inputs include `"truncated":true` and the original `byte_length`. Live values are unchanged.
+
+В JSON сохраняются первые 4096 байт каждой строки. Для более длинных строк добавляются `"truncated":true` и исходная длина `byte_length`. Значения в самой ВМ сохраняются полностью.
+
 The C89 API is in `flashvm/crash.h`. Crash action and preservation detail are
 independent context policies, configured outside execution:
 

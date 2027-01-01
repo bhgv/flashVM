@@ -4,6 +4,8 @@ skin move true true true true
 skin clear true false true true true
 smd native true true true true
 smd native reject false false false false false true
+smd offset true false false false false true
+unit view 8 1 4 56898 55357 55357 6 7 Я
 smd native viewer true true true true true
 smd native pose true true
 native blend true false false

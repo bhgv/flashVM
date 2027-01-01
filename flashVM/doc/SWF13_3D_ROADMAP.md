@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3074 · R55.** [AVM2 indexed text and large meshes](STRING_ENCODING_STORAGE.md). Search and slice encoded receivers directly. The shared IDE dialog now loads the 109,728-triangle SMD and plays independent BVH and SMD clips.
+
 **0.3073 · IDE.** [Stream file replies to the common viewer](../../ide/as3/FILE_DIALOG.md). One snapshot assembly, real record progress and counted ASCII indexing; high-polygon acceptance and automatic bulk routing remain open.
 
 **0.3071 · IDE.** [Faster shared file dialog and model loading](../../ide/as3/FILE_DIALOG.md). Native wildcard matching, bounded UTC conversion, retained rows, 120 ms mask coalescing and observed transfer progress.

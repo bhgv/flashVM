@@ -132,11 +132,11 @@ class BitmapOperation
     FVM_Result set_model(FVM_Object &target, const FVM_Value *values, FVM_Value &out, unsigned int arrays);
 
     /* [GC:] EN: Read a counted SMD triangle section and bone count from values
-     * on the owner thread. Return source center, radius and face count in out,
+     * starting at UTF-16 offset on the owner thread. Return center, radius and face count in out,
      * or false without replacing the existing skin.
      * RU: Прочитать секцию треугольников SMD и число костей из values в потоке
-     * владельца. Возвратить центр, радиус и число граней либо false без замены. */
-    FVM_Result set_smd(FVM_Object &target, const FVM_Value *values, FVM_Value &out);
+     * владельца с позиции offset в UTF-16. Возвратить центр, радиус и число граней либо false без замены. */
+    FVM_Result set_smd(FVM_Object &target, const FVM_Value *values, double offset, FVM_Value &out);
 
     /* [GC:] EN: Render the camera on target, return actual path in out. cpu_wire allows native fallback.
      * RU: Вывести модель target камерой camera, записать путь в out. cpu_wire разрешает каркас CPU. */

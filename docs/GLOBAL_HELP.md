@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3074 · R55.** [AVM2 indexed text and large meshes](../flashVM/doc/STRING_ENCODING_STORAGE.md). Search and slice encoded receivers directly. The shared IDE dialog now loads the 109,728-triangle SMD and plays independent BVH and SMD clips.
+
 **0.3073 · IDE.** [Stream file replies to the common viewer](../ide/as3/FILE_DIALOG.md). One snapshot assembly, real record progress and counted ASCII indexing; high-polygon acceptance and automatic bulk routing remain open.
 
 **0.3072 · x64.** [Inlining numeric methods and passing results to Graphics](../flashVM/doc/REGISTER_JIT_ROADMAP.md). [Three-mode tab replay](../ide/as3/MEASURE.md).
