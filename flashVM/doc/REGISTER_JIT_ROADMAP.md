@@ -13,7 +13,7 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3057
+## Remaining work after v0.3062
 
 1. Forward loop results across method returns to Graphics. Support computed
    receivers while preserving authored getters. Resume native execution after
@@ -1853,6 +1853,20 @@ Linux x64 Release, 128 contours per measurement, 501 pairs per case and mode, 18
 | No loop, shape.graphics | 4.1643 | 4.1445 | 1.4427 | 2.886× | 2.873× | 1.0248× |
 
 The first three workloads run 2.23–2.40 times faster than the interpreter. This run shows no consistent speedup over the previous register JIT.
+
+### v0.3062 · Local tests in the x64 plan
+
+The [plan](../src/avm2/register_jit/register_test_plan.inc) combines local loads, equality, negation or Boolean conversion, a copy and a forward branch. A [native helper](../src/avm2/register_jit/register_test_runtime.inc) passes the flag directly without pushing intermediate operands onto the ABC stack. Visible locals are written in order with root barriers. Interior bytecodes retain their entry points. Ordinary execution handles budget and poll boundaries. Loose equality requiring numeric conversion across types, XML handling and metatables retains the existing fallback. The generated region makes one C++ call. Whole-method code generation remains open.
+
+The [test](../tests/avm2_register_predicates.inc) checks both edges, aliased copies, four outputs and every work cutoff in one pass. Run `flashvm_tests_avm2_register_flow --benchmark-predicates` for three medians per case. The paired experiment compared the previous and current JIT on the same Linux x64 Release build. Each combination of two builds, three modes and three cases contributed 501 observations, 9,018 in all. Each SWF runs 1,001 iterations with 22,056 charged actions. Times are medians in ms. The final column is the median of paired old/current register ratios.
+
+| Test | Interpreter | Stack | Register | Interp. / reg. | Stack / reg. | Old reg. / new |
+|---|---:|---:|---:|---:|---:|---:|
+| `null == undefined` | 0.7288 | 0.6213 | 0.3303 | 2.207× | 1.881× | 2.072× |
+| `null === undefined` | 0.7847 | 0.6734 | 0.3867 | 2.029× | 1.741× | 1.898× |
+| `"1" == 1` | 0.8599 | 0.7300 | 0.6504 | 1.322× | 1.122× | 1.245× |
+
+The [IDE tab replay](../../ide/as3/MEASURE.md) measures input and rendering separately.
 
 ## 2. Establish the shared porting contract
 

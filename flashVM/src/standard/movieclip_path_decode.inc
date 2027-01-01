@@ -77,6 +77,26 @@ FVM_Result path(FVM_Context *context, FVM_Object *part, const FVM_Affine &matrix
     {
         return result;
     }
+    /* EN: Reuse the local command stream for new transforms. Every consumer
+     * receives an independent path. Misses still validate the managed records.
+     * RU: Применять новую матрицу к готовым локальным командам. Потребитель
+     * получает собственный контур. При промахе снова проверить записи VM. */
+    OwnedPath local(0);
+    if (native)
+    {
+        const FVM_Path *cached = fvm_movieclip_path::local_path(*commands);
+        if (cached)
+        {
+            result = fvm_path_append(geometry.path, cached, &matrix);
+            if (result == FVM_OK)
+            {
+                *out = geometry.path;
+                geometry.path = 0;
+            }
+            return result;
+        }
+        (void)fvm_path_create(&local.path);
+    }
     Slots::iterator next = commands->indexed.begin();
     for (unsigned long i = 0; i < commands->indexed.size(); ++i)
     {
@@ -87,6 +107,11 @@ FVM_Result path(FVM_Context *context, FVM_Object *part, const FVM_Affine &matrix
         }
         FVM_PathCommand command = {};
         result = decode_path_command(context, entry->second.object, native, command);
+        if (result == FVM_OK && local.path && fvm_path_add(local.path, &command) != FVM_OK)
+        {
+            fvm_path_destroy(local.path);
+            local.path = 0;
+        }
         if (result != FVM_OK || (native && !fvm_path_transform_command(command, &matrix)))
         {
             return result != FVM_OK ? result : FVM_INVALID_ARGUMENT;
@@ -100,6 +125,10 @@ FVM_Result path(FVM_Context *context, FVM_Object *part, const FVM_Affine &matrix
         {
             ++next;
         }
+    }
+    if (local.path)
+    {
+        fvm_movieclip_path::keep_local_path(*commands, local.path);
     }
     if (!native)
     {

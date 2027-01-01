@@ -10,6 +10,7 @@
 #include "../graphics.hpp"
 #include "../debug_frame.hpp"
 #include "../pane_call.h"
+#include "../xml_value.hpp"
 #include "../../jit/mode_internal.hpp"
 #include "../../core/exception_internal.hpp"
 #include "../../core/native_call_guard.hpp"
@@ -72,6 +73,13 @@ struct RegisterLoopFrame
     /* [GC:] EN: Transfer count verified instructions from first through rooted stores in state.
      * RU: Выполнить count проверенных команд от first с записью корней в state. */
     static FVM_Result moves(Invocation &state, size_t first, size_t count);
+
+
+    /* [GC:] EN: Apply flags at first in state and resume on the selected edge.
+     * On a guard miss leave the frame unchanged and resume at first.
+     * RU: Применить флаги с позиции first в state и выбрать продолжение.
+     * При отказе проверки сохранить кадр и продолжить с first. */
+    static FVM_Result test(Invocation &state, size_t first, unsigned int flags);
 
 
     /* [GC:] EN: Resolve the typed call descriptor over the rooted activation in state.

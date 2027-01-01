@@ -1,3 +1,7 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Check curve coverage, retained geometry and serialized MovieClip strokes.
+ * RU: Проверить покрытие кривых, сохранение геометрии и сериализацию штрихов MovieClip.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include "script_stroke_fixture.hpp"
@@ -51,11 +55,21 @@ static void check_hit_hull(FVM_Context *context)
     check_hull(hull && hull->box.x_min == -15 && hull->box.x_max == 7, "include the implicit Move in the hull");
     check_hull(own_hit(context, clip, -16.9, 8.5) && !own_hit(context, clip, 23, 8.25),
         "include the square cap and cull the remote point");
+    const FVM_Path *local = fvm_movieclip_path::local_path(*commands);
+    check_hull(local && fvm_path_count(local) == 2, "keep native scalars for a second query");
     ss_xy(context, clip, "lineTo", 22, 8);
+    check_hull(!fvm_movieclip_path::local_path(*commands), "append discards the old command stream");
     check_hull(hull->box.x_max == 22 && own_hit(context, clip, 23, 8.25), "append extends the previous hull");
+    local = fvm_movieclip_path::local_path(*commands);
+    check_hull(local && fvm_path_count(local) == 3, "decode the complete extended stream");
     const FVM_Affine reflected = {-2, .5, 0, 1, 200, 30};
     check_hull(fvm_movieclip_set_matrix(context, clip, &reflected) == FVM_OK && own_hit(context, clip, 158, 48.5) &&
         !own_hit(context, clip, 138, 48.5), "evaluate the hull after reflection, skew and translation");
+    check_hull(local == fvm_movieclip_path::local_path(*commands), "reuse local commands after a matrix change");
+    const fvm_movieclip_path::Hull before = *hull;
+    fvm_movieclip_path::restore_hull(*commands, before);
+    check_hull(!fvm_movieclip_path::local_path(*commands) && own_hit(context, clip, 158, 48.5),
+        "rollback discards derived commands and restores query results");
     const FVM_Affine too_far = {1, 0, 0, 1, 999999, 0};
     check_hull(fvm_movieclip_set_matrix(context, clip, &too_far) == FVM_OK, "position the clip near the native coordinate limit");
     {

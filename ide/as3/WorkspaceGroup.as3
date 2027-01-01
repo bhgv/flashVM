@@ -19,6 +19,7 @@ package desktop {
         private var body:* = null; // EN/RU: Selected pane / выбранное окно.
         private var sourceBodies:* = []; // EN/RU: Detached source panes for this layout / снятые окна исходников этой раскладки.
         private var paths:* = []; // EN/RU: Open source paths by slot / пути открытых исходников по позиции.
+        private var bySlot:* = []; // EN/RU: Tab records by source slot / записи вкладок по номеру документа.
         private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
         private var sourceClose:Boolean = false; // EN/RU: Selected tab is code / выбрана вкладка кода.
         private var russian:Boolean = false;
@@ -70,26 +71,15 @@ package desktop {
         // EN: Select an admitted sibling. Reuse an ordinary source pane within this layout.
         // RU: Выбрать подтверждённую соседнюю вкладку, переиспользуя окно исходника в этой раскладке.
         public function selectPane(slot:Number):* {
-            var tabs:* = this.tabs;
+            var bySlot:* = this.bySlot;
             var old:* = this.body;
-            var record:* = null;
-            var picked:* = null;
+            var picked:* = bySlot[slot];
             var history:* = this.sourceHistory;
             var paths:* = this.paths;
             var bodies:* = this.sourceBodies;
             var pane:* = null;
             var retain:Boolean = false;
-            if (old == null) {
-                return null;
-            }
-            for (var i:Number = 0; i < tabs.length; i = i + 1) {
-                record = tabs[i];
-                if (record[5] == slot) {
-                    picked = record;
-                    break;
-                }
-            }
-            if (picked == null) {
+            if (old == null || picked == null) {
                 return null;
             }
             retain = history != null && paths[old.slot] != null && paths[old.slot] != "" && picked[6] != "";
@@ -394,6 +384,8 @@ package desktop {
             var record:* = [button, label, Math.round((left - 8) / (wide + 2)), high, selected, slot, "", wide, null, null];
             this.showTabFace(record, wide);
             tabs.push(record);
+            var bySlot:* = this.bySlot;
+            bySlot[slot] = record;
             return button;
         }
     }

@@ -1,0 +1,59 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Fold local predicates and their consumers into a single branch in the
+ * x64 call plan. Keep ordinary entry labels for every interior instruction.
+ * RU: Свернуть локальные предикаты с потребителями в одно ветвление плана
+ * x64. Сохранить штатные метки для входа в середину участка.
+ */
+
+
+/* EN: Recognize a reload of the value just stored at code[pc - 1].
+ * RU: Проверить чтение значения, только что сохранённого в code[pc - 1]. */
+static bool test_reload(const Instruction *code, size_t pc)
+{
+    return code[pc].opcode == GetLocal && code[pc].index == code[pc - 1].index;
+}
+
+
+/* EN: Describe a comparison or Boolean conversion ending in a forward
+ * branch. A copy before the branch may feed the test from either alias.
+ * Return false without changing site on an unrelated load or a partial tail.
+ * RU: Описать сравнение или преобразование в Boolean с прямым переходом.
+ * После копии ветвление может читать любой из двух слотов. При посторонней
+ * загрузке или неполной цепочке вернуть false без изменения site. */
+static bool plan_local_test(const Instruction *code, size_t first, size_t length, RegisterDirectSite &site)
+{
+    if (first + 2 >= length || code[first].opcode != GetLocal)
+    {
+        return false;
+    }
+    unsigned int flags = 0;
+    size_t pc = first + 1;
+    if (code[pc].opcode == GetLocal && pc + 3 < length &&
+        (code[pc + 1].opcode == Equals || code[pc + 1].opcode == StrictEquals) &&
+        code[pc + 2].opcode == SetLocal && test_reload(code, pc + 3))
+    {
+        flags |= FVM_TEST_EQUAL;
+        pc += 4;
+    }
+    if (pc + 2 < length && (code[pc].opcode == Not ||
+        (code[pc].opcode == Coerce && code[pc].index == BooleanType)) &&
+        code[pc + 1].opcode == SetLocal && test_reload(code, pc + 2))
+    {
+        flags |= code[pc].opcode == Not ? FVM_TEST_NOT : FVM_TEST_BOOLEAN;
+        pc += 3;
+    }
+    if (pc + 1 < length && code[pc].opcode == SetLocal && code[pc + 1].opcode == GetLocal &&
+        (test_reload(code, pc + 1) || code[pc + 1].index == code[pc - 1].index))
+    {
+        flags |= FVM_TEST_COPY;
+        pc += 2;
+    }
+    if (pc + 1 >= length || (code[pc].opcode != IfTrue && code[pc].opcode != IfFalse) ||
+        code[pc].index <= pc || code[pc].index >= length)
+    {
+        return false;
+    }
+    const RegisterDirectSite branch = {first, 0, pc + 1, code[pc].index, flags, fvm_pen::None};
+    site = branch;
+    return true;
+}

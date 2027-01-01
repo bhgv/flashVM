@@ -35,6 +35,39 @@ def report_slowest_switch(report, mode, peak):
           f"worker_ms={worker:.3f} ready_ms={ready:.3f} sdl_ms={sdl:.3f} " + " ".join(counters), flush=True)
 
 
+# EN: Each click is sent from the previous presentation. Associate owner work
+# with the following selection, including multiple turns before one capture.
+# RU: Щелчок отправляется из предыдущего показа. Отнести проходы владельца
+# к следующему выбору, включая несколько проходов перед одним захватом.
+def measure_owner(report, mode, selections):
+    if "FVM_PAIRED_OWNER " not in report:
+        return
+    pattern = re.compile(r"^FVM_PAIRED_OWNER start=([\d.]+) input=([\d.]+) input_cpu=([-\d.]+) "
+                         r"dispatch=([\d.]+) dispatch_cpu=([-\d.]+) publish=([\d.]+) publish_cpu=([-\d.]+)$",
+                         re.MULTILINE)
+    samples = []
+    intervals = report.split("Project tab selection ")
+    for previous, current in zip(intervals, intervals[1:]):
+        index = int(current.split(" ", 1)[0])
+        if index <= 2 or index > selections:
+            continue
+        frame = re.search(r"^FVM_PAIRED_FRAME ([\d.]+) ", current, re.MULTILINE)
+        if not frame:
+            continue
+        start = float(frame[1])
+        turns = [tuple(map(float, row)) for row in pattern.findall(previous) if float(row[0]) <= start]
+        if turns:
+            cpu = sum(row[2] for row in turns) if all(row[2] >= 0 for row in turns) else -1
+            samples.append((sum(row[1] for row in turns), cpu, sum(row[3] for row in turns),
+                            sum(row[5] for row in turns), start - turns[0][0], index))
+    if samples:
+        elapsed, cpu, dispatch, publish, span, index = max(samples)
+        print(f"{mode} owner_samples={len(samples)}/{selections - 2} "
+              f"median_input_ms={median(row[0] for row in samples):.3f} slowest_input_selection={index} "
+              f"input_ms={elapsed:.3f} input_cpu_ms={cpu:.3f} dispatch_ms={dispatch:.3f} "
+              f"publish_ms={publish:.3f} owner_to_capture_ms={span:.3f}", flush=True)
+
+
 # EN: Validate the worker handoff and aggregate warm clicks separately for each file.
 # RU: Проверить передачу задания и собрать прогретые замеры отдельно по каждому файлу.
 def measure_switches(report, mode, selections):
@@ -73,6 +106,7 @@ def measure_switches(report, mode, selections):
         if peak is None or elapsed > peak[0]:
             peak = (elapsed, int(marker[1]), outside, *stages, hits)
     report_slowest_switch(report, mode, peak)
+    measure_owner(report, mode, selections)
     for label, rows in samples.items():
         total, outside, capture, submit, worker, ready, sdl, hits = zip(*rows)
         ordered = sorted(total)

@@ -21,7 +21,7 @@ struct RegisterDirectSite
     size_t call;    /* Verified property call or zero for local transfers. */
     size_t exit;    /* Fallthrough after consuming the result. */
     size_t branch;  /* Optional second continuation, zero when absent. */
-    unsigned int leaf;  /* Marked offset of the compiled argument plan, or zero. */
+    unsigned int leaf;  /* Draw descriptor offset or local predicate flags. */
     fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
 };
 
@@ -47,6 +47,11 @@ struct RegisterDrawOutput
     double arguments[FVM_GRAPHICS_NUMERIC_SLOTS]; /* Native parameter order. */
     double locals[FVM_DRAW_SAVED]; /* Last value of each written local. */
 };
+
+
+/* [GC:] EN: Apply a guarded local predicate encoded by plan to the rooted frame.
+ * RU: Проверить локальный предикат plan на удерживаемом кадре frame. */
+FVM_Result enter_register_test(FVM_JitInvocation *frame, unsigned int plan);
 
 
 /* [GC:] EN: Execute the transfer run encoded in span on the calling frame.

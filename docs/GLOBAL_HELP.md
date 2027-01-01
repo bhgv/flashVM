@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3062 · x64.** [Comparisons and branches without the AVM2 stack](../flashVM/doc/REGISTER_JIT_ROADMAP.md) and [time from click to frame capture](../ide/as3/MEASURE.md).
+
 **0.3061 · IDE.** [Large source and model snapshots](../ide/as3/FILE_DIALOG.md). The common file service checks UTF-8 round trips and encodes binary models in native DisVM blocks when available.
 
 **0.3060 · R27/R30.** [Context3D back buffer limits](../flashVM/doc/AVM2_CONTEXT3D_BUFFER_LIMITS.md). SWF26 and newer callers can bound each axis independently during configuration and display scaling.

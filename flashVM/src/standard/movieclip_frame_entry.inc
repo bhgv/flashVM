@@ -52,18 +52,11 @@ bool fvm_movieclip_is_class_prototype(FVM_Object *clip)
     {
         return false;
     }
-    /* Read private state without allocating a temporary key or invoking script. */
-    for (Properties::iterator entry = data->properties.begin(); entry != data->properties.end(); ++entry)
-    {
-        if (entry->first.size() == sizeof(FVM_MOVIECLIP_CLASS_PROTOTYPE_KEY) - 1 &&
-            std::memcmp(entry->first.data(),
-                        FVM_MOVIECLIP_CLASS_PROTOTYPE_KEY,
-                        sizeof(FVM_MOVIECLIP_CLASS_PROTOTYPE_KEY) - 1) == 0)
-        {
-            return entry->second.type == FVM_VALUE_BOOLEAN && entry->second.boolean;
-        }
-    }
-    return false;
+    /* EN: Query the private marker without walking unrelated display fields.
+     * RU: Прочитать внутренний признак без обхода остальных полей клипа. */
+    const FVM_Value *marker = data->properties.get_bytes(FVM_MOVIECLIP_CLASS_PROTOTYPE_KEY,
+        sizeof(FVM_MOVIECLIP_CLASS_PROTOTYPE_KEY) - 1);
+    return marker && marker->type == FVM_VALUE_BOOLEAN && marker->boolean;
 }
 
 

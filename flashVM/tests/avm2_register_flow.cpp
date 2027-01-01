@@ -323,6 +323,9 @@ FVM_Result play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit, R
     return status;
 }
 
+#include "avm2_register_predicates.inc"
+
+
 bool verify(Scenario scenario, bool require, unsigned long count, unsigned long limit,
             const char *answer, const char *preserved)
 {
@@ -402,12 +405,16 @@ int main(int argc, char **argv)
     {
         return fvm_jit_available() && benchmark(OverwrittenBranch, 345015, "15001", "0") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-predicates") == 0)
+    {
+        return fvm_jit_available() && benchmark_predicates() ? 0 : 1;
+    }
     if (measure)
     {
         return fvm_jit_available() && benchmark(Integer, 375015, "75015", "2") &&
             benchmark(MixedNaN, 532481, "33748.5", "2") ? 0 : 1;
     }
-    if (!verify(Integer, require, 1, 0, "15", "17") || !verify(Integer, require, 5, 0, "25", "2") ||
+    if (!verify_predicates() || !verify(Integer, require, 1, 0, "15", "17") || !verify(Integer, require, 5, 0, "25", "2") ||
         !verify(MixedNaN, require, 5, 0, "3", "2") || !verify(MixedOrdered, require, 5, 0, "-0.25", "2") ||
         !verify(MixedNaN, require, 1, 0, "0", "1") ||
         !verify(ShiftWord, require, 5, 0, "-2", "0") ||

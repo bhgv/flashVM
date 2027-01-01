@@ -1852,6 +1852,34 @@ The interpreter to register median ratio was 0.724× and stack to register was 1
 
 At the changed register peak, the [pixel check](../tests/paired-sdl-as3-project-switch.inc) recorded 822.480 ms. The interval from [capture](../../flashVM/src/styxrpc/player_view_damage_raster.inc) to [frame completion](../../flashVM/src/styxrpc/player_view.c) was 221.239 ms. The pixel check runs inside SDL presentation, bounding the time before capture at 601.241–628.989 ms. Capture took 137.048 ms, submission 1.315 ms, worker execution 54.278 ms and the wait for presentation 0.850 ms. The full SDL interval of 27.748 ms extends beyond the pixel check. GC capture and acceptance counters were unchanged in this interval. They increased in 21 of 2048 intervals, with a maximum combined delta of 72.383 ms. The trace cannot separate input processing from scheduling delays before capture.
 
+## v0.3062 · From mouse input to frame capture
+
+[SDL replay](../tests/check_as3_source_tabs.py) with `--measure-tabs --warm-tab-pairs 512`. Linux x64 Release, SDL dummy software output, DisVM fixed to JIT. Both builds used the same v0.3044 player host without media, with the v0.3057 JIT and AS3 view as the baseline and this series applied to the second build. Two sessions per engine and build in alternating build order. Each session included two warmup clicks and 1,024 measured switches between 1 and 151 lines. All 12,288 switches hit the bitmap cache. Checks covered the gutter, visible project rows, search, saved and discarded edits. Some runs overlapped with builds and other tests.
+
+Times are ms from click injection to the pixel check. The first median is for the original build. Remaining columns describe the changed build.
+
+| Mode | Previous median | Median | p95 | p99 | Maximum |
+|---|---:|---:|---:|---:|---:|
+| Interpreter | 12.245 | 10.3115 | 25.336 | 57.118 | 626.675 |
+| Stack JIT | 13.238 | 11.2830 | 33.590 | 85.255 | 547.134 |
+| Register JIT | 11.639 | 12.2945 | 38.214 | 80.402 | 809.777 |
+
+Register speedup by median was 0.839× over the interpreter and 0.918× over the stack JIT. Previous/current register ratios of 0.750× and 1.179× in the two pairs show a reversal across sessions.
+
+### Before capture
+
+With `FVM_PAIRED_FRAME_TIMING`, [window owner stamps](../../flashVM/src/styxrpc/player_view_owner_time.inc) separate input from subsequent dispatch and publication. On click 294 of the second register run, 635.707 ms elapsed from input start to capture. Input including synchronous handlers took 632.195 ms with 631.794 ms on the thread clock. Dispatch took 3.129 ms and publication 0.156 ms. Capture took 18.050 ms, submission 0.299 ms, rasterization 60.026 ms and result delivery 0.824 ms. Injection during the previous SDL presentation and the pixel test during the next one enclose additional work outside these phases. GC capture and acceptance counters did not advance on this click. The older 822.480 ms sample lacks internal stamps.
+
+A separate method trace over 1,024 clicks peaked at 358.729 ms. Inside 334.633 ms of input, picking on press took 3.304 ms, press handling 112.452 ms, picking on release 74.581 ms, release and click handling 142.346 ms. AS3 methods accounted for 225.313 ms within those intervals excluding double counting of nested calls. On another click the first pick alone took 185.806 ms. The slow click had the usual 87 calls, 8,796 steps and 293 fused predicates for that direction.
+
+The [layout](WorkspaceLayout.as3) rules out ordinary targets before scanning palettes, visits only populated groups and skips raising the active group again when replacing its pane. The [group](WorkspaceGroup.as3) looks up a tab by slot. The [geometry cache](../../flashVM/src/standard/movieclip_path_decode.inc) reuses private native contours in local coordinates until mutation, rollback or destruction. This costs storage for the decoded path. Comparing traces of 92 and 1,024 clicks, median ordinary ABC handler calls fell from 8,848.5 to 5,724 and method calls from 90 to 87.
+
+### Single-process control
+
+A diagnostic build switched mode before each short/long pair, rotating through six orders. After excluding 42 clicks we retained 510 pairs per mode. Full medians in interpreter, stack and register order were 13.101 / 12.909 / 13.139 ms and input medians were 5.571 / 5.655 / 5.681 ms. Speedups of 0.997× and 0.982× show no consistent whole-switch improvement.
+
+An additional entry count over 612 clicks per mode showed 87 method cache hits per click for both JITs, with no recompilation or method-level fallback. The stack JIT had 87 native entries and the register JIT typically 108 or 124 including internal regions. Thousands of handlers still run inside generated code. Picking, event processing and presentation consume substantial time across modes. On the same host an independent sequence of 700,000 integer multiply-adds before input ranged from a median near 1.06 ms to 29.584 ms. Median subsequent input was 4.429 ms for control times under 1 ms and 17.176 ms for 5 ms or more. This indicates strong variation in host throughput. The cause of each individual outlier remains open. Mode rotation and the control loop were experimental only.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

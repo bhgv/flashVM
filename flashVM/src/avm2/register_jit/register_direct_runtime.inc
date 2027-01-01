@@ -21,6 +21,9 @@ static bool direct_interval(const Invocation &state, size_t count)
 }
 
 
+#include "register_test_runtime.inc"
+
+
 /* [GC:] EN: Use a rooted destination for each move, in program order so
  * later pairs can depend on earlier writes. No polling, allocation or guest
  * execution separates a read and its write. Charge the exact ABC count.
@@ -48,8 +51,24 @@ FVM_Result RegisterLoopFrame::moves(Invocation &state, size_t first, size_t coun
     for (size_t pc = first; pc < exit; pc += 2)
     {
         const Instruction &load = state.operations[pc];
-        const FVM_Value &value = load.opcode == GetLocal ? activation.locals_[load.index] : load.literal;
-        activation.store_local(state.operations[pc + 1].index, value);
+        const size_t target = state.operations[pc + 1].index;
+        if (load.opcode == PushNull || load.opcode == PushFalse || load.opcode == PushTrue)
+        {
+            FVM_Value literal;
+            if (load.opcode == PushNull)
+            {
+                default_value(ObjectType, literal);
+            }
+            else
+            {
+                fvm_value_boolean(&literal, load.opcode == PushTrue);
+            }
+            activation.store_local(target, literal);
+        }
+        else
+        {
+            activation.store_local(target, load.opcode == GetLocal ? activation.locals_[load.index] : load.literal);
+        }
     }
     state.steps += count;
     state.next = exit;

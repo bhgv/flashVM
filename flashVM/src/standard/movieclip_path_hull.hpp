@@ -35,6 +35,18 @@ struct Hull
 const Hull *retained_hull(const FVM_Object &commands);
 
 
+/* EN: Borrow validated, untransformed scalars until the private table changes.
+ * RU: Заимствовать проверенные локальные координаты до изменения внутренней таблицы. */
+const FVM_Path *local_path(const FVM_Object &commands);
+
+
+/* EN: Adopt a complete local path for commands on success, clearing the caller's
+ * pointer. On refusal the caller still owns path. Neither operation invokes script.
+ * RU: Забрать готовый локальный контур commands при успехе и обнулить указатель.
+ * При отказе path остаётся у вызывающего. Скрипты не вызываются. */
+void keep_local_path(FVM_Object &commands, FVM_Path *&path);
+
+
 /* EN: Attach an optional derived envelope after publication of a native path.
  * Allocation failure leaves the command table usable through ordinary replay.
  * RU: Прикрепить производные границы после публикации нативного контура.

@@ -17,6 +17,7 @@ size_t transfer_end(const Instruction *code, size_t first, size_t length,
     {
         switch (code[pc].opcode)
         {
+        case PushTrue: case PushFalse: case PushNull:
         case GetLocal: case PushUndefined: case PushString:
         case PushByte: case PushShort: case PushInt: case PushUInt: case PushDouble:
             pc += 2;
@@ -39,6 +40,7 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 }
 
 
+#include "register_test_plan.inc"
 #include "register_draw_loop.inc"
 #include "register_draw_x64.inc"
 #include "register_draw_successor.inc"
@@ -56,6 +58,14 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     FVM_JitCode *group = 0;
     for (size_t pc = 1; pc + 1 < method.length && actions < FVM_JIT_MAX_ACTIONS; ++pc)
     {
+        RegisterDirectSite branch;
+        if (actions + 1 < FVM_JIT_MAX_ACTIONS && plan_local_test(code, pc, method.length, branch))
+        {
+            sites.push_back(branch);
+            actions += 2;
+            pc = branch.exit - 1;
+            continue;
+        }
         const size_t end = transfer_end(code, pc, method.length, gates);
         if (end - pc >= 2 * FVM_AVM2_MOVE_MIN_PAIRS)
         {
@@ -161,6 +171,11 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
     {
         const size_t descriptor = site.leaf ? site.leaf : site.call * fvm_pen::OperationCount + site.pen;
         entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_draw>, static_cast<unsigned int>(descriptor)));
+    }
+    else if (site.branch)
+    {
+        const unsigned int plan = static_cast<unsigned int>(site.first) + site.leaf * FVM_JIT_MAX_ACTIONS;
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_test>, plan));
     }
     else
     {

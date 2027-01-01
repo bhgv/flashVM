@@ -239,7 +239,7 @@ static void paired_frame_finish(double start)
 
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include "player_view_raster.inc"
-
+#include "player_view_owner_time.inc"
 #endif
 #include "player_view_window.inc"
 #endif
@@ -340,11 +340,15 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         unsigned long revision;
         unsigned int bounds[4];
         unsigned long before_input = view->seen_input;
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        OwnerStamp begin = owner_stamp(view), pumped, dispatched;
+#endif
         if (update_window(view, context, root, &viewport) < 0)
         {
             return -1;
         }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+        pumped = owner_stamp(view);
         if (!view->stage_bound && view->drag_key && view->displayed_scene == input_revision(context, "sceneRevision"))
         {
             advance_drag_input(view);
@@ -388,6 +392,9 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         {
             return -1;
         }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        dispatched = owner_stamp(view);
+#endif
         if (fvm_desktop_window_sync_stage(view->window, context) != FVM_OK)
         {
             return -1;
@@ -396,6 +403,10 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         if (!stage_publication(view, context, advanced || before_input != view->seen_input))
         {
             return -1;
+        }
+        if (view->trace_frames && before_input != view->seen_input)
+        {
+            owner_time(begin, pumped, dispatched, owner_stamp(view));
         }
 #endif
         revision = input_revision(context, "frameRevision");

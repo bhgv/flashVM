@@ -14,19 +14,48 @@ namespace
 {
 
 
-/* EN: Retire a plain table's derived geometry. / RU: Освободить производные границы таблицы. */
+/* [GC:] EN: Keep only native coordinates alongside the private bounds. A rollback
+ * saves the Hull base by value, never this pointer. No managed edges are retained.
+ * RU: Вместе с границами хранить только нативные координаты. Для отката
+ * копируется базовая часть Hull без указателя. Ссылок на объекты VM нет. */
+struct Geometry : Hull
+{
+    FVM_Path *local; /* Optional decoded path in the clip's local coordinates. */
+
+
+    /* EN: Start with the validated bounds of source and an empty cache.
+     * RU: Скопировать проверенные границы source, пока без контура. */
+    explicit Geometry(const Hull &source) : Hull(source), local(0)
+    {
+    }
+
+
+    /* EN: Drop derived coordinates before mutation or reclamation.
+     * RU: Отбросить координаты перед изменением команд или освобождением. */
+    void invalidate()
+    {
+        fvm_path_destroy(local);
+        local = 0;
+    }
+};
+
+
+/* EN: Retire the bounds and path of the released command table.
+ * RU: Освободить границы и контур удаляемой таблицы команд. */
 void release_hull(void *pointer)
 {
-    delete static_cast<Hull *>(pointer);
+    Geometry *geometry = static_cast<Geometry *>(pointer);
+    geometry->invalidate();
+    delete geometry;
 }
 
 
 /* EN: Identify native-only geometry by its release callback and ordinary table kind.
  * RU: Определить нативные границы по функции освобождения и типу обычной таблицы. */
-Hull *owned_hull(const FVM_Object &commands)
+Geometry *owned_hull(const FVM_Object &commands)
 {
     return commands.resource_kind == FVM_RESOURCE_PLAIN_OBJECT && commands.release_resource == release_hull ?
-        static_cast<Hull *>(commands.resource) : 0;
+        static_cast<Geometry *>(commands.resource) : 0;
 }
 }
 
@@ -86,11 +115,32 @@ const Hull *retained_hull(const FVM_Object &commands)
 
 
 /* EN/RU: See movieclip_path_hull.hpp. / См. movieclip_path_hull.hpp. */
+const FVM_Path *local_path(const FVM_Object &commands)
+{
+    const Geometry *geometry = owned_hull(commands);
+    return geometry && geometry->valid && geometry->local &&
+        fvm_path_count(geometry->local) == commands.indexed.size() ? geometry->local : 0;
+}
+
+
+/* EN/RU: See movieclip_path_hull.hpp. / См. movieclip_path_hull.hpp. */
+void keep_local_path(FVM_Object &commands, FVM_Path *&path)
+{
+    Geometry *geometry = owned_hull(commands);
+    if (geometry && geometry->valid && !geometry->local && path && fvm_path_count(path) == commands.indexed.size())
+    {
+        geometry->local = path;
+        path = 0;
+    }
+}
+
+
+/* EN/RU: See movieclip_path_hull.hpp. / См. movieclip_path_hull.hpp. */
 void keep_hull(FVM_Object &commands, const Hull &hull)
 {
     if (hull.valid && hull.populated && !commands.resource && !commands.release_resource)
     {
-        Hull *saved = new (std::nothrow) Hull(hull);
+        Geometry *saved = new (std::nothrow) Geometry(hull);
         if (saved)
         {
             commands.resource = saved;
@@ -103,8 +153,9 @@ void keep_hull(FVM_Object &commands, const Hull &hull)
 /* EN/RU: See movieclip_path_hull.hpp. / См. movieclip_path_hull.hpp. */
 void extend_hull(FVM_Object &commands, const FVM_PathCommand &command)
 {
-    if (Hull *saved = owned_hull(commands))
+    if (Geometry *saved = owned_hull(commands))
     {
+        saved->invalidate();
         saved->add(command);
     }
 }
@@ -113,9 +164,10 @@ void extend_hull(FVM_Object &commands, const FVM_PathCommand &command)
 /* EN/RU: See movieclip_path_hull.hpp. / См. movieclip_path_hull.hpp. */
 void restore_hull(FVM_Object &commands, const Hull &saved)
 {
-    if (Hull *hull = owned_hull(commands))
+    if (Geometry *hull = owned_hull(commands))
     {
-        *hull = saved;
+        hull->invalidate();
+        static_cast<Hull &>(*hull) = saved;
     }
 }
 }

@@ -15,6 +15,7 @@ package desktop {
         public var activeSlot:Number = 0; // EN/RU: Visible focused slot / видимое окно с фокусом.
         private var buttons:*; // EN/RU: Shelf targets by slot / ярлыки по номерам окон.
         private var tabs:*; // EN/RU: Tab targets by slot / вкладки по номерам окон.
+        private var groupKeys:* = []; // EN/RU: Occupied group IDs / номера созданных групп.
         private var groups:*; // EN/RU: MDI roots by Limbo group ID / корни MDI по номерам групп Limbo.
         private var paneRoots:*; // EN/RU: Root display object for a visible slot / корневой объект видимого окна.
         private var taskDetails:*; // EN/RU: Copied title, extent and dock state / копии заголовка, размера и состояния.
@@ -307,6 +308,11 @@ package desktop {
         // EN: Return the auxiliary window behind a shelf button.
         // RU: Найти вспомогательное окно по кнопке полки.
         public function paletteTarget(target:*):* {
+            // EN: Only palette cards created by palette() can match. Tabs are plain sprites.
+            // RU: В palette() создаются лишь кнопки ToolbarButton. Вкладки имеют тип Sprite.
+            if (!(target is ToolbarButton)) {
+                return null;
+            }
             var companions:* = this.companions;
             var pair:* = null;
             for (var key:Number = 41; key <= 60; key = key + 1) {
@@ -524,9 +530,10 @@ package desktop {
         public function dismissTabMenus(target:*):Boolean {
             var groups:* = this.groups;
             var group:* = null;
+            var keys:* = this.groupKeys;
             var changed:Boolean = false;
-            for (var index:Number = 1; index <= 8; index = index + 1) {
-                group = groups[index];
+            for (var index:Number = 0; index < keys.length; index = index + 1) {
+                group = groups[keys[index]];
                 if (group != null) {
                     changed = group.dismissTabMenu(target) || changed;
                 }
@@ -691,6 +698,7 @@ package desktop {
             var details:* = this.taskDetails;
             var group:* = null;
             var groupKey:Number = 0;
+            var keys:* = this.groupKeys;
             if (key >= 151 && key <= 153) {
                 dialog.addDescriptor(id, wire);
                 return;
@@ -712,6 +720,9 @@ package desktop {
                 groupKey = key == 28 ? 8 : key - 12;
                 group = new WorkspaceGroup(key, this.signed(left), this.signed(top) + 40, wide, high,
                     title, parentId == 4 || Math.floor(style / 268435456) % 2 == 1);
+                if (groups[groupKey] == null) {
+                    keys.push(groupKey);
+                }
                 groups[groupKey] = group;
                 plane.addChild(group);
             } else if (parentId >= 5 && parentId <= 12 && key >= 30 && key <= 37) {
@@ -897,7 +908,20 @@ package desktop {
             var roots:* = this.paneRoots;
             var root:* = roots[slot];
             var pane:* = null;
+            var previous:Number = this.activeSlot;
             this.activeSlot = slot;
+            // EN: A retained switch replaces the body of the frontmost group.
+            // The old pane is already detached. Other windows keep their focus state.
+            // RU: Смена вкладки заменяет содержимое передней группы. Прежняя панель
+            // уже снята, остальным окнам менять подсветку не требуется.
+            if (deferShelf && panes[previous] == null && panes[slot] != null && root is WorkspaceGroup &&
+                this.sameTabGroup(previous, slot)) {
+                pane = panes[slot];
+                pane.highlight(true);
+                this.shelfFocus = slot;
+                this.front = root.rootKey;
+                return;
+            }
             for (var item:Number = 1; item <= 8; item = item + 1) {
                 pane = panes[item];
                 if (pane != null) {
