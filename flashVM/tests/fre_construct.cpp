@@ -183,6 +183,9 @@ bool exercise_bitmap(bool guest, FREObject &bitmap)
 }
 
 
+#include "fre_geometry.inc"
+
+
 /* [GC:] EN: Check error outputs, sparse length and packed values, restoring
  * the independent root even after an explicit collection in private dispatch.
  * RU: Проверить выходы отказа, разреженную длину и элементы; удержать корень
@@ -229,6 +232,7 @@ bool exercise(uint32_t argc, FREObject argv[], FREObject &out)
     CHECK(exercise_bytes(argc != 0, byte));
     FREObject bitmap = 0;
     CHECK(exercise_bitmap(argc != 0,bitmap));
+    CHECK(exercise_geometry(argc != 0));
     FREObject items[] = {text,0,obj,sparse,byte,bitmap};
     CHECK(FRENewObject(name("Array"),6,items,&out,&exception) == FRE_OK && exception == sentinel);
     if (!argc)
@@ -387,8 +391,8 @@ bool direct(FVM_Context *owner, unsigned scenario)
 {
     CHECK(fvm_standard_install(owner) == FVM_OK);
     FVM_Value result;
-    probe.short_budget = scenario == 2 || scenario == 6;
-    CHECK(fvm_fre_invoke(owner,&probe,scenario >= 5 ? bitmap_budget : scenario ? budget : create,0,0,0,&result) == FVM_OK && probe.valid);
+    probe.short_budget = scenario == 2 || scenario == 6 || scenario == 8;
+    CHECK(fvm_fre_invoke(owner,&probe,scenario >= 7 ? geometry_budget : scenario >= 5 ? bitmap_budget : scenario ? budget : create,0,0,0,&result) == FVM_OK && probe.valid);
     if (!scenario)
     {
         CHECK(returned(result));
@@ -396,6 +400,11 @@ bool direct(FVM_Context *owner, unsigned scenario)
     else if (probe.short_budget)
     {
         CHECK(result.type == FVM_VALUE_NULL);
+    }
+    else if (scenario == 7)
+    {
+        CHECK(result.type == FVM_VALUE_OBJECT && result.object->resource_kind == FVM_RESOURCE_RECTANGLE);
+        CHECK(result.object->prototype && result.object->properties.get("x")->number == 0);
     }
     else if (scenario == 5)
     {
@@ -423,7 +432,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned i = 0; i < 7; ++i)
+    for (unsigned i = 0; i < 9; ++i)
     {
         if (i == 4 && !fvm_jit_available())
         {
@@ -443,6 +452,10 @@ int main()
         if (i == 5 || i == 6)
         {
             config.memory_limit_bytes = 3*sizeof(FVM_Value)+4U-(i == 6 ? 1U : 0U);
+        }
+        if (i == 7 || i == 8)
+        {
+            config.memory_limit_bytes = 6*sizeof(FVM_Value)-(i == 8 ? 1U : 0U);
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
         {

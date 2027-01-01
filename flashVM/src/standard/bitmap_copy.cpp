@@ -1,5 +1,6 @@
 /* FlashVM: clipped BitmapData pixel copying, optional alpha masks and source-over composition. */
-#include "bitmap_state.hpp"
+#include "bitmap_transfer.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../core/native_call_guard.hpp"
 #include <cmath>
 #include <cstring>
@@ -108,6 +109,22 @@ fvm_bitmap_copy_pixels(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_V
         fvm_value_number(out, -1);
         return FVM_OK;
     }
+    return fvm_bitmap_transfer(*self,*input,alpha,box,destination,alpha_point,
+        n > 5 && boolean(args[5]),static_cast<size_t>(-1),0);
+}
+
+
+/* [GC:] EN/RU: Contract in bitmap_transfer.hpp. / Договор в bitmap_transfer.hpp. */
+FVM_Result fvm_bitmap_transfer(FVM_Object &self, const FVM_BitmapState &source,
+    const FVM_BitmapState *alpha, const double *box, const double *destination,
+    const double *alpha_point, bool merge, size_t budget, FVM_ExecutionWorkScope *work)
+{
+    FVM_BitmapState *target = fvm_bitmap_pixels(&self);
+    const FVM_BitmapState *input = &source;
+    if (!target || target->disposed || input->disposed || (alpha && alpha->disposed))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     for (unsigned i = 0; i < 4; ++i)
     {
         if (!coordinate(box[i]))
@@ -182,43 +199,86 @@ fvm_bitmap_copy_pixels(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_V
         return FVM_OK;
     }
     unsigned width = (unsigned)(right - left), height = (unsigned)(bottom - top);
-    fvm_detail::vector<unsigned char> snapshot((size_t)width * height * 4);
-    /* Read all input and mask pixels first, including when either aliases the destination. */
-    for (unsigned y = 0; y < height; ++y)
+    merge = merge || !target->transparent;
+    const size_t count = static_cast<size_t>(width)*height;
+    const size_t src = static_cast<size_t>(sy+top)*input->width + static_cast<size_t>(sx+left);
+    const size_t dst = static_cast<size_t>(dy+top)*target->width + static_cast<size_t>(dx+left);
+    const size_t mask = alpha ? static_cast<size_t>(ay+top)*alpha->width + static_cast<size_t>(ax+left) : 0;
+    const bool plain = !alpha && !merge;
+    const bool snapshot = !plain && (target == input || target == alpha);
+    if (snapshot && count > budget/4U)
     {
-        for (unsigned x = 0; x < width; ++x)
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (work)
+    {
+        const FVM_Result charged = work->step(count);
+        if (charged != FVM_OK)
         {
-            unsigned char *pixel = snapshot.begin() + ((size_t)y * width + x) * 4;
-            std::memcpy(pixel,
-                        input->pixels.begin() + ((size_t)(sy + top + y) * input->width + (size_t)(sx + left + x)) * 4,
-                        4);
-            if (alpha)
-            {
-                unsigned mask =
-                    alpha->pixels[((size_t)(ay + top + y) * alpha->width + (size_t)(ax + left + x)) * 4 + 3];
-                pixel[3] = (unsigned char)((pixel[3] * mask + 127) / 255);
-            }
+            return charged;
         }
     }
-    bool merge = !target->transparent || (n > 5 && boolean(args[5]));
-    for (unsigned y = 0; y < height; ++y)
+    /* EN: Only overlapping composition needs a complete input snapshot.
+     * Allocate before requesting a stage refresh. Plain overlapping copies
+     * use directional rows and memmove in each row.
+     * RU: Снимок нужен только при совмещении с наложением. Выделить до
+     * запроса показа. При простом копировании выбирать порядок строк
+     * и применять memmove в строке. */
+    fvm_detail::vector<unsigned char> saved(snapshot ? count*4U : 0);
+    if (work && fvm_bitmap_publish_write(self) != FVM_OK)
     {
-        for (unsigned x = 0; x < width; ++x)
+        return FVM_ERROR;
+    }
+    if (plain)
+    {
+        const bool reverse = target == input && dst > src;
+        for (unsigned row = 0; row < height; ++row)
         {
-            const unsigned char *pixel = snapshot.begin() + ((size_t)y * width + x) * 4;
-            unsigned char *destination_pixel =
-                target->pixels.begin() + ((size_t)(dy + top + y) * target->width + (size_t)(dx + left + x)) * 4;
-            if (merge)
+            const size_t y = reverse ? height-1U-row : row;
+            std::memmove(target->pixels.begin()+(dst+y*target->width)*4U,
+                input->pixels.begin()+(src+y*input->width)*4U,width*4U);
+        }
+        return FVM_OK;
+    }
+    for (unsigned pass = 0; pass <= (snapshot ? 1U : 0U); ++pass)
+    {
+        for (unsigned y = 0; y < height; ++y)
+        {
+            for (unsigned x = 0; x < width; ++x)
             {
-                compose(destination_pixel, pixel);
-            }
-            else
-            {
-                std::memcpy(destination_pixel, pixel, 4);
-            }
-            if (!target->transparent)
-            {
-                destination_pixel[3] = 255;
+                const size_t offset = (static_cast<size_t>(y)*width+x)*4U;
+                unsigned char pixel[4];
+                if (!pass)
+                {
+                    std::memcpy(pixel,input->pixels.begin()+(src+y*input->width+x)*4U,4);
+                    if (alpha)
+                    {
+                        const unsigned a = alpha->pixels[(mask+y*alpha->width+x)*4U+3U];
+                        pixel[3] = static_cast<unsigned char>((pixel[3]*a+127U)/255U);
+                    }
+                    if (snapshot)
+                    {
+                        std::memcpy(saved.begin()+offset,pixel,4);
+                        continue;
+                    }
+                }
+                else
+                {
+                    std::memcpy(pixel,saved.begin()+offset,4);
+                }
+                unsigned char *output = target->pixels.begin()+(dst+y*target->width+x)*4U;
+                if (merge)
+                {
+                    compose(output,pixel);
+                }
+                else
+                {
+                    std::memcpy(output,pixel,4);
+                }
+                if (!target->transparent)
+                {
+                    output[3] = 255;
+                }
             }
         }
     }

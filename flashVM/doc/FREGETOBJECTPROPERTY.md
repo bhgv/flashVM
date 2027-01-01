@@ -1,5 +1,7 @@
 # FREGetObjectProperty
 
+[Point and Rectangle](FRENEWOBJECT.md) report FRE_TYPE_OBJECT. Only finite own coordinates x and y, plus width and height on Rectangle, are accessible. No getters, setters or watchers run.
+
 [FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). FRE_TYPE_BITMAPDATA exposes width and height in pixels and Boolean transparent. Writes return FRE_READ_ONLY. Disposed bitmaps and outstanding acquisitions give FRE_ILLEGAL_STATE.
 
 [Русский](FREGETOBJECTPROPERTY.ru.md) · [FRE adapter](FRE_ADAPTER.md#properties) · [API index](API_INDEX.md)

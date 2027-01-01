@@ -22,6 +22,8 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | --- | --- |
 | getPixel, getPixel32 | x, y. Return a Number with unsigned RGB24 or ARGB32 |
 | setPixel, setPixel32 | x, y, color. Return null. The first preserves alpha and the second replaces it |
+| fillRect | Rectangle and ARGB32. Round each edge to the nearest pixel with ties to even. Return null |
+| copyPixels | Source BitmapData, source Rectangle and destination Point. Optional alpha BitmapData, mask origin Point and Boolean mergeAlpha follow. Return null |
 | clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
 | scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
@@ -30,7 +32,9 @@ The callback holds a GC root for the result of `clone` and may return it to Acti
 
 For `N` pixels, scrolling reserves 4N bytes. Flood filling also checks N/8 bytes rounded up for marks and up to 2N size_t elements during stack growth. These temporary buffers are released on return. A clone accounts for 4N bytes, all retained model arrays and two [FVM_Value](../include/flashvm/value.h#L26) records. An insufficient budget returns FRE_INSUFFICIENT_MEMORY with the original pixels and output arguments unchanged. [Exact limit tests](../tests/fre_bitmap_operations.inc).
 
-Coordinates are exact signed 32-bit Numbers in pixels from the top left. Color is an exact unsigned 32-bit Number. Outside the image reads return zero and writes have no effect. Opaque alpha stays 255. Reads see writes immediately. A locked image defers presentation until unlock. Single-pixel calls avoid a full bitmap allocation. The [SWF 51 test](../tests/fre_bitmap_data.cpp) makes coordinate tokens, writes a color, reads it through a second token for the same bitmap and checks restoration of the original pixel.
+Single-pixel and scroll coordinates are exact signed 32-bit Numbers in pixels from the top left. Color is an exact unsigned 32-bit Number. Outside the image reads return zero and writes have no effect. Opaque alpha stays 255. Reads see writes immediately. A locked image defers presentation until unlock. Single-pixel calls avoid a full bitmap allocation. The [SWF 51 test](../tests/fre_bitmap_data.cpp) makes coordinate tokens, writes a color, reads it through a second token for the same bitmap and checks restoration of the original pixel.
+
+Pass [Point and Rectangle](FRENEWOBJECT.md) with direct numeric coordinates in the Int32 range for region methods. Copy coordinates round down. The mask and mask origin accept null. The default origin is (0, 0). Clipping accounts for all three bitmaps. Source alpha is multiplied by mask alpha. A true mergeAlpha or opaque destination selects source-over. Masking or blending when the destination aliases an input needs a snapshot at four bytes per clipped pixel. Plain copies to transparent bitmaps need no snapshot. [Overlap tests](../tests/fre_bitmap_transfer.inc).
 
 ## ByteArray
 

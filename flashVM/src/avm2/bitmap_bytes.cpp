@@ -10,6 +10,8 @@
 #include "host_bindings.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/bitmap_region.hpp"
+#include "../standard/bitmap_transfer.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "flashvm/stage.h"
 #include <algorithm>
 #include <cmath>
@@ -30,6 +32,26 @@ double pixel_boundary(double value)
 }
 
 
+/* EN: Clip prevalidated coordinates with AVM2 rounding for both callers.
+ * RU: Обрезать проверенные координаты с округлением AVM2 для обоих путей. */
+void bounds(FVM_BitmapRegion &region, const FVM_BitmapState &pixels)
+{
+    const double left = std::max(pixel_boundary(region.box[0]), 0.0);
+    const double top = std::max(pixel_boundary(region.box[1]), 0.0);
+    const double right = std::min(pixel_boundary(region.box[0] + region.box[2]),
+                                  static_cast<double>(pixels.width));
+    const double bottom = std::min(pixel_boundary(region.box[1] + region.box[3]),
+                                   static_cast<double>(pixels.height));
+    if (left < right && top < bottom)
+    {
+        region.sx = region.dx = static_cast<unsigned>(left);
+        region.sy = region.dy = static_cast<unsigned>(top);
+        region.width = static_cast<unsigned>(right - left);
+        region.height = static_cast<unsigned>(bottom - top);
+    }
+}
+
+
 /* [GC:] EN: Read both bounds of rectangle, round each and find the part inside bitmap.
  * RU: Прочитать и округлить обе границы rectangle, затем обрезать по bitmap. */
 FVM_Result clip_pixel_rectangle(FVM_Object &bitmap, FVM_Object &rectangle,
@@ -46,19 +68,7 @@ FVM_Result clip_pixel_rectangle(FVM_Object &bitmap, FVM_Object &rectangle,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const double left = std::max(pixel_boundary(region.box[0]), 0.0);
-    const double top = std::max(pixel_boundary(region.box[1]), 0.0);
-    const double right = std::min(pixel_boundary(region.box[0] + region.box[2]),
-                                  static_cast<double>(pixels->width));
-    const double bottom = std::min(pixel_boundary(region.box[1] + region.box[3]),
-                                   static_cast<double>(pixels->height));
-    if (left < right && top < bottom)
-    {
-        region.sx = region.dx = static_cast<unsigned>(left);
-        region.sy = region.dy = static_cast<unsigned>(top);
-        region.width = static_cast<unsigned>(right - left);
-        region.height = static_cast<unsigned>(bottom - top);
-    }
+    bounds(region,*pixels);
     return FVM_OK;
 }
 
@@ -181,12 +191,42 @@ FVM_Result bitmap_pixels_bytes(Script &script, FVM_Object &bitmap, FVM_Object &r
 /* [GC:] EN/RU: See bitmap.hpp. / См. bitmap.hpp. */
 FVM_Result bitmap_fill_rectangle(FVM_Object &bitmap, FVM_Object &rectangle, uint32_t color, FVM_Value &out)
 {
-    FVM_BitmapRegion region;
-    FVM_BitmapState *pixels = 0;
-    const FVM_Result result = clip_pixel_rectangle(bitmap, rectangle, region, pixels);
+    const char *const fields[] = {"x", "y", "width", "height"};
+    double box[4];
+    const FVM_Result result = fvm_geometry_detail::numbers(bitmap.owner, &rectangle, fields, 4, box);
     if (result != FVM_OK)
     {
         return result;
+    }
+    fvm_value_undefined(&out);
+    return fvm_bitmap_fill_box(bitmap,box,color,0);
+}
+}
+
+
+/* [GC:] EN/RU: See bitmap_transfer.hpp. / См. bitmap_transfer.hpp. */
+FVM_Result fvm_bitmap_fill_box(FVM_Object &bitmap, const double *box, uint32_t color,
+    FVM_ExecutionWorkScope *work)
+{
+    FVM_BitmapState *pixels = fvm_bitmap_pixels(&bitmap);
+    if (!pixels || pixels->disposed)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_BitmapRegion region;
+    std::copy(box,box+4,region.box);
+    fvm_avm2::bounds(region,*pixels);
+    if (work)
+    {
+        if (!region.width || !region.height)
+        {
+            return FVM_OK;
+        }
+        const FVM_Result charged = work->step(static_cast<size_t>(region.width)*region.height);
+        if (charged != FVM_OK || fvm_bitmap_publish_write(bitmap) != FVM_OK)
+        {
+            return charged == FVM_OK ? FVM_ERROR : charged;
+        }
     }
     const unsigned char rgba[] = {
         static_cast<unsigned char>(color >> 16),
@@ -197,13 +237,11 @@ FVM_Result bitmap_fill_rectangle(FVM_Object &bitmap, FVM_Object &rectangle, uint
     for (unsigned y = 0; y < region.height; ++y)
     {
         unsigned char *row = pixels->pixels.begin() +
-            (static_cast<size_t>(region.dy + y) * pixels->width + region.dx) * PixelSize;
+            (static_cast<size_t>(region.dy + y) * pixels->width + region.dx) * sizeof(uint32_t);
         for (unsigned x = 0; x < region.width; ++x)
         {
-            std::copy(rgba, rgba + PixelSize, row + x * PixelSize);
+            std::copy(rgba, rgba + sizeof(uint32_t), row + x * sizeof(uint32_t));
         }
     }
-    fvm_value_undefined(&out);
-    return fvm_bitmap_publish_write(bitmap);
-}
+    return work ? FVM_OK : fvm_bitmap_publish_write(bitmap);
 }

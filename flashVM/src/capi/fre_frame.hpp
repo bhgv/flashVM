@@ -7,6 +7,7 @@
 #ifndef FVM_FRE_FRAME_HPP
 #define FVM_FRE_FRAME_HPP /* Private scope / Внутренняя область. */
 #include "fre_values_private.hpp"
+#include "fre_geometry.hpp"
 #include "flashvm/utf8.h"
 #include "../details/hash_table.hpp"
 #include "../gc/common/value_buffer.hpp"
@@ -149,7 +150,7 @@ struct Frame
             fvm_value_number(&value, input.number);
         }
         else if (input.type == FVM_VALUE_OBJECT && owner && (byte_argument(owner, input) || bitmap_argument(owner, input) ||
-            collection_type(owner, input) != FRE_TYPE_OBJECT || plain_argument(owner, input)))
+            collection_type(owner, input) != FRE_TYPE_OBJECT || plain_argument(owner, input) || geometry_fields(owner, input)))
         {
             value = input;
         }

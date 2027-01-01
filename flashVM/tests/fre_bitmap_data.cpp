@@ -224,6 +224,7 @@ bool exercise(uint32_t argc, FREObject argv[])
 
 
 #include "fre_bitmap_operations.inc"
+#include "fre_bitmap_transfer.inc"
 
 
 /* EN: Return the current bitmap token or simulate an extension exception.
@@ -233,7 +234,7 @@ FREObject edit(FREContext, void *, uint32_t argc, FREObject argv[])
     if (probe.action == Operations)
     {
         FREObject copy = 0;
-        probe.valid = argc && operations(argv[0],copy);
+        probe.valid = argc && transfers(argv[0]) && operations(argv[0],copy);
         return copy;
     }
     probe.valid = exercise(argc, argv);
@@ -293,6 +294,7 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
     CHECK(fvm_fre_context_create(extension, 0, &instance) == FVM_OK);
     CHECK(fvm_fre_context_function(instance, "edit", 4, &fn) == FVM_OK);
     CHECK(scratch_budget(owner));
+    CHECK(transfer_budget(owner));
     FVM_Value args[4], out;
     args[0] = object(fn);
     fvm_value_undefined(args+1);

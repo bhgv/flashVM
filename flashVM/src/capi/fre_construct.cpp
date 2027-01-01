@@ -14,6 +14,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/numeric_constants.h"
 #include "../standard/base_state.hpp"
+#include "../standard/geometry_state.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "../standard/bitmap_pixel_constants.h"
 #include "../standard/movieclip_storage.hpp"
@@ -23,7 +24,7 @@
 namespace
 {
 using fvm_fre::Frame;
-enum ClassKind { PlainObject, Array, ByteArray, BitmapData }; /* Trusted builtin identities / Встроенные типы. */
+enum ClassKind { PlainObject, Array, ByteArray, BitmapData, Point, Rectangle }; /* Trusted builtin identities / Встроенные типы. */
 
 
 /* EN: Match an exact bounded UTF-8 class name; never resolve guest classes.
@@ -48,6 +49,16 @@ FREResult select_class(const uint8_t *name, ClassKind &kind)
     {
         kind = PlainObject;
     }
+    else if (!std::strcmp(bytes,"Point") || !std::strcmp(bytes,"flash.geom.Point") ||
+        !std::strcmp(bytes,"flash.geom::Point"))
+    {
+        kind = Point;
+    }
+    else if (!std::strcmp(bytes,"Rectangle") || !std::strcmp(bytes,"flash.geom.Rectangle") ||
+        !std::strcmp(bytes,"flash.geom::Rectangle"))
+    {
+        kind = Rectangle;
+    }
     else if (!std::strcmp(bytes, "flash.utils.ByteArray") || !std::strcmp(bytes, "flash.utils::ByteArray") ||
         !std::strcmp(bytes, "ByteArray"))
     {
@@ -63,6 +74,85 @@ FREResult select_class(const uint8_t *name, ClassKind &kind)
         return FRE_NO_SUCH_NAME;
     }
     return FRE_OK;
+}
+
+
+/* [GC:] EN: Check both directions of the installed class/prototype link.
+ * Initialize own numeric fields directly. No guest setter, setEmpty or
+ * replacement constructor may run while an FRE extension holds tokens.
+ * RU: Проверить обе ссылки между встроенным классом и прототипом.
+ * Записать числовые поля напрямую. Пока расширение удерживает токены,
+ * не вызывать сеттер, setEmpty или заменённый конструктор. */
+FREResult construct_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectangle,
+    uint32_t argc, FREObject argv[], FREObject *out)
+{
+    const unsigned count = rectangle ? 4U : 2U;
+    if (argc > count)
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    FVM_Value numbers[4];
+    for (unsigned i = 0; i < count; ++i)
+    {
+        fvm_value_number(numbers+i,0);
+        if (i < argc)
+        {
+            const FVM_Value *argument = frame.find(argv[i]);
+            if (!argument || !fvm_fre::coordinate_value(*argument))
+            {
+                return argument ? FRE_TYPE_MISMATCH : FRE_INVALID_OBJECT;
+            }
+            numbers[i] = *argument;
+        }
+    }
+    const fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::const_iterator found = frame.owner->constructors.find(
+        rectangle ? "flash.geom.Rectangle" : "flash.geom.Point");
+    const FVM_NativeEntry *entry = found == frame.owner->constructors.end() ? 0 : &found->second;
+    FVM_Object *klass = entry ? entry->root : 0;
+    if (!klass || klass->owner != frame.owner || klass->metatable || entry->userdata != klass ||
+        klass->resource_kind != (rectangle ? FVM_RESOURCE_RECTANGLE_CLASS : FVM_RESOURCE_POINT_CLASS) ||
+        fvm_geometry_callback_id(entry->callback) != (rectangle ? 1200U : 1100U) ||
+        klass->constructable.callback != entry->callback || klass->accessors.get_entry("prototype") ||
+        klass->watchers.get_entry("prototype"))
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    const FVM_Value *link = klass->properties.get("prototype");
+    FVM_Object *base = link && link->type == FVM_VALUE_OBJECT ? link->object : 0;
+    const FVM_Value *back = base ? base->properties.get("constructor") : 0;
+    if (!base || base->owner != frame.owner || base->metatable || !back ||
+        back->type != FVM_VALUE_OBJECT || back->object != klass || base->accessors.get_entry("constructor") ||
+        base->watchers.get_entry("constructor"))
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    if (frame.available < (count+2U)*sizeof(FVM_Value))
+    {
+        return FRE_INSUFFICIENT_MEMORY;
+    }
+    FVM_Object *instance = 0;
+    FVM_Result status = work.step(count);
+    if (status == FVM_OK)
+    {
+        status = fvm_object_create(frame.owner,&instance);
+    }
+    if (status != FVM_OK)
+    {
+        return fvm_fre_collections::result(status);
+    }
+    FVM_ObjectRootScope root(frame.owner,instance);
+    instance->resource_kind = rectangle ? FVM_RESOURCE_RECTANGLE : FVM_RESOURCE_POINT;
+    instance->prototype = base;
+    for (unsigned i = 0; i < count; ++i)
+    {
+        instance->properties.set(fvm_fre::coordinate_name(i),numbers[i]);
+    }
+    const FREResult stored = frame.store(fvm_movieclip_storage::object(instance),out,true);
+    if (stored == FRE_OK)
+    {
+        frame.available -= count*sizeof(FVM_Value);
+    }
+    return stored;
 }
 
 
@@ -328,6 +418,10 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
+        if (kind == Point || kind == Rectangle)
+        {
+            return construct_geometry(*frame, work, kind == Rectangle, argc, argv, object);
+        }
         if (kind == ByteArray)
         {
             return construct_bytes(*frame, work, argc, object);

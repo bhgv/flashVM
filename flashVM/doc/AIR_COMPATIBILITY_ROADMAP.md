@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3017 · R55.** [Point and Rectangle](FRENEWOBJECT.md) for [fillRect and copyPixels](FRECALLOBJECTMETHOD.md#bitmapdata) with clipping, alpha masks and overlap.
+
 **0.3014 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#bytearray) supports 29 ByteArray methods including readMultiByte, writeMultiByte and toString.
 
 **0.3012 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#bytearray) supports 26 ByteArray methods including zlib, DEFLATE and LZMA compression and decompression.

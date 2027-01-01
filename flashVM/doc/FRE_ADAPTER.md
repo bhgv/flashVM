@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3017 · R55.** [Point and Rectangle](FRENEWOBJECT.md) for [fillRect and copyPixels](FRECALLOBJECTMETHOD.md#bitmapdata) with clipping, alpha masks and overlap.
+
 **0.3009 · R55.** [BitmapData operations from FRE extensions](FRECALLOBJECTMETHOD.md#bitmapdata). Added clone, scroll and floodFill. Arbitrary guest methods remain open.
 
 **0.3005 · R55.** [FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). Four methods and three read-only properties. General guest and remote calls remain open.
@@ -47,7 +49,7 @@ Inspect the type with [FREGetObjectType](FREGETOBJECTTYPE.md). NULL represents A
 | Array / Vector | [FREGetArrayLength](FREGETARRAYLENGTH.md), [FREGetArrayElementAt](FREGETARRAYELEMENTAT.md) | Supply from AVM2 |
 | Object | [FREGetObjectProperty](FREGETOBJECTPROPERTY.md), [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) | Supply from AVM2 |
 
-FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects other than supported ordinary Object, Array, Vector, ByteArray and BitmapData, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
+FRE string lengths in bytes **include** the terminating zero. Embedded zero bytes survive. Double, Bool and UTF-8 require an exact type match. Objects other than supported ordinary Object, Point, Rectangle, Array, Vector, ByteArray and BitmapData, undefined and unpaired surrogates in the arguments give [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) before the callback runs.
 
 A [context](../src/capi/fre_context.cpp) accepts up to 4096 unique functions and up to 1024 UTF-8 bytes per name or type excluding the terminator. The [value store](../src/capi/fre_values.cpp) limits each invocation to 64 MiB or a smaller nonzero memory_limit_bytes. It counts the argc × sizeof(FREObject) array, sizeof([FVM_Value](../include/flashvm/value.h#L26)) per non-null token and copied strings including the terminator. This is a payload limit excluding container overhead. One nonrecycling counter supplies context and value tokens through UINTPTR_MAX.
 
@@ -60,7 +62,7 @@ The [AVM2 test](../tests/fre_context.cpp) passes a Function into ABC for SWF 9 a
 
 [FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.md)
 
-Since v0.2972 a context keeps a private primitive copy or a separate GC pin for an admitted local Object, Array, Vector, ByteArray or BitmapData. Each callback receives a fresh token; object reads gain another frame root. Objects retain identity, not a deep copy. The initial value is null and NULL clears it. VM destruction clears object slots before a detached finalizer; primitives remain available. The native pointer is independent. Never retain the FREObject itself. Saving an object costs sizeof([FVM_Value](../include/flashvm/value.h#L26)), reading one costs two sizeof([FVM_Value](../include/flashvm/value.h#L26)); copied strings include their terminators. Initializer and finalizer budgets are separate. Failure preserves the previous slot. [Object regression](../tests/fre_properties.cpp) covers two independent pins, budget refusal, explicit GC and detach.
+Since v0.2972 a context keeps a private primitive copy or a separate GC pin for an admitted local Object, Point, Rectangle, Array, Vector, ByteArray or BitmapData. Each callback receives a fresh token; object reads gain another frame root. Objects retain identity, not a deep copy. The initial value is null and NULL clears it. VM destruction clears object slots before a detached finalizer; primitives remain available. The native pointer is independent. Never retain the FREObject itself. Saving an object costs sizeof([FVM_Value](../include/flashvm/value.h#L26)), reading one costs two sizeof([FVM_Value](../include/flashvm/value.h#L26)); copied strings include their terminators. Initializer and finalizer budgets are separate. Failure preserves the previous slot. [Object regression](../tests/fre_properties.cpp) covers two independent pins, budget refusal, explicit GC and detach.
 
 [UTF-8, GC, rollback](../tests/fre_script_data.cpp) · [API](../src/capi/fre_script_data.cpp).
 

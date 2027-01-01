@@ -1,5 +1,7 @@
 # FREGetObjectType
 
+[Point и Rectangle](FRENEWOBJECT.ru.md) имеют тип FRE_TYPE_OBJECT. Доступны собственные конечные координаты x и y, а у Rectangle также width и height. Геттеры, сеттеры и наблюдатели не вызываются.
+
 [English](FREGETOBJECTTYPE.md) · [Адаптер FRE](FRE_ADAPTER.ru.md)
 
 Определить тип аргумента, чтобы выбрать функцию чтения. Адаптер FlashVM

@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+[Point и Rectangle](FRENEWOBJECT.ru.md) имеют тип FRE_TYPE_OBJECT. Доступны собственные конечные координаты x и y, а у Rectangle также width и height. Геттеры, сеттеры и наблюдатели не вызываются.
+
 [Доступ FRE к пикселям BitmapData](FRECALLOBJECTMETHOD.ru.md). Для FRE_TYPE_BITMAPDATA доступны width и height в пикселях и логическое transparent. Запись возвращает FRE_READ_ONLY. Освобождённый растр и захваченное представление дают FRE_ILLEGAL_STATE.
 
 [English](FRESETOBJECTPROPERTY.md) · [Адаптер FRE](FRE_ADAPTER.ru.md#properties) · [API](API_INDEX.ru.md)

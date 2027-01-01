@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+[Геометрия FRE](../flashVM/tests/fre_geometry.inc) · 4 или 6 записей FVM_Value на Point либо Rectangle. [Копирование с маской](../flashVM/tests/fre_bitmap_transfer.inc) · до 4 байт на видимый пиксель для снимка.
+
 [Цветные модели PLY в IDE](../ide/tutorials/viewer-3d-ply.ru.md) · 768 КиБ, 12 288 вершин, 4096 треугольников. [Тест](../flashVM/tests/model_preview_ply.inc).
 
 [Общие проекции вершин для CPU и GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md). На угол двоичного STL запрашиваются дополнительно два uint16 и одна тройка double в пределах прежнего бюджета импорта. При нехватке остатка используется развёрнутый путь. [Сравнение кадров на границе](../flashVM/tests/model_preview_glb.cpp).

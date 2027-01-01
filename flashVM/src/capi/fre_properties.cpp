@@ -87,7 +87,8 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     }
     out.bytes = fvm_avm2::byte_array(frame->owner, *entry);
     const bool bitmap = fvm_fre::bitmap_argument(frame->owner, *entry);
-    if (!out.bytes && !bitmap && !fvm_fre::plain_argument(frame->owner, *entry))
+    const unsigned coordinates = fvm_fre::geometry_fields(frame->owner, *entry);
+    if (!out.bytes && !bitmap && !coordinates && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -116,6 +117,18 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
         out.value = &out.scalar;
         return fvm_fre::bitmap_property(*entry,out.key.c_str(),write,out.scalar);
     }
+    if (coordinates)
+    {
+        unsigned index = 0;
+        while (index < coordinates && out.key != fvm_fre::coordinate_name(index))
+        {
+            ++index;
+        }
+        if (index == coordinates || entry->object->methods.find(out.key) != entry->object->methods.end())
+        {
+            return FRE_NO_SUCH_NAME;
+        }
+    }
     out.object = entry->object;
     FVM_Object &object = *out.object;
     if (object.accessors.get_entry(out.key) || object.watchers.get_entry(out.key))
@@ -137,6 +150,10 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     if (!out.value)
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (coordinates && !fvm_fre::coordinate_value(*out.value))
+    {
+        return FRE_TYPE_MISMATCH;
     }
     return write && (flags & FVM_PROPERTY_READ_ONLY) ? FRE_READ_ONLY : FRE_OK;
 }
@@ -196,6 +213,11 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         if (property.bytes)
         {
             return fvm_fre::write_byte_property(frame, *property.bytes, property.key.c_str(), *entry);
+        }
+        if ((property.object->resource_kind == FVM_RESOURCE_POINT ||
+             property.object->resource_kind == FVM_RESOURCE_RECTANGLE) && !fvm_fre::coordinate_value(*entry))
+        {
+            return FRE_TYPE_MISMATCH;
         }
         FVM_Value stored = *entry;
         const size_t cost = stored.type == FVM_VALUE_STRING ? stored.string_size + 1U : 0U;

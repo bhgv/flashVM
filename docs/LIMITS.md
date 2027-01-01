@@ -1,5 +1,7 @@
 # Component limit register
 
+[FRE geometry](../flashVM/tests/fre_geometry.inc) · 4 or 6 FVM_Value records per Point or Rectangle. [Masked copies](../flashVM/tests/fre_bitmap_transfer.inc) · up to 4 bytes per clipped pixel for a snapshot.
+
 [Colored PLY models in the IDE](../ide/tutorials/viewer-3d-ply.md) · 768 KiB, 12,288 vertices, 4096 triangles. [Test](../flashVM/tests/model_preview_ply.inc).
 
 [Shared point projections for CPU and GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Binary STL indexing allows two uint16 values and one double triple per corner within the same import budget. Smaller headroom selects the expanded path. [Boundary frame comparisons](../flashVM/tests/model_preview_glb.cpp).

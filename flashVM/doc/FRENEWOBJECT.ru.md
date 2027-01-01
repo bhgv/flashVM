@@ -2,7 +2,7 @@
 
 [English](FRENEWOBJECT.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Доступ к Array](FREGETARRAYELEMENTAT.ru.md)
 
-Создаёт новый встроенный Object, Array, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
+Создаёт новый встроенный Object, Array, Point, Rectangle, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -16,6 +16,8 @@ FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 
 - `Object`: ноль аргументов либо один AS null; новый обычный Object с исходным встроенным прототипом. API свойств по-прежнему допускает только существующие собственные данные.
 - `Array`: без аргументов — пустой. Один Number задаёт точную целую разреженную длину (0..4294967295) без выделения пропусков. Остальные списки аргументов копируют допустимые текущие локальные токены в собственные элементы, включая AS null. Строки копируются в VM с точной длиной, включая внутренний ноль. Ссылки на объекты сохраняют идентичность.
+
+- `flash.geom.Point` и `flash.geom.Rectangle` принимают до двух и четырёх конечных Number соответственно. Поля x, y, width и height следуют в этом порядке, пропущенные значения равны нулю. Допустимы короткие имена и разделитель `::`. Объекты имеют встроенные прототипы и тип FRE_TYPE_OBJECT. Разрешены прямые [чтение](FREGETOBJECTPROPERTY.ru.md) и [запись](FRESETOBJECTPROPERTY.ru.md) собственных числовых полей. Дополнительные свойства и вычисляемые границы исключены. На поля, токен и корень отводится четыре либо шесть записей [FVM_Value](../include/flashvm/value.h#L26). [Проверка лимитов и сборки мусора](../tests/fre_geometry.inc).
 
 - `flash.utils.ByteArray` (также `flash.utils::ByteArray` и `ByteArray`): без аргументов создаёт пустой локальный буфер в big-endian с position=0 и defaultObjectEncoding текущего домена AVM2 (AMF3 при прямом вызове хоста). Затем [задать длину](FRESETOBJECTPROPERTY.ru.md) и заполнить через [FREAcquireByteArray](FREACQUIREBYTEARRAY.ru.md).
 

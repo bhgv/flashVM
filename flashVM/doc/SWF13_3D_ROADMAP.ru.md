@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3017 · R55.** [Point и Rectangle](FRENEWOBJECT.ru.md) для [fillRect и copyPixels](FRECALLOBJECTMETHOD.ru.md#bitmapdata) с отсечением, альфа-маской и перекрытием.
+
 **0.3016 · R17.** [Цветные модели PLY в IDE](../../ide/tutorials/viewer-3d-ply.ru.md)
 
 **0.3015 · R17.** [Общие проекции вершин для CPU и GLES](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md). Для двоичного STL построение карты не меняет нормали и порядок граней.

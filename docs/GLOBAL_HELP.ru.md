@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3017 · R55.** [Point и Rectangle](../flashVM/doc/FRENEWOBJECT.ru.md) для [fillRect и copyPixels](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata) с отсечением, альфа-маской и перекрытием.
+
 [Цветные модели PLY в IDE](../ide/tutorials/viewer-3d-ply.ru.md)
 
 [Общие проекции вершин для CPU и GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md)
