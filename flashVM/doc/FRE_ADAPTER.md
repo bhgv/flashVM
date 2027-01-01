@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3009 · R55.** [BitmapData operations from FRE extensions](FRECALLOBJECTMETHOD.md#bitmapdata). Added clone, scroll and floodFill. Arbitrary guest methods remain open.
+
 **0.3005 · R55.** [FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). Four methods and three read-only properties. General guest and remote calls remain open.
 
 [Русский](FRE_ADAPTER.ru.md) · [AIR runtime](AIR_RUNTIME.md#fre) · [C API](API_INDEX.md) · [R55 tasks](AIR_COMPATIBILITY_ROADMAP.md)

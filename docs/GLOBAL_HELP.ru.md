@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Операции с BitmapData из расширения FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata)
+
 [Проверка 3D-драйвера IDE](../flashVM/doc/STYX_RPC_PLAYER.ru.md#mesh-renderer)
 
 [Миниатюры изображений и моделей](../ide/as3/FILE_DIALOG.ru.md)

@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3009 · R55.** [Операции с BitmapData из расширения FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Добавлены clone, scroll и floodFill. Произвольные методы гостя пока не поддерживаются.
+
 **0.3005 · R55.** [Доступ FRE к пикселям BitmapData](FRECALLOBJECTMETHOD.ru.md). Четыре метода и три свойства только для чтения. Произвольный код гостя и удалённые вызовы остаются открыты.
 
 [English](FRE_ADAPTER.md) · [Среда AIR](AIR_RUNTIME.ru.md#fre) · [C API](API_INDEX.ru.md) · [Задачи R55](AIR_COMPATIBILITY_ROADMAP.ru.md)

@@ -1,5 +1,7 @@
 # AIR и SWF 44–51: дорожная карта совместимости R49–R55
 
+**0.3009 · R55.** [Операции с BitmapData из расширения FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Добавлены clone, scroll и floodFill. Произвольные методы гостя пока не поддерживаются.
+
 **0.2999 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) поддерживает 22 метода ByteArray. Перенос readBytes и writeBytes использует общую с AVM2 проверку границ и копирование с учётом перекрытия.
 
 **0.2996 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) поддерживает 20 методов ByteArray. Добавлены Float, Double, UTF и UTFBytes с проверкой границ до изменения массива и позиции.

@@ -1,5 +1,7 @@
 # Component limit register
 
+[BitmapData operations from FRE extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md#bitmapdata). Clone accounting includes working pixels and 3D arrays. Scroll and fill validate temporary storage before pixel edits.
+
 [Image and model thumbnails](../ide/as3/FILE_DIALOG.md) · 88 × 48, up to 192 KiB for images and 4 MiB of decoded RGBA. IDE models up to 32 KiB. At most one request in flight.
 
 [GLB in the IDE with StyxTerminal.previewGLB](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md) accepts at most 786432 GLB bytes for 512 Base64 fragments of 2048 characters plus a fragment for the status prefix. Player scratch is capped at 8388608 bytes or the smaller nonzero VM memory limit. The preview accepts 12288 vertices and 4096 triangles. Oversize input leaves geometry intact. [Exact and one-byte-over VFS checks](../ide/dis/tests/viewer-files.b).

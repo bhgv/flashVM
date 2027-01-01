@@ -262,15 +262,17 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
-/* [GC:] EN: Call an admitted native ByteArray method or BitmapData pixel method on a
+/* [GC:] EN: Call an admitted native ByteArray or BitmapData method on a
  * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
  * are current callback tokens. No guest code or coercion. result is
- * optional. Writes and copies return a null token. On refusal neither output nor
+ * optional. BitmapData.clone returns a rooted bitmap. Writes and byte transfers
+ * return a null token. On refusal neither output nor
  * cursor/data changes; thrownException is never written by this subset.
- * RU: Вызвать встроенный метод ByteArray или метод пикселя
+ * RU: Вызвать встроенный метод ByteArray или метод
  * локального BitmapData. Точное имя UTF-8 methodName с нулём, argc/argv —
  * токены текущего вызова. Без кода гостя и преобразований. result
- * необязателен. Запись и копирование возвращают null. При отказе выходы, курсор и данные
+ * необязателен. BitmapData.clone возвращает копию с корнем GC. Запись и
+ * перенос байтов возвращают null. При отказе выходы, курсор и данные
  * неизменны; thrownException этот профиль не записывает. */
 FVM_API FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
     uint32_t argc, FREObject argv[], FREObject *result, FREObject *thrownException);

@@ -31,6 +31,7 @@ const unsigned Height = 2; /* Rows / Строки. */
 enum Scenario
 {
     Edit,       /* Mark two pixels / Отметить два пикселя. */
+    Operations, /* Return a modified copy / Вернуть изменённую копию. */
     Scalar,     /* Native pixel operations / Операции пикселей. */
     Shadow,     /* Local descriptor collision / Затенённый метод. */
     ReadOnly,   /* Do not invalidate / Без отметки. */
@@ -160,6 +161,8 @@ bool exercise(uint32_t argc, FREObject argv[])
     if (probe.action == Shadow)
     {
         FREObject result = token;
+        CHECK(FRECallObjectMethod(token,key("clone"),0,0,&result,0) == FRE_NO_SUCH_NAME);
+        CHECK(FRECallObjectMethod(token,key("scroll"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("getPixel32"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FREGetObjectProperty(token,key("width"),&result,0) == FRE_NO_SUCH_NAME);
         return result == token;
@@ -220,10 +223,19 @@ bool exercise(uint32_t argc, FREObject argv[])
 }
 
 
+#include "fre_bitmap_operations.inc"
+
+
 /* EN: Return the current bitmap token or simulate an extension exception.
  * RU: Вернуть токен bitmap или имитировать исключение расширения. */
 FREObject edit(FREContext, void *, uint32_t argc, FREObject argv[])
 {
+    if (probe.action == Operations)
+    {
+        FREObject copy = 0;
+        probe.valid = argc && operations(argv[0],copy);
+        return copy;
+    }
     probe.valid = exercise(argc, argv);
     if (probe.action == Exception)
     {
@@ -280,6 +292,7 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
     CHECK(fvm_fre_extension_open(owner, initialize, 0, &extension) == FVM_OK);
     CHECK(fvm_fre_context_create(extension, 0, &instance) == FVM_OK);
     CHECK(fvm_fre_context_function(instance, "edit", 4, &fn) == FVM_OK);
+    CHECK(scratch_budget(owner));
     FVM_Value args[4], out;
     args[0] = object(fn);
     fvm_value_undefined(args+1);
@@ -291,6 +304,12 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
         args[3] = args[2];
         FVM_BitmapState *bitmap = fvm_bitmap_pixels(args[2].object);
         CHECK(bitmap && pixels(*bitmap,probe.alpha,false));
+        CHECK(clone_budget(owner,args[2],*bitmap));
+        probe.action = Operations;
+        CHECK(guest(root, Direct,args,out) == FVM_OK && probe.valid && out.type == FVM_VALUE_OBJECT);
+        CHECK(out.object != args[2].object && pixels(*bitmap,probe.alpha,false));
+        FVM_BitmapState *copy = fvm_bitmap_pixels(out.object);
+        CHECK(copy && pixel(*copy,1) == (probe.alpha ? Edited : Edited | 0xff000000U));
         probe.action = ReadOnly;
         CHECK(guest(root, Direct,args,out) == FVM_OK && probe.valid && out.object == args[2].object);
         CHECK(pixels(*bitmap,probe.alpha,false));
@@ -318,6 +337,8 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
         CHECK(fvm_bitmap_lock_picture(*args[2].object,false) == FVM_OK);
         CHECK(fvm_stage_get_update(owner,&requested) == FVM_OK && requested);
         CHECK(pixels(*fvm_bitmap_paint_source(args[2].object),probe.alpha,true));
+        args[2].object->properties["clone"] = args[1];
+        args[2].object->properties["scroll"] = args[1];
         args[2].object->properties["getPixel32"] = args[1];
         args[2].object->properties["width"] = args[1];
         probe.action = Shadow;

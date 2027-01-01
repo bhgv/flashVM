@@ -22,6 +22,13 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | --- | --- |
 | getPixel, getPixel32 | x, y. Return a Number with unsigned RGB24 or ARGB32 |
 | setPixel, setPixel32 | x, y, color. Return null. The first preserves alpha and the second replaces it |
+| clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
+| scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
+| floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
+
+The callback holds a GC root for the result of `clone` and may return it to ActionScript. The new bitmap receives working pixels even during a lock. It starts unlocked, without any deferred recording. Omitting the output pointer validates the call and skips allocation.
+
+For `N` pixels, scrolling reserves 4N bytes. Flood filling also checks N/8 bytes rounded up for marks and up to 2N size_t elements during stack growth. These temporary buffers are released on return. A clone accounts for 4N bytes, all retained model arrays and two [FVM_Value](../include/flashvm/value.h#L26) records. An insufficient budget returns FRE_INSUFFICIENT_MEMORY with the original pixels and output arguments unchanged. [Exact limit tests](../tests/fre_bitmap_operations.inc).
 
 Coordinates are exact signed 32-bit Numbers in pixels from the top left. Color is an exact unsigned 32-bit Number. Outside the image reads return zero and writes have no effect. Opaque alpha stays 255. Reads see writes immediately. A locked image defers presentation until unlock. Single-pixel calls avoid a full bitmap allocation. The [SWF 51 test](../tests/fre_bitmap_data.cpp) makes coordinate tokens, writes a color, reads it through a second token for the same bitmap and checks restoration of the original pixel.
 
@@ -68,3 +75,15 @@ Both endian settings use the existing AVM2 field codec. Writes grow the array wi
 A returned token is valid only for the current callback. No new memory limit is introduced. AMF methods, arbitrary script and inherited dispatch, exception propagation and foreign SDK ABI compatibility are not part of this subset.
 
 [Declaration](../include/flashvm/fre_values.h) · [Implementation](../src/capi/fre_methods.cpp) · [Native descriptor/codec](../src/avm2/byte_array.cpp) · [SWF51 interpreter/JIT and budget tests](../tests/fre_methods.cpp).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
+<!-- source-links:end -->

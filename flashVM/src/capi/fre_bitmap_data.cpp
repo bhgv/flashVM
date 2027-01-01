@@ -5,6 +5,9 @@
  * маску правок. Адрес пикселей VM не передаётся расширению.
  */
 #include "fre_bitmap_members.hpp"
+#include "fre_collections.hpp"
+#include "../avm2/byte_array.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../avm2/byte_array_integer.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../standard/bitmap_state.hpp"
@@ -263,10 +266,13 @@ namespace
  * RU: Сверять постоянные номера функций bitmap из восстановления графа. */
 enum BitmapCallback
 {
+    CloneImage = 1510,   /* clone */
     ReadRGB = 1512,      /* getPixel */
     ReadARGB = 1513,     /* getPixel32 */
     WriteRGB = 1514,     /* setPixel */
     WriteARGB = 1515,    /* setPixel32 */
+    ScrollImage = 1517,  /* scroll */
+    FloodImage = 1541,   /* floodFill */
     WidthGetter = 1530,  /* width */
     HeightGetter = 1531, /* height */
     AlphaGetter = 1532   /* transparent */
@@ -289,6 +295,8 @@ const FVM_Object *bitmap_prototype(const FVM_Object &object, const char *name)
     }
     return base;
 }
+
+#include "fre_bitmap_operations.inc"
 }
 
 
@@ -336,7 +344,8 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     const FVM_Object *base = bitmap_prototype(*value.object,name);
     const unsigned long id = !std::strcmp(name,"getPixel") ? ReadRGB :
         !std::strcmp(name,"getPixel32") ? ReadARGB : !std::strcmp(name,"setPixel") ? WriteRGB :
-        !std::strcmp(name,"setPixel32") ? WriteARGB : 0;
+        !std::strcmp(name,"setPixel32") ? WriteARGB : !std::strcmp(name,"clone") ? CloneImage :
+        !std::strcmp(name,"scroll") ? ScrollImage : !std::strcmp(name,"floodFill") ? FloodImage : 0;
     if (!id || !base || base->accessors.get_entry(name))
     {
         return FRE_NO_SUCH_NAME;
@@ -346,8 +355,9 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     {
         return FRE_NO_SUCH_NAME;
     }
-    const bool write = id >= WriteRGB;
-    if (argc != (write ? 3U : 2U))
+    const bool write = id == WriteRGB || id == WriteARGB || id == ScrollImage || id == FloodImage;
+    const unsigned int expected = id == CloneImage ? 0U : write && id != ScrollImage ? 3U : 2U;
+    if (argc != expected)
     {
         return FRE_INVALID_ARGUMENT;
     }
@@ -371,16 +381,40 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     {
         return FRE_ILLEGAL_STATE;
     }
-    if (write && args[0].number >= 0 && args[0].number < bitmap->width &&
-        args[1].number >= 0 && args[1].number < bitmap->height &&
-        fvm_bitmap_publish_write(*value.object) != FVM_OK)
+    if (id == CloneImage)
+    {
+        return clone_bitmap(frame, work, *bitmap, out);
+    }
+    const double x = args[0].number, y = args[1].number;
+    const bool inside = id == ScrollImage ?
+        (x != 0 || y != 0) && x > -static_cast<double>(bitmap->width) && x < bitmap->width &&
+            y > -static_cast<double>(bitmap->height) && y < bitmap->height :
+        x >= 0 && x < bitmap->width && y >= 0 && y < bitmap->height;
+    if (write && !inside)
+    {
+        if (out)
+        {
+            *out = 0;
+        }
+        return FRE_OK;
+    }
+    if (id == ScrollImage || id == FloodImage)
+    {
+        const FREResult cost = bitmap_scratch(frame, work, *bitmap, id == FloodImage);
+        if (cost != FRE_OK)
+        {
+            return cost;
+        }
+    }
+    if (write && fvm_bitmap_publish_write(*value.object) != FVM_OK)
     {
         return FRE_ILLEGAL_STATE;
     }
     FVM_Value result;
-    if (member->second.callback(frame.owner,value.object,argc,args,&result,0) != FVM_OK)
+    const FVM_Result status = member->second.callback(frame.owner,value.object,argc,args,&result,0);
+    if (status != FVM_OK)
     {
-        return FRE_ILLEGAL_STATE;
+        return fvm_fre_collections::result(status);
     }
     if (out && !write)
     {

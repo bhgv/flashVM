@@ -17,12 +17,12 @@ namespace fvm_fre
 FREResult bitmap_property(const FVM_Value &value, const char *name, bool write, FVM_Value &out);
 
 
-/* [GC:] EN: Invoke one verified native pixel callback on the rooted value.
+/* [GC:] EN: Invoke one checked native bitmap method on the rooted value.
  * Borrow argc tokens in argv from frame. Optional out receives an unsigned
- * Number token or null. Failure preserves pixels and out. Owner thread only.
- * RU: Вызвать проверенную функцию пикселя на удерживаемом value. Заимствовать
+ * Number, a rooted copy or null. Failure preserves pixels and out. Owner thread only.
+ * RU: Вызвать проверенную функцию растра на удерживаемом value. Заимствовать
  * argc токенов argv из frame. Необязательный out получает беззнаковый Number
- * либо null. При отказе пиксели и out неизменны. Только поток владельца. */
+ * либо копию с корнем или null. При отказе пиксели и out неизменны. Только поток владельца. */
 FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     uint32_t argc, FREObject argv[], FREObject *out);
 }
