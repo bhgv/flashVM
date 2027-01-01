@@ -58,6 +58,9 @@ bool plain_argument(FVM_Context *owner, const FVM_Value &value);
 struct Frame
 {
     Values values;        /* Primitive copies and borrowed resources / Копии примитивов и заимствованные ресурсы. */
+    /* [GC:] EN: These identities are rooted by retained, only for this call.
+     * RU: Идентификаторы удерживаются через retained только до возврата. */
+    fvm_detail::map<uintptr_t, bool> fresh_objects;
     FVM_GCValueBuffer retained; /* Roots of extracted objects / Корни извлечённых объектов. */
     FVM_Context *owner;   /* NULL for lifecycle calls / NULL при создании и удалении. */
     FREObject acquired;   /* Sole live view token / Единственный токен захвата. */

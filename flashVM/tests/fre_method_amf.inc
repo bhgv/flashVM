@@ -58,6 +58,19 @@ bool amf_fields()
     CHECK(FREGetObjectProperty(out,name("caption"),&field,0) == FRE_OK);
     CHECK(FREGetObjectAsUTF8(field,&length,&copy) == FRE_OK && length == sizeof(text));
     CHECK(!std::memcmp(text,copy,sizeof(text)) && seek(bytes,sizeof(expected)));
+    /* EN: Build a fresh return record and round-trip both field kinds.
+     * RU: Создать возвращаемую запись и проверить оба типа полей. */
+    CHECK(FRENewObject(name("Object"),0,0,&record,0) == FRE_OK);
+    CHECK(FRESetObjectProperty(record,name("caption"),value,0) == FRE_OK);
+    CHECK(FRESetObjectProperty(record,name("7"),record,0) == FRE_OK);
+    CHECK(FRECallObjectMethod(bytes,name("writeObject"),1,&record,0,0) == FRE_OK);
+    CHECK(seek(bytes,sizeof(expected)));
+    CHECK(FRECallObjectMethod(bytes,name("readObject"),0,0,&out,0) == FRE_OK);
+    CHECK(FREGetObjectProperty(out,name("7"),&field,0) == FRE_OK);
+    CHECK(FRESetObjectProperty(field,name("caption"),0,0) == FRE_OK);
+    CHECK(FREGetObjectProperty(out,name("caption"),&field,0) == FRE_OK && !field);
+    CHECK(FRESetObjectProperty(out,name("newKey"),0,0) == FRE_NO_SUCH_NAME);
+    CHECK(seek(bytes,sizeof(expected)));
     CHECK(FRENewObject(name("Array"),0,0,&array,0) == FRE_OK);
     CHECK(FRESetArrayElementAt(array,0,array) == FRE_OK);
     CHECK(FRECallObjectMethod(bytes,name("writeObject"),1,&array,0,0) == FRE_OK);

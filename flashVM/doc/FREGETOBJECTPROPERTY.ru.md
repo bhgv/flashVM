@@ -1,5 +1,7 @@
 # FREGetObjectProperty
 
+**0.3115 · Обычный Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.
+
 [Matrix](FRENEWOBJECT.ru.md) предоставляет шесть конечных чисел a, b, c, d, tx, ty. Обращайтесь по этим именам, индексы закрытых слотов недоступны. Подменённые дескрипторы отклоняются. Запись соблюдает флаги чтения. [Проверки](../tests/fre_matrix.inc).
 
 [ColorTransform](FRENEWOBJECT.ru.md) открывает четыре множителя `redMultiplier`, `greenMultiplier`, `blueMultiplier`, `alphaMultiplier` и четыре смещения `redOffset`, `greenOffset`, `blueOffset`, `alphaOffset`. Поле AS3 `color` возвращает упакованный RGB. При записи младшие 24 бита задают смещения RGB, множители RGB обнуляются, оба параметра альфы сохраняются. Передавайте токены конечных чисел Number. Адаптер сверяет обе встроенные функции доступа, отклоняет затенённые имена и скрывает внутреннее имя `rgb`. См. [композицию и пример для растра](FRECALLOBJECTMETHOD.ru.md) и [тесты](../tests/fre_bitmap_color.inc).

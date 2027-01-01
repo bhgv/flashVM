@@ -445,6 +445,8 @@ bool slots(FVM_Context *&owner)
     CHECK(fvm_fre_extension_close(extension) == FVM_OK);
     return true;
 }
+
+#include "fre_property_creation.inc"
 }
 
 
@@ -458,7 +460,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned i = 0; i < 6; ++i)
+    for (unsigned i = 0; i < 7; ++i)
     {
         if (i == 4 && !fvm_jit_available())
         {
@@ -475,7 +477,7 @@ int main()
         const Mode modes[] = {Root,Enough,Short,Guest,Guest,Root};
         probe.owner = owner;
         probe.mode = modes[i];
-        const bool ok = i < 3 ? direct(owner,modes[i]) : i == 5 ? slots(owner) :
+        const bool ok = i < 3 ? direct(owner,modes[i]) : i == 5 ? slots(owner) : i == 6 ? creation(owner) :
             guest_test(owner,i == 3 ? FVM_EXECUTION_INTERPRETER : FVM_EXECUTION_JIT);
         if (owner)
         {

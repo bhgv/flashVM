@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3115 · Plain Object.** [FRESetObjectProperty](../flashVM/doc/FRESETOBJECTPROPERTY.md) can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
+
 **0.3114 · ByteArray.** [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md) supports readObject() and writeObject(value) on a private complete ByteArray with objectEncoding 3. No ActionScript serialization callbacks are invoked. Failed calls leave both cursor and data unchanged.
 
 **0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo and ExtensionInfo.load](../flashVM/doc/AIR_EXTENSION_INFO.md) expose registration status, descriptor text and on-demand activation. For translations the first nonempty XML entry in document order wins.

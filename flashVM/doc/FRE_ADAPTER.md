@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3115 · Plain Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
+
 **0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports readObject() and writeObject(value) on a private complete ByteArray with objectEncoding 3. No ActionScript serialization callbacks are invoked. Failed calls leave both cursor and data unchanged.
 
 **0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo and ExtensionInfo.load](AIR_EXTENSION_INFO.md) expose registration status, descriptor text and on-demand activation. For translations the first nonempty XML entry in document order wins.
@@ -164,7 +166,7 @@ Ordinary local Array admits sparse indices through 0xfffffffe and logical length
 
 [FREGetObjectProperty](FREGETOBJECTPROPERTY.md) · [FRESetObjectProperty](FRESETOBJECTPROPERTY.md)
 
-An owner-local ordinary Object with the original built-in Object prototype, no callable or opaque resource, reports FRE_TYPE_OBJECT. Read and replace existing own public data, including numeric keys. Names use valid NUL-terminated UTF-8, at most 1024 bytes excluding the NUL; leading control characters and __proto__ are excluded. Inherited or absent properties are not created. Accessor/watcher descriptors, alternate numeric representations and unsupported flags return FRE_ILLEGAL_STATE; readonly writes return FRE_READ_ONLY. No getters, setters, script exceptions or coercion run. Existing undefined returns a never-valid non-null token, null returns zero. Extracted objects gain a distinct GC root; writes use the common GC barrier, and strings are copied into VM storage within the shared budget. General named class construction beyond the [trusted subset](FRENEWOBJECT.md), full prototype resolution, method invocation, arbitrary objects/classes and foreign SDK ABI loading remain open. [Tests](../tests/fre_properties.cpp): AIR SWF51, interpreter/JIT, two budget boundaries and collection after detachment.
+An owner-local ordinary Object with the original built-in Object prototype, no callable or opaque resource, reports FRE_TYPE_OBJECT. Read and replace existing own public data, including numeric keys. Names use valid NUL-terminated UTF-8, at most 1024 bytes excluding the NUL; leading control characters and __proto__ are excluded. Adding fields is limited to plain objects created by FRENewObject during this callback. Accessor/watcher descriptors, alternate numeric representations and unsupported flags return FRE_ILLEGAL_STATE; readonly writes return FRE_READ_ONLY. No getters, setters, script exceptions or coercion run. Existing undefined returns a never-valid non-null token, null returns zero. Extracted objects gain a distinct GC root; writes use the common GC barrier, and strings are copied into VM storage within the shared budget. General named class construction beyond the [trusted subset](FRENEWOBJECT.md), full prototype resolution, method invocation, arbitrary objects/classes and foreign SDK ABI loading remain open. [Tests](../tests/fre_properties.cpp): AIR SWF51, interpreter/JIT, two budget boundaries and collection after detachment.
 
 ## v0.2987 — Construct and fill ByteArray
 

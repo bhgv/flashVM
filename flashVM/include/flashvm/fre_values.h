@@ -260,10 +260,12 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 /* [GC:] EN: Replace an existing writable own data property of object with a
  * current local value, finite coordinate, Point for a Rectangle corner or size, Matrix or ColorTransform number or supported ByteArray field. No guest code.
  * Optional thrownException is never written by this subset. Owner callback.
+ * A plain Object created by FRENewObject in this callback also accepts new own fields.
  * RU: Заменить существующее собственное записываемое свойство object
  * действующим локальным value, задать конечную координату, Point для угла или размера Rectangle, число Matrix или ColorTransform или поле ByteArray.
  * Без вызова кода гостя. Необязательный thrownException не меняется.
- * Обработчик владельца. */
+ * В Object, созданный через FRENewObject в этом же обработчике,
+ * можно добавлять собственные поля. */
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 

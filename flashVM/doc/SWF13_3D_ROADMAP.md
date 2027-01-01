@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3115 · R55.** [Build result objects from FRE](FRESETOBJECTPROPERTY.md). Add own fields during the creating callback, retain aliases through GC and round-trip data with AMF3.
+
 **0.3114 · R55.** [Read and write AMF3 records from FRE](FRECALLOBJECTMETHOD.md). Local ByteArray methods use the existing data codec with one transaction per record and no guest callbacks.
 
 **0.3113 · R55.** [Inspect and activate an AIR extension by ID](AIR_EXTENSION_INFO.md). Read eight sealed fields from ExtensionInfo and call load() without aliasing a new registration after close.

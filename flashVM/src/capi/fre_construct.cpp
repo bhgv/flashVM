@@ -367,10 +367,23 @@ FREResult construct(Frame &frame, FVM_ExecutionWorkScope &work, bool array, uint
             }
         }
     }
+    /* [GC:] EN: Record the identity before publishing the token. On failure
+     * discard the entry while the local object root is still in scope.
+     * RU: Записать идентификатор до выдачи токена. При ошибке снять запись
+     * до освобождения локального корня. */
+    const uintptr_t identity = reinterpret_cast<uintptr_t>(object);
+    if (!array)
+    {
+        frame.fresh_objects[identity] = true;
+    }
     const FREResult stored = frame.store(fvm_movieclip_storage::object(object), out, true);
     if (stored == FRE_OK)
     {
         frame.available -= payload;
+    }
+    else if (!array)
+    {
+        frame.fresh_objects.erase(identity);
     }
     return stored;
 }

@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+**0.3115 · Обычный Object.** [FRESetObjectProperty](../flashVM/doc/FRESETOBJECTPROPERTY.ru.md) создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.
+
 **0.3114 · ByteArray.** [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md) поддерживает readObject() и writeObject(value) на полном локальном ByteArray с objectEncoding 3. При сериализации гостевые обработчики не запускаются. При отказе позиция и данные сохраняются.
 
 **0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo и ExtensionInfo.load](../flashVM/doc/AIR_EXTENSION_INFO.ru.md) позволяют проверить регистрацию, прочитать метаданные и запустить расширение. Для переводов выбирается первая непустая запись XML в порядке документа.

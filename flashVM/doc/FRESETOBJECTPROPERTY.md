@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+**0.3115 · Plain Object.** FRESetObjectProperty can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
+
 [Matrix](FRENEWOBJECT.md) exposes six finite numbers a, b, c, d, tx and ty by exact name. Private slot indices are inaccessible. The adapter rejects shadow descriptors and respects read-only flags on writes. [Tests](../tests/fre_matrix.inc).
 
 [ColorTransform](FRENEWOBJECT.md) exposes the four `redMultiplier`, `greenMultiplier`, `blueMultiplier`, `alphaMultiplier` values and `redOffset`, `greenOffset`, `blueOffset`, `alphaOffset`. The AS3 field `color` reads packed RGB. Writing it takes the low 24 bits, zeroes the RGB multipliers and sets the three RGB offsets. Both alpha fields survive. Use finite Number tokens. The adapter checks the native getter and setter identities, rejects shadowed names and hides the internal alias `rgb`. See [composition and bitmap example](FRECALLOBJECTMETHOD.md) and [tests](../tests/fre_bitmap_color.inc).
@@ -26,7 +28,7 @@ Link with flashvm. `object` is a callback-local Object, ByteArray or BitmapData 
 FRE_OK replaces the existing value through the GC write barrier. String
 values enter VM storage before publication and their copied bytes including NUL
 consume the remaining callback budget. Do not retain tokens across callbacks.
-No allocation of new property slots, no inherited lookup, and no getters,
+No inherited assignment, getters,
 setters, coercion or watchers. FRE_READ_ONLY for a read-only own property.
 FRE_NO_SUCH_NAME, FRE_TYPE_MISMATCH, FRE_INVALID_OBJECT, FRE_INVALID_ARGUMENT,
 FRE_WRONG_THREAD, FRE_ILLEGAL_STATE and FRE_INSUFFICIENT_MEMORY follow the read
@@ -49,4 +51,42 @@ if (argc == 1 && FRENewObjectFromInt32(42, &score) == FRE_OK &&
 return NULL;
 ```
 
+### Constructing a result
+
+Only a plain Object from FRENewObject in this frame can gain new data fields. This also applies through a second token for the same object. GC keeps the record alive until return. A later callback may replace an existing writable field. Adding a key to an input or a decoded AMF3 record gives FRE_NO_SUCH_NAME. Numeric keys use index storage. A new named field costs sizeof([FVM_Value](../include/flashvm/value.h#L26)) plus the key bytes including NUL. A numeric slot costs sizeof([FVM_Value](../include/flashvm/value.h#L26)). Replacement does not pay for the slot again. String values are charged separately. The __proto__ key, new constructor fields and collisions with the built-in prototype are refused. No script runs.
+
+[Lifetime test](../tests/fre_property_creation.inc) · [Round trip through AMF3](../tests/fre_method_amf.inc) · [Frame](../src/capi/fre_frame.hpp)
+
+In an active callback, create a record with one numeric field. If successful, return the output token from that callback.
+
+~~~c
+static FREResult make_record(FREObject *output)
+{
+    FREObject result, score;
+    FREResult status;
+    if (!output)
+        return FRE_INVALID_ARGUMENT;
+    status = FRENewObject((const uint8_t *)"Object", 0, 0, &result, 0);
+    if (status == FRE_OK)
+        status = FRENewObjectFromInt32(42, &score);
+    if (status == FRE_OK)
+        status = FRESetObjectProperty(result, (const uint8_t *)"score", score, 0);
+    if (status == FRE_OK)
+        *output = result;
+    return status;
+}
+~~~
+
 [FREGetObjectProperty](FREGETOBJECTPROPERTY.md) · [Tests](../tests/fre_properties.cpp) · [Implementation](../src/capi/fre_properties.cpp) · [Declaration](../include/flashvm/fre_values.h#L248)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
+<!-- source-links:end -->

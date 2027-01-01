@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Read and replace existing public data on ordinary AVM2 Object
+ * [GC:] EN: Build new records and replace existing public data on ordinary AVM2 Object
  * instances inside FRE, without running a getter, setter or script watcher.
- * RU: Читать и заменять собственные открытые данные обычного Object AVM2
+ * RU: Создавать записи и заменять открытые данные обычного Object AVM2
  * из FRE, не запуская геттер, сеттер или скриптовый watcher.
  */
 #include "fre_collections.hpp"
@@ -43,9 +43,9 @@ namespace
 using fvm_fre::Frame;
 
 
-/* EN: Borrow one existing data location. Numeric and named locations
+/* EN: Select a data location or fresh slot. Numeric and named locations
  * remain distinct; resolve rejects an alternating descriptor.
- * RU: Заимствовать существующую ячейку. Индексная и именная ячейки
+ * RU: Выбрать имеющуюся или новую ячейку. Индексная и именная ячейки
  * различаются; resolve отвергает альтернативный дескриптор. */
 struct Property
 {
@@ -57,12 +57,13 @@ struct Property
     fvm_avm2::ByteArray *bytes; /* Trusted byte storage, or null / Буфер либо null. */
     fvm_detail::string key; /* Bounded UTF-8 canonical name / Ограниченное имя UTF-8. */
     unsigned long index; /* Parsed numeric key / Числовой ключ. */
+    size_t creation; /* New cell and key budget / Бюджет новой ячейки и имени. */
     bool indexed; /* Numeric storage / Индексное хранилище. */
     const FVM_Value *value; /* Borrowed data before any mutation / Данные до записи. */
 
 
     /* EN: Initialize an unpublished selection. RU: Начать выбор ячейки. */
-    Property() : object(0), derived(0), region(0), color(0), bytes(0), index(0), indexed(false), value(0)
+    Property() : object(0), derived(0), region(0), color(0), bytes(0), index(0), creation(0), indexed(false), value(0)
     {
     }
 };
@@ -257,7 +258,26 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     out.value = out.indexed ? object.indexed.get(out.index) : object.properties.get(out.key);
     if (!out.value)
     {
-        return FRE_NO_SUCH_NAME;
+        /* [GC:] EN: Only records allocated in this frame can acquire slots.
+         * Aliases share the same rooted identity. Never change the shape
+         * of an input object, a native geometry value or a prototype.
+         * RU: Добавлять поля только записям, созданным в текущем кадре.
+         * Ссылки разделяют удерживаемый объект. Не менять набор полей
+         * входного объекта, геометрии и прототипа. */
+        if (!write || coordinates || flags || out.key == "constructor" ||
+            !frame->fresh_objects.get_entry(reinterpret_cast<uintptr_t>(&object)))
+        {
+            return FRE_NO_SUCH_NAME;
+        }
+        const FVM_Object *base = object.prototype;
+        if (!base || base->properties.get(out.key) || base->accessors.get_entry(out.key) ||
+            base->watchers.get_entry(out.key) || base->methods.find(out.key) != base->methods.end() ||
+            base->attributes.get_entry(out.key) || (out.indexed && base->indexed.get(out.index)))
+        {
+            return FRE_NO_SUCH_NAME;
+        }
+        out.creation = sizeof(FVM_Value) + (out.indexed ? 0U : length + 1U);
+        return FRE_OK;
     }
     if (coordinates && !fvm_fre::coordinate_value(*out.value))
     {
@@ -354,7 +374,8 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
             return FRE_TYPE_MISMATCH;
         }
         FVM_Value stored = *entry;
-        const size_t cost = stored.type == FVM_VALUE_STRING ? stored.string_size + 1U : 0U;
+        const size_t cost = property.creation +
+            (stored.type == FVM_VALUE_STRING ? stored.string_size + 1U : 0U);
         FVM_ExecutionWorkScope work(frame.owner);
         if (work.step() != FVM_OK)
         {
