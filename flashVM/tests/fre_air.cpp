@@ -1,0 +1,293 @@
+/* Copyright (c) 2027 bhgv
+ * [GC:] EN: Run the AIR ExtensionContext factory through actual AVM2 methods.
+ * RU: Проверить фабрику AIR ExtensionContext через настоящие методы AVM2.
+ */
+#include "avm2_fixture.hpp"
+#include "../src/avm2/bound_method.hpp"
+#include "../src/avm2/domain_resource.hpp"
+#include "../src/avm2/fre_status.hpp"
+#include "../src/avm2/host_bindings.hpp"
+#include "../src/core/execution_work_scope.hpp"
+#include "../src/core/object_root_scope.hpp"
+#include "flashvm/exception.h"
+#include "flashvm/execution_mode.h"
+#include "flashvm/fre.h"
+#include "flashvm/function.h"
+#include "flashvm/gc.h"
+#include "flashvm/jit.h"
+#include <cstdio>
+#include <cstring>
+
+#define CHECK(x) do { if (!(x)) { std::fprintf(stderr,"AIR FRE %d: %s\n",__LINE__,#x); return false; } } while (0)
+
+namespace
+{
+using namespace avm2_test;
+
+enum Key
+{
+    Class = 1, Create, Dispose, Call, Data, MethodName, FirstSlot
+};
+enum Slot
+{
+    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, End
+};
+const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1}; /* Arguments / Аргументы. */
+unsigned int starts; /* Native initializations / Инициализации. */
+unsigned int stops;  /* Finalizers / Финализаторы. */
+FREContext token;    /* Last live identity / Последний токен. */
+
+
+/* EN: Assemble typed tests using flash.external and the public member
+ * namespace. Each slot contains an independently invocable closure.
+ * RU: Собрать проверки с flash.external и публичными именами.
+ * Каждый слот содержит отдельно вызываемое замыкание. */
+Bytes film(unsigned char version)
+{
+    const char *names[] = {"ExtensionContext", "createExtensionContext", "dispose", "call",
+        "actionScriptData", "read", "factory", "isContext", "use", "release", "save",
+        "extract", "bound", "flash.external"};
+    const unsigned char package = sizeof(names) / sizeof(*names);
+    const unsigned char header[] = {16,0,46,0,0,0,0,package+1};
+    Bytes abc(header, header + sizeof(header));
+    for (unsigned char i = 0; i < package; ++i)
+    {
+        string(abc, names[i]);
+    }
+    const unsigned char ns[] = {3,0x16,0,0x16,package,0,package};
+    abc.insert(abc.end(), ns, ns + sizeof(ns));
+    for (unsigned char i = 1; i < package; ++i)
+    {
+        const unsigned char key[] = {7, static_cast<unsigned char>(i == Class ? 2 : 1), i};
+        abc.insert(abc.end(), key, key + sizeof(key));
+    }
+    abc.push_back(End);
+    for (unsigned char i = 0; i < End; ++i)
+    {
+        abc.push_back(arity[i]);
+        abc.insert(abc.end(), arity[i] + 3, 0);
+    }
+    const unsigned char script[] = {0,0,1,0,End-1};
+    abc.insert(abc.end(), script, script + sizeof(script));
+    const unsigned char begin[] = {0xd0,0x30};
+    Bytes init(begin, begin + sizeof(begin));
+    for (unsigned char i = 1; i < End; ++i)
+    {
+        const unsigned char trait[] = {static_cast<unsigned char>(FirstSlot+i-1),0,i,0,0};
+        abc.insert(abc.end(), trait, trait + sizeof(trait));
+        const unsigned char closure[] = {0xd0,0x40,i,0x6d,i};
+        init.insert(init.end(), closure, closure + sizeof(closure));
+    }
+    init.push_back(0x47);
+    abc.push_back(End);
+    body(abc, 0, 2, 1, 0, 1, &init[0], init.size());
+    const unsigned char make[] = {0x60,Class,0xd1,0xd2,0x46,Create,2,0x48};
+    const unsigned char is[] = {0xd1,0xb2,Class,0x48};
+    const unsigned char use[] = {0xd1,0x2c,MethodName,0x46,Call,1,0x48};
+    const unsigned char release[] = {0xd1,0x4f,Dispose,0,0x47};
+    const unsigned char save[] = {0xd1,0xd2,0x61,Data,0x47};
+    const unsigned char extract[] = {0xd1,0x66,Call,0x48};
+    const unsigned char bound[] = {0xd1,0x66,Dispose,0x20,0x41,0,0x47};
+    const unsigned char *code[] = {make,is,use,release,save,extract,bound};
+    const size_t sizes[] = {sizeof(make),sizeof(is),sizeof(use),sizeof(release),
+        sizeof(save),sizeof(extract),sizeof(bound)};
+    for (unsigned char i = 1; i < End; ++i)
+    {
+        body(abc, i, 3, arity[i]+1, 1, 1, code[i-1], sizes[i-1]);
+    }
+    return movie(abc, 0, false, version);
+}
+
+
+/* EN: Fetch the script value in the bound callback, without arguments.
+ * RU: Получить значение AS3 в связанном обработчике без аргументов. */
+FREObject read_slot(FREContext context, void *, uint32_t argc, FREObject *)
+{
+    FREObject value = 0;
+    return !argc && FREGetContextActionScriptData(context, &value) == FRE_OK ? value : 0;
+}
+
+
+/* EN: Accept an absent, empty or known type. Return an invalid table on
+ * purpose for other types to exercise initialization rollback.
+ * RU: Принять отсутствующий, пустой или известный тип. Для остальных типов
+ * вернуть ошибочную таблицу для проверки отката. */
+void start(void *, const uint8_t *type, FREContext context, uint32_t *count, const FRENamedFunction **table)
+{
+    static const FRENamedFunction entry = {reinterpret_cast<const uint8_t *>("read"), 0, read_slot};
+    ++starts;
+    token = context;
+    *count = 1;
+    *table = !type || !*type || !std::strcmp(reinterpret_cast<const char *>(type), "demo") ? &entry : 0;
+}
+
+
+/* EN: Count actual callbacks, including on owner detach.
+ * RU: Подсчитать реальные завершения, в том числе после удаления VM. */
+void finish(FREContext)
+{
+    ++stops;
+}
+
+
+/* EN: Install the test initializer and finalizer with no extra host data.
+ * RU: Установить тестовые обработчики без дополнительных данных хоста. */
+void open_extension(void **data, FREContextInitializer *init, FREContextFinalizer *end)
+{
+    *data = 0;
+    *init = start;
+    *end = finish;
+}
+
+
+/* [GC:] EN: Run a closure of root with borrowed args, return the VM result.
+ * RU: Выполнить замыкание root с заимствованными args, вернуть результат VM. */
+FVM_Result run(FVM_Object *root, Slot slot, const FVM_Value *args, FVM_Value &out)
+{
+    FVM_AVM2Movie *plan = fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
+    if (!plan || plan->entries.size() != 1 || plan->entries[0].state.values.size() != End)
+    {
+        return FVM_ERROR;
+    }
+    FVM_Value receiver;
+    fvm_value_undefined(&receiver);
+    FVM_ExecutionWorkScope work(root->owner);
+    return fvm_avm2::invoke_function(root->owner, plan->entries[0].state.values[slot].object,
+        receiver, arity[slot], args, 1024*1024, 0, work, out);
+}
+
+
+/* [GC:] EN: Exercise duplicate IDs, failed startup, per-owner isolation,
+ * revocation, quota reuse and finalization on explicit or detached close.
+ * RU: Проверить совпадение имён, откат, изоляцию VM, отзыв, повторное
+ * выделение и завершение до либо после удаления владельца. */
+bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char version, FVM_AIRProfile profile)
+{
+    starts = 0;
+    stops = 0;
+    FVM_Context *owner = 0;
+    FVM_Context *other = 0;
+    FVM_FREExtension *extension = 0;
+    FVM_FREExtension *second = 0;
+    FVM_FREContext *manual = 0;
+    CHECK(fvm_context_create(runtime, &owner) == FVM_OK && fvm_context_create(runtime, &other) == FVM_OK);
+    CHECK(fvm_execution_set_mode(owner, mode, 0) == FVM_OK);
+    CHECK(fvm_gc_string_mode(owner, FVM_GC_STRINGS_TRACED) == FVM_OK);
+    CHECK(fvm_fre_extension_open(owner, open_extension, 0, &extension) == FVM_OK);
+    CHECK(fvm_fre_extension_open(owner, open_extension, 0, &second) == FVM_OK);
+    char id[] = "org.demo";
+    CHECK(fvm_fre_extension_publish(extension, id, 0) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_fre_extension_publish(extension, "x..y", 1) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_fre_extension_publish(extension, id, 1) == FVM_OK);
+    CHECK(fvm_fre_extension_publish(second, id, 2) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_fre_extension_publish(extension, "other", 2) == FVM_INVALID_ARGUMENT);
+    FVM_Value args[2], value, target[2];
+    CHECK(fvm_value_string(args, "org.demo") == FVM_OK && fvm_value_string(args+1, "demo") == FVM_OK);
+    id[0] = 'x';
+    CHECK(fvm_fre_air_create(other, args, value) == FVM_OK && value.type == FVM_VALUE_NULL);
+    const Bytes player = film(43);
+    Trace denied;
+    const FVM_Result admission = first_frame(player, denied, other);
+    if (admission == FVM_OK)
+    {
+        CHECK(run(denied.root, Factory, args, value) != FVM_OK);
+    }
+    else
+    {
+        CHECK(admission == FVM_UNSUPPORTED || admission == FVM_EXCEPTION);
+    }
+    CHECK(!starts);
+    fvm_context_destroy(other);
+    const Bytes image = film(version);
+    Trace trace;
+    const FVM_Result loaded = first_frame(image, trace, owner, &profile);
+    CHECK(loaded == FVM_OK);
+    FVM_Object *root = trace.root;
+    CHECK(fvm_value_string_bytes(args, "org.demo\0x", 10) == FVM_OK);
+    CHECK(run(root, Factory, args, value) == FVM_EXCEPTION && !starts);
+    CHECK(fvm_exception_clear(owner) == FVM_OK);
+    CHECK(fvm_value_string(args, "unknown") == FVM_OK);
+    CHECK(run(root, Factory, args, value) == FVM_OK && value.type == FVM_VALUE_NULL && !starts);
+    CHECK(fvm_value_string(args, "org.demo") == FVM_OK && fvm_value_string(args+1, "bad") == FVM_OK);
+    CHECK(run(root, Factory, args, value) == FVM_OK && value.type == FVM_VALUE_NULL && starts == 1 && stops == 1);
+    CHECK(fvm_value_string(args+1, "demo") == FVM_OK);
+    CHECK(run(root, Factory, args, target[0]) == FVM_OK && target[0].type == FVM_VALUE_OBJECT);
+    {
+        FVM_ObjectRootScope keep(owner, target[0].object);
+        CHECK(run(root, IsContext, target, value) == FVM_OK && value.type == FVM_VALUE_BOOLEAN && value.boolean);
+        CHECK(run(root, Factory, args, value) == FVM_OK && value.type == FVM_VALUE_NULL && starts == 2);
+        fvm_value_number(target + 1, 42);
+        CHECK(run(root, Save, target, value) == FVM_OK);
+        CHECK(fvm_gc_collect(owner, 0) == FVM_OK);
+        CHECK(run(root, Use, target, value) == FVM_OK && value.type == FVM_VALUE_NUMBER && value.number == 42);
+        FVM_Value key, saved;
+        CHECK(fvm_value_string(&key, "read") == FVM_OK);
+        CHECK(run(root, Extract, target, saved) == FVM_OK && saved.type == FVM_VALUE_OBJECT);
+        FVM_ObjectRootScope pin(owner, saved.object);
+        const FREContext withdrawn = token;
+        CHECK(run(root, Release, target, value) == FVM_OK && stops == 2);
+        CHECK(run(root, Release, target, value) == FVM_OK && stops == 2);
+        CHECK(fvm_function_invoke(owner, saved.object, 0, 1, &key, &value) == FVM_NOT_FOUND);
+        const uint8_t text[] = "late";
+        CHECK(FREDispatchStatusEventAsync(withdrawn, text, text) == FRE_INVALID_ARGUMENT);
+    }
+    fvm_value_undefined(args + 1);
+    args[1].type = FVM_VALUE_NULL;
+    CHECK(run(root, Factory, args, target[0]) == FVM_OK && target[0].type == FVM_VALUE_OBJECT);
+    CHECK(run(root, Bound, target, value) == FVM_OK && stops == 3);
+    CHECK(fvm_value_string(args+1, "") == FVM_OK);
+    CHECK(run(root, Factory, args, target[0]) == FVM_OK && starts == 4);
+    CHECK(fvm_fre_context_create(extension, 0, &manual) == FVM_OK);
+    CHECK(fvm_fre_extension_close(extension) == FVM_INVALID_ARGUMENT && stops == 3);
+    CHECK(fvm_fre_context_dispose(manual) == FVM_OK && stops == 4);
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    CHECK(fvm_execution_get_stats(owner, &stats) == FVM_OK);
+    CHECK(mode == FVM_EXECUTION_JIT ? stats.native_entries && !stats.fallbacks :
+        stats.interpreter_entries && !stats.native_entries);
+    if (version == 51)
+    {
+        fvm_context_destroy(owner);
+        owner = 0;
+        CHECK(stops == 4);
+    }
+    CHECK(fvm_fre_extension_close(extension) == FVM_OK && starts == 5 && stops == 5);
+    if (owner)
+    {
+        CHECK(fvm_fre_extension_publish(second, "org.demo", 1) == FVM_OK);
+        fvm_context_destroy(owner);
+    }
+    CHECK(fvm_fre_extension_close(second) == FVM_OK);
+    return true;
+}
+}
+
+
+/* EN: Require each admitted AIR profile in both supported execution modes.
+ * RU: Проверить каждый допущенный профиль AIR в обоих доступных режимах. */
+int main()
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
+    {
+        return 1;
+    }
+    const unsigned char versions[] = {44,50,51};
+    const FVM_AIRProfile profiles[] = {FVM_AIR_33_1,FVM_AIR_50,FVM_AIR_51};
+    for (unsigned int i = 0; i < 6; ++i)
+    {
+        const FVM_ExecutionMode mode = i%2 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
+        if (mode == FVM_EXECUTION_JIT && !fvm_jit_available())
+        {
+            continue;
+        }
+        if (!exercise(runtime, mode, versions[i/2], profiles[i/2]))
+        {
+            return 1;
+        }
+        std::printf("PASS AIR ExtensionContext SWF%u mode=%d\n", versions[i/2], mode);
+    }
+    fvm_runtime_destroy(runtime);
+    return 0;
+}

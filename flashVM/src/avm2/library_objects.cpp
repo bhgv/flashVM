@@ -2,6 +2,8 @@
  * [GC:] EN: Construct and operate on Player 9 names, menus and diagnostic values.
  * RU: Создавать имена, меню и значения диагностики Player 9 и выполнять их операции.
  */
+#include "fre_status.hpp"
+#include "air_permissions.hpp"
 #include "standard_workers.hpp"
 #include "game_input.hpp"
 #include "audio_output.hpp"
@@ -354,6 +356,9 @@ FVM_Result LibraryOperation::construct(GlobalNative id, size_t count, const FVM_
 }
 
 
+#include "extension_method.inc"
+
+
 /* [GC:] EN/RU: See native_library.hpp. / См. native_library.hpp. */
 FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &name, size_t count,
                                   const FVM_Value *args, FVM_Value &out)
@@ -361,6 +366,10 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (klass == NativeExtensionContext || id == NativeExtensionContext)
+    {
+        return extension_method(context, receiver, klass, name, count, args, out);
+    }
     if ((game_input_class(id) && game_input_member(id, true, name)) ||
         (game_input_class(klass) && game_input_member(klass, false, name)))
     {

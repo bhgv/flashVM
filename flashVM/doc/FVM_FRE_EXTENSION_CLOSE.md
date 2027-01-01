@@ -1,9 +1,11 @@
 # fvm_fre_extension_close
 
+The [AIR factory](FVM_FRE_EXTENSION_PUBLISH.md) limits one registration to a copied ID of 1 through 1024 bytes and a positive host-selected count of live AS3 instances. At capacity creation returns null without entering the initializer. [Tests](../tests/fre_air.cpp) exercise rejection, release and slot reuse.
+
 [Русский](FVM_FRE_EXTENSION_CLOSE.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Header](../include/flashvm/fre.h) · [Implementation](../src/capi/fre_context.cpp)
 
 Finish one [extension](FVM_FRE_EXTENSION_OPEN.md) after explicitly
-[disposing](FVM_FRE_CONTEXT_DISPOSE.md) all its contexts. The adapter
+[disposing](FVM_FRE_CONTEXT_DISPOSE.md) all its host-created contexts. The adapter
 calls the optional extension finalizer with the original extensionData.
 
 ```c
@@ -22,13 +24,13 @@ consumes the handle even if no finalizer was supplied. The host manages
 the lifetime of any separately loaded native library.
 
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) covers a null handle, busy state or any remaining
-context. A rejected close preserves the live handle. Wait for in-flight
+host-created context. A rejected close preserves the live handle. Wait for in-flight
 callbacks to return, dispose all contexts and retry on the owner thread.
 [FVM_OK](../include/flashvm/flashvm.h#L44) consumes the extension. [FVM_ERROR](../include/flashvm/flashvm.h#L45) from a throwing finalizer **also
 consumes it**. Never reuse that pointer or invoke the finalizer twice.
 
 VM teardown detaches the owner without running native finalizers. Each
-context and the extension still require explicit cleanup, in that order,
+host-created context and the extension still require explicit cleanup, in that order,
 even if the VM is gone. A detached handle cannot be used to create more
 contexts.
 

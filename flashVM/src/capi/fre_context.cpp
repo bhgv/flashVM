@@ -75,6 +75,7 @@ void detach(void *record)
 {
     FVM_FREExtension *extension = static_cast<FVM_FREExtension *>(record);
     fvm_fre_status_withdraw(extension, 0);
+    extension->published_next = 0;
     extension->owner = 0;
     extension->sentinel = 0;
 }
@@ -355,22 +356,39 @@ extern "C" FVM_Result fvm_fre_context_dispose(FVM_FREContext *context)
         }
     }
     FVM_Result status = fvm_fre_finalize_context(context);
+    FVM_FREContext **link = &extension->guests;
+    while (*link && *link != context)
+    {
+        link = &(*link)->guest_next;
+    }
+    if (*link)
+    {
+        *link = context->guest_next;
+        --extension->guest_count;
+    }
     --extension->contexts;
     delete context;
     return status;
 }
 
 
-/* [GC:] EN: Close a childless extension, including a detached owner.
- * RU: Закрыть расширение без экземпляров, в том числе после удаления VM. */
+#include "fre_factory.inc"
+
+
+/* [GC:] EN: Release script instances before closing, also after owner detach.
+ * RU: Освободить экземпляры AS3 до закрытия, включая отсоединённую VM. */
 extern "C" FVM_Result fvm_fre_extension_close(FVM_FREExtension *extension)
 {
-    if (!extension || active || extension->busy || extension->contexts ||
+    if (!extension || active || extension->busy || extension->contexts != extension->guest_count ||
         (extension->owner && !available(extension->owner)))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_Result status = FVM_OK;
+    FVM_Result status = release_guests(extension);
+    if (status != FVM_OK && status != FVM_ERROR)
+    {
+        return status;
+    }
     {
         Operation operation(extension, 0);
         try

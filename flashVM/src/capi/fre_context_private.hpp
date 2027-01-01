@@ -22,6 +22,11 @@ struct FVM_FREExtension
     FREContextFinalizer finish;    /* Optional per-context cleanup / Очистка контекста. */
     FREFinalizer close;            /* Optional extension cleanup / Очистка расширения. */
     size_t contexts;               /* Undisposed children / Живые контексты. */
+    FVM_FREExtension *published_next; /* Same owner only / Только тот же владелец. */
+    FVM_FREContext *guests;           /* Children owned by AS3 / Экземпляры AS3. */
+    size_t guest_limit;               /* Simultaneous guest instances / Лимит экземпляров AS3. */
+    size_t guest_count;               /* Live guest instances / Живые экземпляры AS3. */
+    char identity[FVM_FRE_NAME_LIMIT + 1]; /* Host-approved ID / Допущенное хостом имя. */
     bool busy;                     /* Lifecycle or call in progress / Идёт операция. */
 };
 
@@ -51,6 +56,7 @@ struct FVM_FREContext
     void *data;                                    /* Host-defined context data / Данные хоста. */
     FVM_Value script;                             /* Primitive copy or pinned object / Копия или закреплённый объект. */
     size_t budget;                                /* Bytes saved before detach / Лимит в байтах. */
+    FVM_FREContext *guest_next;                   /* Owner-only list / Список владельца. */
     FVM_FREContext *registered_next;              /* Status registry / Реестр событий. */
     FREStatusNode *head;                          /* Oldest pending status / Первое событие. */
     FREStatusNode *tail;                          /* Newest pending status / Последнее событие. */
@@ -63,7 +69,7 @@ struct FVM_FREContext
 
     /* EN: Prepare the empty script slot before any operation can fail.
      * RU: Подготовить пустой слот скрипта до возможных ошибок. */
-    FVM_FREContext() : registered_next(0), head(0), tail(0), pending(0), proxy(0)
+    FVM_FREContext() : guest_next(0), registered_next(0), head(0), tail(0), pending(0), proxy(0)
     {
         dispatcher.context = this;
         dispatcher.call = 0;

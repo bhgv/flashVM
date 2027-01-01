@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+Для [фабрики AIR](FVM_FRE_EXTENSION_PUBLISH.ru.md) копируется ID длиной от 1 до 1024 байт. Хост задаёт положительный лимит живых экземпляров AS3. При исчерпании лимита создание возвращает null без входа в инициализатор. [Тесты](../tests/fre_air.cpp) проверяют отказ, завершение и повторное использование места.
+
 **0.3104 · Общие данные.** На [объекте, выданном хостом](FVM_FRE_CONTEXT_OBJECT.ru.md), используйте `ctx.actionScriptData = value` или `ctx["actionScriptData"]`. [Чтение](FREGETCONTEXTACTIONSCRIPTDATA.ru.md) и [запись](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) в FRE обращаются к тому же значению. Начальное значение null. Данные хоста и других контекстов независимы. Допустимы null, Boolean, Number, корректные строки UTF-8 явной длины и поддерживаемые локальные объекты FRE. Объект закрепляется с сохранением идентичности. Строка копируется вместе с внутренними нулями. Новое значение проверяется до освобождения старого. При неподдерживаемом типе или нехватке бюджета FRE сохраняются прежние данные. После закрытия контекста сохранённые ссылки теряют доступ.
 
 **0.3100 · Срок действия экспорта.** Хост может передать [диспетчер](FVM_FRE_CONTEXT_DISPATCHER.ru.md) или [именованную функцию](FVM_FRE_CONTEXT_FUNCTION.ru.md) через [брокер функций](REMOTE_FUNCTIONS.ru.md). Передавайте только необходимые полномочия. Диспетчер открывает доступ ко всей таблице. Обработчик работает в потоке брокера с исходной кучей. Токены FRE и указатели хоста остаются на источнике. Перед чтением очереди событий или [закрытием контекста](FVM_FRE_CONTEXT_DISPOSE.ru.md) верните кучу вызовом `fvm_context_function_serve(owner, 0)`. Закрытие контекста снимает его корни в брокере. Пока брокер доступен, вызовы старых прокси возвращают [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49). После остановки брокера возможна ошибка транспорта.
@@ -174,12 +176,12 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_context_function_serve` | function | [include/flashvm/capability.h:80](../include/flashvm/capability.h#L80) |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
-| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:191](../include/flashvm/fre.h#L191) |
-| `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:200](../include/flashvm/fre.h#L200) |
+| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:199](../include/flashvm/fre.h#L199) |
+| `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:208](../include/flashvm/fre.h#L208) |
 | `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:121](../include/flashvm/fre.h#L121) |
 | `fvm_fre_context_function` | function | [include/flashvm/fre.h:111](../include/flashvm/fre.h#L111) |
-| `fvm_fre_context_object` | function | [include/flashvm/fre.h:209](../include/flashvm/fre.h#L209) |
-| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:182](../include/flashvm/fre.h#L182) |
+| `fvm_fre_context_object` | function | [include/flashvm/fre.h:217](../include/flashvm/fre.h#L217) |
+| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:190](../include/flashvm/fre.h#L190) |
 | `fvm_fre_extension_close` | function | [include/flashvm/fre.h:128](../include/flashvm/fre.h#L128) |
 | `fvm_fre_extension_open` | function | [include/flashvm/fre.h:63](../include/flashvm/fre.h#L63) |
 | `fvm_fre_extension_open_ane` | function | [include/flashvm/fre.h:93](../include/flashvm/fre.h#L93) |

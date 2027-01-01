@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+The [AIR factory](FVM_FRE_EXTENSION_PUBLISH.md) limits one registration to a copied ID of 1 through 1024 bytes and a positive host-selected count of live AS3 instances. At capacity creation returns null without entering the initializer. [Tests](../tests/fre_air.cpp) exercise rejection, release and slot reuse.
+
 **0.3105 · [Local G8 bridge](G8_LOCAL_BRIDGE.md).** 90 cases passed on Linux x64 with CMake 3.10.3, a socket pair and loopback TCP. After an earlier undiagnosed channel failure, load tests reproduced two premature stops before submission. The fixture now checks both cancellation phases and never retries a possible effect. The local group covers neither a second machine nor the full AIR or physical GPU matrix.
 
 **0.2999 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports 22 ByteArray methods. The readBytes and writeBytes transfers share AVM2 range checks and overlap-aware copies.

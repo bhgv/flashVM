@@ -298,3 +298,4 @@
     unsigned long microphone_enhanced_sequence; /* Owner request tickets / Номера запросов. */
     class FVM_VideoReadScope *video_read_scope; /* Borrowed while script extraction runs on the owner. */
     FVM_Stage3DHostState stage3d_host; /* EN: Owner plane policy, no GC edges / RU: Политика слоёв без GC-ссылок. */
+    struct FVM_FREExtension *fre_extensions; /* Published AIR factories / Опубликованные фабрики AIR. */

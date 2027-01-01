@@ -164,6 +164,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->standard_workers = 0;
     context->native_modules = 0;
     context->native_module_busy = false;
+    context->fre_extensions = 0;
     context->exception_pending = context->fault_pending = false;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     std::memset(&context->fault, 0, sizeof(context->fault));

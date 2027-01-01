@@ -121,9 +121,9 @@ FVM_API FVM_Result fvm_fre_context_function(FVM_FREContext *context,
 FVM_API FVM_Result fvm_fre_context_dispose(FVM_FREContext *context);
 
 
-/* [GC:] EN: Finalize extension after disposing every context, on the owner
+/* [GC:] EN: Release guest contexts and finalize after all host contexts, on the owner
  * thread. Success or a throwing finalizer (FVM_ERROR) consumes extension.
- * RU: Завершить extension после всех контекстов в потоке владельца. Успех
+ * RU: Освободить экземпляры AS3 после закрытия контекстов хоста. Успех
  * или исключение финализатора (FVM_ERROR) уничтожают extension. */
 FVM_API FVM_Result fvm_fre_extension_close(FVM_FREExtension *extension);
 
@@ -152,6 +152,14 @@ FVM_API FREResult FREGetContextActionScriptData(FREContext context, FREObject *o
  * RU: Скопировать примитив или закрепить допущенный объект активного context.
  * NULL очищает слот; старый токен или ошибка памяти сохраняют прежнее значение. */
 FVM_API FREResult FRESetContextActionScriptData(FREContext context, FREObject value);
+
+
+/* EN: Register one owner-local AIR factory under a copied ID. guest_limit
+ * bounds simultaneous script instances. No host instance is transferred.
+ * RU: Зарегистрировать фабрику AIR владельца под копией имени. guest_limit
+ * ограничивает число одновременных экземпляров AS3. Объекты хоста не передаются. */
+FVM_API FVM_Result fvm_fre_extension_publish(FVM_FREExtension *extension,
+    const char *identity, size_t guest_limit);
 
 
 #define FVM_FRE_STATUS_LIMIT 64U        /* Pending per context / Событий на контекст. */

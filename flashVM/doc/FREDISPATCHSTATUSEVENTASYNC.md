@@ -22,12 +22,12 @@ It does not keep the context alive. No active callback is required to post.
 
 Pass non-null pointers to NUL-terminated UTF-8 strings. Each of `code` and
 `level` can contain up to 4,096 bytes before the first zero
-([`FVM_FRE_STATUS_TEXT_LIMIT`](../include/flashvm/fre.h#L158)). Agree on their meaning with the receiver.
+([`FVM_FRE_STATUS_TEXT_LIMIT`](../include/flashvm/fre.h#L166)). Agree on their meaning with the receiver.
 Keep both buffers readable until return. On `FRE_OK` the adapter has copied
 both strings into the context's own FIFO. The caller can reuse the buffers.
 A successful post does not guarantee that the host will read the event.
 
-Each context holds at most 64 pending events ([`FVM_FRE_STATUS_LIMIT`](../include/flashvm/fre.h#L157)).
+Each context holds at most 64 pending events ([`FVM_FRE_STATUS_LIMIT`](../include/flashvm/fre.h#L165)).
 A full queue returns `FRE_INSUFFICIENT_MEMORY` without waiting for space or
 overwriting an older event. A null argument, invalid token, malformed UTF-8
 or overlong field gives `FRE_INVALID_ARGUMENT`. Posts during the context
@@ -66,6 +66,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_FRE_STATUS_LIMIT` | macro / define | [include/flashvm/fre.h:157](../include/flashvm/fre.h#L157) |
-| `FVM_FRE_STATUS_TEXT_LIMIT` | macro / define | [include/flashvm/fre.h:158](../include/flashvm/fre.h#L158) |
+| `FVM_FRE_STATUS_LIMIT` | macro / define | [include/flashvm/fre.h:165](../include/flashvm/fre.h#L165) |
+| `FVM_FRE_STATUS_TEXT_LIMIT` | macro / define | [include/flashvm/fre.h:166](../include/flashvm/fre.h#L166) |
 <!-- source-links:end -->

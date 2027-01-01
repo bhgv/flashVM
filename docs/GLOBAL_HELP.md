@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3106 · R55.** [Create and dispose AIR ExtensionContext instances](../flashVM/doc/FVM_FRE_EXTENSION_PUBLISH.md). Publish an explicit owner-local ID for AS3, with a host-selected limit on simultaneous guests.
+
 **0.3105 · R55.** [FlashVM and DisVM in two processes](../flashVM/doc/G8_LOCAL_BRIDGE.md). Select 90 local CTest cases covering both call directions, channels, VFS, launch and native module lifetime with the flashvm-g8-local label.
 
 **0.3104 · R55.** [Share actionScriptData with FRE](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md). Fixed and computed names access the same per-context value as the native getter and setter. Failed writes preserve it.

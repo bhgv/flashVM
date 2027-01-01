@@ -1,0 +1,48 @@
+# fvm_fre_extension_publish
+
+[English](FVM_FRE_EXTENSION_PUBLISH.md) · [FRE](FRE_ADAPTER.ru.md) · [Заголовок](../include/flashvm/fre.h) · [Реализация](../src/capi/fre_factory.inc)
+
+Фильм AIR может выбрать тип контекста после явной публикации доверенной фабрики хостом. Сначала [откройте расширение](FVM_FRE_EXTENSION_OPEN.ru.md) или [проверьте пару библиотек ANE](FVM_FRE_EXTENSION_OPEN_ANE.ru.md). Используйте согласованное имя, для ANE укажите ID из дескриптора. К регистрации имеют доступ все фильмы AIR в этой VM, включая загруженные домены AIR. Недоверенный фильм размещайте в отдельной VM.
+
+~~~c
+#include "flashvm/fre.h"
+FVM_Result fvm_fre_extension_publish(FVM_FREExtension *extension,
+    const char *identity, size_t guest_limit);
+~~~
+
+Линковка с flashvm. Вызывайте синхронно в свободном потоке владельца вне GC и обработчиков. Расширение остаётся у хоста. Функция копирует строку identity с завершающим нулём и различает регистр. Используйте непустые части из латинских букв ASCII, цифр, дефиса и знака подчёркивания. Точка разделяет части. Длина всего ID до [FVM_FRE_NAME_LIMIT](../include/flashvm/fre.h#L15) байт без нуля. Положительное число guest_limit задаёт максимум одновременных экземпляров AS3 этого расширения. У контекстов, созданных хостом вручную, отдельный учёт. Операция не запускает код из архива, не читает файлы и не регистрирует глобальные символы.
+
+[FVM_OK](../include/flashvm/flashvm.h#L44) означает однократную публикацию. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) возвращается при отсутствии или отсоединении дескриптора, занятости, ошибке в имени, совпадении имён, повторной публикации и нулевом лимите. При отказе реестр сохраняется. [Закрытие](FVM_FRE_EXTENSION_CLOSE.ru.md) удаляет регистрацию и завершает оставшиеся экземпляры AS3, включая случай после уничтожения VM. Сначала освободите созданные хостом контексты. Сборщик мусора не вызывает нативные финализаторы.
+
+## Вызов из ActionScript
+
+Если хост вызвал `fvm_fre_extension_publish(extension, "org.demo", 1)` с [тестовыми обработчиками](../tests/fre_air.cpp), нативный обработчик read в этом фрагменте вернёт 42.
+
+~~~as3
+import flash.external.ExtensionContext;
+var ctx:ExtensionContext = ExtensionContext.createExtensionContext("org.demo", "demo");
+if (ctx != null) {
+    ctx.actionScriptData = 42;
+    trace(ctx.call("read"));
+    ctx.dispose();
+}
+~~~
+
+Фабрика принимает тип в UTF-8 без внутренних нулей длиной до [FVM_FRE_NAME_LIMIT](../include/flashvm/fre.h#L15) байт. Пустая строка и null различаются. При отсутствии ID, исчерпании лимита и отказе инициализатора результат равен null. Неверный ID или тип вызывает ArgumentError. Ошибка выделения памяти передаётся вызывающему. Повторный dispose безвреден. Завершение отбрасывает ожидающие события и отзывает сохранённые функции. Для освобождения места явно вызывайте dispose. До этого или до закрытия расширения хостом экземпляры закреплены. [API AIR](https://airsdk.dev/reference/actionscript/3.0/flash/external/ExtensionContext.html) реализован частично. Динамическая загрузка пакетов, доступ к каталогу и полное соответствие ошибок SDK открыты. CTest flashvm_tests_fre_air проверяет SWF 44, 50 и 51 в интерпретаторе и JIT, в том числе извлечение метода dispose и завершение после отсоединения.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_fre_extension_publish` | function | [include/flashvm/fre.h:161](../include/flashvm/fre.h#L161) |
+| `FVM_FRE_NAME_LIMIT` | macro / define | [include/flashvm/fre.h:15](../include/flashvm/fre.h#L15) |
+| `FVM_FREExtension` | struct | [src/capi/fre_context_private.hpp:16](../src/capi/fre_context_private.hpp#L16) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->
