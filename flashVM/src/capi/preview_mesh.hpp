@@ -10,6 +10,7 @@
 #define FVM_PREVIEW_FACES 4096U /* Maximal flat-shaded triangles / Предел граней. */
 #define FVM_PREVIEW_POINTS (FVM_PREVIEW_FACES * 3U) /* Unique input points / Вершины. */
 #define FVM_PREVIEW_RADIUS 3.0 /* Camera at z=4, near plane at w=1 / Ближняя плоскость. */
+#define FVM_PREVIEW_ANGLE 3600.0 /* Absolute angle in degrees / Модуль угла в градусах. */
 #define FVM_PREVIEW_ZOOM 1024.0 /* Radius in pixels / Радиус в пикселях. */
 #define FVM_PREVIEW_CENTRE 4096.0 /* Maximum centre offset in pixels / Смещение центра. */
 

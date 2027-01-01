@@ -160,7 +160,7 @@ bool fvm_graphics_preview(FVM_GraphicsDevice *device,
 {
 #ifdef FVM_STAGE3D_GLES
     FvmAccelerator *engine = device->accelerator;
-    if (!engine)
+    if (!engine || !pixels)
     {
         return false;
     }

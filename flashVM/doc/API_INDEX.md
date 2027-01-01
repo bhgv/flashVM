@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md)
+
 [FRECallObjectMethod: native ByteArray operations](FRECALLOBJECTMETHOD.md)
 
 [fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.md)

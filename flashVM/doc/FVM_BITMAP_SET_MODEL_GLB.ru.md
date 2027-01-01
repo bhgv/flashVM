@@ -1,5 +1,7 @@
 # fvm_bitmap_set_model_glb
 
+[Прямой вывод 3D в общую текстуру GLES3](MODEL_TEXTURE.ru.md)
+
 [English](FVM_BITMAP_SET_MODEL_GLB.md) · [Указатель API](API_INDEX.ru.md) · [Геометрия сцены ModelIO](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.ru.md) · [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md)
 
 Нативный хост импортирует выбранную статическую сцену GLB 2.0 в существующий BitmapData. Не требуется строить массивы точек и граней в ActionScript. Действующая камера, сохранённый VBO, эталонный растеризатор и публикация BitmapData используют ту же геометрию. Это API доверенного хоста, а не вход ActionScript или файловый диалог.

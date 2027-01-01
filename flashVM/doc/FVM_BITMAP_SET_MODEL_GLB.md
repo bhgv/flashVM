@@ -1,5 +1,7 @@
 # fvm_bitmap_set_model_glb
 
+[Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md)
+
 [Русский](FVM_BITMAP_SET_MODEL_GLB.ru.md) · [API index](API_INDEX.md) · [ModelIO scene geometry](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.md) · [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md)
 
 The native host imports a selected static GLB 2.0 scene into an existing BitmapData. This avoids assembling ActionScript point and face arrays. The existing camera, retained VBO, reference rasterizer and BitmapData publication path consume the same geometry. This is a trusted host API, not an ActionScript entry point or a file dialog.

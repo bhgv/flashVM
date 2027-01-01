@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.2995 · R17.** [Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md). EGL GLES3 host, no frame readback. Direct SDL desktop composition and physical GPU testing remain open.
+
 **0.2993 · R55.** [FRECallObjectMethod: native ByteArray operations](FRECALLOBJECTMETHOD.md): 12 exact integer/Boolean methods, endian, atomic growth and result-token boundaries; guest execution and full AIR compatibility remain open.
 
 **0.2990** · [R55 · BitmapData from FRE](FRENEWOBJECT.md): bounded local bitmap without guest execution; general method API and ExtensionContext remain open.

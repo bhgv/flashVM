@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Прямой вывод 3D в общую текстуру GLES3](../flashVM/doc/MODEL_TEXTURE.ru.md)
+
 [FRECallObjectMethod: встроенные операции ByteArray](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md)
 
 [Нативный импорт GLB](../flashVM/doc/FVM_BITMAP_SET_MODEL_GLB.ru.md)

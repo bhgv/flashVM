@@ -1,5 +1,7 @@
 # BitmapData.drawModel3D
 
+[Прямой вывод 3D в общую текстуру GLES3](MODEL_TEXTURE.ru.md)
+
 [English](AVM2_BITMAPDATA_DRAW_MODEL_3D.md) · [API](API_INDEX.ru.md) · [setModel3D](AVM2_BITMAPDATA_SET_MODEL_3D.ru.md)
 
 `drawModel3D(camera:Array, wire:Boolean = false):Number` выводит сохранённую методом setModel3D модель в BitmapData собственной перспективной камерой в z=4. Передаются ровно пять Number:

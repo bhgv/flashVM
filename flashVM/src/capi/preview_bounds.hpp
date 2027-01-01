@@ -14,6 +14,30 @@
 namespace fvm_preview
 {
 
+/* EN: Validate the five camera fields shared by the host and AVM2.
+ * Reject non-finite parameters before converting degrees to rotation rows.
+ * RU: Проверить пять параметров камеры для хоста и AVM2. Исключить
+ * неконечные значения до преобразования градусов в строки вращения. */
+inline bool make_camera(const double *v, FvmPreviewCamera &out)
+{
+    const double Radians = 3.14159265358979323846 / 180.0;
+    if (!(std::fabs(v[0]) <= FVM_PREVIEW_ANGLE && std::fabs(v[1]) <= FVM_PREVIEW_ANGLE &&
+          v[2] >= 1 && v[2] <= FVM_PREVIEW_ZOOM &&
+          std::fabs(v[3]) <= FVM_PREVIEW_CENTRE && std::fabs(v[4]) <= FVM_PREVIEW_CENTRE))
+    {
+        return false;
+    }
+    const double cy = std::cos(v[0]*Radians), sy = std::sin(v[0]*Radians);
+    const double cp = std::cos(v[1]*Radians), sp = std::sin(v[1]*Radians);
+    FvmPreviewCamera camera = {{{static_cast<float>(cy), 0, static_cast<float>(sy), 0},
+        {static_cast<float>(sy*sp), static_cast<float>(cp), static_cast<float>(-cy*sp), 0},
+        {static_cast<float>(-sy*cp), static_cast<float>(sp), static_cast<float>(cy*cp), 0}},
+        static_cast<float>(v[2]), static_cast<float>(v[3]), static_cast<float>(v[4])};
+    out = camera;
+    return true;
+}
+
+
 /* EN: Apply one camera row to borrowed XYZ.
  * RU: Применить строку камеры к заимствованным XYZ. */
 inline double dot(const float *row, const float *point)

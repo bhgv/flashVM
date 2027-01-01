@@ -1,0 +1,79 @@
+# Прямой вывод модели в текстуру GLES3
+
+[English](MODEL_TEXTURE.md) · [Указатель API](API_INDEX.ru.md) · [Импорт GLB](FVM_BITMAP_SET_MODEL_GLB.ru.md) · [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md)
+
+Нативный композитор с контекстом EGL OpenGL ES 3 получает текстуру сохранённой модели напрямую. Рендерер создаёт отдельную поверхность pbuffer и контекст GLES3 в группе совместного доступа хоста. Хост владеет окном, выполняет композицию и смену буферов. Первый барьер GPU упорядочивает чтение предыдущего кадра хостом и перезапись текстуры, второй — отрисовку и новое чтение хостом. Этот путь обходится без промежуточного кадра в CPU, передачи пикселей и ожидания барьера на CPU. Драйвер может блокировать вызов. При создании также нет пробного чтения. Программный драйвер EGL продолжает работать на CPU.
+
+Подключите `<flashvm/model_texture.h>` и библиотеку FlashVM. Хост предоставляет собственный контекст EGL, заполненный BitmapData и композитор GLES. Размеры и режим альфа-канала берутся из BitmapData. У метода AS3 drawModel3D остаётся свой путь с публикацией доступных для чтения пикселей. Рабочий стол SDL пока не выполняет прямую композицию этой текстуры.
+
+## fvm_model_texture_open
+
+```c
+FVM_Result fvm_model_texture_open(FVM_ModelTexture **out);
+```
+
+Открыть один раз в потоке с текущим контекстом EGL GLES3 хоста. Непрозрачный рендерер владеет контекстом производителя, целью RGBA8/D24, шейдером и кешем модели. Указатели VM не сохраняются. Исходные дисплей и контекст должны дожить до закрытия. Все операции последовательны в этом потоке. Успех возвращает новый дескриптор. Нулевой выход недопустим. Без контекста, общего доступа, синхронизации, библиотек или поддержки GLES при сборке возвращается [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Ошибка выделения рендерера даёт [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). При отказе выход неизменен.
+
+## fvm_model_texture_draw
+
+```c
+FVM_Result fvm_model_texture_draw(FVM_ModelTexture *renderer,
+    FVM_Context *context, FVM_Object *bitmap, const double *camera,
+    int wire, unsigned int *texture);
+```
+
+Используйте исходный контекст EGL в свободном потоке владельца VM. Удерживайте корень BitmapData до возврата. Пять double задают углы yaw и pitch в градусах (модуль до 3600), радиус в пикселях (1–1024), центр X и Y в пикселях сверху вниз (модуль до 4096). Wire 0 выводит освещённые грани, 1 — голубые рёбра. Ограничения геометрии и числа проб общие с моделью AS3. Даже при полном выходе модели за экран очищается вся цель. Автоматического перехода на CPU нет.
+
+При [FVM_OK](../include/flashvm/flashvm.h#L44) **заново привяжите** полученное имя к GL_TEXTURE_2D после каждого кадра, даже если имя прежнее. Формат RGBA8 с прямой альфой, сверху v=1. Нельзя менять текстуру или параметры, удалять её или обращаться из другого контекста. Изображение доступно до следующей попытки либо закрытия. Пиксели BitmapData неизменны. Ошибки не меняют выходную переменную. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) указывает на ошибку камеры, флага, указателя, изображения, владельца либо текущего контекста. [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) означает отсутствие модели. [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) — превышение числа проб или отключённый драйвер. [FVM_ERROR](../include/flashvm/flashvm.h#L45) — сбой драйвера или синхронизации. После него создайте рендерер заново.
+
+## fvm_model_texture_close
+
+```c
+void fvm_model_texture_close(FVM_ModelTexture *renderer);
+```
+
+Завершите выдачу команд чтения, отвяжите текстуру от привязок и буферов хоста. Закройте рендерер при текущем исходном контексте. Дескриптор больше не действует. Null допустим. Дисплей и окно сохраняются.
+
+## Применение в хосте
+
+```c
+FVM_ModelTexture *view = NULL;
+unsigned int color = 0;
+double camera[5] = {0, 0, 120, 298, 159};
+if (fvm_model_texture_open(&view) == FVM_OK) {
+    if (fvm_model_texture_draw(view, context, bitmap, camera, 0, &color) == FVM_OK) {
+        glBindTexture(GL_TEXTURE_2D, color);
+        /* Здесь хост выдаёт команды отрисовки. */
+        glBindTexture(GL_TEXTURE_2D, 0);
+    }
+    fvm_model_texture_close(view);
+}
+```
+
+При смене камеры в интерактивном хосте сохраняйте дескриптор открытым. [Исполняемый тест хоста](../tests/graphics_gles_model_texture.cpp) считывает итоговую текстуру только для сверки. Он проверяет 100 чередующихся положений, каркас, очистку за экраном, сохранение привязок хоста, отказ без исходного контекста и сохранение пикселей BitmapData.
+
+[Заголовок](../include/flashvm/model_texture.h) · [Рендерер](../src/capi/model_texture.cpp) · [Барьеры](../ports/gles/egl_shared.cpp) · [Вывод GLES](../src/capi/gles/preview.cpp).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `fvm_model_texture_close` | function | [include/flashvm/model_texture.h:49](../include/flashvm/model_texture.h#L49) |
+| `fvm_model_texture_draw` | function | [include/flashvm/model_texture.h:41](../include/flashvm/model_texture.h#L41) |
+| `fvm_model_texture_open` | function | [include/flashvm/model_texture.h:24](../include/flashvm/model_texture.h#L24) |
+| `FVM_ModelTexture` | struct | [src/capi/model_texture.cpp:22](../src/capi/model_texture.cpp#L22) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+<!-- source-links:end -->

@@ -27,6 +27,7 @@ struct FvmEglApi
     PFNEGLCREATECONTEXTPROC createContext;                 /* Isolated GL state / Контекст. */
     PFNEGLDESTROYCONTEXTPROC destroyContext;               /* Context release / Удалить. */
     PFNEGLBINDAPIPROC bindAPI;                             /* Thread API / API потока. */
+    PFNEGLQUERYCONTEXTPROC queryContext;                 /* Host ES version / Версия ES хоста. */
     PFNEGLQUERYAPIPROC queryAPI;                           /* Previous API / Прежний API. */
     PFNEGLGETCURRENTCONTEXTPROC getCurrentContext;         /* Host GL / Контекст хоста. */
     PFNEGLGETCURRENTDISPLAYPROC getCurrentDisplay;         /* Host display / Дисплей хоста. */
@@ -55,6 +56,11 @@ struct FvmEgl
     EGLDisplay previousDisplay;             /* Borrowed host display / Дисплей хоста. */
     EGLSurface previousRead;                /* Previous read binding / Чтение хоста. */
     EGLSurface previousDraw;                /* Previous draw binding / Вывод хоста. */
+    EGLContext peer;                        /* Borrowed host or null / Хост либо null. */
+    PFNGLFENCESYNCPROC fence;               /* Issue cross-context fence / Барьер. */
+    PFNGLWAITSYNCPROC wait;                 /* Server-side wait / Ожидание на GPU. */
+    PFNGLDELETESYNCPROC releaseSync;         /* Retire sync object / Удалить барьер. */
+    PFNGLFLUSHPROC flush;                   /* Submit queued work / Отправить работу. */
     EGLContext previousContext;             /* Borrowed host context / Контекст хоста. */
     bool entered;                           /* Must leave / Нужно восстановить привязку. */
     bool software;                          /* Known software driver / Программный драйвер. */

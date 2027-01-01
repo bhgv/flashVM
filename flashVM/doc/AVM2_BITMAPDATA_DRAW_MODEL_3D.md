@@ -1,5 +1,7 @@
 # BitmapData.drawModel3D
 
+[Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md)
+
 [Русский](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md) · [API](API_INDEX.md) · [setModel3D](AVM2_BITMAPDATA_SET_MODEL_3D.md)
 
 `drawModel3D(camera:Array, wire:Boolean = false):Number` renders the retained model uploaded by setModel3D into the receiving BitmapData, using a private perspective camera at z=4. Pass exactly five Numbers:

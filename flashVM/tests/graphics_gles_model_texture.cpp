@@ -1,0 +1,169 @@
+/* Copyright (c) 2027 bhgv
+ * [GC:] EN: Use a real EGL host to consume the shared model texture and
+ * check isolation, repeated submissions, stale pixels and owner rejection.
+ * RU: Настоящий хост EGL проверяет общую текстуру, изоляцию, повторный
+ * вывод, старые пиксели и отказ при смене владельца.
+ */
+#include "../ports/gles/egl_runtime.hpp"
+#include "../src/standard/bitmap_state.hpp"
+#include "../src/core/object_root_scope.hpp"
+#include "flashvm/model_texture.h"
+#include "flashvm/standard.h"
+#include <cstdio>
+#include <cstring>
+
+#define CHECK(test) do { if (!(test)) { std::fprintf(stderr, "texture:%d: %s\n", __LINE__, #test); return false; } } while (0)
+
+namespace
+{
+const unsigned int Edge = 64; /* Fixture width and height / Размер теста. */
+const FvmPreviewVertex Model[] = {
+    {{-1,-1,0},{0,0,1},{255,0,0}}, {{1,-1,0},{0,0,1},{255,0,0}}, {{0,1,0},{0,0,1},{255,0,0}}
+}; /* One front-facing triangle / Один треугольник. */
+
+
+/* EN: Attach the returned texture in the host, read only in this test
+ * oracle and verify a red sample or transparent background.
+ * RU: Привязать текстуру у хоста. Читать только в тестовом оракуле,
+ * проверить красный пиксель либо прозрачный фон. */
+bool sample(const FvmGl *gl, GLuint texture, unsigned int x, unsigned int y, bool filled)
+{
+    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+    CHECK(gl->glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
+    unsigned char rgba[4] = {0,0,0,0};
+    gl->glReadPixels(x, Edge-1U-y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+    CHECK(gl->glGetError() == GL_NO_ERROR && rgba[1] == 0 && rgba[2] == 0);
+    CHECK(filled ? rgba[0] >= 223 && rgba[0] <= 225 && rgba[3] == 255 : !rgba[0] && !rgba[3]);
+    return true;
+}
+
+
+/* [GC:] EN: With host current, alternate between two positions, then
+ * test wire, offscreen, invalid and wrong-context draws on the same renderer.
+ * RU: При текущем host чередовать две позиции, проверить каркас, вывод за
+ * экран, некорректные данные и другой контекст на том же рендерере. */
+bool check(FvmEgl *host, FVM_Context *context)
+{
+    const FvmGl *gl = fvm_egl_gl(host);
+    GLuint framebuffer = 0;
+    gl->glGenFramebuffers(1, &framebuffer);
+    gl->glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    gl->glViewport(2, 4, 17, 19);
+    FVM_ModelTexture *renderer = 0;
+    CHECK(fvm_model_texture_open(0) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_model_texture_open(&renderer) == FVM_OK && renderer);
+    CHECK(fvm_standard_install(context) == FVM_OK);
+    FVM_Value image;
+    CHECK(fvm_bitmap_create_solid(context, Edge, Edge, true, 0xff123456UL, &image) == FVM_OK);
+    FVM_ObjectRootScope root(context, image.object);
+    FVM_BitmapState *state = fvm_bitmap_pixels(image.object);
+    CHECK(state);
+    unsigned int texture = 0;
+    double camera[] = {0,0,12,16,24};
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_NOT_FOUND);
+    for (size_t i = 0; i < 3; ++i)
+    {
+        state->preview_vertices.push_back(Model[i]);
+    }
+    unsigned int first = 0;
+    for (unsigned int i = 0; i < 100; ++i)
+    {
+        const unsigned int x = i%2U ? 16U : 48U;
+        camera[3] = x;
+        CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
+        if (!i)
+        {
+            first = texture;
+        }
+        CHECK(texture && texture == first);
+        GLint bound = 0;
+        GLint viewport[4];
+        gl->glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &bound);
+        gl->glGetIntegerv(GL_VIEWPORT, viewport);
+        CHECK(static_cast<GLuint>(bound) == framebuffer && viewport[0] == 2 && viewport[1] == 4 &&
+            viewport[2] == 17 && viewport[3] == 19);
+        CHECK(sample(gl, texture, x, 24, true) && sample(gl, texture, Edge-x, 24, false));
+    }
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 1, &texture) == FVM_OK);
+    CHECK(sample(gl, texture, 16, 24, false));
+    unsigned char pixels[Edge*Edge*4U];
+    gl->glReadPixels(0, 0, Edge, Edge, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    unsigned int hits = 0;
+    for (unsigned int i = 0; i < sizeof(pixels); i += 4)
+    {
+        if (pixels[i+3])
+        {
+            CHECK(pixels[i] == 123 && pixels[i+1] == 230 && pixels[i+2] == 237 && pixels[i+3] == 255);
+            ++hits;
+        }
+    }
+    CHECK(hits > 0);
+    camera[3] = -500;
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
+    CHECK(sample(gl, texture, 16, 24, false));
+    gl->glReadPixels(0, 0, Edge, Edge, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    for (unsigned int i = 0; i < sizeof(pixels); ++i)
+    {
+        CHECK(!pixels[i]);
+    }
+    camera[2] = 0;
+    texture = 0;
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_INVALID_ARGUMENT);
+    camera[2] = 12;
+    camera[3] = 16;
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 2, &texture) == FVM_INVALID_ARGUMENT);
+    fvm_egl_leave(host);
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_INVALID_ARGUMENT);
+    CHECK(!texture && fvm_egl_enter(host));
+    CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
+    CHECK(sample(gl, texture, 16, 24, true));
+    for (size_t i = 0; i < state->pixels.size(); i += 4)
+    {
+        CHECK(state->pixels[i] == 0x12 && state->pixels[i+1] == 0x34 &&
+            state->pixels[i+2] == 0x56 && state->pixels[i+3] == 255);
+    }
+    gl->glDeleteFramebuffers(1, &framebuffer);
+    fvm_model_texture_close(renderer);
+    fvm_model_texture_close(0);
+    CHECK(gl->glGetError() == GL_NO_ERROR);
+    return true;
+}
+}
+
+
+/* EN: Skip only when an ordinary EGL host cannot be created. A sharing
+ * failure with the test driver must be visible to the test runner.
+ * RU: Пропускать лишь при отсутствии обычного хоста EGL. Отказ общего
+ * доступа на тестовом драйвере обязан быть виден тестовой системе. */
+int main()
+{
+    FVM_ModelTexture *unused = 0;
+    if (fvm_model_texture_open(&unused) != FVM_UNSUPPORTED || unused)
+    {
+        return 1;
+    }
+    char reason[256];
+    FvmEgl *host = fvm_egl_open(reason, sizeof(reason));
+    if (!host)
+    {
+        std::printf("No EGL host: %s\n", reason);
+        return 77;
+    }
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    const bool ready = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
+        fvm_context_create(runtime, &context) == FVM_OK && fvm_egl_enter(host);
+    const bool ok = ready && check(host, context);
+    std::printf("Shared texture, 100 host frames on %s: %s\n", fvm_egl_renderer(host), ok ? "PASS" : "FAIL");
+    fvm_egl_close(host);
+    if (context)
+    {
+        fvm_context_destroy(context);
+    }
+    if (runtime)
+    {
+        fvm_runtime_destroy(runtime);
+    }
+    return ok ? 0 : 1;
+}

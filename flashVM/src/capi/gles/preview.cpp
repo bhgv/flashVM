@@ -264,7 +264,7 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
 {
     const FvmPreviewRect full = {0,0,width,height};
     const FvmPreviewRect &read = region ? *region : full;
-    if (!width || !height || read.left > read.right || read.top > read.bottom ||
+    if ((!pixels && region) || !vertices || !width || !height || read.left > read.right || read.top > read.bottom ||
         read.right > width || read.bottom > height)
     {
         return false;
@@ -334,6 +334,16 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     if (clipped)
     {
         gl->glDisable(GL_SCISSOR_TEST);
+    }
+    if (!pixels)
+    {
+        /* EN: A shared colour target has a full clear and requires no CPU
+         * transfer. The host samples it after a cross-context fence.
+         * RU: У общей цели полный фон без копирования в CPU. Хост читает
+         * её текстуру после межконтекстного барьера. */
+        cache.readback_pixels = 0;
+        cache.cpu_flip_rows = 0;
+        return gl->glGetError() == GL_NO_ERROR;
     }
     if (!fvm_gles_preview_readback(gl, width, height, transparent, read, pixels, cache.cpu_flip_rows))
     {

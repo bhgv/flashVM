@@ -1,5 +1,7 @@
 # Global project help
 
+[Direct 3D output into a shared GLES3 texture](../flashVM/doc/MODEL_TEXTURE.md)
+
 [FRECallObjectMethod: native ByteArray operations](../flashVM/doc/FRECALLOBJECTMETHOD.md)
 
 [Native GLB model import](../flashVM/doc/FVM_BITMAP_SET_MODEL_GLB.md)

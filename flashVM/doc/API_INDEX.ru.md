@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[Прямой вывод 3D в общую текстуру GLES3](MODEL_TEXTURE.ru.md)
+
 [FRECallObjectMethod: встроенные операции ByteArray](FRECALLOBJECTMETHOD.ru.md)
 
 [fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.ru.md)

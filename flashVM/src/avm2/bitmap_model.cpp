@@ -24,10 +24,6 @@ namespace fvm_avm2
 {
 namespace
 {
-/* EN: Fixed conversion factor for degrees, matching the viewer.
- * RU: Коэффициент преобразования градусов, как в просмотрщике. */
-const double Radians = 3.14159265358979323846 / 180.0;
-
 /* EN: Only plain owner Arrays are accepted; no authored getter dispatch.
  * RU: Принимать только обычные Array владельца без пользовательских getter. */
 bool plain_array(FVM_Context *context, const FVM_Value &value)
@@ -226,18 +222,11 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
         }
         v[i] = value.number;
     }
-    if (!(std::fabs(v[0]) <= 3600 && std::fabs(v[1]) <= 3600 &&
-          v[2] >= 1 && v[2] <= FVM_PREVIEW_ZOOM &&
-          std::fabs(v[3]) <= FVM_PREVIEW_CENTRE && std::fabs(v[4]) <= FVM_PREVIEW_CENTRE))
+    FvmPreviewCamera camera;
+    if (!fvm_preview::make_camera(v, camera))
     {
         return FVM_OK;
     }
-    const double cy = std::cos(v[0]*Radians), sy = std::sin(v[0]*Radians);
-    const double cp = std::cos(v[1]*Radians), sp = std::sin(v[1]*Radians);
-    FvmPreviewCamera camera = {{{static_cast<float>(cy), 0, static_cast<float>(sy), 0},
-        {static_cast<float>(sy*sp), static_cast<float>(cp), static_cast<float>(-cy*sp), 0},
-        {static_cast<float>(-sy*cp), static_cast<float>(sp), static_cast<float>(cy*cp), 0}},
-        static_cast<float>(v[2]), static_cast<float>(v[3]), static_cast<float>(v[4])};
     return draw_preview_model(target, camera, wire, script.work, out);
 }
 

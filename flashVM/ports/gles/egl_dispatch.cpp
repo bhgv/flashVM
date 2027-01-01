@@ -85,6 +85,7 @@ bool fvm_egl_load(FvmEgl &owner)
     {
         return false;
     }
+    resolve(api.queryContext, module, "eglQueryContext");
     assign_symbol(api.getPlatformDisplayEXT, api.getProcAddress("eglGetPlatformDisplayEXT"));
     assign_symbol(api.queryDevicesEXT, api.getProcAddress("eglQueryDevicesEXT"));
     assign_symbol(api.queryDeviceStringEXT, api.getProcAddress("eglQueryDeviceStringEXT"));
@@ -218,6 +219,14 @@ bool fvm_egl_load_gl(FvmEgl &owner)
     }
 #include "gles_entries.inc"
 #undef FVM_GL_ENTRY
+    if (owner.peer != EGL_NO_CONTEXT &&
+        (!indexed_symbol(owner, owner.fence, "glFenceSync", "") ||
+         !indexed_symbol(owner, owner.wait, "glWaitSync", "") ||
+         !indexed_symbol(owner, owner.releaseSync, "glDeleteSync", "") ||
+         !indexed_symbol(owner, owner.flush, "glFlush", "")))
+    {
+        return false;
+    }
     load_indexed(owner);
     load_reverse_pack(owner);
     return true;

@@ -3,6 +3,7 @@
  * RU: Проверить и переключать отдельную поверхность без захвата дисплея хоста.
  */
 #include "egl_private.hpp"
+#include "egl_shared.hpp"
 #include <cstdlib>
 #include <cstring>
 #include <new>
@@ -129,10 +130,13 @@ static const char *create_context(FvmEgl &owner, bool surfaceless, EGLDeviceEXT 
     };
     const EGLint version[] = { EGL_CONTEXT_CLIENT_VERSION, FVM_EGL_ES_MAJOR, EGL_NONE };
     FvmEglApi &api = owner.api;
-    owner.display = select_display(api, surfaceless, device);
-    if (owner.display == EGL_NO_DISPLAY || !api.initialize(owner.display, NULL, NULL))
+    if (owner.peer == EGL_NO_CONTEXT)
     {
-        return display_unavailable;
+        owner.display = select_display(api, surfaceless, device);
+        if (owner.display == EGL_NO_DISPLAY || !api.initialize(owner.display, NULL, NULL))
+        {
+            return display_unavailable;
+        }
     }
     EGLConfig config = NULL;
     EGLint count = 0;
@@ -150,15 +154,50 @@ static const char *create_context(FvmEgl &owner, bool surfaceless, EGLDeviceEXT 
     {
         return "Cannot bind EGL ES API";
     }
-    owner.context = api.createContext(owner.display, config, EGL_NO_CONTEXT, version);
+    owner.context = api.createContext(owner.display, config, owner.peer, version);
     api.bindAPI(previous);
     if (owner.context == EGL_NO_CONTEXT || !fvm_egl_enter(&owner))
     {
         return "EGL ES3 context unavailable";
     }
-    const char *error = fvm_egl_load_gl(owner) ? fvm_egl_probe(owner, allowSoftware) : "Missing GLES3 functions";
+    const char *error = "Missing GLES3 functions";
+    if (fvm_egl_load_gl(owner))
+    {
+        /* EN: A shared producer never reads pixels, including during creation.
+         * RU: Общий производитель не читает пиксели даже при создании. */
+        error = owner.peer == EGL_NO_CONTEXT ? fvm_egl_probe(owner, allowSoftware) : NULL;
+    }
     fvm_egl_leave(&owner);
     return error;
+}
+
+
+/* EN/RU: See egl_shared.hpp / См. egl_shared.hpp. */
+FvmEgl *fvm_egl_open_shared()
+{
+    FvmEgl *owner = new (std::nothrow) FvmEgl();
+    if (!owner)
+    {
+        return NULL;
+    }
+    if (fvm_egl_load(*owner) && owner->api.queryContext && owner->api.queryAPI() == EGL_OPENGL_ES_API)
+    {
+        owner->display = owner->api.getCurrentDisplay();
+        owner->peer = owner->api.getCurrentContext();
+        EGLint version = 0;
+        EGLint type = 0;
+        if (owner->display != EGL_NO_DISPLAY && owner->peer != EGL_NO_CONTEXT &&
+            owner->api.queryContext(owner->display, owner->peer, EGL_CONTEXT_CLIENT_TYPE, &type) &&
+            type == EGL_OPENGL_ES_API &&
+            owner->api.queryContext(owner->display, owner->peer, EGL_CONTEXT_CLIENT_VERSION, &version) &&
+            version >= FVM_EGL_ES_MAJOR && !create_context(*owner, false, EGL_NO_DEVICE_EXT, true) &&
+            fvm_egl_host_current(owner))
+        {
+            return owner;
+        }
+    }
+    fvm_egl_close(owner);
+    return NULL;
 }
 
 
