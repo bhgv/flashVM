@@ -29,9 +29,12 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | getColorBoundsRect | uint mask, uint color and optional Boolean findColor. Return an independent Rectangle |
 | getPixels | Rectangle. Return an independent ByteArray positioned at the end |
 | setPixels | Rectangle and ByteArray. Read at the current position and return null |
+| threshold | BitmapData, source Rectangle, destination Point, operator string and uint threshold. Optional uint color, uint mask and Boolean copySource. Return the number of matches |
 | clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
 | scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
+
+[threshold](../src/capi/fre_bitmap_threshold.inc) accepts exactly one of `<`, `<=`, `>`, `>=`, `==`, `!=`. The [shared algorithm](../src/standard/bitmap_threshold.hpp) masks both unsigned ARGB operands. Defaults are color 0, mask 0xffffffff and unchanged destination pixels for misses. Set copySource to true to copy misses from the source. The adapter checks the work budget and reserves any requested result before writing. See the [adapter tests](../tests/fre_bitmap_threshold.inc) and [AS3 example](../examples/actionscript/bitmap_threshold/ThresholdMovie.as).
 
 [getColorBoundsRect](../src/capi/fre_bitmap_operations.inc) finds the smallest rectangle covering all matching working pixels. The [scan shared with ActionScript](../src/standard/bitmap_ops.cpp) tests `(ARGB & mask) == color` using the entire supplied color. The default findColor is true. Pass false to enclose the nonmatching pixels. An empty result has zero origin and size. For example, mask `0xff000000`, color 0 and false select pixels with nonzero alpha.
 

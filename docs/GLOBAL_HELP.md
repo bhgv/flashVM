@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3035 · R55.** [BitmapData.threshold from native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). ActionScript and FRE share a masked comparison that handles overlapping regions without allocating a pixel copy. Cloning a skinned model charges the retained points and faces.
+
 **0.3034 · R17.** [C++98 fence and cache limits](../flashVM/doc/MODEL_TEXTURE.md). Keep all bits set in GPU waits and saturated counters on targets with missing or incompatible SDK macros.
 
 **0.3033 · R54.** [Live DisVM input filters](../flashVM/doc/STYX_RPC_PLAYER_INPUT.md). Switch the active keyboard, mouse and touch subset within the launch grant, including across pause and resume.

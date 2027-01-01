@@ -228,6 +228,7 @@ bool exercise(uint32_t argc, FREObject argv[])
 #include "fre_bitmap_transfer.inc"
 #include "fre_bitmap_argb.inc"
 #include "fre_bitmap_bounds.inc"
+#include "fre_bitmap_threshold.inc"
 
 
 /* EN: Return the current bitmap token or simulate an extension exception.
@@ -238,7 +239,7 @@ FREObject edit(FREContext, void *, uint32_t argc, FREObject argv[])
     {
         FREObject copy = 0;
         probe.valid = argc && masked_bounds(argv[0]) && pixel_buffers(argv[0]) && channels(argv[0]) &&
-            transfers(argv[0]) && operations(argv[0],copy);
+            thresholds(argv[0]) && transfers(argv[0]) && operations(argv[0],copy);
         return copy;
     }
     probe.valid = exercise(argc, argv);

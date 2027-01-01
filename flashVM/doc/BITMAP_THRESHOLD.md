@@ -13,12 +13,12 @@ unsigned 32-bit: (pixel & mask) operation (threshold & mask). Поддержан
 Общий bitmap_region модуль копирует публичные Rectangle/Point поля,
 применяет floor и согласованное clipping исходника/получателя. Отбрасываются
 координаты вне signed-32 range без пиксельного доступа; empty region даёт 0.
-Весь eligible source RGBA snapshot строится до первой записи, поэтому
-перекрытие source==destination не распространяет уже записанный пиксель.
-Snapshot bytes проверяются против memory_limit; это не полная live VM квота.
-После последнего выделения памяти нет callbacks или аллокаций, способных
-прервать публикацию. OOM сохраняет destination. User getter/coercion side
- effects не откатываются.
+С версии 0.3035 при перекрытии областей одной картинки направление обхода
+выбирается так, чтобы прочитать исходный пиксель до его перезаписи.
+Временная копия не нужна. Сохранена проверка объёма области (4 байта на
+пиксель) по memory_limit. После начала записи нет выделений памяти и
+вызовов гостя. Побочные эффекты чтения свойств при разборе аргументов
+не откатываются. См. [вызов из FRE](FRECALLOBJECTMETHOD.ru.md).
 
 Все параметры читаются до окончательного storage borrow. Disposed/invalid
 native source или receiver после coercion дают -1. Ошибки аргументов,
@@ -28,9 +28,9 @@ native source или receiver после coercion дают -1. Ошибки ар
 
 bitmap_threshold.cpp проверяет шесть сравнений на переходе unsigned sign bit,
 copySource/defaults, opaque alpha, mask=0, aligned negative clipping,
-перекрывающийся alias, invalid operator/NUL, snapshot budget, disposed source
+перекрывающийся alias, invalid operator/NUL, лимит области, disposed source
 и GC/queue. bitmap_threshold_allocation.cpp инъецирует отказы new/new[]
-coercion/snapshot, проверяет destination rollback и new/delete balance.
+при разборе аргументов, проверяет destination rollback и new/delete balance.
 Профили: headless, AGG, Cairo, portable и heap/global ASan+UBSan.
 
 Открыто: точные Flash coercion/fractional clipping/premultiplied-alpha правила,
@@ -45,10 +45,12 @@ mask=0xFFFFFFFF and copySource=false.
 
 The shared region module copies public Rectangle/Point tuples and applies
 floor plus aligned source/destination clipping. Out-of-range coordinates
-produce an empty no-op. All eligible source pixels are snapshotted before
-writes, preserving overlapping aliases and failed-allocation rollback.
-Snapshot bytes obey the memory limit without claiming complete live quotas;
-user callback side effects are not rolled back.
+produce an empty no-op. Since 0.3035 overlapping regions on the same
+image are traversed in an order that reads each source pixel before it
+can be overwritten. No scratch copy is needed. The memory limit still
+checks the clipped area at four bytes per pixel. No allocations or guest
+calls occur during writes. Side effects of getter calls while parsing
+arguments are retained. See [FRE dispatch](FRECALLOBJECTMETHOD.md).
 
 Storage is refreshed after coercion. Invalid/disposed native buffers return
 -1; invalid operators, NUL-suffixed names and nonfinite numbers are rejected.

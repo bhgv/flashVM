@@ -81,7 +81,7 @@ bool clone_budget(FVM_Context *owner, FVM_Value &input, FVM_BitmapState &bitmap)
     FVM_Value out;
     const unsigned long saved = owner->runtime->config.memory_limit_bytes;
     const unsigned long base = sizeof(FREObject)+3U*sizeof(FVM_Value)+Width*Height*4U;
-    for (unsigned scenario = 0; scenario < 2; ++scenario)
+    for (unsigned scenario = 0; scenario < 3; ++scenario)
     {
         if (scenario)
         {
@@ -94,8 +94,17 @@ bool clone_budget(FVM_Context *owner, FVM_Value &input, FVM_BitmapState &bitmap)
             bitmap.preview_projection.resize(3);
             bitmap.preview_revision = 7;
         }
+        if (scenario == 2)
+        {
+            bitmap.skin.bones = 1;
+            bitmap.skin.points.resize(3);
+            bitmap.skin.faces.resize(1);
+            bitmap.skin.points[1].rest[0] = 4;
+            bitmap.skin.faces[0].indices[1] = 1;
+        }
         const unsigned long total = base + (scenario ? 3U*(sizeof(FvmPreviewVertex)+
-            2U*sizeof(uint16_t)+sizeof(FvmPreviewProjected)) : 0U);
+            2U*sizeof(uint16_t)+sizeof(FvmPreviewProjected)) : 0U) +
+            (scenario == 2 ? 3U*sizeof(FvmSkinPoint)+sizeof(FvmSkinFace) : 0U);
         for (unsigned i = 0; i < 2; ++i)
         {
             owner->runtime->config.memory_limit_bytes = total-1U+i;
@@ -107,6 +116,14 @@ bool clone_budget(FVM_Context *owner, FVM_Value &input, FVM_BitmapState &bitmap)
         FVM_BitmapState *copy = fvm_bitmap_pixels(out.object);
         CHECK(copy && copy->pixels.begin() != bitmap.pixels.begin() && !copy->locked_picture);
         CHECK(copy->preview_revision == bitmap.preview_revision);
+        if (scenario == 2)
+        {
+            CHECK(copy->skin.bones == 1 && copy->skin.points.size() == 3 && copy->skin.faces.size() == 1);
+            bitmap.skin.points[1].rest[0] = 0;
+            bitmap.skin.faces[0].indices[1] = 0;
+            CHECK(copy->skin.points[1].rest[0] == 4 && copy->skin.faces[0].indices[1] == 1);
+            bitmap.skin.reset();
+        }
         if (scenario)
         {
             CHECK(copy->preview_vertices.size() == 3 && copy->preview_vertices.begin() != bitmap.preview_vertices.begin());

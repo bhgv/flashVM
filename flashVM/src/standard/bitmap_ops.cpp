@@ -3,6 +3,7 @@
 #include "bitmap_ops.hpp"
 #include "bitmap_state.hpp"
 #include "bitmap_region.hpp"
+#include "bitmap_threshold.hpp"
 #include <cstring>
 #include "../core/native_call_guard.hpp"
 #include "flashvm/standard.h"
@@ -323,7 +324,72 @@ fvm_bitmap_color_bounds(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
 }
 
 
-/* [GC:] Evaluate masked unsigned comparisons over a copied region before allocation-free writes. */
+/* EN/RU: Contract/Договор — bitmap_threshold.hpp. */
+unsigned fvm_bitmap_threshold_operator(const FVM_Value &operation)
+{
+    const char *const operators[] = {"<", "<=", ">", ">=", "==", "!="};
+    unsigned comparison = 6;
+    for (unsigned i = 0; i < 6; ++i)
+    {
+        if (fvm_value_string_size(&operation) == std::strlen(operators[i]) &&
+            !std::memcmp(operation.string, operators[i], std::strlen(operators[i])))
+        {
+            comparison = i;
+        }
+    }
+    return comparison;
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — bitmap_threshold.hpp. */
+unsigned fvm_bitmap_threshold_pixels(FVM_BitmapState &target, const FVM_BitmapState &input,
+    const FVM_BitmapRegion &region, unsigned comparison, unsigned long threshold,
+    unsigned long replacement, unsigned long mask, bool copy)
+{
+    if (!region.width || !region.height)
+    {
+        return 0;
+    }
+    const bool reverse = &input == &target &&
+        (region.dy > region.sy || (region.dy == region.sy && region.dx > region.sx));
+    threshold &= mask;
+    unsigned passed = 0;
+    for (unsigned row = 0; row < region.height; ++row)
+    {
+        const unsigned y = reverse ? region.height-1U-row : row;
+        for (unsigned column = 0; column < region.width; ++column)
+        {
+            const unsigned x = reverse ? region.width-1U-column : column;
+            const size_t index = (size_t)(region.sy+y)*input.width + region.sx+x;
+            unsigned long source = pixel_word(input.pixels, index), tested = source & mask;
+            bool match = comparison == 0   ? tested < threshold
+                         : comparison == 1 ? tested <= threshold
+                         : comparison == 2 ? tested > threshold
+                         : comparison == 3 ? tested >= threshold
+                         : comparison == 4 ? tested == threshold
+                                           : tested != threshold;
+            if (!match && !copy)
+            {
+                continue;
+            }
+            if (match)
+            {
+                ++passed;
+            }
+            unsigned long color = match ? replacement : source;
+            if (!target.transparent)
+            {
+                color |= 0xff000000UL;
+            }
+            write_pixel(target.pixels, (size_t)(region.dy + y) * target.width + region.dx + x, color);
+        }
+    }
+    return passed;
+}
+
+
+/* [GC:] EN: Finish coercion before clipping and allocation-free writes.
+ * RU: Завершить преобразование аргументов до отсечения и записи. */
 FVM_Result
 fvm_bitmap_threshold(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *)
 {
@@ -344,16 +410,7 @@ fvm_bitmap_threshold(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Val
     {
         return r;
     }
-    const char *const operators[] = {"<", "<=", ">", ">=", "==", "!="};
-    unsigned comparison = 6;
-    for (unsigned i = 0; i < 6; ++i)
-    {
-        if (fvm_value_string_size(&operation) == std::strlen(operators[i]) &&
-            !std::memcmp(operation.string, operators[i], std::strlen(operators[i])))
-        {
-            comparison = i;
-        }
-    }
+    const unsigned comparison = fvm_bitmap_threshold_operator(operation);
     if (comparison == 6)
     {
         return FVM_INVALID_ARGUMENT;
@@ -383,51 +440,17 @@ fvm_bitmap_threshold(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Val
     {
         return FVM_OK;
     }
-    unsigned long mask = color_word(mask_number), threshold = color_word(threshold_number) & mask;
-    unsigned long replacement = color_word(color_number);
-    if (!target->transparent)
+    const size_t count = static_cast<size_t>(region.width)*region.height;
+    const unsigned long limit = c->runtime->config.memory_limit_bytes;
+    if (limit && count > limit/4U)
     {
-        replacement |= 0xff000000UL;
+        return FVM_OUT_OF_MEMORY;
     }
     bool copy = n > 7 && (args[7].type == FVM_VALUE_OBJECT || (args[7].type == FVM_VALUE_BOOLEAN && args[7].boolean) ||
                           (args[7].type == FVM_VALUE_NUMBER && args[7].number && args[7].number == args[7].number) ||
                           (args[7].type == FVM_VALUE_STRING && fvm_value_string_size(args + 7)));
-    fvm_detail::vector<unsigned char> pixels;
-    r = fvm_bitmap_region_snapshot(c, region, input, pixels);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    unsigned passed = 0;
-    for (unsigned y = 0; y < region.height; ++y)
-    {
-        for (unsigned x = 0; x < region.width; ++x)
-        {
-            size_t index = (size_t)y * region.width + x;
-            unsigned long source = pixel_word(pixels, index), tested = source & mask;
-            bool match = comparison == 0   ? tested < threshold
-                         : comparison == 1 ? tested <= threshold
-                         : comparison == 2 ? tested > threshold
-                         : comparison == 3 ? tested >= threshold
-                         : comparison == 4 ? tested == threshold
-                                           : tested != threshold;
-            if (!match && !copy)
-            {
-                continue;
-            }
-            if (match)
-            {
-                ++passed;
-            }
-            unsigned long color = match ? replacement : source;
-            if (!target->transparent)
-            {
-                color |= 0xff000000UL;
-            }
-            write_pixel(target->pixels, (size_t)(region.dy + y) * target->width + region.dx + x, color);
-        }
-    }
-    fvm_value_number(out, passed);
+    fvm_value_number(out, fvm_bitmap_threshold_pixels(*target, *input, region, comparison,
+        color_word(threshold_number), color_word(color_number), color_word(mask_number), copy));
     return FVM_OK;
 }
 

@@ -29,9 +29,12 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
 | getColorBoundsRect | Маска uint, цвет uint и необязательный Boolean findColor. Вернуть независимый Rectangle |
 | getPixels | Rectangle. Вернуть независимый ByteArray с курсором в конце |
 | setPixels | Rectangle и ByteArray. Прочитать с текущей позиции и вернуть null |
+| threshold | BitmapData, исходный Rectangle, Point назначения, строка операции, uint порога. Далее необязательные uint цвета, uint маски и Boolean copySource. Возвращает число совпадений |
 | clone | Без аргументов. Независимый BitmapData с собственными пикселями и копией сохранённой геометрии |
 | scroll | dx, dy. Сместить пересекающуюся область, оставить открывшиеся пиксели как есть. Вернуть null |
 | floodFill | x, y, цвет. Залить область исходного цвета, связанную по сторонам. Вернуть null |
+
+[threshold](../src/capi/fre_bitmap_threshold.inc) принимает ровно одну из строк `<`, `<=`, `>`, `>=`, `==`, `!=`. [Общий алгоритм](../src/standard/bitmap_threshold.hpp) применяет маску к обоим беззнаковым значениям ARGB. По умолчанию цвет равен 0, маска равна 0xffffffff и несовпавшие пиксели назначения сохраняются. При copySource=true они берутся из источника. До первой записи проверяется бюджет и резервируется запрошенный результат. См. [проверки адаптера](../tests/fre_bitmap_threshold.inc) и [пример AS3](../examples/actionscript/bitmap_threshold/ThresholdMovie.as).
 
 Функция [getColorBoundsRect](../src/capi/fre_bitmap_operations.inc) ищет в рабочих пикселях минимальный прямоугольник, содержащий все совпадения. [Общий с ActionScript алгоритм](../src/standard/bitmap_ops.cpp) сравнивает `(ARGB & mask) == color`. Указанный цвет участвует в сравнении целиком. Значение findColor по умолчанию равно true. При false в границы входят пиксели, не совпавшие по маске. Если подходящих пикселей нет, все четыре координаты и размера равны нулю. Например, маска `0xff000000`, цвет 0 и false выбирают пиксели с ненулевой альфой.
 

@@ -35,6 +35,7 @@ FREResult clone_bitmap(Frame &frame, FVM_ExecutionWorkScope &work, const FVM_Bit
     size_t remaining = frame.available;
     if (!charge_vector(source.pixels, remaining) || !charge_vector(source.preview_vertices, remaining) ||
         !charge_vector(source.preview_corner_points, remaining) || !charge_vector(source.preview_first_corners, remaining) ||
+        !charge_vector(source.skin.points, remaining) || !charge_vector(source.skin.faces, remaining) ||
         !charge_vector(source.preview_projection, remaining) || remaining < 2U * sizeof(FVM_Value))
     {
         return FRE_INSUFFICIENT_MEMORY;

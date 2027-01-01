@@ -16,6 +16,7 @@
 #include "../standard/bitmap_transfer.hpp"
 #include "../standard/bitmap_region.hpp"
 #include "../standard/bitmap_ops.hpp"
+#include "../standard/bitmap_threshold.hpp"
 #include <new>
 #include <cstring>
 
@@ -283,6 +284,7 @@ enum BitmapCallback
     ScrollImage = 1517,  /* scroll */
     FloodImage = 1541,   /* floodFill */
     BoundsImage = 1542,  /* getColorBoundsRect */
+    ThresholdImage = 1543, /* threshold */
     WidthGetter = 1530,  /* width */
     HeightGetter = 1531, /* height */
     AlphaGetter = 1532   /* transparent */
@@ -308,6 +310,7 @@ const FVM_Object *bitmap_prototype(const FVM_Object &object, const char *name)
 
 #include "fre_bitmap_operations.inc"
 #include "fre_bitmap_transfer.inc"
+#include "fre_bitmap_threshold.inc"
 #include "fre_bitmap_argb.inc"
 }
 
@@ -374,6 +377,7 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
         !std::strcmp(name,"setPixel32") ? WriteARGB : !std::strcmp(name,"clone") ? CloneImage :
         !std::strcmp(name,"fillRect") ? FillImage : !std::strcmp(name,"copyPixels") ? CopyImage :
         !std::strcmp(name,"copyChannel") ? CopyChannel : !std::strcmp(name,"merge") ? MergeImage :
+        !std::strcmp(name,"threshold") ? ThresholdImage :
         !std::strcmp(name,"getColorBoundsRect") ? BoundsImage :
         !std::strcmp(name,"scroll") ? ScrollImage : !std::strcmp(name,"floodFill") ? FloodImage : 0;
     if (!id || !base || base->accessors.get_entry(name))
@@ -384,6 +388,10 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     if (member == base->methods.end() || fvm_bitmap_callback_id(member->second.callback) != id)
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (id == ThresholdImage)
+    {
+        return threshold_image(frame,*value.object,argc,argv,out);
     }
     if (id == BoundsImage)
     {
