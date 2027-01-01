@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3108 · IDE.** [Snowy owl and flying fox](../../ide/as3/models/README.md). Use two original wing rigs to compare delayed wingtip motion in steady flight and a banked turn.
+
 **0.3107 · R55.** [Dispatch AIR status events during playback](FVM_FRE_EXTENSION_PUBLISH.md). A successful [fvm_advance](../include/flashvm/flashvm.h#L97) delivers up to one notification, rotating among guest instances and extensions.
 
 **0.3106 · R55.** [Create and dispose AIR ExtensionContext instances](FVM_FRE_EXTENSION_PUBLISH.md). Publish an explicit owner-local ID for AS3, with a host-selected limit on simultaneous guests.

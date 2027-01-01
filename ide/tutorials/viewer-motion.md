@@ -1,5 +1,7 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+Try the [snowy owl and flying fox](../as3/models/README.md). In the second clip the head partially compensates for body roll. Switch Skeleton on to watch the delayed wrist and wingtip rotation. The ears of the flying fox use two additional joints.
+
 **0.3102 · SMD with a separate GLB.** Open `orca.smd`, choose `orca-rigged.glb` with Motion, and press Play. Pause and click Clip+ beside Reset. The status shows 2/2. Press Play again for the dive. During playback Clip+ switches immediately. Motion always reopens the file from VFS. The [paired test](../tests/check_viewer_motion.py) adds `--sample orca --format glb --cycle-external` for one read or `--sample orca --format glb --next-glb` for a fresh read.
 
 The viewer retains a single GLB. An opened skinned GLB model keeps its own embedded clips. For an SMD, a successful replacement by a single animation releases the previous multi-clip snapshot. An incompatible animation leaves the old source available. Closing the window or replacing the mesh releases the snapshot.

@@ -13,6 +13,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"as3/models"))
 from animal_rigs import anatomy, surface, hound
 from forest_rigs import fox, hare
+from flight_rigs import anatomy as flying, flight
 from marine_rigs import anatomy as marine, swimming
 from human_rig import load
 from generate import BONES
@@ -57,6 +58,8 @@ def tracks(path,metadata,binary):
         "hop" if path.name.startswith("hare-") else "walk","sniff"]
     if path.name.startswith(("orca-","hammerhead-")):
         names = ["swim","dive"]
+    if path.name.startswith(("snowy-owl-","flying-fox-")):
+        names = ["flap","bank"]
     if [clip["name"] for clip in clips] != names:
         raise ValueError(f"{path}: wrong animation table")
 
@@ -75,7 +78,7 @@ def tracks(path,metadata,binary):
     for clip in clips:
         used = set()
         moving = False
-        cubic = clip["name"]=="dive"
+        cubic = clip["name"] in ("dive","bank")
         for channel in clip["channels"]:
             sampler = clip["samplers"][channel["sampler"]]
             target = channel["target"]
@@ -182,7 +185,7 @@ def dense_clips(directory,stem,bones,kind):
 # EN: Verify sparse motion tracks against their model, including the loop seam.
 # RU: Проверить разреженные дорожки по модели, включая стык цикла.
 def motions(directory,stem,bones,second):
-    first = "swim" if second=="dive" else "hop" if stem=="hare" else "walk"
+    first = "flap" if second=="bank" else "swim" if second=="dive" else "hop" if stem=="hare" else "walk"
     for kind in (first,second):
         dense_clips(directory,stem,bones,kind)
         path = directory/f"{stem}-{kind}.md5anim"
@@ -225,10 +228,20 @@ def main():
                ("red-fox",fox(),.048,10548,21092,22),
                ("hare",hare(),.042,10278,20552,19),
                ("orca",marine(False),.058,14198,28392,13),
-               ("hammerhead",marine(True),.058,11516,23028,13))
+               ("hammerhead",marine(True),.058,11516,23028,13),
+               ("snowy-owl",flying(False),.055,12958,25912,17),
+               ("flying-fox",flying(True),.055,11464,22924,19))
     for stem,(parts,bones),step,count,faces,joints in animals:
         sea = stem in ("orca","hammerhead")
-        motions(args.generated,stem,bones,"dive" if sea else "sniff")
+        air = stem in ("snowy-owl","flying-fox")
+        motions(args.generated,stem,bones,"bank" if air else "dive" if sea else "sniff")
+        if air:
+            bat = stem=="flying-fox"
+            left = flight(bat,"flap","wing_L",.25)[1][2]
+            right = flight(bat,"flap","wing_R",.25)[1][2]
+            tip = flight(bat,"flap","tip_L",.25)[1][2]
+            if left < 10 or left != -right or tip >= 0:
+                raise ValueError(f"{stem}: invalid wing symmetry or tip lag")
         if sea:
             lateral = stem=="hammerhead"
             bend = swimming(lateral,"swim","caudal",0)[1]

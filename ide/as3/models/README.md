@@ -1,5 +1,14 @@
 # 3D test assets and independent motion examples
 
+**0.3108 · Flight.** [Original models](flight_rigs.py) with the head along +Z and mirrored shoulders, elbows, wrists and tips. The bat folds the elbow more on recovery and turns its ears. A slow bank adds asymmetric lift and counter-rotation of the head. [Checks](../../tests/check_rig_assets.py) cover connectivity, winding, left/right signs, distal lag, clip duration and the cubic loop seam.
+
+| Prefix | Triangles | Joints | GLB clips in order |
+| --- | ---: | ---: | --- |
+| snowy-owl | 25,912 | 17 | flap, bank |
+| flying-fox | 22,924 | 19 | flap, bank |
+
+Run `python3 ide/as3/models/generate_rigs.py build/models` from the repository root. Open `snowy-owl-rigged.glb`, press Play and then Clip+ to switch from linear flapping to a cubic turn. To compare external files open `flying-fox.smd` and select `flying-fox-flap.bvh` via Motion. Repeat with `flying-fox-bank.md5anim` or `flying-fox-bank.smd`. Select the matching GLB for both clips from one read. See [viewer controls](../../tutorials/viewer-motion.md).
+
 **0.3097.** In both marine GLBs swim uses LINEAR and dive uses [CUBICSPLINE](../../../common/modelio/doc/modelio_gltf_decode_motion.md). Slopes match across the loop. Separate BVH, MD5Anim and SMD retain their own sampling rates.
 
 **0.3096.** The [marine rigs](marine_rigs.py) face local +Z. The orca beats its flukes about X. The shark moves its tail about Y. Each has a distinct 13-bone hierarchy. Keep clips with the matching rig. Both provide two-second swim and dive loops. Dive combines two beats with a descent and return. Standalone clips are available as BVH, SMD and MD5Anim.
