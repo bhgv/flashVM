@@ -30,13 +30,20 @@ size_t transfer_end(const Instruction *code, size_t first, size_t length,
 }
 
 
+/* EN: Identify numeric constants with a decoded double payload.
+ * RU: Выделить числовые константы с декодированным значением double. */
+static bool number_literal(unsigned int op)
+{
+    return op == PushByte || op == PushShort || op == PushInt || op == PushUInt || op == PushDouble;
+}
+
+
 /* EN: Leaf operands are local reads or numeric constants.
  * RU: Листья выражений читают локальные переменные или числовые константы. */
 static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 {
     const unsigned int op = load.opcode;
-    return op == GetLocal || (pen != fvm_pen::None &&
-        (op == PushByte || op == PushShort || op == PushInt || op == PushUInt || op == PushDouble));
+    return op == GetLocal || (pen != fvm_pen::None && number_literal(op));
 }
 
 
@@ -44,6 +51,7 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 #include "register_draw_loop.inc"
 #include "register_draw_x64.inc"
 #include "register_draw_successor.inc"
+#include "register_compare_x64.inc"
 
 
 /* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
@@ -59,7 +67,21 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     for (size_t pc = 1; pc + 1 < method.length && actions < FVM_JIT_MAX_ACTIONS; ++pc)
     {
         RegisterDirectSite branch;
+        if (actions + 1 < FVM_JIT_MAX_ACTIONS && plan_compare_leaf(parent, group, bytes, code, pc, method.length, branch))
+        {
+            sites.push_back(branch);
+            actions += 2;
+            pc = branch.exit - 1;
+            continue;
+        }
         if (actions + 1 < FVM_JIT_MAX_ACTIONS && plan_local_test(code, pc, method.length, branch))
+        {
+            sites.push_back(branch);
+            actions += 2;
+            pc = branch.exit - 1;
+            continue;
+        }
+        if (actions + 1 < FVM_JIT_MAX_ACTIONS && plan_local_read(code, pc, method.length, branch))
         {
             sites.push_back(branch);
             actions += 2;
@@ -171,6 +193,15 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
     {
         const size_t descriptor = site.leaf ? site.leaf : site.call * fvm_pen::OperationCount + site.pen;
         entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_draw>, static_cast<unsigned int>(descriptor)));
+    }
+    else if (site.leaf & FVM_COMPARE_LEAF)
+    {
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_compare>, site.leaf & ~FVM_COMPARE_LEAF));
+    }
+    else if (site.leaf & FVM_READ_LOCAL)
+    {
+        const unsigned int plan = static_cast<unsigned int>(site.first) | (site.leaf & FVM_READ_COPY);
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_read>, plan));
     }
     else if (site.branch)
     {

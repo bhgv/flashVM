@@ -22,6 +22,14 @@
     FVM_Result late_property(const Instruction &ins);
 
 
+    /* [GC:] EN: Execute ins with rooted receiver, key and optional assignment.
+     * Return the read/delete result in value, leaving the operand stack to the caller.
+     * RU: Выполнить ins на удерживаемых получателе, ключе и необязательном значении.
+     * Чтение и удаление дают результат в value. Стеком управляет вызывающая сторона. */
+    FVM_Result public_property(const Instruction &ins, const FVM_Value &receiver, const FVM_Value &key,
+                               const FVM_Value *assigned, FVM_Value &value);
+
+
     /* [GC:] EN: Dispatch a verified name with qualified stack operands.
      * RU: Разрешить проверенное имя с квалифицированными операндами стека. */
     FVM_Result qualified_property(const Instruction &ins);

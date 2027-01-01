@@ -82,6 +82,18 @@ struct RegisterLoopFrame
     static FVM_Result test(Invocation &state, size_t first, unsigned int flags);
 
 
+    /* [GC:] EN: Read at first, optionally copying the result in state. Resume
+     * only at the store if a getter spent the budget or armed the debugger.
+     * RU: Читать с first, при необходимости копируя результат в state. Если
+     * геттер потратил бюджет или включил отладчик, возобновить с записи. */
+    static FVM_Result read(Invocation &state, size_t first, bool copy);
+
+
+    /* [GC:] EN: Commit successful native results from the plan at offset.
+     * RU: Записать результаты успешного машинного участка по смещению offset. */
+    static FVM_Result compare(Invocation &state, size_t offset);
+
+
     /* [GC:] EN: Resolve the typed call descriptor over the rooted activation in state.
      * RU: Разрешить типизированный вызов по descriptor на удерживаемом кадре state. */
     static FVM_Result draw(Invocation &state, size_t descriptor, const void *cells = 0);

@@ -13,7 +13,7 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3062
+## Remaining work after v0.3066
 
 1. Forward loop results across method returns to Graphics. Support computed
    receivers while preserving authored getters. Resume native execution after
@@ -1867,6 +1867,23 @@ The [test](../tests/avm2_register_predicates.inc) checks both edges, aliased cop
 | `"1" == 1` | 0.8599 | 0.7300 | 0.6504 | 1.322× | 1.122× | 1.245× |
 
 The [IDE tab replay](../../ide/as3/MEASURE.md) measures input and rendering separately.
+
+### v0.3066 · From arithmetic to the x64 branch
+
+The [emitter](../src/avm2/register_jit/register_compare_x64.inc) combines numeric assignments, two expressions and their predicate. Operands stay in XMM0 and XMM1. Reused assignments can use XMM8–XMM15. UCOMISD and SETcc handle unordered values and reversed conditions. The null and undefined path tests a tag. EAX carries both original and final flags. The [exit](../src/avm2/register_jit/register_compare_runtime.inc) publishes observable locals, charges the work and selects the next label. Failed type or budget checks allow the VM to resume at the original instruction.
+
+[Property reads](../src/avm2/register_jit/register_read_runtime.inc) pass the receiver and key from rooted local slots to the shared implementation. Reads into a local and an optional copy skip intermediate operand stack handlers. A dynamic getter remains a call. On a subsequent exit the VM places the result on the stack before the first store without replaying the getter. References stay visible to GC.
+
+The [test](../tests/avm2_register_comparisons.inc) checks 18 comparison and branch opcodes including NaN, partial budgets and a getter with an observable side effect. Run `./flashvm_tests_avm2_register_flow --benchmark-comparisons` in the build directory. Each sample covers 1,001 loop iterations. Four warm-ups precede 501 samples per case and mode. The table uses two alternating builds on one pinned CPU for 12,024 samples. Times are medians in ms. The final column is the median paired ratio of the v0.3062 register JIT to this build.
+
+| Case | Interpreter | Stack | Register | Interp. / reg. | Stack / reg. | Previous reg. / new |
+|---|---:|---:|---:|---:|---:|---:|
+| `null` | 0.6120 | 0.5193 | 0.3045 | 2.010× | 1.706× | 1.064× |
+| `indexed` | 0.5831 | 0.5216 | 0.0166 | 35.226× | 31.509× | 1.099× |
+| `ordered` | 0.8684 | 0.7429 | 0.4197 | 2.069× | 1.770× | 1.422× |
+| `unordered` | 0.6111 | 0.5302 | 0.0152 | 40.092× | 34.785× | 1.121× |
+
+Both `indexed` and `unordered` already used whole-loop native code in the previous release. Their speedup over the interpreter includes earlier optimizations. See also [tab measurements](../../ide/as3/MEASURE.md).
 
 ## 2. Establish the shared porting contract
 

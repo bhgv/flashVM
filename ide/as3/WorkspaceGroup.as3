@@ -17,7 +17,7 @@ package desktop {
         private var high:Number; // EN/RU: Logical height / логическая высота.
         private var heading:*; // EN/RU: Shared title field / общее поле заголовка.
         private var body:* = null; // EN/RU: Selected pane / выбранное окно.
-        private var sourceBodies:* = []; // EN/RU: Detached source panes for this layout / снятые окна исходников этой раскладки.
+        private var sourceBodies:* = []; // EN/RU: Hidden source panes in this group / скрытые окна исходников этой группы.
         private var paths:* = []; // EN/RU: Open source paths by slot / пути открытых исходников по позиции.
         private var bySlot:* = []; // EN/RU: Tab records by source slot / записи вкладок по номеру документа.
         private var tabs:*; // EN/RU: Tab geometry and controls / геометрия и кнопки вкладок.
@@ -88,7 +88,7 @@ package desktop {
                 pane = bodies[slot];
                 bodies[slot] = null;
             } else {
-                this.sourceBodies = [];
+                this.detachHiddenSources();
             }
             if (pane == null) {
                 pane = new DesktopPane(slot, old.x, old.y, old.paneWidth(), old.paneHeight(), picked[1].text, true, 2);
@@ -100,14 +100,45 @@ package desktop {
             if (history != null) {
                 history.viewed(picked[1].text, picked[6]);
             }
-            this.removeChild(old);
-            this.addPane(pane);
+            if (retain) {
+                old.visible = false;
+            } else {
+                this.removeChild(old);
+            }
+            if (retain && pane.parent == this) {
+                this.slot = slot;
+                this.body = pane;
+                pane.visible = true;
+                this.refreshPointerBounds();
+            } else {
+                this.addPane(pane);
+            }
             if (retain) {
                 pane.previewSize(this.wide - 16, this.high - 68);
             } else {
                 this.previewSize(this.wide, this.high);
             }
             return pane;
+        }
+
+
+        // EN: Leave the source group. Drop all its hidden bodies together.
+        // Ordinary switches keep them mounted so no stage events or subtree
+        // removal and insertion are needed when revisiting a file.
+        // RU: При выходе из группы исходников снять все скрытые редакторы.
+        // Между файлами этой группы менять видимость, чтобы при возврате
+        // не удалять и не вставлять поддерево и не рассылать события сцены.
+        private function detachHiddenSources():void {
+            var tabs:* = this.tabs;
+            var bodies:* = this.sourceBodies;
+            var pane:* = null;
+            for (var index:Number = 0; index < tabs.length; index = index + 1) {
+                pane = bodies[tabs[index][5]];
+                if (pane != null && pane.parent == this) {
+                    this.removeChild(pane);
+                }
+            }
+            this.sourceBodies = [];
         }
 
 
@@ -346,6 +377,7 @@ package desktop {
             }
             if (resized) {
                 record[7] = wide;
+                WorkspaceLayout.boundPointer(button, wide, record[3], wide >= 12 && record[3] >= 6);
                 this.paintTab(face, wide, record[3], selected);
             }
             face.visible = true;

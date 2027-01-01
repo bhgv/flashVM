@@ -216,7 +216,7 @@ void draw_copy(register_x64::Bytes &bytes, unsigned int low, unsigned int high, 
  * RU: Сохранить порядок ABC. Смена знака инвертирует только знаковый бит,
  * включая минус ноль. Не читать сохранённый регистр до его определения. */
 bool draw_expression(register_x64::Bytes &bytes, const Instruction *code, size_t &cursor, size_t end,
-                     DrawRegisters &regs, const RegisterDrawLeaf &plan, bool prefix)
+                     DrawRegisters &regs, const RegisterDrawLeaf &plan, bool prefix, bool compare = false)
 {
     using namespace register_x64;
     unsigned int live = 0;
@@ -235,7 +235,7 @@ bool draw_expression(register_x64::Bytes &bytes, const Instruction *code, size_t
             regs.valid[slot] = true;
             live = 0;
         }
-        else if (draw_source(ins, static_cast<fvm_pen::Operation>(plan.pen)))
+        else if (draw_source(ins, static_cast<fvm_pen::Operation>(plan.pen)) || (compare && number_literal(ins.opcode)))
         {
             if (live == FVM_DRAW_XMM_COUNT)
             {
@@ -284,7 +284,7 @@ bool draw_expression(register_x64::Bytes &bytes, const Instruction *code, size_t
             bytes.push_back(static_cast<unsigned char>(0xc0 | ((live - 1) << 3) | live));
         }
     }
-    return live == (prefix ? 0U : 1U);
+    return live == (prefix ? 0U : compare ? 2U : 1U);
 }
 
 

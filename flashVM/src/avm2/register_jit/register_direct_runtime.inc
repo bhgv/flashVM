@@ -22,6 +22,8 @@ static bool direct_interval(const Invocation &state, size_t count)
 
 
 #include "register_test_runtime.inc"
+#include "register_read_runtime.inc"
+#include "register_compare_runtime.inc"
 
 
 /* [GC:] EN: Use a rooted destination for each move, in program order so

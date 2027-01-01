@@ -49,9 +49,34 @@ struct RegisterDrawOutput
 };
 
 
+/* EN: Arithmetic prefix and its consumer share one native entry. The scalar
+ * plan records the first instruction, final expression start and comparison PC.
+ * RU: Арифметика и потребитель используют общий машинный вход. План хранит
+ * начало участка и последнего выражения, а также позицию сравнения. */
+struct RegisterCompareLeaf
+{
+    RegisterDrawLeaf values; /* Shared XMM allocation, output indices and code offset. */
+    unsigned int exit;       /* Instruction after the branch. */
+    unsigned int flags;      /* Form of the comparison and Boolean consumers. */
+    unsigned int input;      /* Non-literal local for a null or undefined test. */
+};
+
+
+/* [GC:] EN: Evaluate the machine test at offset in frame's final code block.
+ * RU: Выполнить машинную проверку по offset в последнем блоке кода frame. */
+FVM_Result enter_register_compare(FVM_JitInvocation *frame, unsigned int offset);
+
+
 /* [GC:] EN: Apply a guarded local predicate encoded by plan to the rooted frame.
  * RU: Проверить локальный предикат plan на удерживаемом кадре frame. */
 FVM_Result enter_register_test(FVM_JitInvocation *frame, unsigned int plan);
+
+
+/* [GC:] EN: Read a public or named property directly from live locals in frame.
+ * Plan identifies the receiver load and optional copy of the result.
+ * RU: Читать свойство по имени либо открытому ключу из живых слотов frame.
+ * Plan задаёт загрузку получателя и необязательную копию результата. */
+FVM_Result enter_register_read(FVM_JitInvocation *frame, unsigned int plan);
 
 
 /* [GC:] EN: Execute the transfer run encoded in span on the calling frame.

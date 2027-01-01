@@ -1880,6 +1880,40 @@ A diagnostic build switched mode before each short/long pair, rotating through s
 
 An additional entry count over 612 clicks per mode showed 87 method cache hits per click for both JITs, with no recompilation or method-level fallback. The stack JIT had 87 native entries and the register JIT typically 108 or 124 including internal regions. Thousands of handlers still run inside generated code. Picking, event processing and presentation consume substantial time across modes. On the same host an independent sequence of 700,000 integer multiply-adds before input ranged from a median near 1.06 ms to 29.584 ms. Median subsequent input was 4.429 ms for control times under 1 ms and 17.176 ms for 5 ms or more. This indicates strong variation in host throughput. The cause of each individual outlier remains open. Mode rotation and the control loop were experimental only.
 
+## v0.3066 · Picking and returning to an open file
+
+The [SDL replay](../tests/check_as3_source_tabs.py) with `--measure-tabs --warm-tab-pairs 512` alternates /Entry.as3 (151 lines) and /tools/scale.as3 (one line). The test keeps Linux x64 Release, SDL dummy software output, DisVM in JIT mode, the media-free v0.3044 host and the v0.3062 VM and view baseline with the changes under test. Two runs per mode each exclude two initial clicks. All 6,144 measured switches used a cached editor bitmap. The replay checks pixels, the line gutter, search, closing and saving.
+
+Times in ms run from click injection to the pixel check. The last two columns measure input delivery. Different builds ran in partially overlapping sessions on a shared host.
+
+| Mode | Median | p95 | p99 | Max | Median input | Max input |
+|---|---:|---:|---:|---:|---:|---:|
+| Interpreter | 11.955 | 35.370 | 72.509 | 937.769 | 5.007 | 883.891 |
+| Stack JIT | 11.642 | 37.522 | 101.799 | 680.220 | 4.764 | 520.304 |
+| Register JIT | 11.004 | 38.611 | 114.338 | 724.458 | 4.618 | 309.840 |
+
+The median register speedup is 1.086× over the interpreter and 1.058× over the stack JIT. Register p99 is worse. Its slowest frame spent 11.158 ms in input, 484.121 ms in capture and 112.906 ms in worker rendering. Separate runs with the bounds tree before changing pane switching measured 10.646 / 10.663 / 12.949 ms for the same 2,048 clicks per mode. Rankings vary with load.
+
+A control run rotated the modes in pairs of clicks through all six orders within one process. Discarding 42 warm switches left 1,800 per mode, balanced by direction. Medians were 13.094 / 13.125 / 13.334 ms, with p99 at 72.603 / 56.886 / 73.509 ms. Median input was 5.619 / 5.784 / 5.942 ms. The register JIT was 1.8% slower than the interpreter and 1.6% slower than the stack JIT here. The tab results show no consistent lead.
+
+### Where hundreds of milliseconds went
+
+In the initial run with the new register JIT, selection 911 took 759.859 ms. Input used 665.582 ms (665.459 ms of thread CPU), dispatch 12.322 ms and publication 0.120 ms. Capture began after 678.091 ms. Measured GC phases took 0 ms on that frame. No finer breakdown exists for that earlier click.
+
+A separate 3,072-click profile before the UI change visited 38 or 42 scene nodes per event. Median down and up picks took 0.654 and 0.533 ms. Release and click delivery consumed 334–365 ms on the three longest input events. In another trace selection 3042 took 482.864 ms. Of 370.233 ms in input, removeChild in selectPane (PC 440) took 103.78 ms and addChildAt in addPane (PC 39) another 91.11 ms. The loaded method operands confirmed both call names.
+
+[WorkspaceGroup](WorkspaceGroup.as3) now keeps previously visited source editors mounted within the group and toggles visibility. Each first insertion happens once. Leaving the source group detaches hidden panes. Menus and the current editor determine the shared bounds. In a separate 2,048-click diagnostic after the changes, median picks took 0.470 and 0.334 ms. The longest input (747.343 ms) still spent 202.064 and 254.884 ms on the picks. Another 538.729 ms input spent 14.702 and 1.834 ms picking and 506.918 ms after the release pick. The delays occur in several places. Their underlying cause remains open.
+
+A further profile split 3,072 picks into phases. The median was 35 objects and 0.534 ms per pick, including 0.049 ms of control arithmetic. Median sibling preparation took 0.070 ms, indexing 0.026 ms and exact own geometry and hit area tests 0.196 ms. The longest pick took 129.007 ms on the same 35 objects, including 97.832 ms for exact tests and 0.210 ms for the index. Another 99.621 ms pick spent 48.467 ms collecting siblings. The table excludes these instrumented runs.
+
+### What the tree prunes
+
+The [index](../../flashVM/src/avm2/pointer_tree.hpp) partitions sibling boxes by median start coordinate, alternating X and Y. Each node stores one rectangle with its Z rank and the bounding box of the subtree. [Candidate selection](../../flashVM/src/avm2/pointer_layer.inc) includes objects without reliable bounds. [Exact tests](../../flashVM/src/avm2/pointer_pick.inc) start at the highest Z and respect masks, visibility and geometry. Changes to boxes or order update the tree. Common ancestors are read once per group. Only numbers enter the index. Projections, complex transforms and drop target selection retain the ordinary test.
+
+The [test](../../flashVM/tests/avm2_pointer_tree.inc) checks all 10,000 grid cells in shuffled Z order. Its 279,723 node visits average 27.97 per query with a maximum of 63. Edge inclusion, overlap, motion and clearing bounds are checked separately. This measures a ready tree. The player still walks the sibling list for the snapshot and bounds validation. Skipping those passes requires invalidation on geometry, parent and ordering changes.
+
+[x64 changes and microbenchmarks](../../flashVM/doc/REGISTER_JIT_ROADMAP.md).
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

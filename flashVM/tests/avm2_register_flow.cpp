@@ -261,6 +261,7 @@ struct Result
     std::vector<double> milliseconds;
     std::vector<unsigned long> work, native;
     unsigned long total_work, total_native, work_at_start, native_at_start;
+    unsigned long regions; /* Committed native forward regions in the current movie. */
     double start;
     bool started;
 };
@@ -311,6 +312,7 @@ FVM_Result play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit, R
         fvm_avm1_set_trace_rooted(context, observe, &out, 0) == FVM_OK;
     const FVM_Result status = ready ? fvm_movieclip_advance(context, root, 1) : FVM_INVALID_ARGUMENT;
     out.total_work = ready ? context->avm1_steps : 0;
+    out.regions = ready ? context->execution_mode.abc_register_regions : 0;
     out.total_native = ready ? context->execution_mode.stats.native_entries - context->execution_mode.abc_register_regions : 0;
     if (context)
     {
@@ -324,6 +326,7 @@ FVM_Result play(const Bytes &swf, FVM_ExecutionMode mode, unsigned long limit, R
 }
 
 #include "avm2_register_predicates.inc"
+#include "avm2_register_comparisons.inc"
 
 
 bool verify(Scenario scenario, bool require, unsigned long count, unsigned long limit,
@@ -409,12 +412,17 @@ int main(int argc, char **argv)
     {
         return fvm_jit_available() && benchmark_predicates() ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-comparisons") == 0)
+    {
+        return fvm_jit_available() && benchmark_comparisons() ? 0 : 1;
+    }
     if (measure)
     {
         return fvm_jit_available() && benchmark(Integer, 375015, "75015", "2") &&
             benchmark(MixedNaN, 532481, "33748.5", "2") ? 0 : 1;
     }
-    if (!verify_predicates() || !verify(Integer, require, 1, 0, "15", "17") || !verify(Integer, require, 5, 0, "25", "2") ||
+    if (!verify_comparisons(require) || !verify_predicates() ||
+        !verify(Integer, require, 1, 0, "15", "17") || !verify(Integer, require, 5, 0, "25", "2") ||
         !verify(MixedNaN, require, 5, 0, "3", "2") || !verify(MixedOrdered, require, 5, 0, "-0.25", "2") ||
         !verify(MixedNaN, require, 1, 0, "0", "1") ||
         !verify(ShiftWord, require, 5, 0, "-2", "0") ||

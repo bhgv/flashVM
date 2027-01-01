@@ -255,6 +255,24 @@ FVM_Result Activation::late_property(const Instruction &ins)
     FVM_Value value;
     const FVM_Value &receiver = stack_[first];
     const FVM_Value &key = stack_[first + 1];
+    const FVM_Result result = public_property(ins, receiver, key, write ? &stack_.back() : 0, value);
+    if (result == FVM_OK)
+    {
+        stack_.resize(first);
+        if (!write)
+        {
+            stack_.push_back(value);
+        }
+    }
+    return result;
+}
+
+
+/* EN/RU: See activation_property.inc. / См. activation_property.inc. */
+FVM_Result Activation::public_property(const Instruction &ins, const FVM_Value &receiver, const FVM_Value &key,
+                                       const FVM_Value *assigned, FVM_Value &value)
+{
+    const bool write = assigned != 0;
     FVM_Result result;
     XmlName qualified;
     if (dictionary_value(script_.context, receiver))
@@ -270,7 +288,7 @@ FVM_Result Activation::late_property(const Instruction &ins)
         else
         {
             bool found = false;
-            result = write ? dictionary_write(*receiver.object, key, stack_.back()) :
+            result = write ? dictionary_write(*receiver.object, key, *assigned) :
                 dictionary_read(*receiver.object, key, value, found);
         }
     }
@@ -281,7 +299,7 @@ FVM_Result Activation::late_property(const Instruction &ins)
         Instruction operation = ins;
         operation.opcode = write ? SetQualifiedLate : ins.opcode == DeletePublicLate ?
             DeleteQualifiedLate : GetQualifiedLate;
-        result = dispatch_qualified(operation, binding, receiver, &key, write ? &stack_.back() : 0, value);
+        result = dispatch_qualified(operation, binding, receiver, &key, assigned, value);
     }
     else if (ins.opcode == DeletePublicLate)
     {
@@ -289,15 +307,7 @@ FVM_Result Activation::late_property(const Instruction &ins)
     }
     else
     {
-        result = access_late(receiver, key, write ? &stack_.back() : NULL, value);
-    }
-    if (result == FVM_OK)
-    {
-        stack_.resize(first);
-        if (!write)
-        {
-            stack_.push_back(value);
-        }
+        result = access_late(receiver, key, assigned, value);
     }
     return result;
 }

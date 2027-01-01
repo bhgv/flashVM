@@ -8,6 +8,16 @@
 #define FVM_AVM2_MOVE_MIN_PAIRS 2U /* Smaller runs keep the ordinary handlers. */
 #define FVM_AVM2_MOVE_MAX_PAIRS 8U /* Also the radix for encoding the pair count minus one. */
 
+#define FVM_COMPARE_LEAF 0x80000000U /* Test descriptor in the method's shared leaf buffer. */
+#define FVM_COMPARE_ADMIT 1U        /* No input guard failed. */
+#define FVM_COMPARE_RAW 2U          /* Comparison before the optional Not. */
+#define FVM_COMPARE_FINAL 4U        /* Decision consumed by the forward branch. */
+#define FVM_COMPARE_NULL 16U        /* One operand is a freshly stored null or undefined. */
+#define FVM_COMPARE_DIRECT 32U      /* The comparison branches without a materialized Boolean. */
+
+#define FVM_READ_LOCAL 0x40000000U /* Direct property read with a separate store continuation. */
+#define FVM_READ_COPY 0x20000000U  /* A second store consumes the same result. */
+
 #define FVM_TEST_EQUAL 1U   /* Compare two rooted locals and save the Boolean. */
 #define FVM_TEST_NOT 2U     /* Invert the decision before the branch. */
 #define FVM_TEST_BOOLEAN 4U /* Materialize the truth conversion in a local. */

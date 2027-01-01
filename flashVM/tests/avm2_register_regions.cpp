@@ -380,11 +380,16 @@ bool check(Scenario scenario, const char *expected, bool require)
         for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
         {
             const Outcome out = play(swf, Modes[mode], limit);
-            const unsigned long native = mode == 2 && scenario == RoutedChainExternal ? 4 :
+            /* EN: A missing join value prevents the full nested region. Its
+             * two comparisons still run as native leaves. External entry takes
+             * only the initial ifeq and skips both nested comparisons.
+             * RU: При неопределённом значении на слиянии вместо общего участка
+             * выполняются два машинных сравнения. Внешний вход исполняет
+             * только начальный ifeq и обходит обе вложенные проверки. */
+            const unsigned long native = mode == 2 && (scenario == RoutedChainExternal || scenario == NestedUndefined) ? 4 :
                 mode == 2 && scenario != Convert && scenario != WrongArity &&
                 scenario != OtherReceiver && scenario != BranchString &&
-                scenario != PredicateString && scenario != RoutedOldNaN && scenario != RoutedChainCross &&
-                scenario != NestedUndefined && scenario != NestedExternal ? 3 : 2;
+                scenario != PredicateString && scenario != RoutedOldNaN && scenario != RoutedChainCross ? 3 : 2;
             if (out.status != interpreted.status || out.work != interpreted.work || out.lines != interpreted.lines ||
                 (!limit && require && out.native != native))
             {
