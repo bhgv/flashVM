@@ -1,5 +1,7 @@
 # FRENewObject
 
+**0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#vector) accepts ranges and numeric batches.
+
 ## Vector
 
 In a live callback this creates a fixed-length buffer holding (3, 0, 0). The transformVectors method of [Matrix3D](FRECALLOBJECTMETHOD.md#matrix3d) can take the same buffer as input and output. Indexed writes remain available when fixed is true.

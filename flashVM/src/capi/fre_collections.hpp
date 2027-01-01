@@ -12,6 +12,18 @@ namespace fvm_fre_collections
 {
 
 
+/* EN: Recognize a native method without dispatching own alternate descriptors
+ * or a prototype chain. Plain ByteArray and Vector instances have no prototype.
+ * RU: Распознать встроенный метод без вызова альтернативных дескрипторов или
+ * цепочки прототипов. Обычные ByteArray и Vector не имеют прототипа. */
+inline bool direct_method(const FVM_Object &object, const char *name)
+{
+    return !object.prototype && !object.metatable && !object.properties.get(name) &&
+        !object.accessors.get_entry(name) && !object.watchers.get_entry(name) &&
+        object.methods.find(name) == object.methods.end();
+}
+
+
 /* EN: Translate native status without an AS exception.
  * RU: Преобразовать статус без создания исключения AS. */
 FREResult result(FVM_Result status);

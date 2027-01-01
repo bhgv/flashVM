@@ -12,6 +12,7 @@
 #include "../src/standard/movieclip_storage.hpp"
 #include "../src/standard/date_calendar.hpp"
 #include "../src/avm2/vector3d.hpp"
+#include "../src/avm2/vector_value.hpp"
 #include "../src/avm2/matrix3d.hpp"
 #include "flashvm/scene3d.h"
 #include "flashvm/movieclip.h"
@@ -103,6 +104,7 @@ bool get(FREObject bytes, const char *method, double expected)
 #include "fre_method_spatial.inc"
 #include "fre_method_matrix3d.inc"
 #include "fre_method_vectors.inc"
+#include "fre_method_sequences.inc"
 
 
 /* EN: Verify the byte sequence and failure atomicity on a local argument.
@@ -113,6 +115,7 @@ bool exercise(uint32_t argc, FREObject argv[])
     CHECK(spatial_fields());
     CHECK(matrix3d_fields());
     CHECK(vector_fields());
+    CHECK(vector_sequences());
     CHECK(matrix3d_parts());
     FREObject fields = 0;
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && floating_fields(fields));
@@ -369,7 +372,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned int i = 0; i < 46; ++i)
+    for (unsigned int i = 0; i < 54; ++i)
     {
         if (i == 1 && !fvm_jit_available())
         {
@@ -429,6 +432,12 @@ int main()
             {
                 config.memory_limit_bytes = sizeof(FREObject)+6U*sizeof(FVM_Value);
             }
+            if (i >= 46)
+            {
+                const size_t cells[] = {4,2,1,2};
+                config.memory_limit_bytes = (i >= 52 ? 2U : 1U)*(sizeof(FREObject)+sizeof(FVM_Value)) +
+                    cells[(i-46)/2]*sizeof(FVM_Value);
+            }
             config.memory_limit_bytes -= short_budget ? 1U : 0U;
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
@@ -442,7 +451,8 @@ int main()
             i < 28 ? amf_budget(owner,(i-20)%4 < 2,i >= 24) :
             i < 32 ? date_budget(owner,i < 30) :
             i < 36 ? spatial_budget(owner,i < 34) :
-            i < 44 ? matrix3d_budget(owner,(i-36)/2) : vector_budget(owner);
+            i < 44 ? matrix3d_budget(owner,(i-36)/2) :
+            i < 46 ? vector_budget(owner) : sequence_budget(owner,(i-46)/2);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE method scenario %u %s\n",i,ok ? "PASS" : "FAIL");

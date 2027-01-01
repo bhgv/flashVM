@@ -1,5 +1,7 @@
 # FRENewObject
 
+**0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#vector) работает с диапазонами и числовыми буферами.
+
 ## Vector
 
 Внутри обработчика этот фрагмент создаёт буфер из трёх координат (3, 0, 0) с фиксированной длиной. Вызов transformVectors у [Matrix3D](FRECALLOBJECTMETHOD.ru.md#matrix3d) принимает его и как источник, и как назначение. Можно менять значения по индексам даже при fixed=true.

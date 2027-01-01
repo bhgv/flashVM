@@ -269,7 +269,7 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
-/* [GC:] EN: Call a native geometry, Date, ByteArray or BitmapData method on a
+/* [GC:] EN: Call a native geometry, Vector, Date, ByteArray or BitmapData method on a
  * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
  * are current callback tokens. No guest code or coercion. result is
  * optional. Geometry calls return a rooted object, Number, Boolean or null.
@@ -279,7 +279,7 @@ FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *property
  * rooted BitmapData, ByteArray and Rectangle respectively. Writes, codecs and byte transfers
  * return a null token. On refusal neither output nor
  * cursor/data changes; thrownException is never written by this subset.
- * RU: Вызвать встроенный метод геометрии, Date, ByteArray или
+ * RU: Вызвать встроенный метод геометрии, Vector, Date, ByteArray или
  * локального BitmapData. Точное имя UTF-8 methodName с нулём, argc/argv —
  * токены текущего вызова. Без кода гостя и преобразований. result
  * необязателен. Для геометрии результатом служит объект с корнем, Number, Boolean или null.

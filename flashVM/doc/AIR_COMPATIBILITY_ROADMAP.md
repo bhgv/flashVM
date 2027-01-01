@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3128 · R55.** [Vector operations for native extensions](FRECALLOBJECTMETHOD.md). Copy and concatenate typed vectors. Grow and reorder numeric batches with validation before the first write.
+
 **0.3127 · R55.** [Typed vectors in native extensions](FRENEWOBJECT.md). Allocate vertex buffers in a callback, fill them by index and pass them to Matrix3D.
 
 **0.3126 · R55.** [Matrix3D for native extensions](FRECALLOBJECTMETHOD.md). Transform points and vertex batches, exchange typed components and update the pose of a bound MovieClip.

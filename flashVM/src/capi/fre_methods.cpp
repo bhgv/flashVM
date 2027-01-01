@@ -5,6 +5,7 @@
  * и транзакционным изменением размера ByteArray.
  */
 #include "fre_collections.hpp"
+#include "../core/object_root_scope.hpp"
 #include "fre_matrix.hpp"
 #include "fre_date.hpp"
 #include "fre_bitmap_members.hpp"
@@ -29,6 +30,7 @@
 namespace
 {
 using fvm_fre::Frame;
+using fvm_fre_collections::direct_method;
 using fvm_avm2::ByteArray;
 namespace fields = fvm_avm2::byte_fields;
 
@@ -346,22 +348,11 @@ FREResult codec(Frame &frame, ByteArray &bytes, const FVM_Value &key, uint32_t a
 }
 
 
-/* EN: Recognize a native method without dispatching own alternate descriptors
- * or a prototype chain. Complete ByteArray instances normally have no prototype.
- * RU: Распознать встроенный метод без вызова альтернативных дескрипторов или
- * цепочки прототипов. Обычные полные ByteArray не имеют прототипа. */
-bool direct_method(const FVM_Object &object, const char *name)
-{
-    return !object.prototype && !object.metatable && !object.properties.get(name) &&
-        !object.accessors.get_entry(name) && !object.watchers.get_entry(name) &&
-        object.methods.find(name) == object.methods.end();
-}
-
-
 #include "fre_amf.inc"
 #include "fre_color_method.inc"
 #include "fre_geometry_methods.inc"
 #include "fre_matrix_methods.inc"
+#include "fre_vector_methods.inc"
 }
 
 
@@ -395,7 +386,9 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     const bool matrix = fvm_fre::matrix_argument(frame->owner,*entry);
     const bool spatial = fvm_fre::spatial_argument(frame->owner,*entry);
     const bool date = fvm_fre::date_argument(frame->owner,*entry);
-    if (!spatial && !date && !matrix && !bytes && !color && !fields_count && !fvm_fre::bitmap_argument(frame->owner,*entry))
+    fvm_avm2::VectorValue *vector = fvm_avm2::vector_value(frame->owner,*entry);
+    if (!vector && !spatial && !date && !matrix && !bytes && !color && !fields_count &&
+        !fvm_fre::bitmap_argument(frame->owner,*entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -415,6 +408,10 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     }
     try
     {
+        if (vector)
+        {
+            return vector_methods::call(*frame,*entry,*vector,name,argc,argv,out);
+        }
         if (spatial)
         {
             return fvm_fre::spatial_member(*frame,*entry->object,name,false,argc,argv,out);

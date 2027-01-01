@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#vector) поддерживает slice и concat для типизированных векторов, а также push, unshift, pop, shift и reverse для чисел.
+
 **0.3127.** [FRENewObject](FRENEWOBJECT.ru.md#vector) создаёт типизированные векторы. Чтение и запись length и fixed доступны через свойства. При fixed=true длина защищена, существующие элементы можно менять.
 
 **0.3126.** [Matrix3D](FRECALLOBJECTMETHOD.ru.md#matrix3d) имеет тип FRE_TYPE_OBJECT. Свойство position возвращает независимый Vector3D, rawData — копию Vector.&lt;Number&gt; из 16 чисел по столбцам. Для записи присвойте изменённую копию обратно. Для rawData значение null и длина, отличная от 16, не меняют матрицу. determinant доступен только для чтения.

@@ -48,6 +48,29 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
 
 Link with `flashvm`. A ByteArray target must be a complete native ByteArray in the current live owner, not shared, subscribed as domainMemory, or a partial URLStream buffer. The case-sensitive UTF-8 method name is NUL-terminated (1–1024 bytes excluding NUL). Alternate own descriptors, prototypes or metatables are not dispatched.
 
+## Vector
+
+[FRENewObject](FRENEWOBJECT.md#vector) constructs a typed vector. A callback can also accept an existing owner-local AVM2 vector. Tokens expire on callback return.
+
+| Call | Result |
+| --- | --- |
+| slice([start[,end]]) | New vector of the same type. Start is inclusive and end exclusive. Negative offsets count from the end. No arguments copies the entire vector |
+| concat(...vectors) | New vector of the same type. The original elements are followed by the arguments in AIR order. Every input must have the exact receiver specialization |
+| push(...values), unshift(...values) | Append or prepend numbers in argument order and return the new length |
+| pop(), shift() | Remove and return the last or first number. Return zero for an empty vector |
+| reverse() | Reverse the contents and return a token for the same vector. Allowed when fixed is true |
+
+Copies are variable-length with independent cells. Object references in these cells remain shared. Slice endpoints must be Numbers. In-place sequence methods support int, uint and Number. On a fixed vector push, unshift, pop and shift return FRE_READ_ONLY. Arguments and budget are checked before mutation. On failure the output token remains unchanged.
+
+For an xyz vector holding one coordinate triple, the following call creates two consecutive copies of that triple.
+
+```c
+FREObject pair;
+FREResult result = FRECallObjectMethod(xyz, (const uint8_t *)"concat", 1, &xyz, &pair, 0);
+```
+
+[Implementation](../src/capi/fre_vector_methods.inc) · [Budget tests](../tests/fre_method_sequences.inc)
+
 ## Matrix3D
 
 [FRENewObject](FRENEWOBJECT.md) creates an independent matrix. Extensions can also use an existing native matrix from the active owner. A matrix bound to a MovieClip updates through the [scene transaction](../src/capi/scene3d_clip_binding.cpp). A failed update preserves both the spatial pose and the affine transform.
