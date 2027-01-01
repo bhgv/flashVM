@@ -12,7 +12,7 @@ package desktop {
         // страницы или текста. Блокирующий обмен и порт принадлежат этому потоку.
         public static asinc function run(reply:*, reading:Boolean, path:String, offset:Number):void {
             var ext:String = path.substr(path.length-4).toLowerCase();
-            var binary:Boolean = ext == ".glb" || ext == ".png" || ext == ".gif" || ext == ".jpg" ||
+            var binary:Boolean = ext == ".ply" || ext == ".glb" || ext == ".png" || ext == ".gif" || ext == ".jpg" ||
                 path.substr(path.length-5).toLowerCase() == ".jpeg";
             var operation:String = reading ? (binary ? "B" : "Q") : "D";
             var header:String = operation + "0000000000000000" + SourceExchange.word(offset) + "0000000000000000";

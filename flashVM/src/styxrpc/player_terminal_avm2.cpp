@@ -41,14 +41,17 @@ extern "C" FVM_Result fvm_styxrpc_player_avm2_turn(FVM_Context *context, const F
 }
 
 
+enum PreviewFormat { PreviewGlb, PreviewStl, PreviewPly };
+
+
 /* [GC:] EN: Validate the paired root and decode two arguments into out on
- * the movie owner. Use binary STL for stl and GLB otherwise. No external I/O.
+ * the movie owner. Select the decoder by format. No external I/O.
  * RU: Проверить корневой фильм и декодировать два аргумента в out в потоке
- * фильма. Для stl использовать двоичный STL, иначе GLB. Без ввода-вывода. */
+ * фильма. Выбрать декодер по формату. Без ввода-вывода. */
 static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, bool stl)
+    FVM_Value *out, PreviewFormat format)
 {
-    const size_t max_input = stl ? FVM_PREVIEW_STL_LIMIT : 786432U; /* 512 source records / 512 порций источника. */
+    const size_t max_input = format == PreviewStl ? FVM_PREVIEW_STL_LIMIT : 786432U; /* 512 source records / 512 порций источника. */
     const size_t max_working = 8388608U; /* Combined scratch bytes / Общий буфер в байтах. */
     fvm_value_number(out, 0);
     if (argc != 2 || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
@@ -91,8 +94,10 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
         {
             return FVM_OK;
         }
-        const FVM_Result status = stl ?
+        const FVM_Result status = format == PreviewStl ?
             fvm_preview_import_stl(*context,*bitmap,data.begin(),size,0x55c6cbUL,budget-size) :
+            format == PreviewPly ?
+            fvm_preview_import_ply(*context,*bitmap,data.begin(),size,0x55c6cbUL,budget-size) :
             fvm_preview_import_glb(*context,*bitmap,data.begin(),size,
                 FVM_MODEL_PREVIEW_DEFAULT_SCENE,0x55c6cbUL,budget-size,false,true);
         if (status == FVM_OK)
@@ -112,7 +117,7 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
 extern "C" FVM_Result fvm_styxrpc_player_preview_glb(FVM_Context *context, FVM_Object *,
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
 {
-    return preview(context,argc,args,out,false);
+    return preview(context,argc,args,out,PreviewGlb);
 }
 
 
@@ -120,5 +125,13 @@ extern "C" FVM_Result fvm_styxrpc_player_preview_glb(FVM_Context *context, FVM_O
 extern "C" FVM_Result fvm_styxrpc_player_preview_stl(FVM_Context *context, FVM_Object *,
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
 {
-    return preview(context,argc,args,out,true);
+    return preview(context,argc,args,out,PreviewStl);
+}
+
+
+/* [GC:] EN/RU: See player_terminal.h. / См. player_terminal.h. */
+extern "C" FVM_Result fvm_styxrpc_player_preview_ply(FVM_Context *context, FVM_Object *,
+    unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
+{
+    return preview(context,argc,args,out,PreviewPly);
 }

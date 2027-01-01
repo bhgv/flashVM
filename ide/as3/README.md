@@ -1,5 +1,7 @@
 # Dis IDE AS3 presentation
 
+[Colored PLY models in the IDE](../tutorials/viewer-3d-ply.md)
+
 [Shared IDE and player file dialog](FILE_DIALOG.md)
 
 [Learn ActionScript 3 from scratch](course/README.md)
@@ -17,7 +19,7 @@ Choose a course or its reference from **Help**. You can also find the chapters i
 | Implement an AIR extension with state and notifications | [AIR ANE and FRE in C](../tutorials/fre-c-start.md) | [Contexts, values and events](../tutorials/fre-c-api-context.md) |
 | Project and display a scene | [Flash 3D](../tutorials/flash-3d-start.md) | [Geometry, Stage3D and host](../tutorials/flash-3d-api-camera.md) |
 
-**Files → 3D viewer** opens the [model workshop](../tutorials/viewer-3d.md). Load OBJ, ASCII STL or SMD from disk. Try Shift+wheel on woman.smd and drag a wrist. LMB orbits, MMB pans and the wheel zooms. Open models from the installed `models/` directory or `ide/as3/models/` in a checkout. Solid faces use [runtime renderer selection](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md) and D24. Graphics draws edges and bones.
+**Files → 3D viewer** opens the [model workshop](../tutorials/viewer-3d.md). Load GLB, OBJ, PLY, STL or SMD from disk. Try Shift+wheel on woman.smd and drag a wrist. LMB orbits, MMB pans and the wheel zooms. Open models from the installed `models/` directory or `ide/as3/models/` in a checkout. Solid faces use [runtime renderer selection](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.md) and D24. Graphics draws edges and bones.
 
 
 ## Desktop tools

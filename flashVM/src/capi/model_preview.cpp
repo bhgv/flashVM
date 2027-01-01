@@ -13,6 +13,8 @@
 #ifdef FVM_MODEL_PREVIEW_MODELIO
 #include "modelio/gltf.h"
 #include "modelio/stl.h"
+#include "modelio/obj_triangulate.h"
+#include "modelio/ply.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -110,6 +112,14 @@ bool fits(const modelio_gltf_scene_geometry &scene, size_t budget, bool colors)
 /* EN: Return a checked GLB vertex position by index.
  * RU: Получить позицию вершины GLB по проверенному индексу. */
 const float *position(const modelio_gltf_vertex *vertices, size_t index)
+{
+    return vertices[index].position;
+}
+
+
+/* EN: Read XYZ of the PLY vertex at index.
+ * RU: Получить XYZ вершины PLY по индексу. */
+const float *position(const modelio_ply_vertex *vertices, size_t index)
 {
     return vertices[index].position;
 }
@@ -465,3 +475,5 @@ FVM_Result fvm_preview_import_stl(FVM_Context &context, FVM_BitmapState &bitmap,
     return FVM_UNSUPPORTED;
 #endif
 }
+
+#include "model_preview_ply.inc"

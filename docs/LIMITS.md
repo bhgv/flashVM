@@ -1,5 +1,7 @@
 # Component limit register
 
+[Colored PLY models in the IDE](../ide/tutorials/viewer-3d-ply.md) · 768 KiB, 12,288 vertices, 4096 triangles. [Test](../flashVM/tests/model_preview_ply.inc).
+
 [Shared point projections for CPU and GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Binary STL indexing allows two uint16 values and one double triple per corner within the same import budget. Smaller headroom selects the expanded path. [Boundary frame comparisons](../flashVM/tests/model_preview_glb.cpp).
 
 [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#bytearray) charges each new codec result length against 64 MiB per callback or a smaller nonzero VM limit. [Exact and one-byte-short checks](../flashVM/tests/fre_method_codec.inc).

@@ -34,4 +34,14 @@ FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
  * сохранить старую сетку. Только в потоке владельца. */
 FVM_Result fvm_preview_import_stl(FVM_Context &context, FVM_BitmapState &bitmap,
     const void *data, size_t size, unsigned long rgb, size_t budget);
+
+
+/* [GC:] EN: Borrow a rooted writable bitmap and size stable PLY bytes from
+ * the context owner. Decode opaque polygons within budget, using rgb when
+ * colors are absent. Return FVM status and publish only on success.
+ * RU: Заимствовать закреплённый bitmap и size байтов PLY у владельца
+ * context. Разобрать непрозрачные грани в пределах budget, без цветов
+ * взять rgb. Вернуть код FVM, заменить модель лишь при успехе. */
+FVM_Result fvm_preview_import_ply(FVM_Context &context, FVM_BitmapState &bitmap,
+    const void *data, size_t size, unsigned long rgb, size_t budget);
 #endif

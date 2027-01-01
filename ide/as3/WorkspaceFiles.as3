@@ -59,7 +59,7 @@ package desktop {
             this.page = 10;
             this.recursive = false;
             this.editingMask = false;
-            this.pattern = mode == 0 ? "*.{obj,stl,smd,glb}" : mode == 18 ? "*.{png,jpg,jpeg,gif}" :
+            this.pattern = mode == 0 ? "*.{obj,stl,smd,glb,ply}" : mode == 18 ? "*.{png,jpg,jpeg,gif}" :
                 mode == 16 || mode == 17 ? "*.{as,as2}" : mode == 8 ? "*.swf" : "";
             var action:String = mode == 2 || mode == 17 ? (russian ? "Сохранить" : "Save") :
                 mode == 8 ? (russian ? "Экспорт" : "Export") : mode == 18 ? (russian ? "Импорт" : "Import") :
@@ -358,7 +358,7 @@ package desktop {
                     size = Number(row[2]);
                     if (size > 0 && (((kind == "png" || kind == "gif" || kind == "jpg" || kind == "jpeg") &&
                         size <= 196608) || ((kind == "obj" || kind == "stl" || kind == "smd" ||
-                        kind == "glb") && size <= 32768))) {
+                        kind == "glb" || kind == "ply") && size <= 32768))) {
                         path = this.child(row[0]);
                         return [true,path,0,path,this.epoch,0,row,i,kind];
                     }
@@ -386,7 +386,7 @@ package desktop {
             // EN/RU: Recheck the reply if the file changed / повторная проверка изменившегося файла.
             var binaryStl:Boolean = kind == "stl" && data.substr(1,5) == "!STL!";
             if (data.length-1 > (binaryStl ? 5+Math.ceil(32768/3)*4 :
-                kind == "glb" ? Math.ceil(32768/3)*4 : 32768)) {
+                (kind == "glb" || kind == "ply") ? Math.ceil(32768/3)*4 : 32768)) {
                 return null;
             }
             target = new BitmapData(88,48,true,0);

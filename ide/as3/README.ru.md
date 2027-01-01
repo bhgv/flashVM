@@ -1,5 +1,7 @@
 # Интерфейс Dis IDE на AS3
 
+[Цветные модели PLY в IDE](../tutorials/viewer-3d-ply.ru.md)
+
 [Общий файловый диалог IDE и плеера](FILE_DIALOG.ru.md)
 
 [Курс ActionScript 3 с нуля](course/README.ru.md)
@@ -17,7 +19,7 @@
 | Реализовать расширение AIR с состоянием и уведомлениями | [AIR ANE и FRE на C](../tutorials/fre-c-start.ru.md) | [Контексты, значения и события](../tutorials/fre-c-api-context.ru.md) |
 | Построить проекцию и вывести сцену | [3D во Flash](../tutorials/flash-3d-start.ru.md) | [Геометрия, Stage3D и хост](../tutorials/flash-3d-api-camera.ru.md) |
 
-**Файлы → Просмотр 3D** открывает [просмотрщик моделей](../tutorials/viewer-3d.ru.md). Загрузите OBJ, текстовый STL или SMD с диска. В woman.smd выберите позу через Shift+колесо и потяните за кисть. ЛКМ вращает, СКМ сдвигает, колесо масштабирует. Примеры лежат в `models/` поставки и `ide/as3/models/` репозитория. Сплошные грани используют [текущий рендерер](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.ru.md) и D24. Рёбра и кости рисует Graphics.
+**Файлы → Просмотр 3D** открывает [просмотрщик моделей](../tutorials/viewer-3d.ru.md). Загрузите GLB, OBJ, PLY, STL или SMD с диска. В woman.smd выберите позу через Shift+колесо и потяните за кисть. ЛКМ вращает, СКМ сдвигает, колесо масштабирует. Примеры лежат в `models/` поставки и `ide/as3/models/` репозитория. Сплошные грани используют [текущий рендерер](../../flashVM/doc/STAGE3D_RUNTIME_RENDERERS.ru.md) и D24. Рёбра и кости рисует Graphics.
 
 
 ## Инструменты рабочего стола

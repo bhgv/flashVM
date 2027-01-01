@@ -12,6 +12,7 @@
 #include "../src/standard/bitmap_preview_model.hpp"
 #ifdef FVM_MODEL_PREVIEW_MODELIO
 #include "modelio/stl.h"
+#include "modelio/ply.h"
 #endif
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/model_preview.h"
@@ -96,6 +97,9 @@ Bytes fixture(bool materials = false, bool invalid = false)
 
 
 #ifdef FVM_MODEL_PREVIEW_MODELIO
+#include "model_preview_ply.inc"
+
+
 /* EN: Draw using the actual AVM2 shared native path and check lit separated
  * instances, no pixels in the gap or above them. RU: Вывести общим путём
  * AVM2 и проверить два освещённых экземпляра и пустой зазор. */
@@ -310,6 +314,7 @@ bool run(FVM_Context &context, FVM_Context &other)
 #ifndef FVM_MODEL_PREVIEW_MODELIO
     (void)other;
     CHECK(status == FVM_UNSUPPORTED && !state->preview_revision && state->pixels[0] == 0x12);
+    CHECK(fvm_preview_import_ply(context,*state,&glb[0],glb.size(),0,budget) == FVM_UNSUPPORTED);
     std::printf("ModelIO-disabled ABI stub verified\n");
     return true;
 #else
@@ -379,6 +384,7 @@ bool run(FVM_Context &context, FVM_Context &other)
     }
     CHECK(fvm_preview_import_glb(context,*state,&glb[0],glb.size(),1,0,budget,false) == FVM_INVALID_ARGUMENT);
     CHECK(active && state->preview_revision == active && state->preview_vertices.size() == 12);
+    CHECK(ply_test(context,*image.object,info.gles ? (info.hardware ? 3 : 2) : 0));
     CHECK(stl_limits(context,*state));
     CHECK(compare_projections(context,*image.object,FVM_STAGE3D_CPU));
     if (info.gles)

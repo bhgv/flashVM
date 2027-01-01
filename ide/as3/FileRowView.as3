@@ -82,7 +82,7 @@ package desktop {
         // EN: Draw a folder tab or folded sheet. The file type controls its accent.
         // RU: Нарисовать папку с язычком или лист с загнутым углом. Цвет зависит от типа.
         private function icon(ink:*, folder:Boolean, kind:String, x:Number, y:Number, n:Number):void {
-            var model:Boolean = kind == "obj" || kind == "smd" || kind == "stl" || kind == "glb";
+            var model:Boolean = kind == "obj" || kind == "smd" || kind == "stl" || kind == "glb" || kind == "ply";
             var picture:Boolean = kind == "png" || kind == "jpg" || kind == "gif" || kind == "jpeg";
             var color:Number = model ? 0x147d84 : picture ? 0x258456 :
                 kind == "as" || kind == "as3" || kind == "swf" || kind == "b" ? 0x7155ba : 0x447cb6;

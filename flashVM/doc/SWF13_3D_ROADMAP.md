@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3016 · R17.** [Colored PLY models in the IDE](../../ide/tutorials/viewer-3d-ply.md)
+
 **0.3015 · R17.** [Shared point projections for CPU and GLES](AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Building a binary STL map preserves face normals and order.
 
 **0.3014 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#bytearray) supports 29 ByteArray methods including readMultiByte, writeMultiByte and toString.

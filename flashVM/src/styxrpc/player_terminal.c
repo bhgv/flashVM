@@ -260,6 +260,11 @@ FVM_Result fvm_styxrpc_player_terminal(FVM_Context *context, StyxRpcTerminal *te
     }
     if (status == FVM_OK)
     {
+        status = fvm_object_define_method_rooted(context, object.object, "previewPLY",
+            fvm_styxrpc_player_preview_ply, NULL, NULL);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_set_global(context, "styxTerminal", &object);
     }
     fvm_gc_roots_end(roots);

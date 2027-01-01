@@ -1,5 +1,7 @@
 # StyxTerminal.previewGLB
 
+[Colored PLY models in the IDE](../../ide/tutorials/viewer-3d-ply.md)
+
 [Русский](STYX_TERMINAL_PREVIEW_GLB.ru.md) · [Workshop](../../ide/tutorials/viewer-3d.md) · [ModelIO](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.md) · [C host](FVM_BITMAP_SET_MODEL_GLB.md)
 
 The local paired AS3 desktop can load a static binary glTF 2.0 scene into the retained geometry of a BitmapData. Install a matching DisVM desktop module, AS3 movie and Styx player with `FVM_BUILD_MODELIO=ON`. Run `./8.sh` and open **Files → 3D viewer → Open**. Choose `planet.glb` in the installed models directory, or run `python3 ide/build_glb_example.py planet.glb` in the checkout to generate a copy in the current workspace. The status shows 1,216 faces. Drag to orbit and press **Wireframe** twice.

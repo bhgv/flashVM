@@ -46,6 +46,7 @@ install_desktop_ide() {
         copy_tree "$ROOT/ide/as3" "$destination/source/as3"
         copy_tree "$ROOT/ide/as3/models" "$destination/models"
         "${PYTHON:-python3}" "$ROOT/ide/build_glb_example.py" "$destination/models/planet.glb"
+        "${PYTHON:-python3}" "$ROOT/ide/build_ply_example.py" "$destination/models/balloon.ply"
         printf '%s\n' '# DesktopIDE AS3' './run-desktop-ide.sh --document /path/to/scene.svg' \
             'Use --no-jit to run both interpreters. Install the FlashVM and DisVM packages alongside this directory.' \
             'Pass --as2 to start the sibling AS2 presentation.' >"$destination/README-FIRSTSTEPS.md"

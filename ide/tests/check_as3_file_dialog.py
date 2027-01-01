@@ -60,14 +60,16 @@ def main():
         parser.add_argument("--" + name, type=lambda s: Path(s).resolve(), required=True)
     parser.add_argument("--glb", action="store_true", help="Also test the ModelIO-enabled player")
     parser.add_argument("--stl", action="store_true", help="Check binary STL through the shared viewer")
+    parser.add_argument("--ply", action="store_true", help="Check binary PLY via the shared viewer")
     parser.add_argument("--images", action="store_true", help="Also test an image-codec player")
-    parser.add_argument("--launcher", action="store_true", help="Run GLB and binary STL through 8.sh and check draw counters")
+    parser.add_argument("--launcher", action="store_true", help="Run GLB, PLY and binary STL through 8.sh and check draw counters")
     args = parser.parse_args()
     if args.launcher:
         args.glb = True
         args.stl = True
+        args.ply = True
     cases = (["image"] if args.images else []) + (["glb"] if args.glb else [])
-    cases += (["stl"] if args.stl else []) + ["model", "editor"]
+    cases += (["stl"] if args.stl else []) + (["ply"] if args.ply else []) + ["model", "editor"]
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-dialog-") as directory:
@@ -112,7 +114,18 @@ def main():
                         last = struct.pack("<12fH", 0, 0, 1, -1, -1, 0, 1, 1, 0, -1, 1, 0, 0)
                         (workspace / "boat.STL").write_bytes(header + first + last)
 
-                if args.launcher and kind in ("glb", "stl"):
+                    if kind == "ply":
+                        (workspace / "boat.obj").unlink()
+                        # EN/RU: One red big-endian quad / Красный четырёхугольник big-endian.
+                        header = (b"ply\nformat binary_big_endian 1.0\nelement vertex 4\n"
+                                  b"property float x\nproperty float y\nproperty float z\n"
+                                  b"element face 1\nproperty list uchar int vertex_indices\n"
+                                  b"property uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n")
+                        vertices = struct.pack(">12f", -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0)
+                        face = struct.pack(">B4i3B", 4, 0, 1, 2, 3, 255, 0, 0)
+                        (workspace / "boat.PLY").write_bytes(header + vertices + face)
+
+                if args.launcher and kind in ("glb", "stl", "ply"):
                     launch(args, workspace, mode, assets, kind)
                     print("PASS", mode, "8.sh", kind, flush=True)
                     continue

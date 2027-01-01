@@ -127,7 +127,8 @@ static void viewer(SDL_Renderer *renderer)
     case 3:
         if (pixel(renderer, 209, 119) != 0xeaf0f6 || pixel(renderer, 228, 384) != 0x147d84) { return; }
         if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "glb") == 0 ||
-            strcmp(getenv("FVM_TEST_MODEL_PICKER"), "stl") == 0)
+            strcmp(getenv("FVM_TEST_MODEL_PICKER"), "stl") == 0 ||
+            strcmp(getenv("FVM_TEST_MODEL_PICKER"), "ply") == 0)
         {
             click(757, 179);
             step = 9;
@@ -158,6 +159,18 @@ static void viewer(SDL_Renderer *renderer)
             click(730,142);
             break;
         }
+        if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "ply") == 0)
+        {
+            unsigned int center = pixel(renderer, 514, 322);
+            if ((center >> 16) < 120 || (center & 65535) ||
+                pixel(renderer, 490, 319) != center || pixel(renderer, 541, 323) != center)
+            {
+                return;
+            }
+            puts("PASS shared ply file dialog");
+            close_native_window(renderer);
+            break;
+        }
         if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "stl") == 0)
         {
             unsigned int center = pixel(renderer, 514, 322);
@@ -176,6 +189,16 @@ static void viewer(SDL_Renderer *renderer)
         close_native_window(renderer);
         break;
     case 9:
+        if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "ply") == 0)
+        {
+            unsigned int center = pixel(renderer, 390, 338);
+            if ((center >> 16) < 120 || (center & 65535))
+            {
+                return;
+            }
+            click(390,338);
+            break;
+        }
         /* EN/RU: Lit sphere in the second icon row / шар во втором ряду. */
         if ((strcmp(getenv("FVM_TEST_MODEL_PICKER"), "glb") == 0 &&
             ((pixel(renderer, 370, 338) >> 16) < 190 || (pixel(renderer, 370, 338) & 255) > 80)) ||

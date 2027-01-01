@@ -1,5 +1,7 @@
 # StyxTerminal.previewGLB
 
+[Цветные модели PLY в IDE](../../ide/tutorials/viewer-3d-ply.ru.md)
+
 [English](STYX_TERMINAL_PREVIEW_GLB.md) · [Практикум](../../ide/tutorials/viewer-3d.ru.md) · [ModelIO](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.ru.md) · [Хост C](FVM_BITMAP_SET_MODEL_GLB.ru.md)
 
 Парная IDE на AS3 загружает статическую бинарную сцену glTF 2.0 в сохранённую геометрию BitmapData. Установите согласованные модуль рабочего стола DisVM, фильм AS3 и плеер Styx с `FVM_BUILD_MODELIO=ON`. Запустите `./8.sh`, выберите **Файлы → Просмотр 3D → Открыть**. Выберите `planet.glb` из каталога моделей установки или создайте копию в рабочей папке командой `python3 ide/build_glb_example.py planet.glb` из корня репозитория. В строке состояния появится 1216 граней. Поверните модель мышью и дважды нажмите **Каркас**.

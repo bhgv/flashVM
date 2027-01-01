@@ -1,5 +1,7 @@
 # Shared file dialog
 
+[Colored PLY models in the IDE](../tutorials/viewer-3d-ply.md)
+
 [GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
 
 [Русский](FILE_DIALOG.ru.md) · [IDE](README.md) · [3D viewer](../tutorials/viewer-3d.md) · [Linux player](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.md)
@@ -16,14 +18,14 @@ Press **Ctrl+O** to open or **Ctrl+Shift+S** to save under a different name. In 
 
 | IDE example | Matches |
 | --- | --- |
-| `*.{obj,stl,smd,glb}` | All four model formats |
+| `*.{obj,stl,smd,glb,ply}` | All five model formats |
 | `/models/boat?.obj` | One character between boat and the dot |
 | `/art/part[1-3]/*.{png,jpg}` | Images in three directories |
 | `/src/**/*.as[23]` | Scripts in src and its descendants |
 
 Masks match the whole name, folding ASCII and Russian letters. A leading `**/` enables descent. Each ordinary intermediate component consumes one level. Press **Go** or Enter to apply an address mask. Ordinary name filtering leaves folders available for navigation.
 
-**Icons** shows PNG, JPEG and GIF thumbnails up to 192 KiB with IMAGE_CODECS enabled. The IDE also previews OBJ, ASCII and binary STL, SMD and GLB files up to 32 KiB. GLB and [binary STL](../tutorials/viewer-3d-stl.md) require ModelIO. Use `--stl` to check the thumbnail and the opened model. Large, invalid or unsupported files retain their extension icons. Opening a file has its own limits. Only visible files are read, one at a time. The IDE requests them through DisVM. Replies to an old mask or directory are discarded. The page keeps only the 88 × 48 thumbnail. Use `--images` in the paired test to verify PNG colors.
+**Icons** shows PNG, JPEG and GIF thumbnails up to 192 KiB with IMAGE_CODECS enabled. The IDE also previews OBJ, ASCII and binary STL, SMD, PLY and GLB files up to 32 KiB. GLB and [binary STL](../tutorials/viewer-3d-stl.md) require ModelIO. Use `--stl` to check the thumbnail and the opened model. Large, invalid or unsupported files retain their extension icons. Opening a file has its own limits. Only visible files are read, one at a time. The IDE requests them through DisVM. Replies to an old mask or directory are discarded. The page keeps only the 88 × 48 thumbnail. Use `--images` in the paired test to verify PNG colors.
 
 ## Reusing the control
 

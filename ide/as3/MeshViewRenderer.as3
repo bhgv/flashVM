@@ -29,12 +29,18 @@ package desktop {
             var port:* = null;
             var total:Number = 0;
             this.line = 0;
-            if ((suffix == ".glb" || stl) && !standalone) {
+            if ((suffix == ".glb" || suffix == ".ply" || stl) && !standalone) {
                 port = StyxTerminal;
-                if (port == null || (stl ? port.previewSTL == null : port.previewGLB == null)) {
+                if (port == null) {
                     return null;
                 }
-                total = stl ? port.previewSTL(bitmap,text.substr(5)) : port.previewGLB(bitmap,text);
+                if (stl && port.previewSTL != null) {
+                    total = port.previewSTL(bitmap,text.substr(5));
+                } else if (suffix == ".ply" && port.previewPLY != null) {
+                    total = port.previewPLY(bitmap,text);
+                } else if (suffix == ".glb" && port.previewGLB != null) {
+                    total = port.previewGLB(bitmap,text);
+                }
                 if (!(total > 0)) {
                     return null;
                 }

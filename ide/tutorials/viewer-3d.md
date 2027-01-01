@@ -1,12 +1,14 @@
 # 3D workshop. Inspect models and pose the skeleton
 
+[Colored PLY models in the IDE](../tutorials/viewer-3d-ply.md)
+
 [Checking the IDE 3D driver](../../flashVM/doc/STYX_RPC_PLAYER.md#mesh-renderer). Run `./8.sh --list-renderers` to identify the driver. Use `./8.sh --renderer auto` for GLES and CPU counters on exit.
 
 [GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
 
 [Русский](viewer-3d.ru.md) · [Course](flash-3d-start.md) · [Projection API](flash-3d-api-camera.md)
 
-In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [shared file dialog](../as3/FILE_DIALOG.md) shows GLB, OBJ, STL and SMD files. For example, enter `/models/**/*.obj` and press Enter. Click a row, check the full path and press **Open**. A damaged or oversized file leaves the previous model available.
+In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [shared file dialog](../as3/FILE_DIALOG.md) shows GLB, OBJ, PLY, STL and SMD files. For example, enter `/models/**/*.obj` and press Enter. Click a row, check the full path and press **Open**. A damaged or oversized file leaves the previous model available.
 
 ![Viewer controls and skeleton joint handles, schematic](images/viewer-3d.svg)
 

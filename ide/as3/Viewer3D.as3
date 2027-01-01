@@ -328,7 +328,7 @@ package desktop {
             ink.clear();
             if (mesh == null) {
                 picture.visible = false;
-                label.text = this.ru ? "Откройте GLB, OBJ, STL или SMD." : "Open a GLB, OBJ, STL or SMD model file.";
+                label.text = this.ru ? "Откройте GLB, OBJ, PLY, STL или SMD." : "Open a GLB, OBJ, PLY, STL or SMD model file.";
                 return;
             }
             var vertices:* = mesh.points;
