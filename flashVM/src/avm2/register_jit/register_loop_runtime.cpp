@@ -86,7 +86,7 @@ struct RegisterLoopFrame
      * only at the store if a getter spent the budget or armed the debugger.
      * RU: Читать с first, при необходимости копируя результат в state. Если
      * геттер потратил бюджет или включил отладчик, возобновить с записи. */
-    static FVM_Result read(Invocation &state, size_t first, bool copy);
+    static FVM_Result read(Invocation &state, size_t first, unsigned int flags);
 
 
     /* [GC:] EN: Commit successful native results from the plan at offset.

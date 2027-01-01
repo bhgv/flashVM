@@ -134,7 +134,7 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
         }
         if (direct < sites.size() && sites[direct].first == i)
         {
-            body += sites[direct].branch ? 2 : 1;
+            body += sites[direct].routes();
             ++direct;
         }
 #endif

@@ -102,6 +102,7 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
         {
             return r;
         }
+        const bool mask = data->properties.get_bytes("clip_depth", sizeof("clip_depth") - 1) != 0;
         if (end)
         {
             data->properties.set("clip_depth", number(end));
@@ -109,6 +110,10 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
         else
         {
             data->properties.erase("clip_depth");
+        }
+        if (mask != (end != 0))
+        {
+            fvm_pointer::membership(*o);
         }
     }
     if (placement->properties.find("ratio") != placement->properties.end())

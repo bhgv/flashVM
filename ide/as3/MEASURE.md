@@ -1914,6 +1914,43 @@ The [test](../../flashVM/tests/avm2_pointer_tree.inc) checks all 10,000 grid cel
 
 [x64 changes and microbenchmarks](../../flashVM/doc/REGISTER_JIT_ROADMAP.md).
 
+## v0.3070 · Bounds, depth and pointer targeting
+
+Each container's [child list](../../flashVM/src/avm2/pointer_layer.inc) owns a [tree](../../flashVM/src/avm2/pointer_tree.hpp). Each Z position holds one object. The same depth in a nested container is independent. [Replacement at an occupied depth](../../flashVM/src/standard/movieclip_display_names.inc) detaches the old instance and invalidates the owning layer even when the child count stays constant.
+
+A coordinate or bounds [notification](../../flashVM/src/avm2/pointer_changes.inc) queues a slot once. At the next query only changed rectangles and their ancestors need repair. There is no linear sibling comparison. Changes to membership, order, mask presence, index eligibility or common transforms rebuild the affected layer. A clean layer still checks the common ancestor chain. [Picking](../../flashVM/src/avm2/pointer_pick.inc) merges tree hits with uncertain bounds from highest Z downwards. Exact tests can still visit every unbounded object.
+
+The [regression](../../flashVM/tests/avm2_pointer_tree.inc) covers 10,000 rectangles before and after relocation, 256 repeated picks with no changes, coalesced writes, a move back to the original position, reordering, ancestor scale and replacement at nested depth zero followed by collection.
+
+### Switching files
+
+The [SDL replay](../tests/check_as3_source_tabs.py) with `--measure-tabs --warm-tab-pairs 512` alternated /Entry.as3 (151 lines) and /tools/scale.as3 (one line). Linux x64, Release, software SDL, NO_MEDIA. Both builds used the same DisVM, AS3 v0.3066 workspace and player environment. Timing starts at click submission and ends at image verification. Two runs per mode and build gave 2,048 clicks per row. All 12,288 switches matched the expected bitmap. Times in ms.
+
+| Build | Mode | Median | p95 | p99 | Max | Median input |
+|---|---|---:|---:|---:|---:|---:|
+| v0.3066 | Interpreter | 16.3485 | 71.4280 | 189.2440 | 966.1330 | 6.6735 |
+| v0.3066 | Stack | 14.4750 | 44.2730 | 123.8260 | 487.3770 | 6.2185 |
+| v0.3066 | Register | 15.1395 | 54.8810 | 137.8030 | 647.9450 | 6.4495 |
+| v0.3070 | Interpreter | 13.1405 | 43.8730 | 138.0410 | 557.3100 | 5.5690 |
+| v0.3070 | Stack | 13.0325 | 41.6800 | 88.1220 | 511.7980 | 5.5180 |
+| v0.3070 | Register | 9.4605 | 39.9150 | 100.4530 | 578.0610 | 3.9970 |
+
+In separate processes the register JIT gave 1.389× over the interpreter and 1.378× over the stack JIT. Host load varied substantially. A single-process control alternated mode pairs in all six orders after 42 warm-up switches. Each mode opened each file 1,800 times. For these 10,800 switches medians were 14.961 / 14.517 / 14.585 ms in table order, giving 1.026× and 0.995× respectively. The p95 times were 65.259 / 64.066 / 61.561 ms. Register mode peaked at 1,963.460 ms. A repeat without concurrent tests gave 12.043 / 12.003 / 12.320 ms over 5,400 switches (0.978× and 0.974×). Separate process differences cannot be attributed entirely to JIT changes.
+
+Execution counters confirm all three modes in both controls. In the repeat the interpreter recorded 86 entries on every click. The stack JIT recorded 86 native entries. Register mode typically had 128 or 144 including native regions. Its longest click in the repeat took 582.421 ms, including 430.815 ms of input and 79.471 ms of capture. Input includes event delivery and scripts. Its duration does not isolate picking.
+
+### What the 97.832 ms covered
+
+In the v0.3066 trace click 605 took 447.693 ms, including 261.716 ms of input. One of the two picks took 129.007 ms with the usual 35 objects. The index accounted for 0.210 ms. Own geometry and hit area checks together took 97.832 ms, with a longest individual interval of 46.726 ms. Thread counters recorded no context switches or page faults. The original trace lacked separate matrix, text and outline timings for that event.
+
+A follow-up profile instrumented 6,144 switches per build in register mode, giving 12,288 picks per build. Every pick had 14 own area checks. Seven shape nodes required 28 style and hull checks in the original build. Neither series needed path construction, fill or stroke testing. Of the original build's longest 36.408 ms own area phase, matrix fields took 19.406 ms, styles 6.178 ms and hull checks 4.609 ms.
+
+[Direct numeric reads](../../flashVM/src/standard/movieclip_numeric.hpp) and [early hull rejection](../../flashVM/src/standard/movieclip_path_admission.inc) skip paint table copies on a proven miss. Complex transforms, getters and possible hits retain the full path. The new build used one partition and 184,319 reuses in 184,320 layer visits. Median pick time fell from 0.568 to 0.384 ms. Median own area time fell from 0.244 to 0.132 ms and its p95 from 1.279 to 1.009 ms. The latter phase peaked higher at 49.772 ms, including 29.510 ms of early rejection, 11.258 ms of text checks and 8.943 ms of projection checks.
+
+A separate thread CPU profile of 12,288 picks found 46 own area phases above 10 ms. Of those, 30 included involuntary context switches. The longest phase accounted for 75.045 ms of thread CPU during 75.079 ms elapsed. Scheduling delay explains only some outliers. The table excludes all additional profiling runs.
+
+[x64 changes and microbenchmarks](../../flashVM/doc/REGISTER_JIT_ROADMAP.md).
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

@@ -23,6 +23,18 @@ struct RegisterDirectSite
     size_t branch;  /* Optional second continuation, zero when absent. */
     unsigned int leaf;  /* Draw descriptor offset or local predicate flags. */
     fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
+
+
+    /* EN: A tested property read keeps a third edge to its post-getter store.
+     * RU: При проверке свойства сохранить третий выход к записи после геттера. */
+    size_t routes() const
+    {
+        if (!branch)
+        {
+            return 1;
+        }
+        return !call && (leaf & FVM_READ_LOCAL) && (leaf & FVM_READ_BRANCH) ? 3 : 2;
+    }
 };
 
 

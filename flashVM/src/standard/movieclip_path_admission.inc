@@ -82,3 +82,47 @@ bool paint_hull_misses(FVM_Object &paint, const FVM_Affine &world, double x, dou
     }
     return !stroke || (stroke_hull_padding(paint, world, projected, pad) && outside_hit_hull(box, x, y, pad));
 }
+
+
+/* [GC:] EN: Reject all paint without copying its map when the transform and
+ * style can be read without invoking script. A possible hit or an uncertain
+ * operand falls back to the original snapshot before any getter can run.
+ * RU: Отсечь все контуры без копирования таблицы, если преобразование и стиль
+ * читаются без вызова скрипта. При возможном попадании или неизвестном поле
+ * вернуться к штатному снимку до вызова первого геттера. */
+bool plain_paint_miss(FVM_Context *context, FVM_Object *clip, FVM_Object &paths,
+                      double x, double y, bool projected)
+{
+    FVM_Affine world = identity();
+    if (!projected)
+    {
+        size_t depth = 0;
+        for (FVM_Object *node = clip; node; node = parent(node))
+        {
+            FVM_Object *data = 0;
+            if (++depth > FVM_MOVIECLIP_MATRIX_MAX_ANCESTORS || node->owner != context ||
+                state(node, data) != FVM_OK ||
+                !fvm_movieclip_numbers::translation(*node, *data, world.x0, world.y0))
+            {
+                return false;
+            }
+        }
+    }
+    for (const Slots::entry *part = paths.indexed.read_entries(); part; part = part->next)
+    {
+        FVM_Object *paint = part->second.object;
+        double fill = 0, stroke = 0;
+        if (part->second.type != FVM_VALUE_OBJECT || !paint || paint->owner != context ||
+            paint->resource_kind != FVM_RESOURCE_PLAIN_OBJECT ||
+            !fvm_movieclip_numbers::scalar(*paint, "fill", fill) ||
+            !fvm_movieclip_numbers::scalar(*paint, "stroke", stroke))
+        {
+            return false;
+        }
+        if ((fill || stroke) && !paint_hull_misses(*paint, world, x, y, fill != 0, stroke != 0, projected))
+        {
+            return false;
+        }
+    }
+    return true;
+}

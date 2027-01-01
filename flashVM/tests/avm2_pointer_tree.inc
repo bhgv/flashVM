@@ -54,10 +54,33 @@ bool verify_pointer_tree()
     }
     boxes.back().left = 12;
     boxes.back().right = 22;
-    tree.update(boxes);
+    if (!tree.indexed(count + 1) || tree.indexed(count))
+    {
+        return false;
+    }
+    tree.refit(boxes.back());
     hits.clear();
     tree.query(10, 10, hits);
-    return hits.size() == 1 && hits[0] == 0;
+    if (hits.size() != 1 || hits[0] != 0)
+    {
+        return false;
+    }
+    for (size_t z = 0; z < count; ++z)
+    {
+        boxes[z].left += 2000;
+        boxes[z].right += 2000;
+        tree.refit(boxes[z]);
+    }
+    for (size_t z = 0; z < count; ++z)
+    {
+        hits.clear();
+        tree.query(boxes[z].left, boxes[z].top, hits);
+        if (hits.size() != 1 || hits[0] != z)
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 
@@ -142,11 +165,72 @@ bool pointer_bounds(FVM_Runtime *runtime)
     passed = passed && fvm_movieclip_storage::state(root, data) == FVM_OK &&
         fvm_movieclip_storage::private_object(data, "children", children) == FVM_OK &&
         children && children->resource && children->release_resource;
+    size_t builds = 0, refits = 0;
+    passed = passed && fvm_pointer::counters(*children, builds, refits);
+    for (unsigned i = 0; passed && i < 128; ++i)
+    {
+        size_t partitions = 0, changes = 0;
+        passed = fvm_object_set(context, group, "_x", &shift) == FVM_OK &&
+            fvm_avm2_set_pointer_bounds(context, group, local) == FVM_OK &&
+            pointer_at(context, *stage, 60, front) && pointer_at(context, *stage, 65, back) &&
+            fvm_pointer::counters(*children, partitions, changes) && builds == partitions && refits == changes;
+    }
+    fvm_value_number(&shift, 45);
+    passed = passed && fvm_object_set(context, group, "_x", &shift) == FVM_OK;
+    fvm_value_number(&shift, 40);
+    passed = passed && fvm_object_set(context, group, "_x", &shift) == FVM_OK &&
+        pointer_at(context, *stage, 60, front);
+    fvm_value_number(&shift, 45);
+    passed = passed && fvm_object_set(context, group, "_x", &shift) == FVM_OK;
     fvm_value_number(&shift, 70);
     passed = passed && fvm_object_set(context, group, "_x", &shift) == FVM_OK &&
         pointer_at(context, *stage, 60, back) && pointer_at(context, *stage, 85, front) &&
-        pointer_at(context, *stage, 95, back) &&
+        pointer_at(context, *stage, 95, back);
+    size_t partitions = 0, changes = 0;
+    passed = passed && fvm_pointer::counters(*children, partitions, changes) &&
+        builds == partitions && changes == refits + 1;
+    if (passed)
+    {
+        FVM_ExecutionWorkScope work(context);
+        fvm_scene_order::Order order;
+        passed = fvm_scene_order::read(*children, order, work) == FVM_OK && order.size() == 2 &&
+            fvm_scene_order::reorder(*children, order, 1, 0, work) == FVM_OK &&
+            pointer_at(context, *stage, 85, back) &&
+            fvm_scene_order::reorder(*children, order, 0, 1, work) == FVM_OK &&
+            pointer_at(context, *stage, 85, front) && fvm_pointer::counters(*children, partitions, changes) &&
+            partitions == builds + 2;
+    }
+    passed = passed && fvm_gc_collect(context, 0) == FVM_OK &&
         fvm_avm2_set_pointer_bounds(context, group, 0) == FVM_OK && pointer_at(context, *stage, 95, front);
+    /* EN: A non-flat ancestor above the group must not rebuild its layer
+     * on each query. Return to flat coordinates before replacing the slot.
+     * RU: Сложная матрица предка группы не требует перестроения при каждом
+     * поиске. Вернуть плоские координаты перед заменой на той же глубине. */
+    FVM_Object *nested = 0;
+    fvm_value_number(&shift, 150);
+    passed = passed && fvm_avm2_set_pointer_bounds(context, front, local) == FVM_OK &&
+        fvm_movieclip_storage::state(group, data) == FVM_OK &&
+        fvm_movieclip_storage::private_object(data, "children", nested) == FVM_OK &&
+        nested && nested != children && fvm_object_set(context, root, "_xscale", &shift) == FVM_OK &&
+        pointer_at(context, *stage, 119, front) && fvm_pointer::counters(*nested, builds, refits) &&
+        pointer_at(context, *stage, 119, front) && fvm_pointer::counters(*nested, partitions, changes) &&
+        builds == partitions && refits == changes;
+    fvm_value_number(&shift, 100);
+    passed = passed && fvm_object_set(context, root, "_xscale", &shift) == FVM_OK &&
+        pointer_at(context, *stage, 85, front) && fvm_pointer::counters(*nested, builds, refits) &&
+        fvm_pointer::counters(*children, partitions, changes);
+    /* [GC:] EN: Both lists have depth zero. Replace only the nested instance
+     * and ensure the former front cannot be picked even after collection.
+     * RU: В обоих списках есть глубина ноль. Заменить только вложенный объект
+     * и проверить, что старый объект не участвует в поиске и после сборки. */
+    FVM_Object *next = passed ? pointer_child(context, group, "next", 0) : 0;
+    fvm_value_number(local + 2, 12);
+    size_t outer = 0, inner = 0;
+    passed = passed && next && next != front && children->indexed.size() == 2 && nested->indexed.size() == 1 &&
+        pointer_paint(*next, 12) && fvm_avm2_set_pointer_bounds(context, next, local) == FVM_OK &&
+        fvm_gc_collect(context, 0) == FVM_OK && pointer_at(context, *stage, 75, next) &&
+        pointer_at(context, *stage, 85, back) && fvm_pointer::counters(*nested, inner, refits) &&
+        fvm_pointer::counters(*children, outer, changes) && inner == builds + 1 && outer == partitions;
     fvm_context_destroy(context);
     return passed;
 }

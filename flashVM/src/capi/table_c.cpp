@@ -2,6 +2,7 @@
  * File: src/capi/table_c.cpp.
  */
 
+#include "../standard/movieclip_pointer_dirty.hpp"
 #include "../core/string_internal.hpp"
 #include "../core/numeric_constants.h"
 #include "table_constants.h"
@@ -457,7 +458,11 @@ FVM_Result fvm_table_set_metatable(FVM_Context *c, FVM_Object *o, FVM_Object *me
     {
         return FVM_INVALID_ARGUMENT;
     }
-    o->metatable = meta;
+    if (o->metatable != meta)
+    {
+        o->metatable = meta;
+        fvm_pointer::geometry(*o);
+    }
     return FVM_OK;
 }
 

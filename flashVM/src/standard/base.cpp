@@ -2,6 +2,7 @@
  * File: src/standard/base.cpp.
  */
 
+#include "movieclip_pointer_dirty.hpp"
 #include "../swf/air_profile.hpp"
 #include "../avm2/array_instance.hpp"
 #include "stop_all_sounds.hpp"
@@ -659,6 +660,10 @@ FVM_Result set_flags(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Val
         }
     }
     o->attributes.swap(flags);
+    if (o->resource_kind == FVM_RESOURCE_MOVIECLIP)
+    {
+        fvm_pointer::geometry(*o);
+    }
     fvm_value_undefined(out);
     return FVM_OK;
 }
@@ -2655,6 +2660,7 @@ FVM_Result store_receiver_data(FVM_Context *c,
     else
     {
         receiver->properties[name] = stored;
+        fvm_pointer::property(*receiver, name);
         if (previous_order)
         {
             receiver->properties.find(name)->insertion_order = previous_order;
@@ -2894,6 +2900,7 @@ FVM_Result add_property(FVM_Context *c,
     try
     {
         receiver->accessors[name] = entry;
+        fvm_pointer::property(*receiver, name);
         if (previous_order)
         {
             receiver->accessors.find(name)->insertion_order = previous_order;

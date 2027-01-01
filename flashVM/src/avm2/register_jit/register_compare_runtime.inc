@@ -66,6 +66,12 @@ FVM_Result RegisterLoopFrame::compare(Invocation &state, size_t offset)
         fvm_value_number(&value, outputs[i]);
         activation.store_local(values.targets[i], value);
     }
+    if (plan.flags & FVM_COMPARE_STORES)
+    {
+        state.steps += count;
+        state.next = plan.exit;
+        return FVM_OK;
+    }
     const bool decision = (flags & FVM_COMPARE_FINAL) != 0;
     if (!(plan.flags & FVM_COMPARE_DIRECT))
     {

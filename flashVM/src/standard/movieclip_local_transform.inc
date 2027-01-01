@@ -76,6 +76,15 @@ FVM_Result local_matrix(FVM_Context *c, FVM_Object *o, FVM_Affine &out)
             return r;
         }
     }
+    if (rotation == 0 && bx == 0 && by == 1)
+    {
+        out = identity();
+        out.xx = sx / 100;
+        out.yy = sy / 100;
+        out.x0 = x;
+        out.y0 = y;
+        return FVM_OK;
+    }
     double radians =
         std::fmod(rotation, FVM_MOVIECLIP_DEGREES_PER_TURN) * std::acos(-1.0) / FVM_MOVIECLIP_DEGREES_PER_HALF_TURN;
     double cs = std::cos(radians), sn = std::sin(radians);
@@ -174,6 +183,7 @@ FVM_Result apply_matrix(FVM_Object *o, const FVM_Affine &matrix)
     private_state["basis_y"] = number(by);
     o->properties.swap(properties);
     data->properties.swap(private_state);
+    fvm_pointer::geometry(*o);
     return FVM_OK;
 }
 

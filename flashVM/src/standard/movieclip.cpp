@@ -5,6 +5,8 @@
 /* FlashVM: Built-in ActionScript objects: movieclip.
  * File: src/standard/movieclip.cpp.
  */
+#include "movieclip_pointer_dirty.hpp"
+#include "movieclip_numeric.hpp"
 #include "authored_text.hpp"
 #include "movieclip_quality.hpp"
 #include "movieclip_pen.hpp"

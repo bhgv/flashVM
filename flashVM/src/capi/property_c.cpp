@@ -2,6 +2,7 @@
  * File: src/capi/property_c.cpp.
  */
 
+#include "../standard/movieclip_pointer_dirty.hpp"
 #include "../core/runtime.hpp"
 #include "../core/prototype_data.hpp"
 #include "../standard/base_state.hpp"
@@ -100,6 +101,10 @@ extern "C" FVM_Result fvm_object_set_property_flags_bytes(
         else
         {
             o->attributes.erase(key);
+        }
+        if ((old ^ flags) & fvm_property_visibility_mask(c))
+        {
+            fvm_pointer::property(*o, key);
         }
         return FVM_OK;
     }
@@ -209,6 +214,7 @@ fvm_object_delete_bytes(FVM_Context *c, FVM_Object *o, const char *name, size_t 
             fvm_value_number(&o->resource_result, 0);
         }
         o->accessors.erase(key);
+        fvm_pointer::property(*o, key);
         /* The same decimal spelling may still describe a separate numeric slot. */
         const unsigned int numeric_policy = flags & FVM_TABLE_CONST_INDEX;
         if (numeric_policy)

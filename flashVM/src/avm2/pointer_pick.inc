@@ -30,7 +30,7 @@ bool outside_pointer_bounds(FVM_Object &clip, FVM_Object &data, double x, double
  * RU: Снять снимок потомков в порядке рисования под барьером, удерживающим граф.
  * Отметить наличие у родителя маски ClipDepth. */
 FVM_Result pointer_children(FVM_Object &table, FVM_ExecutionWorkScope &work,
-                            fvm_detail::vector<FVM_Object *> &snapshot, bool &masks, bool &bounded)
+                            fvm_detail::vector<FVM_Object *> &snapshot, bool &masks)
 {
     fvm_scene_order::Order order;
     FVM_Result result = fvm_scene_order::read(table, order, work);
@@ -39,7 +39,6 @@ FVM_Result pointer_children(FVM_Object &table, FVM_ExecutionWorkScope &work,
         return result;
     }
     const Slots &entries = table.indexed;
-    bool seen_box = false;
     snapshot.reserve(order.size());
     for (size_t i = 0; i < order.size(); ++i)
     {
@@ -55,11 +54,6 @@ FVM_Result pointer_children(FVM_Object &table, FVM_ExecutionWorkScope &work,
             return result;
         }
         masks = masks || data->properties.get_bytes("clip_depth", sizeof("clip_depth") - 1);
-        if (!bounded && data->properties.get_bytes(PointerBounds.data(), PointerBounds.size()))
-        {
-            bounded = seen_box;
-            seen_box = true;
-        }
         snapshot.push_back(entry->second.object);
     }
     return FVM_OK;
@@ -131,18 +125,34 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
         result = fvm_movieclip_grid_point(clip.owner, &clip, child_x, child_y, true);
         fvm_detail::vector<FVM_Object *> entries;
         bool masks = false;
-        bool bounded = false;
-        if (result == FVM_OK)
-        {
-            result = pointer_children(*children, work, entries, masks, bounded);
-        }
+        LayerBorrow borrow(*children);
+        PointerLayer *layer = borrow.layer;
         fvm_pointer::Ranks ranks;
-        const bool indexed = result == FVM_OK && bounded && !excluded &&
-            pointer_candidates(clip, *children, entries, child_x, child_y, ranks);
-        size_t cursor = entries.size();
+        if (result == FVM_OK && layer)
+        {
+            result = layer->prepare(clip, *children, work);
+            masks = layer->masks;
+            if (result == FVM_OK && !excluded)
+            {
+                layer->tree.query(child_x, child_y, ranks);
+            }
+        }
+        else if (result == FVM_OK)
+        {
+            result = pointer_children(*children, work, entries, masks);
+        }
+        size_t cursor = layer ? layer->keys.size() : entries.size();
+        size_t unknown = layer ? layer->unknown.size() : 0;
         while (result == FVM_OK && !out && cursor)
         {
-            const size_t next = indexed ? (ranks.empty() ? 0 : ranks.back() + 1) : cursor;
+            /* EN: Merge two ascending lists from their high ends. After a
+             * reentrant edit, test every remaining survivor of the snapshot.
+             * RU: Объединять два возрастающих списка с конца. После вложенной
+             * правки проверять всех оставшихся живых участников снимка. */
+            const bool indexed = layer && !excluded && layer->valid && layer->pending.empty();
+            const size_t exact = unknown ? layer->unknown[unknown - 1] + 1 : 0;
+            const size_t bounded = ranks.empty() ? 0 : ranks.back() + 1;
+            const size_t next = indexed ? std::max(exact, bounded) : cursor;
             if (next < cursor)
             {
                 /* EN: A rejected bounded subtree used one pick step. Charge only
@@ -153,12 +163,17 @@ FVM_Result pick(FVM_Object &clip, FVM_Object *fallback, double x, double y, bool
                 cursor = next;
                 continue;
             }
-            if (indexed)
+            if (indexed && next == exact)
+            {
+                --unknown;
+            }
+            else if (indexed)
             {
                 ranks.pop_back();
             }
-            FVM_Object *child = entries[--cursor];
-            if (parent(child) == &clip)
+            --cursor;
+            FVM_Object *child = layer ? layer->child(*children, cursor) : entries[cursor];
+            if (child && parent(child) == &clip)
             {
                 result = pick(*child, fallback, child_x, child_y, targets, masks, level + 1, work, out, excluded);
             }

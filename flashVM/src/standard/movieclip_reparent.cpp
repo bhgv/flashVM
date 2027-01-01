@@ -2,6 +2,7 @@
  * [GC:] EN: Publish atomic AS3 ownership changes across native clip tables.
  * RU: Согласованно переносить владение между нативными таблицами клипов AS3.
  */
+#include "movieclip_pointer_dirty.hpp"
 #include "movieclip_order.hpp"
 #include "movieclip_scene.hpp"
 #include "movieclip_state.hpp"
@@ -215,9 +216,11 @@ FVM_Result attach(FVM_Object &container, FVM_Object &table, FVM_Object &child, O
     if (old_parent)
     {
         old_table->indexed.swap(outgoing);
+        fvm_pointer::structure(*old_table);
         old_parent->properties.swap(old_bindings);
     }
     table.indexed.swap(incoming);
+    fvm_pointer::structure(table);
     table.properties.swap(order_fields);
     container.properties.swap(bindings);
     data->properties.swap(attached);

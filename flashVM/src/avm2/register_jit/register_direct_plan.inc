@@ -52,6 +52,7 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 #include "register_draw_x64.inc"
 #include "register_draw_successor.inc"
 #include "register_compare_x64.inc"
+#include "register_assign_x64.inc"
 
 
 /* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
@@ -81,10 +82,11 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
             pc = branch.exit - 1;
             continue;
         }
-        if (actions + 1 < FVM_JIT_MAX_ACTIONS && plan_local_read(code, pc, method.length, branch))
+        if (actions + 1 < FVM_JIT_MAX_ACTIONS && plan_local_read(code, pc, method.length, branch) &&
+            branch.routes() <= FVM_JIT_MAX_ACTIONS - actions)
         {
             sites.push_back(branch);
-            actions += 2;
+            actions += branch.routes();
             pc = branch.exit - 1;
             continue;
         }
@@ -171,6 +173,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     {
         link_draw_successors(movie, method, code, gates, sites, actions, parent, group, bytes);
     }
+    fill_assignment_gaps(parent, group, bytes, code, method.length, gates, sites, actions);
     if (group)
     {
         group->bytes = bytes.size();
@@ -200,7 +203,7 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
     }
     else if (site.leaf & FVM_READ_LOCAL)
     {
-        const unsigned int plan = static_cast<unsigned int>(site.first) | (site.leaf & FVM_READ_COPY);
+        const unsigned int plan = static_cast<unsigned int>(site.first) | (site.leaf & ~(FVM_READ_PCS - 1U));
         entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_read>, plan));
     }
     else if (site.branch)
@@ -223,5 +226,13 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
         taken.branch = FVM_JIT_REGISTER_ROUTE;
         taken.target = labels[site.branch];
         taken.register_pc = static_cast<unsigned int>(site.branch);
+        if (site.routes() == 3)
+        {
+            FVM_JitAction &test = code.actions[index];
+            test.offset = index++;
+            test.branch = FVM_JIT_REGISTER_ROUTE;
+            test.register_pc = site.leaf % FVM_READ_PCS;
+            test.target = labels[test.register_pc];
+        }
     }
 }

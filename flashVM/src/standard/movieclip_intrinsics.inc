@@ -223,7 +223,13 @@ fvm_movieclip_set_action_property(FVM_Context *c, FVM_Object *clip, unsigned int
     }
     try
     { /* [GC:] Adopt the already-rooted converted value before request roots are released. */
-        clip->properties[names[index]] = value;
+        const fvm_detail::string key(names[index]);
+        const bool moved = fvm_pointer::different(*clip, key, value);
+        clip->properties[key] = value;
+        if (moved)
+        {
+            fvm_pointer::geometry(*clip);
+        }
         return FVM_OK;
     }
     catch (const std::bad_alloc &)

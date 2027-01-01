@@ -2,6 +2,7 @@
  * EN: Commit forced native MovieClip detachment and retire scene links.
  * RU: Применять отсоединение MovieClip и освобождать связи со сценой.
  */
+#include "movieclip_pointer_dirty.hpp"
 #include "movieclip_scene.hpp"
 #include "movieclip_mask.hpp"
 #include "camera.hpp"
@@ -100,6 +101,7 @@ FVM_Result fvm_movieclip_scene_remove(FVM_Context *c, FVM_Object *o)
         if (p)
         {
             children->indexed.swap(next_children);
+            fvm_pointer::structure(*children);
             p->properties.swap(next_bindings);
         }
         data->properties.swap(detached);

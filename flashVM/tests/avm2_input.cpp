@@ -9,6 +9,8 @@
 #include "../src/avm2/pointer_bounds.h"
 #include "../src/avm2/pointer_tree.hpp"
 #include "../src/standard/movieclip_storage.hpp"
+#include "../src/standard/movieclip_pointer_dirty.hpp"
+#include "../src/standard/movieclip_order.hpp"
 #include "../src/avm2/stage.hpp"
 #include "../src/core/execution_work_scope.hpp"
 #include "flashvm/clip_actions.h"

@@ -258,6 +258,22 @@ bool draw_expression(register_x64::Bytes &bytes, const Instruction *code, size_t
             }
             ++live;
         }
+        else if (compare && (op == Increment || op == Decrement))
+        {
+            if (!live || live == FVM_DRAW_XMM_COUNT)
+            {
+                return false;
+            }
+            /* EN: Materialize 1.0 in the free register above the expression.
+             * RU: Загрузить 1,0 в свободный регистр над выражением. */
+            const unsigned char one[] = {0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0xf0, 0x3f, 0x66, 0x48, 0x0f, 0x6e};
+            append(bytes, one);
+            bytes.push_back(static_cast<unsigned char>(0xc0 | (live << 3)));
+            bytes.push_back(0xf2);
+            bytes.push_back(0x0f);
+            bytes.push_back(op == Increment ? 0x58 : 0x5c);
+            bytes.push_back(static_cast<unsigned char>(0xc0 | ((live - 1) << 3) | live));
+        }
         else if (op == Negate)
         {
             if (!live || live == FVM_DRAW_XMM_COUNT)

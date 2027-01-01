@@ -2,6 +2,7 @@
  * [GC:] EN: Bind existing AS data slots and received Ref wrappers to local cells.
  * RU: Связывать существующие слоты AS и полученные Ref с локальными ячейками.
  */
+#include "../standard/movieclip_pointer_dirty.hpp"
 #include "local_cells.hpp"
 #include "local_class_cell.hpp"
 #include "graph_slot_reader.hpp"
@@ -206,6 +207,7 @@ FVM_Result bind_slot(const Slot &slot, FVM_Object *holder)
     try
     {
         slot.owner->accessors[key] = entry;
+        fvm_pointer::property(*slot.owner, key);
         slot.owner->accessors.find(key)->insertion_order = position;
     }
     catch (...)

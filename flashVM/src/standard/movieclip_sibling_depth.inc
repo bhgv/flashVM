@@ -428,6 +428,7 @@ FVM_Result swap_depths(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_
         data->properties.set("scene_token", number(0));
     }
     children->indexed.swap(next);
+    fvm_pointer::structure(*children);
     fvm_value_undefined(out);
     return FVM_OK;
 }

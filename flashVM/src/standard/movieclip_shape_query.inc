@@ -98,6 +98,10 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
         px = x;
         py = y;
     }
+    if (own_only && point_visible && plain_paint_miss(c, o, *paths, px, py, projected))
+    {
+        return FVM_OK;
+    }
     /* [GC:] Native barriers protect the copied geometry edges even if display getters mutate them.
      */
     Slots paints = paths->indexed;

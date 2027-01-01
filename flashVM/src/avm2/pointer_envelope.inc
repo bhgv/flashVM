@@ -17,7 +17,10 @@ try
     }
     if (!edges)
     {
-        data->properties.erase(fvm_avm2::PointerBounds);
+        if (data->properties.erase(fvm_avm2::PointerBounds))
+        {
+            fvm_pointer::geometry(*clip);
+        }
         return FVM_OK;
     }
     const double finite = std::numeric_limits<double>::max();
@@ -38,7 +41,12 @@ try
         Slots &stored = current->second.object->indexed;
         for (unsigned i = 0; i < 4; ++i)
         {
-            stored.find(i)->second = edges[i];
+            FVM_Value &edge = stored.find(i)->second;
+            if (edge.number != edges[i].number)
+            {
+                edge = edges[i];
+                fvm_pointer::geometry(*clip);
+            }
         }
         return FVM_OK;
     }
@@ -54,6 +62,7 @@ try
         record->indexed[i] = edges[i];
     }
     data->properties[fvm_avm2::PointerBounds] = object(record);
+    fvm_pointer::geometry(*clip);
     return FVM_OK;
 }
 catch (const std::bad_alloc &)

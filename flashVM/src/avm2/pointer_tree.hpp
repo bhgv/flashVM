@@ -75,13 +75,11 @@ typedef fvm_detail::vector<Box> Boxes;      /* Bounds in increasing Z order. */
 typedef fvm_detail::vector<size_t> Ranks;   /* Candidate ranks in one layer. */
 
 
-/* [GC:] EN: Cache only numeric geometry. The caller retains the actual
- * objects and must present current input boxes before each query.
- * RU: Кэшировать только числа. Вызывающая сторона удерживает объекты
- * и перед каждым запросом предъявляет актуальные границы. */
+/* EN: Index numeric geometry. The layer publishes each changed box explicitly.
+ * RU: Хранить числовую геометрию. Слой явно передаёт каждую изменённую рамку. */
 class Tree
 {
-    Boxes source_;                   /* Previous bounds in painter order. */
+    Ranks positions_;                /* Node index by painter rank, or nodes_.size(). */
     fvm_detail::vector<Node> nodes_; /* Median order with implicit links. */
 
 
@@ -108,6 +106,7 @@ class Tree
         std::nth_element(scratch.begin() + begin, scratch.begin() + mid, scratch.begin() + end, order);
         Node &node = nodes_[mid];
         node.item = scratch[mid];
+        positions_[node.item.z] = mid;
         node.cover = node.item;
         if (begin < mid)
         {
@@ -145,31 +144,80 @@ class Tree
         return 1 + left + collect(mid + 1, end, x, y, out);
     }
 
+    /* EN: Recompute the implicit path to index, including shrinking bounds.
+     * RU: Пересчитать неявный путь к index, включая сужение рамок. */
+    void repair(size_t begin, size_t end, size_t index)
+    {
+        const size_t mid = begin + (end - begin) / 2;
+        if (index < mid)
+        {
+            repair(begin, mid, index);
+        }
+        else if (index > mid)
+        {
+            repair(mid + 1, end, index);
+        }
+        Node &node = nodes_[mid];
+        node.cover = node.item;
+        if (begin < mid)
+        {
+            include(node.cover, nodes_[begin + (mid - begin) / 2].cover);
+        }
+        if (mid + 1 < end)
+        {
+            include(node.cover, nodes_[mid + 1 + (end - mid - 1) / 2].cover);
+        }
+    }
+
 public:
 
-    /* EN: Rebuild only on changed inputs. Both allocations precede mutation.
-     * RU: Перестраивать лишь при изменении данных. Обе аллокации до записи. */
+    /* EN: Partition boxes in place on membership changes. Build both arrays
+     * before publishing so the old tree survives an allocation failure.
+     * RU: Разделить boxes на месте при изменении состава. Подготовить обе
+     * таблицы до публикации, сохранив дерево при нехватке памяти. */
     void update(Boxes &boxes)
     {
-        if (boxes.size() == source_.size())
+        size_t count = 0;
+        for (size_t i = 0; i < boxes.size(); ++i)
         {
-            size_t i = 0;
-            while (i < boxes.size() && boxes[i].same(source_[i]))
-            {
-                ++i;
-            }
-            if (i == boxes.size())
-            {
-                return;
-            }
+            count = std::max(count, boxes[i].z + 1);
         }
-        Boxes scratch(boxes);
+        Ranks positions(count);
+        for (size_t i = 0; i < count; ++i)
+        {
+            positions[i] = boxes.size();
+        }
         nodes_.resize(boxes.size());
+        positions_.swap(positions);
         if (!boxes.empty())
         {
-            build(scratch, 0, boxes.size(), false);
+            build(boxes, 0, boxes.size(), false);
         }
-        source_.swap(boxes);
+    }
+
+
+    /* EN: Test whether this rank already has a leaf in the current partition.
+     * RU: Есть ли у данного ранга узел в текущем разбиении. */
+    bool indexed(size_t z) const
+    {
+        return z < positions_.size() && positions_[z] < nodes_.size();
+    }
+
+
+    /* EN: Return true when one box changed. Tighten ancestors bottom up.
+     * Partitions remain balanced. Queries prune only by the refreshed covers.
+     * RU: При изменении рамки обновить границы предков и вернуть true.
+     * Баланс сохранён, отбор использует только обновлённые границы. */
+    bool refit(const Box &box)
+    {
+        const size_t index = positions_[box.z];
+        if (!nodes_[index].item.same(box))
+        {
+            nodes_[index].item = box;
+            repair(0, nodes_.size(), index);
+            return true;
+        }
+        return false;
     }
 
 

@@ -2,6 +2,7 @@
  * [GC:] EN: Share native button state objects with painter, bounds and input.
  * RU: Использовать объекты состояний кнопки в отрисовке, геометрии и вводе.
  */
+#include "movieclip_pointer_dirty.hpp"
 #include "movieclip_button_states.hpp"
 #include "movieclip_order.hpp"
 #include "movieclip_scene.hpp"
@@ -79,6 +80,7 @@ FVM_Result project(FVM_Object &clip, FVM_Object *next)
     if (previous)
     {
         children->indexed.erase(old_key);
+        fvm_pointer::structure(*children);
         previous_data->properties.swap(detached);
     }
     context->stage_update_pending = true;

@@ -2,10 +2,11 @@
  * [GC:] EN: Pick AS3 input targets from the same clips, depths and masks used for display.
  * RU: Выбирать цели ввода AS3 по клипам, глубинам и маскам нативной сцены.
  */
+#include "../standard/movieclip_pointer_dirty.hpp"
+#include "../standard/movieclip_numeric.hpp"
 #include "input_target.hpp"
 #include "pointer_bounds.h"
 #include "pointer_tree.hpp"
-#include "../capi/scene3d_clip_state.hpp"
 #include "graphics.hpp"
 #include "loader_state.hpp"
 #include "stage.hpp"
@@ -459,3 +460,4 @@ FVM_Result target_local(FVM_Object &target, double &x, double &y)
 
 
 #include "pointer_envelope.inc"
+#include "pointer_changes.inc"

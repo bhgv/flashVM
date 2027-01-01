@@ -2,6 +2,7 @@
  * EN: Merge explicit display order with live timeline placement slots.
  * RU: Совмещать заданный порядок отрисовки с текущими глубинами таймлайна.
  */
+#include "movieclip_pointer_dirty.hpp"
 #include "movieclip_order.hpp"
 #include "../core/depth_order.hpp"
 #include "../core/native_call_guard.hpp"
@@ -199,6 +200,7 @@ FVM_Result publish(FVM_Object &table, const Order &order, FVM_ExecutionWorkScope
     if (status == FVM_OK)
     {
         table.properties.swap(fields);
+        fvm_pointer::structure(table);
     }
     return status;
 }

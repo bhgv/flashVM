@@ -84,6 +84,16 @@ static bool plan_local_read(const Instruction *code, size_t first, size_t length
     {
         return false;
     }
+    RegisterDirectSite test;
+    if (store + 2 < length && test_reload(code, store + 1) &&
+        test_tail(code, first, store + 2, length, 0, test) && test.branch < FVM_READ_PCS)
+    {
+        const unsigned int flags = FVM_READ_LOCAL | FVM_READ_BRANCH |
+            (test.leaf * FVM_READ_PCS) | static_cast<unsigned int>(test.branch);
+        const RegisterDirectSite read = {first, 0, test.exit, store, flags, fvm_pen::None};
+        site = read;
+        return true;
+    }
     const bool copy = store + 3 < length && test_reload(code, store + 1) && code[store + 2].opcode == SetLocal;
     const unsigned int flags = FVM_READ_LOCAL | (copy ? FVM_READ_COPY : 0U);
     const RegisterDirectSite read = {first, 0, store + (copy ? 3 : 1), store, flags, fvm_pen::None};

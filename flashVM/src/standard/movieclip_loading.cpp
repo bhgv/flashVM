@@ -1,4 +1,5 @@
 /* Same-context clip content replacement, retained source bases and form-variable assignment. */
+#include "movieclip_pointer_dirty.hpp"
 #include "../core/runtime.hpp"
 #include "movieclip_storage.hpp"
 #include "../avm2/loader_scope.hpp"
@@ -147,6 +148,7 @@ FVM_Result publish_content(FVM_Context *c, FVM_Object *target, FVM_Object *old, 
     }
     target->properties.swap(properties);
     target->resource_result = object(next);
+    fvm_pointer::membership(*target);
     fvm_camera::prune(c);
     return fvm_stage_request_update(c);
 }

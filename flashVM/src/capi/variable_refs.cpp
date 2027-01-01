@@ -2,6 +2,7 @@
  * EN: Capture local slots and resolve their live reference bindings.
  * RU: Захватывать локальные слоты и разрешать их живые привязки.
  */
+#include "../standard/movieclip_pointer_dirty.hpp"
 #include "variable_refs.hpp"
 #include "table_index_binding.hpp"
 #include "../core/runtime.hpp"
@@ -349,6 +350,7 @@ FVM_Result fvm_assign_variable_binding(FVM_Context *context, FVM_Object *owner,
         key = binding->first;
         owner->properties[key] = own;
         owner->accessors.erase(key);
+        fvm_pointer::property(*owner, key);
     }
     return status;
 }

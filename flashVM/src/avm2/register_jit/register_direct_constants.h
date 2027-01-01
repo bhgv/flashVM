@@ -13,9 +13,12 @@
 #define FVM_COMPARE_RAW 2U          /* Comparison before the optional Not. */
 #define FVM_COMPARE_FINAL 4U        /* Decision consumed by the forward branch. */
 #define FVM_COMPARE_NULL 16U        /* One operand is a freshly stored null or undefined. */
+#define FVM_COMPARE_STORES 64U      /* Closed arithmetic assignments without a branch. */
 #define FVM_COMPARE_DIRECT 32U      /* The comparison branches without a materialized Boolean. */
 
 #define FVM_READ_LOCAL 0x40000000U /* Direct property read with a separate store continuation. */
+#define FVM_READ_BRANCH 0x10000000U /* Getter result consumed by a local test and forward branch. */
+#define FVM_READ_PCS 65536U         /* Low 16 bits hold a verified PC, the rest hold flags. */
 #define FVM_READ_COPY 0x20000000U  /* A second store consumes the same result. */
 
 #define FVM_TEST_EQUAL 1U   /* Compare two rooted locals and save the Boolean. */

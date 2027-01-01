@@ -2,6 +2,7 @@
  * File: src/capi/value_c.cpp.
  */
 
+#include "../standard/movieclip_pointer_dirty.hpp"
 #include "../core/sampler_state.hpp"
 #include "../standard/function_state.hpp"
 #include "variable_refs.hpp"
@@ -857,7 +858,12 @@ FVM_Result fvm_object_set_from(FVM_Context *c,
     try
     {
         const uint64_t previous_order = fvm_array_member_position(o, name);
+        const bool moved = fvm_pointer::different(*o, name, copy);
         o->properties.set(name, copy);
+        if (moved)
+        {
+            fvm_pointer::geometry(*o);
+        }
         if (previous_order)
         {
             o->properties.set_insertion_order(name, previous_order);
@@ -1901,6 +1907,7 @@ FVM_Result fvm_object_define_accessor_rooted_bytes(
         }
         const uint64_t previous_order = fvm_array_member_position(object, key);
         object->accessors[key] = entry;
+        fvm_pointer::property(*object, key);
         if (previous_order)
         {
             object->accessors.find(key)->insertion_order = previous_order;

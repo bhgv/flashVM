@@ -64,6 +64,7 @@ FVM_Result resize_dimension(FVM_Context *c, FVM_Object *clip, bool width, double
     staged["_xscale"] = number((width ? changed : retained) * FVM_MOVIECLIP_DIMENSION_PERCENT);
     staged["_yscale"] = number((width ? retained : changed) * FVM_MOVIECLIP_DIMENSION_PERCENT);
     clip->properties.swap(staged);
+    fvm_pointer::geometry(*clip);
     return FVM_OK;
 }
 

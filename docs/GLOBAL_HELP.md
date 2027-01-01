@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3070 · x64.** [Scalar assignments and branches after property reads](../flashVM/doc/REGISTER_JIT_ROADMAP.md). [Updating changed bounds, clip depths and tab timing](../ide/as3/MEASURE.md).
+
 **0.3069 · R17/ModelIO.** [Native SMD geometry](../flashVM/doc/AVM2_BITMAPDATA_SET_SMD_SKIN_3D.md). Decode directly into retained weighted geometry before animation; avoid per-vertex AS allocations.
 
 **0.3068 · R54.** [Byte-triggered additional UniBus lanes](../lib/styxrpc/MESSAGE_LANES.md). Encoded bytes, backlog, age and RTT select adaptive lanes. The existing [64-bit byte stream](../lib/styxrpc/BULK_CONTROL.md) remains the data plane for logical payloads with 64-bit lengths; the ordinary IDE model and named Channel path must automatically select it. No fixed 16 MiB logical transfer ceiling; session memory, in-flight buffering, address space and destination resources are separate admission concerns.

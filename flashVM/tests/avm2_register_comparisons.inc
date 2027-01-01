@@ -8,7 +8,7 @@
  * first destination alias. Return a movie whose getter traces 77 and returns 42.
  * RU: Создать класс Counter с наблюдаемым геттером. Получатель совпадает с
  * первым назначением. В фильме геттер выводит 77 и возвращает 42. */
-Bytes getter_movie()
+Bytes getter_movie(bool branch = false)
 {
     const unsigned char version[] = {16, 0, 46, 0, 0, 0, 0, 6};
     Bytes abc(version, version + sizeof(version));
@@ -31,7 +31,21 @@ Bytes getter_movie()
     const unsigned char cinit[] = {0x47};
     const unsigned char iinit[] = {0xd0, 0x49, 0, 0x47};
     const unsigned char getter[] = {0x5d, 5, 0x24, 77, 0x4f, 5, 1, 0x24, 42, 0x48};
-    body(abc, 0, 3, 3, 0, 2, script, sizeof(script));
+    Bytes code(script, script + sizeof(script));
+    if (branch)
+    {
+        /* EN: Copy the inverted result and branch without replaying the getter.
+         * RU: Скопировать инверсию и перейти без повторного вызова геттера. */
+        code.resize(sizeof(script) - 8);
+        const unsigned char test[] = {0x96, 0xd6, 0xd2};
+        append(code, test);
+        const size_t skip = jump(code, 0x11);
+        const unsigned char output[] = {0x5d, 5, 0xd1, 0x4f, 5, 1};
+        append(code, output);
+        patch(code, skip, code.size());
+        code.push_back(0x47);
+    }
+    body(abc, 0, 3, 3, 0, 2, &code[0], code.size());
     body(abc, 1, 1, 1, 2, 2, cinit, sizeof(cinit));
     body(abc, 2, 1, 1, 3, 3, iinit, sizeof(iinit));
     body(abc, 3, 2, 1, 2, 2, getter, sizeof(getter));
@@ -79,6 +93,27 @@ Bytes comparison_movie(unsigned long count, unsigned char op, bool unordered, un
         const unsigned char get[] = {0xd2, 0xd3, 0x66, 2, 0x63, 4, 0x62, 4, 0x63, 5, 0x62, 5};
         append(code, get);
     }
+    else if (op == 3 || op == 4 || op == 5)
+    {
+        /* EN: Reuse a destination across stores. A string forces numeric fallback.
+         * RU: Повторно использовать назначение. Строка требует общего пути. */
+        unsigned char math[] = {0x24, 3, 0xd6, 0xd2, 0x24, 2, 0xa2, 0xd6, 0xd2, 0x91,
+            0x63, 4, 0x62, 4, 0x93, 0x63, 5, 0x62, 5, 0x24, 2, 0xa3, 0xd7, 0xd3,
+            0x90, 0x63, 6, 0x62, 6};
+        if (op == 4)
+        {
+            math[0] = 0x2c;
+            math[1] = 2;
+        }
+        if (op == 5)
+        {
+            /* EN: Force a non-numeric store between arithmetic regions.
+             * RU: Разделить арифметические участки записью строки. */
+            const unsigned char marker[] = {0x2c, 2, 0x63, 7};
+            append(code, marker);
+        }
+        append(code, math);
+    }
     else
     {
         const unsigned char compute[] = {0x24, 3, 0xd6, 0xd2, 0x24, 2, 0xa2, 0xd6,
@@ -96,7 +131,7 @@ Bytes comparison_movie(unsigned long count, unsigned char op, bool unordered, un
         const unsigned char consume[] = {0x63, 4, 0x62, 4, 0x96, 0x63, 5, 0x62, 5, 0x63, 6, 0x62, 5};
         append(code, consume);
     }
-    const size_t taken = jump(code, op > 1 && op < 0xab ? op : 0x11);
+    const size_t taken = jump(code, op >= 0x0c && op < 0xab ? op : 0x11);
     const unsigned char left[] = {0x24, 11, 0x63, 7};
     append(code, left);
     const size_t join = jump(code, 0x10);
@@ -166,18 +201,22 @@ bool verify_comparisons(bool require)
             return false;
         }
     }
-    return compare_cutoffs(getter_movie(), 2, true, false);
+    return compare_cutoffs(getter_movie(), 2, true, false) &&
+        compare_cutoffs(getter_movie(true), 2, true, false) &&
+        compare_cutoffs(comparison_movie(1, 3, false), 3, true, require) &&
+        compare_cutoffs(comparison_movie(1, 4, false), 4, true, false) &&
+        compare_cutoffs(comparison_movie(1, 5, false), 5, true, require);
 }
 
 
-/* EN: Measure four 1001-iteration programs. Rotate the first engine and
+/* EN: Measure six 1001-iteration programs. Rotate the first engine and
  * check the output and work against the first interpreted execution.
- * RU: Измерить четыре программы по 1001 итерации. Чередовать первый режим,
+ * RU: Измерить шесть программ по 1001 итерации. Чередовать первый режим,
  * сверяя вывод и расход команд с первым исполнением интерпретатора. */
 bool benchmark_comparisons()
 {
-    const unsigned char ops[] = {0, 1, 0xae, 0x0c};
-    const char *names[] = {"null", "indexed", "ordered", "unordered"};
+    const unsigned char ops[] = {0, 1, 0xae, 0x0c, 3, 5};
+    const char *names[] = {"null", "indexed", "ordered", "unordered", "assignments", "mixed_stores"};
     for (size_t i = 0; i < sizeof(ops); ++i)
     {
         const Bytes swf = comparison_movie(1001, ops[i], i == 3);

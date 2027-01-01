@@ -95,6 +95,10 @@ FVM_Result write_viewport(FVM_Object &clip, const fvm_detail::string &key, FVM_V
             next = fvm_movieclip_storage::object(0);
         }
         data->properties[key] = next;
+        if (&key == &fvm_movieclip_viewport::Scroll)
+        {
+            fvm_pointer::geometry(clip);
+        }
         result = fvm_stage_request_update(context);
     }
     return result;

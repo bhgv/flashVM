@@ -13,7 +13,7 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3066
+## Remaining work after v0.3070
 
 1. Forward loop results across method returns to Graphics. Support computed
    receivers while preserving authored getters. Resume native execution after
@@ -1884,6 +1884,25 @@ The [test](../tests/avm2_register_comparisons.inc) checks 18 comparison and bran
 | `unordered` | 0.6111 | 0.5302 | 0.0152 | 40.092× | 34.785× | 1.121× |
 
 Both `indexed` and `unordered` already used whole-loop native code in the previous release. Their speedup over the interpreter includes earlier optimizations. See also [tab measurements](../../ide/as3/MEASURE.md).
+
+### v0.3070 · Arithmetic between calls and branches after reads
+
+The [x64 planner](../src/avm2/register_jit/register_assign_x64.inc) finds complete assignments between previously selected sites. Addition, subtraction, multiplication, division, negation, increment and decrement use SSE2. Intermediate numbers stay in XMM registers. Repeated assignments to one local produce a single output. The [exit](../src/avm2/register_jit/register_compare_runtime.inc) publishes the last value of each destination through the existing barriers. A failed type or budget check resumes at the first load.
+
+A [named or indexed read](../src/avm2/register_jit/register_read_runtime.inc) can store a local, convert to Boolean or invert it, copy the result and select a forward branch. A getter still runs once. An exit after the getter restores the value on the operand stack at the first store. The [tests](../tests/avm2_register_comparisons.inc) compare traces, work and every budget cutoff on representative paths.
+
+Run `./flashvm_tests_avm2_register_flow --benchmark-comparisons` from the build directory. Each sample covers 1,001 iterations. Four warm-ups precede 501 samples per mode and program. For the table two JIT builds alternated on one pinned CPU for 18,036 samples. Times are medians in ms. The final column shows the median paired ratio of the v0.3066 register JIT to this version.
+
+| Program | Interpreter | Stack | Register | Interp. / reg. | Stack / reg. | Previous reg. / new |
+|---|---:|---:|---:|---:|---:|---:|
+| `null` | 0.6179 | 0.5270 | 0.3178 | 1.944× | 1.658× | 0.975× |
+| `indexed` | 0.5907 | 0.5255 | 0.0193 | 30.606× | 27.228× | 0.825× |
+| `ordered` | 0.9585 | 0.7736 | 0.4338 | 2.210× | 1.783× | 0.998× |
+| `unordered` | 0.6173 | 0.5387 | 0.0155 | 39.869× | 34.791× | 1.140× |
+| `assignments` | 0.9465 | 0.7990 | 0.0237 | 40.011× | 33.777× | 1.163× |
+| `mixed_stores` | 1.0313 | 0.9024 | 0.6408 | 1.609× | 1.408× | 1.487× |
+
+In `mixed_stores` a string store separates numeric regions. A repeat with 12 fresh process pairs and 101 samples per variant gave 1.476× over the previous register JIT. The first `indexed` run showed a slowdown. On repeat, medians were 0.01803 and 0.01826 ms and the paired ratio was 0.995×. The `assignments` repeat gave 1.015×. Both of these loops already had whole-loop support. These results do not establish a clear gain for either. [Tab measurements](../../ide/as3/MEASURE.md).
 
 ## 2. Establish the shared porting contract
 

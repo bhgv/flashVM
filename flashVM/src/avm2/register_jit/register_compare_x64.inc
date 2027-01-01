@@ -43,7 +43,7 @@ static bool compare_numbers(const Instruction *code, size_t first, size_t length
         {
             ++live;
         }
-        else if (live && (op == Negate || (op == Coerce && ins.index == NumberType)))
+        else if (live && (op == Negate || op == Increment || op == Decrement || (op == Coerce && ins.index == NumberType)))
         {
             continue;
         }
@@ -157,17 +157,29 @@ static bool emit_compare_leaf(register_x64::Bytes &bytes, const Instruction *cod
         DrawRegisters regs = {};
         size_t cursor = values.first;
         if (!draw_registers(regs, values, code) ||
-            !draw_expression(bytes, code, cursor, values.receiver, regs, values, true, true) ||
-            !draw_expression(bytes, code, cursor, values.call, regs, values, false, true))
+            !draw_expression(bytes, code, cursor, values.receiver, regs, values, true, true))
         {
             return false;
         }
-        bool invert;
-        compare_sse(bytes, compare_kind(code[values.call].opcode, invert));
+        if (!(plan.flags & FVM_COMPARE_STORES))
+        {
+            if (!draw_expression(bytes, code, cursor, values.call, regs, values, false, true))
+            {
+                return false;
+            }
+            bool invert;
+            compare_sse(bytes, compare_kind(code[values.call].opcode, invert));
+        }
         for (size_t i = 0; i < values.stores; ++i)
         {
             draw_store_high(bytes, static_cast<unsigned int>(i), i * sizeof(double));
         }
+    }
+    if (plan.flags & FVM_COMPARE_STORES)
+    {
+        const unsigned char success[] = {0xb8, FVM_COMPARE_ADMIT, 0, 0, 0, FVM_JIT_RET};
+        append(bytes, success);
+        return true;
     }
     const unsigned char flags[] = {
         0x0f, 0xb6, 0xc0,       /* movzx eax,al */
@@ -178,6 +190,32 @@ static bool emit_compare_leaf(register_x64::Bytes &bytes, const Instruction *cod
     append(bytes, flags);
     bytes.push_back(FVM_COMPARE_ADMIT | ((plan.flags & FVM_TEST_NOT) ? FVM_COMPARE_FINAL : 0U));
     bytes.push_back(FVM_JIT_RET);
+    return true;
+}
+
+
+/* EN: Append one rollback-safe arithmetic or comparison entry.
+ * RU: Добавить одно арифметическое выражение или сравнение с откатом при отказе. */
+static bool append_scalar(FVM_JitCode &parent, FVM_JitCode *&group, register_x64::Bytes &bytes,
+                          const Instruction *code, RegisterCompareLeaf &plan, RegisterDirectSite &site)
+{
+    plan.exit = static_cast<unsigned int>(site.exit);
+    plan.values.entry = static_cast<unsigned int>(bytes.size());
+    if (!emit_compare_leaf(bytes, code, plan) || bytes.size() > FVM_JIT_MAX_CODE_BYTES)
+    {
+        bytes.resize(plan.values.entry);
+        return false;
+    }
+    if (!group)
+    {
+        parent.blocks.push_back(FVM_JitBlock(0, site.first));
+        group = new FVM_JitCode;
+        parent.blocks.back().code = group;
+    }
+    const size_t offset = group->source.size();
+    group->source.resize(offset + sizeof(plan));
+    std::memcpy(group->source.begin() + offset, &plan, sizeof(plan));
+    site.leaf = FVM_COMPARE_LEAF | static_cast<unsigned int>(offset);
     return true;
 }
 
@@ -218,22 +256,5 @@ static bool plan_compare_leaf(FVM_JitCode &parent, FVM_JitCode *&group, register
     {
         return false;
     }
-    plan.exit = static_cast<unsigned int>(site.exit);
-    plan.values.entry = static_cast<unsigned int>(bytes.size());
-    if (!emit_compare_leaf(bytes, code, plan) || bytes.size() > FVM_JIT_MAX_CODE_BYTES)
-    {
-        bytes.resize(plan.values.entry);
-        return false;
-    }
-    if (!group)
-    {
-        parent.blocks.push_back(FVM_JitBlock(0, first));
-        group = new FVM_JitCode;
-        parent.blocks.back().code = group;
-    }
-    const size_t offset = group->source.size();
-    group->source.resize(offset + sizeof(plan));
-    std::memcpy(group->source.begin() + offset, &plan, sizeof(plan));
-    site.leaf = FVM_COMPARE_LEAF | static_cast<unsigned int>(offset);
-    return true;
+    return append_scalar(parent, group, bytes, code, plan, site);
 }

@@ -4,6 +4,7 @@
  * RU: Транзакционно публиковать числовые позы клипов, привязки живых Matrix3D
  * и аффинную замену. Обе ссылки привязки обслуживает сборщик мусора.
  */
+#include "../standard/movieclip_pointer_dirty.hpp"
 #include "scene3d_clip_state.hpp"
 #include "flashvm/movieclip.h"
 #include "flashvm/stage.h"
@@ -160,6 +161,10 @@ FVM_Result replace_pose(FVM_Context *context, FVM_Object *clip, FVM_Object &data
     if (!next)
     {
         data.properties.erase(key);
+    }
+    if (previous != next)
+    {
+        fvm_pointer::geometry(*clip);
     }
     if (previous && previous != next && previous->resource_result_valid)
     {

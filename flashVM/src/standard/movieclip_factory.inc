@@ -83,11 +83,18 @@ bool shape_symbol(FVM_Object *o)
 }
 
 
-/* Compute and return numeric. */
+/* EN: Read a plain display number directly. Preserve the full property
+ * bridge for user values, accessors, inherited and hidden properties.
+ * RU: Прочитать обычное число напрямую. Для пользовательских, унаследованных
+ * и скрытых полей, а также геттеров оставить полный путь. */
 FVM_Result numeric(FVM_Context *c, FVM_Object *o, const char *name, double &out)
 {
 
-    /* Initialization / Инициализация локального состояния. */
+    if (o && o->owner == c && (o->resource_kind == FVM_RESOURCE_MOVIECLIP ||
+        o->resource_kind == FVM_RESOURCE_PLAIN_OBJECT) && fvm_movieclip_numbers::scalar(*o, name, out))
+    {
+        return FVM_OK;
+    }
     FVM_Value v;
     FVM_Result r = fvm_object_get(c, o, name, &v);
     if (r != FVM_OK)
@@ -145,6 +152,7 @@ FVM_Result ensure_slot_bias(FVM_Object *data, FVM_Object *children)
     }
     data->properties.set("slot_bias", number(FVM_MOVIECLIP_CHILD_SLOT_BIAS));
     children->indexed.swap(next);
+    fvm_pointer::structure(*children);
     return FVM_OK;
 }
 

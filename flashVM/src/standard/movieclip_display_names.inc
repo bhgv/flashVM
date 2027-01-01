@@ -311,6 +311,7 @@ FVM_Result publish_child(FVM_Context *c, FVM_Object *o, FVM_Object *child, const
         child_data->properties.swap(attached);
     }
     children->indexed.swap(next);
+    fvm_pointer::structure(*children);
     o->properties.swap(props);
     return FVM_OK;
 }

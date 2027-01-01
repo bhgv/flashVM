@@ -2,6 +2,7 @@
  * EN: Expose selected AS3 display scalars on the existing root clip.
  * RU: Предоставить поддерживаемые свойства AS3 у существующего корневого клипа.
  */
+#include "../standard/movieclip_pointer_dirty.hpp"
 #include "fte_line_display.hpp"
 #include "native_library.hpp"
 #include "shader_filter.hpp"
