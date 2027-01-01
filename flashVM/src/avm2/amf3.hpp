@@ -52,6 +52,22 @@ FVM_Result read_amf3(Script &script, const unsigned char *data, size_t size, uns
 FVM_Result write_amf3(Script &script, const FVM_Value &value, size_t limit, size_t capacity, unsigned int depth, Bytes &out);
 
 
+/* [GC:] EN: Encode a rooted data value without guest calls, using work,
+ * a table budget and a wire capacity. Publish out only on success.
+ * RU: Закодировать удерживаемые данные без гостевых вызовов с бюджетом
+ * work, лимитом таблиц и длины записи. Выдать out при успехе. */
+FVM_Result write_amf3_data(FVM_Context *context, FVM_ExecutionWorkScope &work, const FVM_Value &value,
+    size_t limit, size_t capacity, Bytes &out);
+
+
+/* [GC:] EN: Decode one record without guest calls. On success update the
+ * remaining logical budget, used length and borrowed result together.
+ * RU: Прочитать одну запись без вызова гостя. При успехе выдать остаток
+ * бюджета, длину записи и заимствованный результат вместе. */
+FVM_Result read_amf3_data(FVM_Context *context, FVM_ExecutionWorkScope &work,
+    const unsigned char *data, size_t size, size_t &remaining, FVM_Value &out, size_t &used);
+
+
 /* [GC:] EN: Encode one already rooted transport value without invoking guest callbacks.
  * RU: Закодировать удерживаемое значение транспорта без вызовов гостевого кода. */
 FVM_Result write_amf3_transport(FVM_Context *context, const FVM_Value &value, size_t capacity, Bytes &out);

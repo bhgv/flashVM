@@ -112,14 +112,15 @@ class Writer
         }
         else
         {
-            size_t shift = (FVM_AMF3_VAR_SHORT_OCTETS - 1) * FVM_AMF3_VAR_WIDTH;
-            while (shift && !(number >> shift))
+            /* EN: Bound the loop in octets and skip only leading zero groups.
+             * RU: Ограничить цикл числом байтов и пропускать только начальные нулевые группы. */
+            for (size_t offset = FVM_AMF3_VAR_SHORT_OCTETS - 1; offset; --offset)
             {
-                shift -= FVM_AMF3_VAR_WIDTH;
-            }
-            for (; shift; shift -= FVM_AMF3_VAR_WIDTH)
-            {
-                bytes[used++] = static_cast<unsigned char>(((number >> shift) & FVM_AMF3_VAR_PAYLOAD) | FVM_AMF3_VAR_CONTINUES);
+                const unsigned long prefix = number >> (offset * FVM_AMF3_VAR_WIDTH);
+                if (prefix)
+                {
+                    bytes[used++] = static_cast<unsigned char>((prefix & FVM_AMF3_VAR_PAYLOAD) | FVM_AMF3_VAR_CONTINUES);
+                }
             }
             bytes[used++] = static_cast<unsigned char>(number & FVM_AMF3_VAR_PAYLOAD);
         }

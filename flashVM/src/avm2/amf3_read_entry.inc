@@ -29,13 +29,22 @@ FVM_Result read_amf3(Script &script, const unsigned char *data, size_t size, uns
 FVM_Result read_amf3_transport(FVM_Context *context, const unsigned char *data, size_t size,
                                FVM_Value &out, size_t &used)
 {
+    FVM_ExecutionWorkScope work(context);
+    const size_t configured = context->runtime->config.memory_limit_bytes;
+    size_t limit = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
+    return read_amf3_data(context, work, data, size, limit, out, used);
+}
+
+
+/* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
+FVM_Result read_amf3_data(FVM_Context *context, FVM_ExecutionWorkScope &work,
+    const unsigned char *data, size_t size, size_t &remaining, FVM_Value &out, size_t &used)
+{
     try
     {
-        FVM_ExecutionWorkScope work(context);
-        const size_t configured = context->runtime->config.memory_limit_bytes;
-        Reader reader(context, work, 0, data, size, FVM_AMF_ENCODING_3,
-                      configured ? configured : FVM_SWF_DEFAULT_LIMIT, 0);
+        Reader reader(context, work, 0, data, size, FVM_AMF_ENCODING_3, remaining, 0);
         out = reader.value(0);
+        remaining = reader.remaining();
         used = reader.consumed();
         return FVM_OK;
     }

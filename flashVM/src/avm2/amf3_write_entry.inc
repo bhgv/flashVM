@@ -67,11 +67,19 @@ FVM_Result write_amf3(Script &script, const FVM_Value &value, size_t limit, size
 /* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
 FVM_Result write_amf3_transport(FVM_Context *context, const FVM_Value &value, size_t capacity, Bytes &out)
 {
+    FVM_ExecutionWorkScope work(context);
+    const size_t configured = context->runtime->config.memory_limit_bytes;
+    const size_t limit = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
+    return write_amf3_data(context, work, value, limit, capacity, out);
+}
+
+
+/* [GC:] EN/RU: See amf3.hpp. / См. amf3.hpp. */
+FVM_Result write_amf3_data(FVM_Context *context, FVM_ExecutionWorkScope &work, const FVM_Value &value,
+    size_t limit, size_t capacity, Bytes &out)
+{
     try
     {
-        FVM_ExecutionWorkScope work(context);
-        const size_t configured = context->runtime->config.memory_limit_bytes;
-        const size_t limit = configured ? configured : FVM_SWF_DEFAULT_LIMIT;
         Writer writer(context, work, 0, limit, std::min(limit, capacity), 0);
         writer.value(value, 0);
         writer.publish(out);

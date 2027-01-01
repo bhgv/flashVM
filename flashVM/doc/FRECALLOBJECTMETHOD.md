@@ -110,6 +110,26 @@ Version 0.3024 adds ARGB rectangle exchange. Each edge rounds to nearest with ti
 
 ## ByteArray
 
+### AMF3 data
+
+With objectEncoding 3, readObject() consumes one record and returns a callback-local token. writeObject(value) writes one record at position and returns a null token. Both use AMF network order independent of endian. The [adapter](../src/capi/fre_amf.inc) calls the same data codec as transport. This includes numbers, Boolean, null, counted strings, ordinary data objects, arrays, supported vectors and ByteArrays. Aliases and cycles within one record are preserved. Returned objects are rooted in the current frame. The FRE token must be representable when a result is requested. An undefined root yields FRE_TYPE_MISMATCH. A null result pointer discards the decoded value. No dynamic property writer, class constructor or externalizable hook runs.
+
+The frame budget covers decoded data, the optional result, staged wire bytes and target growth. An overrun gives FRE_INSUFFICIENT_MEMORY. Truncation, invalid references, unsupported externalizable input and execution limits give FRE_ILLEGAL_STATE. AMF0 gives FRE_NO_SUCH_NAME. Failed reads leave the previous result, cursor and thrownException intact. A self-write snapshots the previous bytes. [Tests](../tests/fre_method_amf.inc) include an embedded NUL, reference cycles, unsupported hooks and exact memory boundaries.
+
+This example reads and appends a copy of a single record from position zero. It assumes that the record fills the input.
+
+~~~c
+static FREResult duplicate(FREObject bytes)
+{
+    FREObject value;
+    FREResult result = FRECallObjectMethod(bytes, (const uint8_t *)"readObject",
+        0, 0, &value, 0);
+    if (result != FRE_OK)
+        return result;
+    return FRECallObjectMethod(bytes, (const uint8_t *)"writeObject", 1, &value, 0, 0);
+}
+~~~
+
 | Methods | Argument / result |
 | --- | --- |
 | readByte, readShort, readInt | zero arguments; signed Number |
@@ -157,7 +177,7 @@ Both endian settings use the existing AVM2 field codec. Writes grow the array wi
 | FRE_NO_SUCH_NAME | Unsupported or shadowed method |
 | FRE_INSUFFICIENT_MEMORY | Size, callback growth/result budget or allocation failure |
 
-A returned token is valid only for the current callback. No new memory limit is introduced. AMF methods, arbitrary script and inherited dispatch, exception propagation and foreign SDK ABI compatibility are not part of this subset.
+A returned token is valid only for the current callback. No new memory limit is introduced. AMF0 methods, arbitrary script and inherited dispatch, exception propagation and foreign SDK ABI compatibility are not part of this subset.
 
 [Declaration](../include/flashvm/fre_values.h) · [Implementation](../src/capi/fre_methods.cpp) · [Native descriptor/codec](../src/avm2/byte_array.cpp) · [SWF51 interpreter/JIT and budget tests](../tests/fre_methods.cpp).
 

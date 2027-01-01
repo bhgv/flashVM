@@ -456,6 +456,13 @@ class Reader
     }
 
 
+    /* EN: Unspent data budget. RU: Остаток бюджета данных. */
+    size_t remaining() const
+    {
+        return limit_;
+    }
+
+
     /* EN: Return the bytes consumed so far. / RU: Вернуть длину разобранной записи. */
     size_t consumed() const
     {

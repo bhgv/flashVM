@@ -1,5 +1,7 @@
 # FRENewObject
 
+**0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) поддерживает readObject() и writeObject(value) на полном локальном ByteArray с objectEncoding 3. При сериализации гостевые обработчики не запускаются. При отказе позиция и данные сохраняются.
+
 [English](FRENEWOBJECT.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Доступ к Array](FREGETARRAYELEMENTAT.ru.md)
 
 Создаёт новый встроенный Object, Array, Point, Rectangle, Matrix, ColorTransform, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.

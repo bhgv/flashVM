@@ -19,6 +19,7 @@
 #include "../avm2/byte_array_ids.h"
 #include "../avm2/byte_array_shared.hpp"
 #include "../avm2/byte_array_transfer.hpp"
+#include "../avm2/amf3.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "flashvm/fre.h"
 #include <cstring>
@@ -355,6 +356,7 @@ bool direct_method(const FVM_Object &object, const char *name)
 }
 
 
+#include "fre_amf.inc"
 #include "fre_color_method.inc"
 #include "fre_geometry_methods.inc"
 #include "fre_matrix_methods.inc"
@@ -431,6 +433,10 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         if (!direct_method(*entry->object,name))
         {
             return FRE_NO_SUCH_NAME;
+        }
+        if (!std::strcmp(name, "readObject") || !std::strcmp(name, "writeObject"))
+        {
+            return amf_method(*frame, *bytes, !std::strcmp(name, "readObject"), argc, argv, out);
         }
         if (fvm_avm2::byte_array_compression_member(key))
         {

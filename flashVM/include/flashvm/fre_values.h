@@ -272,6 +272,7 @@ FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *property
  * are current callback tokens. No guest code or coercion. result is
  * optional. Geometry calls return a rooted copy, Boolean or null.
  * BitmapData.draw accepts a live bitmap source and typed options.
+ * ByteArray.readObject/writeObject accept AMF3 data without script callbacks.
  * BitmapData.clone, getPixels and getColorBoundsRect return a
  * rooted BitmapData, ByteArray and Rectangle respectively. Writes, codecs and byte transfers
  * return a null token. On refusal neither output nor
@@ -281,6 +282,7 @@ FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *property
  * токены текущего вызова. Без кода гостя и преобразований. result
  * необязателен. Для геометрии результатом служит копия с корнем, Boolean или null.
  * BitmapData.draw принимает живой растр и типизированные параметры.
+ * ByteArray.readObject/writeObject работают с AMF3 без обратных вызовов скрипта.
  * BitmapData.clone, getPixels и getColorBoundsRect возвращают
  * BitmapData, ByteArray и Rectangle с корнем GC соответственно. Запись, кодеки и
  * перенос байтов возвращают null. При отказе выходы, курсор и данные

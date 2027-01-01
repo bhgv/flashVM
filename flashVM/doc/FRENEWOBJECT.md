@@ -1,5 +1,7 @@
 # FRENewObject
 
+**0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports readObject() and writeObject(value) on a private complete ByteArray with objectEncoding 3. No ActionScript serialization callbacks are invoked. Failed calls leave both cursor and data unchanged.
+
 [Русский](FRENEWOBJECT.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Array access](FREGETARRAYELEMENTAT.md)
 
 Construct a new built-in Object, Array, Point, Rectangle, Matrix, ColorTransform, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
