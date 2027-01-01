@@ -19,6 +19,7 @@ enum BitmapCallback
     PaletteImage = 1545, /* paletteMap */
     HitImage = 1546,     /* hitTest */
     DissolveImage = 1551, /* pixelDissolve */
+    PerlinImage = 1550,  /* perlinNoise */
     NoiseImage = 1549,   /* noise */
     CopyImage = 1520,    /* copyPixels */
     ScrollImage = 1517,  /* scroll */

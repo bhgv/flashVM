@@ -20,6 +20,7 @@
 #include "../standard/bitmap_transfer.hpp"
 #include "../standard/bitmap_region.hpp"
 #include "../standard/bitmap_dissolve.hpp"
+#include "../standard/bitmap_perlin.hpp"
 #include "../standard/bitmap_ops.hpp"
 #include "../standard/bitmap_threshold.hpp"
 #include <new>
@@ -279,6 +280,7 @@ namespace
 #include "fre_bitmap_transfer.inc"
 #include "fre_bitmap_hit.inc"
 #include "fre_bitmap_dissolve.inc"
+#include "fre_bitmap_perlin.inc"
 #include "fre_bitmap_noise.inc"
 #include "fre_bitmap_palette.inc"
 #include "fre_bitmap_threshold.inc"
@@ -354,6 +356,7 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
         !std::strcmp(name,"fillRect") ? FillImage : !std::strcmp(name,"copyPixels") ? CopyImage :
         !std::strcmp(name,"copyChannel") ? CopyChannel : !std::strcmp(name,"merge") ? MergeImage :
         !std::strcmp(name,"pixelDissolve") ? DissolveImage :
+        !std::strcmp(name,"perlinNoise") ? PerlinImage :
         !std::strcmp(name,"noise") ? NoiseImage :
         !std::strcmp(name,"paletteMap") ? PaletteImage :
         !std::strcmp(name,"hitTest") ? HitImage :
@@ -372,6 +375,10 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     if (id == DissolveImage)
     {
         return dissolve_image(frame, *value.object, *bitmap, argc, argv, out);
+    }
+    if (id == PerlinImage)
+    {
+        return perlin_image(frame, *value.object, *bitmap, argc, argv, out);
     }
     if (id == NoiseImage)
     {

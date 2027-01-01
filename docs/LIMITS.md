@@ -1,5 +1,7 @@
 # Component limit register
 
+For [FRE perlinNoise](../flashVM/src/capi/fre_bitmap_perlin.inc), use 0–16 octaves and offsets with magnitude up to 1,000,000 per axis. Each base may be zero or have magnitude from 0.000001 through 1,000,000. Budget 256 unsigned integers, 1,024 pairs of doubles and four RGBA bytes per pixel. Charge a step per visited offset, one per output pixel and one per sampled gradient per octave at each pixel.
+
 For nonempty [FRE pixelDissolve](../flashVM/src/capi/fre_bitmap_dissolve.inc) writes, budget four bytes per clipped pixel in place or eight bytes for a distinct source, plus one FVM_Value if the caller requests a continuation. Work counts each clipped pixel and every permutation candidate, including skipped indices.
 
 A native [BitmapData.noise](../flashVM/src/capi/fre_bitmap_noise.inc) call needs four temporary bytes and one work step per pixel. The exact boundary is sufficient. A short budget leaves both working and visible pixels unchanged.

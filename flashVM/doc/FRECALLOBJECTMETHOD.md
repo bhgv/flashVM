@@ -31,6 +31,7 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | setPixels | Rectangle and ByteArray. Read at the current position and return null |
 | threshold | BitmapData, source Rectangle, destination Point, operator string and uint threshold. Optional uint color, uint mask and Boolean copySource. Return the number of matches |
 | pixelDissolve | BitmapData source, Rectangle, Point, optional int seed, int count and uint fillColor. Return the next seed. |
+| perlinNoise | Number baseX and baseY, uint octaves, int seed, Boolean stitch and fractalNoise. Optional uint channels, Boolean grayscale and Array offsets. Return null. |
 | noise | Signed int seed, optional uint low, high, channel mask and Boolean grayscale. Return null. |
 | paletteMap | Source BitmapData, Rectangle, destination Point and up to four optional Arrays in RGBA order. Return null. |
 | hitTest | Origin Point, uint alpha threshold, Point, Rectangle or BitmapData operand, optional second origin and uint threshold. Return Boolean. |
@@ -40,6 +41,8 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
 
 For [pixelDissolve](../src/capi/fre_bitmap_dissolve.inc), pass the returned Number as the next seed and keep the same rectangle and destination. The initial seed and fill default to zero. A missing or zero count selects one thirtieth of the clipped area rounded down. Small regions therefore need an explicit positive count to advance. Negative counts return FRE_INVALID_ARGUMENT. Using the receiver itself as source fills the selected pixels inside the source rectangle and ignores the validated destination point. A separate source copies selected pixels after clipping both images. [Script and native callers](../src/standard/bitmap_dissolve.cpp) use the same permutation. [Tests](../tests/fre_bitmap_dissolve.inc) exercise the entire cycle, clipping, token reservation and rollback.
+
+The [perlinNoise adapter](../src/capi/fre_bitmap_perlin.inc) reads owned Array cells containing Points. For each octave, omitted entries, holes and nulls represent a zero displacement. Later entries are ignored. The default mask is 7 and grayscale is off. [Shared generation](../src/standard/bitmap_perlin.cpp) samples a single gradient for gray RGB and skips discarded alpha on opaque images. For example, bases 3 and 5, three octaves, seed 1 and both flags false give ARGB 0xff126443 at (1, 0). Applying offset (1, 0) to every octave gives that same value at (0, 0). See the [extension test](../tests/fre_bitmap_perlin.inc).
 
 The [native noise adapter](../src/capi/fre_bitmap_noise.inc) uses the [same generator as AS3](../src/standard/bitmap_ops.cpp). Defaults are 0, 255, RGB (7) and false. Only the low byte of each bound participates. High values below low become low. Grayscale repeats the same sample in RGB. Alpha uses mask bit 8 on a transparent surface. Opaque surfaces skip alpha samples so that the following pixel starts at the same seed position as in script. [Tests](../tests/fre_bitmap_noise.inc) check both sequences, locked pictures and rejection at the last pixel.
 

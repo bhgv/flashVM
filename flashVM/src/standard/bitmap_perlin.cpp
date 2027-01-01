@@ -1,6 +1,7 @@
 /* FlashVM: portable gradient turbulence, octave offsets and seamless bitmap noise staging. */
 #include "bitmap_perlin.hpp"
 #include "bitmap_state.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../core/native_call_guard.hpp"
 #include "flashvm/standard.h"
 #include <cmath>
@@ -10,11 +11,7 @@ namespace
 { /* Detached two-dimensional gradient or octave offset, containing no managed references. */
 
 
-struct Pair
-{
-    double x; /* Horizontal gradient component or copied offset. */
-    double y; /* Vertical gradient component or copied offset. */
-};
+typedef FVM_PerlinPair Pair;
 
 
 /* Convert an unsigned modular seed without overflowing signed 32-bit integers. */
@@ -234,11 +231,12 @@ fvm_bitmap_perlin_noise(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
         fvm_value_number(out, -1);
         return FVM_OK;
     }
-    double base_x = 0, base_y = 0, count = 0, seed_number = 0, channels_number = 7;
-    FVM_Result r = numeric(c, n, a, 0, 0, base_x);
+    FVM_PerlinOptions options = {};
+    double count = 0, seed_number = 0, channels_number = 7;
+    FVM_Result r = numeric(c, n, a, 0, 0, options.base_x);
     if (r == FVM_OK)
     {
-        r = numeric(c, n, a, 1, 0, base_y);
+        r = numeric(c, n, a, 1, 0, options.base_y);
     }
     if (r == FVM_OK)
     {
@@ -256,21 +254,16 @@ fvm_bitmap_perlin_noise(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
     {
         return r;
     }
-    if (!(std::fabs(base_x) <= 1000000 && std::fabs(base_y) <= 1000000 && count >= 0 && count <= 16))
+    if (!options.valid(count))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if ((base_x && std::fabs(base_x) < 0.000001) || (base_y && std::fabs(base_y) < 0.000001))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    unsigned octaves = (unsigned)std::floor(count), channels = (unsigned)(word(channels_number) & 15);
-    bool stitch = truth(n, a, 4), fractal = truth(n, a, 5), gray = truth(n, a, 7);
-    Pair offsets[16];
-    for (unsigned i = 0; i < 16; ++i)
-    {
-        offsets[i].x = offsets[i].y = 0;
-    }
+    options.octaves = (unsigned)std::floor(count);
+    options.channels = (unsigned)(word(channels_number) & 15);
+    options.seed = word(seed_number);
+    options.stitch = truth(n, a, 4);
+    options.fractal = truth(n, a, 5);
+    options.gray = truth(n, a, 7);
     if (n > 8 && a[8].type != FVM_VALUE_NULL && a[8].type != FVM_VALUE_UNDEFINED)
     {
         FVM_Object *array = 0;
@@ -279,7 +272,7 @@ fvm_bitmap_perlin_noise(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
         {
             return r;
         }
-        for (unsigned i = 0; i < octaves; ++i)
+        for (unsigned i = 0; i < options.octaves; ++i)
         {
             char key[3];
             unsigned position = 0;
@@ -314,8 +307,8 @@ fvm_bitmap_perlin_noise(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            offsets[i].x = xy[0];
-            offsets[i].y = xy[1];
+            options.offsets[i].x = xy[0];
+            options.offsets[i].y = xy[1];
         }
     }
     FVM_BitmapState *target = fvm_bitmap_pixels(self);
@@ -324,13 +317,30 @@ fvm_bitmap_perlin_noise(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
         fvm_value_number(out, -1);
         return FVM_OK;
     }
-    size_t table_bytes = 256 * sizeof(unsigned) + 1024 * sizeof(Pair);
-    unsigned long limit = c->runtime->config.memory_limit_bytes;
-    if (limit && (target->pixels.size() > limit || table_bytes > limit - target->pixels.size()))
+    FVM_ExecutionWorkScope work(c, false);
+    const unsigned long limit = c->runtime->config.memory_limit_bytes;
+    return options.generate(target, work, limit ? limit : std::numeric_limits<size_t>::max());
+}
+
+
+/* EN/RU: See bitmap_perlin.hpp. / См. bitmap_perlin.hpp. */
+bool FVM_PerlinOptions::valid(double count) const
+{
+    return std::fabs(base_x) <= 1000000 && std::fabs(base_y) <= 1000000 &&
+        (!base_x || std::fabs(base_x) >= 0.000001) && (!base_y || std::fabs(base_y) >= 0.000001) &&
+        count >= 0 && count <= MaxOctaves;
+}
+
+
+/* [GC:] EN/RU: See bitmap_perlin.hpp. / См. bitmap_perlin.hpp. */
+FVM_Result FVM_PerlinOptions::generate(FVM_BitmapState *target, FVM_ExecutionWorkScope &work,
+    size_t budget) const
+{
+    const size_t table_bytes = 256 * sizeof(unsigned) + 1024 * sizeof(Pair);
+    if (target->pixels.size() > budget || table_bytes > budget - target->pixels.size())
     {
         return FVM_OUT_OF_MEMORY;
     }
-    unsigned long seed = word(seed_number);
     double signed_seed = seed >= 0x80000000UL ? (double)seed - 4294967296.0 : (double)seed;
 
 
@@ -345,15 +355,33 @@ fvm_bitmap_perlin_noise(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
            period_y = std::floor(target->height * frequency_y + 0.5);
     /* [GC:] Keep replacement pixels local until the owning bitmap can publish a complete image. */
     fvm_detail::vector<unsigned char> pixels(target->pixels.size());
+    /* EN: Gray RGB shares gradient zero. Never sample discarded opaque alpha.
+     * RU: Серые каналы используют один градиент. Альфа непрозрачного растра постоянна. */
+    const unsigned gradients = (gray ? 1U : (channels & 1U) + ((channels >> 1) & 1U) +
+        ((channels >> 2) & 1U)) + (target->transparent && (channels & 8U) ? 1U : 0U);
     for (unsigned y = 0; y < target->height; ++y)
     {
         for (unsigned x = 0; x < target->width; ++x)
         {
+            if (work.step(1U + gradients * octaves) != FVM_OK)
+            {
+                return FVM_ERROR;
+            }
             unsigned char *pixel = pixels.begin() + ((size_t)y * target->width + x) * 4;
             unsigned selected = 0;
             for (unsigned channel = 0; channel < 4; ++channel)
             {
-                bool enabled = channel < 3 && gray ? true : (channels & (1U << channel)) != 0;
+                if (gray && (channel == 1 || channel == 2))
+                {
+                    pixel[channel] = pixel[0];
+                    continue;
+                }
+                if (channel == 3 && !target->transparent)
+                {
+                    pixel[3] = 255;
+                    continue;
+                }
+                bool enabled = (channel == 0 && gray) || (channels & (1U << channel)) != 0;
                 unsigned gradient = gray ? (channel == 3 ? 1 : 0) : selected;
                 double value = channel == 3 ? 1 : -1;
                 if (enabled)
@@ -372,10 +400,6 @@ fvm_bitmap_perlin_noise(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
                     ++selected;
                 }
                 pixel[channel] = byte(value, fractal);
-            }
-            if (!target->transparent)
-            {
-                pixel[3] = 255;
             }
             if (!pixel[3])
             {
