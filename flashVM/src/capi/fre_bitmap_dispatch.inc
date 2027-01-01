@@ -24,6 +24,7 @@ enum BitmapCallback
     NoiseImage = 1549,   /* noise */
     CopyImage = 1520,    /* copyPixels */
     ScrollImage = 1517,  /* scroll */
+    DrawImage = 1540,    /* draw */
     FloodImage = 1541,   /* floodFill */
     BoundsImage = 1542,  /* getColorBoundsRect */
     ThresholdImage = 1543, /* threshold */
@@ -48,4 +49,26 @@ const FVM_Object *bitmap_prototype(const FVM_Object &object, const char *name)
         return 0;
     }
     return base;
+}
+
+
+/* EN: Map a supported name to the required original callback ID.
+ * RU: Найти номер исходной функции для поддерживаемого имени. */
+unsigned long bitmap_method_id(const char *name)
+{
+    return !std::strcmp(name,"draw") ? DrawImage :
+        !std::strcmp(name,"getPixel") ? ReadRGB :
+        !std::strcmp(name,"getPixel32") ? ReadARGB : !std::strcmp(name,"setPixel") ? WriteRGB :
+        !std::strcmp(name,"setPixel32") ? WriteARGB : !std::strcmp(name,"clone") ? CloneImage :
+        !std::strcmp(name,"fillRect") ? FillImage : !std::strcmp(name,"copyPixels") ? CopyImage :
+        !std::strcmp(name,"colorTransform") ? TransformImage :
+        !std::strcmp(name,"copyChannel") ? CopyChannel : !std::strcmp(name,"merge") ? MergeImage :
+        !std::strcmp(name,"pixelDissolve") ? DissolveImage :
+        !std::strcmp(name,"perlinNoise") ? PerlinImage :
+        !std::strcmp(name,"noise") ? NoiseImage :
+        !std::strcmp(name,"paletteMap") ? PaletteImage :
+        !std::strcmp(name,"hitTest") ? HitImage :
+        !std::strcmp(name,"threshold") ? ThresholdImage :
+        !std::strcmp(name,"getColorBoundsRect") ? BoundsImage :
+        !std::strcmp(name,"scroll") ? ScrollImage : !std::strcmp(name,"floodFill") ? FloodImage : 0;
 }

@@ -168,6 +168,7 @@ bool exercise(uint32_t argc, FREObject argv[])
         CHECK(FRECallObjectMethod(token,key("noise"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("paletteMap"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("hitTest"),0,0,&result,0) == FRE_NO_SUCH_NAME);
+        CHECK(FRECallObjectMethod(token,key("draw"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("compare"),1,&token,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("clone"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("scroll"),0,0,&result,0) == FRE_NO_SUCH_NAME);
@@ -233,6 +234,7 @@ bool exercise(uint32_t argc, FREObject argv[])
 
 #include "fre_bitmap_operations.inc"
 #include "fre_bitmap_color.inc"
+#include "fre_bitmap_draw.inc"
 #include "fre_bitmap_dissolve.inc"
 #include "fre_bitmap_perlin.inc"
 #include "fre_bitmap_noise.inc"
@@ -252,7 +254,7 @@ FREObject edit(FREContext, void *, uint32_t argc, FREObject argv[])
     if (probe.action == Operations)
     {
         FREObject copy = 0;
-        probe.valid = argc && color_images(argv[0]) && masked_bounds(argv[0]) && pixel_buffers(argv[0]) && channels(argv[0]) &&
+        probe.valid = argc && draw_images(argv[0]) && color_images(argv[0]) && masked_bounds(argv[0]) && pixel_buffers(argv[0]) && channels(argv[0]) &&
             hit_tests(argv[0]) && comparisons(argv[0]) && thresholds(argv[0]) &&
             noises(argv[0]) && perlin_images(argv[0]) && dissolves(argv[0]) &&
             palettes(argv[0]) && transfers(argv[0]) && operations(argv[0],copy);
@@ -316,6 +318,7 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
     CHECK(fvm_fre_context_function(instance, "edit", 4, &fn) == FVM_OK);
     CHECK(scratch_budget(owner));
     CHECK(color_budget(owner));
+    CHECK(draw_budget(owner));
     CHECK(perlin_budget(owner));
     CHECK(noise_budget(owner));
     CHECK(transfer_budget(owner));
@@ -372,6 +375,7 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
         args[2].object->properties["noise"] = args[1];
         args[2].object->properties["paletteMap"] = args[1];
         args[2].object->properties["hitTest"] = args[1];
+        args[2].object->properties["draw"] = args[1];
         args[2].object->properties["compare"] = args[1];
         args[2].object->properties["scroll"] = args[1];
         args[2].object->properties["getPixel32"] = args[1];

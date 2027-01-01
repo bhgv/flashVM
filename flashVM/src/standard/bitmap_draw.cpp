@@ -82,29 +82,10 @@ FVM_Result optional(FVM_Context *c,
 }
 
 
-/* Resolve the fourteen documented integer/string blend modes without silently falling back. */
-FVM_Result blend_mode(FVM_Context *c, unsigned n, const FVM_Value *args, unsigned &mode)
+/* EN: Match a counted string without running a user conversion.
+ * RU: Сверить строку заданной длины без пользовательского преобразования. */
+FVM_Result named_mode(const FVM_Value &name, unsigned &mode)
 {
-    mode = 1;
-    if (n < 4 || args[3].type == FVM_VALUE_NULL || args[3].type == FVM_VALUE_UNDEFINED)
-    {
-        return FVM_OK;
-    }
-    if (args[3].type == FVM_VALUE_NUMBER)
-    {
-        if (args[3].number >= 1 && args[3].number <= 14 && args[3].number == std::floor(args[3].number))
-        {
-            mode = (unsigned)args[3].number;
-            return FVM_OK;
-        }
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Value name;
-    FVM_Result r = fvm_value_to_string(c, args + 3, &name);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
     const char *const names[] = {"normal",
                                  "layer",
                                  "multiply",
@@ -129,6 +110,33 @@ FVM_Result blend_mode(FVM_Context *c, unsigned n, const FVM_Value *args, unsigne
         }
     }
     return FVM_INVALID_ARGUMENT;
+}
+
+
+/* Resolve the fourteen documented integer/string blend modes without silently falling back. */
+FVM_Result blend_mode(FVM_Context *c, unsigned n, const FVM_Value *args, unsigned &mode)
+{
+    mode = 1;
+    if (n < 4 || args[3].type == FVM_VALUE_NULL || args[3].type == FVM_VALUE_UNDEFINED)
+    {
+        return FVM_OK;
+    }
+    if (args[3].type == FVM_VALUE_NUMBER)
+    {
+        if (args[3].number >= 1 && args[3].number <= 14 && args[3].number == std::floor(args[3].number))
+        {
+            mode = (unsigned)args[3].number;
+            return FVM_OK;
+        }
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Value name;
+    FVM_Result r = fvm_value_to_string(c, args + 3, &name);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    return named_mode(name,mode);
 }
 
 
@@ -278,6 +286,106 @@ FVM_Result bitmap_source(FVM_BitmapState *source,
     return r;
 }
 
+
+/* [GC:] EN: Render from rooted objects and plain fields. Native callers
+ * publish only after staging succeeds and never throw a script exception.
+ * RU: Рисовать по удерживаемым объектам и числам. Вызов из FRE публикует
+ * только готовый снимок и не создаёт исключения скрипта. */
+FVM_Result draw_prepared(FVM_Context *c, FVM_Object *self, FVM_Object *source,
+    FVM_BitmapPaint &paint, const double *matrix, const double *color, unsigned mode,
+    const double *clip, bool avm2, FVM_Object *caller, bool native)
+{
+    /* Getter side effects may dispose either resource; refresh storage before borrowing pixels. */
+    FVM_BitmapState *target = fvm_bitmap_pixels(self);
+    FVM_Result r = FVM_OK;
+    FVM_BitmapState *bitmap = fvm_bitmap_pixels(source);
+    if (!target || target->disposed || (bitmap && bitmap->disposed))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!bitmap && source->resource_kind != FVM_RESOURCE_MOVIECLIP)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (avm2 && bitmap && (mode == FVM_BITMAP_DRAW_ALPHA || mode == FVM_BITMAP_DRAW_ERASE))
+    {
+        return FVM_OK;
+    }
+    paint.matrix.xx = matrix[0];
+    paint.matrix.yx = matrix[1];
+    paint.matrix.xy = matrix[2];
+    paint.matrix.yy = matrix[3];
+    paint.matrix.x0 = matrix[4];
+    paint.matrix.y0 = matrix[5];
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        paint.multiply[i] = color[i];
+        paint.add[i] = color[i + 4];
+    }
+    if (clip[2] <= 0 || clip[3] <= 0 || std::fabs(matrix[0] * matrix[3] - matrix[1] * matrix[2]) < 1e-20)
+    {
+        return FVM_OK;
+    }
+    unsigned width = target->width, height = target->height;
+    size_t bytes = (size_t)width * height * 4;
+    unsigned long limit = c->runtime->config.memory_limit_bytes;
+    const bool alpha_mask = mode == FVM_BITMAP_DRAW_ALPHA;
+    if (limit && bytes > limit / (alpha_mask ? 4 : 3))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    fvm_detail::vector<unsigned char> staged(bytes), covered;
+    if (alpha_mask)
+    {
+        covered.resize(bytes);
+    }
+    FVM_RasterSurface geometry = {covered.begin(), width, height, (size_t)width * 4};
+    FVM_RasterSurface *coverage = alpha_mask ? &geometry : 0;
+    FVM_RasterSurface surface = {staged.begin(), width, height, (size_t)width * 4};
+    {
+        FVM_VideoReadScope access(c, caller);
+        r = bitmap ? (access.allows(*source) ? bitmap_source(bitmap, paint, &surface, coverage) : FVM_UNSUPPORTED)
+                   : fvm_movieclip_render_bitmap(c, source, &surface, paint.matrix, paint.multiply, paint.add, coverage, avm2);
+        if (access.denied())
+        {
+            r = avm2 && !native ? fvm_avm2::raise_error(c, fvm_avm2::NativeSecurityError,
+                "BitmapData.draw cannot read this video source", VideoPolicyError) : FVM_UNSUPPORTED;
+        }
+    }
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    if (target->disposed || target->width != width || target->height != height)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (native && fvm_bitmap_publish_write(*self) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    /* No allocations or script callbacks occur after this point: publication cannot fail halfway.
+     */
+    for (unsigned y = 0; y < height; ++y)
+    {
+        for (unsigned x = 0; x < width; ++x)
+        {
+            if (x + .5 >= clip[0] && x + .5 < clip[0] + clip[2] && y + .5 >= clip[1] && y + .5 < clip[1] + clip[3])
+            {
+                size_t offset = ((size_t)y * width + x) * 4;
+                composite(mode,
+                          staged.begin() + offset,
+                          target->pixels.begin() + offset,
+                          target->transparent,
+                          coverage ? covered[offset + 3] : 0,
+                          avm2);
+            }
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Validate args and snapshot the source before committing pixels to self.
  * avm2 applies the Player 9 blend-source rules. c owns self and rooted args;
  * out receives undefined on success, and failed preparation leaves the pixels untouched.
@@ -341,89 +449,7 @@ FVM_Result draw_bitmap(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_V
     {
         return r;
     }
-    /* Getter side effects may dispose either resource; refresh storage before borrowing pixels. */
-    target = fvm_bitmap_pixels(self);
-    FVM_BitmapState *bitmap = fvm_bitmap_pixels(source);
-    if (!target || target->disposed || (bitmap && bitmap->disposed))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!bitmap && source->resource_kind != FVM_RESOURCE_MOVIECLIP)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (avm2 && bitmap && (mode == FVM_BITMAP_DRAW_ALPHA || mode == FVM_BITMAP_DRAW_ERASE))
-    {
-        return FVM_OK;
-    }
-    paint.matrix.xx = matrix[0];
-    paint.matrix.yx = matrix[1];
-    paint.matrix.xy = matrix[2];
-    paint.matrix.yy = matrix[3];
-    paint.matrix.x0 = matrix[4];
-    paint.matrix.y0 = matrix[5];
-    for (unsigned i = 0; i < 4; ++i)
-    {
-        paint.multiply[i] = color[i];
-        paint.add[i] = color[i + 4];
-    }
-    if (clip[2] <= 0 || clip[3] <= 0 || std::fabs(matrix[0] * matrix[3] - matrix[1] * matrix[2]) < 1e-20)
-    {
-        return FVM_OK;
-    }
-    unsigned width = target->width, height = target->height;
-    size_t bytes = (size_t)width * height * 4;
-    unsigned long limit = c->runtime->config.memory_limit_bytes;
-    const bool alpha_mask = mode == FVM_BITMAP_DRAW_ALPHA;
-    if (limit && bytes > limit / (alpha_mask ? 4 : 3))
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    fvm_detail::vector<unsigned char> staged(bytes), covered;
-    if (alpha_mask)
-    {
-        covered.resize(bytes);
-    }
-    FVM_RasterSurface geometry = {covered.begin(), width, height, (size_t)width * 4};
-    FVM_RasterSurface *coverage = alpha_mask ? &geometry : 0;
-    FVM_RasterSurface surface = {staged.begin(), width, height, (size_t)width * 4};
-    {
-        FVM_VideoReadScope access(c, caller);
-        r = bitmap ? (access.allows(*source) ? bitmap_source(bitmap, paint, &surface, coverage) : FVM_UNSUPPORTED)
-                   : fvm_movieclip_render_bitmap(c, source, &surface, paint.matrix, paint.multiply, paint.add, coverage, avm2);
-        if (access.denied())
-        {
-            r = avm2 ? fvm_avm2::raise_error(c, fvm_avm2::NativeSecurityError,
-                "BitmapData.draw cannot read this video source", VideoPolicyError) : FVM_UNSUPPORTED;
-        }
-    }
-    if (r != FVM_OK)
-    {
-        return r;
-    }
-    if (target->disposed || target->width != width || target->height != height)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    /* No allocations or script callbacks occur after this point: publication cannot fail halfway.
-     */
-    for (unsigned y = 0; y < height; ++y)
-    {
-        for (unsigned x = 0; x < width; ++x)
-        {
-            if (x + .5 >= clip[0] && x + .5 < clip[0] + clip[2] && y + .5 >= clip[1] && y + .5 < clip[1] + clip[3])
-            {
-                size_t offset = ((size_t)y * width + x) * 4;
-                composite(mode,
-                          staged.begin() + offset,
-                          target->pixels.begin() + offset,
-                          target->transparent,
-                          coverage ? covered[offset + 3] : 0,
-                          avm2);
-            }
-        }
-    }
-    return FVM_OK;
+    return draw_prepared(c,self,source,paint,matrix,color,mode,clip,avm2,caller,false);
 }
 }
 
@@ -442,4 +468,26 @@ FVM_Result fvm_bitmap_draw_avm2(FVM_Context *context, FVM_Object *target, unsign
     const FVM_Value *args, FVM_Value *out, FVM_Object *caller)
 {
     return draw_bitmap(context, target, count, args, out, true, caller);
+}
+
+
+/* [GC:] EN/RU: See bitmap_draw.hpp. / См. bitmap_draw.hpp. */
+FVM_Result fvm_bitmap_draw_values(FVM_Object &target, FVM_Object &source,
+    const double *matrix, const double *color, const FVM_Value *blend,
+    const double *clip, bool smoothing)
+{
+    unsigned mode = 1;
+    if (blend && (blend->type != FVM_VALUE_STRING || named_mode(*blend,mode) != FVM_OK))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_BitmapPaint paint;
+    const FVM_Result result = fvm_bitmap_paint_init(&paint);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    paint.repeat = 0;
+    paint.smoothing = smoothing;
+    return draw_prepared(target.owner,&target,&source,paint,matrix,color,mode,clip,true,0,true);
 }

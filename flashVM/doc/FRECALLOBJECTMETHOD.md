@@ -73,7 +73,10 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | compare | One live BitmapData. Return 0 for equality, −3 for width mismatch, −4 for height mismatch, otherwise a transparent difference bitmap. |
 | clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
 | scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
+| draw | Live BitmapData and optional Matrix, ColorTransform, blend string, Rectangle and Boolean smoothing. Return null |
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
+
+[draw](../src/capi/fre_bitmap_draw.inc) accepts one to six arguments. A null token at positions 2–5 selects identity, unchanged colors, normal blend and the full target respectively. Smoothing defaults to false. Blend names are case-sensitive. For bitmap sources alpha and erase preserve the destination. Self-drawing is supported. The [shared sampler](../src/standard/bitmap_draw.cpp) finishes reading source pixels before the first write. This call runs no guest getters and accepts no DisplayObject source.
 
 For [pixelDissolve](../src/capi/fre_bitmap_dissolve.inc), pass the returned Number as the next seed and keep the same rectangle and destination. The initial seed and fill default to zero. A missing or zero count selects one thirtieth of the clipped area rounded down. Small regions therefore need an explicit positive count to advance. Negative counts return FRE_INVALID_ARGUMENT. Using the receiver itself as source fills the selected pixels inside the source rectangle and ignores the validated destination point. A separate source copies selected pixels after clipping both images. [Script and native callers](../src/standard/bitmap_dissolve.cpp) use the same permutation. [Tests](../tests/fre_bitmap_dissolve.inc) exercise the entire cycle, clipping, token reservation and rollback.
 

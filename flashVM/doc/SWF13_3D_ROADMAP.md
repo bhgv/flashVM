@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3095 · R55.** [Draw BitmapData from a local extension](FRECALLOBJECTMETHOD.md). Draw a live bitmap with an affine transform, color, blend, clip and smoothing through the AVM2 sampler.
+
 **0.3094 · IDE.** [Play clips from the open GLB](../../ide/tutorials/viewer-motion.md). Use Play and Clip+ on a rigged GLB without sending the file again. Motion still reads a fresh copy.
 
 **0.3092 · IDE.** [Playback timeout diagnostics](../../ide/tutorials/viewer-motion.md). The paired viewer test records its last phase and clip number. An optional full window capture shows a slow chooser or playback state.

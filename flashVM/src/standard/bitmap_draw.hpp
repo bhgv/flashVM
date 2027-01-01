@@ -17,6 +17,17 @@ FVM_Result fvm_bitmap_draw_avm2(FVM_Context *context, FVM_Object *target, unsign
     const FVM_Value *args, FVM_Value *out, FVM_Object *caller);
 
 
+/* [GC:] EN: Draw two live rooted bitmaps owned by one context. Supply
+ * checked affine, color and clip arrays of 6, 8 and 4 doubles respectively.
+ * A null blend means normal. The owner thread publishes the complete image.
+ * RU: Рисовать между удерживаемыми растрами одного контекста. Передать
+ * проверенные матрицу, цвет и область из 6, 8 и 4 чисел. Без blend режим
+ * normal. Поток владельца публикует готовое изображение целиком. */
+FVM_Result fvm_bitmap_draw_values(FVM_Object &target, FVM_Object &source,
+    const double *matrix, const double *color, const FVM_Value *blend,
+    const double *clip, bool smoothing);
+
+
 /* [GC:] Render a retained clip subtree with an explicit root matrix/color and preserved child
  * poses; optional caller-owned coverage receives geometry independent of source alpha.
  * EN: spatial_children enables the AVM2 source-local projection path;

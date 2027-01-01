@@ -5,6 +5,8 @@
  * маску правок. Адрес пикселей VM не передаётся расширению.
  */
 #include "fre_bitmap_members.hpp"
+#include "fre_matrix.hpp"
+#include "../standard/bitmap_draw.hpp"
 #include "fre_byte_properties.hpp"
 #include "../avm2/bitmap_difference.hpp"
 #include "../avm2/bitmap_hit.hpp"
@@ -280,6 +282,7 @@ namespace
 #include "fre_bitmap_operations.inc"
 #include "fre_bitmap_transfer.inc"
 #include "fre_bitmap_color.inc"
+#include "fre_bitmap_draw.inc"
 #include "fre_bitmap_hit.inc"
 #include "fre_bitmap_dissolve.inc"
 #include "fre_bitmap_perlin.inc"
@@ -355,20 +358,7 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
         }
         return exchange_argb(frame,*value.object,name[0] == 's',argc,argv,out);
     }
-    const unsigned long id = !std::strcmp(name,"getPixel") ? ReadRGB :
-        !std::strcmp(name,"getPixel32") ? ReadARGB : !std::strcmp(name,"setPixel") ? WriteRGB :
-        !std::strcmp(name,"setPixel32") ? WriteARGB : !std::strcmp(name,"clone") ? CloneImage :
-        !std::strcmp(name,"fillRect") ? FillImage : !std::strcmp(name,"copyPixels") ? CopyImage :
-        !std::strcmp(name,"colorTransform") ? TransformImage :
-        !std::strcmp(name,"copyChannel") ? CopyChannel : !std::strcmp(name,"merge") ? MergeImage :
-        !std::strcmp(name,"pixelDissolve") ? DissolveImage :
-        !std::strcmp(name,"perlinNoise") ? PerlinImage :
-        !std::strcmp(name,"noise") ? NoiseImage :
-        !std::strcmp(name,"paletteMap") ? PaletteImage :
-        !std::strcmp(name,"hitTest") ? HitImage :
-        !std::strcmp(name,"threshold") ? ThresholdImage :
-        !std::strcmp(name,"getColorBoundsRect") ? BoundsImage :
-        !std::strcmp(name,"scroll") ? ScrollImage : !std::strcmp(name,"floodFill") ? FloodImage : 0;
+    const unsigned long id = bitmap_method_id(name);
     if (!id || !base || base->accessors.get_entry(name))
     {
         return FRE_NO_SUCH_NAME;
@@ -377,6 +367,10 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     if (member == base->methods.end() || fvm_bitmap_callback_id(member->second.callback) != id)
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (id == DrawImage)
+    {
+        return draw_image(frame,*value.object,*bitmap,argc,argv,out);
     }
     if (id == TransformImage)
     {
