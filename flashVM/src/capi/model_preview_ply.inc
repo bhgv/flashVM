@@ -171,7 +171,7 @@ FVM_Result ply_model(FVM_Context &context, FVM_BitmapState &bitmap, PlyOwner &ow
     }
     fvm_detail::vector<FvmPreviewVertex> vertices(corners);
     fvm_detail::vector<uint32_t> map(m.vertex_count), indices(corners), first;
-    std::fill(map.begin(),map.end(),UINT32_MAX);
+    std::fill(map.begin(),map.end(),FVM_PREVIEW_EMPTY_POINT);
     first.reserve(unique);
     for (size_t i = 0; i < count; ++i)
     {
@@ -181,7 +181,7 @@ FVM_Result ply_model(FVM_Context &context, FVM_BitmapState &bitmap, PlyOwner &ow
         {
             ids[j] = m.indices[triangle.corner[j]];
             uint32_t &slot = map[ids[j]];
-            if (slot == UINT32_MAX)
+            if (slot == FVM_PREVIEW_EMPTY_POINT)
             {
                 slot = static_cast<uint32_t>(first.size());
                 first.push_back(static_cast<uint32_t>(3*i+j));

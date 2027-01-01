@@ -9,8 +9,9 @@
 
 /* EN: Six GLsizei edge indices per face. Point maps reserve UINT32_MAX.
  * RU: Шесть индексов рёбер GLsizei на грань. UINT32_MAX служит признаком пустого слота. */
-#define FVM_PREVIEW_FACES (INT32_MAX / 6U)
-#define FVM_PREVIEW_POINTS UINT32_MAX
+#define FVM_PREVIEW_EMPTY_POINT (static_cast<uint32_t>(-1))
+#define FVM_PREVIEW_POINTS FVM_PREVIEW_EMPTY_POINT
+#define FVM_PREVIEW_FACES ((FVM_PREVIEW_POINTS >> 1) / 6U)
 #define FVM_PREVIEW_RADIUS 3.0 /* Camera at z=4, near plane at w=1 / Ближняя плоскость. */
 #define FVM_PREVIEW_ANGLE 3600.0 /* Absolute angle in degrees / Модуль угла в градусах. */
 #define FVM_PREVIEW_ZOOM 1024.0 /* Radius in pixels / Радиус в пикселях. */

@@ -1,5 +1,7 @@
 # Component limit register
 
+During [direct model presentation](../flashVM/frontend/common/sdl_window_model.inc) the optional overlay snapshot takes four bytes per logical pixel, at most 64 MiB at 4096 × 4096. Without it SDL uploads the whole overlay. The snapshot is released on resize, failed upload, device reset, regular presentation and close. A 64-pixel band is a comparison unit. The [test](../flashVM/frontend/tests/retained_model.inc) covers the last two columns of a 130-pixel canvas.
+
 The [editor](../ide/dis/idecore.m) uses signed offsets and reserves up to four UTF-8 bytes per scalar. The [file service](../ide/dis/bridge/idefileops.b) reads a full document or model, then [transfers](../ide/dis/app/desktop-text.b) fragments of up to 2048 scalars. Available memory must cover live copies, conversion and editing. Clipboard, thumbnails and compiler jobs have separate contracts.
 
 The [SMD reader](../ide/as3/RigMesh3D.as3) accepts complete files. The [solver](../flashVM/src/avm2/bitmap_rig.inc) takes up to 64 joints, one or two links, a target within radius 100 and an interpolation fraction in [0,1]. [GLES3](../flashVM/src/avm2/bitmap_skin_bounds.inc) bounds groups of eight faces. Inconclusive bounds require exact CPU point checks. [Grid test](../flashVM/tests/graphics_gles_model_skin.inc).

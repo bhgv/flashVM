@@ -106,6 +106,7 @@ static int replace_window_texture(FVM_DesktopWindow *view, unsigned width, unsig
     }
     SDL_DestroyTexture(view->texture);
     view->texture = replacement;
+    forget_model_front(view);
     free(view->last_frame);
     view->last_frame = NULL;
     view->last_frame_size = 0;

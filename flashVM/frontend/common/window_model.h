@@ -24,8 +24,8 @@ int fvm_desktop_window_model_stage(void *, FVM_Context *, FVM_Object *, const do
     int, int, int, unsigned, unsigned);
 
 
-/* EN: Publish the staged pose with matching desktop planes.
- * RU: Показать подготовленную позу с соответствующими слоями рабочего стола. */
+/* EN: Publish the staged pose with desktop planes of the same byte capacity.
+ * RU: Показать подготовленную позу со слоями рабочего стола одинаковой ёмкости. */
 int fvm_desktop_window_present_model(FVM_DesktopWindow *, const FVM_RasterSurface *, size_t,
     const FVM_RasterSurface *);
 #endif

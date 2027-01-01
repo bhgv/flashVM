@@ -308,12 +308,12 @@ FVM_Result convert(FVM_Context &context, FVM_BitmapState &bitmap,
     first_corners.reserve(std::min(points,corners));
     for (size_t i = 0; i < points; ++i)
     {
-        input_to_point[i] = UINT32_MAX;
+        input_to_point[i] = FVM_PREVIEW_EMPTY_POINT;
     }
     for (size_t i = 0; i < corners; ++i)
     {
         uint32_t &point = input_to_point[scene.indices[i]];
-        if (point == UINT32_MAX)
+        if (point == FVM_PREVIEW_EMPTY_POINT)
         {
             point = static_cast<uint32_t>(first_corners.size());
             first_corners.push_back(static_cast<uint32_t>(i));

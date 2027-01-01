@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3040 · R17.** [Skip unchanged desktop uploads around the 3D viewport](../flashVM/doc/MODEL_TEXTURE.md). The SDL compositor redraws every staged mesh and uploads only the changed bands of the two surrounding desktop layers.
+
 **0.3039.** [Skeleton, IK and GLES3 deformation](../ide/tutorials/viewer-3d-rig.md) and [Graphics coordinate expressions in XMM](../flashVM/doc/REGISTER_JIT_ROADMAP.md). Update FlashVM and desktop-view-as3.swf together.
 
 **0.3038 · R49–R51.** [Build and run standalone AIR sources](../flashVM/doc/AIR_RUNTIME.md). The native AS3 compiler and timeline runner accept explicit AIR SWF 44, 50 and 51. The AIR 51 example edits a byte packet and checks its text representation.

@@ -5,6 +5,16 @@
  * прежний кадр до получения обоих слоёв от растеризатора. */
 
 
+/* EN: Drop the overlay snapshot on resize, failed delivery or return to ordinary frames.
+ * RU: Удалить снимок при смене размера, ошибке вывода или возврате к обычным кадрам. */
+static void forget_model_front(FVM_DesktopWindow *view)
+{
+    free(view->front_pixels);
+    view->front_pixels = NULL;
+    view->model_visible = 0;
+}
+
+
 /* [GC:] EN: Release shared storage before its host context.
  * RU: Освободить общую память до контекста хоста. */
 static void close_models(FVM_DesktopWindow *view)
@@ -20,6 +30,7 @@ static void close_models(FVM_DesktopWindow *view)
         fvm_model_texture_close(view->producer);
         view->producer = NULL;
     }
+    forget_model_front(view);
     if (view->model_front)
     {
         SDL_DestroyTexture(view->model_front);
@@ -35,7 +46,6 @@ static void close_models(FVM_DesktopWindow *view)
         SDL_DestroyTexture(view->model_next);
         view->model_next = NULL;
     }
-    view->model_visible = 0;
 }
 
 
@@ -121,6 +131,10 @@ static int model_storage(FVM_DesktopWindow *view, SDL_Texture **slot, int w, int
         SDL_DestroyTexture(texture);
         return 0;
     }
+    if (slot == &view->model_front)
+    {
+        forget_model_front(view);
+    }
     if (*slot)
     {
         SDL_DestroyTexture(*slot);
@@ -164,31 +178,94 @@ int fvm_desktop_window_model_stage(void *host, FVM_Context *context, FVM_Object 
 }
 
 
-/* EN/RU: Contract/Договор — window_model.h. */
-int fvm_desktop_window_present_model(FVM_DesktopWindow *view, const FVM_RasterSurface *rear,
-    size_t bytes, const FVM_RasterSurface *front)
+/* EN: Save a packed copy if memory permits. Otherwise upload the whole overlay.
+ * RU: По возможности сохранить плотную копию, иначе передавать весь слой. */
+static FVM_Result update_model_front(const FVM_RasterSurface *front, void *host)
 {
-    SDL_Texture *old;
-    if (!view || !view->model_next || !front || !front->pixels || !rear ||
-        front->width != view->logical_width || front->height != view->logical_height ||
-        front->stride > INT_MAX || front->stride < (size_t)front->width * 4 ||
-        !model_storage(view, &view->model_front, (int)front->width, (int)front->height, SDL_TEXTUREACCESS_STREAMING) ||
-        SDL_UpdateTexture(view->model_front, NULL, front->pixels, (int)front->stride) != 0)
+    FVM_DesktopWindow *view = (FVM_DesktopWindow *)host;
+    SDL_Rect all;
+    if (front->width != view->logical_width || front->height != view->logical_height ||
+        front->stride > INT_MAX || !model_storage(view, &view->model_front,
+            (int)front->width, (int)front->height, SDL_TEXTUREACCESS_STREAMING))
     {
-        return 0;
+        return FVM_ERROR;
     }
+    if (view->front_pixels)
+    {
+        if (update_changed_bands(view->model_front, view->front_pixels, front, 0) >= 0)
+        {
+            return FVM_OK;
+        }
+    }
+    else
+    {
+        all.x = all.y = 0;
+        all.w = (int)front->width;
+        all.h = (int)front->height;
+        view->front_pixels = malloc((size_t)front->width * front->height * FVM_DESKTOP_RGBA_BYTES);
+        if (upload_band(view->model_front, front, &all, view->front_pixels))
+        {
+            return FVM_OK;
+        }
+    }
+    forget_model_front(view);
+    return FVM_ERROR;
+}
+
+
+/* EN: Borrow both validated planes for a synchronous SDL presentation.
+ * RU: Заимствовать два проверенных слоя на время синхронного вывода SDL. */
+typedef struct
+{
+    FVM_DesktopWindow *view; /* Destination / Окно вывода. */
+    const FVM_RasterSurface *front; /* Overlay above geometry / Слой над моделью. */
+    size_t bytes; /* Common plane capacity / Ёмкость каждого слоя. */
+} ModelPresentation;
+
+
+/* EN: Validate both layers before updating the retained image or switching poses.
+ * RU: Проверить оба слоя до обновления сохранённого кадра и смены позы. */
+static FVM_Result present_model_layers(const FVM_RasterSurface *rear, void *host)
+{
+    ModelPresentation *layers = (ModelPresentation *)host;
+    FVM_DesktopWindow *view = layers->view;
+    CameraPresentation camera;
+    SDL_Texture *old;
+    if (rear->width != view->logical_width || rear->height != view->logical_height ||
+        rear->stride > INT_MAX || fvm_host_present(layers->front, layers->bytes,
+            update_model_front, view) != FVM_OK)
+    {
+        return FVM_ERROR;
+    }
+    camera.view = view;
+    camera.previous = NULL;
+    camera.exchange = 0;
     old = view->model_shown;
     view->model_shown = view->model_next;
     view->model_next = old;
     view->model_dest = view->model_position;
     view->model_visible = 1;
-    if (fvm_host_present(rear, bytes, present_sdl, view) != FVM_OK)
+    if (present_sdl_delta(rear, &camera) != FVM_OK)
     {
-        return 0;
+        forget_model_front(view);
+        return FVM_ERROR;
     }
     if (view->model_frames != ULONG_MAX)
     {
         ++view->model_frames;
     }
-    return 1;
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — window_model.h. */
+int fvm_desktop_window_present_model(FVM_DesktopWindow *view, const FVM_RasterSurface *rear,
+    size_t bytes, const FVM_RasterSurface *front)
+{
+    ModelPresentation layers;
+    layers.view = view;
+    layers.front = front;
+    layers.bytes = bytes;
+    return view && view->model_next &&
+        fvm_host_present(rear, bytes, present_model_layers, &layers) == FVM_OK;
 }

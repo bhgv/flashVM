@@ -695,6 +695,20 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
   add_test(NAME flashvm_frontend_${fixture} COMMAND flashvm_frontend_${fixture})
   set_tests_properties(flashvm_frontend_${fixture} PROPERTIES TIMEOUT 10)
   endforeach()
+  # EN: Use GNU-compatible link wrappers only in the native Linux GLES test.
+  # RU: Перехватывать вызовы линкером GNU только в нативном тесте GLES на Linux.
+  if(FVM_ENABLE_STAGE3D_GLES AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING
+      AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_executable(flashvm_frontend_retained_gles tests/retained_gles.cpp common/sdl_window.c)
+    target_link_libraries(flashvm_frontend_retained_gles PRIVATE flashvm SDL2::SDL2)
+    set_target_properties(flashvm_frontend_retained_gles PROPERTIES
+      C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF
+      CXX_STANDARD 98 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS OFF
+      LINK_FLAGS "-Wl,--wrap=SDL_RenderPresent -Wl,--wrap=SDL_UpdateTexture")
+    add_test(NAME flashvm_frontend_retained_gles COMMAND flashvm_frontend_retained_gles)
+    set_tests_properties(flashvm_frontend_retained_gles PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77
+      ENVIRONMENT "SDL_VIDEODRIVER=offscreen;EGL_PLATFORM=surfaceless;SDL_RENDER_DRIVER=opengles2")
+  endif()
   # EN: Video backend capability may be absent on headless runners.
   # RU: Видеобэкенд может отсутствовать на headless runner.
   set_tests_properties(flashvm_frontend_cursor_shape PROPERTIES SKIP_RETURN_CODE 77)

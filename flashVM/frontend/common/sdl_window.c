@@ -59,6 +59,7 @@ struct FVM_DesktopWindow
     FVM_ModelTexture *producer; /* Shared private GLES context / Общий контекст GLES. */
     SDL_Texture *model_shown, *model_next; /* Current and pending poses / Текущая и следующая позы. */
     SDL_Texture *model_front; /* Overlapping desktop content / Содержимое поверх модели. */
+    unsigned char *front_pixels; /* Packed overlay snapshot / Снимок верхнего слоя. */
     SDL_Rect model_dest, model_position; /* Shown and pending bounds / Границы двух поз. */
     int model_visible; /* Include both overlays on expose / Оба слоя при обновлении. */
     unsigned long model_frames; /* Completed SDL model presentations / Показанные кадры модели. */
@@ -185,6 +186,7 @@ size_t fvm_desktop_window_source_wheel(FVM_DesktopWindow *view, double *horizont
 
 
 static FVM_Result present_sdl(const FVM_RasterSurface *, void *);
+#include "sdl_window_damage.inc"
 #include "sdl_window_model.inc"
 
 
@@ -440,7 +442,7 @@ int fvm_desktop_window_present(FVM_DesktopWindow *view, const FVM_RasterSurface 
     {
         return 0;
     }
-    view->model_visible = 0;
+    forget_model_front(view);
     if (fvm_host_present(surface, byte_count, present_sdl, view) == FVM_OK)
     {
         return 1;
@@ -453,107 +455,22 @@ int fvm_desktop_window_present(FVM_DesktopWindow *view, const FVM_RasterSurface 
 }
 
 
-/* Find the changed vertical extent of a narrow band in the retained texture. */
-static SDL_Rect changed_band(const FVM_RasterSurface *surface, const FVM_DesktopWindow *view,
-                             int x, int width)
-{
-    const size_t pitch = (size_t)surface->width * FVM_DESKTOP_RGBA_BYTES;
-    const size_t start = (size_t)x * FVM_DESKTOP_RGBA_BYTES;
-    const size_t bytes = (size_t)width * FVM_DESKTOP_RGBA_BYTES;
-    int top = 0;
-    int bottom = (int)surface->height;
-    SDL_Rect rect;
-    while (top < bottom && !memcmp(surface->pixels + top * surface->stride + start,
-                                  view->last_frame + top * pitch + start, bytes))
-    {
-        ++top;
-    }
-    while (bottom > top && !memcmp(surface->pixels + (bottom - 1) * surface->stride + start,
-                                 view->last_frame + (bottom - 1) * pitch + start, bytes))
-    {
-        --bottom;
-    }
-    rect.x = x;
-    rect.y = top;
-    rect.w = width;
-    rect.h = bottom - top;
-    return rect;
-}
-
-
-/* Update retained pixels only when the corresponding SDL upload succeeds. */
-static int upload_band(FVM_DesktopWindow *view, const FVM_RasterSurface *surface, const SDL_Rect *rect,
-                       int copy)
-{
-    const size_t pitch = (size_t)surface->width * FVM_DESKTOP_RGBA_BYTES;
-    const size_t x = (size_t)rect->x * FVM_DESKTOP_RGBA_BYTES;
-    const unsigned char *source = surface->pixels + rect->y * surface->stride + x;
-    int row;
-    if (SDL_UpdateTexture(view->texture, rect, source, (int)surface->stride) != 0)
-    {
-        view->texture_invalid = 1;
-        return 0;
-    }
-    for (row = rect->y; copy && row < rect->y + rect->h; ++row)
-    {
-        memcpy(view->last_frame + row * pitch + x, surface->pixels + row * surface->stride + x,
-               (size_t)rect->w * FVM_DESKTOP_RGBA_BYTES);
-    }
-    return 1;
-}
-
-
-typedef struct
-{
-    FVM_DesktopWindow *view;
-    unsigned char *previous;
-    int exchange;
-} CameraPresentation;
-
-
+/* EN: Even with unchanged desktop pixels the mesh may move.
+ * RU: Модель может двигаться при неизменных пикселях рабочего стола. */
 static FVM_Result present_sdl_delta(const FVM_RasterSurface *surface, void *userdata)
 {
     CameraPresentation *camera = userdata;
     FVM_DesktopWindow *view = camera->view;
     const int exchange = camera->exchange && surface->stride == (size_t)surface->width * FVM_DESKTOP_RGBA_BYTES;
-    const int width = (int)surface->width;
-    SDL_Rect pending = {0, 0, 0, 0};
-    int changed = 0;
-    int x;
+    int changed;
     if (view->offscreen || !view->ready || view->texture_invalid ||
         surface->width != view->logical_width || surface->height != view->logical_height ||
         surface->stride > INT_MAX)
     {
         return present_sdl(surface, view);
     }
-    for (x = 0; x < width; x += 64)
-    {
-        const SDL_Rect band = changed_band(surface, view, x, width - x < 64 ? width - x : 64);
-        if (pending.h && band.h && pending.x + pending.w == x &&
-            pending.y == band.y && pending.h == band.h)
-        {
-            pending.w += band.w;
-            continue;
-        }
-        if (pending.h)
-        {
-            if (!upload_band(view, surface, &pending, !exchange))
-            {
-                return FVM_ERROR;
-            }
-            changed = 1;
-        }
-        pending = band;
-    }
-    if (pending.h)
-    {
-        if (!upload_band(view, surface, &pending, !exchange))
-        {
-            return FVM_ERROR;
-        }
-        changed = 1;
-    }
-    if (changed && !draw_texture(view))
+    changed = update_changed_bands(view->texture, view->last_frame, surface, exchange);
+    if (changed < 0 || ((changed || view->model_visible) && !draw_texture(view)))
     {
         view->texture_invalid = 1;
         return FVM_ERROR;
@@ -643,8 +560,9 @@ int fvm_desktop_window_present_region(FVM_DesktopWindow *view, const FVM_RasterS
         }
         --rect.h;
     }
-    if (!upload_band(view, surface, &rect, 1))
+    if (!upload_band(view->texture, surface, &rect, view->last_frame))
     {
+        view->texture_invalid = 1;
         return 0;
     }
     if (!draw_texture(view))

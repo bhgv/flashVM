@@ -199,7 +199,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     fvm_detail::vector<uint32_t> first_corners;
     for (size_t i = 0; i < input_to_point.size(); ++i)
     {
-        input_to_point[i] = UINT32_MAX;
+        input_to_point[i] = FVM_PREVIEW_EMPTY_POINT;
     }
     for (unsigned int stream = 0; stream < 2; ++stream)
     {
@@ -247,7 +247,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
                     indices[j] = static_cast<size_t>(fields[j]);
                     uint32_t &point = input_to_point[indices[j]];
                     const size_t corner = i*3U+j;
-                    if (point == UINT32_MAX)
+                    if (point == FVM_PREVIEW_EMPTY_POINT)
                     {
                         point = static_cast<uint32_t>(first_corners.size());
                         first_corners.push_back(static_cast<uint32_t>(corner));

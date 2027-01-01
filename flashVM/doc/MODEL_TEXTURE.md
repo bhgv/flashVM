@@ -1,5 +1,11 @@
 # Direct GLES3 model textures
 
+**0.3040.** With a static desktop, a new mesh pose needs no repeat upload of the desktop pixels. On a changed layer the [shared update code](../frontend/common/sdl_window_damage.inc) compares 64-pixel bands, trims identical rows and merges adjacent matching bounds. The model still gets a swap when neither plane changed. Each layer still requires CPU rasterization and comparison.
+
+The [index batch](../src/avm2/bitmap_mesh.cpp) ends at 65,535 entries, a whole number of triangles. [Point maps](../src/capi/preview_mesh.hpp) reserve the all-ones 32-bit value. These limits are derived from the unsigned index types to build under C++98 toolchains that omit the optional stdint limit macros.
+
+The [Linux SDL/GLES test](../frontend/tests/retained_gles.cpp) moves a red triangle between two positions, reads both positions before each swap and counts SDL_UpdateTexture calls. In a desktop build run `ctest -V -R flashvm_frontend_retained`. The test expects 100 frames, two desktop uploads and zero stale pixels. It skips if SDL cannot provide a shared ES3 context. The [dummy-driver test](../frontend/tests/retained_model.inc) also changes the overlay and background independently, checks row padding, injects a failed upload and verifies recovery, resize and normal presentation.
+
 **v0.3039.** [Skeletal poses](../../ide/tutorials/viewer-3d-rig.md) work with shared and host-owned targets. The [renderer](../src/capi/model_texture.cpp) compares bind points, weights and faces across matching owner-local revision numbers. Pose-only edits reuse the VBO. The [owner test](../tests/graphics_gles_model_texture.cpp) simulates equal tickets with different geometry.
 
 **0.3034.** Both [server waits](../ports/gles/egl_shared.cpp) use the all-ones value of GLuint64 required for GL_TIMEOUT_IGNORED. The [preview ticket](../src/core/stage_planes.hpp) and [upload counter](../src/capi/gles/preview.cpp) use the unsigned limits of their own types. This keeps strict C++98 builds independent of ULL literals in Android and macOS headers and of optional MinGW limit macros. [Ticket exhaustion](../tests/avm2_model_preview.cpp) still selects the byte comparison path.
@@ -18,7 +24,7 @@ Since 0.3018 a GLES3 wire pass clears only color. A wire-first target has no dep
 
 A native compositor with an EGL OpenGL ES 3 context can sample a retained model directly. The renderer creates its own pbuffer and GLES3 producer context in the host share group. It leaves window ownership, composition and swap with the host. A GPU fence orders earlier host draws before texture reuse and another orders producer commands before host sampling. There is no per-frame CPU image, pixel transfer or CPU fence wait in this path. Driver calls may still block. Creation also avoids a readback probe. A software EGL driver remains software.
 
-Include `<flashvm/model_texture.h>` and link FlashVM. The host supplies its own EGL context, an already populated BitmapData and its GLES compositor. The dimensions and alpha mode come from that bitmap. This is separate from AS3 drawModel3D, which must continue to publish readable pixels. The SDL desktop does not yet compose this texture directly.
+Include `<flashvm/model_texture.h>` and link FlashVM. The host supplies its own EGL context, an already populated BitmapData and its GLES compositor. The dimensions and alpha mode come from that bitmap. This is separate from AS3 drawModel3D, which must continue to publish readable pixels. The SDL viewer uses its own pair of bound textures for direct presentation.
 
 ## fvm_model_texture_open
 

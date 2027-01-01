@@ -31,6 +31,23 @@ static SDL_Texture *test_create(SDL_Renderer *r, Uint32 f, int a, int w, int h)
     return SDL_CreateTexture(r, f, a, w, h);
 }
 
+static int sample_present, sampled_red, fail_update;
+
+
+/* EN: Read the model pixel while the SDL backbuffer is still valid.
+ * RU: Прочитать пиксель модели до обмена буферов SDL. */
+static void test_present(SDL_Renderer *renderer)
+{
+    if (sample_present)
+    {
+        const SDL_Rect sample = {0, 0, 1, 1};
+        unsigned char rgba[4];
+        sampled_red = SDL_RenderReadPixels(renderer, &sample, SDL_PIXELFORMAT_RGBA32, rgba, 4) ? -1 : rgba[0];
+    }
+    SDL_RenderPresent(renderer);
+}
+
+
 static unsigned uploads;
 static SDL_Rect area;
 
@@ -38,6 +55,10 @@ static SDL_Rect area;
 static int test_update(SDL_Texture *texture, const SDL_Rect *rect, const void *pixels, int pitch)
 {
     ++uploads;
+    if (fail_update)
+    {
+        return -1;
+    }
     memset(&area, 0, sizeof(area));
     if (rect)
     {
@@ -48,11 +69,13 @@ static int test_update(SDL_Texture *texture, const SDL_Rect *rect, const void *p
 
 #define SDL_UpdateTexture test_update
 
+#define SDL_RenderPresent test_present
 #define SDL_RenderCopy test_copy
 #define SDL_CreateTexture test_create
 #include "../common/sdl_window.c"
 
 #undef SDL_CreateTexture
+#undef SDL_RenderPresent
 #undef SDL_RenderCopy
 #undef SDL_UpdateTexture
 
@@ -120,6 +143,9 @@ static int test_damage(void)
     return ok;
 }
 
+#include "retained_model.inc"
+
+
 int main(void)
 {
     FVM_DesktopWindow *view;
@@ -136,6 +162,11 @@ int main(void)
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
+    }
+    if (!test_model_damage())
+    {
+        fprintf(stderr, "model layers failed uploads=%u red=%d error=%s\n", uploads, sampled_red, SDL_GetError());
+        return EXIT_FAILURE;
     }
     if (!test_damage())
     {

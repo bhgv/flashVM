@@ -236,7 +236,10 @@ static FVM_Result batch(FVM_GraphicsDevice *device, FVM_ExecutionWorkScope &work
 FVM_Result submit(FVM_GraphicsDevice *device, FVM_ExecutionWorkScope &work, size_t count,
                   const unsigned char *vertices)
 {
-    const size_t capacity = count < UINT16_MAX ? count : UINT16_MAX;
+    /* EN: A batch must fit U16 indices and end on a triangle boundary.
+     * RU: Пакет должен помещаться в индексы U16 и заканчиваться целым треугольником. */
+    const size_t maximum = static_cast<uint16_t>(-1);
+    const size_t capacity = count < maximum ? count : maximum;
     fvm_detail::vector<unsigned char> indices(capacity * 2U);
     for (size_t i = 0; i < capacity; ++i)
     {
