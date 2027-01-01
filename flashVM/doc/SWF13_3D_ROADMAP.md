@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3023 · R55.** [BitmapData channels through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The copyChannel and merge methods share allocation-free pixel traversal with ActionScript.
+
 **0.3022 · R17.** [GLB and PLY vertex lighting on CPU and GLES](STYX_TERMINAL_PREVIEW_GLB.md). GLB textures and animation remain open.
 
 **0.3018 · R17.** [On-demand GLES3 depth storage and reusable wire indices](AVM2_BITMAPDATA_DRAW_MODEL_3D.md).

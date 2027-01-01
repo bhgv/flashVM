@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3023 · R55.** [BitmapData channels through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The copyChannel and merge methods share allocation-free pixel traversal with ActionScript.
+
 **0.3017 · R55.** [Point and Rectangle](FRENEWOBJECT.md) for [fillRect and copyPixels](FRECALLOBJECTMETHOD.md#bitmapdata) with clipping, alpha masks and overlap.
 
 **0.3009 · R55.** [BitmapData operations from FRE extensions](FRECALLOBJECTMETHOD.md#bitmapdata). Added clone, scroll and floodFill. Arbitrary guest methods remain open.

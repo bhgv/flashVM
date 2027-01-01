@@ -1,5 +1,6 @@
 /* FlashVM: bounded aligned source/destination clipping and copied RGBA regions for bitmap APIs. */
 #include "bitmap_region.hpp"
+#include "../core/execution_work_scope.hpp"
 #include <cmath>
 #include <cstring>
 
@@ -137,5 +138,98 @@ FVM_Result fvm_bitmap_region_snapshot(FVM_Context *c,
                     (size_t)region.width * 4);
     }
     pixels.swap(snapshot);
+    return FVM_OK;
+}
+
+
+/* EN: Map public BitmapDataChannel flags to native RGBA byte offsets.
+ * RU: Преобразовать флаги BitmapDataChannel в смещения RGBA. */
+static int channel_index(unsigned long channel)
+{
+    switch (channel)
+    {
+    case 1:
+        return 0;
+    case 2:
+        return 1;
+    case 4:
+        return 2;
+    case 8:
+        return 3;
+    default:
+        return -1;
+    }
+}
+
+
+/* [GC:] EN: Source and destination are translated rectangles of equal size.
+ * On the same image, visit in descending address order for positive shifts
+ * and ascending order otherwise. Each old channel is read before overwrite.
+ * No staging allocation, getter or callback in the pixel loop.
+ * RU: Области равны и отличаются сдвигом. В одном растре при положительном
+ * сдвиге обойти адреса по убыванию, иначе по возрастанию. Прочитать старый
+ * канал до записи. В цикле нет выделений, геттеров или вызовов гостя. */
+FVM_Result fvm_bitmap_region_channels(FVM_Object &self, FVM_BitmapRegion &region,
+    unsigned long from, unsigned long to, const unsigned *weights, FVM_ExecutionWorkScope *work)
+{
+    FVM_BitmapState *target = 0, *input = 0;
+    FVM_Result status = fvm_bitmap_region_clip(&self,region,target,input);
+    if (status != FVM_OK || !region.width || !region.height)
+    {
+        return status;
+    }
+    const int src = channel_index(from), dst = channel_index(to);
+    if (weights ? !(weights[0] || weights[1] || weights[2] || weights[3]) :
+        (src < 0 || dst < 0 || (!target->transparent && dst == 3)))
+    {
+        return FVM_OK;
+    }
+    /* EN: Retain the VM admission bound for a logical RGBA merge even
+     * though the source no longer needs a temporary copy.
+     * RU: Сохранить лимит VM на объём смешивания RGBA, хотя временная
+     * копия источника больше не требуется. */
+    const size_t count = static_cast<size_t>(region.width)*region.height;
+    const unsigned long limit = self.owner->runtime->config.memory_limit_bytes;
+    if (weights && limit && count > limit/4U)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (work)
+    {
+        status = work->step(count);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        status = fvm_bitmap_publish_write(self);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    const bool reverse = input == target &&
+        (region.dy > region.sy || (region.dy == region.sy && region.dx > region.sx));
+    for (unsigned row = 0; row < region.height; ++row)
+    {
+        const unsigned y = reverse ? region.height-1U-row : row;
+        const unsigned char *source = input->pixels.begin()+
+            (static_cast<size_t>(region.sy+y)*input->width+region.sx)*4U;
+        unsigned char *dest = target->pixels.begin()+
+            (static_cast<size_t>(region.dy+y)*target->width+region.dx)*4U;
+        for (unsigned column = 0; column < region.width; ++column)
+        {
+            const size_t offset = (reverse ? region.width-1U-column : column)*4U;
+            if (!weights)
+            {
+                dest[offset+dst] = source[offset+src];
+                continue;
+            }
+            for (unsigned i = 0; i < (target->transparent ? 4U : 3U); ++i)
+            {
+                dest[offset+i] = static_cast<unsigned char>((source[offset+i]*weights[i]+
+                    dest[offset+i]*(256U-weights[i]))/256U);
+            }
+        }
+    }
     return FVM_OK;
 }

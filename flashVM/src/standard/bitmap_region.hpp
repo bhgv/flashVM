@@ -37,4 +37,17 @@ FVM_Result fvm_bitmap_region_snapshot(FVM_Context *,
                                       const FVM_BitmapRegion &,
                                       const FVM_BitmapState *,
                                       fvm_detail::vector<unsigned char> &);
+class FVM_ExecutionWorkScope;
+
+
+/* [GC:] EN: Clip rooted source and self, then either copy a single channel
+ * (from/to are BitmapDataChannel bits) or merge with four RGBA weights
+ * in 0..256. Optional work charges all pixels before requesting presentation.
+ * Returns FVM status. Invalid channel selectors have no effect.
+ * RU: Отсечь удерживаемые источник и приёмник и скопировать один канал
+ * (from/to — флаги BitmapDataChannel) либо смешать по четырём весам RGBA
+ * 0..256. При work списать пиксели до запроса показа. Вернуть код FVM.
+ * Неверные номера каналов ничего не меняют. */
+FVM_Result fvm_bitmap_region_channels(FVM_Object &self, FVM_BitmapRegion &region,
+    unsigned long from, unsigned long to, const unsigned *weights, FVM_ExecutionWorkScope *work);
 #endif

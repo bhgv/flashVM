@@ -11,6 +11,7 @@
 #include "../avm2/byte_array_integer.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../standard/bitmap_transfer.hpp"
+#include "../standard/bitmap_region.hpp"
 #include <new>
 #include <cstring>
 
@@ -272,6 +273,8 @@ enum BitmapCallback
     WriteRGB = 1514,     /* setPixel */
     WriteARGB = 1515,    /* setPixel32 */
     FillImage = 1516,    /* fillRect */
+    CopyChannel = 1519,  /* copyChannel */
+    MergeImage = 1544,   /* merge */
     CopyImage = 1520,    /* copyPixels */
     ScrollImage = 1517,  /* scroll */
     FloodImage = 1541,   /* floodFill */
@@ -349,6 +352,7 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
         !std::strcmp(name,"getPixel32") ? ReadARGB : !std::strcmp(name,"setPixel") ? WriteRGB :
         !std::strcmp(name,"setPixel32") ? WriteARGB : !std::strcmp(name,"clone") ? CloneImage :
         !std::strcmp(name,"fillRect") ? FillImage : !std::strcmp(name,"copyPixels") ? CopyImage :
+        !std::strcmp(name,"copyChannel") ? CopyChannel : !std::strcmp(name,"merge") ? MergeImage :
         !std::strcmp(name,"scroll") ? ScrollImage : !std::strcmp(name,"floodFill") ? FloodImage : 0;
     if (!id || !base || base->accessors.get_entry(name))
     {
@@ -358,6 +362,10 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     if (member == base->methods.end() || fvm_bitmap_callback_id(member->second.callback) != id)
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (id == CopyChannel || id == MergeImage)
+    {
+        return edit_channels(frame,*value.object,id == MergeImage,argc,argv,out);
     }
     if (id == FillImage || id == CopyImage)
     {

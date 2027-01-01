@@ -108,3 +108,67 @@ FREResult edit_region(Frame &frame, FVM_Object &target, bool fill, uint32_t argc
     }
     return fvm_fre_collections::result(result);
 }
+
+
+/* [GC:] EN: Read only rooted plain geometry and exact uint values. Clamp
+ * merge weights before entering the shared nonallocating bitmap loop.
+ * RU: Взять только закреплённые поля геометрии и точные uint. Ограничить
+ * веса перед общим циклом обработки пикселей без выделения памяти. */
+FREResult edit_channels(Frame &frame, FVM_Object &target, bool merge, uint32_t argc,
+    FREObject argv[], FREObject *out)
+{
+    if (argc != (merge ? 7U : 5U))
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    const FVM_Value *args[7];
+    for (uint32_t i = 0; i < argc; ++i)
+    {
+        args[i] = frame.find(argv[i]);
+        if (!args[i])
+        {
+            return FRE_INVALID_OBJECT;
+        }
+    }
+    if (!bitmap_argument(frame.owner,*args[0]))
+    {
+        return FRE_TYPE_MISMATCH;
+    }
+    if (!live(*args[0]))
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    FVM_BitmapRegion region;
+    region.source = args[0]->object;
+    FREResult status = coordinates(frame,*args[1],4,region.box);
+    if (status == FRE_OK)
+    {
+        status = coordinates(frame,*args[2],2,region.destination);
+    }
+    if (status != FRE_OK)
+    {
+        return status;
+    }
+    unsigned values[4] = {0,0,0,0};
+    for (uint32_t i = 3; i < argc; ++i)
+    {
+        uint32_t word = 0;
+        if (!fvm_avm2::exact_byte_integer(*args[i],false,word))
+        {
+            return FRE_TYPE_MISMATCH;
+        }
+        values[i-3] = merge && word > 256U ? 256U : word;
+    }
+    FVM_ExecutionWorkScope work(frame.owner);
+    if (work.step() != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    const FVM_Result result = fvm_bitmap_region_channels(target,region,values[0],values[1],
+        merge ? values : 0,&work);
+    if (result == FVM_OK && out)
+    {
+        *out = 0;
+    }
+    return fvm_fre_collections::result(result);
+}

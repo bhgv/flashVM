@@ -118,3 +118,68 @@ bool transfer_budget(FVM_Context *owner)
     CHECK(fvm_bitmap_lock_picture(*args[0].object,false) == FVM_OK);
     return true;
 }
+
+
+/* [GC:] EN: Exercise both shift directions, separate source, alpha rules,
+ * clipping, weight saturation and validation before the first update.
+ * RU: Проверить сдвиги в обе стороны, отдельный источник, альфу, отсечение,
+ * насыщение весов и проверку аргументов до первой записи. */
+bool channels(FREObject original)
+{
+    FREObject copy = 0, rectangle = 0, point = 0, result = original, exception = original;
+    CHECK(FRECallObjectMethod(original,key("clone"),0,0,&copy,0) == FRE_OK);
+    const uint32_t values[] = {0,1,2,3,4,8,128,256,257,0x10eeccaaU};
+    FREObject numbers[10];
+    for (unsigned i = 0; i < 10; ++i)
+    {
+        CHECK(FRENewObjectFromUint32(values[i],numbers+i) == FRE_OK);
+    }
+    FREObject box[] = {numbers[0],numbers[0],numbers[3],numbers[2]};
+    FREObject pos[] = {numbers[1],numbers[0]};
+    CHECK(FRENewObject(key("Rectangle"),4,box,&rectangle,0) == FRE_OK);
+    CHECK(FRENewObject(key("Point"),2,pos,&point,0) == FRE_OK);
+    FREObject write[] = {numbers[0],numbers[0],numbers[9]};
+    CHECK(FRECallObjectMethod(copy,key("setPixel32"),3,write,0,0) == FRE_OK);
+    FREObject args[] = {copy,rectangle,point,numbers[1],numbers[1],numbers[0],numbers[7]};
+    CHECK(FRECallObjectMethod(copy,key("copyChannel"),5,args,&result,0) == FRE_OK && !result);
+    FREBitmapData2 view = {};
+    const uint32_t base = probe.alpha ? Original : Original|0xff000000U;
+    CHECK(FREAcquireBitmapData2(copy,&view) == FRE_OK);
+    CHECK(view.bits32[1] == ((base&0xff00ffffU)|0xee0000U) && view.bits32[2] == base);
+    CHECK(FRECallObjectMethod(copy,key("merge"),7,args,0,0) == FRE_ILLEGAL_STATE);
+    CHECK(FREReleaseBitmapData(copy) == FRE_OK);
+    args[3] = numbers[2];
+    args[4] = numbers[5];
+    CHECK(FRECallObjectMethod(copy,key("copyChannel"),5,args,0,0) == FRE_OK);
+    CHECK(FREAcquireBitmapData2(copy,&view) == FRE_OK);
+    CHECK(view.bits32[1] == (probe.alpha ? 0xccee2010U : 0xffee2010U));
+    CHECK(view.bits32[2] == (probe.alpha ? 0x20402010U : 0xff402010U));
+    CHECK(FREReleaseBitmapData(copy) == FRE_OK);
+    CHECK(FRESetObjectProperty(rectangle,key("x"),numbers[1],0) == FRE_OK);
+    CHECK(FRESetObjectProperty(point,key("x"),numbers[0],0) == FRE_OK);
+    args[3] = numbers[8];
+    args[4] = numbers[6];
+    args[5] = numbers[0];
+    args[6] = numbers[7];
+    CHECK(FRECallObjectMethod(copy,key("merge"),7,args,0,0) == FRE_OK);
+    CHECK(FREAcquireBitmapData2(copy,&view) == FRE_OK);
+    CHECK(view.bits32[0] == (probe.alpha ? 0xccee76aaU : 0xffee76aaU));
+    CHECK(view.bits32[1] == (probe.alpha ? 0x20402010U : 0xff402010U));
+    CHECK(FREReleaseBitmapData(copy) == FRE_OK);
+    args[0] = original;
+    args[4] = numbers[7];
+    args[5] = numbers[7];
+    CHECK(FRECallObjectMethod(copy,key("merge"),7,args,&result,&exception) == FRE_OK && !result);
+    result = copy;
+    CHECK(FRECallObjectMethod(copy,key("merge"),6,args,&result,0) == FRE_INVALID_ARGUMENT);
+    CHECK(FRECallObjectMethod(copy,key("copyChannel"),6,args,&result,0) == FRE_INVALID_ARGUMENT);
+    args[6] = point;
+    CHECK(FRECallObjectMethod(copy,key("merge"),7,args,&result,&exception) == FRE_TYPE_MISMATCH);
+    args[3] = rectangle;
+    CHECK(FRECallObjectMethod(copy,key("copyChannel"),5,args,&result,0) == FRE_TYPE_MISMATCH);
+    CHECK(result == copy && exception == original);
+    CHECK(FREAcquireBitmapData2(copy,&view) == FRE_OK);
+    CHECK(view.bits32[0] == base && view.bits32[1] == base);
+    CHECK(FREReleaseBitmapData(copy) == FRE_OK);
+    return true;
+}

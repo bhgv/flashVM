@@ -72,17 +72,15 @@ open. Stage 4 remains open.
 ## copyChannel
 
 Каналы задаются масками 1 (R), 2 (G), 4 (B), 8 (alpha). Области источника и
-назначения отсекаются совместно, сохраняя относительное смещение. Снимок
-выбранного канала предотвращает размазывание при перекрытии. Запись alpha
-непрозрачного назначения ничего не меняет. Перед изменением выделяется
-временный буфер; отказ выделения сохраняет исходные пиксели. Проверки включены
+назначения отсекаются совместно, сохраняя относительное смещение. При
+перекрытии порядок обхода защищает исходные значения без временного
+массива. Альфа непрозрачного назначения сохраняется. Проверки включены
 в standard_bitmap и bitmap_allocation. Дробные координаты и точные правила
 преобразования каналов Flash ещё требуют эталонной сверки.
 
 Channel masks select red (1), green (2), blue (4), alpha (8). Joint clipping
-preserves source/destination alignment; a selected-channel snapshot prevents
-overlap smearing. Opaque destination alpha is unchanged. Allocation failure
-precedes pixel mutation. Fractional coordinates and Flash conversion rules
+preserves source/destination alignment. Traversal direction protects overlapping
+copies without a temporary array. Opaque destination alpha is unchanged. Fractional coordinates and Flash conversion rules
 remain subject to reference conformance.
 
 Пока поддерживаются только одиночные маски каналов 1/2/4/8. Комбинации

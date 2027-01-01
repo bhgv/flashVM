@@ -19,7 +19,7 @@ target.copyChannel(sourceBitmap:BitmapData, sourceRect:Rectangle, destPoint:Poin
 
 ## Result and errors
 
-Returns no value on success. The selected source channel is snapshotted for overlapping copies. Other channels are preserved and an opaque destination alpha remains 255.
+Returns no value on success. Traversal order preserves original channel values on overlap. Other channels are preserved and an opaque destination alpha remains 255.
 
 ## Availability
 

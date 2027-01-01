@@ -234,7 +234,7 @@ FREObject edit(FREContext, void *, uint32_t argc, FREObject argv[])
     if (probe.action == Operations)
     {
         FREObject copy = 0;
-        probe.valid = argc && transfers(argv[0]) && operations(argv[0],copy);
+        probe.valid = argc && channels(argv[0]) && transfers(argv[0]) && operations(argv[0],copy);
         return copy;
     }
     probe.valid = exercise(argc, argv);

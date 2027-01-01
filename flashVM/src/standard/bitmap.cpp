@@ -1,6 +1,7 @@
 /* FlashVM: BitmapData pixel storage, exported resource loading, cloning and clipped pixel
  * operations. */
 #include "bitmap_state.hpp"
+#include "bitmap_region.hpp"
 #include "bitmap_pixel_constants.h"
 #include "bitmap_decode.hpp"
 #include "bitmap_draw.hpp"
@@ -318,24 +319,6 @@ FVM_Result load_bitmap(FVM_Context *c, FVM_Object *, unsigned n, const FVM_Value
 }
 
 
-/* Map public BitmapDataChannel bit flags to native RGBA byte offsets. */
-int channel_index(unsigned long channel)
-{
-    switch (channel)
-    {
-    case 1:
-        return 0;
-    case 2:
-        return 1;
-    case 4:
-        return 2;
-    case 8:
-        return 3;
-    default:
-        return -1;
-    }
-}
-
 /* Return immutable size/transparency properties or a typed independent Rectangle. */
 template <unsigned Property>
 
@@ -411,126 +394,28 @@ FVM_Result method(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value 
     }
     if (Operation == 9)
     {
-        FVM_Object *source = 0, *rect = 0, *point = 0;
-        FVM_Result r = object_argument(c, n, args, 0, source);
+        FVM_BitmapRegion region;
+        FVM_Result r = fvm_bitmap_region_read(c,n,args,region);
+        double from = 0, to = 0;
         if (r == FVM_OK)
         {
-            r = object_argument(c, n, args, 1, rect);
-        }
-        const char *rect_names[] = {"x", "y", "width", "height"};
-        const char *point_names[] = {"x", "y"};
-        double box[4], destination[2], from = 0, to = 0;
-        if (r == FVM_OK)
-        {
-            r = numbers(c, rect, rect_names, 4, box);
+            r = numeric_argument(c,n,args,3,from);
         }
         if (r == FVM_OK)
         {
-            r = object_argument(c, n, args, 2, point);
-        }
-        if (r == FVM_OK)
-        {
-            r = numbers(c, point, point_names, 2, destination);
-        }
-        if (r == FVM_OK)
-        {
-            r = numeric_argument(c, n, args, 3, from);
-        }
-        if (r == FVM_OK)
-        {
-            r = numeric_argument(c, n, args, 4, to);
+            r = numeric_argument(c,n,args,4,to);
         }
         if (r != FVM_OK)
         {
             return r;
         }
-        FVM_BitmapState *input = state(source);
-        if (!input || input->disposed || s->disposed)
+        r = fvm_bitmap_region_channels(*self,region,word(from),word(to),0,0);
+        if (r == FVM_INVALID_ARGUMENT)
         {
-            fvm_value_number(out, -1);
+            fvm_value_number(out,-1);
             return FVM_OK;
         }
-        int source_channel = channel_index(word(from)), dest_channel = channel_index(word(to));
-        if (source_channel < 0 || dest_channel < 0 || (!s->transparent && dest_channel == 3))
-        {
-            return FVM_OK;
-        }
-        /* Bound coordinates before integer conversion and clip in source-relative space. */
-        for (unsigned i = 0; i < 4; ++i)
-        {
-            if (!(box[i] >= -2147483648.0 && box[i] <= 2147483647.0))
-            {
-                return FVM_OK;
-            }
-        }
-        for (unsigned i = 0; i < 2; ++i)
-        {
-            if (!(destination[i] >= -2147483648.0 && destination[i] <= 2147483647.0))
-            {
-                return FVM_OK;
-            }
-        }
-        double sx = std::floor(box[0]), sy = std::floor(box[1]);
-        double dx = std::floor(destination[0]), dy = std::floor(destination[1]);
-        double left = 0, top = 0, right = std::floor(box[2]), bottom = std::floor(box[3]);
-        if (left < -sx)
-        {
-            left = -sx;
-        }
-        if (left < -dx)
-        {
-            left = -dx;
-        }
-        if (top < -sy)
-        {
-            top = -sy;
-        }
-        if (top < -dy)
-        {
-            top = -dy;
-        }
-        if (right > input->width - sx)
-        {
-            right = input->width - sx;
-        }
-        if (right > s->width - dx)
-        {
-            right = s->width - dx;
-        }
-        if (bottom > input->height - sy)
-        {
-            bottom = input->height - sy;
-        }
-        if (bottom > s->height - dy)
-        {
-            bottom = s->height - dy;
-        }
-        if (!(left < right && top < bottom))
-        {
-            return FVM_OK;
-        }
-        /* Snapshot only the selected channel. This also makes overlapping self-copy atomic on OOM.
-         */
-        unsigned width = (unsigned)(right - left), height = (unsigned)(bottom - top);
-        fvm_detail::vector<unsigned char> selected((size_t)width * height);
-        for (unsigned y = 0; y < height; ++y)
-        {
-            for (unsigned x = 0; x < width; ++x)
-            {
-                selected[(size_t)y * width + x] =
-                    input->pixels[((size_t)(sy + top + y) * input->width + (size_t)(sx + left + x)) * 4 +
-                                  source_channel];
-            }
-        }
-        for (unsigned y = 0; y < height; ++y)
-        {
-            for (unsigned x = 0; x < width; ++x)
-            {
-                s->pixels[((size_t)(dy + top + y) * s->width + (size_t)(dx + left + x)) * 4 + dest_channel] =
-                    selected[(size_t)y * width + x];
-            }
-        }
-        return FVM_OK;
+        return r;
     }
     if (Operation == 8)
     {

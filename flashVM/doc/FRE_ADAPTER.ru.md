@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3023 · R55.** [Каналы BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Методы copyChannel и merge используют общий с ActionScript обход без временного растра.
+
 **0.3017 · R55.** [Point и Rectangle](FRENEWOBJECT.ru.md) для [fillRect и copyPixels](FRECALLOBJECTMETHOD.ru.md#bitmapdata) с отсечением, альфа-маской и перекрытием.
 
 **0.3009 · R55.** [Операции с BitmapData из расширения FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Добавлены clone, scroll и floodFill. Произвольные методы гостя пока не поддерживаются.

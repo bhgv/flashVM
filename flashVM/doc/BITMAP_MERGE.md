@@ -11,11 +11,12 @@ blueMult, alphaMult). Для каждого straight RGBA канала вычи�
 а не source-over композиция с premultiplied alpha.
 
 Публичные геометрические/числовые параметры читаются до storage borrow.
-Общие aligned clipping и snapshot правила описаны в BITMAP_THRESHOLD.md.
-Весь eligible source сначала копируется, поэтому source==destination с
-переносом не распространяет уже записанные значения. После snapshot нет
-новых callbacks/allocations; OOM не оставляет частичной записи. При всех
-нулевых весах не выделяется pixel scratch. Native callback ID 1544 сохраняет
+Начиная с 0.3023 обход идёт в обратном порядке при сдвиге к большим
+адресам внутри одного растра. Все исходные значения читаются до перезаписи.
+Временный массив пикселей больше не нужен. При ненулевых весах прежний
+лимит runtime проверяется для 4 байт на каждый видимый пиксель до записи.
+Тот же код обслуживает [FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata).
+Native callback ID 1544 сохраняет
 совместимость остальных bitmap IDs и работу импортированного объекта без
 global standard_install. Графический backend не требуется.
 
@@ -37,10 +38,12 @@ currently clamped to 0..256 and truncated; exact out-of-range Flash behavior
 still needs verification. Opaque alpha stays 255. Current arithmetic operates
 on straight RGBA rather than source-over premultiplied composition.
 
-Public region/weight coercion precedes native storage borrowing. Shared aligned
-clipping and complete source snapshots preserve shifted aliases and failed
-allocation rollback. No allocations/callbacks follow snapshot completion;
-zero weights avoid pixel scratch. Stable callback ID 1544 works after graph
+Public region/weight coercion precedes native storage borrowing. Since 0.3023
+an overlapping move to higher addresses visits pixels in reverse order.
+Each source channel is read before overwrite. No pixel scratch is allocated.
+Nonzero weights retain the runtime admission check at four bytes per clipped
+pixel before the first write. [FRE](FRECALLOBJECTMETHOD.md#bitmapdata)
+uses the same implementation. Stable callback ID 1544 works after graph
 transfer without global standard installation or graphics backends.
 
 Tests cover fixed weights/rounding/clamps, opaque alpha, overlap, budgets,

@@ -1,5 +1,7 @@
 # AIR и SWF 44–51: дорожная карта совместимости R49–R55
 
+**0.3023 · R55.** [Каналы BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Методы copyChannel и merge используют общий с ActionScript обход без временного растра.
+
 **0.3017 · R55.** [Point и Rectangle](FRENEWOBJECT.ru.md) для [fillRect и copyPixels](FRECALLOBJECTMETHOD.ru.md#bitmapdata) с отсечением, альфа-маской и перекрытием.
 
 **0.3014 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#bytearray) поддерживает 29 методов ByteArray. Добавлены readMultiByte, writeMultiByte и toString.

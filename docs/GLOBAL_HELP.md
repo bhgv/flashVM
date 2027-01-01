@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3023 · R55.** [BitmapData channels through FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md#bitmapdata). The copyChannel and merge methods share allocation-free pixel traversal with ActionScript.
+
 **0.3022 · R17.** [GLB and PLY vertex lighting on CPU and GLES](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). GLB textures and animation remain open.
 
 [Breakpoints and stepping through Steps.as3](../ide/DEBUGGER.md#stepsas3-walkthrough)
