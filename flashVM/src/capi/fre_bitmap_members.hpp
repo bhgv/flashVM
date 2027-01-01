@@ -17,6 +17,13 @@ namespace fvm_fre
 FREResult bitmap_property(const FVM_Value &value, const char *name, bool write, FVM_Value &out);
 
 
+/* [GC:] EN: Return independent local bitmap bounds in out or check a
+ * write attempt with null out. Only original read-only accessors qualify.
+ * RU: Выдать независимые границы локального растра в out или проверить
+ * попытку записи при нулевом out. Нужен исходный геттер только для чтения. */
+FREResult bitmap_rect(Frame &frame, const FVM_Value &value, FREObject *out);
+
+
 /* [GC:] EN: Invoke one checked native bitmap method on the rooted value.
  * Borrow argc tokens in argv from frame. Optional out receives an unsigned
  * Number, a rooted copy or null. Failure preserves pixels and out. Owner thread only.

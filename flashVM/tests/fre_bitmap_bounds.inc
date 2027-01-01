@@ -30,6 +30,13 @@ bool masked_bounds(FREObject original)
     const uint8_t *method = key("getColorBoundsRect");
     FREObject copy = 0, args[4] = {}, pixel_args[3], result = original, exception = original;
     CHECK(FRECallObjectMethod(original,key("clone"),0,0,&copy,0) == FRE_OK);
+    CHECK(FREGetObjectProperty(original,key("rect"),&result,&exception) == FRE_OK);
+    CHECK(rectangle_is(result,0,0,Width,Height));
+    CHECK(FRESetObjectProperty(original,key("rect"),result,0) == FRE_READ_ONLY);
+    CHECK(FRECallObjectMethod(result,key("setEmpty"),0,0,0,0) == FRE_OK);
+    CHECK(FREGetObjectProperty(original,key("rect"),&result,0) == FRE_OK);
+    CHECK(rectangle_is(result,0,0,Width,Height) && exception == original);
+    result = original;
     CHECK(FRENewObjectFromUint32(0x00ffffffU,args) == FRE_OK);
     CHECK(FRENewObjectFromUint32(0x00345678U,args+1) == FRE_OK);
     CHECK(FRENewObjectFromBool(0,args+2) == FRE_OK);

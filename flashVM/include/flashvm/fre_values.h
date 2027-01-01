@@ -243,10 +243,12 @@ FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 
 
 /* [GC:] EN: Read an existing own public data property of an admitted local
- * Object, direct Point or Rectangle coordinate, or native ColorTransform, ByteArray or BitmapData property. propertyName is UTF-8 with NUL; value is required.
+ * Object or native Point, Rectangle, ColorTransform, ByteArray or BitmapData property.
+ * Rectangle corners, size and BitmapData.rect are independent rooted objects. propertyName is UTF-8 with NUL; value is required.
  * No guest dispatch. Leave thrownException (optional) and
  * failure outputs unchanged. Extracted object tokens are rooted until return.
- * RU: Прочитать собственное открытое свойство Object, координату Point или Rectangle либо свойство ColorTransform, ByteArray или BitmapData.
+ * RU: Прочитать открытое поле Object или свойство Point, Rectangle, ColorTransform, ByteArray или BitmapData.
+ * Углы, размер Rectangle и BitmapData.rect выдаются как независимые объекты с корнем.
  * propertyName — UTF-8 с нулём, value обязателен. Без вызова кода гостя.
  * thrownException (необязательный) и выходы при
  * отказе не менять. Извлечённые объекты удерживаются до возврата. */
@@ -255,10 +257,10 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 
 
 /* [GC:] EN: Replace an existing writable own data property of object with a
- * current local value, finite coordinate, ColorTransform number or supported ByteArray field. No guest code.
+ * current local value, finite coordinate, Point for a Rectangle corner or size, ColorTransform number or supported ByteArray field. No guest code.
  * Optional thrownException is never written by this subset. Owner callback.
  * RU: Заменить существующее собственное записываемое свойство object
- * действующим локальным value, задать конечную координату, число ColorTransform или поле ByteArray.
+ * действующим локальным value, задать конечную координату, Point для угла или размера Rectangle, число ColorTransform или поле ByteArray.
  * Без вызова кода гостя. Необязательный thrownException не меняется.
  * Обработчик владельца. */
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,

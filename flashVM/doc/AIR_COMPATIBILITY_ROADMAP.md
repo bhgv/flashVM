@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3089 · R55.** [Geometry properties in FRE](FREGETOBJECTPROPERTY.md). Read Point.length and BitmapData.rect. Read or set rectangle edges, corners and size with atomic coordinate updates.
+
 **0.3087 · R55.** [Point and Rectangle methods in FRE](FRECALLOBJECTMETHOD.md). Six Point and fourteen Rectangle calls share typed bounds and normalization with AVM2.
 
 **0.3081 · R55.** [Native ColorTransform properties](FREGETOBJECTPROPERTY.md). Read or set eight RGBA fields and packed color from a local extension, then compose with concat and apply the result to BitmapData.

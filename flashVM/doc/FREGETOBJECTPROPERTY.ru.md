@@ -2,9 +2,9 @@
 
 [ColorTransform](FRENEWOBJECT.ru.md) открывает четыре множителя `redMultiplier`, `greenMultiplier`, `blueMultiplier`, `alphaMultiplier` и четыре смещения `redOffset`, `greenOffset`, `blueOffset`, `alphaOffset`. Поле AS3 `color` возвращает упакованный RGB. При записи младшие 24 бита задают смещения RGB, множители RGB обнуляются, оба параметра альфы сохраняются. Передавайте токены конечных чисел Number. Адаптер сверяет обе встроенные функции доступа, отклоняет затенённые имена и скрывает внутреннее имя `rgb`. См. [композицию и пример для растра](FRECALLOBJECTMETHOD.ru.md) и [тесты](../tests/fre_bitmap_color.inc).
 
-[Point и Rectangle](FRENEWOBJECT.ru.md) имеют тип FRE_TYPE_OBJECT. Доступны собственные конечные координаты x и y, а у Rectangle также width и height. Геттеры, сеттеры и наблюдатели не вызываются.
+[Point и Rectangle](FRENEWOBJECT.ru.md) имеют тип FRE_TYPE_OBJECT. Собственные координаты x и y, а у Rectangle ещё width и height. Point.length доступна только для чтения. У Rectangle доступны left, top, right, bottom, topLeft, bottomRight и size. При чтении угла или размера получается независимый Point. Для изменения обеих осей присвойте свойству Point. Сдвиг левого или верхнего края сохраняет противоположный край. При задании right или bottom размер может стать отрицательным. Ошибка одного компонента отменяет всё изменение. Адаптер проверяет нативный дескриптор, обходится без вызовов гостя и принимает только конечные координаты. [Тесты геометрии](../tests/fre_geometry.inc) · [Методы](FRECALLOBJECTMETHOD.ru.md).
 
-[Доступ FRE к пикселям BitmapData](FRECALLOBJECTMETHOD.ru.md). Для FRE_TYPE_BITMAPDATA доступны width и height в пикселях и логическое transparent. Запись возвращает FRE_READ_ONLY. Освобождённый растр и захваченное представление дают FRE_ILLEGAL_STATE.
+[Доступ FRE к пикселям BitmapData](FRECALLOBJECTMETHOD.ru.md). Для FRE_TYPE_BITMAPDATA доступны width и height в пикселях, логическое transparent и rect. Чтение rect выдаёт новый [Rectangle](../tests/fre_bitmap_bounds.inc) с началом (0,0) и размерами всего растра. Внутреннее имя rectangle недоступно. Запись возвращает FRE_READ_ONLY. Освобождённый растр и захваченное представление дают FRE_ILLEGAL_STATE.
 
 [English](FREGETOBJECTPROPERTY.md) · [Адаптер FRE](FRE_ADAPTER.ru.md#properties) · [API](API_INDEX.ru.md)
 

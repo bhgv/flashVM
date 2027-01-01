@@ -72,69 +72,6 @@ bool geometry_descriptor(Frame &frame, FVM_Object &object, bool rect, const Geom
 }
 
 
-/* [GC:] EN: Snapshot every scalar and preflight all writable fields before
- * computing any changes. Do not execute accessors or inherited methods.
- * RU: Скопировать все числа и проверить возможность записи до вычисления
- * изменений. Не вызывать аксессоры и унаследованные методы. */
-FREResult coordinates(const FVM_Object &object, unsigned fields, unsigned writes, double *out)
-{
-    for (unsigned i = 0; i < fields; ++i)
-    {
-        const char *key = fvm_fre::coordinate_name(i);
-        const FVM_Value *value = object.properties.get(key);
-        const unsigned flags = object.attributes.get_entry(key) ? object.attributes.get_entry(key)->second : 0U;
-        if (object.watchers.get_entry(key) || object.accessors.get_entry(key) ||
-            object.methods.find(key) != object.methods.end() || (flags & ~FVM_PROPERTY_VALID_FLAGS))
-        {
-            return FRE_ILLEGAL_STATE;
-        }
-        if (!value || value->metatable || !fvm_fre::coordinate_value(*value))
-        {
-            return FRE_TYPE_MISMATCH;
-        }
-        if (i < writes && (flags & FVM_PROPERTY_READ_ONLY))
-        {
-            return FRE_READ_ONLY;
-        }
-        out[i] = value->number;
-    }
-    return FRE_OK;
-}
-
-
-/* [GC:] EN: Return a rooted result or commit an existing scalar prefix.
- * Prepare every key before the first write. Nonfinite results are refused.
- * RU: Выдать результат с корнем или обновить существующие поля. Подготовить
- * ключи до первой записи. Отклонить неконечные результаты. */
-FREResult finish_geometry(Frame &frame, FVM_ExecutionWorkScope &work, FVM_Object &object,
-    unsigned fields, unsigned writes, const double *values, FREObject *out)
-{
-    FVM_Value result[4];
-    for (unsigned i = 0; i < fields; ++i)
-    {
-        fvm_value_number(result+i,values[i]);
-        if (!fvm_fre::coordinate_value(result[i]))
-        {
-            return FRE_INVALID_ARGUMENT;
-        }
-    }
-    if (!writes)
-    {
-        return out ? fvm_fre::store_geometry(frame,work,fields==4,result,out) : FRE_OK;
-    }
-    const fvm_detail::string keys[] = {"x","y","width","height"};
-    for (unsigned i = 0; i < writes; ++i)
-    {
-        object.properties.set(keys[i],result[i]);
-    }
-    if (out)
-    {
-        *out = 0;
-    }
-    return FRE_OK;
-}
-
-
 /* [GC:] EN: Resolve one admitted method and exact tokens. Snapshot before
  * any allocation so receiver and operand may be the same object.
  * RU: Разрешить метод и точные токены. Снять копии до выдачи результата,
@@ -160,8 +97,9 @@ FREResult geometry_method(Frame &frame, FVM_Object &object, unsigned fields, con
     {
         return FRE_INVALID_ARGUMENT;
     }
+    const unsigned mask = (1U << method->writes)-1U;
     double a[4] = {0}, b[4] = {0}, bounds[4];
-    FREResult status = coordinates(object,fields,method->writes,a);
+    FREResult status = fvm_fre::coordinates(object,fields,mask,a);
     for (unsigned i = 0; status == FRE_OK && i < argc; ++i)
     {
         const FVM_Value *arg = frame.find(argv[i]);
@@ -175,7 +113,7 @@ FREResult geometry_method(Frame &frame, FVM_Object &object, unsigned fields, con
             {
                 return FRE_TYPE_MISMATCH;
             }
-            status = coordinates(*arg->object,method->operand,0,b);
+            status = fvm_fre::coordinates(*arg->object,method->operand,0,b);
         }
         else if (arg->metatable || !fvm_fre::coordinate_value(*arg))
         {
@@ -203,7 +141,7 @@ FREResult geometry_method(Frame &frame, FVM_Object &object, unsigned fields, con
             test = gm::evaluate(method->query,a,b,bounds);
             if (method->query == gm::Intersection || method->query == gm::Union)
             {
-                return finish_geometry(frame,work,object,4,0,bounds,out);
+                return fvm_fre::finish_geometry(frame,work,object,4,0,bounds,out);
             }
         }
         else
@@ -248,5 +186,5 @@ FREResult geometry_method(Frame &frame, FVM_Object &object, unsigned fields, con
         default:
             return FRE_NO_SUCH_NAME;
     }
-    return finish_geometry(frame,work,object,fields,method->writes,a,out);
+    return fvm_fre::finish_geometry(frame,work,object,fields,mask,a,out);
 }

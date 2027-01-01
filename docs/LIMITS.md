@@ -1,5 +1,7 @@
 # Component limit register
 
+[Derived FRE fields](../flashVM/src/capi/fre_geometry_properties.inc) use four FVM_Value slots per returned Point and six for BitmapData.rect. The [budget test](../flashVM/tests/fre_geometry.inc) checks a Rectangle plus its size at ten slots and one byte short. A failed read leaves the output token unchanged.
+
 [GLB animation](../common/modelio/doc/modelio_gltf_decode_motion.md) allows up to 64 joints and 2–256 shared LINEAR keys. The [player](../flashVM/src/capi/model_preview_motion.inc) limits local translation components to ±10⁶. The viewer caps normalized translation length at 100.
 
 [FRE geometry calls](../flashVM/tests/fre_geometry_methods.inc) reserve four FVM_Value slots per returned Point or six per Rectangle, including token and root. Predicates need one token. All coordinates must be finite.

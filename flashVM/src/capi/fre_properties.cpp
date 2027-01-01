@@ -6,6 +6,9 @@
  */
 #include "fre_collections.hpp"
 #include "fre_bitmap_members.hpp"
+#include "fre_geometry_access.hpp"
+#include "../standard/geometry_state.hpp"
+#include <cmath>
 #include "fre_byte_properties.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/property_lookup.hpp"
@@ -47,6 +50,8 @@ struct Property
 {
     FVM_Object *object; /* Borrowed frame-owned object / Объект кадра. */
     FVM_Value scalar; /* Built-in scalar / Встроенное числовое или логическое поле. */
+    unsigned derived; /* Geometry accessor ID / Номер свойства геометрии. */
+    const FVM_Value *region; /* Bitmap for a fresh rect / Растр для нового rect. */
     FVM_NativeFunction color; /* Trusted private channel / Встроенная функция канала. */
     fvm_avm2::ByteArray *bytes; /* Trusted byte storage, or null / Буфер либо null. */
     fvm_detail::string key; /* Bounded UTF-8 canonical name / Ограниченное имя UTF-8. */
@@ -56,7 +61,7 @@ struct Property
 
 
     /* EN: Initialize an unpublished selection. RU: Начать выбор ячейки. */
-    Property() : object(0), color(0), bytes(0), index(0), indexed(false), value(0)
+    Property() : object(0), derived(0), region(0), color(0), bytes(0), index(0), indexed(false), value(0)
     {
     }
 };
@@ -129,6 +134,9 @@ FREResult access_color(Frame &frame, Property &property, const FVM_Value *input)
 }
 
 
+#include "fre_geometry_properties.inc"
+
+
 /* [GC:] EN: Validate callback, token and exact own data name. An unsupported
  * descriptor cannot be bypassed; inherited and absent data are never created.
  * RU: Проверить вызов, токен и точное имя своих данных. Нельзя обойти
@@ -183,6 +191,11 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     }
     if (bitmap)
     {
+        if (out.key == "rect")
+        {
+            out.region = entry;
+            return write ? fvm_fre::bitmap_rect(*frame,*entry,0) : FRE_OK;
+        }
         out.value = &out.scalar;
         return fvm_fre::bitmap_property(*entry,out.key.c_str(),write,out.scalar);
     }
@@ -198,7 +211,11 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
         {
             ++index;
         }
-        if (index == coordinates || entry->object->methods.find(out.key) != entry->object->methods.end())
+        if (index == coordinates)
+        {
+            return derived_property(*frame,*entry->object,coordinates==4,write,out);
+        }
+        if (entry->object->methods.find(out.key) != entry->object->methods.end())
         {
             return FRE_NO_SUCH_NAME;
         }
@@ -251,6 +268,14 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
         {
             return FRE_INVALID_ARGUMENT;
         }
+        if (property.region)
+        {
+            return fvm_fre::bitmap_rect(*fvm_fre::current,*property.region,value);
+        }
+        if (property.derived)
+        {
+            return access_derived(*fvm_fre::current,property,0,value);
+        }
         if (property.bytes)
         {
             return fvm_fre::read_byte_property(*fvm_fre::current, *property.bytes, property.key.c_str(), value);
@@ -291,6 +316,10 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         if (!entry)
         {
             return FRE_INVALID_OBJECT;
+        }
+        if (property.derived)
+        {
+            return access_derived(frame,property,entry,0);
         }
         if (property.bytes)
         {

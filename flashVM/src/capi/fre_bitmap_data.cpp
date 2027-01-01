@@ -290,6 +290,9 @@ namespace
 }
 
 
+#include "fre_bitmap_rect.inc"
+
+
 /* [GC:] EN/RU: See fre_bitmap_members.hpp. / См. fre_bitmap_members.hpp. */
 FREResult bitmap_property(const FVM_Value &value, const char *name, bool write, FVM_Value &out)
 {

@@ -8,7 +8,7 @@
 #include "fre_bitmap_members.hpp"
 #include "../avm2/geometry_queries.hpp"
 #include "../standard/geometry_state.hpp"
-#include "flashvm/property.h"
+#include "fre_geometry_access.hpp"
 #include "../avm2/byte_array_integer.hpp"
 #include "../avm2/byte_array_codec.hpp"
 #include "../avm2/abc_ids.h"
