@@ -234,14 +234,23 @@ static void motion(SDL_Renderer *renderer)
         click(780,142);
         break;
     case 8:
-        /* EN: A repeated GLB selection advances to its next animation.
-         * RU: При повторном выборе GLB включается следующее движение. */
+        /* EN: Use Clip+ for a snapshot or reopen the GLB to test a fresh VFS read.
+         * RU: «Клип+» берёт снимок. Повторный выбор проверяет чтение из VFS. */
         if (!repeated && getenv("FVM_TEST_ASSET_NEXT"))
         {
             repeated = 1;
             changes = 0;
-            if (embedded)
+            if (embedded || getenv("FVM_TEST_ASSET_CYCLE"))
             {
+                /* EN: Require the gutter and the second button. A full-width
+                 * Reset would otherwise resume the old animation unnoticed.
+                 * RU: Проверить зазор и вторую кнопку. Полноразмерный
+                 * «Сброс» иначе позволил бы незаметно повторить старый клип. */
+                if (pixel(renderer,749,523) != 0x102338 || pixel(renderer,760,519) != 0xf6f9fc)
+                {
+                    fprintf(stderr,"FAIL missing Clip+ beside Reset\n");
+                    exit(1);
+                }
                 step = 6;
                 click(780,528);
             }

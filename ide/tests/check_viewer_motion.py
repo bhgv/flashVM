@@ -24,6 +24,8 @@ def main():
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--embedded",action="store_true",help="Use Play and Clip+ with only the GLB model in the workspace")
     parser.add_argument("--next-glb",action="store_true",help="Reopen the same GLB to play its second clip")
+    parser.add_argument("--cycle-external",action="store_true",
+                        help="Play both GLB motions on an SMD with one dialog and Clip+")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
     parser.add_argument("--clip",choices=("walk","hop","sniff","wave","swim","dive"))
     parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","glb"),default="bvh")
@@ -47,6 +49,10 @@ def main():
         if not args.glb or args.clip:
             parser.error("--embedded requires --glb and no external clip")
         args.format = "glb"
+    if args.cycle_external:
+        if args.glb or args.format != "glb" or args.embedded:
+            parser.error("--cycle-external requires an SMD model and --format glb")
+        args.next_glb = True
     if args.next_glb and args.format != "glb":
         parser.error("--next-glb requires --format glb")
     sea = args.sample in ("orca","hammerhead")
@@ -109,6 +115,8 @@ def main():
                 environment.append("FVM_TEST_ASSET_WAIT_SHOT="+str(args.wait_shot))
             if args.embedded:
                 environment.append("FVM_TEST_ASSET_EMBEDDED=1")
+            if args.cycle_external:
+                environment.append("FVM_TEST_ASSET_CYCLE=1")
             if args.next_glb:
                 environment.append("FVM_TEST_ASSET_NEXT=1")
             if args.shot:

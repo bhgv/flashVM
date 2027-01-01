@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3102 · IDE.** [One GLB with multiple clips for an SMD](../../ide/tutorials/viewer-motion.md). Open Motion once and use Clip+ to cycle the attached file without another VFS transfer.
+
 **0.3101 · R55.** [Native and DisVM exports follow the lease](NATIVE_API.md). One batch removes dead broker targets, including private DisVM methods. Failed batches keep their entries. A saved revoked Function cannot be republished.
 
 **0.3100 · R55.** [Retire exported FRE functions with their context](FVM_FRE_CONTEXT_DISPOSE.md). After broker handoff ends, disposal removes the dispatcher and named functions from the broker without interrupting other contexts.

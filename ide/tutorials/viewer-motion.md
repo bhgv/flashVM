@@ -1,5 +1,9 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+**0.3102 · SMD with a separate GLB.** Open `orca.smd`, choose `orca-rigged.glb` with Motion, and press Play. Pause and click Clip+ beside Reset. The status shows 2/2. Press Play again for the dive. During playback Clip+ switches immediately. Motion always reopens the file from VFS. The [paired test](../tests/check_viewer_motion.py) adds `--sample orca --format glb --cycle-external` for one read or `--sample orca --format glb --next-glb` for a fresh read.
+
+The viewer retains a single GLB. An opened skinned GLB model keeps its own embedded clips. For an SMD, a successful replacement by a single animation releases the previous multi-clip snapshot. An incompatible animation leaves the old source available. Closing the window or replacing the mesh releases the snapshot.
+
 Open [orca-rigged.glb or hammerhead-rigged.glb](../as3/models/README.md), press Play, then Clip+ for the dive. For comparison open orca.smd and select orca-dive.md5anim with Motion.
 
 **0.3094 · One file.** Open `woman-high-rigged.glb` in the paired IDE. Press Play for the first clip. Clip+ in the bottom row cycles through the embedded animations. During playback the next clip starts immediately. When paused it shows its first pose. Check the ordinal in the status bar. An unavailable animation leaves the old pose intact.
