@@ -4,6 +4,10 @@
 
 if(FVM_TEST_NATIVE_AS3 AND DEFINED fvm_as3_source_${target})
     set_tests_properties(${target} PROPERTIES TIMEOUT 300)
+elseif(target STREQUAL "flashvm_tests_avm2_container_versions")
+    # EN: Run all 90,650 cases together, including unoptimized debug builds.
+    # RU: Выполнить все 90 650 случаев вместе, в том числе в отладочных сборках.
+    set_tests_properties(${target} PROPERTIES TIMEOUT 600)
 else()
     set_tests_properties(${target} PROPERTIES TIMEOUT 30)
 endif()
@@ -114,6 +118,7 @@ endif()
 if(target STREQUAL "flashvm_tests_avm1_clone_sprite_allocation" OR
       target STREQUAL "flashvm_tests_color_matrix_filter_allocation" OR
       target STREQUAL "flashvm_tests_convolution_filter_allocation" OR
+      target STREQUAL "flashvm_tests_avm2_register_callee_bounds" OR
       target STREQUAL "flashvm_tests_property_version_exhaustive" OR
       target STREQUAL "flashvm_tests_property_version_exhaustive_execution")
     # Exhaustive graph/attribute/allocation matrices run longer under ASan/UBSan.

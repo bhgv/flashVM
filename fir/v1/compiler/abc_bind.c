@@ -290,6 +290,10 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
     for (unsigned i = 0; i < unit->type_count; ++i)
     {
         const FirAbcImport *item = &unit->type_references[i];
+        if (fir_abc_platform_class(item->name))
+        {
+            continue;
+        }
         const FirAbcSourceUnit *target = provider(providers, count, item->name);
         if (!target || target->base == FIR_ABC_NO_BASE)
         {

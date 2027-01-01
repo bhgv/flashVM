@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3041 · R04–R05.** [Build projected meshes from AS3](AVM2_SPATIAL_RENDER.md). The native compiler resolves SWF 10 graphics classes and Vector conversions. CTest compares masked and near-clipped textured triangles before and after a detached replay.
+
 **0.3040 · R17.** [Skip unchanged desktop uploads around the 3D viewport](MODEL_TEXTURE.md). The SDL compositor redraws every staged mesh and uploads only the changed bands of the two surrounding desktop layers.
 
 **0.3038 · R49–R51.** [Build and run standalone AIR sources](AIR_RUNTIME.md). The native AS3 compiler and timeline runner accept explicit AIR SWF 44, 50 and 51. The AIR 51 example edits a byte packet and checks its text representation.

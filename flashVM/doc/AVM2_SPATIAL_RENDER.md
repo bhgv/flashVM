@@ -1,5 +1,7 @@
 # SWF10: projective solid, bitmap, gradient and mesh rendering
 
+[MeshCamera](../examples/actionscript/swf10_projective_mesh/MeshCamera.as) uses Matrix3D, UVT, a mask and a bitmap changed after submission. The [pixel test](../tests/avm2_graphics_projective_mesh_render.cpp) checks 14 points at two view transforms on both live and detached surfaces after GC. The native compiler runs both optimization modes in interpreter and JIT. The [independent ASC source](../tests/fixtures/avm2/graphics_projective_mesh/GraphicsProjectiveMeshMovie.as) remains available separately.
+
 [Русский](AVM2_SPATIAL_RENDER.ru.md) · [AS3 tutorial](../examples/actionscript/swf10_spatial_render/README.md) · [C89 tutorial](../examples/embedding/scene3d_path_device/README.md)
 
 ## Normal Stage

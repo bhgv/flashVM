@@ -159,6 +159,15 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.display.InteractiveObject", "flash.display.Loader", "flash.display.LoaderInfo",
         "flash.display.MovieClip", "flash.display.SimpleButton", "flash.display.Sprite", "flash.display.Stage",
         "flash.display.Graphics", "flash.display.Shape", "flash.display.Bitmap", "flash.display.BitmapData",
+        /* EN: Bind SWF10 geometry and graphics names. The VM gates each declaring SWF.
+         * RU: Связать геометрию и графику SWF10. ВМ проверяет версию каждого SWF. */
+        "flash.geom.Matrix3D", "flash.geom.PerspectiveProjection", "flash.geom.Orientation3D",
+        "flash.geom.Vector3D", "flash.geom.Utils3D",
+        "flash.display.GraphicsPath", "flash.display.GraphicsPathCommand", "flash.display.GraphicsPathWinding",
+        "flash.display.GraphicsTrianglePath", "flash.display.TriangleCulling", "flash.display.GraphicsStroke",
+        "flash.display.GraphicsBitmapFill", "flash.display.GraphicsGradientFill", "flash.display.GraphicsSolidFill",
+        "flash.display.GraphicsShaderFill", "flash.display.GraphicsEndFill", "flash.display.IGraphicsData",
+        "flash.display.IGraphicsPath", "flash.display.IGraphicsFill", "flash.display.IGraphicsStroke",
         "flash.display.Shader", "flash.display.ShaderJob", "flash.display.ShaderParameter",
         "flash.filters.ShaderFilter", "flash.media.Video",
         "flash.events.IEventDispatcher", "flash.events.TouchEvent", "flash.external.ExternalInterface",

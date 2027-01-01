@@ -1,5 +1,7 @@
 # Проецируемые bitmap-треугольники: Matrix3D и UV
 
+Со штатным компилятором соберите `flashvm_tests_avm2_timeline` и `flashvm_tests_avm2_graphics_projective_mesh_render`. В каталоге сборки выполните `ctest -R "projective_mesh|as3_vector_calls" --output-on-failure`. В [MeshCamera](MeshCamera.as) локальные веса UVT сочетаются с глубиной камеры. [VectorCalls](VectorCalls.as) показывает однократное вычисление, тождество, беззнаковое преобразование и обращение по индексу сразу после вызова. Для преобразования нужны один тип элемента и один операнд. До поддержки параметризованных аннотаций храните векторы в локальных переменных типа Object.
+
 [English](README.md) · [Исходник](GraphicsProjectiveMeshTutorial.as) · [C API проекции](../../../doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.ru.md)
 
 Урок рисует четырёхцветный bitmap 2 × 2 на наклонном квадрате. Глубина растёт с локальным x; правое ребро уменьшается на экране, текстура остаётся привязана к локальным треугольникам.

@@ -33,8 +33,7 @@
     | IF(AbcLocalAhead(Sym)) Name<&local> (. constructor = source_read(local); .)
       { AbcConstructorSelector<&constructor> }
     | AbcPart<name> { IF(Sym == PointSym && S_CurrentCh(AfterToken()) != '<') "." AbcPart<name> }
-      [ "." "<" ( "int" (. strcpy(element, "int"); .)
-                | "*" (. strcpy(element, "*"); .) | AbcName<element> ) ">" ]
+      [ AbcVectorElement<element> ]
       (. at = source_mark(); constructor = *element ? source_abc_vector_constructor(name, element) :
           source_abc_constructor(name); .) )
     AbcArguments<values,&count,at,0>

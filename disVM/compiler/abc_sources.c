@@ -533,7 +533,7 @@ int dvm_abc_select_sources(DvmAbcSources *project, DvmAbcLibraries *libraries, c
         {
             const FirAbcImport *item = &unit->type_references[i];
             size_t ignored;
-            if (!admit(&selection, consumer, item, &ignored))
+            if (!fir_abc_platform_class(item->name) && !admit(&selection, consumer, item, &ignored))
             {
                 return 0;
             }

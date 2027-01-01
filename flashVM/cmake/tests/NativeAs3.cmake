@@ -9,6 +9,9 @@ if(FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING AND EXISTS "${fvm_as3_tools}/Ext
     include("${fvm_as3_tools}/External.cmake")
 endif()
 
+set(fvm_as3_source_flashvm_tests_avm2_graphics_projective_mesh_render
+    "actionscript/swf10_projective_mesh/MeshCamera.as")
+set(fvm_as3_version_flashvm_tests_avm2_graphics_projective_mesh_render 10)
 set(fvm_as3_source_flashvm_tests_avm2_remove_children "actionscript/swf13_remove_children/RemoveChildrenMovie.as")
 set(fvm_as3_source_flashvm_tests_avm2_gc_hint "actionscript/swf13_gc_hint/GCHintMovie.as")
 set(fvm_as3_source_flashvm_tests_avm2_timeline_paths "actionscript/swf13_timeline_paths/TimelinePathMovie.as")
@@ -57,6 +60,11 @@ function(fvm_add_as3_target_tests target)
     set(tools --compiler "${compiler}" --runner "$<TARGET_FILE:${target}>")
     set(trace "${PYTHON_EXECUTABLE}" "${fvm_as3_tools}/run_trace.py" ${tools})
     set(examples "${PROJECT_SOURCE_DIR}/examples/actionscript")
+    add_test(NAME flashvm_tests_as3_projective_mesh
+        COMMAND ${trace} --swf-version 10 "${examples}/swf10_projective_mesh/GraphicsProjectiveMeshTutorial.as")
+    add_test(NAME flashvm_tests_as3_vector_calls
+        COMMAND "${PYTHON_EXECUTABLE}" "${fvm_as3_tools}/check_vectors.py" ${tools}
+            "${examples}/swf10_projective_mesh/VectorCalls.as")
     set(threshold "${examples}/bitmap_threshold/ThresholdMovie.as")
     foreach(version RANGE 9 43)
         add_test(NAME flashvm_tests_as3_threshold_swf${version}

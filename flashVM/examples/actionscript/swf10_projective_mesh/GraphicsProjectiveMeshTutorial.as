@@ -22,7 +22,7 @@ package
             texture.setPixel(1, 1, 0xffee00);
 
             var patch:MovieClip = new MovieClip();
-            addChild(patch);
+            this.addChild(patch);
             patch.transform.perspectiveProjection = new PerspectiveProjection();
             var camera:PerspectiveProjection = patch.transform.perspectiveProjection;
             camera.focalLength = 250;

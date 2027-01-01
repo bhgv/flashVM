@@ -1,5 +1,7 @@
 # Projected bitmap triangles: Matrix3D and UV
 
+With the native compiler, build `flashvm_tests_avm2_timeline` and `flashvm_tests_avm2_graphics_projective_mesh_render`. From the build directory run `ctest -R "projective_mesh|as3_vector_calls" --output-on-failure`. [MeshCamera](MeshCamera.as) combines local UVT with camera depth. [VectorCalls](VectorCalls.as) demonstrates single evaluation, identity, unsigned conversion and immediate selectors. The conversion accepts one type argument and one operand. Use Object for local references to these vectors until parameterized annotations are available.
+
 [Русский](README.ru.md) · [Source](GraphicsProjectiveMeshTutorial.as) · [C projection API](../../../doc/FVM_GRAPHICS_MESH_PROJECT_DEVICE.md)
 
 The lesson draws a four-color 2 × 2 bitmap on a tilted square. Local x increases world depth; the right edge shrinks in screen space while the bitmap stays attached to the local triangles.

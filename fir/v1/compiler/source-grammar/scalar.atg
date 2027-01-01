@@ -356,6 +356,27 @@
     (. --depth; *result = staged ? source_class_nested_end(0, at) : 0; .)
   .
 
+
+  /* EN: Share the element type between a Vector constructor and a coercion.
+   * RU: Общий тип элемента для конструктора Vector и преобразования. */
+  AbcVectorElement<char *element> =
+    "." "<" ( "int" (. strcpy(element, "int"); .)
+             | "*" (. strcpy(element, "*"); .) | AbcName<element> ) ">"
+  .
+
+
+  /* EN: Resolve the factory first, evaluate one operand once, then call the typed class.
+   * RU: Разрешить фабрику, один раз вычислить операнд и вызвать типизированный класс. */
+  AbcVectorConversion<int *result> =
+    (. char element[FIR_TEXT] = ""; SourceMark at; int factory, argument; .)
+    AbcWord<"Vector"> (. at = source_mark(); .) AbcVectorElement<element>
+    (. factory = source_abc_vector_constructor("Vector", element); .)
+    "(" (. ++depth; .) AbcArgument<&argument,0> ")"
+    (. --depth; source_restore(at); *result = source_abc_apply(factory, &argument, 1); .)
+    [ IF(AbcSelectorAhead(Sym)) AbcSelectors<result> ]
+  .
+
+
   /* EN: Compile a primary operand. The XML scanner can end a name at a closing brace
    * outside the parser's production call graph.
    * RU: Скомпилировать первичный операнд. Сканер XML завершает имя закрывающей
@@ -373,6 +394,9 @@
     | IF(source_project_active() && AbcRefAhead()) AbcWord<"ref">
       (. operation = source_mark(); .)
       Name<&name> (. *result = source_abc_local_ref(name, operation); .)
+    | IF(source_project_active() && depth<64 && AbcWordAhead("Vector") && !AbcLocalAhead(Sym) &&
+          S_CurrentCh(AfterToken()) == '.' && S_CurrentCh(AfterTrivia(AfterToken()+1)) == '<')
+      AbcVectorConversion<result>
     | IF(source_project_active() && depth<64 && AbcWordAhead("new")) AbcNew<result>
     | IF(source_project_active() && depth<64 && Sym==LbrackSym) AbcArrayLiteral<result>
     | IF(source_project_active() && depth<64 && Sym==LbraceSym) AbcObjectLiteral<result>

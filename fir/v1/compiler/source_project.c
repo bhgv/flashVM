@@ -197,7 +197,11 @@ void source_project_class_type(const char *name, FirAbcType *type, SourceMark at
         return;
     }
     const char *resolved = imported_name(name);
-    if (fir_abc_platform_class(resolved))
+    /* EN: Imported names already carry their source span. Retain qualified native
+     * types without imports so the target profile can check them as well.
+     * RU: Позиции импортов уже известны. Сохранить полные имена нативных типов
+     * без импорта, чтобы целевой профиль проверял и эти обращения. */
+    if (fir_abc_platform_class(resolved) && (resolved != name || !strchr(name, '.')))
     {
         strcpy(type->name, resolved);
         return;

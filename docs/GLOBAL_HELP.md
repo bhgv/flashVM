@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3041 · R04–R05.** [Build projected meshes from AS3](../flashVM/doc/AVM2_SPATIAL_RENDER.md). The native compiler resolves SWF 10 graphics classes and Vector conversions. CTest compares masked and near-clipped textured triangles before and after a detached replay.
+
 **0.3040 · R17.** [Skip unchanged desktop uploads around the 3D viewport](../flashVM/doc/MODEL_TEXTURE.md). The SDL compositor redraws every staged mesh and uploads only the changed bands of the two surrounding desktop layers.
 
 **0.3039.** [Skeleton, IK and GLES3 deformation](../ide/tutorials/viewer-3d-rig.md) and [Graphics coordinate expressions in XMM](../flashVM/doc/REGISTER_JIT_ROADMAP.md). Update FlashVM and desktop-view-as3.swf together.

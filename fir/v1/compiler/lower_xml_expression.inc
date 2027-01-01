@@ -25,6 +25,12 @@ int source_abc_vector_constructor(const char *name, const char *element)
             "a parameterized constructor requires Vector");
         return 0;
     }
+    /* EN: An implicit Vector has the same SWF10 gate as its explicit import.
+     * RU: Неявная фабрика Vector требует SWF10 так же, как её явный импорт. */
+    if (!strcmp(resolved, "Vector") || !strcmp(name, factory))
+    {
+        source_project_class_type(factory, &type, location, 0);
+    }
     const int wildcard = !strcmp(element, "*");
     if (!wildcard && strcmp(element, "int") && strcmp(element, "uint"))
     {
