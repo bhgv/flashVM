@@ -19,6 +19,15 @@ Filebytes: module
     # 0 при ошибке кодировки, -1 при отказе доступа к памяти.
     utf8: fn(src: array of byte): int;
 
+    Rows: con 256; # Byte-sized permutation / Индексы по одному байту.
+    KeyBytes: con Rows*1024; # Sort scratch bound / Память ключей сортировки.
+
+    # EN: Rank group byte + primary + TAB + secondary + LF records. Return
+    # dst length or -1 without changes. Only the primary key can descend.
+    # RU: Сортировать записи «байт группы, ключ, TAB, второй ключ, LF».
+    # Вернуть длину dst либо -1 без изменений. Убывание только первого ключа.
+    order: fn(src: array of byte, reverse: int, dst: array of byte): int;
+
     # EN: Match one expanded glob against a UTF-8 name; -1 selects the script fallback.
     # RU: Сопоставить одну раскрытую маску с UTF-8-именем; -1 — разбор в Limbo.
     matchName: fn(pattern, name: array of byte): int;

@@ -20,11 +20,11 @@ ViewerBase64Bytes: con ((2147483647 - 6) / 4) * 3;
 viewerentry(entry: Sys->Dir): string
 {
     name := entry.name;
-    if (!choosername(name)) {
+    if (name == "" || name == "." || name == ".." || len array of byte name > 255) {
         return "";
     }
     for (i := 0; i < len name; i++) {
-        if (name[i] < ' ') {
+        if (name[i] < ' ' || name[i] == '/') {
             return "";
         }
     }

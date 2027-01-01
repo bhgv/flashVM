@@ -1,5 +1,7 @@
 # Shared file dialog
 
+**0.3076.** For up to 256 matching entries the [directory service](../dis/app/desktop-file-page.b) passes all keys to [Filebytes.order](../../disVM/runtime/FILEBYTES.md). Directories come first. Only the selected column changes direction, with ascending names for ties. Sizes retain all 64 bits. When more rows match or acceleration is unavailable, the service feeds the collected rows to the heap and continues the same scan. The small-page formatter reuses repeated dates.
+
 **0.3075.** For text models and motions over 512 KiB the service validates the full [UTF-8 byte snapshot](../../disVM/runtime/FILEBYTES.md) before replying. The existing named channel carries the success prefix separately, then Text records of up to 512 KiB on scalar boundaries. Progress counts records including the prefix. STL, explicit binary requests and the portable fallback retain their handling. The full VFS snapshot and a receiver string still exist. Automatic bulk channel selection remains open.
 
 **0.3074.** The paired dialog test now passes with `woman-high` and independent motion in both JIT and interpreter. The [AVM2 header search](../../flashVM/doc/STRING_ENCODING_STORAGE.md) was fixed. Loading still assembles the complete text.

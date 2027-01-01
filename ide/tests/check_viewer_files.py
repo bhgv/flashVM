@@ -62,6 +62,11 @@ def main():
     with TemporaryDirectory(prefix="viewer-files-") as tmp:
         base = Path(tmp)
         ranked_pages(base)
+        overflow = base / "overflow"
+        overflow.mkdir()
+        for i in range(257):
+            (overflow / f"part{i:03d}.SMD").touch()
+            os.utime(overflow / f"part{i:03d}.SMD", (1709210096, 1709210096))
         (base / "limit.glb").write_bytes(b"\x00\xff\x80" * 262144)
         (base / "over.glb").write_bytes(b"x" * 786433)
         (base / "short.glb").write_bytes(b"\x00\xff")

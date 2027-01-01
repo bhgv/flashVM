@@ -1,8 +1,8 @@
 # Copyright (c) 2027 bhgv
-# EN: Read-only ranked VFS pages. Retain at most the offset, one page
-# and one lookahead row. All directory work runs on the Limbo service.
-# RU: Упорядоченные страницы VFS только для чтения. Хранить не более
-# смещения, страницы и одной следующей строки. Каталог читает служба Limbo.
+# EN: Read-only ranked VFS pages. Use a small permutation or retain the
+# offset and one page in a heap. The Limbo service owns the directory.
+# RU: Страницы VFS только для чтения. Использовать малую перестановку
+# либо хранить в куче смещение и страницу. Каталог читает служба Limbo.
 
 
 FileBatch: con 60; # Cached rows per request / Строк в окне кэша.
@@ -169,6 +169,110 @@ viewerdate(sys: Sys, seconds: int): string
 }
 
 
+# EN: Format one visible row. Derive the extension only if it was not
+# needed for sorting. Keep the original display name for opening the file.
+# RU: Сформировать видимую строку. Вычислить расширение, если оно ещё не
+# потребовалось при сортировке. Сохранить исходное имя для открытия.
+viewerrow(item: ref ViewerItem, date: string): string
+{
+    size := string item.size;
+    kind := item.kind;
+    if (item.folder) {
+        size = "-";
+        kind = "/";
+    } else if (kind == "") {
+        kind = viewerkind(item.name);
+    }
+    return item.name + "\t" + kind + "\t" + size + "\t" + date + "\n";
+}
+
+
+# EN: Find an extension within the last component. Ignore a leading dot.
+# RU: Найти расширение в последнем компоненте. Не учитывать начальную точку.
+viewerkind(name: string): string
+{
+    for (j := len name-1; j > 0 && name[j] != '/'; j--) {
+        if (name[j] == '.' && name[j-1] != '/') {
+            return viewerfold(name[j+1:]);
+        }
+    }
+    return "";
+}
+
+
+# EN: Use fixed-width decimal order for byte sizes and signed timestamps.
+# The unsigned timestamp bias preserves order across the Unix epoch.
+# RU: Равная ширина чисел сохраняет порядок размеров и времени. Сдвиг
+# временной метки позволяет сравнивать даты по обе стороны эпохи Unix.
+viewerkeys(item: ref ViewerItem, column: int): string
+{
+    group := "1";
+    if (item.folder) {
+        group = "0";
+    }
+    if (!column) {
+        return group + item.name + "\t\n";
+    }
+    key := item.kind;
+    if (column == 2 && !item.folder) {
+        key = string item.size;
+    } else if (column == 3) {
+        key = string (big item.stamp + big 2147483648);
+    }
+    if (column >= 2 && key != "") {
+        key = "0000000000000000000"[len key:] + key;
+    }
+    return group + key + "\t" + item.name + "\n";
+}
+
+
+# EN: Rank a small snapshot in one call. Return empty on refusal so the
+# original heap can process the same rows without another VFS read.
+# RU: Упорядочить небольшой снимок за один вызов. При отказе вернуть пустую
+# строку для передачи тех же записей в кучу без повторного обращения к VFS.
+viewerordered(sys: Sys, blocks: Filebytes, items: array of ref ViewerItem, offset, order: int): string
+{
+    if (offset >= len items) {
+        return string len items + "\n";
+    }
+    keys := "";
+    for (i := 0; i < len items; i++) {
+        if ((order >> 1) == 2 && items[i].size < big 0) {
+            return "";
+        }
+        keys += viewerkeys(items[i], order >> 1);
+    }
+    indices := array[len items] of byte;
+    if (blocks->order(array of byte keys, order & 1, indices) != len items) {
+        return "";
+    }
+    page := string len items + "\n";
+    date := "";
+    stamp := 0;
+    for (i = offset; i < len items && i-offset < FileBatch; i++) {
+        item := items[int indices[i]];
+        if (date == "" || stamp != item.stamp) {
+            stamp = item.stamp;
+            date = viewerdate(sys, stamp);
+        }
+        page += viewerrow(item, date);
+    }
+    return page;
+}
+
+
+# EN: Transfer previously collected rows into the bounded selection heap.
+# RU: Передать уже собранные строки в ограниченную кучу отбора.
+viewerflush(heap, items: array of ref ViewerItem, order: int): int
+{
+    count := 0;
+    for (i := 0; i < len items; i++) {
+        count = viewerretain(heap, count, order, items[i]);
+    }
+    return count;
+}
+
+
 # EN: Extract the page from the heap in reverse order. Serialize exact
 # names separately from type, 64-bit byte count and UTC date.
 # RU: Извлечь страницу из кучи в обратном порядке. Отделить точные
@@ -179,15 +283,7 @@ viewerpage(sys: Sys, heap: array of ref ViewerItem, count, offset, order, total:
     while (count > offset) {
         item := heap[0];
         count--;
-        {
-            size := string item.size;
-            kind := item.kind;
-            if (item.folder) {
-                size = "-";
-                kind = "/";
-            }
-            page = item.name + "\t" + kind + "\t" + size + "\t" + viewerdate(sys, item.stamp) + "\n" + page;
-        }
+        page = viewerrow(item, viewerdate(sys, item.stamp)) + page;
         if (count > offset) {
             viewersift(heap, count, order, heap[count]);
         }
@@ -228,6 +324,10 @@ viewerranked(sys: Sys, query: string, offset: int): string
         return "!";
     }
     heap := array[offset+FileBatch] of ref ViewerItem;
+    small: array of ref ViewerItem;
+    if (blocks != nil) {
+        small = array[Filebytes->Rows] of ref ViewerItem;
+    }
     count := 0;
     total := 0;
     remaining := ViewerMaxBatches;
@@ -307,23 +407,33 @@ viewerranked(sys: Sys, query: string, offset: int): string
                     continue;
                 }
                 kind := "";
-                if (!folder) {
-                    for (j := len name-1; j > 0; j--) {
-                        if (name[j] == '.') {
-                            kind = viewerfold(name[j+1:]);
-                            break;
-                        }
-                    }
+                if (!folder && (order >> 1) == 1) {
+                    kind = viewerkind(name);
                 }
                 total++;
                 if (total > ViewerMaxOffset) {
                     return "!";
                 }
                 item := ref ViewerItem(prefix + name, kind, entries[i].length, entries[i].mtime, folder);
+                if (small != nil) {
+                    if (total <= len small) {
+                        small[total-1] = item;
+                        continue;
+                    }
+                    count = viewerflush(heap, small, order);
+                    small = nil;
+                }
                 count = viewerretain(heap, count, order, item);
             }
         }
         fd = nil;
+    }
+    if (small != nil) {
+        page := viewerordered(sys, blocks, small[:total], offset, order);
+        if (page != "") {
+            return page;
+        }
+        count = viewerflush(heap, small[:total], order);
     }
     return viewerpage(sys, heap, count, offset, order, total);
 }

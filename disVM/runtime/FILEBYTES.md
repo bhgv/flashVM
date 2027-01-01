@@ -22,6 +22,10 @@ This prints `YWJj`. Use the generated interface matching the runtime. An older h
 
 `utf8(src: array of byte): int` checks an immutable caller snapshot in 1536-byte windows, revisiting up to three bytes at a boundary. Returns 1 for valid UTF-8 including empty input, NUL and supplementary characters, 0 for malformed sequences and −1 for access refusal. Rejects truncation, overlong encodings, surrogates and values above U+10FFFF. [Tests](../../ide/dis/tests/viewer-bytes.b) cover both window and record boundaries. The [sender](../../ide/dis/app/desktop-utf8.b) frames validated model bytes directly as Text.
 
+## Filebytes.order
+
+`order(src: array of byte, reverse: int, dst: array of byte): int` sorts records consisting of one group byte, primary key, TAB, secondary key and LF. Keys contain bytes 32–255. Comparison is bytewise. Groups and secondary keys are ascending. Nonzero reverse reverses only primary keys. Identical records retain input order. Each output byte is the corresponding zero-based source index. Accepts up to 256 rows and 262144 bytes per call. Returns the length of dst on success or −1 without modifying dst on failure. Overlap is permitted. [Implementation](filebytes_order.inc) · [Tests](../../ide/dis/tests/viewer-bytes.b).
+
 ## Filebytes.equal
 
 `equal(left, right: array of byte): int` compares the supplied slices exactly. Each can contain 0 through Filebytes->Block (1536) bytes. Return 1 for equality, 0 for different lengths or content, and −1 for an invalid extent or failed snapshot. A nil slice is empty. The caller retains both arrays and must keep them stable during the call. Each range is captured separately. A mismatch fails strict UTF-8 validation. On −1 the IDE compares the remaining bytes in Limbo.

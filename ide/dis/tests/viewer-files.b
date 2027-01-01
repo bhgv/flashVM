@@ -120,6 +120,10 @@ init(nil: ref Draw->Context, nil: list of string)
         viewerpage(sys, array[] of {wide}, 1, 0, 4, 1) != "1\nwide.obj\tobj\t8589934592\t2024-02-29 12:34\n") {
         raise "fail: wildcard limits or 64-bit size";
     }
+    # EN/RU: Last page after switching to the heap / Последняя страница после перехода к куче.
+    if (viewerlist(sys, "@1*.smd\n@BASE@/overflow", 256) != "257\npart000.SMD\tsmd\t0\t2024-02-29 12:34\n") {
+        raise "fail: heap overflow fallback";
+    }
     sys->print("PASS 45 sorted VFS pages, byte counts, UTC, masks and query bounds\n");
     nested := viewerlist(sys, "@0**/sh?p.{obj,stl}\n@MODEL_DIR@", 0);
     if (nested != "2\nchild/deeper/ship.OBJ\tobj\t7\t2024-02-29 12:34\nchild/ship.obj\tobj\t7\t2024-02-29 12:34\n" ||

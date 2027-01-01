@@ -70,6 +70,34 @@ checkutf8(blocks: Filebytes)
 }
 
 
+# EN: Check both directions, stable tie keys, overlap, a malformed final
+# field, and both sides of the byte-sized permutation boundary.
+# RU: Проверить направления, равные ключи, перекрытие, неверное последнее
+# поле и обе стороны границы байтовых индексов.
+checkorder(blocks: Filebytes)
+{
+    keys := array of byte "1b\tx\n0c\ty\n1a\tz\n1b\tx\n1b\tw\n";
+    out := array[5] of byte;
+    if (blocks->order(keys, 0, out) != 5 || int out[0] != 1 || int out[1] != 2 ||
+        int out[2] != 4 || int out[3] != 0 || int out[4] != 3 ||
+        blocks->order(keys[:len keys-1], 0, out) != -1 || int out[1] != 2 ||
+        blocks->order(keys, 1, keys[:5]) != 5 || int keys[0] != 1 || int keys[1] != 4 ||
+        int keys[2] != 0 || int keys[3] != 3 || int keys[4] != 2) {
+        raise "fail: order keys";
+    }
+    rows := "";
+    for (i := 0; i <= Filebytes->Rows; i++) {
+        rows += "0\t\n";
+    }
+    dst := array[Filebytes->Rows+1] of byte;
+    if (blocks->order(array of byte rows, 0, dst) != -1 ||
+        blocks->order(array of byte rows[3:], 0, dst[1:]) != Filebytes->Rows ||
+        int dst[Filebytes->Rows] != Filebytes->Rows-1) {
+        raise "fail: byte index boundary";
+    }
+}
+
+
 # EN: Read samples with the installed module and report the active route to the host.
 # RU: Прочитать образцы установленным модулем и сообщить хосту выбранный путь.
 init(nil: ref Draw->Context, nil: list of string)
@@ -86,6 +114,7 @@ init(nil: ref Draw->Context, nil: list of string)
     else {
         checkblocks(blocks);
         checkutf8(blocks);
+        checkorder(blocks);
         sys->print("native Filebytes\n");
     }
     (rc, source) := files->readbytes(sys, "input.bin", 4096);

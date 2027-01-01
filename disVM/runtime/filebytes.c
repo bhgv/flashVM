@@ -15,6 +15,8 @@
 #include "filebytes_table.h"
 #include <limits.h>
 #include <stddef.h>
+#undef qsort /* EN/RU: Use the C library comparator ABI / Соглашение функции сравнения С. */
+#include <stdlib.h>
 #include <string.h>
 
 
@@ -120,6 +122,7 @@ void Filebytes_encode64(void *frame)
 
 
 #include "filebytes_match.inc"
+#include "filebytes_order.inc"
 
 
 /* [GC:] EN: The frame roots a read-only input. Snapshot bounded windows,
