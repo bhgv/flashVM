@@ -9,6 +9,7 @@
 #include "../src/avm2/abc_ids.h"
 #include "../src/avm2/vector_value.hpp"
 #include "../src/avm2/register_jit/register_checkpoint.hpp"
+#include "../src/core/object_root_scope.hpp"
 #include "../src/jit/mode_internal.hpp"
 #include "flashvm/source_debug.h"
 #include "flashvm/raster.h"
@@ -98,6 +99,7 @@ FVM_Result install_source_probe(FVM_Context *context, void *)
 #include "avm2_register_invoke.inc"
 #include "avm2_register_invoke_verify.inc"
 #include "avm2_register_resume_paths.inc"
+#include "avm2_register_receivers.inc"
 
 
 /* EN: Inspect the frame between two dependent assignments and before the
@@ -298,7 +300,8 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_resumed_paths(require) || !verify_forward_paths(require) || !verify_dependent_invokes(require) || !verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
+    if (!verify_receivers(require) || !verify_resumed_paths(require) || !verify_forward_paths(require) ||
+        !verify_dependent_invokes(require) || !verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
         !verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||

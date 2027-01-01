@@ -48,6 +48,53 @@ static FVM_Result invoke_charge(Invocation &state, size_t last, FVM_ExecutionWor
 }
 
 
+/* EN: Test whether this property operation loads a result without arguments.
+ * RU: Определить чтение свойства без аргументов вызова. */
+static bool invoke_read(Opcode op)
+{
+    return op == GetProperty || op == GetPublicLate;
+}
+
+
+/* EN: Test whether the operation consumes a runtime key.
+ * RU: Определить операцию с ключом времени исполнения. */
+static bool invoke_late(Opcode op)
+{
+    return op == GetPublicLate || op == CallPublicLate || op == CallPublicLateVoid;
+}
+
+
+/* EN: Test whether the call discards its result.
+ * RU: Определить вызов без передачи результата. */
+static bool invoke_discards(Opcode op)
+{
+    return op == CallPropVoid || op == CallPublicLateVoid || op == CallSuperVoid;
+}
+
+
+/* [GC:] EN: Borrow count loads starting at first. Consecutive locals can be
+ * passed by address. Otherwise copy into the caller's bounded scratch array.
+ * RU: Заимствовать count загрузок от first. Соседние слоты передать по
+ * адресу, иначе скопировать в ограниченный временный массив владельца. */
+static const FVM_Value *invoke_arguments(const Instruction *first, const FVM_Value *locals, size_t count,
+                                         bool span, FVM_Value *scratch)
+{
+    if (!count)
+    {
+        return 0;
+    }
+    if (span)
+    {
+        return locals + first->index;
+    }
+    for (size_t i = 0; i < count; ++i)
+    {
+        invoke_operand(first[i], locals, scratch[i]);
+    }
+    return scratch;
+}
+
+
 /* [GC:] EN: Consume the producer once. The receiver returned by user code
  * needs its own root through the native call. Numbers enter the leaf in XMM0.
  * A miss has no drawing effects and leaves state.next just after the producer.
@@ -291,6 +338,35 @@ FVM_Result RegisterLoopFrame::chain(Invocation &state, const RegisterInvokeDraw 
 
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+FVM_Result RegisterLoopFrame::invoke_at(Invocation &state, size_t pc, const FVM_Value &receiver,
+                                         const FVM_Value &key, const FVM_Value *args, FVM_Value &result)
+{
+    Activation &activation = state.activation;
+    const Instruction &op = state.operations[pc];
+    const FVM_Result charged = invoke_charge(state, pc, activation.script_.work);
+    if (charged != FVM_OK)
+    {
+        return charged;
+    }
+    state.context->gc_background.frame = 0;
+    fvm_value_undefined(&result);
+    switch (op.opcode)
+    {
+    case GetProperty:
+        return activation.read_property(receiver, activation.script_.movie.properties[op.index], result);
+    case GetPublicLate:
+        return activation.public_property(op, receiver, key, 0, result);
+    case CallPublicLate: case CallPublicLateVoid:
+        return activation.call_late_property(receiver, key, op.arguments, args, result);
+    case CallStatic:
+        return activation.call_script(op.index, receiver, op.arguments, args, result, true);
+    default:
+        return activation.call_property(op, receiver, args, result);
+    }
+}
+
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
 {
     const bool draw = (plan & FVM_INVOKE_PLAN) != 0;
@@ -308,17 +384,26 @@ FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
     const size_t pc = draw ? suffix.producer : plan % FVM_READ_PCS;
     const Instruction *code = state.operations;
     const Instruction &op = code[pc];
-    const bool read = op.opcode == GetProperty || op.opcode == GetPublicLate;
-    const bool late = op.opcode == GetPublicLate || op.opcode == CallPublicLate || op.opcode == CallPublicLateVoid;
-    const bool discard = op.opcode == CallPropVoid || op.opcode == CallPublicLateVoid || op.opcode == CallSuperVoid;
-    const size_t count = read ? 0 : op.arguments;
+    const bool late = invoke_late(op.opcode);
+    const size_t count = invoke_read(op.opcode) ? 0 : op.arguments;
     const size_t start = pc - count;
     const size_t source = start - 1 - late;
-    const size_t first = draw ? suffix.first : source;
+    const size_t prefix = !draw && (plan & FVM_INVOKE_PREFIX) ? (plan / FVM_READ_PCS) & FVM_JIT_POLL_MASK : 0;
+    const size_t first = draw ? suffix.first : source - prefix;
     state.next = first;
     if (!direct_interval(state, pc + 1 - first))
     {
         return FVM_OK;
+    }
+    if (prefix)
+    {
+        const FVM_Result moved = moves(state, first, prefix);
+        if (moved != FVM_OK || state.next != source)
+        {
+            return moved;
+        }
+        ++state.context->execution_mode.stats.native_entries;
+        ++state.context->execution_mode.abc_register_regions;
     }
     Activation &activation = state.activation;
     const FVM_Value *locals = activation.locals_.begin();
@@ -342,53 +427,15 @@ FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
         return scalar(state, suffix, output, target);
     }
     FVM_Value scratch[FVM_INVOKE_SCRATCH], key, value;
-    const FVM_Value *args = 0;
     if (late)
     {
         invoke_operand(code[source + 1], locals, key);
     }
-    if (count)
-    {
-        if (draw ? suffix.span : (plan & FVM_INVOKE_SPAN) != 0)
-        {
-            args = locals + code[start].index;
-        }
-        else
-        {
-            for (size_t i = 0; i < count; ++i)
-            {
-                invoke_operand(code[start + i], locals, scratch[i]);
-            }
-            args = scratch;
-        }
-    }
+    const FVM_Value *args = invoke_arguments(code + start, locals, count,
+        draw ? suffix.span : (plan & FVM_INVOKE_SPAN) != 0, scratch);
     FVM_ExecutionWorkScope &work = activation.script_.work;
-    FVM_Result status = invoke_charge(state, pc, work);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    state.context->gc_background.frame = 0;
-    const FVM_Value &receiver = target;
-    fvm_value_undefined(&value);
-    if (read)
-    {
-        status = late ? activation.public_property(op, receiver, key, 0, value) :
-            activation.read_property(receiver, activation.script_.movie.properties[op.index], value);
-    }
-    else if (late)
-    {
-        status = activation.call_late_property(receiver, key, count, args, value);
-    }
-    else if (op.opcode == CallStatic)
-    {
-        status = activation.call_script(op.index, receiver, count, args, value, true);
-    }
-    else
-    {
-        status = activation.call_property(op, receiver, args, value);
-    }
-    if (status != FVM_OK || discard)
+    FVM_Result status = invoke_at(state, pc, target, key, args, value);
+    if (status != FVM_OK || invoke_discards(op.opcode))
     {
         return status;
     }

@@ -13,6 +13,25 @@ static bool invoke_load(Opcode op)
 }
 
 
+/* EN: Validate the loads in [start, end). Report whether their values can be
+ * borrowed as a single span. Scattered actuals fit the existing scratch area.
+ * RU: Проверить загрузки в [start, end). Указать возможность заимствования
+ * общего диапазона. Разрозненные аргументы должны помещаться во временный буфер. */
+static bool invoke_actuals(const Instruction *code, size_t start, size_t end, bool &span)
+{
+    span = true;
+    for (size_t i = start; i < end; ++i)
+    {
+        if (!invoke_load(code[i].opcode))
+        {
+            return false;
+        }
+        span = span && code[i].opcode == GetLocal && code[i].index == code[start].index + (i - start);
+    }
+    return span || end - start <= FVM_INVOKE_SCRATCH;
+}
+
+
 /* EN: Discover all actuals before the call at pc. Contiguous locals require
  * no scratch. Larger scattered lists retain their ordinary handlers.
  * RU: Найти аргументы перед вызовом в pc. Соседние слоты не требуют копии.
@@ -32,16 +51,7 @@ static bool invoke_sources(const Instruction *code, size_t pc, size_t floor, siz
     {
         return false;
     }
-    span = true;
-    for (size_t i = start; i < pc; ++i)
-    {
-        if (!invoke_load(code[i].opcode))
-        {
-            return false;
-        }
-        span = span && code[i].opcode == GetLocal && code[i].index == code[start].index + (i - start);
-    }
-    return span || count <= FVM_INVOKE_SCRATCH;
+    return invoke_actuals(code, start, pc, span);
 }
 
 

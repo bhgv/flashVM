@@ -107,6 +107,19 @@ struct RegisterLoopFrame
     static FVM_Result invoke(Invocation &state, unsigned int plan);
 
 
+    /* [GC:] EN: Charge and dispatch the property instruction at pc in state.
+     * The owner retains receiver, key and args until result is delivered.
+     * RU: Списать работу и выполнить команду свойства в pc кадра state.
+     * Владелец удерживает receiver, key и args до получения result. */
+    static FVM_Result invoke_at(Invocation &state, size_t pc, const FVM_Value &receiver, const FVM_Value &key,
+                                const FVM_Value *args, FVM_Value &result);
+
+
+    /* [GC:] EN: Carry the receiver from its producer to the consuming property operation.
+     * RU: Передать вычисленного получателя из источника в операцию-потребитель. */
+    static FVM_Result invoke_receiver(Invocation &state, unsigned int plan);
+
+
     /* [GC:] EN: Execute a guarded callstatic with its consumer. Only output contains scratch data.
      * RU: Выполнить проверенный callstatic с потребителем. Временные данные находятся в output. */
     static FVM_Result scalar(Invocation &state, const RegisterInvokeDraw &plan,
@@ -297,6 +310,7 @@ static unsigned long register_work_left(const FVM_Context &context)
 #include "register_loop_resume.inc"
 #include "register_direct_runtime.inc"
 #include "register_invoke_runtime.inc"
+#include "register_receiver_runtime.inc"
 
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */

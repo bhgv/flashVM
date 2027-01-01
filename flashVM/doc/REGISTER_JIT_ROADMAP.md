@@ -13,9 +13,9 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3116
+## Remaining work after v0.3125
 
-1. Support computed receivers and account for getters and user conversions.
+1. Extend computed receivers to chains with computed arguments. Preserve getters and user conversions.
    Carry inlined call state through loop checkpoints and extend mixed regions
    with loops and field operations. Measure cold compilation of hot methods.
 2. Share checked IR and exit descriptions between emitters. Specify the
@@ -2037,6 +2037,34 @@ Two Linux x64 Release builds and three modes alternated on one CPU. Each sample 
 | Own element | 0.7263 | 0.6191 | 0.3978 | 1.83× | 1.56× | 1.02× |
 | Hole | 1.8079 | 1.7352 | 1.5702 | 1.15× | 1.11× | 3.64× |
 | String comparison | 0.8800 | 0.7938 | 0.8106 | 1.09× | 0.98× | 1.02× |
+
+### v0.3125 · Computed receivers and call setup on x64
+
+One native entry can read a property or call a method and then use the computed receiver. An optional local copy is published before reading the remaining arguments. Ordinary calls can include preceding load/store pairs for compiler temporaries. Consecutive actuals borrow their live frame slots. [Plan](../src/avm2/register_jit/register_receiver_plan.inc) · [Runtime](../src/avm2/register_jit/register_receiver_runtime.inc).
+
+Short paths and existing numeric entries remain available. A getter that enables observation, spends the available work, or returns a value for generic dispatch leaves its result and resumes immediately after the getter. A side exit after the second call goes to its original consumer. [Checks](../tests/avm2_register_receivers.inc) cover every work cutoff, call order, transient receivers, local aliases and an exception handler covering only the second call.
+
+Two Linux x64 Release builds based on v0.3120 alternated on one CPU. Each sample executed 1,001 iterations. There were 601 pairs per case and mode, for 18,030 measurements. Times are warm execution medians in ms. The final column is the median paired previous/current register JIT ratio.
+
+| Case | Interpreter | Stack | Register | I / R | S / R | Previous R / current R |
+|---|---:|---:|---:|---:|---:|---:|
+| Getter and method | 3.3299 | 3.3726 | 3.2952 | 1.01× | 1.02× | 1.01× |
+| Method result and runtime call | 3.9255 | 3.7649 | 3.5072 | 1.12× | 1.07× | 1.04× |
+| Runtime property and method | 2.8620 | 2.5986 | 2.5065 | 1.14× | 1.04× | 1.07× |
+| Transfers and method | 1.1138 | 1.1245 | 1.0398 | 1.07× | 1.08× | 0.96× |
+| String fallback | 3.0706 | 3.1337 | 3.1947 | 0.96× | 0.98× | 0.97× |
+
+First compilation of the single ABC method was measured separately from plan selection through caching. SWF loading and script execution are outside this time. Medians in ms.
+
+| Case | Stack before → after | Register before → after |
+|---|---:|---:|
+| Getter and method | 0.0275 → 0.0285 | 0.0554 → 0.0607 |
+| Method result and runtime call | 0.0275 → 0.0289 | 0.0587 → 0.0620 |
+| Runtime property and method | 0.0279 → 0.0293 | 0.0554 → 0.0601 |
+| Transfers and method | 0.0268 → 0.0281 | 0.0574 → 0.0605 |
+| String fallback | 0.0271 → 0.0279 | 0.0555 → 0.0616 |
+
+[IDE tab replay](../../ide/as3/MEASURE.md).
 
 ## 2. Establish the shared porting contract
 

@@ -2163,6 +2163,21 @@ The same x64 FlashVM binary with the v0.3116 changes and the same DisVM ran two 
 
 The register-mode median number of MouseDown VM steps was 1689 before and 1564 after. Median MouseDown fell from 0.665 to 0.613 ms. The previous/current ratio for the register-mode full median was 0.994×. Listener delivery accounted for 242.338 ms of the 242.399 ms maximum register-mode MouseDown. Event preparation took 0.060 ms.
 
+## v0.3125 · Computed receivers and temporary arguments
+
+Both builds use FlashVM v0.3120, the same DisVM and one prebuilt IDE SWF with the direct tab index. Build B adds the x64 changes. Linux x64 Release, software SDL, one CPU per test process. Four A B B A passes of 3,660 switches between /Entry.as3 and /tools/scale.as3 produced 14,640 image matches. After warmup, 2,380 samples per build and mode retain equal numbers of both directions. [Replay](../tests/check_as3_source_tabs.py).
+
+| Build | Mode | Full median | p95 | p99 | MouseDown median | MouseDown p95 | MouseDown max | Interpreter / mode |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| A | Interpreter | 8.665 | 22.851 | 43.495 | 0.581 | 2.771 | 138.528 | 1.000× |
+| A | Stack | 8.856 | 25.326 | 55.344 | 0.619 | 3.103 | 58.334 | 0.978× |
+| A | Register | 8.954 | 24.377 | 48.632 | 0.618 | 2.929 | 71.004 | 0.968× |
+| B | Interpreter | 8.955 | 25.460 | 52.441 | 0.568 | 3.177 | 82.528 | 1.000× |
+| B | Stack | 9.312 | 26.570 | 52.056 | 0.552 | 3.222 | 58.422 | 0.962× |
+| B | Register | 9.364 | 27.656 | 53.361 | 0.597 | 3.323 | 277.537 | 0.956× |
+
+Times are in ms. There were no compilations in the retained samples. The register-mode native entry counter increased by 123761 across 2,380 switches. The counter includes the new regions. The previous/current full median ratio was 0.956×.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

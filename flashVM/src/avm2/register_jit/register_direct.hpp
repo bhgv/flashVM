@@ -26,8 +26,17 @@ struct RegisterDirectSite
     fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
 
 
-    /* EN: A tested property read keeps a third edge to its post-getter store.
-     * RU: При проверке свойства сохранить третий выход к записи после геттера. */
+    /* EN: Identify a computed receiver plan, whose first effect has a separate resume label.
+     * RU: Определить план с вычисленным получателем и отдельной меткой после первого эффекта. */
+    bool computed_receiver() const
+    {
+        return call && (leaf & (FVM_INVOKE_LOCAL | FVM_INVOKE_PLAN | FVM_INVOKE_RECEIVER)) ==
+            (FVM_INVOKE_LOCAL | FVM_INVOKE_RECEIVER);
+    }
+
+
+    /* EN: Count the ordinary continuations for all partially completed operations.
+     * RU: Посчитать штатные продолжения для частично выполненных операций. */
     size_t routes() const
     {
         if (!branch)
@@ -37,6 +46,10 @@ struct RegisterDirectSite
         if (call && (leaf & FVM_INVOKE_LOCAL) && (leaf & FVM_INVOKE_TEST))
         {
             return 3;
+        }
+        if (computed_receiver())
+        {
+            return exit == call + 1 ? 2 : 3;
         }
         return !call && (leaf & FVM_READ_LOCAL) && (leaf & (FVM_READ_BRANCH | FVM_READ_EQUAL)) ? 3 : 2;
     }
@@ -77,6 +90,13 @@ struct RegisterInvokeDraw
 /* [GC:] EN: Execute a call plan on frame. Restore operands only on a side exit.
  * RU: Выполнить вызов в frame. Восстановить операнды только при побочном выходе. */
 FVM_Result enter_register_invoke(FVM_JitInvocation *frame, unsigned int plan);
+
+
+/* [GC:] EN: Produce and then consume a computed receiver in frame. The plan
+ * encodes the producer PC, distance to the consumer and borrowed spans.
+ * RU: Вычислить и использовать получателя в frame. План задаёт позицию
+ * источника, расстояние до потребителя и диапазоны заимствуемых аргументов. */
+FVM_Result enter_register_receiver(FVM_JitInvocation *frame, unsigned int plan);
 
 
 /* [GC:] EN: Private unboxed output. Discard the whole record on a guard miss.

@@ -1,0 +1,280 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Check stack-free x64 receiver composition and local transfers at every work limit.
+ * RU: Проверить вычисление получателей и локальные пересылки x64 на каждой границе работы.
+ */
+
+
+/* EN: Select the original receiver path and its observable effects.
+ * RU: Выбрать исходный путь получателя и его наблюдаемые эффекты. */
+enum ReceiverCase
+{
+    ReceiverGetter,    /* Native getter returns a receiver for a named method. */
+    ReceiverSaved,     /* Runtime method key, with the returned receiver also passed as an argument. */
+    ReceiverKey,       /* Runtime property key supplies a receiver for a named method. */
+    ReceiverPrimitive, /* Getter returns a String and continues with AS3 coercion. */
+    ReceiverThrow,     /* The consuming method raises an exception. */
+    ReceiverPrefix,    /* Ordinary call after ordered copies to temporary locals. */
+    ReceiverResume,    /* The getter enables observation before the consuming call. */
+    ReceiverField,     /* A second getter uses a temporary receiver. */
+    ReceiverCount      /* Number of scenarios. */
+};
+
+
+/* EN: Track host effects and receiver identity, including transient receivers.
+ * RU: Считать эффекты хоста и сверять идентичность, в том числе временного получателя. */
+struct ReceiverProbe
+{
+    ReceiverCase scenario;  /* Original operand arrangement. */
+    FVM_Object *target;     /* Last produced identity. GC roots live in the guest frame or fixture. */
+    unsigned long reads;    /* Successful getter or factory entries. */
+    unsigned long calls;    /* Consumer entries. */
+    bool transient;        /* Produce a receiver without a persistent root. */
+};
+
+
+/* EN: Check the original operands and return or throw 42.
+ * RU: Проверить исходные операнды и вернуть либо выбросить 42. */
+FVM_Result receiver_finish(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv,
+                           FVM_Value *out, void *data)
+{
+    ReceiverProbe &probe = *static_cast<ReceiverProbe *>(data);
+    ++probe.calls;
+    if (self != probe.target || argc != (probe.transient ? 0U : 1U))
+    {
+        return FVM_ERROR;
+    }
+    if (argc && (probe.scenario == ReceiverSaved ?
+        argv[0].type != FVM_VALUE_OBJECT || argv[0].object != self :
+        argv[0].type != FVM_VALUE_NUMBER || argv[0].number != 41))
+    {
+        return FVM_ERROR;
+    }
+    if (probe.transient)
+    {
+        FVM_Value marker;
+        if (fvm_object_get(context, self, "marker", &marker) != FVM_OK ||
+            marker.type != FVM_VALUE_NUMBER || marker.number != 9)
+        {
+            return FVM_ERROR;
+        }
+    }
+    fvm_value_number(out, 42);
+    return probe.scenario == ReceiverThrow ? fvm_exception_raise(context, out) : FVM_OK;
+}
+
+
+/* [GC:] EN: Return a fixture receiver or create one that has no persistent root.
+ * RU: Вернуть получателя теста либо создать нового без постоянного корня. */
+FVM_Result receiver_produce(FVM_Context *context, FVM_Object *, unsigned int argc, const FVM_Value *,
+                            FVM_Value *out, void *data)
+{
+    ReceiverProbe &probe = *static_cast<ReceiverProbe *>(data);
+    if (argc)
+    {
+        return FVM_ERROR;
+    }
+    ++probe.reads;
+    if (probe.scenario == ReceiverPrimitive)
+    {
+        return fvm_value_string(out, "X");
+    }
+    if (probe.transient)
+    {
+        FVM_Value marker;
+        fvm_value_number(&marker, 9);
+        FVM_Result ready = fvm_object_create(context, &probe.target);
+        if (ready != FVM_OK)
+        {
+            return ready;
+        }
+        FVM_ObjectRootScope root(context, probe.target);
+        probe.target->resource_kind = FVM_RESOURCE_OBJECT;
+        ready = fvm_object_set(context, probe.target, "marker", &marker);
+        if (ready == FVM_OK)
+        {
+            ready = fvm_object_define_accessor_rooted(context, probe.target, "recv", receiver_finish, 0, data, 0);
+        }
+        if (ready != FVM_OK)
+        {
+            return ready;
+        }
+    }
+    if (probe.scenario == ReceiverResume)
+    {
+        fvm_debug_set_checkpoint_probe(context, idle_probe, 0);
+    }
+    fvm_value_undefined(out);
+    out->type = FVM_VALUE_OBJECT;
+    out->object = probe.target;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Install the test object and its callbacks. Host data outlives playback.
+ * RU: Установить объект и обработчики. Данные хоста живут до конца воспроизведения. */
+FVM_Result receiver_setup(FVM_Context *context, void *data)
+{
+    ReceiverProbe &probe = *static_cast<ReceiverProbe *>(data);
+    FVM_Result ready = fvm_object_create(context, &probe.target);
+    if (ready != FVM_OK)
+    {
+        return ready;
+    }
+    FVM_Value fixture;
+    probe.target->resource_kind = FVM_RESOURCE_OBJECT;
+    fvm_value_undefined(&fixture);
+    fixture.type = FVM_VALUE_OBJECT;
+    fixture.object = probe.target;
+    ready = fvm_set_global(context, "styxTerminal", &fixture);
+    if (ready == FVM_OK)
+    {
+        ready = fvm_object_define_method_rooted(context, fixture.object, "recv", receiver_finish, data, 0);
+    }
+    if (ready == FVM_OK)
+    {
+        ready = fvm_object_define_method_rooted(context, fixture.object, "previewPaneDrag", receiver_produce, data, 0);
+    }
+    if (ready == FVM_OK)
+    {
+        ready = fvm_object_define_accessor_rooted(context, fixture.object, "computed", receiver_produce, 0, data, 0);
+    }
+    return ready;
+}
+
+
+/* EN: Build one real ABC method. Larger rounds repeat the same already compiled region.
+ * RU: Собрать один настоящий метод ABC. При больших rounds повторять готовый участок. */
+Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
+{
+    const unsigned char version[] = {16, 0, 46, 0, 0, 0, 0};
+    Bytes abc(version, version + sizeof(version));
+    const char *names[] = {"trace", "StyxTerminal", "computed", "previewPaneDrag", "recv", "charCodeAt", "start", "flashvm"};
+    const unsigned int names_count = sizeof(names) / sizeof(*names);
+    u30(abc, names_count + 1);
+    for (unsigned int i = 0; i < names_count; ++i)
+    {
+        string(abc, names[i]);
+    }
+    const unsigned char spaces[] = {3, 0x16, 0, 0x16, 8, 2, 1, 1};
+    append(abc, spaces);
+    u30(abc, names_count + 1);
+    for (unsigned int i = 1; i < names_count; ++i)
+    {
+        const unsigned char qname[] = {7, static_cast<unsigned char>(i == 2 ? 2 : 1), static_cast<unsigned char>(i)};
+        append(abc, qname);
+    }
+    const unsigned char tail[] = {0x1b, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1};
+    append(abc, tail);
+    const unsigned char init[] = {0xd0, 0x30, 0x60, 2, 0xd5, 0x24, 0, 0xd7};
+    Bytes code(init, init + sizeof(init));
+    if (rounds > 1)
+    {
+        const unsigned char start[] = {0x5d, 1, 0x2c, 7, 0x4f, 1, 1};
+        append(code, start);
+    }
+    const size_t head = code.size();
+    if (scenario == ReceiverPrefix)
+    {
+        const unsigned char prefix[] = {0xd1, 0xd6, 0x24, 41, 0x63, 4, 0xd2, 0x62, 4, 0x46, 5, 1};
+        append(code, prefix);
+    }
+    else if (scenario == ReceiverSaved)
+    {
+        const unsigned char saved[] = {0xd1, 0x46, 4, 0, 0xd6, 0xd2, 0x2c, 5, 0xd2, 0x46, 8, 1};
+        append(code, saved);
+    }
+    else if (scenario == ReceiverField)
+    {
+        const unsigned char read[] = {0xd1, 0x66, 3, 0x66, 5};
+        append(code, read);
+    }
+    else
+    {
+        code.push_back(0xd1);
+        if (scenario == ReceiverKey)
+        {
+            const unsigned char key[] = {0x2c, 3};
+            append(code, key);
+        }
+        const bool primitive = scenario == ReceiverPrimitive;
+        const unsigned char access[] = {0x66, static_cast<unsigned char>(scenario == ReceiverKey ? 8 : 3),
+            0x24, static_cast<unsigned char>(primitive ? 0 : 41),
+            0x46, static_cast<unsigned char>(primitive ? 6 : 5), 1};
+        append(code, access);
+    }
+    const size_t consumer = code.size() - 3;
+    const unsigned char save[] = {0x63, 5};
+    append(code, save);
+    if (rounds > 1)
+    {
+        const unsigned char count[] = {0xc2, 3, 0xd3};
+        append(code, count);
+        repeat(code, head, rounds);
+    }
+    const unsigned char result[] = {0x5d, 1, 0x62, 5, 0x4f, 1, 1, 0x47};
+    append(code, result);
+    const size_t handler = code.size();
+    if (scenario == ReceiverThrow)
+    {
+        const unsigned char caught[] = {0x63, 5, 0xd0, 0x30, 0x5d, 1, 0x62, 5, 0x4f, 1, 1, 0x47};
+        append(code, caught);
+    }
+    body(abc, 0, 3, 6, 0, 1, &code[0], code.size());
+    if (scenario == ReceiverThrow)
+    {
+        abc.resize(abc.size() - 2);
+        u30(abc, 1);
+        u30(abc, consumer);
+        u30(abc, consumer + 3);
+        u30(abc, handler);
+        u30(abc, 0);
+        u30(abc, 0);
+        u30(abc, 0);
+    }
+    return movie(abc, 0);
+}
+
+
+/* EN: Compare effects, result and charged work at every interruption point.
+ * RU: Сверить эффекты, результат и списанную работу на каждой границе прерывания. */
+bool verify_receivers(bool require)
+{
+    for (int id = 0; id < ReceiverCount; ++id)
+    {
+        const ReceiverCase scenario = static_cast<ReceiverCase>(id);
+        const bool transient = scenario == ReceiverField;
+        const Bytes swf = receiver_movie(scenario, 1);
+        ReceiverProbe effect = {scenario, 0, 0, 0, transient};
+        const Outcome complete = play(swf, Modes[0], 0, receiver_setup, &effect);
+        const bool primitive = scenario == ReceiverPrimitive;
+        const bool direct = !primitive && scenario != ReceiverResume;
+        const std::string expected = primitive ? "88" : "42";
+        if (complete.status != FVM_OK || complete.lines != std::vector<std::string>(1, expected) ||
+            effect.reads != (scenario == ReceiverPrefix ? 0UL : 1UL) || effect.calls != (primitive ? 0UL : 1UL))
+        {
+            std::fprintf(stderr, "receiver fixture %d status %d error %.0f work %lu reads %lu calls %lu\n",
+                id, complete.status, complete.error, complete.work, effect.reads, effect.calls);
+            return false;
+        }
+        for (unsigned long limit = 0; limit <= complete.work; ++limit)
+        {
+            ReceiverProbe reference = {scenario, 0, 0, 0, transient};
+            const Outcome ref = play(swf, Modes[0], limit, receiver_setup, &reference);
+            for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
+            {
+                ReceiverProbe observed = {scenario, 0, 0, 0, transient};
+                const Outcome out = play(swf, Modes[mode], limit, receiver_setup, &observed);
+                if (out.status != ref.status || out.work != ref.work || out.lines != ref.lines ||
+                    reference.reads != observed.reads || reference.calls != observed.calls ||
+                    (require && !limit && mode == 2 && direct != (out.regions != 0)))
+                {
+                    std::fprintf(stderr, "receiver %d limit %lu mode %lu status %d/%d work %lu/%lu regions %lu\n",
+                        id, limit, static_cast<unsigned long>(mode), out.status, ref.status, out.work, ref.work,
+                        out.regions);
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}

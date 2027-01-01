@@ -1,5 +1,7 @@
 # Global project help
 
+**v0.3125 · Computed x64 receivers.** Property operations share a computed receiver, and ordinary calls can include their local argument staging. [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
+
 **0.3124 · IDE.** [Stag beetle and scorpion](../ide/as3/models/README.md). Test a six-legged and an eight-legged walk. Switch to a defensive display with Clip+.
 
 **0.3123 · IDE.** [Inter-Quake Export animation](../ide/tutorials/viewer-motion.md). Play standalone IQE motions and switch between clips of the same snapshot with Clip+.

@@ -64,6 +64,9 @@ static bool starts_before(const RegisterDirectSite &a, const RegisterDirectSite 
 }
 
 
+#include "register_receiver_plan.inc"
+
+
 /* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
  * A branch into the middle still has all the ordinary instruction labels.
  * RU: Выбирать локальные операнды или числовые константы и прямого потребителя. При переходе
@@ -192,6 +195,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     sites.swap(expressions);
     fill_invoke_gaps(movie, method, parent, group, bytes, code, sites, actions);
     fill_assignment_gaps(parent, group, bytes, code, method.length, gates, sites, actions);
+    fill_receiver_calls(movie, method, code, gates, sites, actions);
     if (!extended.empty())
     {
         fvm_detail::vector<RegisterDirectSite> ordered(extended.size() + sites.size());
@@ -216,7 +220,14 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
 {
     FVM_JitAction &entry = code.actions[index];
     entry.offset = index++;
-    if (site.call && (site.leaf & FVM_INVOKE_LOCAL))
+    if (site.computed_receiver())
+    {
+        const unsigned int plan = static_cast<unsigned int>(site.branch - 1) |
+            (static_cast<unsigned int>(site.call + 1 - site.branch) * FVM_READ_PCS) |
+            (site.leaf & (FVM_INVOKE_SPAN | FVM_INVOKE_SOURCE_SPAN));
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_receiver>, plan));
+    }
+    else if (site.call && (site.leaf & FVM_INVOKE_LOCAL))
     {
         const unsigned int plan = site.leaf & FVM_INVOKE_PLAN ? site.leaf :
             (site.leaf & ~(FVM_READ_PCS - 1U)) | static_cast<unsigned int>(site.call);
