@@ -1,5 +1,7 @@
 # Global project help
 
+[FRECallObjectMethod: native ByteArray operations](../flashVM/doc/FRECALLOBJECTMETHOD.md)
+
 [Native GLB model import](../flashVM/doc/FVM_BITMAP_SET_MODEL_GLB.md)
 
 [ModelIO · Merge GLB scene geometry](../common/modelio/doc/modelio_gltf_decode_scene_geometry.md)

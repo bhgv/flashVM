@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[FRECallObjectMethod: native ByteArray operations](FRECALLOBJECTMETHOD.md)
+
 [fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.md)
 
 [PCM through DisVM VFS](STYX_RPC_PCM.md) · [open](FVM_STYXRPC_PCM_OPEN.md) · [recv](FVM_STYXRPC_PCM_RECV.md) · [send](FVM_STYXRPC_PCM_SEND.md) · [output](FVM_STYXRPC_PCM_OUTPUT.md) · [close](FVM_STYXRPC_PCM_CLOSE.md)

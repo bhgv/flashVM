@@ -7,6 +7,7 @@
 #include "amf3.hpp"
 #include "amf_contracts.hpp"
 #include "byte_array.hpp"
+#include "byte_array_integer.hpp"
 #include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "core_members.hpp"
@@ -120,6 +121,31 @@ uint64_t encode_number(Codec codec, double number)
     return static_cast<unsigned long>(number);
 }
 }
+
+/* EN/RU: Contract/Договор — byte_array_integer.hpp. */
+bool byte_array_integer_method(const FVM_Value &key, ByteArrayIntegerMethod &out)
+{
+    const Member *member = find_method(key);
+    if (!member || (member->codec != Boolean && member->codec != Signed && member->codec != Unsigned))
+    {
+        return false;
+    }
+    out.width = member->width;
+    out.input = member->input;
+    out.boolean = member->codec == Boolean;
+    out.signed_word = member->codec == Signed;
+    return true;
+}
+
+
+/* EN/RU: Contract/Договор — byte_array_integer.hpp. */
+void decode_byte_integer(const ByteArrayIntegerMethod &method, uint64_t bits, FVM_Value &out)
+{
+    const Member member = {0, method.boolean ? Boolean : method.signed_word ? Signed : Unsigned,
+        0, static_cast<unsigned int>(method.width), true};
+    decode_number(member,bits,out);
+}
+
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 ByteArray *byte_array(FVM_Context *context, const FVM_Value &value)

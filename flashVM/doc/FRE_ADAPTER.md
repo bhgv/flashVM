@@ -134,6 +134,8 @@ An owner-local ordinary Object with the original built-in Object prototype, no c
 
 [FRENewObject](FRENEWOBJECT.md) creates a local ByteArray; [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) changes length, position, objectEncoding and endian; [FREGetObjectProperty](FREGETOBJECTPROPERTY.md) also reads bytesAvailable. After resizing, use the existing FREAcquireByteArray/FREReleaseByteArray. No shared-memory access, guest execution or arbitrary class construction.
 
+[FRECallObjectMethod](FRECALLOBJECTMETHOD.md) dispatches 12 built-in integer/Boolean methods on a local ByteArray without guest execution. General method dispatch, guest exceptions and remote tokens remain open.
+
 ## v0.2989 — Construct BitmapData
 
 [FRENewObject](FRENEWOBJECT.md) creates a bounded solid BitmapData with exact width, height, transparency and ARGB primitives. Uses the existing native RGBA storage and [FREAcquireBitmapData2](FREACQUIREBITMAPDATA2.md) for edits, without guest property dispatch. Pixels survive callback return when the result is returned to its caller.

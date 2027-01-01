@@ -262,6 +262,20 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
+/* [GC:] EN: Call an admitted native integer/Boolean ByteArray method on a
+ * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
+ * are current callback tokens. No guest code or coercion. result is
+ * optional; writes return a null token. On refusal neither output nor
+ * cursor/data changes; thrownException is never written by this subset.
+ * RU: Вызвать допущенный целочисленный/логический метод полного локального
+ * ByteArray владельца. Точное имя UTF-8 methodName с нулём, argc/argv —
+ * токены текущего вызова. Без кода гостя и преобразований. result
+ * необязателен; запись возвращает null. При отказе выходы, курсор и данные
+ * неизменны; thrownException этот профиль не записывает. */
+FVM_API FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
+    uint32_t argc, FREObject argv[], FREObject *result, FREObject *thrownException);
+
+
 #ifdef __cplusplus
 }
 #endif

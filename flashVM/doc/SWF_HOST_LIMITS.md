@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.2993 · R55.** [FRECallObjectMethod: native ByteArray operations](FRECALLOBJECTMETHOD.md): 12 exact integer/Boolean methods, endian, atomic growth and result-token boundaries; guest execution and full AIR compatibility remain open.
+
 **0.2990** · [R55 · BitmapData from FRE](FRENEWOBJECT.md): bounded local bitmap without guest execution; general method API and ExtensionContext remain open.
 
 **0.2988 · R17 / ModelIO (deferred).** [Merged GLB scene geometry](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.md): one parse, contiguous arrays preserving instance/material ranges and peak budget. SWF viewer bridge remains open.

@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[FRECallObjectMethod: встроенные операции ByteArray](FRECALLOBJECTMETHOD.ru.md)
+
 [fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.ru.md)
 
 [PCM через VFS DisVM](STYX_RPC_PCM.ru.md) · [open](FVM_STYXRPC_PCM_OPEN.ru.md) · [recv](FVM_STYXRPC_PCM_RECV.ru.md) · [send](FVM_STYXRPC_PCM_SEND.ru.md) · [output](FVM_STYXRPC_PCM_OUTPUT.ru.md) · [close](FVM_STYXRPC_PCM_CLOSE.ru.md)

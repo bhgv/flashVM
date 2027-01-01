@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[FRECallObjectMethod: встроенные операции ByteArray](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md)
+
 [Нативный импорт GLB](../flashVM/doc/FVM_BITMAP_SET_MODEL_GLB.ru.md)
 
 [ModelIO · Объединение GLB-сцены](../common/modelio/doc/modelio_gltf_decode_scene_geometry.ru.md)
