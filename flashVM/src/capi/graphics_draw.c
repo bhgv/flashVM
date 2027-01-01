@@ -3,6 +3,9 @@
  * RU: Атомарная эталонная отрисовка цвета поверх общей геометрии и AGAL.
  */
 #include "graphics_draw_private.h"
+#include "graphics_preview_draw.h"
+#include <stdint.h>
+#include <float.h>
 #include "graphics_program_private.h"
 #include "graphics_acceleration.h"
 #include <limits.h>
@@ -280,10 +283,16 @@ FVM_Result fvm_draw_triangles_scratch(FvmDrawTarget *target, FVM_GraphicsHandle 
 }
 
 
-/* EN/RU: Contract/Договор — graphics_draw.h. */
-FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice *device,
+#include "graphics_preview_draw.inc"
+
+
+/* EN: Draw count triangles from indices starting at first_index, or a checked
+ * private packed span. Both paths use the same device scratch and work callback.
+ * RU: Вывести count треугольников по indices с first_index либо из проверенного
+ * packed. Оба пути используют общие буферы устройства и учёт work с work_state. */
+static FVM_Result draw_surface(FVM_GraphicsDevice *device,
     FVM_GraphicsHandle indices, size_t first_index, size_t count,
-    FVM_GraphicsDrawWork work, void *work_state)
+    FVM_GraphicsDrawWork work, void *work_state, const unsigned char *packed)
 {
     FvmDrawTarget target;
     size_t bytes;
@@ -318,7 +327,7 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
             selected->texture, selected->face, 0, indices, first_index, count,
             &selected->pipeline, work, work_state);
     }
-    result = fvm_draw_validate_indices(device, indices, first_index, count);
+    result = packed ? FVM_OK : fvm_draw_validate_indices(device, indices, first_index, count);
     if (result != FVM_OK || !count)
     {
         return result;
@@ -404,7 +413,8 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     }
     if (result == FVM_OK)
     {
-        result = fvm_draw_triangles_scratch(&target, indices, first_index, count);
+        result = packed ? preview_triangles(&target, packed, count) :
+            fvm_draw_triangles_scratch(&target, indices, first_index, count);
     }
     if (result == FVM_OK && resolved)
     {
@@ -441,6 +451,35 @@ FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice
     free(target.pixels);
     return result;
 }
+
+
+/* EN/RU: Contract/Договор — graphics_draw.h. */
+FVM_API FVM_Result fvm_graphics_device_draw_triangles_counted(FVM_GraphicsDevice *device,
+    FVM_GraphicsHandle indices, size_t first_index, size_t count,
+    FVM_GraphicsDrawWork work, void *work_state)
+{
+    return draw_surface(device, indices, first_index, count, work, work_state, NULL);
+}
+
+
+/* EN/RU: Contract/Договор — graphics_preview_draw.h. */
+FVM_Result fvm_draw_preview_packed(FVM_GraphicsDevice *device, const unsigned char *packed,
+    size_t bytes, size_t count, FVM_GraphicsDrawWork work, void *state)
+{
+    FVM_GraphicsHandle unused = {0};
+    const size_t stride = FVM_PREVIEW_PACKED_BYTES * FVM_DRAW_TRIANGLE_VERTICES;
+    if (!device || !packed || !count || bytes % stride || bytes / stride != count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (device->accelerator || device->target.texture.token || sizeof(float) != FVM_PREVIEW_LANE_BYTES ||
+        FLT_RADIX != 2 || FLT_MANT_DIG != 24 || FLT_MAX_EXP != 128 || !preview_program(device))
+    {
+        return FVM_UNSUPPORTED;
+    }
+    return draw_surface(device, unused, 0, count, work, state, packed);
+}
+
 
 /* EN/RU: Unmetered host entry / Вход хоста без внешнего учёта. */
 FVM_API FVM_Result fvm_graphics_device_draw_triangles(FVM_GraphicsDevice *device,

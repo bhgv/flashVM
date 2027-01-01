@@ -1,5 +1,7 @@
 # BitmapData.drawModel3D
 
+**0.3084.** For solid preview on the CPU, the fixed position and color MOV shaders accept packed XYZW/RGBA directly. Only triangles crossing a clip plane need the full clipper. This saves an index array, buffer uploads and repeated shader interpretation. Batches still end at 65,535 corners. [Regression test](../tests/graphics_preview_draw.inc) compares pixels and work with indexed drawing and checks cancellation, truncated input, non-finite colors and a replacement shader. GLES and public indexed draws keep their usual paths.
+
 **0.3025 · R17.** [3D camera in the IDE](../../ide/tutorials/viewer-3d.md). One draw per input turn during orbit, pan, zoom and pose changes. Physical GPU tests and direct SDL composition remain open.
 
 **0.3022 · R17.** Viewer and icons use authored NORMAL after the ModelIO transform, including reflected instances. Missing normals keep face lighting. [PLY](../../ide/tutorials/viewer-3d-ply.md) also supports independent vertex colors. CPU and GLES interpolate lit RGB with perspective correction. The single-tint host function [fvm_bitmap_set_model_glb](../include/flashvm/model_preview.h#L36) retains its previous lighting.

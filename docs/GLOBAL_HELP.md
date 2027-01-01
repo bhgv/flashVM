@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3084 · R17.** [CPU preview drawing](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Packed triangles now use the same clipping, pixel and work rules as indexed drawing.
+
 **0.3083 · R17.** [Pose a GLB skin in the IDE](../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.md). Load an indexed skeleton and embedded colors through the common dialog. Attach separate BVH, SMD or MD5Anim motion and use the same FK and IK tools.
 
 **0.3082 · R17.** [GLB skeletons in ModelIO](../common/modelio/doc/modelio_gltf_decode_skin.md). Decode a rigid bind hierarchy, weighted triangles and a borrowed base color map in one call. The original static importer stays strict.

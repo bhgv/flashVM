@@ -3,6 +3,7 @@
  * RU: Пиксельные эталоны настоящего индексированного AGAL, отката и состояния.
  */
 #include "flashvm/graphics_draw.h"
+#include "../src/capi/graphics_preview_draw.h"
 #include "graphics_program_fixture.h"
 #include <stdlib.h>
 
@@ -393,6 +394,7 @@ static int perspective(void)
 }
 
 
+#include "graphics_preview_draw.inc"
 #include "graphics_textured_draw_fixture.inc"
 #include "graphics_render_texture_fixture.inc"
 #include "graphics_lod_fixture.inc"
@@ -402,5 +404,6 @@ static int perspective(void)
  * RU: Оба пиксельных эталона обязательны; ненулевой выход при ошибке. */
 int main(void)
 {
-    return square() && perspective() && textured_square() && render_to_texture() && implicit_lod() ? EXIT_SUCCESS : EXIT_FAILURE;
+    return square() && perspective() && packed_preview() &&
+        textured_square() && render_to_texture() && implicit_lod() ? EXIT_SUCCESS : EXIT_FAILURE;
 }
