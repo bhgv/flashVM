@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3025 · R17.** [3D camera in the IDE](../../ide/tutorials/viewer-3d.md). One draw per input turn during orbit, pan, zoom and pose changes. Physical GPU tests and direct SDL composition remain open.
+
 **0.3024 · R55.** [BitmapData and ByteArray pixel exchange through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The getPixels and setPixels methods share the AVM2 ARGB conversion.
 
 **0.3023 · R55.** [BitmapData channels through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The copyChannel and merge methods share allocation-free pixel traversal with ActionScript.

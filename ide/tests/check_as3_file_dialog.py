@@ -35,6 +35,8 @@ def launch(args, workspace, mode, assets, kind):
     env = dict(os.environ, DISVM_EXECUTABLE=str(args.disvm), FLASHVM_STYX_PLAYER=str(args.player),
                FVM_TEST_MODEL_PICKER=kind, FVM_IDE_CRASH_DIR=str(assets.parent / "reports"),
                XDG_RUNTIME_DIR=str(assets.parent))
+    if args.camera_burst:
+        env["FVM_TEST_CAMERA_BURST"] = "1"
     command = [ROOT / "8.sh", "--out", assets.parent]
     probe = subprocess.check_output([*command, "--list-renderers"], env=env, text=True)
     if not probe.startswith(("auto=cpu gles3=", "auto=gles3 gles3=hardware")):
@@ -50,6 +52,9 @@ def launch(args, workspace, mode, assets, kind):
             (use_gl and (count[1] == "1") != ("gles3=hardware" in probe))):
         raise RuntimeError(f"Unexpected {backend} results\n{probe}{result.stdout}")
     print(count[0], flush=True)
+    if args.camera_burst:
+        if "PASS camera zoom and orbit bursts" not in result.stdout or int(count[2])+int(count[3]) != 5:
+            raise RuntimeError("Expected three initial draws and one per camera burst")
 
 
 # EN: Run the installed production SWF and an SDL player linked with the event probe.
@@ -63,13 +68,18 @@ def main():
     parser.add_argument("--ply", action="store_true", help="Check binary PLY via the shared viewer")
     parser.add_argument("--images", action="store_true", help="Also test an image-codec player")
     parser.add_argument("--launcher", action="store_true", help="Run GLB, PLY and binary STL through 8.sh and check draw counters")
+    parser.add_argument("--camera-burst", action="store_true", help="Check batched PLY camera redraws via 8.sh")
     args = parser.parse_args()
+    if args.camera_burst:
+        args.launcher = True
     if args.launcher:
         args.glb = True
         args.stl = True
         args.ply = True
     cases = (["image"] if args.images else []) + (["glb"] if args.glb else [])
     cases += (["stl"] if args.stl else []) + (["ply"] if args.ply else []) + ["model", "editor"]
+    if args.camera_burst:
+        cases = ["ply"]
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-dialog-") as directory:

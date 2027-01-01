@@ -103,6 +103,53 @@ static void image_grid(SDL_Renderer *renderer)
 }
 
 
+/* EN: Zoom out to the clamp, reverse twice, then rotate the quad almost
+ * edge-on in a separate burst. Neither gesture may lose its final state.
+ * RU: Уменьшить до упора, вернуть два шага и отдельной серией повернуть
+ * грань почти ребром. Оба жеста должны сохранить конечное положение. */
+static void camera_burst(int rotate)
+{
+    SDL_Event event = {0};
+    int i;
+    if (!rotate)
+    {
+        event.type = SDL_MOUSEWHEEL;
+#if SDL_VERSION_ATLEAST(2, 26, 0)
+        event.wheel.mouseX = 512;
+        event.wheel.mouseY = 322;
+#endif
+        for (i = 0; i < 10; ++i)
+        {
+            event.wheel.y = i < 8 ? -1 : 1;
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+            event.wheel.preciseY = (float)event.wheel.y;
+#endif
+            post(&event);
+        }
+        return;
+    }
+    event.type = SDL_MOUSEBUTTONDOWN;
+    event.button.button = SDL_BUTTON_LEFT;
+    event.button.state = SDL_PRESSED;
+    event.button.x = 512;
+    event.button.y = 322;
+    post(&event);
+    for (i = 1; i <= 12; ++i)
+    {
+        SDL_Event move = {0};
+        move.type = SDL_MOUSEMOTION;
+        move.motion.x = 512 + 15*i;
+        move.motion.y = 322;
+        move.motion.state = SDL_BUTTON_LMASK;
+        post(&move);
+    }
+    event.type = SDL_MOUSEBUTTONUP;
+    event.button.state = SDL_RELEASED;
+    event.button.x = 692;
+    post(&event);
+}
+
+
 /* EN: Open Files > 3D viewer, select boat.obj through the shared table
  * and wait for a sail pixel before closing the live paired application.
  * RU: Открыть просмотрщик 3D, выбрать boat.obj через общую таблицу
@@ -167,6 +214,12 @@ static void viewer(SDL_Renderer *renderer)
             {
                 return;
             }
+            if (getenv("FVM_TEST_CAMERA_BURST"))
+            {
+                camera_burst(0);
+                step = 11;
+                return;
+            }
             puts("PASS shared ply file dialog");
             close_native_window(renderer);
             break;
@@ -186,6 +239,22 @@ static void viewer(SDL_Renderer *renderer)
         }
         if (pixel(renderer, 514, 281) != 0xd8a949) { return; }
         puts("PASS shared model file dialog");
+        close_native_window(renderer);
+        break;
+    case 11:
+        if ((pixel(renderer, 536, 322) >> 16) < 120 || (pixel(renderer, 565, 322) >> 16) >= 120)
+        {
+            return;
+        }
+        camera_burst(1);
+        break;
+    case 12:
+        if ((pixel(renderer, 536, 322) >> 16) >= 120 || (pixel(renderer, 490, 322) >> 16) >= 120)
+        {
+            return;
+        }
+        puts("PASS camera zoom and orbit bursts");
+        puts("PASS shared ply file dialog");
         close_native_window(renderer);
         break;
     case 9:

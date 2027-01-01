@@ -1,5 +1,9 @@
 # 3D workshop. Inspect models and pose the skeleton
 
+**0.3025 · IDE camera.** The desktop processes every pointer delta, wheel step and pose change in order. It draws the accumulated pose once per turn. Direction changes at a zoom limit apply within the burst. A new joint pick uses its updated projection. Standalone SWF playback still draws immediately.
+
+Run the [paired test](../tests/check_as3_file_dialog.py) with `--camera-burst` and the usual `--player`, `--movie`, `--font` and `--disvm` paths using its SDL test wrapper. It checks zoom to the lower limit, reversal and rotation to an almost edge-on view. The PLY quad fixture needed five draws instead of 23 on CPU and software GLES3, including three before motion. Counts depend on input grouping and do not measure device FPS.
+
 [Colored PLY models in the IDE](../tutorials/viewer-3d-ply.md)
 
 [Checking the IDE 3D driver](../../flashVM/doc/STYX_RPC_PLAYER.md#mesh-renderer). Run `./8.sh --list-renderers` to identify the driver. Use `./8.sh --renderer auto` for GLES and CPU counters on exit.

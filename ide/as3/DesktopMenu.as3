@@ -11,7 +11,7 @@ package desktop {
     public final class DesktopMenu extends Sprite {
         private var startWelcome:Boolean = false; // EN/RU: Open after the first committed snapshot / открыть после первого снимка.
         private var welcome:*; // EN/RU: Cold-start workspace card / карточка запуска рабочей области.
-        private var viewer:* = new Viewer3D(); // EN/RU: Independent mesh preview / отдельный просмотр сетки.
+        private var viewer:* = new Viewer3D(false,true); // EN/RU: Independent mesh preview / отдельный просмотр сетки.
         private var viewerPanel:*; // EN/RU: Retained window for shelf restore / окно для возврата с полки.
         private var tutorialWindowRoot:*; // EN/RU: Tutorial window root / корень окна учебника.
         private var tutorial:*; // EN/RU: Packaged tutorial reader / просмотр уроков пакета.

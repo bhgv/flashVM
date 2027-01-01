@@ -1,5 +1,7 @@
 # BitmapData.drawModel3D
 
+**0.3025 · R17.** [3D camera in the IDE](../../ide/tutorials/viewer-3d.md). One draw per input turn during orbit, pan, zoom and pose changes. Physical GPU tests and direct SDL composition remain open.
+
 **0.3022 · R17.** Viewer and icons use authored NORMAL after the ModelIO transform, including reflected instances. Missing normals keep face lighting. [PLY](../../ide/tutorials/viewer-3d-ply.md) also supports independent vertex colors. CPU and GLES interpolate lit RGB with perspective correction. The single-tint host function [fvm_bitmap_set_model_glb](../include/flashvm/model_preview.h#L36) retains its previous lighting.
 
 Since 0.3018 a GLES3 wire pass clears only color. A wire-first target has no depth texture. The first filled frame adds D24 to the same target. Same-size mode changes keep it, while a wire resize drops it. After a fill, glInvalidateFramebuffer discards private depth when available. This lets tile-based GPUs avoid storing depth to memory. Color remains available for readback or presentation. Smaller meshes reuse a prefix of the edge index buffer. [Mode and counter tests](../tests/graphics_gles_preview_depth.inc).

@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3025 · R17.** [Камера 3D в IDE](../ide/tutorials/viewer-3d.ru.md). Один вывод за проход ввода при вращении, сдвиге, масштабировании и смене позы. Физический GPU и прямая композиция SDL остаются открыты.
+
 **0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.
 
 **0.3023 · R55.** [Каналы BitmapData через FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata). Методы copyChannel и merge используют общий с ActionScript обход без временного растра.

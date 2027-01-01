@@ -37,14 +37,17 @@ package desktop {
         private var skeleton:Boolean = true;
         private var boneScreen:* = [];
         private var drag:* = null; // EN/RU: stage,mode,lastX,lastY,bone / захваченный жест.
+        private var batched:Boolean = false; // EN/RU: Host drives fileTurn / хост вызывает fileTurn.
+        private var cameraDirty:Boolean = false; // EN/RU: Awaiting desktop turn / ожидает прохода стола.
         private var wire:Boolean;    // EN/RU: Draw all edges / показать рёбра.
 
 
         // EN: Select the standalone controls for demo or the desktop editor controls by default.
         // RU: Выбрать кнопки отдельного примера для demo или кнопки редактора по умолчанию.
-        public function Viewer3D(demo:Boolean = false) {
+        public function Viewer3D(demo:Boolean = false, batchCamera:Boolean = false) {
             super();
             this.standalone = demo;
+            this.batched = batchCamera;
             this.visible = false;
         }
 
@@ -159,6 +162,7 @@ package desktop {
             this.draft = "";
             this.current = "";
             this.mesh = null;
+            this.cameraDirty = false;
             var nativeMesh:* = this.nativeMesh;
             nativeMesh.clear(this.surface);
             this.filename = "";
@@ -231,10 +235,24 @@ package desktop {
         }
 
 
-        // EN: Poll the file chooser on the display owner; negative means idle.
-        // RU: Опросить диалог в потоке интерфейса; отрицательное число означает простой.
+        // EN: Keep every clamp and joint update. Present the final pose once
+        // per desktop turn. The standalone movie has no desktop clock.
+        // RU: Сохранять все ограничения и движения суставов. Показать итог
+        // один раз за проход стола. У отдельного ролика нет этого цикла.
+        private function requestCamera():void {
+            if (!this.batched) { this.paint(false); this.repaintOwner(); }
+            else { this.cameraDirty = true; }
+        }
+
+
+        // EN: Flush camera before polling the chooser. Negative means idle.
+        // RU: Обновить камеру перед опросом диалога. Отрицательный ответ — простой.
         public function fileTurn():Number {
             var picker:* = this.picker;
+            if (this.cameraDirty) {
+                this.paint(false);
+                this.repaintOwner();
+            }
             return picker == null ? -1 : picker.turn();
         }
 
@@ -297,6 +315,7 @@ package desktop {
         // EN: Refresh controls only after a selection, language or model change. Always redraw the rig.
         // RU: Обновить кнопки только при смене выбора, языка или модели. Всегда перерисовать скелет.
         private function paint(controls:Boolean = true):void {
+            this.cameraDirty = false;
             var labels:* = null;
             var buttons:* = this.buttons;
             var button:* = null;
@@ -346,7 +365,7 @@ package desktop {
             }
             this.boneScreen = [];
             if (mesh is RigMesh3D && this.skeleton) {
-                this.drawSkeleton(mesh, layer.graphics);
+                this.boneScreen = nativeMesh.drawSkeleton(mesh,layer.graphics,this.yaw,this.pitch,this.size);
             }
             var path:String = renderer == 3 ? "GPU GLES3" : renderer == 2 ? "GLES3 SW" :
                 renderer == 1 ? (this.wire ? "CPU lines" : "CPU D24") : "Graphics";
@@ -359,23 +378,6 @@ package desktop {
                 (mesh is RigMesh3D && mesh.frameCount > 1 ?
                 "   t=" + mesh.frameTime + "/" + mesh.duration + (this.ru ? " Shift+колесо" : " Shift+wheel") :
                 "   " + this.yaw + "°  /  " + this.pitch + "°");
-        }
-
-        // EN: Overlay projected bones and their endpoints. Shift joints together with mesh.
-        // RU: Показать кости и суставы в проекции вместе с сеткой.
-        private function drawSkeleton(mesh:*, ink:*):void {
-            var screen:* = MeshProjection.project(mesh.posedJoints,this.yaw,this.pitch,this.size);
-            var joints:* = mesh.joints;
-            var p:* = null;
-            var q:* = null;
-            var j:* = null;
-            this.boneScreen = screen;
-            ink.lineStyle(2,0xffd06a);
-            for (var i:Number=1;i<screen.length;i=i+1) {
-                p=screen[i]; j=joints[i]; q=screen[j[1]];
-                ink.moveTo(q[0],q[1]); ink.lineTo(p[0],p[1]);
-                ink.beginFill(0xffd06a); ink.drawCircle(p[0],p[1],3); ink.endFill();
-            }
         }
 
         // EN: Capture a drag only on the viewport, never on a toolbar/file input.
@@ -398,6 +400,7 @@ package desktop {
                 p.x < 12 || p.x > 608 || p.y < 54 || p.y > 372) { return; }
             this.endPointer(null);
             if (mode == 1 && mesh is RigMesh3D && this.skeleton) {
+                if (this.cameraDirty) { screen = MeshProjection.project(mesh.posedJoints,this.yaw,this.pitch,this.size); }
                 joints = mesh.joints;
                 for (i=2;i<screen.length;i=i+1) {
                     q=screen[i];
@@ -440,8 +443,7 @@ package desktop {
                 this.pitch=Math.max(-90,Math.min(90,this.pitch-dy*0.65));
             }
             drag[2]=p.x; drag[3]=p.y;
-            this.paint(false);
-            this.repaintOwner();
+            this.requestCamera();
             event.stopPropagation();
         }
 
@@ -478,8 +480,7 @@ package desktop {
                 this.size=Math.max(24,Math.min(500,this.size*Math.pow(1.12,event.delta)));
                 if (prior == this.size) { event.stopPropagation(); return; }
             }
-            this.paint(false);
-            this.repaintOwner();
+            this.requestCamera();
             event.stopPropagation();
         }
 
