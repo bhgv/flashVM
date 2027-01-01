@@ -1,5 +1,7 @@
 # Menu 8 desktop on two VMs
 
+**0.3046.** The [desktop replay](tests/paired-sdl-as3-camera.c) reverses the wheel while Dis is paused. After Dis resumes, Ctrl+O covers the middle of the drawing. The replay verifies the [common file dialog](tests/paired-sdl-as3-input.h), visible edge, fixed shelves and minimap. After Esc it checks the original drawing again, then jumps on the minimap and drags the desktop.
+
 [Checking the IDE 3D driver](../flashVM/doc/STYX_RPC_PLAYER.md#mesh-renderer). Run `./8.sh --list-renderers` to identify the driver. Use `./8.sh --renderer auto` for GLES and CPU counters on exit.
 
 

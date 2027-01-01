@@ -18,7 +18,7 @@ extern void SDLCALL __real_SDL_RenderPresent(SDL_Renderer *renderer);
 static void editor(SDL_Renderer *renderer)
 {
     static int step;
-    const int dialog = prompt_visible(renderer);
+    const int dialog = file_dialog_visible(renderer);
     switch (step)
     {
     case 0:
@@ -63,7 +63,7 @@ static void editor(SDL_Renderer *renderer)
 static void image_grid(SDL_Renderer *renderer)
 {
     static int step;
-    const int dialog = prompt_visible(renderer);
+    const int dialog = file_dialog_visible(renderer);
     switch (step)
     {
     case 0:

@@ -96,7 +96,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     const unsigned above = pixel(renderer, 240, 80);
     const unsigned card_now = pixel(renderer, 32, 49);
     const unsigned rail_now = pixel(renderer, 967, 30);
-    const int dialog = prompt_visible(renderer);
+    const int dialog = file_dialog_visible(renderer);
     const int reversed = center == orange && above == orange && outline(renderer, 402);
     int ready = 0;
     if (!present)
@@ -118,7 +118,12 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         ready = (phase == 1 && above == orange && center != orange && outline(renderer, 404)) ||
             ((phase == 2 || phase == 4 || phase == 7) && !dialog && reversed) ||
-            (phase == 3 && dialog && reversed) ||
+            /* EN: Ctrl+O covers the center. Check the exposed top edge and
+             * map now, and the original center again in phase 4 after Esc.
+             * RU: Ctrl+O закрывает центр. Проверить открытый верхний край
+             * и карту сейчас, а центр повторно на шаге 4 после Esc. */
+            (phase == 3 && dialog && above == orange && pixel(renderer, 320, 78) == orange &&
+                outline(renderer, 402)) ||
             (phase == 5 && center != orange && above != orange && outline(renderer, 562)) ||
             (phase == 6 && center == orange && above != orange && outline(renderer, 401));
     }

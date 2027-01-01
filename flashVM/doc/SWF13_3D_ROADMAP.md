@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3046 · IDE.** [Test scrolling through Ctrl+O and Esc](../../ide/DESKTOP-PAIRED.md). The AS3 replay checks the shared chooser and the visible top of the scene before checking the uncovered scene again.
+
 **0.3045 · R17.** [Animated wireframes on GLES3](MODEL_TEXTURE.md). Switching between filled and wireframe views reuses the mesh and the current joint matrices.
 
 **0.3044 · IDE.** [Open project help from the tutorial index](../../ide/GLOBAL-HELP-FORMATS.md). The AS3 reader looks up the installed contents by key. Title hits appear while the full-text search continues.

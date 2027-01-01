@@ -95,16 +95,26 @@ static unsigned int pixel(SDL_Renderer *renderer, int x, int y)
  * RU: Найти общий диалог по двум полям и основной кнопке. У запросов
  * обычного текста сохраняются прежние размеры. */
 static int file_left, file_top;
-static int prompt_visible(SDL_Renderer *renderer)
+
+
+/* EN: Match only the common chooser. / RU: Распознать только общий диалог файлов. */
+static int file_dialog_visible(SDL_Renderer *renderer)
 {
     int width = 0, height = 0;
     SDL_GetRendererOutputSize(renderer, &width, &height);
     file_left = width > 620 ? (width - 620) / 2 : 0;
     file_top = height > 438 ? (height - 438) / 2 : 0;
-    return (pixel(renderer, file_left + 5, file_top + 5) == 0xeaf0f6 &&
-            pixel(renderer, file_left + 615, file_top + 430) == 0xeaf0f6 &&
-            pixel(renderer, file_left + 501, file_top + 402) == 0x2269ae) ||
-        pixel(renderer, 660, 283) == 0x293d53;
+    return pixel(renderer, file_left + 5, file_top + 5) == 0xeaf0f6 &&
+        pixel(renderer, file_left + 615, file_top + 430) == 0xeaf0f6 &&
+        pixel(renderer, file_left + 501, file_top + 402) == 0x2269ae;
+}
+
+
+/* EN: Generic editor commands can also bring up a small text prompt.
+ * RU: Общие команды редактора могут вызвать и малый запрос текста. */
+static int prompt_visible(SDL_Renderer *renderer)
+{
+    return file_dialog_visible(renderer) || pixel(renderer, 660, 283) == 0x293d53;
 }
 
 
