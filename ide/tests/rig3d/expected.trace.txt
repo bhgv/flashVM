@@ -32,3 +32,8 @@ second interval 1 true
 sparse load true
 sparse samples 4 true
 sparse reject true true true true true
+bvh load true true 2 0.5
+bvh mid true true
+bvh end true
+bvh reject false false false false 0.5
+bvh reload true 0

@@ -1,0 +1,146 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Playback clock and compact controls for the shared IDE 3D viewer.
+ * RU: Часы воспроизведения и компактные кнопки общего 3D-просмотрщика IDE.
+ */
+package desktop {
+
+
+    // EN: This state belongs to one viewer, not to the underlying model or VFS worker.
+    // RU: Состояние принадлежит одному просмотрщику, а не модели или потоку VFS.
+    public final class ViewerMotion3D {
+        public var name:String = ""; // EN/RU: Independent motion file / отдельный файл движения.
+        public var playing:Boolean = false; // EN/RU: Loop active / активен цикл.
+        private var stamp:Number = 0; // EN/RU: Last wall clock / последние часы.
+        private var fpsAt:Number = 0; // EN/RU: Start of FPS measurement / начало измерения FPS.
+        private var count:Number = 0; // EN/RU: Presented pose requests / запросы позы на вывод.
+        public var fps:Number = 0; // EN/RU: Observed pose requests per second / частота запросов позы.
+
+
+        // EN: Stop the clock; next Play resumes from the visible pose.
+        // RU: Остановить часы; следующий Пуск начнётся с видимой позы.
+        public function pauseClock():void {
+            this.playing = false;
+            this.fps = 0;
+        }
+
+
+        // EN: Switch playback for a rig with a nonzero duration.
+        // RU: Переключить воспроизведение рига с ненулевой длительностью.
+        public function toggle(mesh:*):void {
+            if (this.playing || !(mesh is RigMesh3D) || mesh.duration <= 0) {
+                this.pauseClock();
+                return;
+            }
+            var date:* = new Date();
+            this.stamp = date.getTime();
+            this.fpsAt = this.stamp;
+            this.count = 0;
+            this.playing = true;
+        }
+
+
+        // EN: Advance by elapsed wall time, skipping late frames. Native SMD keys
+        // have no rate metadata: preview at 30 samples/s. BVH uses authored seconds.
+        // RU: Продвинуть по реальному времени, пропуская опоздавшие кадры.
+        // У SMD нет частоты: просмотр 30 ключей/с. BVH использует секунды файла.
+        public function tick(mesh:*):Boolean {
+            if (!this.playing || !(mesh is RigMesh3D) || mesh.duration <= 0) {
+                return false;
+            }
+            var date:* = new Date();
+            var now:Number = date.getTime();
+            var elapsed:Number = now-this.stamp;
+            if (elapsed < 20) {
+                if (elapsed < 0) {
+                    this.stamp = now;
+                    this.fpsAt = now;
+                    this.count = 0;
+                }
+                return false;
+            }
+            this.stamp = now;
+            var speed:Number = this.name == "" ? 30 : 1;
+            var time:Number = (mesh.frameTime+elapsed*speed/1000)%mesh.duration;
+            if (!mesh.selectTime(time)) {
+                this.pauseClock();
+                return false;
+            }
+            this.count = this.count+1;
+            if (now-this.fpsAt >= 1000) {
+                this.fps = Math.round(this.count*1000/(now-this.fpsAt));
+                this.count = 0;
+                this.fpsAt = now;
+            }
+            return true;
+        }
+
+
+        // EN: Existing standalone/IDE button IDs stay stable. New controls append after Reset.
+        // RU: Старые ID кнопок сохраняются. Новые кнопки добавляются после Сброса.
+        public function controls(buttons:*,ru:Boolean,standalone:Boolean,model:Number,wire:Boolean,skeleton:Boolean,rig:Boolean):void {
+            var labels:* = ru ?
+                ["Парусник","Маяк","Треугольник","Каркас","Влево","Вправо","Вверх","Вниз","−","+","Сброс"] :
+                ["Sailboat","Beacon","Triangle","Wireframe","Left","Right","Up","Down","−","+","Reset"];
+            if (!standalone) {
+                labels[0] = ru ? "Открыть…" : "Open…";
+                labels[1] = ru ? "Сброс позы" : "Reset pose";
+                labels[2] = ru ? "Скелет" : "Skeleton";
+                labels.push(ru ? "Движение…" : "Motion…",this.playing ? (ru ? "Пауза" : "Pause") : (ru ? "Пуск" : "Play"));
+            }
+            var button:* = null;
+            for (var i:Number=0;i<buttons.length;i=i+1) {
+                button = buttons[i];
+                button.setCaption(labels[i]);
+                button.showSelection((standalone && i == model) || (i == 3 && wire) ||
+                    (!standalone && i == 2 && skeleton && rig) || (i == 12 && this.playing));
+            }
+        }
+
+
+        // EN: Format source time without long floating tails; FPS counts pose requests, not GPU completions.
+        // RU: Форматировать время без длинных дробей; FPS считает запросы поз, не завершения GPU.
+        public function status(mesh:*,ru:Boolean):String {
+            var time:Number = Math.round(mesh.frameTime*100)/100;
+            var duration:Number = Math.round(mesh.duration*100)/100;
+            var filename:String = this.name;
+            var tag:String = filename == "" ? "" : " " + filename.substr(0,20);
+            return "   t=" + time + "/" + duration + (this.name == "" ? "" : "s") + tag +
+                (this.playing ? " " + this.fps + " fps" : (ru ? " Shift+колесо" : " Shift+wheel"));
+        }
+
+        // EN: Validate a motion against an already loaded rig and publish its name on success.
+        // RU: Проверить движение для загруженного рига; при успехе сохранить имя.
+        public function attach(mesh:*,name:String,text:String,ext:String,ru:Boolean):String {
+            if (ext == ".bip") {
+                return ru ? "BIP: экспортируйте движение в BVH." : "BIP: export motion as BVH first.";
+            }
+            if (!(mesh is RigMesh3D)) {
+                return ru ? "Сначала откройте модель SMD со скелетом." : "Open a skeletal SMD model first.";
+            }
+            if (!mesh.attachMotion(text)) {
+                return ru ? "Ошибка BVH или несовместимый скелет." : "Invalid BVH or incompatible skeleton.";
+            }
+            this.pauseClock();
+            this.name = name;
+            return "";
+        }
+
+
+        // EN: Summarize the active mesh count, camera, rendering path and animation state.
+        // RU: Показать число граней, камеру, путь вывода и состояние анимации.
+        public function caption(mesh:*,filename:String,count:Number,renderer:Number,ru:Boolean,wire:Boolean,camera:*):String {
+            var path:String = renderer == 4 ? "GPU direct" : renderer == 5 ? "GLES3 SW direct" :
+                renderer == 3 ? "GPU GLES3" : renderer == 2 ? "GLES3 SW" :
+                renderer == 1 ? (wire ? "CPU lines" : "CPU D24") : "Graphics";
+            var name:String = filename;
+            if (name.length > 19) {
+                name = name.substr(0,12) + "…" + name.substr(name.length-6);
+            }
+            return name + "   " + count + (ru ? " граней   " : " faces   ") +
+                Math.round(100*camera[0]/135) + "%   " + path +
+                (mesh is RigMesh3D && mesh.frameCount > 1 ?
+                this.status(mesh,ru) :
+                "   " + camera[1] + "°  /  " + camera[2] + "°");
+        }
+    }
+}

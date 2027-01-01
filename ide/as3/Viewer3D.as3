@@ -3,18 +3,16 @@
  * RU: Просмотрщик моделей в SWF 9. Сетка обновляется при открытии или изменении параметра.
  */
 package desktop {
-    import flash.display.Bitmap;
-    import flash.display.BitmapData;
     import flash.display.Sprite;
-    import flash.text.TextField;
     import flash.geom.Point;
-    import flash.geom.Rectangle;
     import flashvm.StyxTerminal;
 
 
     // EN: Keep the preview independent of the editor. Never write to the source buffer.
     // RU: Отделить просмотр от редактора. Исходный буфер остаётся без изменений.
     public final class Viewer3D extends Sprite {
+        private var shownPlaying:Boolean = false; // EN/RU: Last control state / вид кнопки.
+        private var motion:* = new ViewerMotion3D(); // EN/RU: Clip clock / часы клипа.
         private var picker:* = null; // EN/RU: Workspace file chooser / диалог VFS.
         private var filename:String = ""; // EN/RU: Displayed model name / имя модели.
         private var standalone:Boolean = false; // EN/RU: Demo without editor / пример без редактора.
@@ -55,60 +53,27 @@ package desktop {
         // EN: Defer widget creation and grid drawing until the first request.
         // RU: Отложить создание виджетов и сетки до первого открытия.
         private function build():void {
-            var ink:* = this.graphics;
-            ink.beginFill(0x102338);
-            ink.drawRect(0, 0, 620, 438);
-            ink.endFill();
-            ink.lineStyle(1, 0x203950);
-            for (var x:Number = 22; x < 608; x = x + 36) {
-                ink.moveTo(x, 54);
-                ink.lineTo(x, 372);
-            }
-            for (var y:Number = 69; y < 373; y = y + 36) {
-                ink.moveTo(12, y);
-                ink.lineTo(608, y);
-            }
-            var layer:* = new Sprite();
-            var viewport:* = new Sprite();
-            viewport.x = 12;
-            viewport.y = 54;
-            viewport.scrollRect = new Rectangle(0,0,596,318);
-            viewport.mouseEnabled = false;
-            viewport.mouseChildren = false;
-            layer.mouseEnabled = false;
-            this.layer = layer;
-            var surface:* = new BitmapData(596,318,true,0);
-            var picture:* = new Bitmap(surface);
-            this.surface = surface;
-            this.picture = picture;
-            picture.visible = false;
-            picture.x = 12;
-            picture.y = 54;
-            this.addChild(picture);
-            viewport.addChild(layer);
-            this.addChild(viewport);
+            var viewer:* = this;
+            var parts:* = ViewerLayout3D.create(viewer);
+            this.layer = parts[0];
+            this.surface = parts[1];
+            this.picture = parts[2];
+            this.status = parts[3];
             this.addEventListener("mouseDown", this.beginPointer);
             this.addEventListener("middleMouseDown", this.beginPointer);
             this.addEventListener("mouseWheel", this.wheel);
-            var label:* = new TextField();
-            label.x = 14;
-            label.y = 374;
-            label.width = 592;
-            label.height = 23;
-            label.selectable = false;
-            label.mouseEnabled = false;
-            this.status = label;
-            this.addChild(label);
             this.button(12, 12, 118);
             this.button(138, 12, 110);
-            this.button(256, 12, 212);
-            this.button(476, 12, 132);
+            this.button(256, 12, this.standalone ? 212 : 80);
+            this.button(476, 12, this.standalone ? 132 : 70);
             for (var i:Number = 0; i < 6; i = i + 1) {
                 this.button(12 + i * 78, 399, 70);
             }
             this.button(480, 399, 128);
             var picker:* = null;
             if (!this.standalone) {
+                this.button(344,12,124);
+                this.button(552,12,56);
                 picker = new WorkspaceFiles(this.loadFile);
                 this.picker = picker;
                 this.addChild(picker);
@@ -158,6 +123,9 @@ package desktop {
         public function close():void {
             var layer:* = this.layer;
             this.endPointer(null);
+            var motion:* = this.motion;
+            motion.pauseClock();
+            motion.name = "";
             var picture:* = this.picture;
             picture.visible = false;
             this.visible = false;
@@ -212,9 +180,29 @@ package desktop {
             if (!this.visible) {
                 return false;
             }
-            return this.replaceModel(text, path.substr(path.lastIndexOf("/") + 1), 2);
+            var name:String = path.substr(path.lastIndexOf("/") + 1);
+            var ext:String = name.substr(name.length-4).toLowerCase();
+            if (ext == ".bvh" || ext == ".bhv" || ext == ".bip") {
+                return this.attachMotion(name,text,ext);
+            }
+            return this.replaceModel(text,name,2);
         }
 
+
+        // EN: Install an independent clip only after validation; report errors in the same chooser.
+        // RU: Подключить отдельный клип лишь после проверки; сообщить ошибку в том же диалоге.
+        private function attachMotion(name:String,text:String,ext:String):Boolean {
+            var mesh:* = this.mesh;
+            var motion:* = this.motion;
+            var picker:* = this.picker;
+            var error:String = motion.attach(mesh,name,text,ext,this.ru);
+            if (error != "") {
+                if (picker != null) { picker.problem(error); }
+                return false;
+            }
+            this.paint();
+            return true;
+        }
 
         // EN: Publish only a fully parsed snapshot; refuse without disturbing camera or mesh.
         // RU: Показать только проверенный снимок; при отказе сохранить камеру и сетку.
@@ -228,6 +216,9 @@ package desktop {
                     "Unsupported model or invalid record, line " + renderer.line;
                 return false;
             }
+            var motion:* = this.motion;
+            motion.pauseClock();
+            motion.name = "";
             this.current = renderer.textual ? text : "";
             this.filename = name;
             this.mesh = candidate;
@@ -255,7 +246,15 @@ package desktop {
                 this.paint(false);
                 this.repaintOwner();
             }
+            var motion:* = this.motion;
+            if (this.visible && (picker == null || !picker.visible) && motion.tick(this.mesh)) {
+                this.paint(false);
+                this.repaintOwner();
+            }
             var delay:Number = picker == null ? -1 : picker.turn();
+            if (motion.playing && (delay < 0 || delay > 33)) {
+                delay = 33;
+            }
             if (delay == 0) { this.repaintOwner(); }
             return delay;
         }
@@ -283,12 +282,26 @@ package desktop {
             }
             var picker:* = this.picker;
             var mesh:* = this.mesh;
+            var motion:* = this.motion;
+            if (picker != null && index >= 11) {
+                if (mesh is RigMesh3D && index == 11) {
+                    motion.pauseClock();
+                    this.paint();
+                    picker.open(this.ru,0,"",true);
+                } else if (index == 12) {
+                    motion.toggle(mesh);
+                    this.paint();
+                }
+                return;
+            }
             if (picker != null && index < 3) {
                 this.endPointer(null);
                 if (index == 0) {
+                    motion.pauseClock();
+                    this.paint();
                     picker.open(this.ru);
                 } else if (mesh is RigMesh3D) {
-                    if (index == 1) { mesh.resetPose(); }
+                    if (index == 1) { motion.pauseClock(); mesh.resetPose(); }
                     else { this.skeleton = !this.skeleton; }
                     this.paint();
                 }
@@ -320,25 +333,10 @@ package desktop {
         // RU: Обновить кнопки только при смене выбора, языка или модели. Всегда перерисовать скелет.
         private function paint(controls:Boolean = true):void {
             this.cameraDirty = false;
-            var labels:* = null;
-            var buttons:* = this.buttons;
-            var button:* = null;
-            var i:Number = 0;
-            if (controls) {
-                labels = this.ru ?
-                    ["Парусник", "Маяк", "Треугольник", "Каркас", "Влево", "Вправо", "Вверх", "Вниз", "−", "+", "Сброс"] :
-                    ["Sailboat", "Beacon", "Triangle", "Wireframe", "Left", "Right", "Up", "Down", "−", "+", "Reset"];
-                if (!this.standalone) {
-                    labels[0] = this.ru ? "Открыть…" : "Open…";
-                    labels[1] = this.ru ? "Сброс позы" : "Reset pose";
-                    labels[2] = this.ru ? "Скелет" : "Skeleton";
-                }
-                for (i = 0; i < buttons.length; i = i + 1) {
-                    button = buttons[i];
-                    button.setCaption(labels[i]);
-                    button.showSelection((this.standalone && i == this.model) || (i == 3 && this.wire) ||
-                        (!this.standalone && i == 2 && this.skeleton && this.mesh is RigMesh3D));
-                }
+            var motion:* = this.motion;
+            if (controls || this.shownPlaying != motion.playing) {
+                this.shownPlaying = motion.playing;
+                motion.controls(this.buttons,this.ru,this.standalone,this.model,this.wire,this.skeleton,this.mesh is RigMesh3D);
             }
             var mesh:* = this.mesh;
             var layer:* = this.layer;
@@ -371,18 +369,7 @@ package desktop {
             if (mesh is RigMesh3D && this.skeleton) {
                 this.boneScreen = nativeMesh.drawSkeleton(mesh,layer.graphics,this.yaw,this.pitch,this.size);
             }
-            var path:String = renderer == 4 ? "GPU direct" : renderer == 5 ? "GLES3 SW direct" :
-                renderer == 3 ? "GPU GLES3" : renderer == 2 ? "GLES3 SW" :
-                renderer == 1 ? (this.wire ? "CPU lines" : "CPU D24") : "Graphics";
-            var name:String = this.filename;
-            if (name.length > 19) {
-                name = name.substr(0,12) + "…" + name.substr(name.length-6);
-            }
-            label.text = name + "   " + nativeMesh.count + (this.ru ? " граней   " : " faces   ") +
-                Math.round(100*this.size/135) + "%   " + path +
-                (mesh is RigMesh3D && mesh.frameCount > 1 ?
-                "   t=" + mesh.frameTime + "/" + mesh.duration + (this.ru ? " Shift+колесо" : " Shift+wheel") :
-                "   " + this.yaw + "°  /  " + this.pitch + "°");
+            label.text = motion.caption(mesh,this.filename,nativeMesh.count,renderer,this.ru,this.wire,[this.size,this.yaw,this.pitch]);
         }
 
         // EN: Capture a drag only on the viewport, never on a toolbar/file input.
@@ -400,6 +387,7 @@ package desktop {
             var best:Number = 100;
             var distance:Number = 0;
             var i:Number = 0;
+            var animation:* = this.motion;
             var mode:Number = event.type == "middleMouseDown" ? 2 : 1;
             if (!this.visible || stage == null || mesh == null || (picker != null && picker.visible) ||
                 p.x < 12 || p.x > 608 || p.y < 54 || p.y > 372) { return; }
@@ -416,6 +404,7 @@ package desktop {
                 if (bone>=1) { mode=3; }
             }
             if (mode == 3) {
+                animation.pauseClock();
                 q = screen[bone];
                 this.drag=[stage,mode,p.x,p.y,bone,q[0]+this.panX-p.x,q[1]+this.panY-p.y,q[2]];
             } else {
@@ -475,7 +464,9 @@ package desktop {
                 p.x<12 || p.x>608 || p.y<54 || p.y>372) { return; }
             var mesh:* = this.mesh;
             var prior:Number = this.size;
+            var animation:* = this.motion;
             if (event.shiftKey && mesh is RigMesh3D && mesh.frameCount > 1 && event.delta != 0) {
+                animation.pauseClock();
                 this.endPointer(null);
                 if (event.ctrlKey) {
                     mesh.selectTime(Math.max(0,Math.min(mesh.duration,mesh.frameTime+(event.delta > 0 ? 0.25 : -0.25))));

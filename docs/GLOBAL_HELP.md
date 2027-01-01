@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3063 · IDE.** [Apply independent BVH motions](../ide/tutorials/viewer-motion.md). Validated matching rig, timing, seek and looping playback; BIP conversion remains open.
+
 **0.3062 · x64.** [Comparisons and branches without the AVM2 stack](../flashVM/doc/REGISTER_JIT_ROADMAP.md) and [time from click to frame capture](../ide/as3/MEASURE.md).
 
 **0.3061 · IDE.** [Large source and model snapshots](../ide/as3/FILE_DIALOG.md). The common file service checks UTF-8 round trips and encodes binary models in native DisVM blocks when available.

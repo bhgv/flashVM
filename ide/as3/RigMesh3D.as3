@@ -14,6 +14,7 @@ package desktop {
         public var frameTime:Number = 0;  // EN/RU: SMD time / метка времени SMD.
         public var duration:Number = 0; // EN/RU: Last authored time / время последнего кадра.
         private var clip:* = null; // EN/RU: Decoded pose samples / кадры анимации.
+        private var reference:* = null; // EN/RU: Normalized bind rows / исходные нормированные позы.
         private var blend:* = null; // EN/RU: Adjacent keys and fraction / соседние ключи и доля.
         private var frame:* = null; // EN/RU: Active local transforms / локальные преобразования.
         private var rest:* = [];     // EN/RU: Original normalized vertices / исходные вершины.
@@ -23,25 +24,14 @@ package desktop {
         public var deferred:Boolean = false; // EN/RU: Skin on paint / деформация при выводе.
         private var weights:* = [];  // EN/RU: [bone,weight,...] / кости и веса.
 
-        // EN: Strict finite coordinates; SMD Z-up becomes the viewer's Y-up.
-        // RU: Конечные координаты; ось SMD Z переводится в ось Y.
-        private function xyz(fields:*, first:Number):* {
-            var x:Number = Number(fields[first]);
-            var y:Number = Number(fields[first+1]);
-            var z:Number = Number(fields[first+2]);
-            return Math.abs(x) <= 1000000 && Math.abs(y) <= 1000000 && Math.abs(z) <= 1000000 ?
-                [x,z,-y] : null;
-        }
-
-        // EN: Decode standard SMD triangle vertices and up to four explicit weights.
-        // RU: Разобрать вершину стандартного SMD и до четырёх явных весов.
+        // EN/RU: Decode standard SMD triangle vertex and weights / вершина SMD и её веса.
         private function vertex(fields:*):Boolean {
             var joints:* = this.joints;
             var rest:* = this.rest;
             var weights:* = this.weights;
             var links:* = [];
             var bone:Number = Number(fields[0]);
-            var p:* = this.xyz(fields,1);
+            var p:* = RigPose3D.xyz(fields,1);
             var count:Number = 0;
             var sum:Number = 0;
             var weight:Number = 0;
@@ -77,8 +67,8 @@ package desktop {
         // EN: Strict section order and triangle groups. Do not retain partial candidates.
         // RU: Строгий порядок секций и группы треугольников; не показывать частичный результат.
         public function parse(text:String):Boolean {
-            var rows:* = null;
             var fields:* = null;
+            var first:Number = 0;
             var section:Number = 0;
             var clip:* = new RigPose3D();
             var corner:Number = 0;
@@ -86,12 +76,11 @@ package desktop {
             var joints:* = this.joints;
             var rest:* = this.rest;
             var faces:* = this.faces;
-            var first:Number = 0;
             if (joints.length != 0) {
                 return false;
             }
             this.clip = clip;
-            rows = text.split("\n");
+            var rows:* = text.split("\n");
             for (var i:Number = 0; i < rows.length; i = i + 1) {
                 this.line = i+1;
                 fields = Mesh3D.words(rows[i]);
@@ -171,7 +160,8 @@ package desktop {
             var clip:* = this.clip;
             var frames:* = clip.frames;
             clip.fit(c,radius);
-            this.frame = frames[0];
+            this.reference = frames[0];
+            this.frame = this.reference;
             this.frameCount = frames.length;
             var times:* = clip.times;
             this.duration = times[frames.length-1];
@@ -451,14 +441,12 @@ package desktop {
                 return false;
             }
             var clip:* = this.clip;
-            var frames:* = clip.frames;
-            var times:* = clip.times;
-            this.setPose(frames[index],index,times[index]);
+            this.setPose(clip.frames[index],index,clip.times[index]);
             return true;
         }
 
-        // EN: Seek within the authored interval in SMD time units. Clear manual FK/IK.
-        // RU: Выбрать время в пределах клипа в единицах SMD. Сбросить ручные FK/IK.
+        // EN: Seek within the authored interval (SMD keys or BVH seconds). Clear manual FK/IK.
+        // RU: Выбрать время в пределах клипа (ключи SMD или секунды BVH). Сбросить ручные FK/IK.
         public function selectTime(time:Number):Boolean {
             if (this.frameCount == 0) {
                 return false;
@@ -489,6 +477,18 @@ package desktop {
                 j[5] = null;
             }
             this.pose();
+        }
+
+        // EN: Attach a validated independent BVH clip without changing inverse bind data.
+        // RU: Подключить проверенный отдельный BVH-клип, сохраняя обратные bind-матрицы.
+        public function attachMotion(text:String):Boolean {
+            var reader:* = new BvhMotion3D();
+            var candidate:* = reader.parse(text,this.joints,this.reference);
+            if (candidate == null) { return false; }
+            this.clip = candidate;
+            this.frameCount = candidate.frames.length;
+            this.duration = candidate.times[this.frameCount-1];
+            return this.selectFrame(0);
         }
 
         // EN: Clear both FK and IK rotations and restore weighted reference geometry.

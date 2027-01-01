@@ -121,7 +121,7 @@ def main():
     with TemporaryDirectory(prefix="desktop-as3-", dir=output.parent) as temp:
         work = Path(temp)
         viewer_models(sources, work / "ViewerModels.as3", args.viewer or args.embed_viewer_fixtures, args.embed_viewer_fixtures)
-        for name in ("Viewer3D.as3", "WorkspaceFiles.as3", "WorkspaceFileJob.as3", "FileDialog.as3", "FileRowView.as3", "FileScroll.as3", "Mesh3D.as3", "RigMesh3D.as3", "RigPose3D.as3", "Polygon3D.as3", "AsciiStl3D.as3", "MeshProjection.as3", "MeshViewRenderer.as3",
+        for name in ("Viewer3D.as3", "WorkspaceFiles.as3", "WorkspaceFileJob.as3", "FileDialog.as3", "FileRowView.as3", "FileScroll.as3", "Mesh3D.as3", "RigMesh3D.as3", "RigPose3D.as3", "BvhMotion3D.as3", "ViewerMotion3D.as3", "ViewerLayout3D.as3", "Polygon3D.as3", "AsciiStl3D.as3", "MeshProjection.as3", "MeshViewRenderer.as3",
                      "DesktopView.as3", "DesktopView.swlp", "ToolbarButton.as3",
                      "DesktopPane.as3", "WorkspaceDialog.as3", "WorkspaceSources.as3", "SourceDiagnostic.as3",
                      "SourceDiagnosticBalloon.as3",

@@ -25,6 +25,7 @@ package {
             this.wave();
             this.interpolate();
             this.sparse();
+            this.motion();
         }
 
 
@@ -291,6 +292,39 @@ package {
             mesh.selectFrame(8);
             posed = mesh.posedJoints;
             trace("loop " + this.near(posed[7],rest[7][0],rest[7][1],rest[7][2]));
+        }
+
+        // EN: Attach independent BVH keys, test channel order, unit conversion, interpolation,
+        // incompatible hierarchy, malformed/trailing data and repeated attachment.
+        // RU: Подключить отдельный BVH, проверить порядок каналов, масштаб, интерполяцию,
+        // несовместимую иерархию, повреждённые/лишние данные и повторное подключение.
+        private function motion():void {
+            var mesh:* = new RigMesh3D();
+            var model:String = "version 1\nnodes\n0 \"root\" -1\n1 \"tip\" 0\nend\nskeleton\n" +
+                "time 0\n0 0 0 0 0 0 0\n1 1 0 0 0 0 0\nend\ntriangles\nink\n" +
+                "0 -1 0 0 0 1 0 0 0\n1 1 0 0 0 1 0 0 0\n0 0 0 1 0 1 0 0 0\nend\n";
+            var hierarchy:String = "HIERARCHY ROOT ROOT{OFFSET 0 0 0 CHANNELS 6 Xposition Yposition Zposition " +
+                "Zrotation Xrotation Yrotation JOINT tip {OFFSET 2 0 0 CHANNELS 3 Yrotation Zrotation Xrotation " +
+                "End Site{OFFSET 1 0 0}}} MOTION ";
+            var keys:String = "Frames: 2\nFrame Time: 0.5\n0 0 0 0 0 0 0 0 0\n2 0 0 90 0 0 0 0 0\n";
+            trace("bvh load " + mesh.parse(model) + " " + mesh.attachMotion(hierarchy+keys) + " " +
+                mesh.frameCount + " " + mesh.duration);
+            var zero:* = mesh.posedJoints;
+            var radius:Number = zero[1][0]-zero[0][0];
+            mesh.selectTime(0.25);
+            var mid:* = mesh.posedJoints;
+            trace("bvh mid " + this.near([mid[0][0]-zero[0][0],mid[0][1]-zero[0][1],mid[0][2]-zero[0][2]],radius*0.5,0,0) +
+                " " + this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],
+                    radius*Math.sqrt(0.5),radius*Math.sqrt(0.5),0));
+            mesh.selectFrame(1);
+            var end:* = mesh.posedJoints;
+            trace("bvh end " + this.near([end[1][0]-end[0][0],end[1][1]-end[0][1],end[1][2]-end[0][2]],0,radius,0));
+            trace("bvh reject " + mesh.attachMotion(hierarchy+keys+"9") + " " +
+                mesh.attachMotion(hierarchy+"Frames: 2049 Frame Time: 0.5") + " " +
+                mesh.attachMotion(hierarchy+"Frames: 2 Frame Time: 0 0 0 0") + " " +
+                mesh.attachMotion("HIERARCHY ROOT wrong {OFFSET 0 0 0 CHANNELS 0} MOTION "+keys) + " " +
+                mesh.frameTime);
+            trace("bvh reload " + mesh.attachMotion(hierarchy+keys) + " " + mesh.frameTime);
         }
     }
 }

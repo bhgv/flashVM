@@ -15,6 +15,16 @@ package desktop {
         private var count:Number = 0; // EN/RU: Explicit row count / число явных записей.
 
 
+        // EN: Strict finite coordinates; SMD Z-up becomes the viewer's Y-up.
+        // RU: Конечные координаты; ось SMD Z переводится в ось Y.
+        public static function xyz(fields:*, first:Number):* {
+            var x:Number = Number(fields[first]);
+            var y:Number = Number(fields[first+1]);
+            var z:Number = Number(fields[first+2]);
+            return Math.abs(x) <= 1000000 && Math.abs(y) <= 1000000 && Math.abs(z) <= 1000000 ?
+                [x,z,-y] : null;
+        }
+
         // EN: Collect quoted words in fields into a joint name. Reject embedded quotes.
         // RU: Собрать имя сустава из слов в fields. Внутренние кавычки недопустимы.
         public static function node(fields:*, joints:*):Boolean {

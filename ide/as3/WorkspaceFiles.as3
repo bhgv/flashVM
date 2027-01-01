@@ -54,7 +54,7 @@ package desktop {
         // submit a path through their existing operation ticket, including saves.
         // RU: Просмотрщик запрашивает снимок файла. Редакторы используют прежний
         // билет операции для передачи пути, включая сохранение.
-        public function open(russian:Boolean, mode:Number = 0, initial:String = ""):void {
+        public function open(russian:Boolean, mode:Number = 0, initial:String = "", motion:Boolean = false):void {
             this.close();
             this.closed = false;
             this.ru = russian;
@@ -62,12 +62,12 @@ package desktop {
             this.page = 10;
             this.recursive = false;
             this.editingMask = false;
-            this.pattern = mode == 0 ? "*.{obj,stl,smd,glb,ply}" : mode == 18 ? "*.{png,jpg,jpeg,gif}" :
+            this.pattern = motion ? "*.{bvh,bhv,bip}" : mode == 0 ? "*.{obj,stl,smd,glb,ply}" : mode == 18 ? "*.{png,jpg,jpeg,gif}" :
                 mode == 16 || mode == 17 ? "*.{as,as2}" : mode == 8 ? "*.swf" : "";
             var action:String = mode == 2 || mode == 17 ? (russian ? "Сохранить" : "Save") :
                 mode == 8 ? (russian ? "Экспорт" : "Export") : mode == 18 ? (russian ? "Импорт" : "Import") :
                 (russian ? "Открыть" : "Open");
-            var caption:String = mode == 0 ? (russian ? "3D-модели" : "3D models") :
+            var caption:String = motion ? (russian ? "Анимации" : "Motions") : mode == 0 ? (russian ? "3D-модели" : "3D models") :
                 mode == 18 ? (russian ? "Изображения" : "Images") : mode == 8 ? "SWF" :
                 mode == 16 || mode == 17 ? "AS2" : (russian ? "Файлы" : "Files");
             var dialog:* = new FileDialog(this,false,russian,action,caption);
@@ -438,6 +438,7 @@ package desktop {
             var row:* = null;
             var callback:* = this.done;
             var dialog:* = this.view;
+            var previousNotice:* = null;
             if (task != null) {
                 state = task.poll();
                 if (!state.done) {
@@ -458,13 +459,16 @@ package desktop {
                         return 0;
                     }
                     if (job[0] && data.charAt(0) == "k") {
+                        previousNotice = this.notice;
                         if (callback(job[1],data.substr(1))) {
                             this.folder = this.parentPath(job[1]);
                             this.close();
                             this.closed = false;
                             return 0;
                         }
-                        this.notice = this.ru ? "Ошибка чтения модели." : "Invalid model.";
+                        if (this.notice == previousNotice) {
+                            this.notice = this.ru ? "Ошибка чтения модели." : "Invalid model.";
+                        }
                     } else if (job[0] || !this.publish(data,job)) {
                         this.notice = this.ru ? "Проверьте путь, маску и размер файла." : "Check the path, mask and size.";
                     }

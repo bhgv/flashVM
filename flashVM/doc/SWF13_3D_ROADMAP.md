@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3063 · IDE.** [Apply independent BVH motions](../../ide/tutorials/viewer-motion.md). Validated matching rig, timing, seek and looping playback; BIP conversion remains open.
+
 **0.3061 · IDE.** [Large source and model snapshots](../../ide/as3/FILE_DIALOG.md). The common file service checks UTF-8 round trips and encodes binary models in native DisVM blocks when available.
 
 **0.3060 · R27/R30.** [Context3D back buffer limits](AVM2_CONTEXT3D_BUFFER_LIMITS.md). SWF26 and newer callers can bound each axis independently during configuration and display scaling.

@@ -1,0 +1,59 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Shared 3D viewport drawing surface and overlay geometry.
+ * RU: Общая поверхность 3D-просмотра и геометрия наложения.
+ */
+package desktop {
+    import flash.display.Bitmap;
+    import flash.display.BitmapData;
+    import flash.display.Sprite;
+    import flash.text.TextField;
+    import flash.geom.Rectangle;
+
+
+    public final class ViewerLayout3D {
+
+
+        // EN: Build viewport nodes under owner and return layer, bitmap data, picture and label.
+        // RU: Создать узлы просмотра у owner и вернуть слой, растр, изображение и подпись.
+        public static function create(owner:*):* {
+            var ink:* = owner.graphics;
+            ink.beginFill(0x102338);
+            ink.drawRect(0, 0, 620, 438);
+            ink.endFill();
+            ink.lineStyle(1, 0x203950);
+            for (var x:Number = 22; x < 608; x = x + 36) {
+                ink.moveTo(x, 54);
+                ink.lineTo(x, 372);
+            }
+            for (var y:Number = 69; y < 373; y = y + 36) {
+                ink.moveTo(12, y);
+                ink.lineTo(608, y);
+            }
+            var layer:* = new Sprite();
+            var viewport:* = new Sprite();
+            viewport.x = 12;
+            viewport.y = 54;
+            viewport.scrollRect = new Rectangle(0,0,596,318);
+            viewport.mouseEnabled = false;
+            viewport.mouseChildren = false;
+            layer.mouseEnabled = false;
+            var surface:* = new BitmapData(596,318,true,0);
+            var picture:* = new Bitmap(surface);
+            picture.visible = false;
+            picture.x = 12;
+            picture.y = 54;
+            owner.addChild(picture);
+            viewport.addChild(layer);
+            owner.addChild(viewport);
+            var label:* = new TextField();
+            label.x = 14;
+            label.y = 374;
+            label.width = 592;
+            label.height = 23;
+            label.selectable = false;
+            label.mouseEnabled = false;
+            owner.addChild(label);
+            return [layer,surface,picture,label];
+        }
+    }
+}

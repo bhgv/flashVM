@@ -1,0 +1,330 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Strict BVH hierarchy and motion decoder for an existing Y-up rig.
+ * RU: Строгий разбор иерархии и движений BVH для существующего рига с Y вверх.
+ */
+package desktop {
+
+
+    // EN: Decode transactionally, retaining only matched, local pose samples.
+    // RU: Разбирать транзакционно, сохраняя только сопоставленные локальные позы.
+    public final class BvhMotion3D {
+        private var tokens:* = []; // EN/RU: Input words / слова входа.
+        private var cursor:Number = 0; // EN/RU: Next word / следующее слово.
+        private var bones:* = []; // EN/RU: Name, parent, offset, channels / имя, родитель, смещение, каналы.
+        private var valid:Boolean = true; // EN/RU: Sticky syntax error / ошибка синтаксиса.
+
+
+        // EN: Tokenize arbitrary BVH whitespace and adjacent braces. Reject oversized input.
+        // RU: Разделить пробелы BVH и соседние скобки. Отклонить слишком большой вход.
+        private function scan(source:String):Boolean {
+            if (source.length > 2097152) {
+                return false;
+            }
+            var start:Number = -1;
+            var ch:Number = 0;
+            var words:* = this.tokens;
+            for (var i:Number=0; i<=source.length; i=i+1) {
+                ch = i == source.length ? 32 : source.charCodeAt(i);
+                if (ch <= 32 || ch == 123 || ch == 125) {
+                    if (start >= 0) {
+                        words.push(source.substring(start,i));
+                        start = -1;
+                    }
+                    if (ch > 32) {
+                        words.push(source.charAt(i));
+                    }
+                } else if (start < 0) {
+                    start = i;
+                }
+            }
+            return true;
+        }
+
+
+        // EN: Consume the next word. An exhausted stream sets the error flag.
+        // RU: Прочитать следующее слово. Конец потока устанавливает признак ошибки.
+        private function take():String {
+            var words:* = this.tokens;
+            if (this.cursor >= words.length) {
+                this.valid = false;
+                return "";
+            }
+            var result:String = words[this.cursor];
+            this.cursor = this.cursor+1;
+            return result;
+        }
+
+
+        // EN: Require literal word expected; preserve prior failure.
+        // RU: Требовать слово expected; сохранять предыдущий отказ.
+        private function expect(expected:String):Boolean {
+            if (this.take() != expected) {
+                this.valid = false;
+            }
+            return this.valid;
+        }
+
+
+        // EN: Accept a colon attached to the MOTION label or as a separate word.
+        // RU: Принять двоеточие слитно с меткой MOTION либо отдельным словом.
+        private function label(name:String):Boolean {
+            var word:String = this.take();
+            return word == name + ":" || (word == name && this.expect(":"));
+        }
+
+
+        // EN: Read a finite decimal value (including exponent), not a hex or NaN token.
+        // RU: Читать конечное десятичное значение с возможной экспонентой, не hex или NaN.
+        private function number():Number {
+            var word:String = this.take();
+            var value:Number = Number(word);
+            var allowed:String = "0123456789.+-eE";
+            for (var i:Number=0;i<word.length;i=i+1) {
+                if (allowed.indexOf(word.charAt(i)) < 0) {
+                    this.valid = false;
+                }
+            }
+            if (word == "" || !(Math.abs(value) <= 1000000)) {
+                this.valid = false;
+            }
+            return value;
+        }
+
+
+        // EN: Read the three coordinates following OFFSET, in BVH Y-up units.
+        // RU: Читать три координаты после OFFSET в единицах BVH с Y вверх.
+        private function offset():* {
+            this.expect("OFFSET");
+            return [this.number(),this.number(),this.number()];
+        }
+
+
+        // EN: Decode a named ROOT/JOINT with parent index, at most 64 levels/nodes.
+        // End Sites have offsets but are not animated joints. Channel order is retained.
+        // RU: Разобрать ROOT/JOINT с индексом родителя, до 64 узлов и уровней.
+        // У End Site есть смещение, но нет анимируемой кости. Порядок каналов сохраняется.
+        private function joint(parent:Number):Boolean {
+            var bones:* = this.bones;
+            var index:Number = bones.length;
+            var name:String = this.take();
+            var channels:* = [];
+            if (index >= 64 || name == "" || !this.expect("{")) {
+                return false;
+            }
+            for (var b:Number=0;b<index;b=b+1) {
+                if (bones[b][0] == name.toLowerCase()) {
+                    return false;
+                }
+            }
+            var pos:* = this.offset();
+            if (!this.expect("CHANNELS")) {
+                return false;
+            }
+            var n:Number = this.number();
+            if (!this.valid || n < 0 || n > 6 || Math.floor(n) != n) {
+                return false;
+            }
+            var names:* = ["Xposition","Yposition","Zposition","Xrotation","Yrotation","Zrotation"];
+            var channel:Number = 0;
+            for (var i:Number=0;i<n;i=i+1) {
+                channel = names.indexOf(this.take());
+                if (channel < 0 || channels.indexOf(channel) >= 0) {
+                    return false;
+                }
+                channels.push(channel);
+            }
+            bones.push([name.toLowerCase(),parent,pos,channels]);
+            var word:String = this.take();
+            while (this.valid && word == "JOINT") {
+                if (!this.joint(index)) {
+                    return false;
+                }
+                word = this.take();
+            }
+            if (word == "End") {
+                if (!this.expect("Site") || !this.expect("{")) {
+                    return false;
+                }
+                this.offset();
+                if (!this.expect("}")) {
+                    return false;
+                }
+                word = this.take();
+            }
+            return this.valid && word == "}";
+        }
+
+
+        // EN: Match case-insensitive names and exact parent topology. Do not silently
+        // animate a mismatched model. Return indices in source order, or null.
+        // RU: Сопоставить имена без регистра и точную топологию родителей.
+        // Не анимировать ошибочно другую модель. Вернуть индексы либо null.
+        private function match(joints:*):* {
+            var bones:* = this.bones;
+            var mapping:* = [];
+            if (joints.length != bones.length) {
+                return null;
+            }
+            var entry:* = null;
+            var found:Number = -1;
+            var j:Number = 0;
+            for (var i:Number=0;i<bones.length;i=i+1) {
+                entry = bones[i];
+                found = -1;
+                for (j=0;j<joints.length;j=j+1) {
+                    if (String(joints[j][0]).toLowerCase() == entry[0]) {
+                        if (found >= 0) {
+                            return null;
+                        }
+                        found = j;
+                    }
+                }
+                if (found < 0 || joints[found][1] != (entry[1] < 0 ? -1 : mapping[entry[1]])) {
+                    return null;
+                }
+                mapping.push(found);
+            }
+            return mapping;
+        }
+
+
+        // EN: Norm of a three-coordinate offset.
+        // RU: Длина трёхмерного смещения.
+        private function length(p:*):Number {
+            return Math.sqrt(p[0]*p[0]+p[1]*p[1]+p[2]*p[2]);
+        }
+
+
+        // EN: Derive source-to-normalized-model units from matched nonzero segments.
+        // RU: Найти масштаб из единиц источника в нормированную модель по ненулевым звеньям.
+        private function scale(mapping:*,rest:*):Number {
+            var bones:* = this.bones;
+            var source:Number = 0;
+            var target:Number = 0;
+            var a:Number = 0;
+            var b:Number = 0;
+            for (var i:Number=1;i<bones.length;i=i+1) {
+                a = this.length(bones[i][2]);
+                b = this.length(rest[mapping[i]][0]);
+                if (a > 0.000001 && b > 0.000001) {
+                    source = source+a;
+                    target = target+b;
+                }
+            }
+            return source > 0 ? target/source : 0;
+        }
+
+
+        // EN: Quaternion product a*b in XYZ/W order.
+        // RU: Произведение кватернионов a*b в порядке XYZ/W.
+        public static function product(a:*,b:*):* {
+            return [a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+                    a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+                    a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+                    a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+        }
+
+
+        // EN: Convert a unit quaternion q to a row-major rotation.
+        // RU: Перевести единичный кватернион q в матрицу по строкам.
+        public static function matrix(q:*):* {
+            var x:Number = q[0];
+            var y:Number = q[1];
+            var z:Number = q[2];
+            var w:Number = q[3];
+            return [1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w),
+                    2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w),
+                    2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];
+        }
+
+
+        // EN: Read sample channels in file order. Preserve target bind offsets,
+        // apply channel translations in scaled units, and compose with bind rotation.
+        // RU: Читать каналы кадра в порядке файла. Сохранять исходные смещения модели,
+        // добавлять масштабированные переносы каналов и комбинировать с bind-вращением.
+        private function sample(mapping:*,rest:*,factor:Number):* {
+            var bones:* = this.bones;
+            var rows:* = [];
+            var index:Number = 0;
+            var bind:* = null;
+            var channels:* = null;
+            var p:* = null;
+            var q:* = null;
+            var value:Number = 0;
+            var channel:Number = 0;
+            var angle:Number = 0;
+            var axis:* = null;
+            var rotation:* = null;
+            var t:* = null;
+            var j:Number = 0;
+            for (var i:Number=0;i<bones.length;i=i+1) {
+                index = mapping[i];
+                bind = rest[index];
+                channels = bones[i][3];
+                p = [0,0,0];
+                q = [0,0,0,1];
+                for (j=0;j<channels.length;j=j+1) {
+                    value = this.number();
+                    channel = channels[j];
+                    if (channel < 3) {
+                        p[channel] = value*factor;
+                    } else {
+                        angle = value*Math.PI/360;
+                        axis = [0,0,0,Math.cos(angle)];
+                        axis[channel-3] = Math.sin(angle);
+                        q = BvhMotion3D.product(q,axis);
+                    }
+                }
+                rotation = BvhMotion3D.product(bind[2],q);
+                t = RigPose3D.rotate(bind[1],p);
+                p = [bind[0][0]+t[0],bind[0][1]+t[1],bind[0][2]+t[2]];
+                if (!(this.length(p) <= 100)) {
+                    return null;
+                }
+                rows[index] = [p,BvhMotion3D.matrix(rotation),rotation];
+            }
+            return this.valid ? rows : null;
+        }
+
+
+        // EN: Decode source to a private clip for joints/reference. Seconds, 2048 frames
+        // and 32768 total joint samples. Return null for malformed or incompatible data.
+        // RU: Разобрать source в отдельный клип для joints/reference. Секунды, 2048
+        // кадров и 32768 записей суставов. При ошибке либо несовместимости вернуть null.
+        public function parse(source:String,joints:*,reference:*):* {
+            if (!this.scan(source) || !this.expect("HIERARCHY") || !this.expect("ROOT") ||
+                !this.joint(-1) || !this.expect("MOTION") || !this.label("Frames")) {
+                return null;
+            }
+            var n:Number = this.number();
+            var bones:* = this.bones;
+            if (!this.expect("Frame") || !this.label("Time")) {
+                return null;
+            }
+            var dt:Number = this.number();
+            if (!this.valid || n < 1 || n > 2048 || Math.floor(n) != n ||
+                n*bones.length > 32768 || !(dt >= 0.0001 && dt <= 10)) {
+                return null;
+            }
+            var map:* = this.match(joints);
+            if (map == null) {
+                return null;
+            }
+            var factor:Number = this.scale(map,reference);
+            var clip:* = new RigPose3D();
+            var frames:* = clip.frames;
+            var times:* = clip.times;
+            var rows:* = null;
+            for (var f:Number=0;f<n;f=f+1) {
+                rows = this.sample(map,reference,factor);
+                if (rows == null) {
+                    return null;
+                }
+                frames.push(rows);
+                times.push(f*dt);
+            }
+            var tokens:* = this.tokens;
+            return this.cursor == tokens.length ? clip : null;
+        }
+    }
+}
