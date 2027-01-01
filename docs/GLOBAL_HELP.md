@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3093 · x64 and MouseDown.** Dependent calls across local assignments and comparisons. Allocation-free service identity checks. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
+
 **0.3092 · IDE.** [Playback timeout diagnostics](../ide/tutorials/viewer-motion.md). The paired viewer test records its last phase and clip number. An optional full window capture shows a slow chooser or playback state.
 
 **0.3091 · R55.** [Typed Matrix in the FRE adapter](../flashVM/doc/FRECALLOBJECTMETHOD.md). Create, inspect and update six affine coefficients. Eleven local methods share AVM2 composition and box calculations and the native affine projection.

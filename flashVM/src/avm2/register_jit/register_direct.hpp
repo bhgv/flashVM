@@ -64,7 +64,7 @@ struct RegisterInvokeDraw
     unsigned int first; /* First load, including the outer receiver when present. */
     unsigned int producer; /* Getter or method PC. */
     unsigned int call; /* Drawing PC or zero for a local consumer. */
-    unsigned int entry; /* Machine code offset for remaining arguments. */
+    unsigned int entry; /* Suffix code offset, or first consumer operand PC for a chain. */
     unsigned int pen; /* Numeric operation. */
     bool receiver; /* The producer supplies the Graphics object itself. */
     bool span; /* Consecutive arguments in the rooted frame. */

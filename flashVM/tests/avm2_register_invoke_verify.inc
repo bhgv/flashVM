@@ -89,15 +89,17 @@ bool verify_bounded_invokes(bool require)
  * при каждом лимите. Трасса помощника выявляет повтор побочного эффекта. */
 bool verify_dependent_invokes(bool require)
 {
-    for (int i = InvokeDependentDraw; i < InvokeCount + 1; ++i)
+    const char *answers[] = {"14", "14", "38", "24", "24", "27", "27", "42"};
+    for (int i = InvokeDependentDraw; i < InvokeCount + 2; ++i)
     {
-        const bool observed = i == InvokeCount;
-        const InvokeCase test = observed ? InvokeDependentDraw : static_cast<InvokeCase>(i);
+        const bool observed = i >= InvokeCount;
+        const InvokeCase test = i == InvokeCount ? InvokeDependentDraw :
+            observed ? InvokeStoredLocal : static_cast<InvokeCase>(i);
         const Bytes swf = invoke_movie(test, 1, observed);
         const Outcome base = play(swf, Modes[0], 0);
         const size_t lines = observed ? 5 : 2;
         if (base.status != FVM_OK || base.lines.size() != lines ||
-            base.lines.back() != (test == InvokeDependentGuard ? "38" : "14"))
+            base.lines.back() != answers[test - InvokeDependentDraw])
         {
             std::fprintf(stderr, "dependent case %d status %d lines %lu last %s\n",
                 i, base.status, static_cast<unsigned long>(base.lines.size()),
@@ -110,8 +112,10 @@ bool verify_dependent_invokes(bool require)
             for (size_t mode = 1; mode < 3; ++mode)
             {
                 const Outcome out = play(swf, Modes[mode], limit);
-                const bool strict = require && mode == 2 && !limit && !observed && test != InvokeDependentGuard;
-                if (!general_same_outcome(ref, out) || (strict && (!out.regions || out.native - out.regions != 1)))
+                const bool strict = require && mode == 2 && !limit && !observed &&
+                    test != InvokeDependentGuard && test != InvokeStoredGuard;
+                const bool fused = out.regions && out.native - out.regions == 1;
+                if (!general_same_outcome(ref, out) || (strict && !fused))
                 {
                     std::fprintf(stderr, "dependent %d mode %d limit %lu work %lu/%lu native %lu regions %lu\n",
                         test, Modes[mode], limit, out.work, ref.work, out.native, out.regions);

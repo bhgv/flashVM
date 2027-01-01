@@ -56,6 +56,14 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 #include "register_invoke_plan.inc"
 
 
+/* EN: Sort entry alternatives by the ABC boundary they can start from.
+ * RU: Упорядочить варианты входа по исходной позиции ABC. */
+static bool starts_before(const RegisterDirectSite &a, const RegisterDirectSite &b)
+{
+    return a.first < b.first;
+}
+
+
 /* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
  * A branch into the middle still has all the ordinary instruction labels.
  * RU: Выбирать локальные операнды или числовые константы и прямого потребителя. При переходе
@@ -174,9 +182,22 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     {
         link_draw_successors(movie, method, code, gates, sites, actions, parent, group, bytes);
     }
-    fill_invoke_chains(movie, method, parent, group, bytes, code, sites, actions);
+    /* EN: Extended chains are tried first, with the original short sites
+     * still available at the same or later PCs on a side exit.
+     * RU: Сначала пробовать длинную цепочку. При отказе доступны короткие
+     * участки в исходной и последующих позициях. */
+    fvm_detail::vector<RegisterDirectSite> extended, expressions;
+    fill_invoke_chains(movie, method, parent, group, bytes, code, sites, extended, actions, true);
+    fill_invoke_chains(movie, method, parent, group, bytes, code, sites, expressions, actions, false);
+    sites.swap(expressions);
     fill_invoke_gaps(movie, method, parent, group, bytes, code, sites, actions);
     fill_assignment_gaps(parent, group, bytes, code, method.length, gates, sites, actions);
+    if (!extended.empty())
+    {
+        fvm_detail::vector<RegisterDirectSite> ordered(extended.size() + sites.size());
+        std::merge(extended.begin(), extended.end(), sites.begin(), sites.end(), ordered.begin(), starts_before);
+        sites.swap(ordered);
+    }
     if (group)
     {
         group->bytes = bytes.size();

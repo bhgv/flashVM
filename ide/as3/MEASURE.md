@@ -2031,6 +2031,43 @@ The control replay reversed build order. Each row has 240 clicks per mode, with 
 | v0.3086 | 10.786 / 24.335 | 11.051 / 25.952 | 10.991 / 28.028 |
 | v0.3078 JIT | 13.983 / 42.888 | 13.323 / 45.256 | 13.696 / 32.533 |
 
+## v0.3093 · MouseDown allocations and source tab switches
+
+Allocator hooks counted FlashVM calls inside 1,063 MouseDown deliveries. The previous build made 2,588,265 allocations, of which 2,004,528 originated in `service_value_id` as temporary strings. In a 123.86 ms event with zero GC counter deltas, one allocation on the property lookup path took 19.28 ms wall time. The [updated lookup](../../flashVM/src/avm2/library_services.cpp) compares bytes and length in the existing tables. It checks the protected attribute and reads the value without exposing mutable storage. The replay then counted 583,708 allocations in the same 1,063 events. The allocation count in `service_value_id` fell to zero. Total allocations fell by 77.4%.
+
+The [tab replay](../tests/check_as3_source_tabs.py) alternated the 151-line /Entry.as3 and the one-line /tools/scale.as3. Linux x64 Release, software SDL, NO_MEDIA, with the same DisVM and v0.3066 AS3 workspace. Two runs per build, equal short and long tabs, with a mode change before each pair of files. The run order was A B B A. All 12,096 retained clicks matched the expected image. Times in ms from injected click to image check.
+
+| Build | Mode | Clicks | Median | p95 | p99 | Maximum | Interpreter / mode |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v0.3086 | Interpreter | 2016 | 16.935 | 66.709 | 202.291 | 1143.179 | 1.000× |
+| v0.3086 | Stack | 2016 | 17.380 | 74.542 | 231.384 | 1439.995 | 0.974× |
+| v0.3086 | Register | 2016 | 17.385 | 77.818 | 396.889 | 1497.589 | 0.974× |
+| v0.3093 | Interpreter | 2016 | 15.852 | 57.328 | 150.659 | 1436.042 | 1.000× |
+| v0.3093 | Stack | 2016 | 16.703 | 64.249 | 418.183 | 2076.361 | 0.949× |
+| v0.3093 | Register | 2016 | 16.383 | 66.794 | 437.298 | 1095.307 | 0.968× |
+
+MouseDown delivery time in ms. GC acceptances are counted within delivery.
+
+| Build | Mode | Median | p95 | Maximum | GC acceptances |
+|---|---|---:|---:|---:|---:|
+| v0.3086 | Interpreter | 1.109 | 8.919 | 248.807 | 4 |
+| v0.3086 | Stack | 1.183 | 8.663 | 334.929 | 3 |
+| v0.3086 | Register | 1.196 | 8.630 | 463.417 | 1 |
+| v0.3093 | Interpreter | 0.945 | 6.765 | 181.970 | 1 |
+| v0.3093 | Stack | 1.018 | 7.571 | 301.802 | 1 |
+| v0.3093 | Register | 1.005 | 7.912 | 502.299 | 5 |
+
+In the longest input batch for one click on the final build, input took 1,520.009 ms, MouseDown delivery 149.465 ms and image capture 236.090 ms. The full click took 2,076.361 ms. A separate 502.299 ms MouseDown had zero GC counter deltas.
+
+The two per-build rounds are listed in execution order. Each cell has 1,008 clicks.
+
+| Build | Interpreter, ms | Stack, ms | Register, ms |
+|---|---:|---:|---:|
+| v0.3086 | 15.599 | 15.791 | 15.463 |
+| v0.3093 | 18.625 | 18.677 | 19.639 |
+| v0.3093 | 13.651 | 13.764 | 12.660 |
+| v0.3086 | 18.895 | 18.684 | 19.969 |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

@@ -26,7 +26,12 @@ enum InvokeCase
     InvokeDependentDraw,  /* Two dependent calls in width and an independent call in height. */
     InvokeDependentLocal, /* Numeric expression of several calls saved directly to a local. */
     InvokeDependentGuard, /* A string in a later argument forces original coercion. */
-    InvokeCount           /* Number of generated cases. */
+    InvokeStoredLocal,  /* Three adjacent calls joined by numeric local assignments. */
+    InvokeStoredDraw,   /* Local writes before acquiring the Graphics receiver. */
+    InvokeStoredBranch, /* Ordered comparison after scalar assignments and another call. */
+    InvokeStoredNaN,    /* Unordered branch verifies numeric condition flags. */
+    InvokeStoredGuard,  /* A failing late type check leaves early assignments uncommitted. */
+    InvokeCount         /* Number of generated cases. */
 };
 
 
@@ -95,6 +100,10 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
     {
         const unsigned char fill[] = {0xd2, 0x4f, 10, 0, 0xd2, 0x24, 42, 0x4f, 11, 1};
         append(code, fill);
+        if (test == InvokeStoredDraw)
+        {
+            invoke_stored_prefix(code, test);
+        }
         if (test == InvokeReceiver)
         {
             const unsigned char receiver[] = {0xd0, 0xd2, 0x26, 0x20, 0x44, 1, 3};
@@ -121,6 +130,11 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
         if (test == InvokeDependentDraw)
         {
             invoke_dependent_value(code, false);
+        }
+        else if (test == InvokeStoredDraw)
+        {
+            invoke_stored_result(code, test);
+            invoke_stored_consumer(code, test);
         }
         else if (test <= InvokeLateMiss || test >= InvokeLoopDraw)
         {
@@ -172,6 +186,14 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
         const unsigned char call[] = {0x24, 0, 0x46, static_cast<unsigned char>(test == InvokeLate ? 15 : 13),
                                       1, 0x63, 7};
         append(code, call);
+    }
+    else if (test >= InvokeStoredLocal)
+    {
+        invoke_stored_prefix(code, test);
+        invoke_stored_result(code, test);
+        invoke_stored_consumer(code, test);
+        const unsigned char store[] = {0x63, 7};
+        append(code, store);
     }
     else if (test >= InvokeDependentLocal)
     {
@@ -330,10 +352,12 @@ bool benchmark_invoke()
     const InvokeCase cases[] = {InvokeWidth, InvokeReceiver, InvokeField, InvokeKey,
                                 InvokeStatic, InvokeBranch, InvokeNamed, InvokeLate,
                                 InvokeLoopDraw, InvokeLoopLocal, InvokeLoopChain, InvokeLoopNaN,
-                                InvokeDependentDraw, InvokeDependentLocal, InvokeDependentGuard};
+                                InvokeDependentDraw, InvokeDependentLocal, InvokeDependentGuard,
+                                InvokeStoredLocal, InvokeStoredDraw, InvokeStoredBranch, InvokeStoredNaN, InvokeStoredGuard};
     const char *names[] = {"width", "receiver", "field", "key", "static", "branch", "named", "late",
                            "loop draw", "loop local", "loop chain", "loop NaN",
-                           "dependent draw", "dependent local", "dependent guard"};
+                           "dependent draw", "dependent local", "dependent guard",
+                           "stored locals", "stored drawing", "stored branch", "stored NaN", "stored guard"};
     for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i)
     {
         const unsigned long rounds = invoke_drawing(cases[i]) || cases[i] >= InvokeLoopDraw ? 128 : 1001;

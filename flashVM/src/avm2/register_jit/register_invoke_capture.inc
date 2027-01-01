@@ -10,7 +10,8 @@
  * кадров, логическую глубину и бюджет. При отказе нет работы и эффектов. */
 static RegisterInvokeResult call_bounded_result(Script &script, const FVM_JitCode &group, size_t offset,
                                                  const FVM_Value *locals, size_t available, size_t depth,
-                                                 unsigned long budget, RegisterDrawOutput *output = 0)
+                                                 unsigned long budget, RegisterDrawOutput *output = 0,
+                                                 RegisterInvokeStores *stores = 0)
 {
     const RegisterInvokeResult miss = {0, 0};
     const unsigned char *const source = group.source.begin() + offset;
@@ -53,6 +54,16 @@ static RegisterInvokeResult call_bounded_result(Script &script, const FVM_JitCod
     if (result.work && record.outputs && output)
     {
         std::memcpy(output->arguments, cells + record.output_cell, record.outputs * sizeof(double));
+        for (size_t i = 0; stores && i < record.homes; ++i)
+        {
+            RegisterHome home;
+            std::memcpy(&home, source + sizeof(record) + i * sizeof(home), sizeof(home));
+            if (home.source == LocalSource && home.written && home.slot != NoRegisterValue)
+            {
+                const RegisterInvokeStore written = {home.slot, cells[i + 1]};
+                stores->items[stores->count++] = written;
+            }
+        }
     }
     return result;
 }

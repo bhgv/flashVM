@@ -95,9 +95,12 @@ static bool emit_number_body(const RegisterLoop &loop, Bytes &bytes, size_t &wor
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         const Location home = registers.homes[i];
+        const RegisterHome &value = loop.homes[i];
         const bool output = i + 1 >= loop.return_cell && i + 1 - loop.return_cell < loop.result_count;
-        if (loop.homes[i].written && loop.homes[i].source != InlineSource && home.reg != NoMachineRegister &&
-            (!loop.returns || loop.sliced || i + 1 == loop.return_cell || output))
+        const bool local = loop.bounded_calls && loop.result_count && value.source == LocalSource &&
+            value.slot != NoRegisterValue;
+        if (value.written && value.source != InlineSource && home.reg != NoMachineRegister &&
+            (!loop.returns || loop.sliced || i + 1 == loop.return_cell || output || local))
         {
             const Location memory = {NoMachineRegister, i + 1};
             if (loop.homes[i].word)

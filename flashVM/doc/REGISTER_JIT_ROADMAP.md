@@ -13,12 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3086
+## Remaining work after v0.3093
 
-1. Extend machine code across calls joined by stores and branches in the caller.
-   Support computed receivers and account for getters and user conversions.
-   Resume long pure loops after a checkpoint while retaining their state.
-   Reduce cold compilation cost for methods with fields.
+1. Continue machine execution past a conditional branch in the caller and
+   preserve locals at its join. Support computed receivers and account for
+   getters and user conversions. Resume long pure loops after a checkpoint
+   and measure cold compilation of methods with fields.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -1962,6 +1962,23 @@ The Linux x64 comparison alternated matching Release builds and rotated modes on
 | Virtual calls to Graphics | 7.1246 | 6.1239 | 5.2426 | 1.36× | 1.17× | 1.13× |
 | Single loop method to Graphics | 2.8023 | 2.8286 | 1.4788 | 1.90× | 1.91× | 1.07× |
 | Single loop method to local | 0.4727 | 0.4408 | 0.1522 | 3.11× | 2.90× | 1.04× |
+
+### v0.3093 · Calls across local assignments
+
+The [planner](../src/avm2/register_jit/register_invoke_chain.inc) joins numeric calls across several stores. The final consumer can store the result, pass it to Graphics, or compare numbers and branch. The x64 region holds the written locals as scalars and publishes their final values at exit. Type, binding and budget guards precede publication. Comparisons follow AVM2 Number ordering, including NaN.
+
+The [dispatcher](../src/avm2/native.cpp) tries the longer region first. When the poll interval or an entry guard rejects it, the original short sites retain their own checks. [Tests](../tests/avm2_register_invoke_verify.inc) check visible stores, drawing, both comparison forms, late type rejection and every work cutoff. A traced helper checks for duplicate effects.
+
+Two Linux x64 Release builds and three modes alternated on one CPU. There were 501 samples per combination and 128 repetitions per sample, for 18,036 measurements. Times in ms. The last column is the median paired previous/current register JIT ratio.
+
+| Case | Interpreter | Stack | Register | I / R | S / R | Previous R / current R |
+|---|---:|---:|---:|---:|---:|---:|
+| Local stores | 0.3832 | 0.3726 | 0.1571 | 2.44× | 2.37× | 1.48× |
+| Local stores and Graphics | 2.6892 | 2.7157 | 1.7605 | 1.53× | 1.54× | 1.05× |
+| Ordered comparison | 0.3983 | 0.3954 | 0.1561 | 2.55× | 2.53× | 1.46× |
+| NaN branch | 0.4042 | 0.3942 | 0.1506 | 2.68× | 2.62× | 1.54× |
+| Type guard miss | 0.4426 | 0.4319 | 0.3183 | 1.39× | 1.36× | 0.99× |
+| Nested control | 0.2562 | 0.2544 | 0.1305 | 1.96× | 1.95× | 0.99× |
 
 ## 2. Establish the shared porting contract
 

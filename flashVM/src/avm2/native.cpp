@@ -133,7 +133,7 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
         {
             body += 1 + gates[i].resumes;
         }
-        if (direct < sites.size() && sites[direct].first == i)
+        while (direct < sites.size() && sites[direct].first == i)
         {
             body += sites[direct].routes();
             ++direct;
@@ -185,7 +185,7 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
                 }
             }
         }
-        if (direct < sites.size() && sites[direct].first == i)
+        while (direct < sites.size() && sites[direct].first == i)
         {
             emit_direct_site(sites[direct++], code, labels, index);
         }

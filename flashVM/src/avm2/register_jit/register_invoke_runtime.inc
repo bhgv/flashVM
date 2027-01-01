@@ -188,7 +188,8 @@ FVM_Result RegisterLoopFrame::scalar(Invocation &state, const RegisterInvokeDraw
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 FVM_Result RegisterLoopFrame::commit_scalar(Invocation &state, const RegisterInvokeDraw &plan,
-                                            RegisterDrawOutput &output, FVM_Object *clip, unsigned long work)
+                                            RegisterDrawOutput &output, FVM_Object *clip, unsigned long work,
+                                            const RegisterInvokeStores *stores)
 {
     const Instruction *code = state.operations;
     const size_t last = plan.call ? plan.call : plan.producer + 1;
@@ -212,6 +213,12 @@ FVM_Result RegisterLoopFrame::commit_scalar(Invocation &state, const RegisterInv
     context->gc_background.frame = 0;
     ++context->execution_mode.stats.native_entries;
     ++context->execution_mode.abc_register_regions;
+    for (size_t i = 0; stores && i < stores->count; ++i)
+    {
+        FVM_Value value;
+        fvm_value_number(&value, stores->items[i].value);
+        activation.store_local(stores->items[i].local, value);
+    }
     if (clip)
     {
         const FVM_Result status = numeric_graphics(*clip, pen, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
@@ -227,7 +234,7 @@ FVM_Result RegisterLoopFrame::commit_scalar(Invocation &state, const RegisterInv
     else if (sink.opcode != Pop)
     {
         const bool truth = v[0] != 0 && v[0] == v[0];
-        state.condition = truth == (sink.opcode == IfTrue);
+        state.condition = plan.chain ? truth : truth == (sink.opcode == IfTrue);
         if (state.condition)
         {
             state.next = sink.index;
@@ -259,7 +266,7 @@ FVM_Result RegisterLoopFrame::chain(Invocation &state, const RegisterInvokeDraw 
     FVM_Object *clip = 0;
     if (plan.call)
     {
-        const FVM_Value &target = locals[code[plan.first].index];
+        const FVM_Value &target = locals[code[plan.entry].index];
         if (target.type != FVM_VALUE_OBJECT || !target.object || target.metatable ||
             !(clip = graphics_owner(context, target)) || clip->owner != context)
         {
@@ -269,14 +276,17 @@ FVM_Result RegisterLoopFrame::chain(Invocation &state, const RegisterInvokeDraw 
     const FVM_JitCode &group = *state.code->blocks.back().code;
     const unsigned long budget = std::min(FVM_AVM2_REGISTER_POLL_WORK, register_work_left(*context)) - count;
     RegisterDrawOutput output = {};
+    RegisterInvokeStores stores;
+    stores.count = 0;
+    RegisterInvokeStores *const writes = plan.first != plan.entry ? &stores : 0;
     const RegisterInvokeResult checked = call_bounded_result(script, group, plan.numeric - 1, locals,
-        activation.available_ - script.movie.state_bytes, activation.depth_, budget, &output);
+        activation.available_ - script.movie.state_bytes, activation.depth_, budget, &output, writes);
     const fvm_pen::Operation pen = static_cast<fvm_pen::Operation>(plan.pen);
     if (!checked.work || (clip && !prepare_graphics(*clip, pen, code[last].arguments, output.arguments)))
     {
         return FVM_OK;
     }
-    return commit_scalar(state, plan, output, clip, checked.work);
+    return commit_scalar(state, plan, output, clip, checked.work, writes);
 }
 
 

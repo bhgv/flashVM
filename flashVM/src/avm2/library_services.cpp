@@ -37,6 +37,7 @@ namespace
 {
 using namespace fvm_movieclip_storage;
 const char ServiceKey[] = "__avm2_legacy_service"; /* Non-enumerable identity of a wrapped VM object. */
+const char XmlStateKey[] = "$xmlState";             /* Shared XML state protected by a read-only slot. */
 
 
 #include "library_legacy_lookup.inc"
@@ -145,7 +146,7 @@ GlobalNative service_value_id(FVM_Context *context, FVM_Object *value)
         return role == NativeMorphShape || role == NativeAVM1Movie || role == NativeStaticText ||
             role == NativeVideo ? role : NoNative;
     }
-    const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator xml = value->attributes.find("$xmlState");
+    const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator xml = value->attributes.find_bytes(XmlStateKey, sizeof(XmlStateKey) - 1);
     if (xml != value->attributes.end() && (xml->second & FVM_PROPERTY_READ_ONLY))
     {
         if (FVM_Object *data = fvm_xml::state(context, value))
@@ -153,12 +154,16 @@ GlobalNative service_value_id(FVM_Context *context, FVM_Object *value)
             return fvm_xml::kind(data) == FVM_XML_DOCUMENT ? NativeXmlDocument : NativeXmlNode;
         }
     }
-    const Properties::const_iterator mark = value->properties.find(ServiceKey);
-    const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags = value->attributes.find(ServiceKey);
-    return mark == value->properties.end() || flags == value->attributes.end() ||
-        !(flags->second & FVM_PROPERTY_READ_ONLY) || mark->second.type != FVM_VALUE_NUMBER ||
-        !(mark->second.number >= NativeFileReference && mark->second.number <= NativeMicrophone) ?
-        NoNative : static_cast<GlobalNative>(mark->second.number);
+    const fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags =
+        value->attributes.find_bytes(ServiceKey, sizeof(ServiceKey) - 1);
+    if (flags == value->attributes.end() || !(flags->second & FVM_PROPERTY_READ_ONLY))
+    {
+        return NoNative;
+    }
+    const FVM_Value *mark = value->properties.get_bytes(ServiceKey, sizeof(ServiceKey) - 1);
+    return mark && mark->type == FVM_VALUE_NUMBER &&
+        mark->number >= NativeFileReference && mark->number <= NativeMicrophone ?
+        static_cast<GlobalNative>(mark->number) : NoNative;
 }
 
 

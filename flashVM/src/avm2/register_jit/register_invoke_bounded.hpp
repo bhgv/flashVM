@@ -4,6 +4,7 @@
  */
 #ifndef FLASHVM_AVM2_REGISTER_INVOKE_BOUNDED_HPP
 #define FLASHVM_AVM2_REGISTER_INVOKE_BOUNDED_HPP
+#include "../../jit/constants.h"
 
 namespace fvm_avm2
 {
@@ -21,6 +22,24 @@ struct RegisterInvokeNumeric
     size_t calls;      /* Receiver and binding guards serialized after homes. */
     size_t outputs;    /* Scalars to copy to the consumer, zero for an XMM0-only result. */
     size_t output_cell; /* First scalar result cell when outputs is nonzero. */
+};
+
+
+/* EN: One local to synchronize after a bounded chain succeeds.
+ * RU: Один локальный слот для записи после успешной ограниченной цепочки. */
+struct RegisterInvokeStore
+{
+    size_t local; /* Real local index in the caller's rooted frame. */
+    double value; /* Last Number held by this local at the native exit. */
+};
+
+
+/* EN: Staged writes fit in one original ABC polling interval.
+ * RU: Отложенные записи помещаются в исходный интервал опроса ABC. */
+struct RegisterInvokeStores
+{
+    RegisterInvokeStore items[FVM_JIT_POLL_MASK]; /* No more distinct stores than guest instructions. */
+    size_t count;                                /* Populated only after a successful leaf. */
 };
 
 

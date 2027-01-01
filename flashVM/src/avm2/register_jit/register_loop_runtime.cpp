@@ -112,7 +112,8 @@ struct RegisterLoopFrame
     /* [GC:] EN: Publish the result after admitting all scalar work and inputs.
      * RU: Опубликовать результат после проверки всей числовой работы и входов. */
     static FVM_Result commit_scalar(Invocation &state, const RegisterInvokeDraw &plan,
-                                    RegisterDrawOutput &output, FVM_Object *clip, unsigned long work);
+                                    RegisterDrawOutput &output, FVM_Object *clip, unsigned long work,
+                                    const RegisterInvokeStores *stores = 0);
 
 
 
