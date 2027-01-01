@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3048 · R55.** [Map bitmap channels in native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). Native Arrays and AS3 use the same clipped snapshot, color sums and Flash alpha rounding.
+
 **0.3047 · R55.** [Pixel hit tests in FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md). AS3 and native callbacks share the clipped alpha scan for points, rectangles and pairs of bitmaps.
 
 **0.3046 · IDE.** [Test scrolling through Ctrl+O and Esc](../ide/DESKTOP-PAIRED.md). The AS3 replay checks the shared chooser and the visible top of the scene before checking the uncovered scene again.

@@ -1,5 +1,7 @@
 # Component limit register
 
+[FRE paletteMap](../flashVM/src/capi/fre_bitmap_palette.inc) reserves four tables of 256 uint32 entries plus four bytes per clipped pixel within the remaining callback budget. A short budget returns FRE_INSUFFICIENT_MEMORY before changing pixels. The [test](../flashVM/tests/fre_bitmap_palette.inc) checks the exact 4112 bytes for a 2 × 2 overlap and failure with one byte less.
+
 [BitmapData.hitTest](../flashVM/src/capi/fre_bitmap_hit.inc) truncates native signed 32-bit coordinates toward zero and clamps uint alpha thresholds to 255. The [shared scan](../flashVM/src/avm2/bitmap_hit.cpp) charges a work step per started 256 columns in each clipped row. It stops on the first hit. The [extension tests](../flashVM/tests/fre_bitmap_hit.inc) include coincident edges, zero alpha and the largest uint threshold.
 
 [AS3 project help](../ide/GLOBAL-HELP-FORMATS.md) uses the [same 2 MiB file limit](../ide/build_global_help.py) for title and full-text search parts. The packer starts a new part before an entire UTF-8 row would cross the boundary. An oversized single row stops the build. [HelpSearch](../ide/as3/HelpSearch.as3) merges results by target path and retains up to 48 per query. Refine the query to narrow the results.

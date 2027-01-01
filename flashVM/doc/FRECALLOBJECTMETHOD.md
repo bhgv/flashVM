@@ -30,11 +30,14 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | getPixels | Rectangle. Return an independent ByteArray positioned at the end |
 | setPixels | Rectangle and ByteArray. Read at the current position and return null |
 | threshold | BitmapData, source Rectangle, destination Point, operator string and uint threshold. Optional uint color, uint mask and Boolean copySource. Return the number of matches |
+| paletteMap | Source BitmapData, Rectangle, destination Point and up to four optional Arrays in RGBA order. Return null. |
 | hitTest | Origin Point, uint alpha threshold, Point, Rectangle or BitmapData operand, optional second origin and uint threshold. Return Boolean. |
 | compare | One live BitmapData. Return 0 for equality, −3 for width mismatch, −4 for height mismatch, otherwise a transparent difference bitmap. |
 | clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
 | scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
+
+[paletteMap](../src/capi/fre_bitmap_palette.inc) reads owned Array cells containing exact unsigned 32-bit numbers. A missing or null table keeps the channel. Holes, undefined and null cells contribute zero. Only the first 256 indices are used. Indexed interceptors are rejected. The [AS3 mapping code](../src/avm2/bitmap_palette.cpp) snapshots the clipped source before writes, adds the four contributions modulo 2³² and respects the alpha policy of the destination.
 
 [hitTest](../src/capi/fre_bitmap_hit.inc) accepts direct Point and Rectangle fields and complete BitmapData objects. The second bitmap requires a Point origin. Its threshold defaults to one. The [AS3 scan](../src/avm2/bitmap_hit.cpp) compares both alphas inclusively. A Point needs at least one unit of alpha even for a zero threshold. No display wrapper or guest getter runs.
 

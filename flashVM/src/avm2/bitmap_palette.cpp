@@ -4,7 +4,7 @@
  */
 #include "bitmap.hpp"
 #include "activation.hpp"
-#include "bitmap_color_constants.h"
+#include "bitmap_palette.hpp"
 #include "host_bindings.hpp"
 #include "../standard/bitmap_region.hpp"
 #include "flashvm/stage.h"
@@ -20,12 +20,11 @@ const unsigned int Alpha = FVM_AVM2_BITMAP_ALPHA_INDEX; /* Byte storing alpha in
 const unsigned int ChannelShift[Channels] = {16, 8, 0, 24}; /* RGBA components' positions in ARGB. */
 const size_t FirstTable = 3; /* First optional parameter, following source, area and destination. */
 const unsigned int BitmapError = 2015; /* Flash Player invalid BitmapData argument. */
-typedef uint32_t ColorTable[PaletteWidth]; /* One channel's unsigned ARGB contributions. */
 
 
 /* EN: Sum palette entries into an ARGB word and encode a destination RGBA pixel.
  * RU: Сложить вклады таблиц в слово ARGB и записать пиксель RGBA. */
-void remap_pixel(const unsigned char *source, unsigned char *destination, const ColorTable *tables, bool transparent)
+void remap_pixel(const unsigned char *source, unsigned char *destination, const BitmapColorTable *tables, bool transparent)
 {
     unsigned char rgba[Channels];
     std::memcpy(rgba, source, sizeof(rgba));
@@ -48,15 +47,22 @@ void remap_pixel(const unsigned char *source, unsigned char *destination, const 
 }
 
 
+/* EN/RU: See bitmap_palette.hpp. / См. bitmap_palette.hpp. */
+void bitmap_identity_table(unsigned channel, uint32_t *table)
+{
+    for (unsigned i = 0; i < PaletteWidth; ++i)
+    {
+        table[i] = static_cast<uint32_t>(i) << ChannelShift[channel];
+    }
+}
+
+
 /* [GC:] EN/RU: See bitmap.hpp. / См. bitmap.hpp. */
-FVM_Result BitmapOperation::read_palette(const FVM_Value &array, unsigned int shift, uint32_t *table)
+FVM_Result BitmapOperation::read_palette(const FVM_Value &array, unsigned int channel, uint32_t *table)
 {
     if (array.type == FVM_VALUE_NULL || array.type == FVM_VALUE_UNDEFINED)
     {
-        for (unsigned int i = 0; i < PaletteWidth; ++i)
-        {
-            table[i] = static_cast<uint32_t>(i) << shift;
-        }
+        bitmap_identity_table(channel, table);
         return FVM_OK;
     }
     unsigned long length = 0;
@@ -93,7 +99,7 @@ FVM_Result BitmapOperation::palette_map(FVM_Object &target, size_t count, const 
     fvm_value_undefined(&out);
     FVM_BitmapRegion region;
     FVM_Result result = fvm_bitmap_region_read(context, static_cast<unsigned int>(count), args, region);
-    ColorTable tables[Channels] = {{0}};
+    BitmapPalette tables = {{0}};
     const unsigned long limit = context->runtime->config.memory_limit_bytes;
     if (result != FVM_OK || (limit && sizeof(tables) > limit))
     {
@@ -104,7 +110,7 @@ FVM_Result BitmapOperation::palette_map(FVM_Object &target, size_t count, const 
     for (unsigned int channel = 0; result == FVM_OK && channel < Channels; ++channel)
     {
         const size_t index = FirstTable + channel;
-        result = read_palette(index < count ? args[index] : omitted, ChannelShift[channel], tables[channel]);
+        result = read_palette(index < count ? args[index] : omitted, channel, tables[channel]);
     }
     if (result != FVM_OK)
     {
@@ -116,25 +122,34 @@ FVM_Result BitmapOperation::palette_map(FVM_Object &target, size_t count, const 
     {
         return raise_error(context, NativeArgumentError, "Invalid BitmapData", BitmapError);
     }
+    return bitmap_remap(script.work, target, *destination, *source, region, tables, limit);
+}
+
+
+/* [GC:] EN/RU: See bitmap_palette.hpp. / См. bitmap_palette.hpp. */
+FVM_Result bitmap_remap(FVM_ExecutionWorkScope &work, FVM_Object &target, FVM_BitmapState &destination,
+    const FVM_BitmapState &source, const FVM_BitmapRegion &region, const BitmapPalette &tables, size_t limit)
+{
+    FVM_Result result = FVM_OK;
     if (!region.width || !region.height)
     {
         return FVM_OK;
     }
     const size_t area = static_cast<size_t>(region.width) * region.height;
-    if (limit && area * Channels > limit - sizeof(tables))
+    if (limit && (limit < sizeof(tables) || area > (limit - sizeof(tables)) / Channels))
     {
         return FVM_OUT_OF_MEMORY;
     }
     for (size_t i = 0; i < area; i += FVM_AVM2_BITMAP_COLOR_WORK_PIXELS)
     {
-        result = script.work.step();
+        result = work.step();
         if (result != FVM_OK)
         {
             return result;
         }
     }
     fvm_detail::vector<unsigned char> snapshot;
-    result = fvm_bitmap_region_snapshot(context, region, source, snapshot);
+    result = fvm_bitmap_region_snapshot(target.owner, region, &source, snapshot);
     if (result != FVM_OK)
     {
         return result;
@@ -142,11 +157,11 @@ FVM_Result BitmapOperation::palette_map(FVM_Object &target, size_t count, const 
     for (unsigned int y = 0; y < region.height; ++y)
     {
         const unsigned char *input = snapshot.begin() + static_cast<size_t>(y) * region.width * Channels;
-        unsigned char *output = destination->pixels.begin() +
-            (static_cast<size_t>(region.dy + y) * destination->width + region.dx) * Channels;
+        unsigned char *output = destination.pixels.begin() +
+            (static_cast<size_t>(region.dy + y) * destination.width + region.dx) * Channels;
         for (unsigned int x = 0; x < region.width; ++x, input += Channels, output += Channels)
         {
-            remap_pixel(input, output, tables, destination->transparent);
+            remap_pixel(input, output, tables, destination.transparent);
         }
     }
     return fvm_bitmap_publish_write(target);

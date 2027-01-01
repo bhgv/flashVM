@@ -137,11 +137,11 @@ class BitmapOperation
         bool cpu_wire = false, bool present = false);
 
 
-    /* [GC:] EN: Convert one rooted Array into a channel table for the given ARGB shift.
+    /* [GC:] EN: Convert one rooted Array into a channel table for the given RGBA channel.
      * Null generates identity entries. Return any script or work failure before pixel writes.
-     * RU: Преобразовать удерживаемый Array в таблицу канала со сдвигом ARGB.
+     * RU: Преобразовать удерживаемый Array в таблицу указанного канала RGBA.
      * Для null заполнить тождественные значения. Передать ошибки до записи пикселей. */
-    FVM_Result read_palette(const FVM_Value &array, unsigned int shift, uint32_t *table);
+    FVM_Result read_palette(const FVM_Value &array, unsigned int channel, uint32_t *table);
 
 
     /* [GC:] EN: Remap a clipped snapshot into target. Borrow count converted args
