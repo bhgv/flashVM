@@ -1,5 +1,7 @@
 # Component limit register
 
+[AS3 compilation](../disVM/compiler/abc_target.c) accepts SWF 44, 50 and 51 only with explicit AIR encodings. Other AIR numbers and mixed families fail before source resolution. The [test](../tools/native-as3/check_air.py) verifies that an invalid selector leaves the output untouched.
+
 In [SWL](../linker/src/abc_movie.c) explicit AIR encodings accept only SWF numbers 44, 50 and 51, matching the separate loader profiles. Versions 45–49, AIR ZWS and mixed families fail before output. [Boundary tests](../linker/tests/abc_movie.c).
 
 The [AS3 viewer](../flashVM/doc/MODEL_TEXTURE.md) can present one plain model rectangle through a shared EGL ES3 SDL renderer. The two desktop layers still use CPU rasterization and uploads. Transformed or nested paints, snapshots and thumbnails may read pixels back. Captures, other SDL drivers and unavailable sharing use the readable path.

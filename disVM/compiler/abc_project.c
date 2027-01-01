@@ -241,6 +241,8 @@ static int link_movie(const SwlAbcBlock *blocks, size_t count, const char *docum
     const SwlAbcProject project = {blocks, count, libraries->items, libraries->count,
         document_class, layout, scene ? scene->size : 0};
     const SwlAbcEncoding wire = encoding == DVM_AS3_ZWS ? SWL_ABC_ZWS :
+        encoding == DVM_AS3_AIR_FWS ? SWL_ABC_AIR_FWS :
+        encoding == DVM_AS3_AIR_CWS ? SWL_ABC_AIR_CWS :
         encoding == DVM_AS3_CWS ? SWL_ABC_CWS : SWL_ABC_FWS;
     const int ok = target ?
         swl_link_swc_reachable_ex(&options, &project, target, wire, publish, output,

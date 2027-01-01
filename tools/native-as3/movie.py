@@ -5,9 +5,13 @@ import struct
 import subprocess
 
 
-def stage(movie, width, height, fps=None):
+AIR_TARGETS = (44, 50, 51)  # EN: Explicit AIR roots. RU: Явные корневые фильмы AIR.
+
+
+def stage(movie, width, height, fps=None, air=False):
     """Set the FWS rectangle and optional frame rate. / Задать прямоугольник и частоту FWS."""
-    if (len(movie) < 14 or movie[:3] != b"FWS" or not 9 <= movie[3] <= 43 or
+    versions = AIR_TARGETS if air else range(9, 44)
+    if (len(movie) < 14 or movie[:3] != b"FWS" or movie[3] not in versions or
             int.from_bytes(movie[4:8], "little") != len(movie)):
         raise ValueError("expected an uncompressed AS3 movie")
     xmax, ymax = width * 20, height * 20
@@ -33,9 +37,9 @@ def stage(movie, width, height, fps=None):
     return movie[:4] + struct.pack("<I", 8 + len(body)) + body
 
 
-def build(compiler, output, source, version, optimize, dependencies=()):
+def build(compiler, output, source, version, optimize, dependencies=(), air=False):
     """Compile source and dependencies to output. / Собрать исходник с зависимостями в output."""
-    command = [compiler.resolve(), "--swf-version", str(version)]
+    command = [compiler.resolve(), "--air-swf-version" if air else "--swf-version", str(version)]
     if not optimize:
         command.append("--no-optimize")
     subprocess.run(command + [output, source, *dependencies], check=True)

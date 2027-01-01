@@ -1,5 +1,7 @@
 # dvm_compile_as3_project_ex / dvm_compile_as3_project_sources_ex
 
+Call [the capability query](abc_target.c) `dvm_as3_target_available(51, DVM_AS3_AIR_CWS)` first and pass the same pair to either compilation API. Explicit AIR uses the shared FP32 declaration profile with ABC 46.16. Requires SWL 0.3.57. Mixed targets and encodings give DVM_COMPILE_INVALID before dependency lookup. [Tests](test_as3_target.c) compare movies and debug source indices with and without a resolver.
+
 [Русский](dvm_compile_as3_project_ex.ru.md) · [Overview](README.md) · [C API](compiler_engine.h) · [Implementation](abc_project.c) · [Linker](../../linker/swl_link_abc_scene_ex.md)
 
 C99 service 0.1.3 selects the exact output SWF version for the
@@ -12,8 +14,9 @@ rewrite a header after assembly.
 | Argument | Meaning |
 | --- | --- |
 | sources/count, optimize/debug | Same source snapshots, optimizer and debugger index as before. |
-| swf_version | 9 through 43 inclusive. Zero is invalid. |
-| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (SWF13–43 with encoder only). |
+| AIR | SWF 44, 50 or 51 · DVM_AS3_AIR_FWS (16), DVM_AS3_AIR_CWS (17) |
+| swf_version (Player) | 9 through 43 inclusive. Zero is invalid. |
+| encoding (Player) | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (SWF13–43 with encoder only). |
 | resolve/user | Only for sources_ex: original source provider contract. |
 | output | Owns movie and index bytes; release with dvm_compile_dispose. |
 

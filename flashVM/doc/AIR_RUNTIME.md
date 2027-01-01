@@ -1,5 +1,7 @@
 # Standalone AIR movies
 
+[Build AS3 for AIR](../../tools/native-as3/README.md) with `--air-swf-version`. The [AIR 51 example](../examples/actionscript/air51_bytes/AirBytesMovie.as) decodes 00FF8041, prints AP+AQQ== and overwrites two bytes at position 1. The result is 00010241. Both prefix and suffix checks return true. The [runner](../tests/avm2_timeline.cpp) accepts `--reference-air 51 movie.swf expected.trace.txt 1` for one frame, loads with [fvm_air_load_memory](../include/flashvm/air.h#L45) and checks both engines. ABC 47.16 and float emission remain open.
+
 [SWL 0.3.57](../../linker/swl_link_abc_movie_ex.md) packages ABC 46.16 for AIR 33.1 (SWF 44), 50 and 51. Load it through the matching AIR profile.
 
 [Русский](AIR_RUNTIME.ru.md) · [Roadmap](AIR_COMPATIBILITY_ROADMAP.md) · [Player](SWF43_SUBSET.md)

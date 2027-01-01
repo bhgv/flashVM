@@ -7,21 +7,22 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from movie import build, stage
+from movie import AIR_TARGETS, build, stage
 
 
-def check(source, runner, compiler, version, require_jit):
+def check(source, runner, compiler, version, require_jit, air=False):
     """Run one source against its adjacent trace. / Проверить исходник по соседней трассе."""
     for optimized in (True, False):
         print("{} SWF {} optimize={}".format(source.name, version, optimized), flush=True)
         with TemporaryDirectory(prefix="flashvm-native-as3-") as work:
             swf = Path(work) / source.with_suffix(".swf").name
-            build(compiler, swf, source, version, optimized)
-            movie = stage(swf.read_bytes(), 320, 240, 12)
+            build(compiler, swf, source, version, optimized, air=air)
+            movie = stage(swf.read_bytes(), 320, 240, 12, air=air)
             if movie[3] != version:
                 raise ValueError("requested SWF {}, got SWF {}".format(version, movie[3]))
             swf.write_bytes(movie)
-            command = [runner, "--reference", swf, source.with_suffix(".trace.txt"), "1"]
+            command = [runner, "--reference-air", str(version)] if air else [runner, "--reference"]
+            command.extend([swf, source.with_suffix(".trace.txt"), "1"])
             if require_jit:
                 result = subprocess.run(command, stdout=subprocess.PIPE,
                                         universal_newlines=True)
@@ -41,12 +42,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", type=Path, required=True)
     parser.add_argument("--runner", type=Path, required=True)
-    parser.add_argument("--swf-version", type=int, required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--swf-version", type=int, choices=range(9, 44))
+    target.add_argument("--air-swf-version", type=int, choices=AIR_TARGETS)
     parser.add_argument("--require-jit", action="store_true")
     parser.add_argument("sources", type=Path, nargs="+")
     args = parser.parse_args()
     for source in args.sources:
-        check(source, args.runner.resolve(), args.compiler, args.swf_version, args.require_jit)
+        check(source, args.runner.resolve(), args.compiler, args.swf_version or args.air_swf_version,
+              args.require_jit, air=args.air_swf_version is not None)
 
 
 if __name__ == "__main__":

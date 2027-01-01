@@ -14,6 +14,12 @@
  * RU: Сопоставить точному контейнеру профиль AUTO runtime. */
 unsigned dvm_as3_target_profile(unsigned version)
 {
+    /* EN: The three AIR loaders share FP32 native declarations for ABC 46.16.
+     * RU: Три профиля AIR используют общие нативные объявления FP32 для ABC 46.16. */
+    if (swl_is_air_target(version))
+    {
+        version = 43;
+    }
     switch (version)
     {
 #define FVM_AS3_SWF_LEVEL(swf, automatic, ceiling) case swf: return automatic;
@@ -28,6 +34,10 @@ unsigned dvm_as3_target_profile(unsigned version)
  * RU: Проверить синтаксис target до парсера и поиска зависимостей. */
 int dvm_as3_target_valid(unsigned version, DvmAs3Encoding encoding)
 {
+    if (encoding == DVM_AS3_AIR_FWS || encoding == DVM_AS3_AIR_CWS)
+    {
+        return swl_is_air_target(version);
+    }
     return version >= DVM_AS3_TARGET_MIN && version <= DVM_AS3_TARGET_MAX &&
         (encoding == DVM_AS3_FWS || encoding == DVM_AS3_CWS ||
             (encoding == DVM_AS3_ZWS && version >= DVM_AS3_TARGET_ZWS_MIN));

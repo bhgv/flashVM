@@ -4,6 +4,7 @@
  */
 #ifndef FVM_TEST_AVM2_FIXTURE_HPP
 #define FVM_TEST_AVM2_FIXTURE_HPP
+#include "flashvm/air.h"
 #include "flashvm/avm1.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/standard.h"
@@ -139,11 +140,17 @@ inline void body(Bytes &abc, unsigned long method, unsigned char max_stack, unsi
 
 /* EN: Load the movie, initialize standard services, and capture first-frame trace.
  * RU: Загрузить фильм, установить стандартные службы и записать trace первого кадра. */
-inline FVM_Result first_frame(const Bytes &image, Trace &output, FVM_Context *context)
+inline FVM_Result first_frame(const Bytes &image, Trace &output, FVM_Context *context,
+    const FVM_AIRProfile *air = 0)
 {
     output.image = &image;
     output.root = 0;
-    FVM_Result result = fvm_load_memory(context, &image[0], image.size());
+    if (image.empty())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Result result = air ? fvm_air_load_memory(context, *air, &image[0], image.size()) :
+        fvm_load_memory(context, &image[0], image.size());
     if (result == FVM_OK)
     {
         result = fvm_standard_install(context);

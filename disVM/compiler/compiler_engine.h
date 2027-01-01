@@ -115,12 +115,14 @@ typedef enum
 {
     DVM_AS3_FWS = 0, /* Uncompressed / Без сжатия. */
     DVM_AS3_CWS = 1, /* zlib / zlib. */
-    DVM_AS3_ZWS = 2  /* Raw LZMA1, SWF13..43 / LZMA1, SWF13..43. */
+    DVM_AS3_ZWS = 2, /* Raw LZMA1, SWF13..43 / LZMA1, SWF13..43. */
+    DVM_AS3_AIR_FWS = 16, /* AIR SWF44/50/51 uncompressed / AIR без сжатия. */
+    DVM_AS3_AIR_CWS = 17  /* AIR SWF44/50/51 zlib / AIR с zlib. */
 } DvmAs3Encoding;
 
 
-/* EN: Exact container bounds, not a member catalogue.
- * RU: Границы контейнера, не каталог нативных членов. */
+/* EN: Player container bounds. AIR has three explicit targets.
+ * RU: Границы Player. Для AIR предусмотрены три явные версии. */
 #define DVM_AS3_TARGET_MIN 9
 #define DVM_AS3_TARGET_MAX 43
 #define DVM_AS3_TARGET_ZWS_MIN 13
@@ -138,10 +140,10 @@ int dvm_as3_target_available(unsigned swf_version, DvmAs3Encoding encoding);
 unsigned dvm_as3_native_profile_minimum(const char *qualified_name);
 
 
-/* EN: Same snapshots, debug and ownership contract, exact SWF9..43 output.
+/* EN: Same snapshots, debug and ownership contract, Player SWF9..43 or AIR SWF44/50/51.
  * Reject invalid target/encoding and unavailable ZWS before parser/resolver.
  * This sets the container, not the native AS3 member compatibility catalogue.
- * RU: Тот же договор снимков, отладки и владения, точный SWF9..43.
+ * RU: Тот же договор снимков, отладки и владения, Player SWF9..43 или AIR SWF44/50/51.
  * Отказ неверной версии/формата и недоступного ZWS до парсера/resolver.
  * Выбирает контейнер, а не каталог совместимости нативных членов AS3. */
 void dvm_compile_as3_project_ex(const DvmAs3Input *sources, size_t count, int optimize,

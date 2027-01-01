@@ -112,7 +112,7 @@ function(fvm_add_program source)
     endif()
     if(FVM_BUILD_TESTS)
         if(FVM_TEST_NATIVE_AS3 AND target STREQUAL "flashvm_tests_avm2_timeline")
-            fvm_add_bitmap_threshold_tests(${target})
+            fvm_add_as3_target_tests(${target})
         endif()
         if(target STREQUAL "flashvm_examples_player_muted_stream_main")
             add_test(NAME ${target} COMMAND ${target}

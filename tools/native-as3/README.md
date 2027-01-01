@@ -1,5 +1,14 @@
 # Native AS3 movie builder
 
+Select an AIR root with `--air-swf-version 44`, `50` or `51`. Version 44 selects AIR 33.1. The target flags are mutually exclusive. The default stays Player SWF 9. This produces an uncompressed root movie containing ABC 46.16. Application installation requires separate descriptor, resources and signing.
+
+```sh
+build/native-as3/native-as3-movie --air-swf-version 51 build/bytes.swf flashVM/examples/actionscript/air51_bytes/AirBytesMovie.as
+python3 tools/native-as3/run_trace.py --compiler build/native-as3/native-as3-movie --runner build/player/flashvm_tests_avm2_timeline --air-swf-version 51 --require-jit flashVM/examples/actionscript/air51_bytes/AirBytesMovie.as
+```
+
+Run from the root after building the compiler in build/native-as3 and the flashvm_tests_avm2_timeline target in build/player. The first command builds the root. The second recompiles the [example](../../flashVM/examples/actionscript/air51_bytes/AirBytesMovie.as) in both FIR modes and compares trace output with the adjacent text file. Omit `--require-jit` on hosts without JIT. The [profile test](check_air.py) rejects mismatched versions even with a valid payload.
+
 [Русский](README.ru.md) · [Compiler contract](../../disVM/compiler/dvm_compile_as3_project_ex.md)
 
 `native-as3-movie` reads one ActionScript 3 entry source and its explicit

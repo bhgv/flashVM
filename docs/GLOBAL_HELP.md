@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3038 · R49–R51.** [Build and run standalone AIR sources](../flashVM/doc/AIR_RUNTIME.md). The native AS3 compiler and timeline runner accept explicit AIR SWF 44, 50 and 51. The AIR 51 example edits a byte packet and checks its text representation.
+
 **0.3037 · R49–R51.** [Explicit AIR output in SWL 0.3.57](../flashVM/doc/AIR_RUNTIME.md). Link ABC 46.16 with or without a timeline and SWC resources as AIR SWF 44, 50 or 51. Player encodings keep the 9–43 boundary.
 
 **0.3036 · R45.** [Source-built SWF 9–43 coverage](../flashVM/doc/SWF43_SUBSET.md). The stage writer accepts all Player targets emitted by the native AS3 compiler. The runner checks the actual header and pixel trace in both optimization modes.

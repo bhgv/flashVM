@@ -116,18 +116,21 @@ static int verify(const DvmAs3Input *sources, int scene, int optimize, const cha
     }
     const DvmAs3Input missing[] = {sources[0], sources[2]};
     int ok = 1;
-    for (unsigned version = 9; ok && version <= 43; ++version)
+    for (unsigned version = 9; ok && version <= 52; ++version)
     {
-        for (int format = DVM_AS3_FWS; ok && format <= DVM_AS3_ZWS; ++format)
+        const int air = version > 43;
+        const int last = air ? DVM_AS3_AIR_CWS : DVM_AS3_ZWS;
+        for (int format = air ? DVM_AS3_AIR_FWS : DVM_AS3_FWS; ok && format <= last; ++format)
         {
             const DvmAs3Encoding encoding = (DvmAs3Encoding)format;
             const int available = dvm_as3_target_available(version, encoding);
-            const char signature = "FCZ"[format];
+            const char signature = air ? "FC"[format-DVM_AS3_AIR_FWS] : "FCZ"[format];
             Resolver provider = {sources[1], 0};
             DvmCompileOutput result;
             dvm_compile_as3_project_sources_ex(missing, scene ? 2 : 1, optimize, 1,
                 version, encoding, resolve, &provider, &result);
-            if (format == DVM_AS3_ZWS && version < 13)
+            if ((air && version != 44 && version != 50 && version != 51) ||
+                (format == DVM_AS3_ZWS && version < 13))
             {
                 ok = !available && !provider.requests && failure(&result, DVM_COMPILE_INVALID);
             }
@@ -145,7 +148,7 @@ static int verify(const DvmAs3Input *sources, int scene, int optimize, const cha
                 ok = provider.requests && movie(&result, version, signature) &&
                     result.debug_size == original.debug_size &&
                     !memcmp(result.debug, original.debug, original.debug_size);
-                if (ok && version >= 13)
+                if (ok && !air && version >= 13)
                 {
                     ok = save(directory, version, scene, optimize, signature, &result);
                 }
@@ -304,6 +307,9 @@ int main(int argc, char **argv)
     int ok = failure(&result, DVM_COMPILE_INVALID) && !provider.requests &&
         !dvm_as3_target_available(0, DVM_AS3_CWS) &&
         !dvm_as3_target_available(44, DVM_AS3_FWS) &&
+        !dvm_as3_target_available(51, DVM_AS3_CWS) &&
+        !dvm_as3_target_available(43, DVM_AS3_AIR_CWS) &&
+        !dvm_as3_target_available(9, DVM_AS3_AIR_FWS) &&
         !dvm_as3_target_available(13, (DvmAs3Encoding)3);
     dvm_compile_dispose(&result);
     dvm_compile_as3_project_sources_ex(sources, 1, 0, 0, 44, DVM_AS3_ZWS, resolve, &provider, &result);

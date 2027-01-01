@@ -1,5 +1,14 @@
 # Нативный сборщик роликов AS3
 
+Для пакета AIR укажите `--air-swf-version 44`, `50` или `51`. Версия 44 соответствует AIR 33.1. Ключи выбора версии взаимно исключаются. По умолчанию остаётся Player SWF 9. Компилятор создаёт несжатый корневой SWF с ABC 46.16. Для установки приложения отдельно нужны дескриптор, ресурсы и подпись.
+
+```sh
+build/native-as3/native-as3-movie --air-swf-version 51 build/bytes.swf flashVM/examples/actionscript/air51_bytes/AirBytesMovie.as
+python3 tools/native-as3/run_trace.py --compiler build/native-as3/native-as3-movie --runner build/player/flashvm_tests_avm2_timeline --air-swf-version 51 --require-jit flashVM/examples/actionscript/air51_bytes/AirBytesMovie.as
+```
+
+Выполните из корня проекта после сборки компилятора в build/native-as3 и цели flashvm_tests_avm2_timeline в build/player. Первая команда создаёт фильм. Вторая компилирует [пример](../../flashVM/examples/actionscript/air51_bytes/AirBytesMovie.as) в обоих режимах FIR и сравнивает trace с соседним текстовым файлом. На платформе без JIT уберите `--require-jit`. [Проверка профилей](check_air.py) отклоняет несовместимые версии даже при корректном содержимом.
+
 [English](README.md) · [Контракт компилятора](../../disVM/compiler/dvm_compile_as3_project_ex.ru.md)
 
 `native-as3-movie` читает входной исходник ActionScript 3 и явно заданные

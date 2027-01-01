@@ -1,5 +1,7 @@
 # dvm_compile_as3_project_ex / dvm_compile_as3_project_sources_ex
 
+Используйте [проверку версии](abc_target.c) `dvm_as3_target_available(51, DVM_AS3_AIR_CWS)` до компиляции и передавайте те же параметры в обе функции. Для явно выбранного AIR используется общий профиль FP32 с ABC 46.16. Требуется SWL 0.3.57. Смешение версий и форматов возвращает DVM_COMPILE_INVALID до чтения зависимостей. [Проверки](test_as3_target.c) сравнивают фильмы и индексы исходников с поиском зависимостей и без него.
+
 [English](dvm_compile_as3_project_ex.md) · [Обзор](README.ru.md) · [C API](compiler_engine.h) · [Реализация](abc_project.c) · [Линкер](../../linker/swl_link_abc_scene_ex.ru.md)
 
 Сервис C99 версии 0.1.3 принимает точную версию выходного SWF для
@@ -11,8 +13,9 @@ SWC и найденные через resolver снимки исходников.
 | Аргумент | Назначение |
 | --- | --- |
 | sources/count, optimize/debug | Те же снимки, оптимизация и индекс отладчика. |
-| swf_version | 9–43 включительно. Ноль недопустим. |
-| encoding | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (только SWF13–43 с кодировщиком). |
+| AIR | SWF 44, 50 или 51 · DVM_AS3_AIR_FWS (16), DVM_AS3_AIR_CWS (17) |
+| swf_version (Player) | 9–43 включительно. Ноль недопустим. |
+| encoding (Player) | DVM_AS3_FWS, DVM_AS3_CWS, DVM_AS3_ZWS (только SWF13–43 с кодировщиком). |
 | resolve/user | В sources_ex: прежний договор поставщика исходников. |
 | output | Собственные байты фильма/индекса, освобождаются dvm_compile_dispose. |
 

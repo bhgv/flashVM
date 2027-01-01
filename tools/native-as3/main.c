@@ -4,6 +4,7 @@
  */
 #include "compiler_engine.h"
 #include <errno.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,7 +63,7 @@ static int write_movie(const char *path, const DvmCompileOutput *movie)
  * RU: Напечатать синтаксис команды и вернуть код ошибки аргументов. */
 static int usage(void)
 {
-    fputs("usage: native-as3-movie [--swf-version N] [--no-optimize] OUTPUT.swf ENTRY.as3 [DEPENDENCY.as3 ...]\n",
+    fputs("usage: native-as3-movie [--swf-version 9..43 | --air-swf-version 44|50|51] [--no-optimize] OUTPUT.swf ENTRY.as3 [DEPENDENCY.as3 ...]\n",
         stderr);
     return 2;
 }
@@ -73,6 +74,8 @@ static int usage(void)
 int main(int argc, char **argv)
 {
     unsigned version = DVM_AS3_TARGET_MIN;
+    DvmAs3Encoding encoding = DVM_AS3_FWS;
+    int seen_version = 0;
     int optimize = 1;
     int output_arg = 1;
     while (output_arg < argc && !strncmp(argv[output_arg], "--", 2))
@@ -86,14 +89,17 @@ int main(int argc, char **argv)
         {
             optimize = 0;
         }
-        else if (!strcmp(option, "--swf-version") && output_arg < argc)
+        else if ((!strcmp(option, "--swf-version") || !strcmp(option, "--air-swf-version")) &&
+            !seen_version && output_arg < argc)
         {
+            seen_version = 1;
+            encoding = !strcmp(option, "--air-swf-version") ? DVM_AS3_AIR_FWS : DVM_AS3_FWS;
             const char *value = argv[output_arg++];
             char *end = NULL;
             errno = 0;
             unsigned long number = strtoul(value, &end, 10);
-            if (errno || *value < '0' || *value > '9' || *end ||
-                number < DVM_AS3_TARGET_MIN || number > DVM_AS3_TARGET_MAX)
+            if (errno || *value < '1' || *value > '9' || *end || number > UINT_MAX ||
+                !dvm_as3_target_available((unsigned)number, encoding))
             {
                 fputs("invalid SWF version\n", stderr);
                 return usage();
@@ -129,7 +135,7 @@ int main(int argc, char **argv)
     if (good)
     {
         DvmCompileOutput output;
-        dvm_compile_as3_project_ex(inputs, count, optimize, 0, version, DVM_AS3_FWS, &output);
+        dvm_compile_as3_project_ex(inputs, count, optimize, 0, version, encoding, &output);
         good = output.stage == DVM_COMPILE_OK && write_movie(argv[output_arg], &output);
         if (output.stage != DVM_COMPILE_OK)
         {

@@ -1,5 +1,7 @@
 # Автономные фильмы AIR
 
+[Соберите исходник AS3 для AIR](../../tools/native-as3/README.ru.md) с помощью `--air-swf-version`. [Пример AIR 51](../examples/actionscript/air51_bytes/AirBytesMovie.as) декодирует 00FF8041, выводит AP+AQQ== и меняет два байта с позиции 1. Получается 00010241. Обе проверки начала и конца строки возвращают true. [Запускатель](../tests/avm2_timeline.cpp) принимает `--reference-air 51 movie.swf expected.trace.txt 1` для одного кадра, загружает фильм через [fvm_air_load_memory](../include/flashvm/air.h#L45) и проверяет оба движка. Генерация ABC 47.16 и float остаётся открытой.
+
 [SWL 0.3.57](../../linker/swl_link_abc_movie_ex.ru.md) собирает ABC 46.16 для AIR 33.1 (SWF 44), 50 и 51. Загружайте фильм через соответствующий профиль AIR.
 
 [English](AIR_RUNTIME.md) · [Роадмап](AIR_COMPATIBILITY_ROADMAP.ru.md) · [Player](SWF43_SUBSET.ru.md)
