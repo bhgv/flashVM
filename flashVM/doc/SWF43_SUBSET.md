@@ -1,5 +1,7 @@
 # SWF43 and Flash Player 32 (R44)
 
+The [native AS3 runner](../../tools/native-as3/run_trace.py) checks the version after it rewrites the stage dimensions and frame rate. Build `flashvm_tests_avm2_timeline` with native tests enabled, then run `ctest -R flashvm_tests_as3_threshold_swf` in the build directory. Each of the 35 tests compiles [ThresholdMovie](../examples/actionscript/bitmap_threshold/ThresholdMovie.as) with and without FIR optimization. The expected trace checks overlap, mask and count. This covers one shared operation across Player versions. AIR uses separate admission rules.
+
 [Русский](SWF43_SUBSET.ru.md) · [Roadmap](SWF13_3D_ROADMAP.md) ·
 [SWF42](SWF42_SUBSET.md) · [API profiles](AVM2_API_PROFILE.md)
 

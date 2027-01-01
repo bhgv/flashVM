@@ -1,5 +1,7 @@
 # SWF43 и Flash Player 32 (R44)
 
+[Запускатель AS3](../../tools/native-as3/run_trace.py) сверяет версию после записи размеров сцены и частоты кадров. Соберите `flashvm_tests_avm2_timeline` с включёнными тестами на машине сборки и выполните `ctest -R flashvm_tests_as3_threshold_swf` в каталоге сборки. Каждый из 35 тестов компилирует [ThresholdMovie](../examples/actionscript/bitmap_threshold/ThresholdMovie.as) с оптимизацией FIR и без неё. Эталонная трасса проверяет перекрытие, маску и число совпадений. Этот набор покрывает одну общую операцию во всех версиях Player. Для AIR действуют отдельные правила допуска.
+
 [English](SWF43_SUBSET.md) · [Роадмап](SWF13_3D_ROADMAP.ru.md) ·
 [SWF42](SWF42_SUBSET.ru.md) · [Профили API](AVM2_API_PROFILE.ru.md)
 

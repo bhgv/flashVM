@@ -26,7 +26,7 @@ build/native-as3/native-as3-movie --swf-version 10 --no-optimize output.swf Entr
 
 After any options, supply the output, the entry source and each dependency
 source. The default is SWF 9 with optimization enabled. Use
-`--swf-version N` to select an uncompressed SWF from 9 to 17 and
+`--swf-version N` to select an uncompressed SWF from 9 to 43 and
 `--no-optimize` to disable FIR optimization. The tool uses the compiler's
 existing source and project budgets, prints a compiler diagnostic on
 failure and exits nonzero. Its output uses the compiler's default stage.

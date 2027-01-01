@@ -7,7 +7,7 @@ import subprocess
 
 def stage(movie, width, height, fps=None):
     """Set the FWS rectangle and optional frame rate. / Задать прямоугольник и частоту FWS."""
-    if (len(movie) < 14 or movie[:3] != b"FWS" or not 9 <= movie[3] <= 17 or
+    if (len(movie) < 14 or movie[:3] != b"FWS" or not 9 <= movie[3] <= 43 or
             int.from_bytes(movie[4:8], "little") != len(movie)):
         raise ValueError("expected an uncompressed AS3 movie")
     xmax, ymax = width * 20, height * 20

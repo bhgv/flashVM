@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3036 · R45.** [Source-built SWF 9–43 coverage](SWF43_SUBSET.md). The stage writer accepts all Player targets emitted by the native AS3 compiler. The runner checks the actual header and pixel trace in both optimization modes.
+
 **0.3035 · R55.** [BitmapData.threshold from native extensions](FRECALLOBJECTMETHOD.md). ActionScript and FRE share a masked comparison that handles overlapping regions without allocating a pixel copy. Cloning a skinned model charges the retained points and faces.
 
 **0.3034 · R17.** [C++98 fence and cache limits](MODEL_TEXTURE.md). Keep all bits set in GPU waits and saturated counters on targets with missing or incompatible SDK macros.

@@ -44,3 +44,20 @@ function(fvm_add_native_as3_test target source)
     endif()
     add_test(NAME ${target} COMMAND ${command} "${PROJECT_SOURCE_DIR}/examples/${source}")
 endfunction()
+
+
+# EN: Check the same AS3 operation at every supported Player target, in both FIR modes.
+# RU: Проверить одну операцию AS3 для всех версий Player в обоих режимах FIR.
+function(fvm_add_bitmap_threshold_tests target)
+    find_package(PythonInterp 3 REQUIRED)
+    fvm_native_as3_host(compiler compiler_target)
+    if(compiler_target)
+        add_dependencies(${target} ${compiler_target})
+    endif()
+    foreach(version RANGE 9 43)
+        add_test(NAME flashvm_tests_as3_threshold_swf${version}
+            COMMAND "${PYTHON_EXECUTABLE}" "${fvm_as3_tools}/run_trace.py"
+                --compiler "${compiler}" --runner "$<TARGET_FILE:${target}>" --swf-version "${version}"
+                "${PROJECT_SOURCE_DIR}/examples/actionscript/bitmap_threshold/ThresholdMovie.as")
+    endforeach()
+endfunction()

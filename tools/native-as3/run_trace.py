@@ -17,7 +17,10 @@ def check(source, runner, compiler, version, require_jit):
         with TemporaryDirectory(prefix="flashvm-native-as3-") as work:
             swf = Path(work) / source.with_suffix(".swf").name
             build(compiler, swf, source, version, optimized)
-            swf.write_bytes(stage(swf.read_bytes(), 320, 240, 12))
+            movie = stage(swf.read_bytes(), 320, 240, 12)
+            if movie[3] != version:
+                raise ValueError("requested SWF {}, got SWF {}".format(version, movie[3]))
+            swf.write_bytes(movie)
             command = [runner, "--reference", swf, source.with_suffix(".trace.txt"), "1"]
             if require_jit:
                 result = subprocess.run(command, stdout=subprocess.PIPE,
