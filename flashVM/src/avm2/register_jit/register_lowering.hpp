@@ -73,6 +73,15 @@ unsigned long hash_key(const RegisterFieldKey &key);
  * RU: Хешировать параметры доступа для проверки поля. */
 unsigned long hash_key(const RegisterFieldUse &use);
 
+/* [GC:] EN: A typed receiver copied from a parameter that is never reassigned.
+ * RU: Типизированный получатель из неизменяемого параметра. */
+struct RegisterIndexAlias
+{
+    size_t root;  /* Parameter ordinal in the rooted activation. */
+    size_t block; /* The copy must dominate each indexed use. */
+};
+
+
 /* EN: One candidate's symbolic operand stack and mutable compilation state.
  * RU: Символьный стек и рабочее состояние компиляции одного участка. */
 struct RegisterLowering
@@ -87,7 +96,9 @@ struct RegisterLowering
     fvm_detail::map<RegisterFieldKey, size_t> by_field; /* Canonical home by receiver and slot. */
     fvm_detail::map<size_t, size_t> by_length; /* UTF-16 length home for each invariant string local. */
     fvm_detail::map<size_t, size_t> by_text; /* ASCII argument record for each rooted string local. */
-    fvm_detail::map<size_t, bool> changed; /* Locals assigned in an indexed loop. */
+    fvm_detail::map<size_t, bool> changed; /* Assigned locals. True means several definitions. */
+    fvm_detail::map<size_t, RegisterIndexAlias> aliases; /* Single-assignment copies of container parameters. */
+    fvm_detail::map<size_t, size_t> computed; /* Receiver PC to getproperty for pure computed keys. */
     size_t store_receiver; /* First instruction of a computed store loop, if any. */
     RegisterInlineFrame *frame; /* Innermost inlined frame, or null in the real method. */
 
@@ -174,9 +185,11 @@ void register_index_inputs(RegisterLowering &state, const Instruction *code, siz
 bool register_index_operand(Opcode opcode);
 
 
-/* EN: Consume an indexed operation in [pc,limit), return zero on no match or NoRegisterValue to reject the block.
- * RU: Обработать индексную операцию в [pc,limit), вернуть ноль без совпадения или NoRegisterValue при отказе от блока. */
-size_t lower_register_index(RegisterLowering &state, const Instruction *code, size_t pc, size_t limit);
+/* EN: Consume a checked access in [pc,limit). replay starts a pure expression
+ * with an empty stack. Return zero on no match or NoRegisterValue to reject.
+ * RU: Обработать индекс в [pc,limit). replay начинает чистое выражение
+ * с пустым стеком. Вернуть ноль без совпадения или NoRegisterValue при отказе. */
+size_t lower_register_index(RegisterLowering &state, const Instruction *code, size_t pc, size_t limit, size_t replay);
 
 
 /* EN: Allow failure of a moving-key guard only before any writes in a linear body.

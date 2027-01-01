@@ -13,13 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3008
+## Remaining work after v0.3013
 
-1. Extend whole x64 methods to indexed operations and dynamic handlers.
-   Preserve live values and the exact ABC position when leaving after a
-   store or a call. Verify handlers in the current method and source stops.
-   Cover more receiver shapes. Investigate the long scalar loop slowdown
-   and continue measuring cold compilation separately.
+1. Resume x64 machine code after dynamic operations. Support more receiver
+   shapes, nonnumeric keys and index expressions with side effects. Verify
+   exception handlers in the current method and source stops. Reduce cold
+   compilation cost for methods with fields.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -1554,6 +1553,96 @@ for register-region compilation rose from 0.371 to 0.462 ms for direct
 writes and from 0.398 to 0.513 ms for writes through a call.
 
 [AS3 tab replay](../../ide/as3/MEASURE.md#numeric-field-updates-in-the-as3-tab-replay)
+
+### v0.3013. Indexed returns and integer copies on x64
+
+A returning region can cover a forward method or an entire general loop
+with numeric reads and writes through Array and numeric Vector. Numeric
+Dictionary reads are supported. A declared `Vector.<Number>` uses the
+element buffer directly. Other supported containers use checked numeric
+helpers. The VM renews the views after a host checkpoint. Rooted parameter
+copies from the entry block or the same block can supply a receiver.
+For these copies the generated code records a parameter ordinal. The VM
+publishes the actual reference with the local write barrier.
+
+An index guard can fail after a local store, an object update or a typed
+call. The VM publishes only executed writes. The cold exit refunds the
+remaining ABC instructions and unexecuted straight-line call work in
+the block. It resumes ordinary execution at the start of the pure key or
+store expression with the operand stack empty. The outcome distinguishes
+this exit from a budget stop at the very same PC. A hole, an invalid
+element or a change to the vector length can therefore reach the usual
+dynamic handler without repeating a preceding effect.
+
+The compiler follows dependencies between local copies. A possible
+non-word definition on any incoming path removes the word representation
+from dependent copies, including cycles. Inside a straight block each
+read after a write can use its defining virtual value. A Number sum or
+difference of two signed words fits in 33 signed bits. Its conversion can
+use the low word of a direct 64-bit truncation while other uses retain
+the full Number. This reduces the long scalar method from 1678 to 665
+machine bytes. Its number of register entries stays at 614.
+
+[Key expressions and aliases](../src/avm2/register_jit/register_dictionary.cpp) ·
+[Exit accounting](../src/avm2/register_jit/register_dictionary_x64.cpp) ·
+[Resume](../src/avm2/register_jit/register_loop_resume.inc) ·
+[Copy analysis](../src/avm2/register_jit/register_sliced_values.inc) ·
+[Value lanes](../src/avm2/register_jit/register_mixed_locations.inc)
+
+The [indexed tests](../tests/avm2_register_sliced_indices.inc) force a
+Vector relocation, shrink it to zero, request cancellation and check
+calls on both sides of a failed access. The [word tests](../tests/avm2_register_sliced_words.inc)
+keep the original Number and the wrapping Int32 alive together. The
+[container](../tests/avm2_register_containers.cpp) and [Dictionary](../tests/avm2_register_dictionary.cpp)
+checks compare the original error, output and work at every short cutoff.
+
+#### Reproduce the Array and Vector series
+
+Build the [Array program](../tests/fixtures/avm2/register_general_loops/IndexedLoopReturns.as3)
+from the repository root with the same AS3 compiler as the preceding
+series. The program updates eight elements, alternates between two
+branches and checks the final sum and two stored elements. The Vector
+case assembles a SWF in memory. Each of its twelve timed calls performs
+1536 updates through two aliases. Both tests warm the method once.
+
+```sh
+fixture=flashVM/tests/fixtures/avm2/register_general_loops
+mkdir -p out
+disvm_native_as3_movie out/IndexedLoopReturns.swf "$fixture/IndexedLoopReturns.as3"
+flashvm_tests_avm2_register_callee_bounds --benchmark-indexed-loops-swf out/IndexedLoopReturns.swf
+flashvm_tests_avm2_register_callee_bounds --benchmark-indexed-vector
+flashvm_tests_avm2_register_callee_bounds --require-register-callee-bounds
+```
+
+The Linux x86‑64 Release comparison isolated the JIT changes on v0.3008.
+Each test used 201 alternating pairs of builds, with seven checked warm
+runs per mode and build in each pair. The table gives medians of the
+seven-run medians. Paired x64 speedup is the median of the 201 ratios
+before/after. The five tests total 42,210 timed runs with GC suspended.
+
+| Test | Interpreter, ms | Stack JIT, ms | Register x64 before → after, ms | Speedup over interpreter / stack | Paired x64 | Pairs won |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Array | 22.2808 | 19.3581 | 13.2191 → 0.5450 | 40.88× / 35.52× | 24.149× | 201 |
+| `Vector.<Number>` | 18.2365 | 16.3431 | 6.0561 → 0.1418 | 128.61× / 115.25× | 40.879× | 201 |
+| Long scalar loop | 61.3877 | 53.6022 | 1.8153 → 0.7602 | 80.75× / 70.51× | 2.364× | 201 |
+| Field | 48.4900 | 45.7909 | 0.9512 → 0.5390 | 89.96× / 84.96× | 1.787× | 194 |
+| Field through a call | 44.6049 | 44.0867 | 0.5494 → 0.3799 | 117.41× / 116.05× | 1.453× | 186 |
+
+Including warmup, the Array and Vector cases respectively returned
+5800425 and 39936 with 724,904 and 329,689 guest instructions.
+Region entries dropped from 27,220 to 224 and 19,968 to 91.
+All 13 Array invocations returned through their original machine entry,
+up to 57,553 guest instructions per invocation across several checkpoints.
+A separate full GC run preserved output and guest work in all three modes
+for all four AS3 programs. It also checked buffer relocation, cancellation
+and index failures.
+
+For each AS3 case 121 fresh process pairs measured thread CPU time
+in region compilation. Medians in milliseconds were 0.443 → 0.147 for
+Array, 0.419 → 0.412 for the scalar loop, 0.483 → 0.495 for the direct
+field and 0.517 → 0.534 for the inlined call.
+
+[AS3 tab replay](../../ide/as3/MEASURE.md#indexed-methods-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

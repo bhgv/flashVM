@@ -85,7 +85,7 @@ void read_word(Bytes &bytes, Location target, const MixedRegisters &registers, s
     }
     const Location scratch = {RightNumber, 0};
     move(bytes, scratch, registers.values[value]);
-    to_word(bytes, RightNumber);
+    to_word(bytes, RightNumber, registers.bounded[value] != 0);
     move_word(bytes, target, AccumulatorWord, sizeof(double));
 }
 
@@ -436,7 +436,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
             else if (!inlined.emit(op))
             {
                 instruction(bytes, op, registers, loop, exits.branches);
-                flow.field_write(op);
+                flow.record_write(op);
                 exits.record(cursor);
             }
             if (bytes.size() > available_bytes)
@@ -459,11 +459,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
         }
     }
     inlined.finish();
-    if (branching)
-    {
-        flow.finish();
-    }
-    const size_t writeback = bytes.size();
+    const size_t writeback = branching ? flow.finish() : bytes.size();
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         const Location home = registers.homes[i];

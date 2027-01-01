@@ -215,7 +215,7 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
         if (accepted && (loop.routed_work.fixed || loop.routed_work.expression))
         {
             const RegisterBlock block = {loop.instructions.size(), loop.condition, 0, 1,
-                last + 1 - first + loop.inline_work, loop.routed_work, loop.inline_work, 0, 0, false};
+                last + 1 - first + loop.inline_work, loop.routed_work, loop.inline_work, 0, 0, false, false};
             loop.blocks.push_back(block);
             for (size_t i = 0; i < loop.homes.size(); ++i)
             {
@@ -226,6 +226,9 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
     return accepted && (loop.blocks.empty() || loop.texts.empty()) && !loop.homes.empty() &&
         register_index_exits(loop) && stable_register_inputs(state);
 }
+
+#include "register_sliced_values.inc"
+
 
 /* EN: Keep locals in the word lane when a word operator updates them and every store is Int32.
  * RU: Оставить локальные значения в целочисленном пути при обновлении операцией Int32 и всех записях Int32. */
@@ -316,6 +319,11 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     if (loop.binary64)
     {
         assign_word_homes(loop);
+        if (loop.sliced)
+        {
+            propagate_sliced_words(state);
+            forward_sliced_locals(loop);
+        }
     }
     fold_word_literals(loop);
     const size_t child_index = parent.blocks.size();

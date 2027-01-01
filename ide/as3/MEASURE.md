@@ -1628,6 +1628,47 @@ show no consistent tab speedup.
 
 [Phase measurements](../../flashVM/src/styxrpc/player_view_damage_raster.inc#L242) · [Numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03008-numeric-field-updates-in-x64-methods)
 
+### Indexed methods in the AS3 tab replay
+
+Two Linux x86‑64 Release players isolated the JIT changes against
+v0.3008. The replay used the same short and long tabs, IDE and DisVM
+assets and SDL dummy driver. Eight alternating pairs per mode with
+128 warm switches per run gave 6144 validated switches. Each mode
+used a separate CPU pair on a shared host. Part of the series overlapped
+with the numeric series and other checks.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Ratio of medians | Median paired ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Interpreter | 8.1795 → 7.3590 | 19.355 → 13.636 | 37.486 → 37.176 | 1.111× | 1.096× |
+| Stack JIT | 8.7510 → 9.5940 | 14.088 → 17.583 | 28.167 → 61.276 | 0.912× | 0.934× |
+| Register x64 | 8.3640 → 9.0840 | 13.350 → 22.901 | 28.643 → 39.475 | 0.921× | 0.948× |
+
+On the new build the ratios of the interpreter and stack JIT medians
+to x64 were 0.810× and 1.056×. The x64 p95 fell in four of eight pairs.
+The median lower bound on time before panel capture rose from 4.052 to
+4.398 ms. Median capture was 1.432 → 1.493 ms and median raster time
+was 0.964 → 0.995 ms.
+
+The x64 peak of 39.475 ms in pair seven on the short tab included
+at least 30.076 ms before capture. Capture took 2.229 ms and raster
+took 1.718 ms with 1.715 ms of worker CPU time. The SDL interval was
+5.258 ms. Operations inside the first interval were not timed individually.
+See [the input breakdown](#input-before-pane-capture-in-the-as3-tab-replay).
+The only warm owner GC events were in pair six of the new x64 build.
+One capture took 5.559 ms and one acceptance took 8.566 ms.
+These were in a different run from the x64 peak.
+
+Four more x64 pairs on a different CPU pair gave 1024 additional switches.
+No other tab mode ran at the same time. Part of the repeat overlapped
+with a build and VM checks. Median time was 7.2455 → 7.6890 ms,
+p95 19.397 → 19.668 ms and peak 40.390 → 42.267 ms. The ratio of medians
+was 0.942× and the median paired ratio was 0.981×.
+The p95 fell in 1 of 4 pairs. Active owner GC events during the warm
+interval were 0 → 0 captures and 0 → 0 acceptances.
+The two series show no consistent tab speedup.
+
+[Phase boundaries](../../flashVM/src/styxrpc/player_view_damage_raster.inc#L242) · [Numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03013-indexed-returns-and-integer-copies-on-x64)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

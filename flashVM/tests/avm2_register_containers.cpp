@@ -282,62 +282,7 @@ Bytes indexed_branch(Action action)
 }
 
 
-/* EN: Stage the read and arithmetic in locals like the native AS3 compiler.
- * RU: Сохранить чтение и арифметику в локальных, как нативный компилятор AS3. */
-Bytes staged_update(Action action)
-{
-    const unsigned char read[] = {0xd2, 0x24, static_cast<unsigned char>(action == LinearReadMiss ? 4 : 1),
-                                  0x66, 3, 0x63, 4};
-    Bytes code(read, read + sizeof(read));
-    for (size_t i = 0; i < 8; ++i)
-    {
-        const unsigned char add[] = {0x62, 4, 0x24, 1, 0xa0, 0x63, 4};
-        append(code, add);
-    }
-    const unsigned char slot = action == LinearWriteMiss ? 4 : 2;
-    const unsigned char write[] = {0xd1, 0x24, slot, 0x62, 4, 0x61, 3, 0xd2, 0x24, slot, 0x66, 3, 0x48};
-    append(code, write);
-    return code;
-}
-
-
-/* EN: Keep the Boolean live after a staged increment through an aliased Array.
- * RU: Сохранить Boolean после индексного инкремента через псевдоним Array. */
-Bytes stored_branch(Action action)
-{
-    const bool trampoline = action == StoredBranchReuse || action == StoredBranchNaN;
-    const unsigned char prefix[] = {0x24, 0, 0x63, 4, 0xd3, 0x24, 0, 0xaf, 0x63, 5, 0x62, 5,
-        static_cast<unsigned char>(trampoline ? 0x11 : 0x12)};
-    Bytes code(prefix, prefix + sizeof(prefix));
-    if (trampoline)
-    {
-        const unsigned char to_body[] = {4, 0, 0, 0x10}; /* iftrue body; jump join */
-        append(code, to_body);
-    }
-    const size_t skip = code.size();
-    code.insert(code.end(), 3, 0);
-    const unsigned char increment[] = {0xd2, 0x24, 1, 0x66, 3, 0x63, 4,
-        0x62, 4, 0x24, 1, 0xa0, 0x63, 4, 0xd1, 0x24, 1, 0x62, 4, 0x61, 3};
-    append(code, increment);
-    if (action == StoredBranchReadMiss)
-    {
-        const unsigned char miss[] = {0xd2, 0x24, 4, 0x66, 3, 0x73, 0x63, 4};
-        append(code, miss); /* A hole after the first store must resume without redoing it. */
-    }
-    if (trampoline)
-    {
-        const unsigned char overwrite[] = {0x24, 2, 0x63, 5};
-        append(code, overwrite); /* A scalar write to the Boolean local prevents fusion. */
-    }
-    const size_t distance = code.size() - (skip + 3);
-    for (size_t byte = 0; byte < 3; ++byte)
-    {
-        code[skip + byte] = static_cast<unsigned char>(distance >> (8 * byte));
-    }
-    const unsigned char result[] = {0x62, 5, 0x2c, 5, 0xa0, 0xd2, 0x24, 1, 0x66, 3, 0xa0, 0x48};
-    append(code, result);
-    return code;
-}
+#include "avm2_register_container_locals.inc"
 
 
 /* EN: Run a warmup, then time rounds calls when requested. Observe the last result via trace.
@@ -411,6 +356,9 @@ Bytes program(Kind kind, Action action, unsigned long count, unsigned long round
 }
 
 
+#include "avm2_register_container_timing.inc"
+
+
 /* EN: Compare status, trace and exact accounting at all instruction boundaries.
  * RU: Сверить статус, вывод и точный учёт на каждой границе инструкций. */
 bool check(Kind kind, Action action, const char *expected, bool require)
@@ -438,14 +386,16 @@ bool check(Kind kind, Action action, const char *expected, bool require)
         for (size_t i = 1; i < sizeof(Modes) / sizeof(*Modes); ++i)
         {
             const Outcome out = play(swf, Modes[i], limit);
-            const unsigned long loops = i == 2 && action != AfterWrite && !branch_action(action) ? 1 : 0;
-            const unsigned long regions = i == 2 && action == StoredBranchReuse ? 2 :
-                i == 2 && (action == BranchReadTaken || action == BranchReadFallthrough ||
-                moving_branch(action) || (action >= BranchStoreChain &&
-                    action != BranchComputedEffect && action != LinearReadMiss)) ? 1 : 0;
+            /* EN: A full return or a committed prefix counts as one region.
+             * The two impure expressions and the miss before any work count
+             * none. Reusing the Boolean requires two smaller regions.
+             * RU: Возврат или выполненный префикс даёт один участок. Два
+             * нечистых выражения и отказ до начала работы не дают ни одного.
+             * Повторное использование Boolean требует двух малых участков. */
+            const bool rejected = action == AfterWrite || action == BranchComputedEffect || action == LinearReadMiss;
+            const unsigned long regions = i != 2 || rejected ? 0 : action == StoredBranchReuse ? 2 : 1;
             if (out.status != ref.status || out.error != ref.error || out.work != ref.work || out.lines != ref.lines ||
-                (require && !limit && (out.native - out.regions != 2 + loops ||
-                    (branch_action(action) && out.regions != regions))))
+                (require && !limit && (out.native != 2 + regions || out.regions != regions)))
             {
                 std::fprintf(stderr, "kind %d action %d mode %d limit %lu status %d/%d work %lu/%lu native %lu regions %lu result %s/%s\n",
                     kind, action, Modes[i], limit, out.status, ref.status, out.work, ref.work, out.native, out.regions,
@@ -463,39 +413,10 @@ bool check(Kind kind, Action action, const char *expected, bool require)
  * RU: Проверить оба хранилища и по запросу измерить прогретые методы. */
 int main(int argc, char **argv)
 {
-    if (argc == 2 && std::strcmp(argv[1], "--benchmark-stored-branches") == 0)
+    const int timed = container_timing(argc, argv);
+    if (timed >= 0)
     {
-        const unsigned long calls = 2048;
-        return measure(program(Typed, StoredBranch, 3, calls), "stored-vector-branch", "truekey2050", "2048 calls") &&
-            measure(program(Array, StoredBranch, 3, calls), "stored-array-branch", "truekey2050", "2048 calls") &&
-            measure(program(Array, StoredBranchReadMiss, 6, calls), "stored-array-miss", "truekey2050", "2048 calls") &&
-            measure(program(Array, StoredBranchNaN, 3, calls), "stored-array-skip", "falsekey1", "2048 calls") ? 0 : 1;
-    }
-    if (argc == 2 && std::strcmp(argv[1], "--benchmark-index-branches") == 0)
-    {
-        const unsigned long calls = 2048;
-        return measure(program(Array, BranchReadTaken, 3, calls), "branch-array", "3", "2048 calls") &&
-            measure(program(Typed, BranchReadFallthrough, 3, calls), "branch-vector", "1", "2048 calls") &&
-            measure(program(Typed, BranchMovingChain, 64, calls), "varying-vector", "49", "2048 calls") &&
-            measure(program(Array, BranchMovingChain, 64, calls), "varying-array", "49", "2048 calls") &&
-            measure(program(Array, BranchMovingMiss, 6, calls), "varying-array-miss", "NaN", "2048 calls") &&
-            measure(program(Typed, BranchStoreChain, 64, calls), "varying-vector-store", "9", "2048 calls") &&
-            measure(program(Array, BranchStoreChain, 64, calls), "varying-array-store", "9", "2048 calls") &&
-            measure(program(Array, BranchStoreReadMiss, 6, calls), "post-store-read-miss", "9", "2048 calls") &&
-            measure(program(Typed, BranchComputed, 64, calls), "computed-vector-store", "50", "2048 calls") &&
-            measure(program(Array, BranchComputed, 64, calls), "computed-array-store", "50", "2048 calls") &&
-            measure(program(Array, BranchComputedReadMiss, 6, calls), "computed-read-miss", "2053", "2048 calls") &&
-            measure(program(Typed, LinearUpdate, 3, calls), "staged-vector-store", "9", "2048 calls") &&
-            measure(program(Array, LinearUpdate, 3, calls), "staged-array-store", "9", "2048 calls") ? 0 : 1;
-    }
-    if (argc == 2 && std::strcmp(argv[1], "--benchmark") == 0)
-    {
-        return measure(program(Array, Read, 1024, 8), "Array read", "523776") &&
-            measure(program(Array, Update, 1024, 8), "Array update", "1032") &&
-            measure(program(Numbers, Read, 1024, 8), "Vector read", "523776") &&
-            measure(program(Numbers, Update, 1024, 8), "Vector update", "1032") &&
-            measure(program(Typed, Read, 1024, 8), "Typed Vector read", "523776") &&
-            measure(program(Typed, Update, 1024, 8), "Typed Vector update", "1032") ? 0 : 1;
+        return timed;
     }
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-containers") == 0;
     for (int kind = Array; kind <= Typed; ++kind)

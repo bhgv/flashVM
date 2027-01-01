@@ -16,7 +16,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     {
         return false;
     }
-    if (loop.sliced && !repeats)
+    if (loop.sliced && !repeats && !loop.indexed)
     {
         return false;
     }
@@ -106,7 +106,9 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
          * RU: Списать только команды до последовательности, не прошедшей проверку. */
         for (size_t exit = before_exits; exit < loop.index_exits.size(); ++exit)
         {
-            loop.index_exits[exit].refund = end + 1 - loop.index_exits[exit].pc;
+            RegisterIndexExit &site = loop.index_exits[exit];
+            site.refund = end + 1 - site.pc;
+            site.calls = loop.inline_work - site.calls;
         }
         block.end = loop.instructions.size();
         block.taken = returning ? count : branches ? labels[last.index - first] : i + 1;

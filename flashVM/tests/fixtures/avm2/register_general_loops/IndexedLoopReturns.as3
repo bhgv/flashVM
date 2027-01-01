@@ -1,0 +1,60 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Measure an AS3 Array update with computed indices and two branches.
+ * RU: Измерять обновление Array в AS3 с вычисляемыми индексами и двумя ветвями.
+ */
+package
+{
+    import flash.display.Sprite;
+
+
+    /* EN: Exercise indexed reads and writes across repeated work checkpoints.
+     * RU: Выполнить чтения и записи по индексу через несколько контрольных точек. */
+    public class IndexedLoopReturns extends Sprite
+    {
+
+
+        /* EN: Warm the method, time twelve calls and check two final elements.
+         * RU: Прогреть метод, измерить двенадцать вызовов и проверить два итоговых элемента. */
+        public function IndexedLoopReturns()
+        {
+            super();
+            var items:Array = [0, 1, 2, 3, 4, 5, 6, 7];
+            var total:Number = this.fold(items, 512);
+            trace("start");
+            for (var call:int = 0; call < 12; ++call)
+            {
+                total += this.fold(items, 512 + (call & 7) * 4);
+            }
+            trace(total + items[0] + items[3]);
+        }
+
+
+        /* EN: Update one of eight items on each of remaining visits. Return
+         * the sum of the values after their updates, including repeated keys.
+         * RU: На каждом из remaining проходов обновить один из восьми элементов
+         * items. Вернуть сумму новых значений с учётом повторяющихся ключей. */
+        private function fold(items:Array, remaining:int):Number
+        {
+            var total:Number = 0;
+            var index:int = 0;
+            var item:Number = 0;
+            while (remaining > 0)
+            {
+                index = remaining & 7;
+                item = items[index];
+                if ((remaining & 1) == 0)
+                {
+                    item += 1;
+                }
+                else
+                {
+                    item += 3;
+                }
+                items[index] = item;
+                total += item;
+                remaining -= 1;
+            }
+            return total;
+        }
+    }
+}

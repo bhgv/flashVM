@@ -92,6 +92,12 @@ Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
         words += sizeof(unsigned long) / stride;
         const unsigned char save[] = {0x55, 0x31, 0xed}; /* push rbp; xor ebp,ebp */
         append(bytes_, save);
+        if (loop.indexed)
+        {
+            /* EN: Balance the extra rbp save before a SysV index helper call.
+             * RU: Компенсировать сохранение rbp перед вызовом индексной функции SysV. */
+            bytes_.push_back(0x55); /* push rbp */
+        }
     }
     if (loop.sliced)
     {
@@ -139,9 +145,14 @@ static void remaining_after_calls(Bytes &bytes)
 
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-void Flow::field_write(const RegisterInstruction &op)
+void Flow::record_write(const RegisterInstruction &op)
 {
-    if (loop_.sliced && op.opcode == RegisterWrite && loop_.homes[op.home].source == FieldSource)
+    if (!loop_.sliced || op.opcode != RegisterWrite)
+    {
+        return;
+    }
+    const RegisterSource source = loop_.homes[op.home].source;
+    if (source == FieldSource || (loop_.indexed && source == TrueLocalSource))
     {
         store_predicate(bytes_, loop_.write_predicates[op.home] * stride_, true);
     }
@@ -177,7 +188,7 @@ void Flow::begin(size_t index)
     {
         work_immediate(bytes_, 0xc5, static_cast<uint32_t>(block.inline_work)); /* add rbp */
     }
-    if (!loop_.write_predicates.empty())
+    if (!loop_.write_predicates.empty() && !loop_.indexed)
     {
         /* EN: Scalar blocks complete without side exits. Emit one store per
          * flag on this path, even if several writes share it.
@@ -316,7 +327,7 @@ size_t Flow::repeat()
 
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
-void Flow::finish()
+size_t Flow::finish()
 {
     const size_t count = loop_.blocks.size();
     labels_[count + 1] = bytes_.size();
@@ -337,8 +348,13 @@ void Flow::finish()
         const unsigned char store[] = {0x48, 0x29, 0xee, 0x48, 0x89, 0xaf}; /* sub rsi,rbp; mov [rdi+disp32],rbp */
         append(bytes_, store);
         word(bytes_, static_cast<uint32_t>(inline_offset_));
+        if (loop_.indexed)
+        {
+            bytes_.push_back(0x5d); /* pop alignment word */
+        }
         bytes_.push_back(0x5d); /* pop rbp */
     }
+    return labels_[count + 2];
 }
 }
 }

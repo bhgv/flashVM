@@ -5,19 +5,23 @@
 
 
 /* [GC:] EN: Resolve receivers and dispatch again after a host checkpoint.
- * Refresh only the fields in words. Never dereference an address saved by
+ * Refresh fields and indexed views in words. Never use an address saved by
  * the previous passage. On failure dispatch resumes at the published PC.
  * RU: Заново проверить получателей и методы после контрольной точки хоста.
- * Обновить в words только поля. Не разыменовывать адрес предыдущего прохода.
+ * Обновить поля и контейнеры в words. Не использовать адрес предыдущего прохода.
  * При отказе управление вернётся к уже опубликованной позиции ABC. */
 template <class Cell>
 bool refresh_sliced_members(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                             Cell *words, RegisterBoundField *fields)
 try
 {
-    if (!RegisterLoopFrame::admit(state, child, header, fields))
+    if ((header.fields || header.calls) && !RegisterLoopFrame::admit(state, child, header, fields))
     {
         return false;
+    }
+    if (header.indexed)
+    {
+        return RegisterLoopFrame::capture(state, child, header, words, fields, true);
     }
     const unsigned char *const homes = child.source.begin() + sizeof(header);
     const unsigned char *const layouts = homes + header.homes * sizeof(RegisterHome);
@@ -104,12 +108,14 @@ FVM_Result run_sliced_return(Invocation &state, const FVM_JitCode &child, const 
             return FVM_OK;
         }
         const FVM_Result status = register_slice_checkpoint(state, state.next, gc_frame);
-        if (status != FVM_OK || !register_slice_allowed(state, header, first))
+        const unsigned char *outcome = reinterpret_cast<const unsigned char *>(words);
+        const bool missed = header.indexed && outcome[sizeof(uint32_t)] != 0;
+        if (status != FVM_OK || missed || !register_slice_allowed(state, header, first))
         {
             return status;
         }
         remaining = register_work_left(context);
-        if (!remaining || (members && !refresh_sliced_members(state, child, header, words, fields)))
+        if (!remaining || ((members || header.indexed) && !refresh_sliced_members(state, child, header, words, fields)))
         {
             return FVM_OK;
         }

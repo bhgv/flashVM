@@ -34,6 +34,7 @@ struct MixedRegisters
     fvm_detail::vector<Location> homes;  /* Local homes in GPRs, XMM registers or memory. */
     fvm_detail::vector<Location> values; /* Compiler virtual values in the two register banks. */
     fvm_detail::vector<unsigned char> word; /* Set for virtual values whose payload is Int32. */
+    fvm_detail::vector<unsigned char> bounded; /* Number known to fit a signed 64-bit conversion. */
 };
 
 /* EN: Allocate mixed values and keep live registers across direct Vector accesses.
@@ -98,18 +99,18 @@ public:
     void begin(size_t index);
 
 
-    /* EN: Mark a promoted field at op's actual store, including nested branches.
-     * RU: Отметить запись поля по команде op, включая вложенные ветви. */
-    void field_write(const RegisterInstruction &op);
+    /* EN: Mark the actual store in op when a branch or index guard can skip it.
+     * RU: Отметить исполненную запись op, которую можно обойти по ветви или отказу проверки. */
+    void record_write(const RegisterInstruction &op);
 
 
     /* EN: Link one conditional pair or an unconditional destination.
      * RU: Связать пару условных переходов либо безусловное назначение. */
     void edge(size_t index, const PredicateJumps &jumps);
 
-    /* EN: Emit back-edge admission, normal exit and inline-work writeback.
-     * RU: Выпустить проверку повторной итерации, выход и запись работы встроенных вызовов. */
-    void finish();
+    /* EN: Emit exit accounting and return its entry for partial index exits.
+     * RU: Выпустить учёт работы при выходе и вернуть его начало для отказов индекса. */
+    size_t finish();
 
 private:
     /* EN: A pending branch to one block label. / RU: Переход на ещё не разрешённую метку. */
@@ -219,9 +220,11 @@ void append(Bytes &bytes, const unsigned char (&code)[Size])
     }
 }
 
-/* EN: Emit conversion from xmm into eax using the AVM2 modulo rule.
- * RU: Выпустить преобразование из xmm в eax по правилу AVM2. */
-void to_word(Bytes &bytes, unsigned int xmm);
+/* EN: Convert xmm into eax modulo 2^32. With a proved signed 64-bit
+ * bound, the low word of the direct conversion suffices.
+ * RU: Преобразовать xmm в eax по модулю 2^32. Если доказан диапазон
+ * знакового 64-битного числа, достаточно младшего слова прямого преобразования. */
+void to_word(Bytes &bytes, unsigned int xmm, bool bounded);
 
 
 /* EN: Emit a word operation opcode on r10d and eax, returning the result in eax.

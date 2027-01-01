@@ -95,29 +95,45 @@ Bytes sliced_field_body(SlicedFieldWrite shape)
 
 /* EN: Construct one or two typed receivers, publish a watched script slot,
  * invoke the method and read the actual fields again through ordinary ABC.
+ * With indexed, pass [5] as the second argument of custom_run.
  * RU: Создать один или два типизированных экземпляра, опубликовать слот
- * наблюдения, вызвать метод и перечитать настоящие поля через обычный ABC. */
+ * наблюдения, вызвать метод и перечитать настоящие поля через обычный ABC.
+ * При indexed передать [5] вторым аргументом custom_run. */
 Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned char mask, double remaining,
-                         const Bytes *custom_run = 0)
+                         const Bytes *custom_run = 0, bool indexed = false)
 {
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 2};
     Bytes abc(pools, pools + sizeof(pools));
     number(abc, remaining);
     const char *names[] = {"Object", "SlicedCounter", "trace", "Number", "value", "bump", "run", "watched"};
-    u30(abc, sizeof(names) / sizeof(*names) + 1);
+    u30(abc, sizeof(names) / sizeof(*names) + (indexed ? 2 : 1));
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         string(abc, names[i]);
     }
-    const unsigned char spaces[] = {2, 0x16, 0, 1, 9};
-    append(abc, spaces);
+    if (indexed)
+    {
+        string(abc, "Array");
+        const unsigned char indexed_spaces[] = {2, 0x16, 0, 2, 1, 1, 11};
+        append(abc, indexed_spaces);
+    }
+    else
+    {
+        const unsigned char spaces[] = {2, 0x16, 0, 1, 9};
+        append(abc, spaces);
+    }
     for (unsigned char i = 1; i < 9; ++i)
     {
         const unsigned char name[] = {7, 1, i};
         append(abc, name);
     }
+    if (indexed)
+    {
+        const unsigned char extra_names[] = {7, 1, 9, 0x1b, 1}; /* Array and public runtime key. */
+        append(abc, extra_names);
+    }
     const unsigned char methods[] = {5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        1, 0, 4, 0, 0, 3, 4, 2, 4, 4, 0, 0};
+        1, 0, 4, 0, 0, 3, 4, 2, static_cast<unsigned char>(indexed ? 9 : 4), 4, 0, 0};
     append(abc, methods);
     const unsigned char traits[] = {
         0, 1, 2, 1, 1, 0, 2, 3,
@@ -164,7 +180,19 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned char mask,
     }
     else
     {
-        const unsigned char invoke[] = {0x5d, 3, 0xd1, 0xd2, 0x2f, 1, 0x24, mask, 0x46, 7, 3, 0x4f, 3, 1,
+        const unsigned char arguments[] = {0x5d, 3, 0xd1, 0xd2};
+        append(entry, arguments);
+        if (indexed)
+        {
+            const unsigned char array[] = {0x24, 5, 0x56, 1}; /* items = [5] */
+            append(entry, array);
+        }
+        else
+        {
+            const unsigned char count[] = {0x2f, 1};
+            append(entry, count);
+        }
+        const unsigned char invoke[] = {0x24, mask, 0x46, 7, 3, 0x4f, 3, 1,
             0x5d, 3, 0xd1, 0x66, 5, 0x4f, 3, 1, 0x5d, 3, 0xd2, 0x66, 5, 0x4f, 3, 1, 0x47};
         append(entry, invoke);
         body(abc, 0, 5, 3, 0, 2, &entry[0], entry.size());
@@ -177,7 +205,7 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned char mask,
     const Bytes bump = sliced_field_callee(shape == SlicedBranchCall);
     body(abc, 3, 3, 2, 3, 4, &bump[0], bump.size());
     const Bytes run = custom_run ? *custom_run : sliced_field_body(shape);
-    body(abc, 4, 3, 5, 3, 4, &run[0], run.size());
+    body(abc, 4, indexed ? 4 : 3, indexed ? 6 : 5, 3, 4, &run[0], run.size());
     return movie(abc, 0, false, 10);
 }
 

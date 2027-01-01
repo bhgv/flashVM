@@ -8,6 +8,42 @@ namespace fvm_avm2
 {
 
 
+/* EN: Walk one numeric key backwards from its read. Stop before any
+ * side effect, shuffle or previous access. No two walks cross a read.
+ * Record the local receiver only for a complete expression.
+ * RU: Разобрать числовой ключ от чтения назад. Остановиться перед
+ * побочным действием, перестановкой или предыдущим обращением. Обходы
+ * не пересекают чтений. Запомнить получателя только для целого выражения. */
+static void computed_key(RegisterLowering &state, const Instruction *code, size_t first, size_t read)
+{
+    size_t operands = 1;
+    size_t pc = read;
+    while (pc > first && operands)
+    {
+        const Opcode opcode = code[--pc].opcode;
+        switch (opcode)
+        {
+        case GetLocal: case PushByte: case PushShort: case PushInt: case PushUInt: case PushDouble:
+            --operands;
+            break;
+        case Coerce: case Negate: case NegateInt: case BitNot:
+        case Increment: case IncrementInt: case Decrement: case DecrementInt:
+            break;
+        case Add: case Subtract: case Multiply: case Divide: case AddInt: case SubtractInt: case MultiplyInt:
+        case BitAnd: case BitOr: case BitXor: case ShiftLeft: case ShiftRight: case ShiftUnsigned:
+            ++operands;
+            break;
+        default:
+            return;
+        }
+    }
+    if (!operands && pc > first && pc + 1 < read && code[pc - 1].opcode == GetLocal)
+    {
+        state.computed[pc - 1] = read;
+    }
+}
+
+
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 void register_index_inputs(RegisterLowering &state, const Instruction *code, size_t first, size_t last)
 {
@@ -20,20 +56,86 @@ void register_index_inputs(RegisterLowering &state, const Instruction *code, siz
     {
         return;
     }
+    if (state.loop.returns)
+    {
+        state.loop.indexed = true;
+        state.loop.sliced = true;
+    }
     for (i = first; i < last; ++i)
     {
         switch (code[i].opcode)
         {
+        case GetPublicLate:
+            if (state.loop.returns)
+            {
+                computed_key(state, code, first, i);
+            }
+            break;
         case SetPublicLate:
             state.store_receiver = first;
             break;
         case SetLocal: case IncLocal: case DecLocal: case IncLocalInt: case DecLocalInt:
-            state.changed[code[i].index] = true;
+        {
+            const bool multiple = state.changed.find(code[i].index) != state.changed.end();
+            state.changed[code[i].index] = multiple;
             break;
+        }
         default:
             break;
         }
     }
+}
+
+
+/* [GC:] EN: Only copies from the entry block or earlier in this same
+ * block dominate a use. A changed receiver without such a copy is unsafe.
+ * RU: Использование допустимо после копии во входном блоке либо ранее в
+ * том же блоке. Для других изменяемых получателей нужен обычный обработчик. */
+static size_t index_root(const RegisterLowering &state, size_t slot)
+{
+    if (state.changed.find(slot) == state.changed.end())
+    {
+        return slot;
+    }
+    const fvm_detail::map<size_t, RegisterIndexAlias>::const_iterator found = state.aliases.find(slot);
+    if (found != state.aliases.end() && (!found->second.block || found->second.block == state.loop.blocks.size()))
+    {
+        return found->second.root;
+    }
+    return NoRegisterValue;
+}
+
+
+/* [GC:] EN: Recognize the AS3 compiler's temporary receiver copies.
+ * Store the ordinal of the rooted parameter. Zero denotes a skipped
+ * copy. The activation still owns the original reference at every exit.
+ * RU: Узнать временные копии получателя компилятора AS3. Сохранить номер
+ * параметра вместо указателя. Ноль означает пропуск. На каждом выходе
+ * исходная ссылка остаётся в кадре. */
+static bool copy_index_root(RegisterLowering &state, size_t source, size_t target)
+{
+    const size_t root = index_root(state, source);
+    if (!root || root > state.method.parameter_count || target <= state.method.parameter_count ||
+        state.changed[target])
+    {
+        return false;
+    }
+    const Type type = state.movie.parameters[state.method.parameters + root - 1].type;
+    if (type != ArrayType && type != VectorNumberType && type != VectorIntType &&
+        type != VectorUIntType && type != DictionaryType)
+    {
+        return false;
+    }
+    RegisterLoop &loop = state.loop;
+    const RegisterIndexAlias alias = {root, loop.blocks.size()};
+    state.aliases[target] = alias;
+    const RegisterHome home = {target, false, true, false, IndexAliasSource};
+    loop.homes.push_back(home);
+    const RegisterInstruction ordinal = {RegisterLiteral, loop.values++, NoRegisterValue,
+                                         NoRegisterValue, 0, static_cast<double>(root)};
+    loop.instructions.push_back(ordinal);
+    register_write(state, loop.homes.size() - 1, ordinal.output);
+    return true;
 }
 
 
@@ -78,24 +180,43 @@ static void index_exit(RegisterLoop &loop, size_t pc)
 {
     if (loop.once)
     {
-        const RegisterIndexExit exit = {loop.instructions.size(), pc, 0};
+        const RegisterIndexExit exit = {loop.instructions.size(), pc, 0, loop.inline_work};
         loop.index_exits.push_back(exit);
     }
 }
+
+
+/* EN: Return the span of a complete key and receiver inside this block.
+ * RU: Вернуть длину обращения с полным ключом и получателем внутри блока. */
+static size_t index_span(const RegisterLowering &state, const Instruction *code, size_t pc, size_t limit)
+{
+    if (limit - pc < 3 || code[pc].opcode != GetLocal)
+    {
+        return 0;
+    }
+    const fvm_detail::map<size_t, size_t>::const_iterator match = state.computed.find(pc);
+    if (match != state.computed.end() && match->second < limit)
+    {
+        return match->second + 1 - pc;
+    }
+    return code[pc + 2].opcode == GetPublicLate ? 3 : 0;
+}
+
 
 /* EN: Read the element at pc. A read inside a pure store expression uses the
  * expression's earlier, stack-neutral resume point.
  * RU: Прочитать элемент в pc. Чтение внутри выражения записи возвращается
  * к началу этого выражения с пустым стеком. */
-static bool lower_read(RegisterLowering &state, const Instruction *code, size_t pc, size_t resume)
+static bool lower_read(RegisterLowering &state, const Instruction *code, size_t pc, size_t span, size_t resume)
 {
     const Instruction &receiver = code[pc];
     const Instruction &key = code[pc + 1];
-    if (receiver.opcode != GetLocal || state.changed.find(receiver.index) != state.changed.end())
+    const size_t root = index_root(state, receiver.index);
+    if (receiver.opcode != GetLocal || root == NoRegisterValue || resume == NoRegisterValue)
     {
         return false;
     }
-    bool moving = state.store_receiver != NoRegisterValue;
+    bool moving = state.loop.returns || state.store_receiver != NoRegisterValue;
     switch (key.opcode)
     {
     case GetLocal:
@@ -115,12 +236,23 @@ static bool lower_read(RegisterLowering &state, const Instruction *code, size_t 
         state.stack.push_back(register_read(state, loop.homes.size() - 1));
         return true;
     }
-    if ((loop.once && resume == pc && !state.stack.empty()) ||
-        !lower_register_scalar(state, key) || !register_scalar_operands(state, 1))
+    const size_t depth = state.stack.size();
+    if (loop.once && resume == pc && depth)
     {
         return false;
     }
-    const size_t index = index_home(state, receiver.index, MovingKeySource);
+    for (size_t i = pc + 1; i < pc + span - 1; ++i)
+    {
+        if (!lower_register_scalar(state, code[i]))
+        {
+            return false;
+        }
+    }
+    if (state.stack.size() != depth + 1 || !register_scalar_operands(state, 1))
+    {
+        return false;
+    }
+    const size_t index = index_home(state, root, MovingKeySource);
     const RegisterInstruction read = {RegisterIndexRead, loop.values++, state.stack.back().word,
                                       NoRegisterValue, index, 0};
     index_exit(loop, resume);
@@ -188,20 +320,21 @@ static size_t store_end(const Instruction *code, size_t pc, size_t limit)
  * чистые операнды вычисляются с first без выгрузки промежуточного стека. */
 static bool lower_store(RegisterLowering &state, const Instruction *code, size_t first, size_t last)
 {
-    const size_t receiver = code[first].index;
-    if (state.changed.find(receiver) != state.changed.end())
+    const size_t receiver = index_root(state, code[first].index);
+    if (receiver == NoRegisterValue)
     {
         return false;
     }
     for (size_t i = first + 1; i < last;)
     {
-        if (last - i >= 3 && code[i + 2].opcode == GetPublicLate && code[i].opcode == GetLocal)
+        const size_t span = index_span(state, code, i, last);
+        if (span)
         {
-            if (!lower_read(state, code, i, first))
+            if (!lower_read(state, code, i, span, first))
             {
                 return false;
             }
-            i += 3;
+            i += span;
         }
         else
         {
@@ -222,9 +355,14 @@ static bool lower_store(RegisterLowering &state, const Instruction *code, size_t
 
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
-size_t lower_register_index(RegisterLowering &state, const Instruction *code, size_t pc, size_t limit)
+size_t lower_register_index(RegisterLowering &state, const Instruction *code, size_t pc, size_t limit, size_t replay)
 {
     const Instruction &ins = code[pc];
+    if (state.loop.returns && state.stack.empty() && ins.opcode == GetLocal && limit - pc >= 2 &&
+        code[pc + 1].opcode == SetLocal && copy_index_root(state, ins.index, code[pc + 1].index))
+    {
+        return 2;
+    }
     if (state.loop.once && ins.opcode == GetLocal && state.stack.empty() &&
         state.store_receiver != NoRegisterValue && limit - pc >= 4)
     {
@@ -253,9 +391,10 @@ size_t lower_register_index(RegisterLowering &state, const Instruction *code, si
         index_store(state, slot, pc);
         return 1;
     }
-    if (limit - pc >= 3 && ins.opcode == GetLocal && code[pc + 2].opcode == GetPublicLate)
+    const size_t span = index_span(state, code, pc, limit);
+    if (span)
     {
-        return lower_read(state, code, pc, pc) ? 3 : NoRegisterValue;
+        return lower_read(state, code, pc, span, state.loop.returns ? replay : pc) ? span : NoRegisterValue;
     }
     return 0;
 }

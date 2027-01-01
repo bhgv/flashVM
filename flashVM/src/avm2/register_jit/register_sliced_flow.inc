@@ -179,7 +179,9 @@ void sliced_writes(RegisterLowering &state, const fvm_detail::vector<size_t> &wr
         }
         else if (home.source == LocalSource && home.slot != NoRegisterValue && home.written)
         {
-            guard_register_local(loop, i, writers[i], block_flags);
+            /* EN: A guard miss can split two stores in the same block.
+             * RU: Отказ проверки может разделить две записи одного блока. */
+            guard_register_local(loop, i, loop.indexed ? NoRegisterValue : writers[i], block_flags);
         }
     }
     loop.write_predicates.resize(loop.homes.size());
@@ -237,7 +239,7 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
     }
     loop.maximum_work.fixed = forward[0];
     sliced_writes(state, writers);
-    return cyclic || !loop.fields.empty();
+    return loop.indexed ? !loop.index_exits.empty() : cyclic || !loop.fields.empty();
 }
 
 }

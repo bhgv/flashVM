@@ -148,9 +148,17 @@ bool check(Case which, const char *expected, bool require)
         for (size_t i = 1; i < sizeof(Modes) / sizeof(*Modes); ++i)
         {
             const Outcome out = play(swf, Modes[i], limit);
-            const unsigned long loops = i == 2 && which <= LastString ? 1 : 0;
+            /* EN: Numeric probes use one whole method, including a partial
+             * prefix on a miss. String and identity keys keep the linear loop.
+             * RU: Числовые ключи используют весь метод или префикс при отказе.
+             * Для строковых и объектных ключей остаётся линейный цикл. */
+            const bool fixed = which == Text || which == Identity || which == Literal;
+            const bool numeric = which == Number || (which >= Changing && which <= FirstString) ||
+                which == WriteBeforeRead;
+            const unsigned long loops = i == 2 && fixed ? 1 : 0;
+            const unsigned long regions = i == 2 && numeric ? 1 : 0;
             if (out.status != ref.status || out.work != ref.work || out.lines != ref.lines ||
-                (require && !limit && out.native - out.regions != 2 + loops))
+                (require && !limit && (out.native != 2 + loops + regions || out.regions != regions)))
             {
                 std::fprintf(stderr, "case %d mode %d limit %lu status %d/%d work %lu/%lu native %lu regions %lu\n",
                     which, Modes[i], limit, out.status, ref.status, out.work, ref.work, out.native, out.regions);

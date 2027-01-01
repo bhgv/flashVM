@@ -21,6 +21,7 @@ bool try_return_body(const FVM_AVM2Movie &movie, const Method &method, const Ins
     loop.once = loop.returns = true;
     loop.sliced = sliced;
     RegisterLowering state(movie, method, loop, by_local, scan_left);
+    register_index_inputs(state, code, first, method.length);
     const bool lowered = lower_register_flow(state, code, first, method.length, true, true);
     if (lowered && loop.maximum_work.fixed <= FVM_AVM2_REGISTER_POLL_WORK &&
         state.by_length.empty() && (useful_region(loop) || !loop.calls.empty() || !loop.fields.empty()) &&

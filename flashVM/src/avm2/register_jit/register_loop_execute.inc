@@ -37,7 +37,7 @@ bool capture_register_cell(Cell &cell, const RegisterHome &home, const FVM_Value
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 template <class Cell>
 bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                               Cell *words, const RegisterBoundField *fields)
+                               Cell *words, const RegisterBoundField *fields, bool refresh)
 {
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
     FVM_GCValueBuffer &stack = state.activation.stack_;
@@ -51,6 +51,11 @@ bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, con
     {
         RegisterHome home;
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
+        if (refresh && home.source != FieldSource && home.source != DirectFieldSource &&
+            home.source != DenseKeySource && home.source != MovingKeySource && home.source != StoreKeySource)
+        {
+            continue;
+        }
         words[i + 1] = 0;
         if (home.source == InlineSource || (!home.read_before_write && home.source != DirectFieldSource))
         {
@@ -197,6 +202,20 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         }
         if (home.written && home.source != DirectFieldSource && home.source != InlineSource)
         {
+            if (home.source == IndexAliasSource)
+            {
+                /* [GC:] EN: A nonzero ordinal identifies the parameter whose
+                 * rooted value was copied. Never expose the ordinal to ABC.
+                 * RU: Ненулевой номер указывает параметр, чью удерживаемую
+                 * ссылку скопировали. Сам номер в ABC не передавать. */
+                const size_t root = static_cast<size_t>(words[i + 1]);
+                if (root)
+                {
+                    fvm_gc_store_ref(state.activation.local_references_, home.slot, locals[home.slot], locals[root]);
+                    words[i + 1] = 0;
+                }
+                continue;
+            }
             const bool field_store = header.sliced && home.source == FieldSource;
             if (field_store || home.source == TrueLocalSource || home.source == FalseLocalSource)
             {

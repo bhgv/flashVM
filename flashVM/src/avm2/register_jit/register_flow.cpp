@@ -110,7 +110,7 @@ bool scalar_explicit_arms(const RegisterLowering &state)
 {
     const RegisterLoop &loop = state.loop;
     if ((!loop.sliced && !loop.fields.empty()) || !loop.borrows.empty() || !loop.texts.empty() ||
-        loop.indexed || !loop.inline_cycles.empty() || loop.unary || loop.binary)
+        (!loop.sliced && loop.indexed) || !loop.inline_cycles.empty() || loop.unary || loop.binary)
     {
         return false;
     }
@@ -123,11 +123,19 @@ bool scalar_explicit_arms(const RegisterLowering &state)
     {
         receivers[loop.calls[i].receiver] = 1;
     }
+    for (fvm_detail::map<size_t, RegisterIndexAlias>::const_iterator alias = state.aliases.begin();
+         alias != state.aliases.end(); ++alias)
+    {
+        if (state.by_local[alias->first] != NoRegisterValue)
+        {
+            return false;
+        }
+    }
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         const RegisterHome &home = loop.homes[i];
         if (home.source == BooleanSource && (state.by_local[home.slot] != NoRegisterValue ||
-            (!receivers.empty() && receivers[home.slot])))
+            state.aliases.find(home.slot) != state.aliases.end() || (!receivers.empty() && receivers[home.slot])))
         {
             return false;
         }
@@ -294,10 +302,15 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
     {
         return false;
     }
+    size_t replay = first;
     for (size_t pc = first; pc < limit;)
     {
-        /* EN: Indexed reads have their own resume rules. / RU: Для индексов есть отдельные правила возврата. */
-        const size_t indexed = state.loop.returns ? 0 : lower_register_index(state, operations, pc, limit);
+        if (state.stack.empty())
+        {
+            replay = pc;
+        }
+        const size_t indexed = state.loop.returns && !state.loop.indexed ? 0 :
+            lower_register_index(state, operations, pc, limit, replay);
         if (indexed == NoRegisterValue)
         {
             return false;
@@ -307,6 +320,10 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
         if (!consumed)
         {
             const Instruction *operation = operations + pc;
+            if (state.loop.returns && state.loop.indexed && !register_index_operand(operation->opcode))
+            {
+                replay = NoRegisterValue;
+            }
             Instruction counted;
             if (pc == step)
             {

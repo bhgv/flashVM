@@ -102,6 +102,7 @@ enum RegisterSource
     FixedKeySource,   /* Number looked up at loop entry. */
     MovingKeySource,  /* Rooted receiver passed to a typed lookup. */
     StoreKeySource,   /* Rooted mutable Array or Vector with stable storage. */
+    IndexAliasSource, /* [GC:] Executed copy of a rooted container parameter into a real local. */
     DenseKeySource,   /* [GC:] Borrowed Vector.<Number> buffer, followed by its length. */
     DenseSizeSource,  /* Unsigned bound in elements for the preceding dense buffer. */
     BooleanSource,    /* Output cell containing a materialized predicate. */
@@ -230,6 +231,7 @@ struct RegisterIndexExit
     size_t instruction; /* Checked access in the machine instruction stream. */
     size_t pc;          /* Stack-neutral ABC boundary shared by accesses in one expression. */
     size_t refund;      /* Guest instructions from pc to the end of its block. */
+    size_t calls;       /* Cumulative straight calls at lowering, then unexecuted call work to refund. */
 };
 
 

@@ -77,11 +77,13 @@ struct RegisterLoopFrame
     static void run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                     unsigned long remaining, bool observed);
 
-    /* [GC:] EN: Initialize transfer cells and check the inputs needed on first entry.
-     * RU: Инициализировать ячейки переноса и проверить входы первого прохода. */
+    /* [GC:] EN: Initialize cells and check inputs. On refresh, reload only
+     * container views and fields invalidated by a host checkpoint.
+     * RU: Инициализировать ячейки и проверить входы. При refresh обновлять
+     * только контейнеры и поля после контрольной точки хоста. */
     template <class Cell>
     static bool capture(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                        Cell *words, const RegisterBoundField *fields);
+                        Cell *words, const RegisterBoundField *fields, bool refresh = false);
 
     /* [GC:] EN: Execute with a prepared cell buffer. The last native argument is
      * a reservation for ordinary loops or a resume marker for sliced returns.

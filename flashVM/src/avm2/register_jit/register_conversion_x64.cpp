@@ -16,10 +16,17 @@ const uint32_t SignedWord64Exponent = 1023 + 63; /* First number magnitude beyon
 const uint32_t IntegralFractionBias = 1023 + 52; /* Bias before shifting fraction bits into an integer. */
 const uint32_t MaximumWordShift = 31; /* Larger shifts leave the low 32 bits zero. */
 
-/* EN: Convert Binary64 to a modulo-2^32 word in eax, including large exponents and NaN.
- * RU: Привести binary64 в eax по модулю 2³² с учётом больших показателей и NaN. */
-void to_word(Bytes &bytes, unsigned int xmm)
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void to_word(Bytes &bytes, unsigned int xmm, bool bounded)
 {
+    const unsigned char convert[] = {0xf2, 0x48, 0x0f, 0x2c}; /* cvttsd2si rax,xmm */
+    if (bounded)
+    {
+        append(bytes, convert);
+        bytes.push_back(static_cast<unsigned char>(0xc0 + xmm));
+        return;
+    }
     const unsigned char bits[] = {
         0x66, 0x48, 0x0f, 0x7e /* movq rax,xmm */
     };
@@ -36,7 +43,6 @@ void to_word(Bytes &bytes, unsigned int xmm)
     word(bytes, SignedWord64Exponent);
     const size_t large = conditional(bytes, 0x83); /* jae large */
 
-    const unsigned char convert[] = {0xf2, 0x48, 0x0f, 0x2c}; /* cvttsd2si rax,xmm */
     append(bytes, convert);
     bytes.push_back(static_cast<unsigned char>(0xc0 + xmm));
     const size_t complete = jump(bytes);

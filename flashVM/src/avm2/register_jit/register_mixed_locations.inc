@@ -42,6 +42,7 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
     registers.homes.resize(loop.homes.size());
     registers.values.resize(loop.values);
     registers.word.resize(loop.values);
+    registers.bounded.resize(loop.values);
     bool calls = loop.unary || loop.binary;
     for (size_t i = 0; !calls && i < loop.homes.size(); ++i)
     {
@@ -60,7 +61,7 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
      * scratch locals. Possible aliases remain direct storage accesses.
      * RU: Назначить регистры меняющимся полям до временных локальных
      * компилятора. При возможном совпадении слотов обращаться прямо к ним. */
-    for (size_t i = 0; loop.sliced && i < loop.fields.size(); ++i)
+    for (size_t i = 0; loop.sliced && !calls && i < loop.fields.size(); ++i)
     {
         const size_t index = loop.fields[i].home;
         const RegisterHome &home = loop.homes[index];
@@ -115,6 +116,12 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
         {
             registers.word[ins.output] = register_word_result(ins) ||
                 (ins.opcode == RegisterRead && loop.homes[ins.home].word);
+            /* EN: A sum or difference of Int32 values needs at most 33
+             * signed bits. Preserve its Number value for every other user.
+             * RU: Сумма или разность Int32 помещается в 33 знаковых бита.
+             * Для остальных потребителей сохранить исходный Number. */
+            registers.bounded[ins.output] = (ins.opcode == RegisterNumberAdd ||
+                ins.opcode == RegisterNumberSubtract) && registers.word[ins.left] && registers.word[ins.right];
         }
     }
     words = loop.homes.size() + 1;
