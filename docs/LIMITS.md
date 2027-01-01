@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3101 · [DisVM via a function broker](../flashVM/tests/styxrpc/module-remote.inc).** The client invokes a proxy over loopback TCP. The owner calls a separate DisVM process over Styx. Tests cover a local socket pair and TCP, including the DisVM JIT. Tokens live only on the owner. This test does not cover cross-machine transport or lost replies.
+
 **0.3100 · FRE over the function broker.** [The loopback test](../flashVM/tests/fre_remote.inc) transfers two dispatchers and one named function between two heaps. It checks status ownership and removal of roots from 3 to 1 to 0. No automatic event relay, cross-machine validation or authenticated session is implied.
 
 The [FRE object](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md) grants the whole function table of one context. Pass an individual function to expose a single operation. Creation and disposal belong to the host. There is no ExtensionContext class with automatic ID lookup yet.

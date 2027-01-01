@@ -5,6 +5,12 @@
 #ifndef FVM_NATIVE_LEASE_INTERNAL_HPP
 #define FVM_NATIVE_LEASE_INTERNAL_HPP
 struct FVM_Object;
+struct FVM_Context;
+
+
+/* [GC:] EN: Release only revoked broker roots on the owning thread after a batch.
+ * RU: После отзыва группы снять только её корни в брокере в потоке владельца. */
+void fvm_native_lease_retire_exports(FVM_Context *context);
 
 
 /* [GC:] EN: Check the borrowed Function and its traced anchor by identity.

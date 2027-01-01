@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3101 · R55.** [Native and DisVM exports follow the lease](NATIVE_API.md). One batch removes dead broker targets, including private DisVM methods. Failed batches keep their entries. A saved revoked Function cannot be republished.
+
 **0.3100 · R55.** [Retire exported FRE functions with their context](FVM_FRE_CONTEXT_DISPOSE.md). After broker handoff ends, disposal removes the dispatcher and named functions from the broker without interrupting other contexts.
 
 **0.3099 · R55.** [AS3 calls and status events on one FRE object](FVM_FRE_CONTEXT_OBJECT.md). A host can pass an EventDispatcher with call(name, ...) or a separate revocable Function to the guest.

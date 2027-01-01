@@ -1,5 +1,7 @@
 # Таблица нативного API v1 / v2 (основа R55)
 
+**0.3101 · Экспорт функций.** Когда включена [передача функций](REMOTE_FUNCTIONS.ru.md), в брокере могут оказаться несколько поколений одного имени или методы разных экземпляров модуля. При успешном одиночном или групповом отзыве, закрытии расширения или [выгрузке модуля DisVM](FVM_STYXRPC_MODULE_UNLOAD.ru.md) брокер за один проход снимает соответствующие закрепления. При отказе группы все её цели остаются доступны. Хост может по-прежнему удерживать старую локальную функцию. Вызов и повторный экспорт отозванной функции возвращают [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49). Если явно отозвать только адрес в брокере, действующую функцию можно экспортировать снова. Перед выгрузкой верните кучу хосту и сохраняйте сеанс до возврата из вызова.
+
 [English](NATIVE_API.md) · [Нативные callback](EXTENDING_API.ru.md) · [Lua-подобный API](LUA_STYLE_API.ru.md) · [Туториал C89](../examples/extending/native_api/README.ru.md)
 
 ## Архитектура
@@ -109,5 +111,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_native_api_query` | function | [include/flashvm/native_api.h:86](../include/flashvm/native_api.h#L86) |
 | `FVM_NATIVE_API_VERSION_1` | macro / define | [include/flashvm/native_api.h:16](../include/flashvm/native_api.h#L16) |
 | `FVM_NativeApiV1` | struct | [include/flashvm/native_api.h:26](../include/flashvm/native_api.h#L26) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:19](../src/capi/stack_c.cpp#L19) |
 <!-- source-links:end -->

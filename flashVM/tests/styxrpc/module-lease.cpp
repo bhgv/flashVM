@@ -8,6 +8,8 @@
 #include "../../src/core/object_root_scope.hpp"
 #include "../../src/standard/base_state.hpp"
 #include "../../src/standard/movieclip_storage.hpp"
+#include "flashvm/capability.h"
+#include "flashvm/serialization.h"
 #include "flashvm/air.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/exception.h"
@@ -24,6 +26,9 @@ namespace
 {
 using fvm_movieclip_storage::object;
 using fvm_movieclip_storage::number;
+
+
+#include "module-remote.inc"
 
 
 /* [GC:] EN: Model an adapter trying to revoke its own group during dispatch.
@@ -156,6 +161,9 @@ extern "C" int test_module_leases(const FVM_StyxRpcLoadSpec *spec, FVM_Object *f
         return 0;
     }
     bool ok = true;
+#ifdef OS_PORTS
+    ok = broker_session(runtime,spec);
+#endif
     for (unsigned i = 0; i < 4 && ok; ++i)
     {
         const FVM_ExecutionMode mode = i % 2 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;

@@ -2,6 +2,8 @@
  * [GC:] EN: Exercise v2 revocation exclusively through the public host ABI.
  * RU: Проверить отзыв v2 исключительно через открытый ABI хоста.
  */
+#include "flashvm/capability.h"
+#include "flashvm/serialization.h"
 #include "flashvm/native_lease.h"
 #include "flashvm/userdata.h"
 #include "flashvm/standard.h"
@@ -153,6 +155,12 @@ static int group(FVM_Runtime *runtime)
 {
     FVM_Context *owner = NULL, *other = NULL;
     Host first = {0,0,0,11}, second = {0,0,0,12}, remote = {0,0,0,13};
+#ifdef OS_PORTS
+    FVM_ResourceBroker *broker = NULL;
+    FVM_BrokerStats stats;
+    FVM_Value current;
+    char *uri = NULL;
+#endif
     FVM_NativeLease batch[3];
     FVM_Value saved, out;
     CHECK(fvm_context_create(runtime, &owner) == FVM_OK && fvm_context_create(runtime, &other) == FVM_OK);
@@ -160,6 +168,15 @@ static int group(FVM_Runtime *runtime)
     CHECK(api.v1.get_global_bytes(owner, "same", 4, &saved) == FVM_OK && saved.type == FVM_VALUE_OBJECT);
     CHECK(api.v1.gc_pin(owner, saved.object) == FVM_OK);
     CHECK(install(owner, &second, "same") && install(other, &remote, "same"));
+#ifdef OS_PORTS
+    CHECK(fvm_broker_start("127.0.0.1", "127.0.0.1", 0, &broker) == FVM_OK);
+    CHECK(fvm_context_set_broker(owner, broker) == FVM_OK && fvm_context_function_transfer(owner, 1) == FVM_OK);
+    CHECK(fvm_broker_export(owner, saved.object, &uri) == FVM_OK);
+    fvm_serialized_free(uri);
+    CHECK(api.v1.get_global_bytes(owner, "same", 4, &current) == FVM_OK && current.object != saved.object);
+    CHECK(fvm_broker_export(owner, current.object, &uri) == FVM_OK);
+    fvm_serialized_free(uri);
+#endif
     batch[0] = first.lease;
     batch[1] = second.lease;
     batch[2] = remote.lease;
@@ -168,11 +185,20 @@ static int group(FVM_Runtime *runtime)
     CHECK(fvm_native_lease_revoke_many(owner, batch, 3) == FVM_INVALID_ARGUMENT);
     batch[2] = 0;
     CHECK(fvm_native_lease_revoke_many(owner, batch, 3) == FVM_INVALID_ARGUMENT);
+#ifdef OS_PORTS
+    CHECK(fvm_broker_stats(broker, &stats) == FVM_OK && stats.exported_resources == 2);
+#endif
     CHECK(fvm_gc_collect(owner, NULL) == FVM_OK && !first.freed && !second.freed);
     CHECK(api.v1.function_invoke(owner, saved.object, NULL, 0, NULL, &out) == FVM_OK && out.number == 11);
     CHECK(api.v1.call_bytes(owner, "same", 4, 0, NULL, &out) == FVM_OK && out.number == 12);
     CHECK(fvm_native_lease_revoke_many(owner, batch, 2) == FVM_OK);
     CHECK(fvm_native_lease_revoke_many(owner, batch, 2) == FVM_NOT_FOUND);
+#ifdef OS_PORTS
+    CHECK(fvm_broker_stats(broker, &stats) == FVM_OK && !stats.exported_resources);
+    CHECK(fvm_broker_export(owner, saved.object, &uri) == FVM_NOT_FOUND && !uri);
+    fvm_broker_stop(broker);
+    fvm_broker_release(broker);
+#endif
     CHECK(fvm_gc_collect(owner, NULL) == FVM_OK && first.freed == 1 && second.freed == 1);
     CHECK(api.v1.function_invoke(owner, saved.object, NULL, 0, NULL, &out) == FVM_NOT_FOUND);
     CHECK(api.v1.gc_unpin(owner, saved.object) == FVM_OK);

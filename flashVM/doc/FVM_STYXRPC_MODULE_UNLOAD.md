@@ -1,5 +1,7 @@
 # fvm_styxrpc_module_unload
 
+**0.3101 · Live exports.** When [function transfer](REMOTE_FUNCTIONS.md) is enabled, a broker can retain several native Functions with the same global name or several private methods from independent loads. A successful single or batch revocation, extension disposal or [DisVM module unload](FVM_STYXRPC_MODULE_UNLOAD.md) now drops the corresponding broker pins in one pass. A rejected batch leaves the targets live. A stale local Function can still be rooted by the caller, but invoking or exporting it again returns [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49). Explicitly retiring only the broker target of a live Function still allows a fresh export. Reclaim the heap before unloading a module and keep its session alive until the call has returned.
+
 [Русский](FVM_STYXRPC_MODULE_UNLOAD.ru.md) · [Private Functions from local and DisVM modules](AIR_RUNTIME.md#native-private)
 
 ```c

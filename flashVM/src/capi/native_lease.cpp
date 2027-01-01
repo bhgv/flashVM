@@ -272,6 +272,7 @@ extern "C" FVM_Result fvm_native_lease_revoke_bound(FVM_Context *context,
     }
     /* EN: Preflight the entire group before erasing. Map nodes are stable.
      * RU: Проверить всю группу до удаления. Узлы таблицы не перемещаются. */
+    bool changed = false;
     for (unsigned pass = 0; pass < 2; ++pass)
     {
         Leases::iterator it = context->native_leases.begin();
@@ -291,9 +292,14 @@ extern "C" FVM_Result fvm_native_lease_revoke_bound(FVM_Context *context,
                 if (pass)
                 {
                     detach(context, id, anchor, binding);
+                    changed = true;
                 }
             }
         }
+    }
+    if (changed && context->broker)
+    {
+        fvm_native_lease_retire_exports(context);
     }
     return FVM_OK;
 }
@@ -346,6 +352,10 @@ extern "C" FVM_Result fvm_native_lease_revoke_many(FVM_Context *context,
         {
             detach(context, leases[i], anchor, binding);
         }
+    }
+    if (status == FVM_OK && selected && context->broker)
+    {
+        fvm_native_lease_retire_exports(context);
     }
     return status;
 }

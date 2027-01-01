@@ -87,18 +87,3 @@ FVM_Result issue_function(FVM_FREContext *context, FREBinding &binding, FVM_Obje
     *out = binding.function;
     return FVM_OK;
 }
-
-
-/* [GC:] EN: The host has reclaimed owner from the broker and revoked the
- * native leases. Drop any separately rooted export before the FRE pin.
- * A local-only or explicitly retired function has no broker entry.
- * RU: Хост уже вернул кучу и отозвал регистрации. Перед закреплением FRE
- * снять отдельный корень брокера, если функция ещё экспортирована. */
-void release_function(FVM_Context *owner, FVM_Object *function)
-{
-    if (owner->broker)
-    {
-        fvm_context_function_revoke(owner, function);
-    }
-    fvm_gc_unpin(owner, function);
-}
