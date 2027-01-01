@@ -1,5 +1,7 @@
 # FRESetContextActionScriptData
 
+**0.3104 · Общие данные.** На [объекте, выданном хостом](FVM_FRE_CONTEXT_OBJECT.ru.md), используйте `ctx.actionScriptData = value` или `ctx["actionScriptData"]`. [Чтение](FREGETCONTEXTACTIONSCRIPTDATA.ru.md) и [запись](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) в FRE обращаются к тому же значению. Начальное значение null. Данные хоста и других контекстов независимы. Допустимы null, Boolean, Number, корректные строки UTF-8 явной длины и поддерживаемые локальные объекты FRE. Объект закрепляется с сохранением идентичности. Строка копируется вместе с внутренними нулями. Новое значение проверяется до освобождения старого. При неподдерживаемом типе или нехватке бюджета FRE сохраняются прежние данные. После закрытия контекста сохранённые ссылки теряют доступ.
+
 [English](FRESETCONTEXTACTIONSCRIPTDATA.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Чтение значения](FREGETCONTEXTACTIONSCRIPTDATA.ru.md)
 
 Сохранить примитив или локальный объект ActionScript для следующих вызовов в том же

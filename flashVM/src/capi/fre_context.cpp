@@ -10,6 +10,8 @@
 #include "flashvm/gc.h"
 #include "flashvm/userdata.h"
 #include "flashvm/utf8.h"
+#include "native_lease_bound.h"
+#include "../core/native_lease_internal.hpp"
 #include "fre_frame.hpp"
 #include "../avm2/fre_status.hpp"
 #include "../core/object_root_scope.hpp"

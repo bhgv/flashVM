@@ -282,7 +282,8 @@ FVM_Result Activation::access_late(const FVM_Value &receiver, const FVM_Value &k
                     return read;
                 }
             }
-            else if (loader_instance(context, EventType, receiver))
+            else if (loader_instance(context, EventType, receiver) ||
+                     receiver.object->resource_kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER)
             {
                 const FVM_Result written = write_loader(context, receiver, name, *assigned);
                 if (written != FVM_NOT_FOUND)

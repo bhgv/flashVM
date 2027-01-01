@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3104 · R55.** [Share actionScriptData with FRE](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md). Fixed and computed names access the same per-context value as the native getter and setter. Failed writes preserve it.
+
 **0.3103 · x64 calls across branches.** Numeric calls on both sides of a branch join run in one register region. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
 
 **0.3102 · IDE.** [One GLB with multiple clips for an SMD](../ide/tutorials/viewer-motion.md). Open Motion once and use Clip+ to cycle the attached file without another VFS transfer.

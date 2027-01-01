@@ -144,6 +144,18 @@ bool fvm_native_lease_active(const FVM_Object *function)
 }
 
 
+/* [GC:] EN/RU: See native_lease_bound.h. / См. native_lease_bound.h. */
+void *fvm_native_lease_data(const FVM_Object *function, FVM_NativeFunction callback)
+{
+    if (!callback || !fvm_native_lease_function(function))
+    {
+        return 0;
+    }
+    const Binding *binding = static_cast<const Binding *>(function->invocable.root->resource);
+    return binding->call == callback ? binding->userdata : 0;
+}
+
+
 /* [GC:] EN: Publish either a named entry or an unnamed Function and return its
  * token only after both the capture and the forwarding record are installed.
  * RU: Опубликовать имя или безымянный Function и вернуть номер лишь после

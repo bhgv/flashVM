@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3104 · FRE data.** [The shared property](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md) uses the local FRE value subset. Arbitrary classes, unsupported native resources, metatable behavior and remote property synchronization remain outside this path.
+
 **0.3102 · [External GLB clips](../ide/tutorials/viewer-motion.md).** The viewer keeps one Base64 snapshot for the current model or a multi-clip GLB attached to an SMD. Switching decodes the chosen animation again. It does not cache all poses.
 
 **0.3101 · [DisVM via a function broker](../flashVM/tests/styxrpc/module-remote.inc).** The client invokes a proxy over loopback TCP. The owner calls a separate DisVM process over Styx. Tests cover a local socket pair and TCP, including the DisVM JIT. Tokens live only on the owner. This test does not cover cross-machine transport or lost replies.

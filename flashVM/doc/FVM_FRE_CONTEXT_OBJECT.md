@@ -1,5 +1,17 @@
 # fvm_fre_context_object
 
+**0.3104 · Shared data.** On a [host-issued object](FVM_FRE_CONTEXT_OBJECT.md) use `ctx.actionScriptData = value` or `ctx["actionScriptData"]`. The [native getter](FREGETCONTEXTACTIONSCRIPTDATA.md) and [setter](FRESETCONTEXTACTIONSCRIPTDATA.md) see the same slot. It starts as null and stays separate from native data and other contexts. Assignment accepts null, Boolean, Number, valid counted UTF-8 strings and supported local FRE objects. The adapter pins objects by identity, copies strings including embedded zero bytes and validates the replacement before releasing the old value. An unsupported value or exhausted FRE budget leaves the slot unchanged. Retained guest references lose access on disposal.
+
+~~~as3
+function share(ctx:*):void {
+    ctx.actionScriptData = {phase:"ready"};
+    ctx.call("start", 42);
+    trace(ctx["actionScriptData"]);
+}
+~~~
+
+The example assumes the host registered start. This is the [AIR property](https://airsdk.dev/reference/actionscript/3.0/flash/external/ExtensionContext.html) on the explicitly supplied FlashVM proxy. The host still controls discovery and disposal.
+
 [Русский](FVM_FRE_CONTEXT_OBJECT.ru.md) · [FRE](FRE_ADAPTER.md) · [fre.h](../include/flashvm/fre.h) · [fre_proxy.inc](../src/capi/fre_proxy.inc)
 
 ~~~c

@@ -17,6 +17,14 @@ const unsigned long FvmFreCallSlot = 1; /* Slot zero is EventDelegate / В ну�
 const FVM_Value *fvm_fre_call_member(FVM_Context *owner, const FVM_Value &receiver, const FVM_Value &name);
 
 
+/* [GC:] EN: Get or set the ActionScript data slot on the original FRE proxy.
+ * Pass exactly one of input and output. A retired slot cannot be shadowed.
+ * RU: Прочитать или заменить данные ActionScript исходного объекта FRE.
+ * Передать только input или output. После отзыва свойство нельзя подменить. */
+FVM_Result fvm_fre_proxy_script(FVM_Context *owner, FVM_Object *proxy,
+    const FVM_Value *input, FVM_Value *output);
+
+
 /* [GC:] EN: Test a live target for EventDispatcher compatibility before taking
  * a message from the owner queue. This does not retain the target.
  * RU: Проверить живую цель target на совместимость с EventDispatcher до

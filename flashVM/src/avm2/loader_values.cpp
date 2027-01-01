@@ -323,6 +323,11 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     {
         return FVM_NOT_FOUND;
     }
+    if (receiver.object->resource_kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER &&
+        load_name(name, "actionScriptData"))
+    {
+        return fvm_fre_proxy_script(context, receiver.object, 0, &out);
+    }
     const FVM_Value *entry = fvm_fre_call_member(context,receiver,name);
     if (entry)
     {
@@ -454,6 +459,12 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
 FVM_Result write_loader(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name,
                         const FVM_Value &value)
 {
+    if (receiver.type == FVM_VALUE_OBJECT && receiver.object && receiver.object->owner == context &&
+        receiver.object->resource_kind == FVM_RESOURCE_AVM2_EVENT_DISPATCHER &&
+        load_name(name, "actionScriptData"))
+    {
+        return fvm_fre_proxy_script(context, receiver.object, &value, 0);
+    }
     if (loader_instance(context, EventType, receiver))
     {
         const FVM_Result result = payload_event_id(*receiver.object) != NoNative ?

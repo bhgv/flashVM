@@ -1,5 +1,7 @@
 # FREGetContextActionScriptData
 
+**0.3104 · Shared data.** On a [host-issued object](FVM_FRE_CONTEXT_OBJECT.md) use `ctx.actionScriptData = value` or `ctx["actionScriptData"]`. The [native getter](FREGETCONTEXTACTIONSCRIPTDATA.md) and [setter](FRESETCONTEXTACTIONSCRIPTDATA.md) see the same slot. It starts as null and stays separate from native data and other contexts. Assignment accepts null, Boolean, Number, valid counted UTF-8 strings and supported local FRE objects. The adapter pins objects by identity, copies strings including embedded zero bytes and validates the replacement before releasing the old value. An unsupported value or exhausted FRE budget leaves the slot unchanged. Retained guest references lose access on disposal.
+
 [Русский](FREGETCONTEXTACTIONSCRIPTDATA.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Save or clear the value](FRESETCONTEXTACTIONSCRIPTDATA.md)
 
 Read a Number, Boolean, String, null or admitted local object from an extension context. Primitives are copied; objects preserve identity and are GC-pinned. After VM destruction an object slot becomes null. The native pointer is independent.

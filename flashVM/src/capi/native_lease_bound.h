@@ -20,5 +20,12 @@ FVM_Result fvm_native_lease_revoke_bound(FVM_Context *context,
 
 #ifdef __cplusplus
 }
+
+
+/* [GC:] EN: Borrow the data of a live rooted lease with this exact callback.
+ * Only the owner may use the result, before the next possible revocation.
+ * RU: Получить данные живой закреплённой регистрации с точным callback.
+ * Результат доступен владельцу до следующей возможности отзыва. */
+void *fvm_native_lease_data(const FVM_Object *function, FVM_NativeFunction callback);
 #endif
 #endif

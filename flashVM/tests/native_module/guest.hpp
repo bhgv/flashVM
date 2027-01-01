@@ -19,13 +19,13 @@ using namespace fvm_avm2;
 enum Method
 {
     Direct=1, StaticCall, StaticApply, LateCall, LateApply, TypeOf, IsFunction,
-    Length, LateLength, LateOne, NewRegex, End
+    Length, LateLength, LateOne, NewRegex, ReadData, WriteData, WriteComputed, End
 };
 enum Name
 {
-    CallKey=1, ApplyKey, LengthKey, FunctionKey, RegExpKey, FirstTrait, LateKey=FirstTrait+End-1
+    CallKey=1, ApplyKey, LengthKey, FunctionKey, RegExpKey, DataKey, FirstTrait, LateKey=FirstTrait+End-1
 };
-const unsigned char counts[] = {0,3,3,3,4,4,1,1,1,2,3,2}; /* Argument counts / Число аргументов. */
+const unsigned char counts[] = {0,3,3,3,4,4,1,1,1,2,3,2,1,2,3}; /* Argument counts / Число аргументов. */
 
 
 /* EN: Source-only ABC exercises direct call, fixed and computed members,
@@ -34,8 +34,9 @@ const unsigned char counts[] = {0,3,3,3,4,4,1,1,1,2,3,2}; /* Argument counts / �
  * тип и length; без SDK или готового SWF. */
 Bytes film(unsigned char version)
 {
-    const char *names[] = {"call","apply","length","Function","RegExp","direct","staticCall",
-        "staticApply","lateCall","lateApply","typeOf","isFunction","lengthOf","lateLength","lateOne","newRegex"};
+    const char *names[] = {"call","apply","length","Function","RegExp","actionScriptData","direct","staticCall",
+        "staticApply","lateCall","lateApply","typeOf","isFunction","lengthOf","lateLength","lateOne","newRegex",
+        "readData","writeData","writeComputed"};
     const unsigned char prefix[] = {16,0,46,0,0,0,0,LateKey};
     Bytes abc(prefix,prefix+sizeof(prefix));
     for (size_t i=0;i<sizeof(names)/sizeof(*names);++i)
@@ -83,9 +84,14 @@ Bytes film(unsigned char version)
     const unsigned char lateLength[] = {0xd1,0xd2,0x66,LateKey,0x48};
     const unsigned char lateOne[] = {0xd1,0xd2,0xd3,0x46,LateKey,1,0x48};
     const unsigned char newRegex[] = {0x60,RegExpKey,0xd1,0xd2,0x42,2,0x48};
-    const unsigned char *code[] = {direct,call,apply,lateCall,lateApply,typeOf,isFunction,length,lateLength,lateOne,newRegex};
+    const unsigned char readData[] = {0xd1,0x66,DataKey,0x48};
+    const unsigned char writeData[] = {0xd1,0xd2,0x61,DataKey,0x47};
+    const unsigned char writeComputed[] = {0xd1,0xd2,0xd3,0x61,LateKey,0x47};
+    const unsigned char *code[] = {direct,call,apply,lateCall,lateApply,typeOf,isFunction,length,lateLength,lateOne,newRegex,
+        readData,writeData,writeComputed};
     const size_t sizes[] = {sizeof(direct),sizeof(call),sizeof(apply),sizeof(lateCall),
-        sizeof(lateApply),sizeof(typeOf),sizeof(isFunction),sizeof(length),sizeof(lateLength),sizeof(lateOne),sizeof(newRegex)};
+        sizeof(lateApply),sizeof(typeOf),sizeof(isFunction),sizeof(length),sizeof(lateLength),sizeof(lateOne),sizeof(newRegex),
+        sizeof(readData),sizeof(writeData),sizeof(writeComputed)};
     for (unsigned char i=1;i<End;++i)
     {
         body(abc,i,5,counts[i]+1,1,1,code[i-1],sizes[i-1]);

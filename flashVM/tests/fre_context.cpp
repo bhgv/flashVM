@@ -142,12 +142,24 @@ FREObject change(FREContext ctx, void *operation, uint32_t argc, FREObject argv[
 }
 
 
-/* EN: Publish two borrowed entries and a distinct native pointer for each type.
- * RU: Выдать две заимствованные записи и отдельный указатель каждому типу. */
+/* [GC:] EN: Return the previous shared slot and replace it with argv[0].
+ * RU: Вернуть прежнее содержимое общего слота и записать argv[0]. */
+FREObject exchange_data(FREContext context, void *, uint32_t argc, FREObject argv[])
+{
+    FREObject prior = 0;
+    state.valid = state.valid && argc == 1 && FREGetContextActionScriptData(context, &prior) == FRE_OK &&
+        FRESetContextActionScriptData(context, argv[0]) == FRE_OK;
+    return prior;
+}
+
+
+/* EN: Publish three borrowed entries and a distinct native pointer for each type.
+ * RU: Выдать три заимствованные записи и отдельный указатель каждому типу. */
 void start(void *data, const uint8_t *type, FREContext ctx, uint32_t *count, const FRENamedFunction **table)
 {
     static const FRENamedFunction entries[] = {
-        {name, &state, change}, {reinterpret_cast<const uint8_t *>("stale"), &state.saved, change}
+        {name, &state, change}, {reinterpret_cast<const uint8_t *>("stale"), &state.saved, change},
+        {reinterpret_cast<const uint8_t *>("exchange"), 0, exchange_data}
     };
     void *initial = &state;
     const unsigned int i = state.initialized++;
@@ -157,7 +169,7 @@ void start(void *data, const uint8_t *type, FREContext ctx, uint32_t *count, con
         reinterpret_cast<const char *>(type), "other") : !type) &&
         FREGetContextNativeData(ctx, &initial) == FRE_OK && !initial &&
         FRESetContextNativeData(ctx, state.offsets + i) == FRE_OK;
-    *count = 2;
+    *count = 3;
     *table = entries;
 }
 
@@ -190,6 +202,67 @@ void close_extension(void *data)
 {
     state.valid = state.valid && data == &state && state.initialized == state.finalized && !state.closed;
     state.closed = true;
+}
+
+
+/* [GC:] EN: Exchange a counted string and an object through AS3 and FRE.
+ * RU: Обменяться строкой явной длины и объектом между AS3 и FRE. */
+bool share_data(FVM_Object *root, FVM_Object *first, FVM_Object *second)
+{
+    FVM_Context *owner = root->owner;
+    FVM_Value args[] = {object(first),number(0),number(0)};
+    FVM_Value out;
+    CHECK(guest(root, ReadData, args, out) == FVM_OK && out.type == FVM_VALUE_NULL);
+    const unsigned long budget = owner->runtime->config.memory_limit_bytes;
+    const unsigned long exact = sizeof(FVM_Value) + 2 * sizeof("a\0b");
+    FVM_Value probe;
+    CHECK(fvm_value_string_bytes(&probe,"a\0b",3) == FVM_OK);
+    owner->runtime->config.memory_limit_bytes = exact;
+    const FVM_Result accepted = fvm_fre_proxy_script(owner,first,&probe,0);
+    owner->runtime->config.memory_limit_bytes = exact - 1;
+    CHECK(fvm_value_string_bytes(&probe,"bad",3) == FVM_OK);
+    const FVM_Result refused = fvm_fre_proxy_script(owner,first,&probe,0);
+    owner->runtime->config.memory_limit_bytes = budget;
+    CHECK(accepted == FVM_OK && refused == FVM_OUT_OF_MEMORY);
+    CHECK(guest(root, ReadData, args, out) == FVM_OK && out.type == FVM_VALUE_STRING &&
+        fvm_value_string_size(&out) == 3 && !std::memcmp(out.string,"a\0b",3));
+    CHECK(fvm_value_string_bytes(args+1,"a\0b",3) == FVM_OK);
+    CHECK(guest(root, WriteData, args, out) == FVM_OK);
+    CHECK(guest(root, ReadData, args, out) == FVM_OK && out.type == FVM_VALUE_STRING);
+    FVM_Value other = object(second);
+    CHECK(guest(root, ReadData, &other, out) == FVM_OK && out.type == FVM_VALUE_NULL);
+    FVM_Object *plain = 0;
+    CHECK(fvm_object_create(owner,&plain) == FVM_OK);
+    CHECK(fvm_gc_pin(owner,plain) == FVM_OK);
+    args[2] = object(plain);
+    CHECK(fvm_value_string(args+1,"exchange") == FVM_OK);
+    CHECK(guest(root, StaticCall, args, out) == FVM_UNSUPPORTED);
+    CHECK(fvm_fre_proxy_script(owner,first,args+2,0) == FVM_UNSUPPORTED);
+    plain->resource_kind = FVM_RESOURCE_OBJECT;
+    plain->prototype = owner->object_builtin_prototype;
+    CHECK(guest(root, StaticCall, args, out) == FVM_OK && out.type == FVM_VALUE_STRING);
+    CHECK(fvm_value_string_size(&out) == 3 && !std::memcmp(out.string,"a\0b",3));
+    CHECK(fvm_gc_unpin(owner,plain) == FVM_OK);
+    CHECK(fvm_gc_collect(owner,0) == FVM_OK);
+    CHECK(fvm_value_string(args+1,"actionScriptData") == FVM_OK);
+    CHECK(guest(root, LateLength, args, out) == FVM_OK && out.type == FVM_VALUE_OBJECT && out.object == plain);
+    args[2] = number(17);
+    CHECK(guest(root, WriteComputed, args, out) == FVM_OK);
+    CHECK(guest(root, ReadData, args, out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == 17);
+    CHECK(fvm_value_string(args+1,"exchange") == FVM_OK);
+    CHECK(fvm_value_string_bytes(args+2,"x\0y",3) == FVM_OK);
+    CHECK(guest(root, StaticCall, args, out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == 17);
+    FVM_Value text;
+    CHECK(guest(root, ReadData, args, text) == FVM_OK && text.type == FVM_VALUE_STRING);
+    CHECK(fvm_object_set(owner,second,"retained",&text) == FVM_OK);
+    fvm_value_undefined(args+1);
+    args[1].type = FVM_VALUE_NULL;
+    CHECK(guest(root, WriteData, args, out) == FVM_OK);
+    CHECK(fvm_gc_collect(owner,0) == FVM_OK);
+    CHECK(fvm_object_get(owner,second,"retained",&text) == FVM_OK && text.type == FVM_VALUE_STRING);
+    CHECK(fvm_value_string_size(&text) == 3 && !std::memcmp(text.string,"x\0y",3));
+    CHECK(guest(root, ReadData, args, out) == FVM_OK && out.type == FVM_VALUE_NULL);
+    return state.valid;
 }
 
 
@@ -241,6 +314,7 @@ bool run(FVM_Context *owner, unsigned char version, FVM_ExecutionMode mode)
     CHECK(fvm_fre_status_target(owner,proxy) && fvm_gc_collect(owner,&reclaimed) == FVM_OK);
     CHECK(fvm_fre_context_object(state.first,&repeat) == FVM_OK && repeat == proxy);
     CHECK(fvm_fre_context_object(second,&repeat) == FVM_OK && repeat != proxy);
+    CHECK(share_data(root,proxy,repeat));
     FVM_Value named[] = {object(proxy),number(0),number(2)};
     FVM_Value rejected;
     CHECK(fvm_function_invoke(owner,dispatcher,0,0,0,&rejected) == FVM_INVALID_ARGUMENT);
@@ -284,6 +358,8 @@ bool run(FVM_Context *owner, unsigned char version, FVM_ExecutionMode mode)
     CHECK(guest(root, Direct, args, out) == FVM_NOT_FOUND);
     CHECK(fvm_function_invoke(owner, stale, 0, 1, args + 2, &out) == FVM_NOT_FOUND && state.calls == 7);
     CHECK(guest(root,StaticCall,named,out) == FVM_NOT_FOUND && state.calls == 7);
+    CHECK(guest(root, ReadData, named, out) == FVM_INVALID_ARGUMENT);
+    CHECK(guest(root, WriteData, named, out) == FVM_INVALID_ARGUMENT);
     CHECK(fvm_gc_unpin(owner,proxy) == FVM_OK);
     CHECK(fvm_gc_unpin(owner, fn) == FVM_OK && fvm_gc_unpin(owner, stale) == FVM_OK);
     args[0] = object(other);

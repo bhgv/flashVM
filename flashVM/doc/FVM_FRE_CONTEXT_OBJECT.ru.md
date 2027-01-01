@@ -1,5 +1,17 @@
 # fvm_fre_context_object
 
+**0.3104 · Общие данные.** На [объекте, выданном хостом](FVM_FRE_CONTEXT_OBJECT.ru.md), используйте `ctx.actionScriptData = value` или `ctx["actionScriptData"]`. [Чтение](FREGETCONTEXTACTIONSCRIPTDATA.ru.md) и [запись](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) в FRE обращаются к тому же значению. Начальное значение null. Данные хоста и других контекстов независимы. Допустимы null, Boolean, Number, корректные строки UTF-8 явной длины и поддерживаемые локальные объекты FRE. Объект закрепляется с сохранением идентичности. Строка копируется вместе с внутренними нулями. Новое значение проверяется до освобождения старого. При неподдерживаемом типе или нехватке бюджета FRE сохраняются прежние данные. После закрытия контекста сохранённые ссылки теряют доступ.
+
+~~~as3
+function share(ctx:*):void {
+    ctx.actionScriptData = {phase:"ready"};
+    ctx.call("start", 42);
+    trace(ctx["actionScriptData"]);
+}
+~~~
+
+Пример предполагает, что хост зарегистрировал start. Это [свойство AIR](https://airsdk.dev/reference/actionscript/3.0/flash/external/ExtensionContext.html) доступно на переданном хостом объекте FlashVM. Поиск и закрытие расширения остаются у хоста.
+
 [English](FVM_FRE_CONTEXT_OBJECT.md) · [FRE](FRE_ADAPTER.ru.md) · [fre.h](../include/flashvm/fre.h) · [fre_proxy.inc](../src/capi/fre_proxy.inc)
 
 ~~~c
