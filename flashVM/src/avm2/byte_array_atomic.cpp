@@ -10,9 +10,9 @@
 #include "caller_api_level.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
+#include "../core/numeric_constants.h"
 #include <algorithm>
 #include <cstring>
-#include <climits>
 
 namespace fvm_avm2
 {
@@ -110,7 +110,7 @@ FVM_Result ByteArrayOperation::atomic(ByteArray &bytes, const FVM_Value &key, si
     {
         ByteArrayWriteAccess access(bytes);
         prior = access.data().size();
-        if (prior > static_cast<size_t>(INT32_MAX))
+        if (prior > static_cast<size_t>(FVM_INT32_MAX_LONG))
         {
             invalid = true;
         }

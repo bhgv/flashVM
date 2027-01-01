@@ -118,6 +118,9 @@ endif()
 if(target STREQUAL "flashvm_tests_avm1_clone_sprite_allocation" OR
       target STREQUAL "flashvm_tests_color_matrix_filter_allocation" OR
       target STREQUAL "flashvm_tests_convolution_filter_allocation" OR
+      target STREQUAL "flashvm_tests_avm2_register_borrows" OR
+      target STREQUAL "flashvm_tests_avm2_register_checkpoints" OR
+      target STREQUAL "flashvm_tests_avm2_register_objects" OR
       target STREQUAL "flashvm_tests_avm2_register_callee_bounds" OR
       target STREQUAL "flashvm_tests_property_version_exhaustive" OR
       target STREQUAL "flashvm_tests_property_version_exhaustive_execution")

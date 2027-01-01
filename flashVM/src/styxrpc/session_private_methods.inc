@@ -10,7 +10,7 @@
  * RU: Проверить число по договору ёмкости очереди UInt32. */
 bool queue_capacity(const FVM_Value &value, uint32_t *out)
 {
-    if (value.type != FVM_VALUE_NUMBER || !(value.number >= 0 && value.number <= UINT32_MAX))
+    if (value.type != FVM_VALUE_NUMBER || !(value.number >= 0 && value.number <= FVM_UINT32_MAX_NUMBER))
     {
         return false;
     }

@@ -2,6 +2,7 @@
  * [GC:] EN: Translate sparse AS arrays to and from an explicit typed tuple.
  * RU: Преобразовать разреженные массивы AS в явный типизированный кортеж и обратно.
  */
+#include "../core/numeric_constants.h"
 #include "session_methods.h"
 #include "managed_values.h"
 #include "flashvm/execution.h"
@@ -47,7 +48,7 @@ static FVM_Result pack(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *argv, FVM_Value *out, void *)
 {
     uint64_t length;
-    if (argc != 1 || !array_length(context, argv[0], INT32_MAX, length) ||
+    if (argc != 1 || !array_length(context, argv[0], FVM_INT32_MAX_LONG, length) ||
         argv->object->indexed.size() > FVM_STYXRPC_ARRAY_ITEMS)
     {
         return FVM_INVALID_ARGUMENT;
@@ -165,7 +166,7 @@ static FVM_Result unpack(FVM_Context *context, FVM_Object *, unsigned argc,
     }
     const FVM_Value *extent = slot(argv[0], 0);
     const FVM_Value *entries = slot(argv[0], 1);
-    if (!extent || !entries || !fvm_styxrpc_number(extent, INT32_MAX, &length) ||
+    if (!extent || !entries || !fvm_styxrpc_number(extent, FVM_INT32_MAX_LONG, &length) ||
         !array_length(context, *entries, FVM_STYXRPC_ARRAY_ITEMS, count) ||
         entries->object->indexed.size() != count)
     {

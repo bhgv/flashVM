@@ -297,7 +297,7 @@ size_t Flow::repeat()
         work_immediate(bytes_, counted_calls ? 0xf8 : 0xfe,
             static_cast<uint32_t>(loop_.maximum_work.fixed)); /* cmp rax or rsi */
     }
-    else if (loop_.maximum_work.fixed <= INT32_MAX)
+    else if (loop_.maximum_work.fixed <= FVM_INT32_MAX_LONG)
     {
         bytes_.push_back(0x48);
         if (counted_calls)

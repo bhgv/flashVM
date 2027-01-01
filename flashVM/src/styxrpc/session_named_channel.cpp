@@ -2,6 +2,7 @@
  * EN: Expose one leased blocking StyxRPC channel as an ActionScript object.
  * RU: Представить блокирующий канал StyxRPC объектом ActionScript.
  */
+#include "../core/numeric_constants.h"
 #include "session_srecord.hpp"
 #include "channel_identity.hpp"
 #include "worker_vfs.h"

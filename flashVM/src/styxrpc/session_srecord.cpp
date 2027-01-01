@@ -2,6 +2,7 @@
  * [GC:] EN: Adapt unified S-record framing to channel values and VFS constructors.
  * RU: Связать единые S-записи со значениями канала и конструкторами VFS.
  */
+#include "../core/numeric_constants.h"
 #include "session_srecord.hpp"
 #include "big_limits.h"
 #include "../core/runtime.hpp"
@@ -62,8 +63,8 @@ FVM_Result unpack_integer(FVM_Context *context, const FVM_SUnified &record, FVM_
             -1 - static_cast<int64_t>(FVM_STYXRPC_UINT64_MAX - bits);
         return fvm_styxrpc_return_big(context, value, out);
     }
-    const int64_t value = bits <= INT32_MAX ? static_cast<int64_t>(bits) :
-        -1 - static_cast<int64_t>(UINT32_MAX - bits);
+    const int64_t value = bits <= FVM_INT32_MAX_LONG ? static_cast<int64_t>(bits) :
+        -1 - static_cast<int64_t>(FVM_UINT32_MASK - bits);
     fvm_value_number(out, static_cast<double>(value));
     return FVM_OK;
 }

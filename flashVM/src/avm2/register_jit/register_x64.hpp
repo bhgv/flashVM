@@ -6,6 +6,7 @@
 #define FVM_AVM2_REGISTER_X64_HPP
 #include "register_loop.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "../../core/numeric_constants.h"
 #define FVM_AVM2_X64_PUSH_REG_BASE 0x50U /* AMD64 push r64 opcode plus the low register bits. */
 #define FVM_AVM2_X64_POP_REG_BASE 0x58U  /* AMD64 pop r64 opcode plus the low register bits. */
 #define FVM_AVM2_X64_REG_LOW_MASK 0x07U  /* Register bits encoded in the opcode below REX.B. */

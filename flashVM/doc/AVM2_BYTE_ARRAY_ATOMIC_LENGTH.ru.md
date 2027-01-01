@@ -1,5 +1,7 @@
 # ByteArray.atomicCompareAndSwapLength
 
+[Атомарная операция](../src/avm2/byte_array_atomic.cpp) сверяет старую длину в байтах с пределом знакового 32-битного числа до приведения типа. На LLP64 и LP64 предел равен 2 147 483 647. [Тест CAS](../tests/avm2_byte_array_atomic.cpp) проверяет отказ с сохранением позиции и содержимого. [Общие константы](../src/core/numeric_constants.h) сохраняют границы операндов и смещений AMD64 при разной ширине long. [Длина разреженного массива](../src/styxrpc/session_sparse.cpp) ограничена знаковым максимумом. Для [ёмкости канала](../src/styxrpc/session_private_methods.inc) доступен полный беззнаковый диапазон.
+
 [English](AVM2_BYTE_ARRAY_ATOMIC_LENGTH.md) · [Обзор CAS](AVM2_BYTE_ARRAY_ATOMIC.ru.md)
 
 ```actionscript

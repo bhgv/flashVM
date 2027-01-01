@@ -50,7 +50,7 @@ bool draw_load(register_x64::Bytes &bytes, const Instruction &ins, unsigned int 
     using namespace register_x64;
     if (ins.opcode == GetLocal)
     {
-        if (ins.index >= INT32_MAX / sizeof(FVM_Value) || sizeof(FVM_ValueType) != sizeof(uint32_t))
+        if (ins.index >= FVM_INT32_MAX_LONG / sizeof(FVM_Value) || sizeof(FVM_ValueType) != sizeof(uint32_t))
         {
             return false;
         }

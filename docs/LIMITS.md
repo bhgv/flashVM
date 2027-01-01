@@ -1,5 +1,7 @@
 # Component limit register
 
+The [CTest time budget](../flashVM/cmake/tests/ProgramProperties.cmake) for the AVM2 register tests `borrows`, `objects` and `checkpoints` is 180 seconds per process. These tests run full work cutoffs or a 512 × 512 loop under debugger observation in unoptimized builds. A timeout fails that test. VM instruction budgets and debugger stop counts are unchanged.
+
 The [native AS3 compiler](../fir/v1/compiler/source_project.c) tracks fully qualified native types without imports and implicit Vector in the existing budget of 32 distinct type references per unit. It reuses repeated names and rejects an additional distinct reference before writing the movie. Explicit imports have a separate 32-entry table. [Conversion tests](../tools/native-as3/check_vectors.py) check one operand, rejection of zero or two and SWF 9 versus 10. [CTest](../flashVM/cmake/tests/ProgramProperties.cmake) allows 600 seconds for all 90,650 container combinations and 180 seconds for the JIT callee budget sweep to accommodate debug builds. CTest reports timeout if either process exceeds its deadline.
 
 During [direct model presentation](../flashVM/frontend/common/sdl_window_model.inc) the optional overlay snapshot takes four bytes per logical pixel, at most 64 MiB at 4096 × 4096. Without it SDL uploads the whole overlay. The snapshot is released on resize, failed upload, device reset, regular presentation and close. A 64-pixel band is a comparison unit. The [test](../flashVM/frontend/tests/retained_model.inc) covers the last two columns of a 130-pixel canvas.

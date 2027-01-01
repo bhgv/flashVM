@@ -1,5 +1,7 @@
 # ByteArray.atomicCompareAndSwapLength
 
+The [atomic length check](../src/avm2/byte_array_atomic.cpp) compares the old byte count with the signed 32-bit maximum before casting it. The limit stays 2,147,483,647 on both LLP64 and LP64. The [CAS test](../tests/avm2_byte_array_atomic.cpp) exercises failure without moving the cursor or modifying storage. The [portable constants](../src/core/numeric_constants.h) also keep the AMD64 immediate and displacement checks independent of the host long width. [Sparse lengths](../src/styxrpc/session_sparse.cpp) use the signed bound. [Channel capacities](../src/styxrpc/session_private_methods.inc) retain the full unsigned range.
+
 [Русский](AVM2_BYTE_ARRAY_ATOMIC_LENGTH.ru.md) · [CAS overview](AVM2_BYTE_ARRAY_ATOMIC.md)
 
 ```actionscript
