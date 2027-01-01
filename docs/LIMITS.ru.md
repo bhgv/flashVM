@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+[FRE getPixels](../flashVM/src/capi/fre_bitmap_argb.inc) расходует 4 байта на видимый пиксель и два FVM_Value из бюджета вызова. Точный предел допускается, нехватка байта даёт FRE_INSUFFICIENT_MEMORY без публикации токена. [Проверка](../flashVM/tests/fre_bitmap_argb.inc).
+
 История общего диалога хранит до 32 подтверждённых папок на окно. При навигации после возврата новая папка заменяет ветку вперёд. Проверки в [viewer-dialog](../ide/tests/viewer-dialog/DesktopView.as3) · [FileReference](../flashVM/frontend/tests/native_file_window.c).
 
 [Геометрия FRE](../flashVM/tests/fre_geometry.inc) · 4 или 6 записей FVM_Value на Point либо Rectangle. [Копирование с маской](../flashVM/tests/fre_bitmap_transfer.inc) · до 4 байт на видимый пиксель для снимка.

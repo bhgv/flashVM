@@ -5,6 +5,9 @@
  * маску правок. Адрес пикселей VM не передаётся расширению.
  */
 #include "fre_bitmap_members.hpp"
+#include "fre_byte_properties.hpp"
+#include "../avm2/bitmap_argb.hpp"
+#include "../avm2/byte_array_shared.hpp"
 #include "fre_collections.hpp"
 #include "../avm2/byte_array.hpp"
 #include "../core/object_root_scope.hpp"
@@ -303,6 +306,7 @@ const FVM_Object *bitmap_prototype(const FVM_Object &object, const char *name)
 
 #include "fre_bitmap_operations.inc"
 #include "fre_bitmap_transfer.inc"
+#include "fre_bitmap_argb.inc"
 }
 
 
@@ -348,6 +352,21 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
         return FRE_ILLEGAL_STATE;
     }
     const FVM_Object *base = bitmap_prototype(*value.object,name);
+    if (base && (!std::strcmp(name,"getPixels") || !std::strcmp(name,"setPixels")))
+    {
+        /* EN: AVM2 intrinsics have no standard-method slot. Reject any
+         * prototype override instead of treating it as a builtin.
+         * RU: У встроенных операций AVM2 нет записи в таблице стандартных
+         * методов. Отклонить переопределение в прототипе. */
+        const fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::const_iterator native =
+            base->methods.find("getPixel32");
+        if (base->accessors.get_entry(name) || base->methods.find(name) != base->methods.end() ||
+            native == base->methods.end() || fvm_bitmap_callback_id(native->second.callback) != ReadARGB)
+        {
+            return FRE_NO_SUCH_NAME;
+        }
+        return exchange_argb(frame,*value.object,name[0] == 's',argc,argv,out);
+    }
     const unsigned long id = !std::strcmp(name,"getPixel") ? ReadRGB :
         !std::strcmp(name,"getPixel32") ? ReadARGB : !std::strcmp(name,"setPixel") ? WriteRGB :
         !std::strcmp(name,"setPixel32") ? WriteARGB : !std::strcmp(name,"clone") ? CloneImage :

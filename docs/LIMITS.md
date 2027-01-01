@@ -1,5 +1,7 @@
 # Component limit register
 
+[FRE getPixels](../flashVM/src/capi/fre_bitmap_argb.inc) charges 4 bytes per clipped pixel and two FVM_Value records to the callback budget. An exact fit succeeds, one byte short returns FRE_INSUFFICIENT_MEMORY without publishing the token. [Boundary test](../flashVM/tests/fre_bitmap_argb.inc).
+
 The shared dialog keeps up to 32 confirmed folder visits per window. Entering a new folder after going back discards forward visits. See [viewer-dialog](../ide/tests/viewer-dialog/DesktopView.as3) · [FileReference](../flashVM/frontend/tests/native_file_window.c).
 
 [FRE geometry](../flashVM/tests/fre_geometry.inc) · 4 or 6 FVM_Value records per Point or Rectangle. [Masked copies](../flashVM/tests/fre_bitmap_transfer.inc) · up to 4 bytes per clipped pixel for a snapshot.

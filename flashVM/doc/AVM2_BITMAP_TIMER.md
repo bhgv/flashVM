@@ -1,5 +1,7 @@
 # SWF 9 bitmaps, display geometry and timers
 
+**0.3024 · R55.** [BitmapData and ByteArray pixel exchange through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The getPixels and setPixels methods share the AVM2 ARGB conversion.
+
 [Русский](AVM2_BITMAP_TIMER.ru.md) · [SWF 9 completion plan](SWF9_COMPLETION.md)
 
 AS3 bitmap values use the same pixel storage and retained paints as AVM1. A

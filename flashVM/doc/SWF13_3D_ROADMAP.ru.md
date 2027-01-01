@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.
+
 **0.3023 · R55.** [Каналы BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Методы copyChannel и merge используют общий с ActionScript обход без временного растра.
 
 **0.3022 · R17.** [Освещение вершин GLB и PLY на CPU и GLES](STYX_TERMINAL_PREVIEW_GLB.ru.md). Текстуры и анимация GLB остаются открыты.

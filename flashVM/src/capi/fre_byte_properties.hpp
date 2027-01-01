@@ -7,8 +7,19 @@
 #include "fre_frame.hpp"
 #include "../avm2/byte_array.hpp"
 
+class FVM_ExecutionWorkScope;
+
 namespace fvm_fre
 {
+
+
+/* [GC:] EN: Allocate an empty local ByteArray with the current movie's
+ * encoding. On success the caller must immediately root value.
+ * RU: Создать пустой локальный ByteArray с кодированием текущего фильма.
+ * При успехе вызывающий сразу закрепляет value. */
+FVM_Result new_private_bytes(Frame &frame, FVM_ExecutionWorkScope &work, FVM_Value &value);
+
+
 /* EN: Identify one supported property, without searching dynamic names.
  * RU: Определить поддерживаемое свойство без динамического поиска. */
 FREResult byte_property(const fvm_avm2::ByteArray &bytes, const char *name, bool write);

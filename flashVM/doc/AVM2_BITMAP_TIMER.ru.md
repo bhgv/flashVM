@@ -1,5 +1,7 @@
 # Растровые изображения, геометрия и таймеры SWF 9
 
+**0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.
+
 [English](AVM2_BITMAP_TIMER.md) · [План завершения SWF 9](SWF9_COMPLETION.ru.md)
 
 Растровые объекты AS3 используют общее с AVM1 хранилище пикселей и

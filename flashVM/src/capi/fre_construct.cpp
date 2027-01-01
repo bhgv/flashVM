@@ -5,6 +5,7 @@
  * не разрешая глобальные имена гостя и не выполняя его конструкторы.
  */
 #include "fre_collections.hpp"
+#include "fre_byte_properties.hpp"
 #include "../avm2/amf3.hpp"
 #include "../avm2/amf3_ids.h"
 #include "../avm2/byte_array.hpp"
@@ -20,6 +21,34 @@
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/fre.h"
 #include <cmath>
+
+namespace fvm_fre
+{
+
+
+/* [GC:] EN/RU: See fre_byte_properties.hpp. / См. fre_byte_properties.hpp. */
+FVM_Result new_private_bytes(Frame &frame, FVM_ExecutionWorkScope &work, FVM_Value &value)
+{
+    FVM_Result status = work.step();
+    unsigned int encoding = FVM_AMF_ENCODING_3;
+    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(frame.owner->avm2_calling_movie);
+    if (status == FVM_OK && movie)
+    {
+        FVM_Value klass;
+        status = fvm_avm2::builtin_class(*movie, fvm_avm2::NativeByteArray, klass);
+        if (status == FVM_OK)
+        {
+            encoding = fvm_avm2::byte_array_default_encoding(*klass.object);
+        }
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_avm2::new_byte_array(frame.owner, encoding, value);
+    }
+    return status;
+}
+}
+
 
 namespace
 {
@@ -238,23 +267,8 @@ FREResult construct_bytes(Frame &frame, FVM_ExecutionWorkScope &work, uint32_t a
     {
         return FRE_INSUFFICIENT_MEMORY;
     }
-    FVM_Result status = work.step();
-    unsigned int encoding = FVM_AMF_ENCODING_3;
-    FVM_AVM2Movie *movie = fvm_avm2_domain_plan(frame.owner->avm2_calling_movie);
-    if (status == FVM_OK && movie)
-    {
-        FVM_Value klass;
-        status = fvm_avm2::builtin_class(*movie, fvm_avm2::NativeByteArray, klass);
-        if (status == FVM_OK)
-        {
-            encoding = fvm_avm2::byte_array_default_encoding(*klass.object);
-        }
-    }
     FVM_Value value;
-    if (status == FVM_OK)
-    {
-        status = fvm_avm2::new_byte_array(frame.owner, encoding, value);
-    }
+    const FVM_Result status = fvm_fre::new_private_bytes(frame,work,value);
     if (status != FVM_OK)
     {
         return fvm_fre_collections::result(status);

@@ -3,6 +3,7 @@
  * RU: Копировать обрезанные строки ARGB между BitmapData и локальными буферами ByteArray.
  */
 #include "bitmap.hpp"
+#include "bitmap_argb.hpp"
 #include "activation.hpp"
 #include "byte_array.hpp"
 #include "byte_array_shared.hpp"
@@ -32,26 +33,6 @@ double pixel_boundary(double value)
 }
 
 
-/* EN: Clip prevalidated coordinates with AVM2 rounding for both callers.
- * RU: Обрезать проверенные координаты с округлением AVM2 для обоих путей. */
-void bounds(FVM_BitmapRegion &region, const FVM_BitmapState &pixels)
-{
-    const double left = std::max(pixel_boundary(region.box[0]), 0.0);
-    const double top = std::max(pixel_boundary(region.box[1]), 0.0);
-    const double right = std::min(pixel_boundary(region.box[0] + region.box[2]),
-                                  static_cast<double>(pixels.width));
-    const double bottom = std::min(pixel_boundary(region.box[1] + region.box[3]),
-                                   static_cast<double>(pixels.height));
-    if (left < right && top < bottom)
-    {
-        region.sx = region.dx = static_cast<unsigned>(left);
-        region.sy = region.dy = static_cast<unsigned>(top);
-        region.width = static_cast<unsigned>(right - left);
-        region.height = static_cast<unsigned>(bottom - top);
-    }
-}
-
-
 /* [GC:] EN: Read both bounds of rectangle, round each and find the part inside bitmap.
  * RU: Прочитать и округлить обе границы rectangle, затем обрезать по bitmap. */
 FVM_Result clip_pixel_rectangle(FVM_Object &bitmap, FVM_Object &rectangle,
@@ -68,7 +49,7 @@ FVM_Result clip_pixel_rectangle(FVM_Object &bitmap, FVM_Object &rectangle,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    bounds(region,*pixels);
+    bitmap_pixel_bounds(region,*pixels);
     return FVM_OK;
 }
 
@@ -93,20 +74,7 @@ FVM_Result read_pixels(Script &script, const FVM_BitmapState &bitmap, const FVM_
     {
         return result;
     }
-    unsigned char *destination = bytes.data.begin();
-    for (unsigned y = 0; y < region.height; ++y)
-    {
-        const unsigned char *row = bitmap.pixels.begin() +
-            (static_cast<size_t>(region.sy + y) * bitmap.width + region.sx) * PixelSize;
-        for (unsigned x = 0; x < region.width; ++x)
-        {
-            const unsigned char *pixel = row + x * PixelSize;
-            const uint32_t color = (static_cast<uint32_t>(pixel[3]) << 24) |
-                (static_cast<uint32_t>(pixel[0]) << 16) | (static_cast<uint32_t>(pixel[1]) << 8) | pixel[2];
-            write_byte_word(destination, PixelSize, bytes.little, color);
-            destination += PixelSize;
-        }
-    }
+    bitmap_export_argb(bitmap,region,bytes.data.begin(),bytes.little);
     bytes.position = size;
     out = value;
     return FVM_OK;
@@ -133,25 +101,10 @@ FVM_Result write_pixels(Script &script, FVM_Object &target, FVM_BitmapState &bit
         {
             return result;
         }
-        size_t remaining = count;
-        for (unsigned y = 0; remaining; ++y)
+        if (count)
         {
-            unsigned char *row = bitmap.pixels.begin() +
-                (static_cast<size_t>(region.dy + y) * bitmap.width + region.dx) * PixelSize;
-            const size_t columns = std::min(remaining, static_cast<size_t>(region.width));
-            for (size_t x = 0; x < columns; ++x)
-            {
-                const uint32_t color = static_cast<uint32_t>(
-                    read_byte_word(access.data().begin() + bytes.position, PixelSize, bytes.little));
-                unsigned char *pixel = row + x * PixelSize;
-                pixel[0] = static_cast<unsigned char>(color >> 16);
-                pixel[1] = static_cast<unsigned char>(color >> 8);
-                pixel[2] = static_cast<unsigned char>(color);
-                pixel[3] = bitmap.transparent ? static_cast<unsigned char>(color >> 24) : 255;
-                bitmap_flash_rgb(pixel);
-                bytes.position += PixelSize;
-            }
-            remaining -= columns;
+            bitmap_import_argb(bitmap,region,access.data().begin()+bytes.position,count,bytes.little);
+            bytes.position += count*PixelSize;
         }
     }
     if (count)
@@ -169,6 +122,73 @@ FVM_Result write_pixels(Script &script, FVM_Object &target, FVM_BitmapState &bit
     fvm_value_undefined(&out);
     return FVM_OK;
 }
+}
+
+
+/* EN: Clip prevalidated coordinates with AVM2 rounding for both callers.
+ * RU: Обрезать проверенные координаты с округлением AVM2 для обоих путей. */
+void bitmap_pixel_bounds(FVM_BitmapRegion &region, const FVM_BitmapState &pixels)
+{
+    const double left = std::max(pixel_boundary(region.box[0]), 0.0);
+    const double top = std::max(pixel_boundary(region.box[1]), 0.0);
+    const double right = std::min(pixel_boundary(region.box[0] + region.box[2]),
+                                  static_cast<double>(pixels.width));
+    const double bottom = std::min(pixel_boundary(region.box[1] + region.box[3]),
+                                   static_cast<double>(pixels.height));
+    if (left < right && top < bottom)
+    {
+        region.sx = region.dx = static_cast<unsigned>(left);
+        region.sy = region.dy = static_cast<unsigned>(top);
+        region.width = static_cast<unsigned>(right - left);
+        region.height = static_cast<unsigned>(bottom - top);
+    }
+}
+
+
+/* EN/RU: See bitmap_argb.hpp. / См. bitmap_argb.hpp. */
+void bitmap_export_argb(const FVM_BitmapState &bitmap, const FVM_BitmapRegion &region,
+    unsigned char *destination, bool little)
+{
+    for (unsigned y = 0; y < region.height; ++y)
+    {
+        const unsigned char *row = bitmap.pixels.begin() +
+            (static_cast<size_t>(region.sy + y) * bitmap.width + region.sx) * PixelSize;
+        for (unsigned x = 0; x < region.width; ++x)
+        {
+            const unsigned char *pixel = row + x * PixelSize;
+            const uint32_t color = (static_cast<uint32_t>(pixel[3]) << 24) |
+                (static_cast<uint32_t>(pixel[0]) << 16) | (static_cast<uint32_t>(pixel[1]) << 8) | pixel[2];
+            write_byte_word(destination, PixelSize, little, color);
+            destination += PixelSize;
+        }
+    }
+}
+
+
+/* EN/RU: See bitmap_argb.hpp. / См. bitmap_argb.hpp. */
+void bitmap_import_argb(FVM_BitmapState &bitmap, const FVM_BitmapRegion &region,
+    const unsigned char *source, size_t count, bool little)
+{
+    size_t remaining = count;
+    for (unsigned y = 0; remaining; ++y)
+    {
+        unsigned char *row = bitmap.pixels.begin() +
+            (static_cast<size_t>(region.dy + y) * bitmap.width + region.dx) * PixelSize;
+        const size_t columns = std::min(remaining, static_cast<size_t>(region.width));
+        for (size_t x = 0; x < columns; ++x)
+        {
+            const uint32_t color = static_cast<uint32_t>(
+                read_byte_word(source, PixelSize, little));
+            unsigned char *pixel = row + x * PixelSize;
+            pixel[0] = static_cast<unsigned char>(color >> 16);
+            pixel[1] = static_cast<unsigned char>(color >> 8);
+            pixel[2] = static_cast<unsigned char>(color);
+            pixel[3] = bitmap.transparent ? static_cast<unsigned char>(color >> 24) : 255;
+            bitmap_flash_rgb(pixel);
+            source += PixelSize;
+        }
+        remaining -= columns;
+    }
 }
 
 
@@ -215,7 +235,7 @@ FVM_Result fvm_bitmap_fill_box(FVM_Object &bitmap, const double *box, uint32_t c
     }
     FVM_BitmapRegion region;
     std::copy(box,box+4,region.box);
-    fvm_avm2::bounds(region,*pixels);
+    fvm_avm2::bitmap_pixel_bounds(region,*pixels);
     if (work)
     {
         if (!region.width || !region.height)

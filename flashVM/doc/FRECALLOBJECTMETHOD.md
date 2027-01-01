@@ -26,6 +26,8 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | copyPixels | Source BitmapData, source Rectangle and destination Point. Optional alpha BitmapData, mask origin Point and Boolean mergeAlpha follow. Return null |
 | copyChannel | Source BitmapData, source Rectangle, destination Point and two uint selectors for source and destination. Return null |
 | merge | Source BitmapData, source Rectangle, destination Point and four uint weights in RGBA order. Return null |
+| getPixels | Rectangle. Return an independent ByteArray positioned at the end |
+| setPixels | Rectangle and ByteArray. Read at the current position and return null |
 | clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
 | scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
@@ -39,6 +41,8 @@ Single-pixel and scroll coordinates are exact signed 32-bit Numbers in pixels fr
 Pass [Point and Rectangle](FRENEWOBJECT.md) with direct numeric coordinates in the Int32 range for region methods. Copy coordinates round down. The mask and mask origin accept null. The default origin is (0, 0). Clipping accounts for all three bitmaps. Source alpha is multiplied by mask alpha. A true mergeAlpha or opaque destination selects source-over. Masking or blending when the destination aliases an input needs a snapshot at four bytes per clipped pixel. Plain copies to transparent bitmaps need no snapshot. [Overlap tests](../tests/fre_bitmap_transfer.inc).
 
 Version 0.3023 adds copyChannel and [merge](BITMAP_MERGE.md). Select a single channel per mask, 1 for red, 2 for green, 4 for blue or 8 for alpha. Other masks and writes to opaque alpha have no effect. Each merge weight saturates at 256. Weight 0 preserves the channel, 128 averages rounding down, 256 copies it. Directional traversal preserves overlapping sources without a temporary array. Work is charged before writing.
+
+Version 0.3024 adds ARGB rectangle exchange. Each edge rounds to nearest with ties to even before clipping. getPixels emits big-endian words in row order. Reset position before writing back. setPixels honors the current endian and consumes four bytes per clipped pixel. Supply a complete local buffer with no shared backing or domainMemory subscription. Short input returns FRE_ILLEGAL_STATE without changing the cursor, bitmap or outputs. Direct [AS3 calls](AVM2_BITMAP_TIMER.md) retain their prefix write before EOFError. Empty intersections consume no input. [SWF 51 verification](../tests/fre_bitmap_argb.inc).
 
 ## ByteArray
 
