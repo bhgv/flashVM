@@ -327,15 +327,12 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
         {
             return result;
         }
-        FvmPreviewRect region = {0,0,0,0};
-        const bool rig = !bitmap->skin.palette.empty() &&
-            fvm_preview::skin_samples(bitmap->skin, camera, bitmap->width, bitmap->height, wire, region)
-            <= FVM_GRAPHICS_DRAW_MAX_SAMPLES;
-        if (!rig && !bitmap->skin.palette.empty() && !fvm_materialize_skin(bitmap,bitmap->skin.palette))
+        const fvm_preview::DirectAdmission admission = fvm_preview::admit_direct(*bitmap, v, camera, wire);
+        if (admission == fvm_preview::DirectInvalid)
         {
             return FVM_OK;
         }
-        if (rig || fvm_preview::mesh_samples(*bitmap, camera, wire, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
+        if (admission == fvm_preview::DirectReady)
         {
             result = fvm_bitmap_publish_write(target);
             if (result == FVM_OK)

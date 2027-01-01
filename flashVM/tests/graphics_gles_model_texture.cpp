@@ -88,16 +88,26 @@ bool check(FvmEgl *host, FVM_Context *context)
     double &projected = state->preview_projection[0].values[0];
     const double marker = -123456;
     projected = marker;
+    CHECK(fvm_preview::admit_direct(*state, camera, prepared, false) == fvm_preview::DirectReady);
+    CHECK(projected == marker);
     CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
     CHECK(projected == marker && sample(gl, texture, 16, 24, true));
     for (unsigned field = 0; field < 5; ++field)
     {
         ++camera[field];
+        CHECK(fvm_preview::make_camera(camera, prepared));
+        CHECK(fvm_preview::admit_direct(*state, camera, prepared, false) == fvm_preview::DirectReady);
+        CHECK(projected != marker);
+        projected = marker;
         CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 0, &texture) == FVM_OK);
         CHECK(projected != marker);
         --camera[field];
         projected = marker;
     }
+    CHECK(fvm_preview::make_camera(camera, prepared));
+    CHECK(fvm_preview::admit_direct(*state, camera, prepared, true) == fvm_preview::DirectReady);
+    CHECK(projected != marker);
+    projected = marker;
     CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 1, &texture) == FVM_OK);
     CHECK(projected != marker);
     state->preview_materialized = true;

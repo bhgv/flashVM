@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3058 · R17.** [Reuse direct presentation checks on repeated frames](MODEL_TEXTURE.md). The AS3 viewer skips projection for an unchanged pose. Test automatic renderer selection and hardware-only acceptance separately.
+
 **0.3056 · R04–R05.** [Projective raster tests from SWF 10 through 43](AVM2_SPATIAL_RENDER.md). The native compiler builds three camera scenes for every Player version in the range. SWF 9 must reject GraphicsPathCommand before trace.
 
 **0.3055 · R55.** [Generate Perlin textures in FRE](FRECALLOBJECTMETHOD.md). AS3 and native callers share octave offsets and reuse the grayscale gradient for all three color channels.

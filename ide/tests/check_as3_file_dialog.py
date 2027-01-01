@@ -59,6 +59,12 @@ def launch(args, workspace, mode, assets, kind):
         raise RuntimeError(f"Unexpected renderer probe {probe}")
     use_gl = args.direct or (mode == "--jit" and "gles3=unavailable" not in probe)
     backend = "gles3-software" if use_gl else "cpu"
+    if args.auto_renderer:
+        use_gl = probe.startswith("auto=gles3 ")
+        backend = "auto"
+        print(probe.strip(), flush=True)
+        if args.require_hardware and not use_gl:
+            raise RuntimeError("The installed player did not detect a hardware GLES3 device")
     result = subprocess.run([*command, mode, "--local-pair", "--renderer", backend], env=env, cwd=workspace,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
     count = re.search(r"FlashVM mesh hardware=([01]) gles_draws=(\d+) cpu_draws=(\d+)", result.stdout)
@@ -69,7 +75,9 @@ def launch(args, workspace, mode, assets, kind):
         raise RuntimeError(f"Unexpected {backend} results\n{probe}{result.stdout}")
     print(count[0], flush=True)
     direct = re.search(r"FlashVM direct model hardware=([01]) frames=(\d+)", result.stdout)
-    if args.direct:
+    if args.auto_renderer and not use_gl and (direct or count[1] != "0"):
+        raise RuntimeError(f"Automatic CPU fallback reported a GPU path\n{result.stdout}")
+    if args.direct or (args.auto_renderer and use_gl):
         if not direct or int(direct[2]) < 3 or direct[1] != count[1] or int(count[3]):
             raise RuntimeError(f"Missing direct model frames on open, zoom and orbit\n{result.stdout}")
         print(direct[0], flush=True)
@@ -92,10 +100,15 @@ def main():
     parser.add_argument("--launcher", action="store_true", help="Run GLB, PLY and binary STL through 8.sh and check draw counters")
     parser.add_argument("--camera-burst", action="store_true", help="Check batched PLY camera redraws via 8.sh")
     parser.add_argument("--ascii-stl", action="store_true", help="Check a 392-facet ASCII STL through the IDE")
-    parser.add_argument("--direct", action="store_true", help="Require EGL texture presentation through SDL in both VMs")
+    renderer = parser.add_mutually_exclusive_group()
+    renderer.add_argument("--direct", action="store_true", help="Require EGL textures, including a software GL driver")
+    renderer.add_argument("--auto-renderer", action="store_true", help="Verify automatic hardware or CPU selection")
+    renderer.add_argument("--require-hardware", action="store_true", help="Require actual hardware direct frames on auto")
     args = parser.parse_args()
-    if args.direct:
+    args.auto_renderer = args.auto_renderer or args.require_hardware
+    if args.direct or args.auto_renderer:
         args.camera_burst = True
+    if args.direct or (args.auto_renderer and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))):
         os.environ.setdefault("SDL_VIDEODRIVER", "offscreen")
         os.environ.setdefault("EGL_PLATFORM", "surfaceless")
     if args.ascii_stl and args.camera_burst:
@@ -112,7 +125,8 @@ def main():
         cases = ["stl"]
     if args.camera_burst:
         cases = ["ply"]
-    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    if not args.auto_renderer:
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-dialog-") as directory:
         root = Path(directory)
