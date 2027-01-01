@@ -110,9 +110,24 @@ package desktop {
         }
 
 
-        // EN: Copy an exact course file, or return the already displayed page text.
-        // RU: Скопировать файл курса целиком либо вернуть уже показанный текст страницы.
+        // EN: A localized single-file page wraps the original editable source.
+        // Skip the filename header, keeping the actual code and line endings.
+        // RU: Перевод страницы с одним файлом обрамляет исходный текст примера.
+        // Пропустить заголовок с именем, сохранив сам код и переводы строк.
         public function clipboardText(port:*, path:String, displayed:String):String {
+            var entry:* = null;
+            var payload:* = "";
+            var separator:Number = 0;
+            if (path.indexOf("examples/edit/") == 0) {
+                entry = this.example(path);
+                if (entry != null) {
+                    payload = this.topic(port, "examples/edit/" + entry[2] + ".txt");
+                    separator = payload.indexOf("\n");
+                    if (separator > 0) {
+                        return payload.substr(separator + 1);
+                    }
+                }
+            }
             return this.isSource(path) ? this.topic(port, path) : displayed;
         }
 

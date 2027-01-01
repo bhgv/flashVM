@@ -40,6 +40,34 @@ as3unhex(text: string): array of byte
 }
 
 
+# EN: Preserve the ordinary editor's slot when its only name is a lesson
+# or draft label. Paired AS3 has the source in ABC1, so its unused source
+# field carries the same E record as AVM1. Keep the Apply generation separate.
+# RU: Сохранить окно обычного редактора, даже если у примера или черновика
+# есть только заголовок. В парном AS3 исходник уже есть в ABC1. В свободном
+# поле передаём запись E как для AVM1. Поколение пересборки остаётся отдельно.
+publisheditorrun(desktop: ref DesktopState, slot: int, name, intent: string,
+    result: Idedeskpane->Reply, includes: array of (string, array of byte))
+{
+    if (intent != "debug") {
+        publishrun(desktop, 2, 0, name, result.launchsource, nil, result.artifact);
+        return;
+    }
+    source := result.launchsource;
+    session := 0;
+    if (domains->suffix(name) == ".as3") {
+        session = rememberas3movie(desktop, result.symbols, includes);
+        if (desktop.snapshotmode == "paired-as3") {
+            source = "E|" + string slot + "|" + runhex(array of byte name) + "\n";
+        }
+    } else if (desktop.snapshotmode == "paired-as3") {
+        publishstandalonedebug(desktop, slot, name, source, result.symbols, result.artifact);
+        return;
+    }
+    publishrun(desktop, 3, session, name, source, result.symbols, result.artifact);
+}
+
+
 # EN: Save every selected source including dependencies discovered through VFS.
 # RU: Сохранить каждый выбранный исходник, включая найденные через VFS зависимости.
 rememberas3movie(desktop: ref DesktopState, symbols: array of byte,

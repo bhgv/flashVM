@@ -26,6 +26,17 @@ in its existing editor. The execution marker follows the compiled copy
 until a new build is accepted. Open Limbo sources listed by one local debug
 image can share a tab group, retaining each editor's draft and undo history.
 
+### Steps.as3 walkthrough
+
+1. Choose **Help → Tutorials → ActionScript 3 course** and open the lesson about functions, arrays and loops. Follow the `Steps.as3` link at the end and open the example in the editor. The draft can be debugged without saving. Ctrl+C on a single-file example page copies the source with its original line endings.
+2. Click line number 16 in the AS editor or place the caret on that line and press **F9**. An outlined dot queues the point for the next launch of that exact text. Repeat to cancel. After changing code, set new points or undo the edit.
+3. Press **F5** or **Debug**. The dot turns solid red after the VM accepts the point. You can also add and remove points during debugging. Movie Watch reports refusals for lines without executable code.
+4. Return to the ordinary `Steps.as3` window. The arrow and yellow band mark line 12. Three presses of **F11** move through 13, 14 and 15. **F5** continues to 16. **Shift+F11** steps over a call. **Shift+F5** stops debugging.
+
+The editor scrolls once per new stop, keeping the caret and selection intact. Draft binding uses the launching slot and logical path, the admitted window generation and the exact compiled source. Changed text requires a fresh build. Queued points live in the window until submitted and are never written to disk.
+
+[SDL lesson and saved file check](tests/check_as3_script_debug.py) exercises both VMs with and without JIT. For static SDL, link the test player with the [driver](tests/paired-sdl-as3-course-links.c), `-DFVM_SDL_WRAP` and `-Wl,--wrap=SDL_RenderPresent`. Pass `--disvm`, `--player` and `--assets` pointing to the installed AS3 desktop with its help volumes.
+
 **Test Movie** and **Debug Movie** each run their SWF timeline and raster on
 a separate native guest thread with the SWF's frame rate. The debugger UI
 uses copied stop data and polls Watch and breakpoint replies from the guest.

@@ -147,7 +147,10 @@ package desktop {
             this.launchDebug = mode != "00000002";
             this.symbols = this.launchDebug ? fields[2] : "";
             this.sourceIndex = mode == "00000006" && fields[1] != "" ? fields[1] : this.symbols;
-            this.sceneMetadata = mode == "00000006" && fields.length == 5 ? fields[4] : "";
+            // EN: 457c encodes E|, the editor record in the vacant AS3 source field.
+            // RU: 457c кодирует E|, запись редактора в свободном поле исходника AS3.
+            this.sceneMetadata = mode == "00000006" && fields.length == 5 ? fields[4] :
+                (mode == "00000003" && fields[1].substr(0, 4) == "457c" ? fields[1] : "");
             this.compileGeneration = mode == "00000003" && fields.length == 5 ? fields[4] : "";
             return this.artifact != "";
         }
@@ -257,7 +260,7 @@ package desktop {
                     code = action == "continue" ? 2 : action == "pause" ? 1 :
                         action == "into" ? 6 : action == "over" ? 7 : 0;
                     if (code > 0) {
-                        port.controlMovieDebug(guest, code, this.debugStop);
+                        inspector.breakpoints.control(port, guest, code, this.debugStop);
                     }
                 }
             }
@@ -319,7 +322,7 @@ package desktop {
                     command = event.shiftKey ? 7 : 6;
                 }
                 if (command != 0) {
-                    port.controlMovieDebug(guest, command, this.debugStop);
+                    inspector.breakpoints.control(port, guest, command, this.debugStop);
                     event.preventDefault();
                 }
             }
@@ -429,6 +432,7 @@ package desktop {
                     changed = inspector.copy(snapshot[7] ? Number(snapshot[4]) : 0, String(snapshot[6]),
                         Number(snapshot[8]), Number(snapshot[5]), tasks.selected, port, snapshot[7] ? guest : null) || changed;
                     changed = inspector.breakpoints.acknowledge(Number(snapshot[9]), Number(snapshot[10])) || changed;
+                    inspector.breakpoints.pump(port, snapshot[7] ? guest : null, this.debugStop);
                     changed = inspector.pointList.refresh() || changed;
                 }
                 if (snapshot == null || (this.debugging && !snapshot[7])) {

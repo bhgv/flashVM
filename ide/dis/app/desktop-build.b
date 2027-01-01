@@ -143,23 +143,7 @@ buildcommand(desktop: ref DesktopState, source, action: int): (int, string)
                 }
                 if (len name >= 2 && name[len name-2:] != ".b") {
                     if (desktop.paired) {
-                        mode := 2;
-                        session := 0;
-                        if (intent == "debug") {
-                            mode = 3;
-                            if (domains->suffix(name) == ".as3") {
-                                session = rememberas3movie(desktop, result.symbols, includes);
-                            }
-                        }
-                        symbols := result.symbols;
-                        if (mode == 2) {
-                            symbols = nil;
-                        }
-                        if (mode == 3 && desktop.snapshotmode == "paired-as3" && domains->suffix(name) != ".as3") {
-                            publishstandalonedebug(desktop, source, name, result.launchsource, symbols, result.artifact);
-                        } else {
-                            publishrun(desktop, mode, session, name, result.launchsource, symbols, result.artifact);
-                        }
+                        publisheditorrun(desktop, source, name, intent, result, includes);
                         return (0, "");
                     }
                     panecall(console, panes->SetText, "ActionScript playback needs the paired graphical player.", nil);
@@ -294,7 +278,7 @@ publishrun(desktop: ref DesktopState, mode, session: int, path, source: string, 
     if (mode == 3 && domains->suffix(path) != ".as3") {
         source = swdstandalonesource(symbols, source);
     }
-    if (desktop.snapshotmode == "paired-as3" && (mode == 2 || mode == 3)) {
+    if (desktop.snapshotmode == "paired-as3" && mode == 2) {
         source = "";
     }
     data := runhex(array of byte path) + "\n" + runhex(array of byte source) + "\n" +

@@ -69,18 +69,84 @@ static int record_source(const char *name)
 }
 
 
-/* EN: Follow the installed functions lesson, copy the file, then open and inspect the new draft.
- * RU: Перейти к уроку о функциях, скопировать файл, затем открыть и проверить новый черновик. */
-void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+enum
 {
-    static void (SDLCALL *present)(SDL_Renderer *);
+    Stop = 0xffcd55,  /* EN/RU: Highlighted gutter / строка остановки. */
+    Red = 0xc92e42,   /* EN/RU: Breakpoint / точка останова. */
+    Paper = 0xfff3cf  /* EN/RU: Unmarked gutter / фон колонки. */
+};
+
+
+/* EN: Wait for Movie Watch on top of the editor before bringing the script forward.
+ * RU: Дождаться окна Movie Watch над исходником, затем поднять редактор. */
+static int watching(SDL_Renderer *renderer)
+{
+    return pixel(renderer, 815, 171) == 0x6ba3be && pixel(renderer, 477, 220) == 0x192331;
+}
+
+
+/* EN: Queue lines 16 and 19 in a maximized disk source before F5. Check
+ * the interior of the dot after acknowledgement, then stop on both lines.
+ * RU: Поставить точки 16 и 19 в развёрнутом файле до F5. Проверить заливку
+ * точки после подтверждения, затем остановиться на обеих строках. */
+static void saved_script(SDL_Renderer *renderer)
+{
+    static int phase;
+    if (phase == 0 && pixel(renderer, 251, 112) == 0xf6f8fc && pixel(renderer, 271, 38) == Paper)
+    {
+        click(452, 20);
+    }
+    else if (phase == 1 && pixel(renderer, 310, 291) == Paper)
+    {
+        click(321, 291);
+        click(471, 341);
+        chord(SDLK_F9, SDL_SCANCODE_F9, KMOD_NONE);
+    }
+    else if (phase == 2 && pixel(renderer, 322, 285) == Red && pixel(renderer, 322, 336) == Red)
+    {
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 3 && watching(renderer))
+    {
+        click(342, 12);
+    }
+    else if (phase == 4 && pixel(renderer, 310, 215) == Stop && pixel(renderer, 322, 339) == Red)
+    {
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 5 && pixel(renderer, 310, 284) == Stop)
+    {
+        click(323, 291);
+    }
+    else if (phase == 6 && pixel(renderer, 322, 285) != Red)
+    {
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 7 && pixel(renderer, 310, 335) == Stop)
+    {
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+    }
+    else if (phase == 8 && pixel(renderer, 310, 335) == Paper)
+    {
+        puts("PASS AS3 Steps prelaunch click and F9 stopped on 16 and 19");
+        close_native_window(renderer);
+    }
+    else
+    {
+        return;
+    }
+    ++phase;
+    fprintf(stderr, "AS3 saved script phase %d\n", phase);
+    fflush(stdout);
+}
+
+
+/* EN: Follow the lesson, then debug the unsaved example in its ordinary editor.
+ * RU: Открыть урок, затем отладить несохранённый пример в обычном редакторе. */
+static void lesson(SDL_Renderer *renderer)
+{
     static int phase, reported;
     int x, y;
-    if (!present)
-    {
-        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
-        memcpy(&present, &symbol, sizeof(present));
-    }
     if (phase == 0 && pixel(renderer, 251, 112) == 0xf6f8fc)
     {
         ++phase;
@@ -89,7 +155,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 1 && pixel(renderer, 950, 378) == 0xffd488)
     {
         ++phase;
-        click(870, 410);
+        click(870, 378);
     }
     else if (phase == 2 && pixel(renderer, 183, 125) == 0xffffff)
     {
@@ -124,31 +190,65 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         ++phase;
         SDL_SetClipboardText("");
-        click(962, 93);
+        click(360, 435);
+        select_all();
+        chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
     }
-    else if (phase == 8 && pixel(renderer, 950, 93) == 0xffd488)
-    {
-        ++phase;
-        click(861, 156);
-    }
-    else if (phase == 9 && pixel(renderer, 950, 93) != 0xffd488)
-    {
-        ++phase;
-        click(962, 93);
-    }
-    else if (phase == 10 && pixel(renderer, 950, 93) == 0xffd488)
-    {
-        ++phase;
-        click(861, 220);
-    }
-    else if (phase == 11 && record_source("CourseEditor.txt"))
+    else if (phase == 8 && record_source("CourseEditor.txt"))
     {
         ++phase;
         puts("PASS AS3 followed Steps.as3 in the course and opened the installed source as an editor draft");
         fflush(stdout);
+        chord(SDLK_HOME, SDL_SCANCODE_HOME, KMOD_CTRL);
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+    }
+    else if (phase == 9 && watching(renderer))
+    {
+        ++phase;
+        click(122, 398);
+    }
+    /* EN: Automatic reveal has moved the first visible line from 1 to 7.
+     * RU: Автопрокрутка сдвинула первую видимую строку с 1 на 7. */
+    else if (phase == 10 && pixel(renderer, 270, 496) == Stop)
+    {
+        ++phase;
+        click(281, 572);
+    }
+    else if (phase == 11 && pixel(renderer, 281, 568) == Red)
+    {
+        ++phase;
+        chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+    }
+    else if (phase >= 12 && phase < 15 && pixel(renderer, 270, 496 + 17 * (phase - 11)) == Stop)
+    {
+        ++phase;
+        if (phase < 15)
+        {
+            chord(SDLK_F11, SDL_SCANCODE_F11, KMOD_NONE);
+        }
+        else
+        {
+            chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_NONE);
+        }
+    }
+    else if (phase == 15 && pixel(renderer, 270, 564) == Stop)
+    {
+        ++phase;
+        click(281, 572);
+    }
+    else if (phase == 16 && pixel(renderer, 281, 568) != Red)
+    {
+        ++phase;
+        chord(SDLK_F5, SDL_SCANCODE_F5, KMOD_SHIFT);
+    }
+    else if (phase == 17 && pixel(renderer, 270, 564) == Paper && !watching(renderer))
+    {
+        ++phase;
+        puts("PASS AS3 Steps draft followed 12 13 14 15 and stopped on 16");
+        fflush(stdout);
         close_native_window(renderer);
     }
-    else if (phase == 12 && pixel(renderer, 870, 52) == 0x293d53)
+    else if (phase == 18 && pixel(renderer, 870, 52) == 0x293d53)
     {
         ++phase;
         click(630, 119);
@@ -158,5 +258,37 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         reported = phase;
         fprintf(stderr, "AS3 course link replay step %d\n", phase);
     }
+}
+
+
+/* EN: Support a system SDL interposer and the bundled static SDL test build.
+ * RU: Поддержать перехват системного SDL и тест с комплектным статическим SDL. */
+#ifdef FVM_SDL_WRAP
+extern void SDLCALL __real_SDL_RenderPresent(SDL_Renderer *renderer);
+void SDLCALL __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
+#else
+void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
+#endif
+{
+#ifndef FVM_SDL_WRAP
+    static void (SDLCALL *present)(SDL_Renderer *);
+    if (!present)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_RenderPresent");
+        memcpy(&present, &symbol, sizeof(present));
+    }
+#endif
+    if (getenv("FVM_TEST_SAVED_SCRIPT"))
+    {
+        saved_script(renderer);
+    }
+    else
+    {
+        lesson(renderer);
+    }
+#ifdef FVM_SDL_WRAP
+    __real_SDL_RenderPresent(renderer);
+#else
     present(renderer);
+#endif
 }

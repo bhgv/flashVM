@@ -22,6 +22,10 @@ package desktop {
         private var localRequest:* = null; // EN/RU: Auxiliary editor action / команда вспомогательного окна.
         private var chosen:Number = 0; // EN/RU: Line captured for the menu / выбранная строка меню.
         public var execution:Number = 0; // EN/RU: Next executable line / следующая выполняемая строка.
+        private var stripe:* = null; // EN/RU: Pointer-transparent stop overlay / подсветка без захвата ввода.
+        private var draftText:* = null; // EN/RU: Exact planned source / текст для отложенных точек.
+        private var draftLines:* = []; // EN/RU: Requested one-based lines / строки от единицы.
+        private var draftRows:* = null; // EN/RU: Hollow markers / контурные отметки.
         private var laneWidth:Number = 0; // EN/RU: Retained gutter width / ширина колонки.
         private var fontSize:Number = 0; // EN/RU: Last rendered font size / последний показанный кегль.
         private var rasterRevision:Number = 0; // EN/RU: Completed clipped paint / завершённая отрисовка области.
@@ -61,6 +65,52 @@ package desktop {
         }
 
 
+        // EN: Keep unsubmitted points with this editor generation only. A changed
+        // buffer cannot inherit coordinates from the previous text.
+        // RU: Хранить отложенные точки только в текущем поколении редактора.
+        // Изменённый буфер не наследует координаты прежнего текста.
+        public function plan(field:*, line:Number):void {
+            var text:* = field.text;
+            var lines:* = this.draftText == text ? this.draftLines : [];
+            var index:Number = lines.indexOf(line);
+            var rows:* = {};
+            if (index >= 0) {
+                lines.splice(index, 1);
+            } else {
+                lines.push(line);
+            }
+            for (var i:Number = 0; i < lines.length; i = i + 1) {
+                rows[lines[i]] = -1;
+            }
+            this.draftLines = lines;
+            this.draftRows = lines.length > 0 ? rows : null;
+            this.draftText = lines.length > 0 ? text : null;
+        }
+
+
+        // EN: Return hollow markers only for unchanged code before the next Debug launch.
+        // RU: До следующего запуска показывать контурные точки только на том же тексте.
+        public function planned(field:*, fallback:*):* {
+            return this.draftText != null && field.text == this.draftText ? this.draftRows : fallback;
+        }
+
+
+        // EN: Transfer one batch into the mapped movie's acknowledgement queue.
+        // RU: Перенести пакет в очередь подтверждений сопоставленного ролика.
+        public function submitDraft(field:*, unit:Number, points:*):void {
+            var lines:* = this.draftLines;
+            var i:Number = 0;
+            if (unit > 0 && this.planned(field, null) != null) {
+                for (i = 0; i < lines.length; i = i + 1) {
+                    points.enqueue(unit, lines[i], false);
+                }
+                this.draftText = null;
+                this.draftRows = null;
+                this.draftLines = [];
+            }
+        }
+
+
         // EN: Reserve a fixed mark lane plus space for the document's largest line number.
         // RU: Выделить фиксированное поле отметок и место для наибольшего номера строки.
         public function extent(field:*):Number {
@@ -85,9 +135,9 @@ package desktop {
             var size:Number = Number(field.defaultTextFormat.size);
             var count:Number = field.numLines;
             var first:Number = field.scrollV - 1;
-            var signature:String = width + "/" + height + "/" + size + "/" + first + "/" +
+            var signature:String = field.x + "/" + field.width + "/" + width + "/" + height + "/" + size + "/" + first + "/" +
                 count + "/" + this.execution + "/" + (marks == null ? 0 : marks.revision);
-            if (signature == this.key && points === this.points) {
+            if (!mounted && signature == this.key && points === this.points) {
                 return mounted;
             }
             var port:* = StyxTerminal;
@@ -101,6 +151,10 @@ package desktop {
             graphics.clear();
             DesktopSkin.box(graphics, 0, 0, width, height, 0xfff3cf, 1);
             DesktopSkin.box(graphics, width - 1, 0, 1, height, 0xd3c58d, 1);
+            var highlight:* = this.stripe;
+            if (highlight != null) {
+                highlight.visible = false;
+            }
             var bands:* = [];
             var top:Number = 2;
             var row:Number = first;
@@ -112,6 +166,7 @@ package desktop {
             var digit:Number = 0;
             var breakpoint:Boolean = false;
             var bookmark:Boolean = false;
+            var planned:Boolean = false;
             while (row < count && top < height - 2) {
                 metrics = field.getLineMetrics(row);
                 middle = Math.floor(top + metrics.height / 2);
@@ -119,11 +174,16 @@ package desktop {
                 if (state % 4 != 0) {
                     DesktopSkin.box(graphics, 0, top, 3, metrics.height, state % 4 == 1 ? 0xf39932 : 0x3278cf, 1);
                 }
+                if (this.execution == row + 1) {
+                    DesktopSkin.box(graphics, 3, top, width - 4, metrics.height, 0xffcd55, 1);
+                    this.showStop(pane, field, top, Math.min(height - top, metrics.height));
+                }
                 number = this.label(row - first, size);
                 number.text = String(row + 1);
                 number.y = top - 2;
                 number.width = width - 10;
                 breakpoint = points != null && points[row + 1];
+                planned = breakpoint && points[row + 1] === -1;
                 bookmark = state >= 4;
                 if (breakpoint || bookmark) {
                     digit = Math.max(10, width - 5 - Math.floor(number.textWidth / 2));
@@ -138,7 +198,12 @@ package desktop {
                     graphics.drawCircle(digit, middle, bookmark ? 4 : 6);
                     graphics.endFill();
                 }
-                number.textColor = breakpoint || bookmark ? 0xffffff : 0x544725;
+                if (planned) {
+                    graphics.beginFill(0xfff3cf);
+                    graphics.drawCircle(digit, middle, bookmark ? 2 : 4);
+                    graphics.endFill();
+                }
+                number.textColor = planned ? 0x7d1a26 : breakpoint || bookmark ? 0xffffff : 0x544725;
                 if (this.execution == row + 1) {
                     graphics.lineStyle(2, 0x785210, 1);
                     graphics.moveTo(3, middle - 4);
@@ -164,6 +229,27 @@ package desktop {
                 port.stampSourceGutter(this, this.rasterRevision);
             }
             return true;
+        }
+
+
+        // EN: Tint the code without changing syntax formats, caret, selection or hit testing.
+        // RU: Подсветить код, не затрагивая раскраску, курсор, выделение и обработку мыши.
+        private function showStop(pane:*, field:*, top:Number, height:Number):void {
+            var stripe:* = this.stripe;
+            if (stripe == null) {
+                stripe = new Sprite();
+                stripe.mouseEnabled = false;
+                stripe.mouseChildren = false;
+                this.stripe = stripe;
+            }
+            if (stripe.parent != pane) {
+                pane.addChild(stripe);
+            }
+            stripe.visible = true;
+            stripe.x = field.x;
+            stripe.y = field.y + top;
+            stripe.graphics.clear();
+            DesktopSkin.box(stripe.graphics, 0, 0, field.width, height, 0xffbf22, 0.27);
         }
 
 

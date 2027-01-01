@@ -599,9 +599,10 @@ package desktop {
 
                         paneChanged = buffer.diagnostic(pane, frame, editable && slot == active, this.pointer) || paneChanged;
                         unit = movie.editorUnit(buffer);
-                        gutter.execution = unit > 0 ? movie.execution(unit) : dis.execution(buffer);
+                        gutter.execution = unit > 0 ? movie.followEditor(buffer, unit) : dis.execution(buffer);
                         paneChanged = buffer.paintGutter(pane,
-                            unit > 0 ? movie.points(unit) : points.lines(buffer.documentPath), gutterWidth) || paneChanged;
+                            unit > 0 ? movie.points(unit) :
+                                gutter.planned(buffer.field, points.lines(buffer.documentPath)), gutterWidth) || paneChanged;
                         marks = buffer.lineMarks;
                         this.comparingLines = this.comparingLines || marks.pending();
                     }
@@ -879,15 +880,43 @@ package desktop {
         }
 
 
-        // EN: Route a source row to the movie only when the editor still shows its compiled text.
-        // RU: Передать строку ролику, только когда редактор показывает точный собранный текст.
+        // EN: Admit plans from all mapped sources, including background tabs.
+        // RU: Принять отложенные точки всех совпавших исходников, включая фоновые вкладки.
+        public function submitMoviePoints(points:*):void {
+            var buffers:* = this.buffers;
+            var buffer:* = null;
+            var gutter:* = null;
+            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
+                buffer = buffers[slot];
+                if (buffer is WorkspaceSource && buffer.field != null) {
+                    gutter = buffer.gutter;
+                    if (gutter.planned(buffer.field, null) != null) {
+                        gutter.submitDraft(buffer.field, this.movieUnit(slot), points);
+                    }
+                }
+            }
+        }
+
+
+        // EN: Toggle a mapped point now or retain an AS draft for its next launch.
+        // RU: Переключить точку в ролике либо отложить её до запуска черновика AS.
         public function moviePoint(slot:Number, line:Number):Boolean {
             var movie:* = this.movieDebug;
             var unit:Number = this.movieUnit(slot);
+            var commands:* = this.commandOwner;
+            var buffers:* = this.buffers;
+            var buffer:* = buffers[slot];
+            var gutter:* = null;
             if (unit == 0) {
-                return false;
+                if (!commands.canAttach() || this.sourcePoint(slot, true, line) == "") {
+                    return false;
+                }
+                gutter = buffer.gutter;
+                gutter.plan(buffer.field, line);
+            } else {
+                movie.toggle(unit, line);
             }
-            movie.toggle(unit, line);
+            commands.searchResult("");
             return true;
         }
 
@@ -913,7 +942,7 @@ package desktop {
             var field:* = event.target;
             var buffer:* = this.sourceAt(field);
             if (buffer == null || !buffer.debuggable() || event.ctrlKey || event.shiftKey ||
-                (event.keyCode != 113 && (event.keyCode != 120 || this.movieUnit(field.parent.slot) == 0))) {
+                (event.keyCode != 113 && (event.keyCode != 120 || buffer.sourcePoint(true) == ""))) {
                 return false;
             }
             callback(field.parent.slot, field.text.substr(0, field.caretIndex).split("\n").length);
@@ -939,6 +968,8 @@ package desktop {
             } else if (hit[1]) {
                 marks = buffer.lineMarks;
                 marks.bookmark(hit[0]);
+            } else if (event.type == "click" && buffer.sourcePoint(true, hit[0]) != "") {
+                callback(gutter.slot, hit[0]);
             } else {
                 return false;
             }

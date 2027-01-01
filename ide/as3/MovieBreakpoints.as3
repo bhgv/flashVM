@@ -18,6 +18,8 @@ package desktop {
         private var pointCondition:String = ""; // EN/RU: Submitted source condition / отправленное условие.
         private var pointEnabled:Boolean = false; // EN/RU: Requested presence of the source point / запрошенная точка.
         private var pointPending:Boolean = false; // EN/RU: Waiting for guest acknowledgement / ожидание подтверждения гостя.
+        private var queue:* = []; // EN/RU: [unit, line, toggle] for this guest / очередь команд гостя.
+        private var resume:* = null; // EN/RU: Command and exact stop / команда и точная остановка.
         private var byUnit:* = []; // EN/RU: Immutable mark lookups for the current receipt / списки отметок текущего подтверждения.
         public var revision:Number = 0; // EN/RU: Confirmed catalog version / версия подтверждённого списка.
         public var result:* = null; // EN/RU: Most recent result for the affected unit / последний ответ по затронутому исходнику.
@@ -39,6 +41,8 @@ package desktop {
         // EN: Drop outstanding commands or adopt only the replacement's accepted points.
         // RU: Сбросить ожидающие команды или принять только подтверждённые точки замены.
         public function reset(rebuilt:Boolean):void {
+            this.queue = [];
+            this.resume = null;
             this.pointAck = rebuilt ? this.restoreAck : 0;
             this.pointPending = false;
             this.points = rebuilt ? this.restored : [];
@@ -167,6 +171,55 @@ package desktop {
             point = mapped[this.restoreIndex];
             this.restorePending = port.setMovieDebugPoint(guest, point[0], point[1], 1, point[2]);
             return false;
+        }
+
+
+        // EN: Queue editor actions in click order. Resolve a toggle only after
+        // the previous receipt so a fast second click really clears the point.
+        // RU: Поставить запросы редактора в порядке нажатий. Определять новое
+        // состояние после ответа, чтобы повторное нажатие действительно сняло точку.
+        public function enqueue(unit:Number, line:Number, toggle:Boolean):void {
+            var queue:* = this.queue;
+            queue.push([unit, line, toggle]);
+        }
+
+
+        // EN: A step must not overtake point installation at the same stop.
+        // RU: Шаг не должен опередить установку точек на той же остановке.
+        public function control(port:*, guest:*, command:Number, stop:Number):void {
+            var queue:* = this.queue;
+            if (stop > 0 && (this.pointPending || queue.length > 0)) {
+                this.resume = [command, stop];
+            } else {
+                port.controlMovieDebug(guest, command, stop);
+            }
+        }
+
+
+        // EN: Pump one editor command after reading the guest receipt. Only
+        // release a deferred step if the same guest still holds that stop.
+        // RU: После подтверждения отправить одну команду редактора. Выполнить
+        // отложенный шаг лишь при сохранении остановки того же гостя.
+        public function pump(port:*, guest:*, stop:Number):void {
+            var queue:* = this.queue;
+            var resume:* = this.resume;
+            var item:* = null;
+            var rows:* = null;
+            if (this.pointPending || guest == null) {
+                return;
+            }
+            if (queue.length > 0) {
+                item = queue[0];
+                rows = this.lines(item[0]);
+                if (this.send(port, guest, item[0], item[1], !item[2] || !rows[item[1]], "")) {
+                    queue.shift();
+                }
+            } else if (resume != null) {
+                this.resume = null;
+                if (resume[1] == stop) {
+                    port.controlMovieDebug(guest, resume[0], stop);
+                }
+            }
         }
 
 

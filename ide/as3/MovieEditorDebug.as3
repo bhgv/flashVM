@@ -11,6 +11,7 @@ package desktop {
         public var viewField:* = null; // EN/RU: Compiled source field / поле собранного исходника.
         public var viewUnit:Number = 0; // EN/RU: Unchanged source displayed in Movie Source / неизменённый исходник в Movie Source.
         private var retainedStop:Number = 0; // EN/RU: Exact retained stop / точная остановка.
+        private var followed:* = {}; // EN/RU: Editors revealed for this stop / окна, показавшие эту остановку.
         private var unit:Number = 0; // EN/RU: Executing source unit / выполняемая единица исходника.
         private var line:Number = 0; // EN/RU: Next executable line / следующая выполняемая строка.
         private var guest:* = null; // EN/RU: Current movie handle / дескриптор ролика.
@@ -64,6 +65,7 @@ package desktop {
             this.scene = scene;
             this.cache = {};
             index.replace(symbols);
+            inspector.sourceIndex = index;
             inspector.sceneLayers(layers);
             this.update(0, 0, 0, null, null);
         }
@@ -73,7 +75,11 @@ package desktop {
         // RU: Снять указатель исполнения при продолжении и передавать точки текущему гостю.
         public function update(stop:Number, unit:Number, line:Number, port:*, guest:*):void {
             var menu:* = this.context;
-            if (stop != this.retainedStop || guest != this.guest) {
+            var launching:Boolean = guest != null && this.guest == null;
+            var sources:* = this.sources;
+            var inspector:* = this.inspector;
+            if (stop != this.retainedStop || guest != this.guest || unit != this.unit || line != this.line) {
+                this.followed = {};
                 this.selected = null;
                 menu.dismiss();
             }
@@ -82,6 +88,9 @@ package desktop {
             this.line = line;
             this.port = port;
             this.guest = guest;
+            if (launching && sources != null) {
+                sources.submitMoviePoints(inspector.breakpoints);
+            }
         }
 
 
@@ -144,6 +153,26 @@ package desktop {
         }
 
 
+        // EN: Reveal each stop once per editor. Preserve the selection and let
+        // the reader scroll elsewhere until the next stop, even inside a loop.
+        // RU: Показать остановку один раз в каждом окне. Сохранить выделение
+        // и свободную прокрутку до следующей остановки, в том числе в цикле.
+        public function followEditor(buffer:*, unit:Number):Number {
+            var line:Number = this.execution(unit);
+            var field:* = buffer.field;
+            var followed:* = this.followed;
+            var visible:Number = 0;
+            if (line > 0 && !followed[buffer.identity] && line <= field.numLines) {
+                followed[buffer.identity] = true;
+                if (line < field.scrollV || line >= field.bottomScrollV) {
+                    visible = Math.max(1, field.bottomScrollV - field.scrollV);
+                    field.scrollV = Math.max(1, line - Math.min(5, Math.floor(visible / 2)));
+                }
+            }
+            return line;
+        }
+
+
         // EN: Read acknowledged markers for this guest unit.
         // RU: Вернуть подтверждённые отметки единицы этого гостя.
         public function points(unit:Number):* {
@@ -155,11 +184,9 @@ package desktop {
         // EN: Toggle a mapped line through the existing debugger owner's acknowledged mailbox.
         // RU: Переключить сопоставленную строку штатным подтверждаемым запросом отладчика.
         public function toggle(unit:Number, line:Number):void {
-            var rows:* = null;
             var inspector:* = this.inspector;
             if (this.guest != null && unit > 0 && line > 0) {
-                rows = this.points(unit);
-                inspector.breakpoints.send(this.port, this.guest, unit, line, !rows[line], "");
+                inspector.breakpoints.enqueue(unit, line, true);
             }
         }
 

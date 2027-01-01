@@ -1,5 +1,7 @@
 # Global project help
 
+[Breakpoints and stepping through Steps.as3](../ide/DEBUGGER.md#stepsas3-walkthrough)
+
 [Shared file dialog](../ide/as3/FILE_DIALOG.md) — folder history and layout shortcuts.
 
 **0.3018 · R17.** [On-demand GLES3 depth storage and reusable wire indices](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md).

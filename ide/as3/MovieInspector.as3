@@ -21,6 +21,7 @@ package desktop {
         private var unit:Number = 0; // EN/RU: Mapped source unit at this stop / единица исходника остановки.
         public var breakpoints:*; // EN/RU: Guest-confirmed point requests / подтверждённые гостем запросы точек.
         private var conditionOpen:Boolean = false; // EN/RU: Value editor holds a point draft / поле содержит условие точки.
+        public var sourceIndex:* = null; // EN/RU: Active manifest / манифест текущего запуска.
         private var location:*; // EN/RU: Stopped source / исходник остановки.
         private var retainedStop:Number = 0; // EN/RU: Snapshot stop token / номер остановки снимка.
         private var raw:String = ""; // EN/RU: Last immutable snapshot / последний неизменяемый снимок.
@@ -263,7 +264,9 @@ package desktop {
         private function decode(rows:*):void {
             var snapshot:* = MovieDebugData.frameList(rows);
             var location:* = this.location;
-            location.text = snapshot[0];
+            var index:* = this.sourceIndex;
+            var source:* = index != null && snapshot[0] == "editor.as3" ? index.source(this.unit) : null;
+            location.text = source == null ? snapshot[0] : source[0];
             this.frames = snapshot[1];
         }
 
@@ -445,6 +448,7 @@ package desktop {
         // EN: Submit or discard a scalar draft, keeping a refused write available to correct.
         // RU: Передать или отбросить черновик скаляра. При отказе оставить его для исправления.
         public function editKey(code:Number, ctrl:Boolean, port:*, guest:*):Boolean {
+            var raw:* = this.raw;
             var input:* = this.valueInput;
             var title:* = this.location;
             var target:* = this.valueTarget;
@@ -457,7 +461,7 @@ package desktop {
             }
             if (code == 27) {
                 this.hideValue();
-                this.decode(this.raw);
+                this.decode(raw.split("\n"));
                 return true;
             }
             if (code != 118) {
@@ -466,7 +470,7 @@ package desktop {
             if (this.conditionOpen) {
                 if (points.send(port, guest, this.unit, target[0], true, input.text)) {
                     this.hideValue();
-                    this.decode(this.raw);
+                    this.decode(raw.split("\n"));
                 }
                 return true;
             }
