@@ -38,6 +38,38 @@ checkblocks(blocks: Filebytes)
 }
 
 
+# EN: Cross native capture and wire boundaries with UTF-8. Reject incomplete
+# sequences, overlong encodings, surrogates and scalars above U+10FFFF.
+# RU: Проверить стыки буферов и записей. Отклонить обрывки, избыточные
+# последовательности, суррогаты и символы за границей U+10FFFF.
+checkutf8(blocks: Filebytes)
+{
+    data := array[ViewerUtf8Part+5] of byte;
+    face := array[] of {byte 16rf0, byte 16r9f, byte 16r99, byte 16r82};
+    data[Filebytes->Block-2:] = face;
+    if (blocks->utf8(nil) != 1 || blocks->utf8(data[:Filebytes->Block]) != 0 ||
+        blocks->utf8(array[] of {byte 16r80}) != 0 ||
+        blocks->utf8(array[] of {byte 16rc0, byte 16r80}) != 0 ||
+        blocks->utf8(array[] of {byte 16re0, byte 16r9f, byte 16rbf}) != 0 ||
+        blocks->utf8(array[] of {byte 16red, byte 16ra0, byte 16r80}) != 0 ||
+        blocks->utf8(array[] of {byte 16rf4, byte 16r90, byte 16r80, byte 16r80}) != 0 ||
+        blocks->utf8(array[] of {byte 16rf4, byte 16r8f, byte 16rbf, byte 16rbf}) != 1) {
+        raise "fail: strict UTF-8 snapshot validation";
+    }
+    for (i := 0; i < 4; i++) {
+        start := ViewerUtf8Part - i;
+        data[start:] = face;
+        end := viewerutf8end(data, 0);
+        if (end != start || viewerutf8end(data, end) != len data ||
+            blocks->utf8(data) != 1 || blocks->utf8(data[:end]) != 1 ||
+            blocks->utf8(data[end:]) != 1) {
+            raise "fail: UTF-8 wire split";
+        }
+        data[start:] = array[4] of byte;
+    }
+}
+
+
 # EN: Read samples with the installed module and report the active route to the host.
 # RU: Прочитать образцы установленным модулем и сообщить хосту выбранный путь.
 init(nil: ref Draw->Context, nil: list of string)
@@ -53,6 +85,7 @@ init(nil: ref Draw->Context, nil: list of string)
     }
     else {
         checkblocks(blocks);
+        checkutf8(blocks);
         sys->print("native Filebytes\n");
     }
     (rc, source) := files->readbytes(sys, "input.bin", 4096);

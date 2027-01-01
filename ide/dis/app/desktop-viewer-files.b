@@ -4,6 +4,7 @@
 
 include "filebytes.m";
 
+ViewerUtf8Part: con 524288; # EN/RU: Target bytes per validated record / цель в байтах для записи.
 ViewerPage: con 10; # Entries visible at once / Записей на странице.
 ViewerMaxOffset: con 65536; # Directory cursor bound in entries / Предел смещения в записях.
 ViewerMaxBatches: con 1024; # Bounded directory read attempts / Число порций чтения каталога.
@@ -88,27 +89,66 @@ viewerlist(sys: Sys, path: string, offset: int): string
 }
 
 
-# EN: Read a complete strict UTF-8 snapshot through the standard file service.
-# Prefix success with k. Never borrow an editor draft or modify a file.
-# RU: Прочитать весь UTF-8 через штатную службу файлов.
-# Префикс k означает успех. Не брать черновик редактора и не менять файл.
-viewerread(sys: Sys, files: Idefileops, path: string): string
+# EN: Split a validated UTF-8 snapshot before the next complete scalar.
+# Avoid signed overflow in first + size for a final short fragment.
+# RU: Разделить проверенный UTF-8 между символами. Исключить переполнение
+# суммы позиции и размера в последней порции.
+viewerutf8end(bytes: array of byte, first: int): int
 {
-    if (!chooserpath(path) || path == "/" || files == nil) {
-        return "!";
+    if (len bytes - first <= ViewerUtf8Part) {
+        return len bytes;
+    }
+    last := first + ViewerUtf8Part;
+    while ((int bytes[last] & 16rc0) == 16r80) {
+        last--;
+    }
+    return last;
+}
+
+
+# EN: Validate a private VFS snapshot before exposing any text record.
+# Keep the normal reply path for small inputs, STL and portable runtimes.
+# RU: Проверить весь частный снимок VFS до выдачи первой записи. Для малых
+# файлов, STL и переносимой ВМ использовать обычный ответ.
+viewersnapshot(sys: Sys, files: Idefileops, path: string): (string, array of byte)
+{
+    if (files == nil || !chooserpath(path) || path == "/") {
+        return ("!", nil);
     }
     (status, info) := sys->stat(path);
     if (status < 0 || (info.mode & Sys->DMDIR)) {
-        return "!";
+        return ("!", nil);
     }
     if (len path >= 4 && viewerfold(path[len path-4:]) == ".stl") {
-        return viewerstl(sys, files, path);
+        return (viewerstl(sys, files, path), nil);
+    }
+    if (info.length > big ViewerUtf8Part) {
+        blocks := load Filebytes Filebytes->PATH;
+        if (blocks != nil) {
+            (code, bytes) := files->readbytes(sys, path, Idefileops->WholeFile);
+            if (code != Idefileops->Ok || blocks->utf8(bytes) != 1) {
+                return ("!", nil);
+            }
+            return ("k", bytes);
+        }
     }
     (result, contents) := files->read(sys, path, Idefileops->WholeFile);
     if (result != Idefileops->Ok) {
-        return "!";
+        return ("!", nil);
     }
-    return "k" + contents;
+    return ("k" + contents, nil);
+}
+
+
+# EN: Return one complete string for local callers with no named reply lane.
+# RU: Вернуть строку целиком для локальных вызовов без канала ответа.
+viewerread(sys: Sys, files: Idefileops, path: string): string
+{
+    (reply, bytes) := viewersnapshot(sys, files, path);
+    if (len bytes) {
+        return reply + string bytes;
+    }
+    return reply;
 }
 
 

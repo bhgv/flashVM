@@ -1,5 +1,7 @@
 # Component limit register
 
+[UTF-8 model delivery](../ide/dis/app/desktop-viewer-files.b) uses records up to 524288 bytes for large text models. Up to three bytes move to the next record at a scalar boundary. Files at or below 524288 bytes retain normal fragmentation. [Tests](../ide/dis/tests/viewer-bytes.b) cover all split positions of a four-byte scalar.
+
 [Crash JSON](../flashVM/src/core/crash_value.inc) preserves up to 4096 bytes per string. Longer values include `truncated` and original `byte_length` to keep one model argument from exhausting the stack report budget. Only the report is clipped. [27 MB argument with NUL test](../flashVM/tests/crash_allocation.cpp).
 
 The [native SMD reader](../flashVM/src/avm2/bitmap_smd.inc) shares the existing 64-bone, four-explicit-weight and preview-index limits. It checks finite vertex attributes within ±1000000, requires a complete triangle section and a nonzero radius, and charges the existing execution/memory budgets. No new file-size limit; malformed input keeps the old model. [Regression](../ide/tests/rig3d/DesktopView.as3).

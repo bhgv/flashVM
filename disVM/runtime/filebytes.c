@@ -13,6 +13,7 @@
 #include "shared_bytes.h"
 #include "filebytes_decl.h"
 #include "filebytes_table.h"
+#include <limits.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -119,6 +120,52 @@ void Filebytes_encode64(void *frame)
 
 
 #include "filebytes_match.inc"
+
+
+/* [GC:] EN: The frame roots a read-only input. Snapshot bounded windows,
+ * revisiting up to three bytes at a split scalar. Never hold a managed
+ * guard while decoding. Return -1 if a window cannot be acquired.
+ * RU: Кадр удерживает неизменяемый вход. Читать частные порции с повтором
+ * до трёх байт на стыке. Разбирать вне блокировки. При отказе вернуть -1. */
+void Filebytes_utf8(void *frame)
+{
+    F_Filebytes_utf8 call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Filebytes_utf8, ret), sizeof(*call.ret));
+    const int size = byte_count(call.src, INT_MAX);
+    uchar input[Filebytes_Block];
+    WORD result = size < 0 ? -1 : 1;
+    for (int first = 0; first < size;)
+    {
+        const int remaining = size - first;
+        const int count = remaining < Filebytes_Block ? remaining : Filebytes_Block;
+        if (dvm_runtime_bytes_snapshot(call.src->data + first, input, count))
+        {
+            result = -1;
+            break;
+        }
+        const int end = count == remaining ? count : count - 3;
+        int i = 0;
+        while (i < end)
+        {
+            if (input[i] < 0x80)
+            {
+                ++i;
+            }
+            else if (file_scalar(input, count, &i) < 0)
+            {
+                result = 0;
+                break;
+            }
+        }
+        if (!result)
+        {
+            break;
+        }
+        first += i;
+    }
+    dvm_sys_scalar_result(&result, call.ret, sizeof(result));
+}
+
 
 
 /* EN: Register the generated table once during single-threaded startup.

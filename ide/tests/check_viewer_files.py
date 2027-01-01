@@ -78,6 +78,7 @@ def main():
         (models / "space name.obj").write_text("v 0 0 0\n")
         (models / "bad.txt").write_bytes(b"\xff")
         (models / "large.txt").write_bytes(b"x" * 4194305 + "Я".encode())
+        (base / "bad-tail.smd").write_bytes(b"x" * 524288 + b"\xf0\x9f")
         (models / "child/deeper").mkdir(parents=True)
         for relative in ("child/ship.obj", "child/deeper/ship.OBJ", "child/deeper/skip.txt"):
             file = models / relative

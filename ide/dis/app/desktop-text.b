@@ -220,7 +220,12 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
             } else if (job.apply == ViewerBinary) {
                 reply = viewerbinary(sys, files, job.source);
             } else {
-                reply = viewerread(sys, files, job.source);
+                (status, bytes) := viewersnapshot(sys, files, job.source);
+                if (len bytes) {
+                    textutf8(codec, port, bytes);
+                    continue;
+                }
+                reply = status;
             }
             partsize := TextPart;
             if (job.apply != ViewerList) {
@@ -408,6 +413,7 @@ starttext(codec: Uibridge, control: Processctl): (chan of ref PairedText, int)
 
 include "desktop-search.b";
 include "desktop-viewer-files.b";
+include "desktop-utf8.b";
 
 
 # EN: Prefer open drafts over VFS contents. Never create an editor for a search probe.

@@ -56,6 +56,14 @@ init(nil: ref Draw->Context, nil: list of string)
         raise "fail: binary snapshot limit or encoding";
     }
     sys->print("PASS binary VFS snapshot, across old byte threshold\n");
+    # EN: Check the real VFS including failure before a large success prefix.
+    # RU: Проверить реальный VFS, в том числе отказ до выдачи префикса успеха.
+    (good, payload) := viewersnapshot(sys, files, "@MODEL_DIR@/large.txt");
+    (bad, invalid) := viewersnapshot(sys, files, "@BASE@/bad-tail.smd");
+    if (bad != "!" || len invalid || (blocks != nil &&
+        (good != "k" || len payload != 4194307 || string payload[4194305:] != "Я"))) {
+        raise "fail: large encoded VFS snapshot";
+    }
     stl := viewerread(sys, files, "@BASE@/4096.StL");
     if (len stl != 6+4*((204884+2)/3) || stl[:10] != "k!STL!c29s" ||
         len viewerread(sys, files, "@BASE@/4097.StL") != 6+4*((204934+2)/3) ||

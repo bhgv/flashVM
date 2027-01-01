@@ -18,6 +18,10 @@ if (blocks != nil) {
 
 This prints `YWJj`. Use the generated interface matching the runtime. An older host may return nil on load. The IDE then runs its original Limbo loops.
 
+## Filebytes.utf8
+
+`utf8(src: array of byte): int` checks an immutable caller snapshot in 1536-byte windows, revisiting up to three bytes at a boundary. Returns 1 for valid UTF-8 including empty input, NUL and supplementary characters, 0 for malformed sequences and −1 for access refusal. Rejects truncation, overlong encodings, surrogates and values above U+10FFFF. [Tests](../../ide/dis/tests/viewer-bytes.b) cover both window and record boundaries. The [sender](../../ide/dis/app/desktop-utf8.b) frames validated model bytes directly as Text.
+
 ## Filebytes.equal
 
 `equal(left, right: array of byte): int` compares the supplied slices exactly. Each can contain 0 through Filebytes->Block (1536) bytes. Return 1 for equality, 0 for different lengths or content, and −1 for an invalid extent or failed snapshot. A nil slice is empty. The caller retains both arrays and must keep them stable during the call. Each range is captured separately. A mismatch fails strict UTF-8 validation. On −1 the IDE compares the remaining bytes in Limbo.
