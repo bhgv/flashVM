@@ -11,8 +11,9 @@ if [ "${1-}" = --out ]; then
     shift 2
 fi
 if [ "${1-}" = --help ]; then
-    printf '%s\n' 'Usage: ./8.sh [--out DIR] [--as2 | --as3] [--document PATH | --new PATH] [--jit | --no-jit] [--headless] [--capture PPM] [--socket PATH]'
+    printf '%s\n' 'Usage: ./8.sh [--out DIR] [--as2 | --as3] [--document PATH | --new PATH] [--jit | --no-jit] [--renderer auto|cpu|gles3|gles3-software] [--headless] [--capture PPM] [--socket PATH]'
     printf '%s\n' 'AS3 by default / По умолчанию AS3. Для AS2 укажите --as2.'
+    printf '%s\n' './8.sh --list-renderers   Check the 3D driver / Проверить драйвер 3D'
     exit 0
 fi
 

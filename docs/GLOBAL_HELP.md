@@ -1,5 +1,7 @@
 # Global project help
 
+[Checking the IDE 3D driver](../flashVM/doc/STYX_RPC_PLAYER.md#mesh-renderer)
+
 [Image and model thumbnails](../ide/as3/FILE_DIALOG.md)
 
 [FRE pixel access for BitmapData](../flashVM/doc/FRECALLOBJECTMETHOD.md)

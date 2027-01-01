@@ -20,6 +20,7 @@
 #include "flashvm/swf.h"
 #include "styxrpc/diagnostics.h"
 #include "../core/instruction_profile.h"
+#include "../core/renderer_option.h"
 #include "../core/source_debug_constants.h"
 #include "../standard/async_worker.h"
 #include "client.h"
@@ -46,6 +47,7 @@
 #define PLAYER_TCP_DIAL_MS 5000 /* TCP connect budget after name resolution. */
 
 #include "player_symbols.inc"
+#include "player_renderer.inc"
 
 /* EN: Emit the selected native peer profile after the last dispatch turn.
  * RU: Выдать профиль парного сервера после его последнего такта. */
@@ -78,6 +80,7 @@ typedef struct PlayerHost
     FVM_PairedAudio audio; /* Explicit remote playback; owned per session. */
     FVM_PairedCamera camera; /* Explicit remote camera; owned per session. */
     FVM_PairedInput input; /* Explicit remote input; owned per session. */
+    int renderer;          /* EN/RU: Policy for every movie / режим для каждого фильма. */
 } PlayerHost;
 
 
@@ -123,7 +126,11 @@ static int input_statistics(void *state, char *bytes, size_t capacity, size_t *u
 static FVM_Result setup(void *state, FVM_Context *context)
 {
     PlayerHost *host = state;
-    FVM_Result result = attach_symbol_files(context, host->symbols);
+    FVM_Result result = fvm_stage3d_set_renderer(context, host->renderer);
+    if (result == FVM_OK)
+    {
+        result = attach_symbol_files(context, host->symbols);
+    }
     if (result == FVM_OK)
     {
         result = fvm_crash_configure(context, FVM_CRASH_BACKTRACE, NULL, NULL, NULL);
@@ -168,7 +175,7 @@ static void wake_raster_owner(void *lane)
  * serve_lane. Stage the optional local startup image on the same owner.
  * RU: Принять fd, подключить встречный клиентский канал и обслуживать плеер
  * на serve_lane. Подготовить необязательный стартовый SWF у того же владельца. */
-static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned serve_lane,
+static int run(int fd, FVM_ExecutionMode mode, int renderer, FVM_PairedView *view, unsigned serve_lane,
     int flash_peer, const char *movie, const PlayerSymbolFiles *symbols,
     const FVM_PairedMicSource *microphone, const FVM_PairedAudioSource *audio, const FVM_PairedCameraSource *camera,
     const FVM_PairedInputSource *input, const volatile sig_atomic_t *stopping)
@@ -204,6 +211,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
             PLAYER_TAGS);
     }
     host.view = view;
+    host.renderer = renderer < 0 ? FVM_STAGE3D_AUTO : renderer;
     host.symbols = symbols;
     host.microphone.source = *microphone;
     host.camera.source = *camera;
@@ -305,6 +313,10 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     }
     fvm_paired_view_watch(view, NULL, 0, NULL);
     fvm_paired_view_notify(view, NULL, NULL);
+    if (renderer >= 0 && playback)
+    {
+        report_mesh(playback->context);
+    }
     fvm_styxrpc_playback_retire_movie(playback);
     report_diagnostics(server);
     styxrpc_server_destroy(server);

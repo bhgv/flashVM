@@ -13,6 +13,25 @@ cmake -S flashVM -B build/flash -DFVM_ENABLE_STYXRPC=ON -DCMAKE_PREFIX_PATH=/pat
 cmake --build build/flash --target flashvm_styx_player
 ```
 
+<a id="mesh-renderer"></a>
+
+## Checking the IDE 3D driver
+
+Running `./8.sh` starts AS3 with automatic renderer selection. Run `./8.sh --list-renderers` or `flashvm_styx_player --list-renderers` to check the installed player without starting DisVM. Update the player and launcher together.
+
+| Launch option | Result |
+| --- | --- |
+| `--renderer auto` | Verified hardware GLES3 when available, otherwise CPU |
+| `--renderer cpu` | FlashVM reference path without probing EGL |
+| `--renderer gles3` | Requires hardware GLES3. If unavailable, the player exits before opening a listener |
+| `--renderer gles3-software` | Also allow a software GLES driver such as Mesa llvmpipe for diagnostics |
+
+Run `./8.sh --renderer auto`, open **Files → 3D Viewer**, load a model, drag with the left button and close the IDE. With an explicit policy, the player prints a `FlashVM mesh` line to stderr if the last movie allocated a mesh device. Compare `gles_draws` and `cpu_draws`. Both counts include thumbnails. A software GLES driver can produce nonzero `gles_draws` with `hardware=0`. These counts measure mesh passes. The SDL desktop compositor still reads back pixels.
+
+The player applies the policy to each new movie. When attaching via `--socket`, configure the existing daemon at startup. The launcher rejects attempts to change the policy at connection time. The [paired test](../../ide/tests/check_as3_file_dialog.py) checks local pair mode with `--launcher` on a ModelIO build.
+
+## Connecting
+
 ## Start the two owners
 
 Create a connected socket pair in your process supervisor and pass one end to each command below. The numbers are the inherited descriptors in the respective processes. The supervisor closes its copies after spawning.

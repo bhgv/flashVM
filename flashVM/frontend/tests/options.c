@@ -33,6 +33,7 @@ int main(void)
     char *quality[] = {"player", "--quality", "fake", "a.swf"};
     const char *numbers[] = {"0", "-1", "inf", "nan", "1x", "1e999", "1001", " 2", "\n2", "0x1p2"};
     size_t i;
+    char *loads[] = {"player", "--loads", "3", "movie.swf"};
     char *gpu[] = {"player", "--renderer", "gles3", "model.swf"};
     char *renderers[] = {"player", "--list-renderers"};
     char *conflicting_renderer[] = {"player", "--renderer", "gles3", "--renderer", "cpu", "model.swf"};
@@ -41,8 +42,9 @@ int main(void)
         fvm_desktop_parse(6, conflicting_renderer, files, &options, &error) != FVM_DESKTOP_PARSE_ERROR ||
         options.renderer != FVM_STAGE3D_GLES3 ||
         fvm_desktop_parse(2, renderers, files, &options, &error) != FVM_DESKTOP_PARSE_RENDERERS)
+    {
         return 1;
-    char *loads[] = {"player", "--loads", "3", "movie.swf"};
+    }
     if (!(fvm_desktop_parse(4, loads, files, &options, &error) == FVM_DESKTOP_PARSE_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

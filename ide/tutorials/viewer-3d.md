@@ -1,5 +1,7 @@
 # 3D workshop. Inspect models and pose the skeleton
 
+[Checking the IDE 3D driver](../../flashVM/doc/STYX_RPC_PLAYER.md#mesh-renderer). Run `./8.sh --list-renderers` to identify the driver. Use `./8.sh --renderer auto` for GLES and CPU counters on exit.
+
 [GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
 
 [Русский](viewer-3d.ru.md) · [Course](flash-3d-start.md) · [Projection API](flash-3d-api-camera.md)

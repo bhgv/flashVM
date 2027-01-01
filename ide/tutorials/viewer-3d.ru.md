@@ -1,5 +1,7 @@
 # Практикум 3D. Просмотр моделей и управление скелетом
 
+[Проверка 3D-драйвера IDE](../../flashVM/doc/STYX_RPC_PLAYER.ru.md#mesh-renderer). Команда `./8.sh --list-renderers` показывает драйвер. После `./8.sh --renderer auto` при выходе видны счётчики GLES и CPU.
+
 [GLB в IDE через StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md). Установщик собирает пример `models/planet.glb`. Для проверки плеера с ModelIO добавьте `--glb` в команду парного теста.
 
 [English](viewer-3d.md) · [Курс](flash-3d-start.ru.md) · [API проекции](flash-3d-api-camera.ru.md)

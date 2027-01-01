@@ -1,5 +1,7 @@
 # Menu 8 desktop on two VMs
 
+[Checking the IDE 3D driver](../flashVM/doc/STYX_RPC_PLAYER.md#mesh-renderer). Run `./8.sh --list-renderers` to identify the driver. Use `./8.sh --renderer auto` for GLES and CPU counters on exit.
+
 
 Building the paired IDE on Linux64 requires CMake 3.10 or later. Set `CMAKE` to select a different executable.
 

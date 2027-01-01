@@ -20,6 +20,13 @@ window=--window
 socket=
 external=0
 local_pair=0
+renderer=
+# EN: Inspect this installation without starting either VM or creating files.
+# RU: Проверить драйвер этой установки без запуска пары VM и создания файлов.
+player=${FLASHVM_STYX_PLAYER:-$SCRIPT_DIR/../flashvm/flashvm_styx_player}
+if [ "$#" = 1 ] && [ "$1" = --list-renderers ]; then
+    exec "$player" --list-renderers
+fi
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --jit|--no-jit) mode=$1; shift ;;
@@ -29,11 +36,22 @@ while [ "$#" -gt 0 ]; do
         --assets) assets=${2:?missing assets path}; shift 2 ;;
         --socket) socket=${2:?missing socket path}; external=1; shift 2 ;;
         --local-pair) local_pair=1; shift ;;
+        --renderer)
+            case "${2-}" in
+                auto|cpu|gles3|gles3-software) ;;
+                *) printf '%s\n' 'Expected --renderer auto|cpu|gles3|gles3-software' >&2; exit 2 ;;
+            esac
+            if [ -n "$renderer" ] && [ "$renderer" != "$2" ]; then
+                printf '%s\n' 'Conflicting --renderer arguments.' >&2
+                exit 2
+            fi
+            renderer=$2
+            shift 2 ;;
         --capture) capture=${2:?missing capture path}; shift 2 ;;
         --headless) window=; shift ;;
         --help)
-            printf '%s\n' 'Usage: run-desktop-ide.sh [--as2 | --as3] [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH | --local-pair] [--assets DIRECTORY]' \
-                'AS3 by default. Use --as2 for the legacy desktop.' \
+            printf '%s\n' 'Usage: run-desktop-ide.sh [--as2 | --as3] [--document PATH | --new PATH] [--jit|--no-jit] [--renderer auto|cpu|gles3|gles3-software] [--headless] [--capture PPM] [--socket PATH | --local-pair] [--assets DIRECTORY]' \
+                'AS3 by default. Use --as2 for the legacy desktop. Run --list-renderers for driver details.' \
                 'Set DISVM_EXECUTABLE and FLASHVM_STYX_PLAYER to select separate VM installations.'
             exit 0 ;;
         *) printf 'Unknown paired desktop option: %s\n' "$1" >&2; exit 2 ;;
@@ -67,12 +85,11 @@ if [ "$external" = 1 ]; then
         exit 2
     fi
     case "$socket" in /*) ;; *) socket=$PWD/$socket ;; esac
-    if [ -n "$capture" ] || [ -z "$window" ]; then
-        printf '%s\n' 'Set --capture or window mode on the already running FlashVM daemon.' >&2
+    if [ -n "$capture" ] || [ -z "$window" ] || [ -n "$renderer" ]; then
+        printf '%s\n' 'Set --renderer, --capture or window mode on the already running FlashVM daemon.' >&2
         exit 2
     fi
 else
-    player=${FLASHVM_STYX_PLAYER:-$SCRIPT_DIR/../flashvm/flashvm_styx_player}
     player=$(resolve_engine "$player") || {
         printf '%s\n' 'Install the FlashVM Styx player beside DesktopIDE or set FLASHVM_STYX_PLAYER.' >&2
         exit 2
@@ -153,6 +170,9 @@ fi
 run_pair()
 {
     set -- "$mode" ${window:+"$window"}
+    if [ -n "$renderer" ]; then
+        set -- "$@" --renderer "$renderer"
+    fi
     if [ -f "$assets/desktop-view.swd" ]; then
         set -- "$@" --symbols "$assets/desktop-view.swd"
     fi
@@ -178,6 +198,9 @@ if [ -n "$capture" ]; then
 fi
 if [ -f "$assets/desktop-view.swd" ]; then
     set -- --symbols "$assets/desktop-view.swd" "$@"
+fi
+if [ -n "$renderer" ]; then
+    set -- "$@" --renderer "$renderer"
 fi
 daemon=
 client=

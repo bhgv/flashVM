@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3007 · R17.** [Checking the IDE 3D driver](STYX_RPC_PLAYER.md#mesh-renderer). Run `./8.sh --list-renderers` to identify the driver. Use `./8.sh --renderer auto` for GLES and CPU counters on exit.
+
 **0.3006 · R17.** [Image and model thumbnails](../../ide/as3/FILE_DIALOG.md). The shared SWF previews images and small models in the IDE. The standalone Linux player previews images.
 
 **0.3005 · R55.** [FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). Four methods and three read-only properties. General guest and remote calls remain open.

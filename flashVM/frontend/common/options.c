@@ -1,6 +1,7 @@
 /* C89 CLI parsing independent of SDL/VM lifetime and process numeric locale. */
 #include "audio_memory.h"
 #include "options.h"
+#include "../../src/core/renderer_option.h"
 #include <errno.h>
 #include <float.h>
 #include <stdio.h>
@@ -305,17 +306,12 @@ int fvm_desktop_parse(int argc, char **argv, const char **files, FVM_DesktopOpti
         else if (!paths_only && !strcmp(arg, "--renderer"))
         {
             int renderer;
-            const char *name;
             if (++i == argc)
             {
                 message = "--renderer requires auto, cpu, gles3 or gles3-software";
                 goto failed;
             }
-            name = argv[i];
-            renderer = !strcmp(name, "auto") ? FVM_STAGE3D_AUTO :
-                !strcmp(name, "cpu") ? FVM_STAGE3D_CPU :
-                !strcmp(name, "gles3") ? FVM_STAGE3D_GLES3 :
-                !strcmp(name, "gles3-software") ? FVM_STAGE3D_ALLOW_SOFTWARE_GL : -1;
+            renderer = fvm_renderer_option(argv[i]);
             if (renderer < 0 || (explicit_renderer && renderer != value.renderer))
             {
                 message = "invalid or conflicting --renderer";

@@ -18,6 +18,7 @@ int main(int argc, char **argv)
     FVM_PairedInputRoute input_route = FVM_PAIRED_ROUTE_DEFAULT;
     FVM_PairedTerminalInput *terminal_input = NULL;
     int terminal_fd = -1;
+    int renderer = -1; /* EN/RU: Implicit auto is quiet / по умолчанию без отчёта. */
     unsigned serve_lane = PLAYER_SERVE_FORWARD;
     int flash_peer = 0;
     int windowed = 0, mode_seen = 0;
@@ -25,6 +26,10 @@ int main(int argc, char **argv)
     if (argc == 5 && !strcmp(argv[1], "--symbolize-ide-crash"))
     {
         return fvm_player_symbolize_crash(argv[2], argv[3], argv[4]);
+    }
+    if (argc == 2 && !strcmp(argv[1], "--list-renderers"))
+    {
+        return renderer_info();
     }
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
@@ -34,8 +39,10 @@ int main(int argc, char **argv)
              "       [--microphone DATA CTL RATE CHANNELS] [--audioqueue PATH RATE CHANNELS] (DisVM only)\n"
              "       [--camera DATA CTL WIDTH HEIGHT] [--input DATA CTL CONTACTS] (DisVM only)\n"
              "       [--jit | --legacy-jit | --no-jit] [--window] [--capture PATH]");
+        puts("       [--renderer auto|cpu|gles3|gles3-software] (default auto, explicit modes report mesh draws)");
         puts("       [--input-route flashvm|disvm] (default FlashVM; bare --input selects DisVM)");
         puts("       [--terminal-input-fd FD] (separate DisVM-mounted input provider; requires --window and --input)");
+        puts("       flashvm_styx_player --list-renderers");
         return 0;
     }
     ide_native_report_start("FlashVM", IDE_REPORT_NATIVE_FLASH, IDE_REPORT_THREADS_FLASH);
@@ -66,6 +73,16 @@ int main(int argc, char **argv)
                 }
                 mode = !strcmp(argv[i], "--legacy-jit") ? FVM_EXECUTION_LEGACY_JIT : FVM_EXECUTION_JIT;
             }
+        }
+        else if (!strcmp(argv[i], "--renderer") && i + 1 < argc)
+        {
+            int value = fvm_renderer_option(argv[++i]);
+            if (value < 0 || (renderer >= 0 && value != renderer))
+            {
+                fputs("flashvm_styx_player: invalid or conflicting --renderer\n", stderr);
+                return 2;
+            }
+            renderer = value;
         }
         else if (!windowed && !strcmp(argv[i], "--window"))
         {
@@ -178,6 +195,10 @@ int main(int argc, char **argv)
         fputs("flashvm_styx_player: terminal input requires a window, --input and one DisVM session\n", stderr);
         return 2;
     }
+    if (renderer == FVM_STAGE3D_GLES3 && !hardware_available())
+    {
+        return 2;
+    }
     if (daemon_mode)
     {
         if (flash_peer)
@@ -189,7 +210,7 @@ int main(int argc, char **argv)
         {
             return 1;
         }
-        result = run_daemon(argv[2], mode, windowed, capture, &symbols, &microphone, &audio, &camera, &input);
+        result = run_daemon(argv[2], mode, renderer, windowed, capture, &symbols, &microphone, &audio, &camera, &input);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
         return result;
@@ -249,7 +270,7 @@ int main(int argc, char **argv)
     }
     else
     {
-        result = run(fd, mode, view, serve_lane, flash_peer, movie, &symbols, &microphone, &audio, &camera, &input, NULL);
+        result = run(fd, mode, renderer, view, serve_lane, flash_peer, movie, &symbols, &microphone, &audio, &camera, &input, NULL);
         fvm_instruction_profile_report();
         fvm_function_profile_report();
     }

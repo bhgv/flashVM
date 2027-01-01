@@ -29,6 +29,32 @@ def verify(argv, assets, version, probe):
         raise RuntimeError(f"Incorrect SWF in {actual}")
     if ("--symbols" in args) != (version == 8):
         raise RuntimeError(f"Incorrect AS2 symbol selection: {args}")
+    if "--renderer" in argv and args[args.index("--renderer") + 1] != argv[argv.index("--renderer") + 1]:
+        raise RuntimeError(f"Incorrect renderer selection: {args}")
+
+
+# EN: Inspect the private daemon argv without binding a socket. The fake
+# daemon records the request and exits before the launcher connects.
+# RU: Проверить аргументы частного сервера без сокета. Заглушка пишет
+# параметры и завершается до подключения клиента.
+def verify_renderer(command, probe):
+    daemon = probe.with_name("daemon")
+    record = probe.with_name("arguments")
+    daemon.write_text('#!/bin/sh\nprintf "%s\\n" "$@" >"$RECORD"\nexit 2\n', encoding="utf-8")
+    daemon.chmod(0o700)
+    env = dict(os.environ, DISVM_EXECUTABLE=str(probe), FLASHVM_STYX_PLAYER=str(daemon),
+               RECORD=str(record), FVM_IDE_CRASH_DIR=str(probe.parent / "reports"),
+               XDG_RUNTIME_DIR=str(probe.parent))
+    result = subprocess.run([*command, "--renderer", "cpu"], env=env, capture_output=True, timeout=10)
+    args = record.read_text().splitlines()
+    if not result.returncode or args[0] != "--daemon" or args[args.index("--renderer") + 1] != "cpu":
+        raise RuntimeError(f"Unexpected daemon command {args}")
+    record.unlink()
+    for params in (["--renderer"], ["--renderer", "bad"], ["--renderer", "cpu", "--renderer", "auto"],
+                   ["--renderer", "gles3", "--socket", str(probe.parent / "socket")]):
+        result = subprocess.run([*command, *params], env=env, capture_output=True, timeout=10)
+        if result.returncode != 2 or record.exists():
+            raise RuntimeError(f"Invalid arguments reached a player: {params}")
 
 
 # EN: Verify menu, direct launch, explicit override and a relocated standalone AS2 package.
@@ -44,6 +70,9 @@ def main():
         probe.chmod(0o700)
         common = ["sh", ROOT / "8.sh", "--out", prefix]
         verify(common, modern, 9, probe)
+        verify_renderer(common, probe)
+        for driver in ("auto", "gles3", "gles3-software", "cpu"):
+            verify([*common, "--renderer", driver], modern, 9, probe)
         verify([*common, "--as2"], legacy, 8, probe)
         verify([*common, "--as3"], modern, 9, probe)
         verify([*common, "--assets", legacy], legacy, 8, probe)

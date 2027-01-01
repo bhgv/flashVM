@@ -3,6 +3,7 @@
 Проверить редактор и просмотрщик с настоящей службой каталогов DisVM.
 """
 import argparse
+import re
 import struct
 import subprocess
 import zlib
@@ -28,6 +29,29 @@ def two_pixels():
             chunk(b"IDAT", zlib.compress(b"\0\xff\0\0\0\xff\0")) + chunk(b"IEND", b""))
 
 
+# EN: Check 8.sh with a local pair, the AS3 default and actual model draws.
+# RU: Проверить 8.sh с локальной парой, AS3 по умолчанию и отрисовкой модели.
+def launch(args, workspace, mode, assets):
+    env = dict(os.environ, DISVM_EXECUTABLE=str(args.disvm), FLASHVM_STYX_PLAYER=str(args.player),
+               FVM_TEST_MODEL_PICKER="glb", FVM_IDE_CRASH_DIR=str(assets.parent / "reports"),
+               XDG_RUNTIME_DIR=str(assets.parent))
+    command = [ROOT / "8.sh", "--out", assets.parent]
+    probe = subprocess.check_output([*command, "--list-renderers"], env=env, text=True)
+    if not probe.startswith(("auto=cpu gles3=", "auto=gles3 gles3=hardware")):
+        raise RuntimeError(f"Unexpected renderer probe {probe}")
+    use_gl = mode == "--jit" and "gles3=unavailable" not in probe
+    backend = "gles3-software" if use_gl else "cpu"
+    result = subprocess.run([*command, mode, "--local-pair", "--renderer", backend], env=env, cwd=workspace,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+    count = re.search(r"FlashVM mesh hardware=([01]) gles_draws=(\d+) cpu_draws=(\d+)", result.stdout)
+    if (result.returncode or not count or "PASS shared glb file dialog" not in result.stdout or
+            int(count[2 if use_gl else 3]) == 0 or
+            (not use_gl and int(count[2]) != 0) or
+            (use_gl and (count[1] == "1") != ("gles3=hardware" in probe))):
+        raise RuntimeError(f"Unexpected {backend} results\n{probe}{result.stdout}")
+    print(count[0], flush=True)
+
+
 # EN: Run the installed production SWF and an SDL player linked with the event probe.
 # RU: Запустить штатный SWF и плеер SDL с тестовым источником событий.
 def main():
@@ -36,18 +60,23 @@ def main():
         parser.add_argument("--" + name, type=lambda s: Path(s).resolve(), required=True)
     parser.add_argument("--glb", action="store_true", help="Also test the ModelIO-enabled player")
     parser.add_argument("--images", action="store_true", help="Also test an image-codec player")
+    parser.add_argument("--launcher", action="store_true", help="Run the GLB case through 8.sh and check draw counters")
     args = parser.parse_args()
+    if args.launcher:
+        args.glb = True
     cases = (["image"] if args.images else []) + (["glb"] if args.glb else []) + ["model", "editor"]
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-dialog-") as directory:
         root = Path(directory)
-        assets = root / "assets"
+        assets = root / "desktop-ide-as3"
         (assets / "fonts").mkdir(parents=True)
         for module in args.disvm.parent.glob("*.dis"):
             shutil.copyfile(module, assets / module.name)
         shutil.copyfile(args.movie, assets / "desktop-view.swf")
         shutil.copyfile(args.font, assets / "fonts/default.ttf")
+        if args.launcher:
+            shutil.copyfile(ROOT / "disVM/runtime/run-desktop-ide.sh", assets / "run-desktop-ide.sh")
         for mode in ("--jit", "--no-jit"):
             for kind in cases:
                 workspace = root / (kind + mode)
@@ -71,6 +100,11 @@ def main():
                         (workspace / "brilliant.stl").unlink()
                         subprocess.run([sys.executable, ROOT / "ide/build_glb_example.py",
                                         workspace / "planet.GLB"], check=True)
+
+                if args.launcher and kind == "glb":
+                    launch(args, workspace, mode, assets)
+                    print("PASS", mode, "8.sh", kind, flush=True)
+                    continue
 
                 def player(connection):
                     prefix = ("env", "FVM_TEST_MODEL_PICKER=" + kind) if kind != "editor" else ()
