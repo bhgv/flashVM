@@ -9,6 +9,7 @@ if(FVM_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING AND EXISTS "${fvm_as3_tools}/Ext
     include("${fvm_as3_tools}/External.cmake")
 endif()
 
+set(fvm_as3_source_flashvm_tests_avm2_bitmaps "tests/fixtures/avm2/demo")
 set(fvm_as3_source_flashvm_tests_avm2_graphics_projective_mesh_render
     "actionscript/swf10_projective_mesh/MeshCamera.as")
 set(fvm_as3_version_flashvm_tests_avm2_graphics_projective_mesh_render 10)
@@ -31,7 +32,11 @@ function(fvm_add_native_as3_test target source)
         add_dependencies(${target} ${compiler_target})
     endif()
     set(command "${PYTHON_EXECUTABLE}")
-    if(target STREQUAL "flashvm_tests_avm2_zws")
+    if(target STREQUAL "flashvm_tests_avm2_bitmaps")
+        add_test(NAME ${target} COMMAND ${command} "${fvm_as3_tools}/check_bitmaps.py"
+            --compiler "${compiler}" --runner "$<TARGET_FILE:${target}>" "${PROJECT_SOURCE_DIR}/${source}")
+        return()
+    elseif(target STREQUAL "flashvm_tests_avm2_zws")
         if(TARGET fvm_test_zws_markerless)
             add_dependencies(${target} fvm_test_zws_markerless)
         endif()
@@ -60,6 +65,9 @@ function(fvm_add_as3_target_tests target)
     set(tools --compiler "${compiler}" --runner "$<TARGET_FILE:${target}>")
     set(trace "${PYTHON_EXECUTABLE}" "${fvm_as3_tools}/run_trace.py" ${tools})
     set(examples "${PROJECT_SOURCE_DIR}/examples/actionscript")
+    set(implicit "${PROJECT_SOURCE_DIR}/tests/fixtures/avm2/demo/ImplicitReceiverMovie.as")
+    add_test(NAME flashvm_tests_as3_implicit_receiver COMMAND ${trace} --swf-version 9 "${implicit}")
+    add_test(NAME flashvm_tests_as3_air_implicit_receiver COMMAND ${trace} --air-swf-version 51 "${implicit}")
     add_test(NAME flashvm_tests_as3_projective_mesh
         COMMAND ${trace} --swf-version 10 "${examples}/swf10_projective_mesh/GraphicsProjectiveMeshTutorial.as")
     add_test(NAME flashvm_tests_as3_vector_calls

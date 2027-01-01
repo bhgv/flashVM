@@ -1,5 +1,7 @@
 # Растровые изображения, геометрия и таймеры SWF 9
 
+**0.3051.** [BitmapsMovie](../tests/fixtures/avm2/demo/BitmapsMovie.as) и [FiltersMovie](../tests/fixtures/avm2/demo/FiltersMovie.as) собираются через [native-as3-movie](../../tools/native-as3/README.ru.md). CTest собирает SWF 9 и 43 с оптимизацией и без неё и сверяет трассу и пиксели четырёх кадров в каждом режиме VM. Независимый набор Flex остаётся дополнительной проверкой.
+
 [CompareMovie.as](../examples/actionscript/bitmap_compare/CompareMovie.as) проверяет приоритет ширины, пропуск совпадающего блока и изменение альфа-канала последнего пикселя. Сопоставьте [трассу](../examples/actionscript/bitmap_compare/CompareMovie.trace.txt) с [правилами для нативных расширений](FRECALLOBJECTMETHOD.ru.md).
 
 **0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.

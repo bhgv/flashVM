@@ -7,6 +7,11 @@
 #include "lower.h"
 
 
+/* EN: Return callback flags for a bare, unshadowed display method.
+ * RU: Получить признаки обработчика для незатенённого метода сцены. */
+unsigned source_abc_bare_flags(int name);
+
+
 /* EN: Emit a typed direct call after arguments have evaluated from left to right.
  * RU: Выпустить типизированный прямой вызов после вычисления аргументов слева направо. */
 int source_abc_call(int name, const int *arguments, unsigned count, int discard);

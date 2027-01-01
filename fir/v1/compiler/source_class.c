@@ -238,6 +238,24 @@ void source_class_initializer_begin(FirAbcClassMember *slot, const FirAbcType *t
 }
 
 
+/* EN/RU: See source_asinc.h. / См. source_asinc.h. */
+int source_class_instance_slot(const char *name)
+{
+    if (!document || !entry || (method && method->static_member))
+    {
+        return 0;
+    }
+    const FirAbcDisplayBase base = source_project_document();
+    if (fir_abc_allows(fir_abc_source_member(name, base), base, FIR_ABC_READ | FIR_ABC_WRITE))
+    {
+        return 1;
+    }
+    const FirAbcClassMember *member = fir_abc_class_member(document, name, 0, 0, 0);
+    return member && !member->body && !member->abstract_member && !member->binary_method &&
+        member->accessor == FIR_ABC_ACCESSOR_NONE;
+}
+
+
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_class_instance_initializer(void)
 {

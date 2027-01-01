@@ -85,6 +85,9 @@ static FirType source_reference_cell(FirType type)
 }
 
 
+#include "lower_implicit_slot.inc"
+
+
 /* Resolve borrowed binding name to its current SSA value or promoted typed-cell
  * load. Return zero on a sticky initialization/resource error. This emits staged
  * FIR/debug records only; it never reads runtime variables or acquires owners.
@@ -96,11 +99,10 @@ int source_read(int name)
     source_task_access(name);
     if (bindings[name] < 0)
     {
-        if (table_cells[name] < 0 && source_class_instance_initializer())
+        if (table_cells[name] < 0 && (source_class_instance_initializer() || implicit_slot(name)))
         {
             char member[FIR_TEXT];
-            source_abc_path_start(name, member);
-            source_abc_open_member(member);
+            implicit_path(name, member);
             return source_abc_read(member);
         }
         if (for_step_context >= 0 && name < for_contexts[for_step_context].names && table_cells[name] >= 0)
@@ -349,17 +351,17 @@ static void source_abc_bind_box(int name, int value, int constant, const FirAbcT
 }
 
 
-/* EN: Declare a boxed local in the method root using the supplied binding and SSA value.
- * RU: Объявить управляемую переменную в корне метода по имени и значению SSA. */
+/* EN: Declare a boxed local in the current lexical scope using the supplied binding and SSA value.
+ * RU: Объявить управляемую переменную в текущей области видимости по имени и значению SSA. */
 static void source_abc_declare_box(int name, int value, int constant, const FirAbcType *type, int already_typed)
 {
     if (failed)
     {
         return;
     }
-    if (scope_depth || for_step_context >= 0 || !strcmp(names[name], "true") || !strcmp(names[name], "false"))
+    if (for_step_context >= 0 || !strcmp(names[name], "true") || !strcmp(names[name], "false"))
     {
-        reject("declare AS3 boxed bindings in the function body before entering a branch or loop");
+        reject("invalid boxed AS3 binding name or for step declaration");
         return;
     }
     source_abc_bind_box(local_declaration(name), value, constant, type, already_typed);
@@ -381,6 +383,13 @@ void source_bind(int name, int value, int declaration)
     if (!declaration)
     {
         source_task_access(name);
+        if (implicit_slot(name))
+        {
+            char member[FIR_TEXT];
+            implicit_path(name, member);
+            source_abc_write(member, value);
+            return;
+        }
     }
 
     const int boolean_local = source_as3_profile() &&

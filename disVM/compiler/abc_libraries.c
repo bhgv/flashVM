@@ -112,7 +112,8 @@ int dvm_abc_library_providers(DvmAbcLibraries *set, const FirAbcSourceUnit *unit
     {
         const int typed = i >= unit->count;
         const FirAbcImport *item = typed ? &unit->type_references[i - unit->count] : &unit->imports[i];
-        if (fir_abc_display_base(item->name) || fir_abc_platform_class(item->name))
+        if (fir_abc_display_base(item->name) || fir_abc_platform_class(item->name) ||
+            (!typed && fir_abc_platform_arity(item->name) >= 0))
         {
             continue;
         }

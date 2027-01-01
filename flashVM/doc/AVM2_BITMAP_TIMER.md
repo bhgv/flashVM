@@ -1,5 +1,7 @@
 # SWF 9 bitmaps, display geometry and timers
 
+**0.3051.** [BitmapsMovie](../tests/fixtures/avm2/demo/BitmapsMovie.as) and [FiltersMovie](../tests/fixtures/avm2/demo/FiltersMovie.as) compile with [native-as3-movie](../../tools/native-as3/README.md). CTest builds SWF 9 and 43 with optimization on and off and checks the trace and pixels of four frames in each runtime mode. The independent Flex corpus remains optional.
+
 [CompareMovie.as](../examples/actionscript/bitmap_compare/CompareMovie.as) checks width precedence, a skipped equal block and a final alpha change. Compare its [trace](../examples/actionscript/bitmap_compare/CompareMovie.trace.txt) with the [native extension contract](FRECALLOBJECTMETHOD.md).
 
 **0.3024 · R55.** [BitmapData and ByteArray pixel exchange through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The getPixels and setPixels methods share the AVM2 ARGB conversion.

@@ -242,6 +242,16 @@ unsigned source_abc_argument_flags(const char *path)
 /* EN/RU: See source_project.h. / См. source_project.h. */
 int source_abc_function(int name)
 {
+    if (bindings[name] >= 0 || implicit_slot(name))
+    {
+        return source_read(name);
+    }
+    if (source_class_active() && !source_project_callable(names[name]))
+    {
+        char path[FIR_TEXT];
+        implicit_path(name, path);
+        return source_abc_bound(path);
+    }
     const char *target = source_abc_target(name);
     const int value = table_value(T_ANY);
     if (!failed)

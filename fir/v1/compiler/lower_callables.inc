@@ -8,7 +8,7 @@
 int source_abc_call_receiver(int name)
 {
     source_task_access(name);
-    return bindings[name] >= 0 ? source_read(name) : -1;
+    return bindings[name] >= 0 || implicit_slot(name) ? source_read(name) : -1;
 }
 
 

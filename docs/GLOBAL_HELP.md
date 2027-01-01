@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3051 · R04–R05.** [Native compilation of bitmap and filter movies](../flashVM/doc/AVM2_BITMAP_TIMER.md). Implicit instance access, native package functions and scoped objects run through the source compiler and both VM modes.
+
 **0.3050 · x64.** [Register JIT and Graphics](../flashVM/doc/REGISTER_JIT_ROADMAP.md). How calculated coordinates reach Graphics and when shape.graphics needs the ordinary handler.
 
 **0.3049 · R17.** [One projection check per direct submission](../flashVM/doc/MODEL_TEXTURE.md). The AS3 viewer projects shared points once. A matching GLES texture draw reuses the result.

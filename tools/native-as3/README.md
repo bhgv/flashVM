@@ -1,5 +1,9 @@
 # Native AS3 movie builder
 
+**0.3051.** The [implicit receiver example](../../flashVM/tests/fixtures/avm2/demo/ImplicitReceiverMovie.as) uses previously declared instance fields, inherited display properties, a later instance method, loop-local arrays and a parameter hiding a field. Asset callbacks can refer to an instance method by name. Imported functions and local callables retain their usual lookup. Static methods cannot borrow an instance. A boxed declaration inside a block belongs to that lexical block in this compiler profile.
+
+Direct imports of getTimer (no arguments), getDefinitionByName, getQualifiedClassName and getQualifiedSuperclassName (one argument each) are checked as package functions in flash.utils. They cannot serve as class types. The [bitmap regression](check_bitmaps.py) also checks rejection of missing members, writes to constants, wrong arity, leaked block bindings and output replacement on errors.
+
 The [bitmap comparison example](../../flashVM/examples/actionscript/bitmap_compare/CompareMovie.as) covers a 2049-pixel row with one untouched block. Run `ctest -R as3_compare --output-on-failure` in the FlashVM build directory after building `flashvm_tests_avm2_timeline` to check SWF 9, SWF 43 and AIR 51 with both FIR settings.
 
 Use `Vector.<Number>(values)` to convert a single array or vector in a SWF 10 or later document. The compiler resolves the element class before evaluating the argument once. An immediate index or property access reads the converted result. The SWF 9 target rejects the implicit factory and fully qualified SWF 10 classes even without an import. [Examples and tests](../../flashVM/examples/actionscript/swf10_projective_mesh/README.md) cover numeric, wildcard and reference elements.

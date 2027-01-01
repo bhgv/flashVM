@@ -4,6 +4,19 @@
  */
 
 
+/* EN/RU: See source_abc_call.h. / См. source_abc_call.h. */
+unsigned source_abc_bare_flags(int name)
+{
+    if (bindings[name] >= 0 || !source_class_active() || source_project_callable(names[name]))
+    {
+        return 0;
+    }
+    const FirAbcDisplayBase base = source_project_document();
+    const FirAbcMember *member = fir_abc_source_member(names[name], base);
+    return fir_abc_allows(member, base, FIR_ABC_INVOKE) ? member->flags : 0;
+}
+
+
 /* EN: Resolve a name index to an unshadowed project-owned function spelling.
  * RU: Разрешить индекс имени в незатенённое имя функции проекта. */
 static const char *source_abc_target(int name)
@@ -86,6 +99,22 @@ int source_abc_call(int name, const int *arguments, unsigned count, int discard)
                 return 0;
             }
             return source_abc_emit_call(operation, spelling, arguments, count, discard);
+        }
+        if (source_class_active() && !source_class_instance_initializer())
+        {
+            /* EN: A later declaration is resolved by the same linker as an
+             * explicit this call. Keep imports and local callables first.
+             * RU: Позднее объявление разрешит тот же компоновщик, что и для
+             * this. Импорт и локальные функции сохраняют приоритет. */
+            char path[FIR_TEXT];
+            implicit_path(name, path);
+            if (discard)
+            {
+                const int receiver = source_abc_receiver(path);
+                source_abc_invoke(path, receiver, arguments, count);
+                return -1;
+            }
+            return source_abc_method(path, arguments, count);
         }
     }
     return source_abc_emit_call(operation, source_abc_target(name), arguments, count, discard);

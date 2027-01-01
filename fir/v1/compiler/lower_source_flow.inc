@@ -118,7 +118,7 @@ int source_numeric_increment(int name, int direction, SourceMark operation, int 
     int value;
     int one;
     source_restore(operation);
-    if (!failed && source_project_active() && table_bindings[name] == T_ANY)
+    if (!failed && source_project_active() && (table_bindings[name] == T_ANY || implicit_slot(name)))
     {
         previous = source_abc_number_value(previous);
     }

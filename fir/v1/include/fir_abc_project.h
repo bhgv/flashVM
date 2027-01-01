@@ -147,6 +147,24 @@ typedef struct
 } FirAbcDefault;
 
 
+/* EN: Exact number of arguments for supported native package functions.
+ * A negative value means that an import still needs a provider. Function
+ * imports never authorize a class annotation or constructor.
+ * RU: Точная арность встроенных функций пакетов. Отрицательный результат
+ * означает, что требуется поставщик. Импорт функции не разрешает
+ * аннотацию типа или конструктор класса. */
+static inline int fir_abc_platform_arity(const char *name)
+{
+    if (!strcmp(name, "flash.utils.getTimer"))
+    {
+        return 0;
+    }
+    return !strcmp(name, "flash.utils.getDefinitionByName") ||
+        !strcmp(name, "flash.utils.getQualifiedClassName") ||
+        !strcmp(name, "flash.utils.getQualifiedSuperclassName") ? 1 : -1;
+}
+
+
 /* EN: Recognize built-in reference types available to the native source profile.
  * RU: Определить встроенные ссылочные типы, доступные в нативном профиле исходников. */
 static inline int fir_abc_platform_class(const char *name)
@@ -159,6 +177,7 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.display.InteractiveObject", "flash.display.Loader", "flash.display.LoaderInfo",
         "flash.display.MovieClip", "flash.display.SimpleButton", "flash.display.Sprite", "flash.display.Stage",
         "flash.display.Graphics", "flash.display.Shape", "flash.display.Bitmap", "flash.display.BitmapData",
+        "flash.display.PixelSnapping", "flash.errors.EOFError",
         /* EN: Bind SWF10 geometry and graphics names. The VM gates each declaring SWF.
          * RU: Связать геометрию и графику SWF10. ВМ проверяет версию каждого SWF. */
         "flash.geom.Matrix3D", "flash.geom.PerspectiveProjection", "flash.geom.Orientation3D",
@@ -169,6 +188,11 @@ static inline int fir_abc_platform_class(const char *name)
         "flash.display.GraphicsShaderFill", "flash.display.GraphicsEndFill", "flash.display.IGraphicsData",
         "flash.display.IGraphicsPath", "flash.display.IGraphicsFill", "flash.display.IGraphicsStroke",
         "flash.display.Shader", "flash.display.ShaderJob", "flash.display.ShaderParameter",
+        "flash.filters.BitmapFilter", "flash.filters.BitmapFilterQuality", "flash.filters.BitmapFilterType",
+        "flash.filters.BlurFilter", "flash.filters.ColorMatrixFilter", "flash.filters.ConvolutionFilter",
+        "flash.filters.BevelFilter", "flash.filters.DropShadowFilter", "flash.filters.GlowFilter",
+        "flash.filters.GradientBevelFilter", "flash.filters.GradientGlowFilter",
+        "flash.filters.DisplacementMapFilter", "flash.filters.DisplacementMapFilterMode",
         "flash.filters.ShaderFilter", "flash.media.Video",
         "flash.events.IEventDispatcher", "flash.events.TouchEvent", "flash.external.ExternalInterface",
         "flash.ui.Multitouch", "flash.ui.MultitouchInputMode",

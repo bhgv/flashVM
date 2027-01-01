@@ -70,6 +70,13 @@ int source_class_nested_end(int statement, SourceMark at);
 int source_class_use_receiver(void);
 
 
+/* EN: Check a display property or previously declared slot in this method or constructor
+ * without capturing this or resolving an unrelated local or class name.
+ * RU: Найти свойство сцены или ранее объявленное поле экземпляра в текущем методе или конструкторе.
+ * Не захватывать this и не разрешать имена других локальных переменных и классов. */
+int source_class_instance_slot(const char *name);
+
+
 /* EN: Park the owner and start body. live_cells imports references and self
  * identifies the temporary cell for the closure's own name or -1.
  * RU: Сохранить владельца и начать body. live_cells импортирует ссылки, а self

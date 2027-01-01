@@ -282,6 +282,7 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
     {
         const FirAbcImport *item = &unit->imports[i];
         if (!fir_abc_display_base(item->name) && !fir_abc_platform_class(item->name) &&
+            fir_abc_platform_arity(item->name) < 0 &&
             !provider(providers, count, item->name))
         {
             return problem(diagnostic, error, capacity, 0, item, "missing AS3 import", item->name);
@@ -340,6 +341,17 @@ int fir_abc_check_class_links(const FirModule *module, const FirAbcSourceUnit *u
         if (ins->op == O_ABC_CALL || ins->op == O_ABC_CALL_VOID || ins->op == O_ABC_FUNCTION)
         {
             const FirAbcSourceUnit *target = provider(providers, count, ins->text);
+            const int arity = fir_abc_platform_arity(ins->text);
+            if (!target && ins->op != O_ABC_FUNCTION && arity >= 0)
+            {
+                if (fir_abc_arguments(module, ins->a, NULL) != (unsigned)arity ||
+                    (ins->op == O_ABC_CALL && ins->type != T_ANY))
+                {
+                    return problem(diagnostic, error, capacity, line, NULL,
+                        "invalid AS3 native package function signature", ins->text);
+                }
+                continue;
+            }
             if (!target && ins->op != O_ABC_FUNCTION && fir_abc_primitive_call(ins->text))
             {
                 if (fir_abc_arguments(module, ins->a, NULL) != 1 ||
