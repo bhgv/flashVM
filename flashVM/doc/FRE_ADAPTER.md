@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3126.** [Matrix3D](FRECALLOBJECTMETHOD.md#matrix3d) reports FRE_TYPE_OBJECT. position returns an independent Vector3D and rawData a copy of 16 column-major coefficients in a Vector.&lt;Number&gt;. Assign a changed copy back to update the matrix. A null rawData or another length leaves it unchanged. determinant is read-only.
+
 **0.3122.** [Vector3D](FRECALLOBJECTMETHOD.md#vector3d) reports FRE_TYPE_OBJECT. Extensions can write finite Numbers to x, y, z and w. The length and lengthSquared properties are read-only.
 
 **0.3121 · Date.** [FRENewObject](FRENEWOBJECT.md) creates native dates. AMF0 and AMF3 dates support the same numeric operations through [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#date).

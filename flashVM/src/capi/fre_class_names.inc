@@ -2,7 +2,7 @@
  * EN: Resolve only built-in class names before opening a construction scope.
  * RU: До начала создания разрешать только имена встроенных классов.
  */
-enum ClassKind { PlainObject, Date, Vector3D, Array, ByteArray, BitmapData, Point, Rectangle, Matrix, ColorTransform }; /* Trusted builtin identities / Встроенные типы. */
+enum ClassKind { PlainObject, Date, Vector3D, Matrix3D, Array, ByteArray, BitmapData, Point, Rectangle, Matrix, ColorTransform }; /* Trusted builtin identities / Встроенные типы. */
 
 
 /* EN: Match an exact bounded UTF-8 class name; never resolve guest classes.
@@ -22,6 +22,11 @@ FREResult select_class(const uint8_t *name, ClassKind &kind)
     if (!std::strcmp(bytes, "Array"))
     {
         kind = Array;
+    }
+    else if (!std::strcmp(bytes,"Matrix3D") || !std::strcmp(bytes,"flash.geom.Matrix3D") ||
+        !std::strcmp(bytes,"flash.geom::Matrix3D"))
+    {
+        kind = Matrix3D;
     }
     else if (!std::strcmp(bytes,"Vector3D") || !std::strcmp(bytes,"flash.geom.Vector3D") ||
         !std::strcmp(bytes,"flash.geom::Vector3D"))

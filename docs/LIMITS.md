@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3126 · FRE.** [Matrix3D](../flashVM/doc/FRECALLOBJECTMETHOD.md#matrix3d) supports 18 AVM2 instance methods. Static methods and general guest class calls remain outside the adapter.
+
 **0.3123 · [IQE](../ide/tutorials/viewer-motion.md).** Animation only with local pq quaternions. Meshes and non-unit scale are unsupported.
 
 **0.3122 · FRE.** [Vector3D](../flashVM/doc/FRECALLOBJECTMETHOD.md#vector3d) supports 13 numeric instance methods on owner-local vectors. Static methods, toString and shadowed fields are outside this adapter.

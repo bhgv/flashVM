@@ -1,5 +1,7 @@
 # FREGetArrayElementAt
 
+**0.3126.** [Matrix3D](FRECALLOBJECTMETHOD.md#matrix3d). decompose() returns a Vector.&lt;Vector3D&gt;. Its elements accept owner-local Vector3D values and null.
+
 [Русский](FREGETARRAYELEMENTAT.ru.md) · [FRE](FRE_ADAPTER.md#collections) · [API](API_INDEX.md) · [Tutorial / Урок](../../ide/tutorials/fre-c-array.md)
 
 ```c

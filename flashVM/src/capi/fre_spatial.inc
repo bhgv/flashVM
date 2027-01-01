@@ -1,10 +1,14 @@
 /* Copyright (c) 2027 bhgv
- * [GC:] EN: Borrow native AVM2 Vector3D objects for one FRE callback.
+ * [GC:] EN: Borrow native AVM2 Vector3D and Matrix3D objects for one FRE callback.
  * Validate the shape and stage numeric operations before publishing results.
- * RU: Заимствовать нативные объекты Vector3D AVM2 для одного вызова FRE.
+ * RU: Заимствовать нативные объекты Vector3D и Matrix3D AVM2 для одного вызова FRE.
  * Проверять структуру и вычислять результат до публикации изменений.
  */
 #include "../avm2/vector3d.hpp"
+#include "../avm2/matrix3d.hpp"
+#include "../avm2/abc_ids.h"
+#include "../core/scene_numeric.hpp"
+#include "flashvm/scene3d.h"
 
 namespace fvm_fre
 {
@@ -16,11 +20,20 @@ static const char *const SpatialKeys[] = {"x","y","z","w"}; /* Public names / О
 /* [GC:] EN/RU: See fre_geometry.hpp. / См. fre_geometry.hpp. */
 bool spatial_argument(FVM_Context *owner, const FVM_Value &value)
 {
-    const FVM_Object *v = owner ? fvm_avm2::vector3d_value(owner,value) : 0;
-    if (!v || value.metatable || v->metatable || v->prototype || v->resource || v->release_resource ||
+    const bool matrix = owner && fvm_avm2::matrix3d_value(owner,value);
+    const FVM_Object *v = matrix ? value.object : owner ? fvm_avm2::vector3d_value(owner,value) : 0;
+    if (!v || value.metatable || v->metatable || v->prototype ||
         v->callable.callback || v->callable.cfunction || v->invocable.callback || v->constructable.callback ||
         v->script_body.callback || !v->methods.empty() || !v->metamethods.empty() || !v->properties.empty() ||
-        !v->accessors.empty() || !v->watchers.empty() || !v->attributes.empty() || v->indexed.size() != SpatialCount)
+        !v->accessors.empty() || !v->watchers.empty() || !v->attributes.empty())
+    {
+        return false;
+    }
+    if (matrix)
+    {
+        return v->indexed.empty();
+    }
+    if (v->resource || v->release_resource || v->indexed.size() != SpatialCount)
     {
         return false;
     }
@@ -68,6 +81,9 @@ static FREResult store_spatial(Frame &frame, FVM_ExecutionWorkScope &work, const
     }
     return result;
 }
+
+
+#include "fre_matrix3d.inc"
 
 
 /* [GC:] EN: Resolve argc coordinate tokens in frame, zero missing axes,
@@ -134,6 +150,10 @@ FREResult spatial_member(Frame &frame, FVM_Object &vector, const char *name, boo
     {
         return FRE_ILLEGAL_STATE;
     }
+    if (vector.resource_kind == FVM_RESOURCE_AVM2_MATRIX3D)
+    {
+        return matrix3d_member(frame,work,vector,name,property,argc,argv,out);
+    }
     FVM_Value key, result;
     fvm_value_string(&key,name);
     if (property)
@@ -154,7 +174,7 @@ FREResult spatial_member(Frame &frame, FVM_Object &vector, const char *name, boo
     if (argc && !scale)
     {
         const FVM_Value *other = frame.find(argv[0]);
-        if (!other || !spatial_argument(frame.owner,*other))
+        if (!other || !fvm_avm2::vector3d_value(frame.owner,*other) || !spatial_argument(frame.owner,*other))
         {
             return other ? FRE_TYPE_MISMATCH : FRE_INVALID_OBJECT;
         }

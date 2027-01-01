@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3126 · R55.** [Matrix3D for native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). Transform points and vertex batches, exchange typed components and update the pose of a bound MovieClip.
+
 **v0.3125 · Computed x64 receivers.** Property operations share a computed receiver, and ordinary calls can include their local argument staging. [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
 
 **0.3124 · IDE.** [Stag beetle and scorpion](../ide/as3/models/README.md). Test a six-legged and an eight-legged walk. Switch to a defensive display with Clip+.

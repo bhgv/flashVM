@@ -136,7 +136,8 @@ FVM_Result set_raw(FVM_Context *context, Matrix3DData &matrix, const FVM_Value &
 Matrix3DData *matrix3d_value(FVM_Context *context, const FVM_Value &value)
 {
     FVM_Object *object = value.type == FVM_VALUE_OBJECT ? value.object : 0;
-    return object && object->owner == context && object->resource_kind == FVM_RESOURCE_AVM2_MATRIX3D ?
+    return object && object->owner == context && object->resource && object->release_resource == release_matrix3d &&
+        object->resource_kind == FVM_RESOURCE_AVM2_MATRIX3D ?
         &static_cast<Matrix3DResource *>(object->resource)->matrix : 0;
 }
 

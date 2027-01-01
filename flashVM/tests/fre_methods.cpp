@@ -12,6 +12,9 @@
 #include "../src/standard/movieclip_storage.hpp"
 #include "../src/standard/date_calendar.hpp"
 #include "../src/avm2/vector3d.hpp"
+#include "../src/avm2/matrix3d.hpp"
+#include "flashvm/scene3d.h"
+#include "flashvm/movieclip.h"
 #include "flashvm/air.h"
 #include "flashvm/fre.h"
 #include "flashvm/jit.h"
@@ -98,6 +101,7 @@ bool get(FREObject bytes, const char *method, double expected)
 #include "fre_method_amf.inc"
 #include "fre_method_date.inc"
 #include "fre_method_spatial.inc"
+#include "fre_method_matrix3d.inc"
 
 
 /* EN: Verify the byte sequence and failure atomicity on a local argument.
@@ -106,6 +110,8 @@ bool exercise(uint32_t argc, FREObject argv[])
 {
     CHECK(transfer_fields() && codec_fields() && charset_fields() && amf_fields() && legacy_fields() && date_fields());
     CHECK(spatial_fields());
+    CHECK(matrix3d_fields());
+    CHECK(matrix3d_parts());
     FREObject fields = 0;
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && floating_fields(fields));
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && string_fields(fields));
@@ -282,6 +288,7 @@ bool run_guest(FVM_Context *owner, FVM_ExecutionMode mode)
     FVM_ObjectRootScope keep(owner,args[2].object);
     passed = false;
     CHECK(guest(root,Direct,args,out) == FVM_OK && passed && out.object == args[2].object);
+    CHECK(matrix3d_attached(owner));
     const fvm_avm2::ByteArray *data = fvm_avm2::byte_array(owner,out);
     CHECK(data && data->position == 16 && data->data.size() == 16 && data->data[14] == 0x12 && data->data[15] == 0x34);
     FVM_ExecutionStats stats;
@@ -360,7 +367,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned int i = 0; i < 36; ++i)
+    for (unsigned int i = 0; i < 44; ++i)
     {
         if (i == 1 && !fvm_jit_available())
         {
@@ -407,6 +414,15 @@ int main()
             {
                 config.memory_limit_bytes = i < 34 ? 6U*sizeof(FVM_Value) : sizeof(FREObject) + 2U*sizeof(FVM_Value);
             }
+            if (i >= 36)
+            {
+                const size_t resultCells = i < 40 ? 18U : i < 42 ? 17U : 1U;
+                config.memory_limit_bytes = resultCells*sizeof(FVM_Value);
+                if (i >= 38)
+                {
+                    config.memory_limit_bytes += sizeof(FREObject)+sizeof(FVM_Value);
+                }
+            }
             config.memory_limit_bytes -= short_budget ? 1U : 0U;
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
@@ -418,7 +434,8 @@ int main()
             i < 14 ? transfer_budget(owner,i < 12) : i < 16 ? codec_budget(owner) :
             i < 20 ? charset_budget(owner,i < 18) :
             i < 28 ? amf_budget(owner,(i-20)%4 < 2,i >= 24) :
-            i < 32 ? date_budget(owner,i < 30) : spatial_budget(owner,i < 34);
+            i < 32 ? date_budget(owner,i < 30) :
+            i < 36 ? spatial_budget(owner,i < 34) : matrix3d_budget(owner,(i-36)/2);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE method scenario %u %s\n",i,ok ? "PASS" : "FAIL");

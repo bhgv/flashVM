@@ -14,7 +14,7 @@ if (result == FRE_OK) {
 
 [English](FRENEWOBJECT.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Доступ к Array](FREGETARRAYELEMENTAT.ru.md)
 
-Создаёт новый встроенный Object, Array, Point, Rectangle, Matrix, ColorTransform, Vector3D, Date, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
+Создаёт новый встроенный Object, Array, Point, Rectangle, Matrix, ColorTransform, Vector3D, Matrix3D, Date, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -34,6 +34,8 @@ FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 - [`flash.geom.Matrix`](../src/capi/fre_matrix.hpp), `flash.geom::Matrix` и `Matrix` принимают до шести конечных Number в порядке a, b, c, d, tx, ty. Пропущенные коэффициенты берутся из единичной матрицы (1, 0, 0, 1, 0, 0). Это локальный тип AVM2 с закрытыми слотами и FRE_TYPE_OBJECT. Коэффициенты, токен и корень занимают восемь ячеек [FVM_Value](../include/flashvm/value.h#L26). [Методы](FRECALLOBJECTMETHOD.ru.md) · [Проверки](../tests/fre_matrix.inc).
 
 - [`flash.geom.ColorTransform`](../src/capi/fre_color_construct.inc) также доступен как `flash.geom::ColorTransform` и `ColorTransform`. До восьми конечных Number задают сначала множители RGBA, затем смещения RGBA. По умолчанию множители равны 1, смещения равны 0. Закрытое состояние доступно через [BitmapData.colorTransform](FRECALLOBJECTMETHOD.ru.md). Для отдельных каналов и упакованного `color` используйте [FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) и [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md).
+
+- [Matrix3D](FRECALLOBJECTMETHOD.ru.md#matrix3d) принимает необязательный Vector.&lt;Number&gt; из 16 коэффициентов по столбцам. Без аргумента, при null или другой длине получается единичная матрица. Допустимы также flash.geom.Matrix3D и flash.geom::Matrix3D.
 
 - [Vector3D](FRECALLOBJECTMETHOD.ru.md#vector3d) принимает от нуля до четырёх конечных Number в порядке x, y, z, w. Пропущенные координаты равны нулю. Допустимы также имена flash.geom.Vector3D и flash.geom::Vector3D.
 

@@ -425,6 +425,10 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
+        if (kind == Matrix3D)
+        {
+            return fvm_fre::construct_matrix3d(*frame, work, argc, argv, object);
+        }
         if (kind == Vector3D)
         {
             return fvm_fre::construct_spatial(*frame, work, argc, argv, object);

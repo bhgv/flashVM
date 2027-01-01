@@ -48,6 +48,34 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
 
 Link with `flashvm`. A ByteArray target must be a complete native ByteArray in the current live owner, not shared, subscribed as domainMemory, or a partial URLStream buffer. The case-sensitive UTF-8 method name is NUL-terminated (1–1024 bytes excluding NUL). Alternate own descriptors, prototypes or metatables are not dispatched.
 
+## Matrix3D
+
+[FRENewObject](FRENEWOBJECT.md) creates an independent matrix. Extensions can also use an existing native matrix from the active owner. A matrix bound to a MovieClip updates through the [scene transaction](../src/capi/scene3d_clip_binding.cpp). A failed update preserves both the spatial pose and the affine transform.
+
+| Method | Effect or result |
+| --- | --- |
+| clone() | Independent detached matrix |
+| identity(), transpose() | Reset or transpose in place |
+| invert() | Boolean. A singular matrix stays unchanged on false |
+| append(m), prepend(m) | Apply Matrix3D after or before this transform |
+| appendScale(x,y,z), prependScale(x,y,z) | Three finite nonzero factors |
+| appendTranslation(x,y,z), prependTranslation(x,y,z) | Translation in output or object space |
+| appendRotation(degrees,axis[,pivot]), prependRotation(degrees,axis[,pivot]) | Angle in degrees, Vector3D axis and optional pivot |
+| transformVector(v), deltaTransformVector(v) | New Vector3D for a point or displacement without translation |
+| transformVectors(input,output) | Two Vector.&lt;Number&gt; values. Transform complete xyz triples. In-place input is allowed. A short variable-length output grows |
+| interpolateTo(m,t) | Interpolate translation and orientation as in AVM2 |
+| decompose([style]) | Fresh Vector.&lt;Vector3D&gt; of translation, rotation and scale |
+| recompose(parts[,style]) | Boolean. A short vector or null among the first three entries returns false without an update |
+
+Rotation styles are eulerAngles (default), axisAngle and quaternion. An invalid style, zero scale factor or invalid quaternion returns FRE_INVALID_ARGUMENT. Type mismatches return FRE_TYPE_MISMATCH. Void methods return a null token. Example using callback-local matrix m and point p
+
+~~~c
+FREObject point;
+FREResult status = FRECallObjectMethod(m, (const uint8_t *)"transformVector", 1, &p, &point, 0);
+~~~
+
+See the [adapter tests](../tests/fre_method_matrix3d.inc) and [implementation](../src/capi/fre_matrix3d.inc).
+
 ## Vector3D
 
 [FRENewObject](FRENEWOBJECT.md) creates flash.geom.Vector3D. An FRE callback may also receive the owner's native AVM2 vector. Tokens expire at callback exit. Addition and subtraction produce w=0, cross products produce w=1 and in-place operations preserve w. Dot products and lengths use x, y and z.

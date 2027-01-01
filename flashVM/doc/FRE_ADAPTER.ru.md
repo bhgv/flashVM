@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3126.** [Matrix3D](FRECALLOBJECTMETHOD.ru.md#matrix3d) имеет тип FRE_TYPE_OBJECT. Свойство position возвращает независимый Vector3D, rawData — копию Vector.&lt;Number&gt; из 16 чисел по столбцам. Для записи присвойте изменённую копию обратно. Для rawData значение null и длина, отличная от 16, не меняют матрицу. determinant доступен только для чтения.
+
 **0.3122.** [Vector3D](FRECALLOBJECTMETHOD.ru.md#vector3d) имеет тип FRE_TYPE_OBJECT. Расширение может изменять x, y, z и w конечными Number. Свойства length и lengthSquared доступны только для чтения.
 
 **0.3121 · Date.** [FRENewObject](FRENEWOBJECT.ru.md) создаёт встроенные даты. Объекты Date из AMF0 и AMF3 поддерживают тот же набор методов [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#date).

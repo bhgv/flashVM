@@ -165,6 +165,11 @@ bool matches(FVM_Context *owner, fvm_avm2::Type type, const FVM_Value &value)
         {
             return vector_reference_elements(type);
         }
+        if (type == VectorSpatialType)
+        {
+            return value.type == FVM_VALUE_OBJECT && value.object &&
+                value.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D && fvm_fre::spatial_argument(owner,value);
+        }
         if (element == BitmapDataType)
         {
             return fvm_fre::bitmap_argument(owner, value);

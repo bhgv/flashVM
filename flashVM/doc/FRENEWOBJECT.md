@@ -14,7 +14,7 @@ if (result == FRE_OK) {
 
 [Русский](FRENEWOBJECT.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Array access](FREGETARRAYELEMENTAT.md)
 
-Construct a new built-in Object, Array, Point, Rectangle, Matrix, ColorTransform, Vector3D, Date, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
+Construct a new built-in Object, Array, Point, Rectangle, Matrix, ColorTransform, Vector3D, Matrix3D, Date, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -34,6 +34,8 @@ Link with `flashvm`. The NUL-terminated, valid UTF-8 class name is case-sensitiv
 - [`flash.geom.Matrix`](../src/capi/fre_matrix.hpp), `flash.geom::Matrix` and `Matrix` accept up to six finite Number values in a, b, c, d, tx, ty order. Omitted coefficients use the corresponding identity values (1, 0, 0, 1, 0, 0). This local AVM2 type has private slots and reports FRE_TYPE_OBJECT. Coefficients, token and root cost eight [FVM_Value](../include/flashvm/value.h#L26) cells. [Methods](FRECALLOBJECTMETHOD.md) · [Tests](../tests/fre_matrix.inc).
 
 - [`flash.geom.ColorTransform`](../src/capi/fre_color_construct.inc) also accepts `flash.geom::ColorTransform` and `ColorTransform`. Supply up to eight finite Numbers in RGBA multiplier order and then RGBA offset order. Defaults are one for multipliers and zero for offsets. Pass the private state to [BitmapData.colorTransform](FRECALLOBJECTMETHOD.md). Use [FREGetObjectProperty](FREGETOBJECTPROPERTY.md) and [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) for individual channels or packed `color`.
+
+- [Matrix3D](FRECALLOBJECTMETHOD.md#matrix3d) takes an optional Vector.&lt;Number&gt; of 16 coefficients in column order. No argument, null or another length yields identity. Both flash.geom.Matrix3D and flash.geom::Matrix3D are accepted.
 
 - [Vector3D](FRECALLOBJECTMETHOD.md#vector3d) accepts zero to four finite Numbers in x, y, z, w order. Omitted coordinates default to zero. The names flash.geom.Vector3D and flash.geom::Vector3D also work.
 

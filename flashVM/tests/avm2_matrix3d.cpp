@@ -168,7 +168,7 @@ bool engine(FVM_Context *context, FVM_ExecutionMode mode)
     stats.struct_size = sizeof(stats);
     return fvm_execution_get_stats(context, &stats) == FVM_OK && !stats.fallbacks &&
         (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
-            stats.native_entries == 1 && !stats.interpreter_entries :
+            stats.native_entries == 1U + context->execution_mode.abc_register_regions && !stats.interpreter_entries :
             stats.interpreter_entries == 1 && !stats.native_entries);
 }
 

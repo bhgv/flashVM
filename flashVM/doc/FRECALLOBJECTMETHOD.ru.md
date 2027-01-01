@@ -48,6 +48,34 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
 
 Линковка с `flashvm`. При работе с байтами нужен полный нативный ByteArray живого владельца, не общий, не подписанный как domainMemory и не частичный буфер URLStream. Имя UTF-8 с конечным нулём (1–1024 байта без нуля), регистр учитывается. Альтернативные собственные дескрипторы, прототипы и метатаблицы не вызываются.
 
+## Matrix3D
+
+[FRENewObject](FRENEWOBJECT.ru.md) создаёт независимую матрицу. Расширение также принимает нативную матрицу текущего владельца. Изменения матрицы, связанной с MovieClip, проходят через [общую транзакцию сцены](../src/capi/scene3d_clip_binding.cpp). При отказе сохраняются и пространственная поза, и аффинное преобразование клипа.
+
+| Метод | Действие или результат |
+| --- | --- |
+| clone() | Независимая матрица без привязки |
+| identity(), transpose() | Сброс или транспонирование |
+| invert() | Boolean. Вырожденная матрица сохраняется при false |
+| append(m), prepend(m) | Композиция с Matrix3D после или до текущего преобразования |
+| appendScale(x,y,z), prependScale(x,y,z) | Три конечных ненулевых множителя |
+| appendTranslation(x,y,z), prependTranslation(x,y,z) | Перенос в координатах результата или объекта |
+| appendRotation(degrees,axis[,pivot]), prependRotation(degrees,axis[,pivot]) | Угол в градусах, ось и необязательный центр типа Vector3D |
+| transformVector(v), deltaTransformVector(v) | Новый Vector3D для точки либо смещения без переноса |
+| transformVectors(input,output) | Два Vector.&lt;Number&gt;. Обрабатываются полные тройки xyz. Совпадение буферов допустимо. Недостающие элементы добавляются в выход переменной длины |
+| interpolateTo(m,t) | Перенос и поворот по правилам AVM2 |
+| decompose([style]) | Новый Vector.&lt;Vector3D&gt; из переноса, поворота и масштаба |
+| recompose(parts[,style]) | Boolean. Короткий вектор или null среди первых трёх элементов даёт false без записи |
+
+Допустимые стили поворота — eulerAngles (по умолчанию), axisAngle и quaternion. Неверный стиль, нулевой множитель масштаба и неверный кватернион дают FRE_INVALID_ARGUMENT. При несовпадении типов возвращается FRE_TYPE_MISMATCH. Методы без результата выдают нулевой токен. Пример для локальных токенов матрицы m и точки p
+
+~~~c
+FREObject point;
+FREResult status = FRECallObjectMethod(m, (const uint8_t *)"transformVector", 1, &p, &point, 0);
+~~~
+
+См. [проверки адаптера](../tests/fre_method_matrix3d.inc) и [реализацию](../src/capi/fre_matrix3d.inc).
+
 ## Vector3D
 
 [FRENewObject](FRENEWOBJECT.ru.md) создаёт объект flash.geom.Vector3D. В обработчике FRE также можно принять вектор AVM2 текущего владельца. Токен действует до завершения вызова. Сложение и вычитание создают вектор с w=0. Векторное произведение устанавливает w=1. Изменение на месте сохраняет w. Скалярное произведение и длина учитывают только x, y, z.

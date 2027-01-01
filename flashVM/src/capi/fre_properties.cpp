@@ -313,7 +313,8 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
         {
             return FRE_INVALID_ARGUMENT;
         }
-        if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D)
+        if (property.object && (property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D ||
+            property.object->resource_kind == FVM_RESOURCE_AVM2_MATRIX3D))
         {
             return fvm_fre::spatial_member(*fvm_fre::current,*property.object,property.key.c_str(),true,0,0,value);
         }
@@ -370,7 +371,8 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         {
             return FRE_INVALID_OBJECT;
         }
-        if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D)
+        if (property.object && (property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D ||
+            property.object->resource_kind == FVM_RESOURCE_AVM2_MATRIX3D))
         {
             return fvm_fre::spatial_member(frame,*property.object,property.key.c_str(),true,1,&value,0);
         }

@@ -228,15 +228,15 @@ FVM_API FREResult FRESetArrayElementAt(FREObject arrayOrVector, uint32_t index, 
 
 /* [GC:] EN: Construct a trusted local Object (no args or null) or Array
  * (sparse length or own packed values), ByteArray (no args), BitmapData (width, height,
- * optional transparency and ARGB), Point, Rectangle, Matrix or ColorTransform
- * (optional finite coordinates or coefficients).
+ * optional transparency and ARGB), numeric Date, Point, Rectangle, Matrix,
+ * Vector3D, ColorTransform or Matrix3D (optional Vector of Number).
  * No guest name lookup, coercion or
  * scripted constructor; only a live owner callback. Leave outputs on failure
  * and optional thrownException unchanged in all cases.
  * RU: Создать локальный встроенный Object (без аргументов или null) или
  * Array (разреженная длина или собственные элементы), ByteArray (без аргументов),
- * BitmapData (ширина, высота, необязательные прозрачность и ARGB), Point, Rectangle, Matrix
- * или ColorTransform (необязательные конечные координаты или коэффициенты). Без поиска имён,
+ * BitmapData (ширина, высота, необязательные прозрачность и ARGB), Point, Rectangle, Matrix,
+ * Vector3D, ColorTransform, числовой Date или Matrix3D (вектор Number). Без поиска имён,
  * преобразования и скриптового конструктора; только вызов владельца.
  * При отказе выходы неизменны, thrownException всегда неизменен. */
 FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
@@ -244,11 +244,11 @@ FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 
 
 /* [GC:] EN: Read an existing own public data property of an admitted local
- * Object or native Point, Rectangle, Matrix, ColorTransform, ByteArray or BitmapData property.
+ * Object or native geometry, Date, ByteArray or BitmapData property.
  * Rectangle corners, size and BitmapData.rect are independent rooted objects. propertyName is UTF-8 with NUL; value is required.
  * No guest dispatch. Leave thrownException (optional) and
  * failure outputs unchanged. Extracted object tokens are rooted until return.
- * RU: Прочитать открытое поле Object или свойство Point, Rectangle, Matrix, ColorTransform, ByteArray или BitmapData.
+ * RU: Прочитать открытое поле Object или свойство геометрии, Date, ByteArray или BitmapData.
  * Углы, размер Rectangle и BitmapData.rect выдаются как независимые объекты с корнем.
  * propertyName — UTF-8 с нулём, value обязателен. Без вызова кода гостя.
  * thrownException (необязательный) и выходы при
@@ -258,33 +258,33 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 
 
 /* [GC:] EN: Replace an existing writable own data property of object with a
- * current local value, finite coordinate, Point for a Rectangle corner or size, Matrix or ColorTransform number or supported ByteArray field. No guest code.
+ * current local value or write a supported geometry, Date or ByteArray field. No guest code.
  * Optional thrownException is never written by this subset. Owner callback.
  * A plain Object created by FRENewObject in this callback also accepts new own fields.
  * RU: Заменить существующее собственное записываемое свойство object
- * действующим локальным value, задать конечную координату, Point для угла или размера Rectangle, число Matrix или ColorTransform или поле ByteArray.
+ * действующим локальным value либо задать поле геометрии, Date или ByteArray.
  * Без вызова кода гостя. Необязательный thrownException не меняется.
  * В Object, созданный через FRENewObject в этом же обработчике,
  * можно добавлять собственные поля. */
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
-/* [GC:] EN: Call a native Point, Rectangle, Matrix, ByteArray, ColorTransform or BitmapData method on a
+/* [GC:] EN: Call a native geometry, Date, ByteArray or BitmapData method on a
  * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
  * are current callback tokens. No guest code or coercion. result is
- * optional. Geometry calls return a rooted copy, Boolean or null.
+ * optional. Geometry calls return a rooted object, Number, Boolean or null.
  * BitmapData.draw accepts a live bitmap source and typed options.
- * ByteArray.readObject/writeObject accept AMF3 data without script callbacks.
+ * ByteArray.readObject/writeObject accept AMF0 and AMF3 data without script callbacks.
  * BitmapData.clone, getPixels and getColorBoundsRect return a
  * rooted BitmapData, ByteArray and Rectangle respectively. Writes, codecs and byte transfers
  * return a null token. On refusal neither output nor
  * cursor/data changes; thrownException is never written by this subset.
- * RU: Вызвать встроенный метод Point, Rectangle, Matrix, ByteArray, ColorTransform или
+ * RU: Вызвать встроенный метод геометрии, Date, ByteArray или
  * локального BitmapData. Точное имя UTF-8 methodName с нулём, argc/argv —
  * токены текущего вызова. Без кода гостя и преобразований. result
- * необязателен. Для геометрии результатом служит копия с корнем, Boolean или null.
+ * необязателен. Для геометрии результатом служит объект с корнем, Number, Boolean или null.
  * BitmapData.draw принимает живой растр и типизированные параметры.
- * ByteArray.readObject/writeObject работают с AMF3 без обратных вызовов скрипта.
+ * ByteArray.readObject/writeObject работают с AMF0 и AMF3 без обратных вызовов скрипта.
  * BitmapData.clone, getPixels и getColorBoundsRect возвращают
  * BitmapData, ByteArray и Rectangle с корнем GC соответственно. Запись, кодеки и
  * перенос байтов возвращают null. При отказе выходы, курсор и данные

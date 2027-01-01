@@ -57,8 +57,8 @@ inline unsigned geometry_fields(FVM_Context *owner, const FVM_Value &value)
 }
 
 
-/* [GC:] EN: Validate a local Vector3D token and its four private slots.
- * RU: Проверить локальный токен Vector3D и четыре закрытых слота. */
+/* [GC:] EN: Validate a local Vector3D or Matrix3D and its private storage.
+ * RU: Проверить локальный токен Vector3D или Matrix3D и закрытые данные. */
 bool spatial_argument(FVM_Context *owner, const FVM_Value &value);
 
 
