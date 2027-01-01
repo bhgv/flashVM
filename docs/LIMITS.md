@@ -1,5 +1,7 @@
 # Component limit register
 
+The 16 MiB S-record limit is a framing bound of the current profile, **not** a total file/transfer limit. [Dedicated byte streams](../lib/styxrpc/BULK_CONTROL.md) carry a 64-bit byte count on the control connection and payload on separate data channels. [Adaptive byte pressure](../lib/styxrpc/reference/message_lanes_size_trigger.md) is a trigger, not a quota. Automatic selection of the logical byte-stream path for the IDE and ordinary named Channel remains open; use resource admission/backpressure, not a fixed 16 MiB logical cap.
+
 [Independent SMD sequences](../ide/as3/SmdRig3D.as3) accept 2 Mi AS3 string units, 64 joints, 256 increasing keys from zero, at least two keys and normalized local translation radius at most 100. Require identical name/ID/parent order and no triangles, with 30 keys per second.
 
 The [BVH motion decoder](../ide/as3/BvhMotion3D.as3) bounds copied source at 2,097,152 AS3 string units, 64 joints, 2048 frames and 32,768 total joint samples. Frame Time is 0.0001–10 s, scalar magnitude ≤1,000,000, normalized local translations within radius 100. Invalid data keeps the old model and clip. [Checks](../ide/tests/rig3d/DesktopView.as3).

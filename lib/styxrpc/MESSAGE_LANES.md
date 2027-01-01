@@ -1,5 +1,7 @@
 # Adaptive UniBus message lanes
 
+**Byte-pressure admission (0.3068).** A new [size trigger](reference/message_lanes_size_trigger.md) proposes a lane when a fitting prefix of a single tag reaches the configured encoded-byte threshold, even for one large record. The count, age and RTT triggers and existing wire schemas are unchanged. The SDK default leaves the size trigger disabled; the mounted adaptive DisVM profile enables it at half its ordinary message payload budget. This is independent of total logical transfer length.
+
 [Русский](MESSAGE_LANES.ru.md)
 
 The hosted C SDK can open a dedicated TCP/TLS lane for a burst of ordinary

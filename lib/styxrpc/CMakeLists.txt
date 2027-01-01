@@ -305,6 +305,12 @@ if(BUILD_TESTING AND NOT FVM_STYXRPC_BUNDLED)
                     --binary "$<TARGET_FILE:styxrpc-bulk-bench>"
                     --bytes 1048603 --lanes 3 --buffer-bytes 9173 --timeout 15)
                 set_tests_properties(styxrpc-bulk-bench-fragments PROPERTIES TIMEOUT 20)
+                # Each of three independently verified streams exceeds a 16 MiB S-record.
+                add_test(NAME styxrpc-bulk-bench-large COMMAND "${PYTHON_EXECUTABLE}"
+                    "${CMAKE_CURRENT_SOURCE_DIR}/examples/bulk-bench/run.py" loopback
+                    --binary "$<TARGET_FILE:styxrpc-bulk-bench>"
+                    --bytes 67108877 --lanes 3 --buffer-bytes 1048576 --timeout 40)
+                set_tests_properties(styxrpc-bulk-bench-large PROPERTIES TIMEOUT 45)
             endif()
         endif()
         if(TARGET StyxRpc::message_lanes)

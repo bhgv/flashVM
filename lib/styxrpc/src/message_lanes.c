@@ -136,6 +136,18 @@ LaneEpoch *styxrpc_lanes_epoch(LaneEpoch *slots, size_t count, uint64_t id)
 
 
 /* EN/RU: See message_lanes.h. / См. message_lanes.h. */
+int styxrpc_message_lanes_size_trigger(StyxRpcMessageLanes *lanes, size_t high_bytes)
+{
+    if (!lanes || lanes->port || high_bytes > lanes->config.batch_bytes)
+    {
+        return 0;
+    }
+    lanes->high_bytes = high_bytes;
+    return 1;
+}
+
+
+/* EN/RU: See message_lanes.h. / См. message_lanes.h. */
 StyxRpcStatus styxrpc_message_lanes_send(StyxRpcMessageLanes *lanes, uint32_t tag,
     const void *bytes, size_t size, uint64_t now_ms)
 {

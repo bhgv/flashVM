@@ -1,5 +1,7 @@
 # Control of dedicated byte streams
 
+**0.3068 checks.** The current SDK test suite verifies 67,108,877 synthetic bytes over three independently checked streams with an active scalar RPC. Each stream exceeds 16 MiB. The optional single-stream count test also completed 4,294,967,313 bytes, a reverse stream and control/error scenarios. These prove the data carrier, not automatic promotion of ordinary named values.
+
 [Русский](BULK_CONTROL.ru.md)
 
 Register `styxrpc.bulk.control` version 1 as a UniBus message type on a

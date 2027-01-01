@@ -73,6 +73,7 @@ struct StyxRpcMessageLanes
     size_t base_next;             /* Round-robin tag for base sending. / Следующий тег базы. */
     size_t batch_next;            /* Round-robin tag for offering epochs. / Следующий тег пакета. */
     size_t queued_bytes;         /* Encoded bytes including retained active batch. / Байты с активным пакетом. */
+    size_t high_bytes;           /* Per-tag batch byte trigger, 0 off. / Порог байтов тега. */
     size_t queued_records;       /* Records still pending scheduling. / Записи в общей очереди. */
     uint64_t outbound_id;        /* Last locally assigned epoch. / Последняя локальная эпоха. */
     uint64_t inbound_id;         /* Last peer epoch, retired or active. / Последняя удалённая эпоха. */

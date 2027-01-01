@@ -17,6 +17,7 @@
 #include <unistd.h>
 
 #define DVM_LANES_BATCH_RECORDS 32U /* Records per short control burst. / Записи пакета. */
+#define DVM_LANES_HIGH_BYTES (STYXRPC_MESSAGE_PAYLOAD_MAX / 2U) /* Byte trigger, not transfer limit. / Порог байтов. */
 #define DVM_LANES_HIGH_RECORDS 8U   /* Count trigger. / Порог количества. */
 #define DVM_LANES_HIGH_RTT_MS 30U   /* Base round-trip trigger. / Порог RTT. */
 #define DVM_LANES_PROBE_MS 250U    /* Rate of base probes under load. / Частота замеров. */
@@ -247,7 +248,9 @@ DvmPairedLanes *dvm_paired_lanes_open(struct StyxClient *client)
     OPENSSL_cleanse(input.key, sizeof(input.key));
     StyxRpcMessageType types[STYXRPC_MESSAGE_LANES_TYPES + 1U];
     const StyxRpcMessageSpec spec = {.types = types, .count = sizeof(types) / sizeof(types[0])};
-    if (!owner->received || !owner->lanes || !styxrpc_message_lanes_types(owner->lanes, types, 11, 12) ||
+    if (!owner->received || !owner->lanes ||
+        !styxrpc_message_lanes_size_trigger(owner->lanes, input.base_only ? 0 : DVM_LANES_HIGH_BYTES) ||
+        !styxrpc_message_lanes_types(owner->lanes, types, 11, 12) ||
         !styxrpc_message_lanes_parallel(owner->lanes, input.lanes, STYXRPC_MESSAGE_PAYLOAD_MAX, 13, &types[2]) ||
         styxrpc_messages_open_at(client, DVM_PAIRED_LANES_PORT, &spec, &owner->port) != STYXRPC_OK ||
         styxrpc_messages_evented(owner->port, notify, owner) != STYXRPC_OK ||

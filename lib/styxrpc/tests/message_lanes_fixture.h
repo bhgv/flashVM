@@ -14,15 +14,17 @@
 #define CAPS (PHY_STREAM | PHY_ORDERED | PHY_RELIABLE) /* Control TCP capabilities. / Возможности TCP. */
 #define COUNT_PRESSURE 0        /* Trigger by queued count. / Порог записей. */
 #define AGE_PRESSURE 1          /* Trigger by oldest age. / Порог возраста. */
-#define REFUSAL 2               /* Receiver refuses the size budget. / Отказ по размеру. */
-#define WRONG_KEY 3             /* TLS failure after accepting the batch. / Сбой TLS. */
-#define NO_PRESSURE 4           /* Both triggers disabled. / Оба порога выключены. */
-#define MISSING_REPLY 5         /* READY delayed past the deadline. / READY опоздал. */
-#define RTT_PRESSURE 6          /* Trigger by a delayed base-port round trip. / Порог RTT. */
-#define PARALLEL_RUN 7          /* One of two simultaneous lanes times out. / Тайм-аут одного из двух. */
-#define STAGING_PRESSURE 8      /* The second epoch exceeds aggregate RX budget. / Второй пакет выходит за бюджет. */
-#define SINGLE_PEER 9           /* Only one endpoint advertises parallel support. / Возможность объявляет один узел. */
-#define ASYMMETRIC 10           /* Both advertise, with capacities two and one. / Вместимости два и один. */
+#define BYTE_PRESSURE 2         /* Trigger single large packet by bytes. / Порог по байтам. */
+#define HEAVY_BODY 4096U        /* Large first packet. / Первая крупная запись. */
+#define REFUSAL 3               /* Receiver refuses the size budget. / Отказ по размеру. */
+#define WRONG_KEY 4             /* TLS failure after accepting the batch. / Сбой TLS. */
+#define NO_PRESSURE 5           /* All triggers disabled. / Все пороги выключены. */
+#define MISSING_REPLY 6         /* READY delayed past the deadline. / READY опоздал. */
+#define RTT_PRESSURE 7          /* Trigger by a delayed base-port round trip. / Порог RTT. */
+#define PARALLEL_RUN 8          /* One of two simultaneous lanes times out. / Тайм-аут одного из двух. */
+#define STAGING_PRESSURE 9      /* The second epoch exceeds aggregate RX budget. / Второй пакет выходит за бюджет. */
+#define SINGLE_PEER 10           /* Only one endpoint advertises parallel support. / Возможность объявляет один узел. */
+#define ASYMMETRIC 11           /* Both advertise, with capacities two and one. / Вместимости два и один. */
 #define PARALLEL_TYPES (STYXRPC_MESSAGE_LANES_TYPES + 1U) /* Includes optional registration. / С новой схемой. */
 #define IDLE_MS 3000U           /* Application and test transport deadline. / Тайм-аут. */
 #define AGE_BOUND 10000U        /* Age threshold for a virtual timestamp. / Возраст с тестовыми часами. */

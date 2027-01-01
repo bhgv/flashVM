@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3068 · R54.** [Byte-triggered additional UniBus lanes](../lib/styxrpc/MESSAGE_LANES.md). Encoded bytes, backlog, age and RTT select adaptive lanes. The existing [64-bit byte stream](../lib/styxrpc/BULK_CONTROL.md) remains the data plane for logical payloads with 64-bit lengths; the ordinary IDE model and named Channel path must automatically select it. No fixed 16 MiB logical transfer ceiling; session memory, in-flight buffering, address space and destination resources are separate admission concerns.
+
 **0.3067 · IDE.** [SMD sequence clips](../ide/tutorials/viewer-motion.md). Attach a separate skeleton-only Valve SMD version 1 sequence with the target model’s original units and bind transforms, nominal 30Hz; the example generator emits SMD in addition to BVH.
 
 **0.3066 · x64.** [Register comparisons and direct property reads](../flashVM/doc/REGISTER_JIT_ROADMAP.md). [Pointer bounds tree, editor switching and mouse latency](../ide/as3/MEASURE.md).

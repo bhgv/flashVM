@@ -1,5 +1,7 @@
 # Mounted adaptive UniBus exchange
 
+**0.3068.** Adaptive mode also offers a dedicated lane from a fitting prefix of one tag when the encoded bytes reach half the normal message-port payload budget. The base-only profile disables this byte trigger too. [Controller reference](../lib/styxrpc/reference/message_lanes_size_trigger.md). This port is still distinct from ordinary named Channel and the IDE model reader.
+
 [Русский](UNIBUS-MESSAGE-LANES.ru.md)
 
 A mounted Linux DisVM guest can open `/.rpc-lanes` with `Unibus.rpcopen`.

@@ -38,7 +38,7 @@ static int recv_message(void *opaque, uint32_t tag, uint64_t ordinal, const void
     Fixture *fixture = opaque;
     uint64_t *next = tag == HEAVY ? &fixture->heavy : &fixture->light;
     const unsigned char *bytes = input;
-    if ((tag != HEAVY && tag != LIGHT) || ordinal != *next || size != BODY)
+    if ((tag != HEAVY && tag != LIGHT) || ordinal != *next || size != (fixture->mode == BYTE_PRESSURE && tag == HEAVY && !ordinal ? HEAVY_BODY : BODY))
     {
         return 0;
     }
@@ -68,15 +68,16 @@ static int queue_epoch(Fixture *fixture, unsigned epoch)
     unsigned count = multiple ? 2 * TOTAL : TOTAL + 1;
     for (unsigned i = 0; i < count; ++i)
     {
-        unsigned char bytes[BODY];
+        unsigned char bytes[HEAVY_BODY];
         uint32_t tag = (multiple ? i % 2 == 0 : i < TOTAL) ? HEAVY : LIGHT;
         uint64_t ordinal = multiple ? epoch * TOTAL + i / 2 : tag == HEAVY ? epoch * TOTAL + i : epoch;
-        for (size_t j = 0; j < sizeof(bytes); ++j)
+        size_t length = fixture->mode == BYTE_PRESSURE && tag == HEAVY && !ordinal ? HEAVY_BODY : BODY;
+        for (size_t j = 0; j < length; ++j)
         {
             bytes[j] = pattern(fixture->provider, tag, ordinal, j);
         }
         uint64_t queued = fixture->mode == AGE_PRESSURE && i < BURST ? now - AGE_BOUND - 1 : now;
-        if (styxrpc_message_lanes_send(fixture->lanes, tag, bytes, sizeof(bytes), queued) != STYXRPC_OK)
+        if (styxrpc_message_lanes_send(fixture->lanes, tag, bytes, length, queued) != STYXRPC_OK)
         {
             return 0;
         }
@@ -298,7 +299,7 @@ static int prepare(Fixture *fixture, const unsigned char *key,
         .batch_records = BURST, .reorder_window = BURST, .high_records = fixture->mode == AGE_PRESSURE ? 0 : BURST,
         .high_age_ms = fixture->mode == AGE_PRESSURE ? AGE_BOUND : 0, .retry_ms = 2000, .io_buffer_bytes = 913,
         .idle_ms = IDLE_MS, .recv = recv_message, .state = fixture};
-    if (fixture->mode == NO_PRESSURE ||
+    if (fixture->mode == NO_PRESSURE || fixture->mode == BYTE_PRESSURE ||
         (fixture->provider && (fixture->mode == REFUSAL || fixture->mode == MISSING_REPLY)))
     {
         config.high_records = 0;
@@ -316,7 +317,9 @@ static int prepare(Fixture *fixture, const unsigned char *key,
         config.retry_ms = 0;
     }
     fixture->lanes = styxrpc_message_lanes_create(&config);
-    if (!fixture->lanes || !styxrpc_message_lanes_types(fixture->lanes, fixture->original, 11, 12))
+    if (!fixture->lanes ||
+        !styxrpc_message_lanes_size_trigger(fixture->lanes, fixture->mode == BYTE_PRESSURE ? HEAVY_BODY : 0) ||
+        !styxrpc_message_lanes_types(fixture->lanes, fixture->original, 11, 12))
     {
         return 0;
     }

@@ -74,6 +74,15 @@ int styxrpc_message_lanes_parallel(StyxRpcMessageLanes *lanes, uint32_t max_lane
     size_t receive_bytes, uint32_t send_tag, StyxRpcMessageType *capability);
 
 
+/* EN: Configure an additional per-tag byte-pressure trigger before the first
+ * step. Zero disables it; a positive encoded-byte threshold must fit one
+ * configured batch. This is a scheduling threshold, never a message size quota.
+ * RU: Настроить дополнительный порог давления по байтам тега до первого step.
+ * Ноль выключает; положительный порог кодированных байтов должен помещаться
+ * в настроенный пакет. Это порог планирования, не предел размера сообщения. */
+int styxrpc_message_lanes_size_trigger(StyxRpcMessageLanes *lanes, size_t high_bytes);
+
+
 /* EN: Queue a copy on an allowed application tag at monotonic now_ms. OK owns the copy,
  * MORE means the byte budget is occupied, INVALID means invalid input or terminal error.
  * Owner thread only. No transport I/O. Keeps the same ordinal across retry and fallback.

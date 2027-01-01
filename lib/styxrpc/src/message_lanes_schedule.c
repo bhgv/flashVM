@@ -54,6 +54,31 @@ static StyxRpcStatus offer(StyxRpcMessageLanes *lanes, LaneTag *tag, uint64_t no
 }
 
 
+/* EN: Examine only the eligible prefix of this tag: unrelated tiny messages
+ * must not pressure it, and an unfit packet must not cause futile invitations.
+ * RU: Проверить только допустимый префикс тега: чужие мелкие сообщения
+ * не создают давление, пакет вне бюджета не вызывает пустых предложений. */
+static int size_pressure(const StyxRpcMessageLanes *lanes, const LaneTag *tag)
+{
+    if (!lanes->high_bytes)
+    {
+        return 0;
+    }
+    size_t total = 0;
+    uint32_t count = 0;
+    for (const LanePacket *packet = tag->head; packet && count < lanes->config.batch_records &&
+        packet->size <= lanes->config.batch_bytes - total; packet = packet->next, ++count)
+    {
+        total += packet->size;
+        if (total >= lanes->high_bytes)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Fill negotiated capacity with distinct ready tags in round-robin order.
  * RU: Заполнить согласованное число каналов готовыми тегами в кольцевом порядке. */
 static StyxRpcStatus schedule_batches(StyxRpcMessageLanes *lanes, uint64_t now_ms)
@@ -65,7 +90,7 @@ static StyxRpcStatus schedule_batches(StyxRpcMessageLanes *lanes, uint64_t now_m
     int count_pressure = lanes->config.high_records && lanes->queued_records >= lanes->config.high_records;
     int rtt_pressure = lanes->config.high_rtt_ms && now_ms <= lanes->rtt_until &&
         lanes->rtt_ms >= lanes->config.high_rtt_ms;
-    if (!count_pressure && !rtt_pressure && !lanes->config.high_age_ms)
+    if (!count_pressure && !rtt_pressure && !lanes->config.high_age_ms && !lanes->high_bytes)
     {
         return STYXRPC_MORE;
     }
@@ -83,7 +108,7 @@ static StyxRpcStatus schedule_batches(StyxRpcMessageLanes *lanes, uint64_t now_m
         }
         int age_pressure = lanes->config.high_age_ms && now_ms >= tag->head->queued_ms &&
             now_ms - tag->head->queued_ms >= lanes->config.high_age_ms;
-        if ((count_pressure && tag->head->next) || age_pressure || rtt_pressure)
+        if ((count_pressure && tag->head->next) || age_pressure || rtt_pressure || size_pressure(lanes, tag))
         {
             StyxRpcStatus queued = offer(lanes, tag, now_ms);
             if (queued == STYXRPC_INVALID)
