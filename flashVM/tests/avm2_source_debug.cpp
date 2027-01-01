@@ -397,23 +397,32 @@ bool await(FVM_Context *context, FVM_Object *guest, const char *name, double exp
 
 #include "avm2_project_debug.inc"
 #include "avm2_project_locals.inc"
+#include "avm2_steps_debug.inc"
 
 }
 
 
-/* EN: Read a Flex debug SWF and a marked SWF produced by DisVM.
- * RU: Прочитать отладочный SWF Flex и размеченный SWF из DisVM. */
+/* EN: Run the self-contained Steps regression with no arguments. With
+ * fixture paths, run the Flex and DisVM checks. Return failure on mismatch.
+ * RU: Без аргументов проверить шаги в Steps. При передаче путей проверить
+ * ролики Flex и DisVM. При расхождении вернуть код ошибки. */
 int main(int argc, char **argv)
 {
-    if (argc < 3 || argc > 5)
+    if (argc == 2 || argc > 5)
     {
-        return argc == 1 ? 77 : EXIT_FAILURE;
+        return EXIT_FAILURE;
     }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)
     {
         return EXIT_FAILURE;
+    }
+    if (argc == 1)
+    {
+        const bool passed = verify_steps(runtime);
+        fvm_runtime_destroy(runtime);
+        return passed ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     const bool conditions_only = !std::strcmp(argv[1], "--conditions");
     const bool benchmark = !std::strcmp(argv[1], "--benchmark-conditions");

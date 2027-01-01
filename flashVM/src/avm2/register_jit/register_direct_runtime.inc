@@ -174,9 +174,9 @@ static FVM_Result finish_draw(Invocation &state, int accepted)
  * RU: Удерживать аргументы до возврата функции. После начала операции
  * нельзя повторять поиск и вызов. Для исключений сохраняется исходная
  * позиция вызова, даже если операция заменила привязку. */
-FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor)
+FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor, const void *cells)
 {
-    typedef int (*DrawNumbers)(const FVM_Value *, RegisterDrawOutput *);
+    typedef int (*DrawNumbers)(const FVM_Value *, RegisterDrawOutput *, const void *);
     DrawNumbers evaluate = 0;
     RegisterDrawLeaf plan;
     if (descriptor & FVM_DRAW_LEAF_MARK)
@@ -220,7 +220,7 @@ FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor)
         std::memset(v, 0, sizeof(v));
         if (evaluate)
         {
-            if (!evaluate(locals, &output))
+            if (!evaluate(locals, &output, cells))
             {
                 return FVM_OK;
             }

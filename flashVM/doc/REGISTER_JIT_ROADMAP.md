@@ -13,9 +13,9 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3050
+## Remaining work after v0.3057
 
-1. Pass results from separately compiled loops to Graphics. Support computed
+1. Forward loop results across method returns to Graphics. Support computed
    receivers while preserving authored getters. Resume native execution after
    dynamic operations, including nonnumeric keys and indices with side effects.
    Verify exception handlers in the current method and source stops. Reduce
@@ -1832,6 +1832,27 @@ Linux x64 Release, 501 pairs per workload, 18,036 measurements. Builds alternate
 From the build directory run `./flashvm_tests_avm2_register_callee_bounds --benchmark-graphics-display` for 128 contours through the property or `--benchmark-graphics-forward` for a local pen. The [test](../tests/avm2_register_callee_bounds.cpp) prints the median of seven runs per mode. Through the property, entries increased from 369 to 817 at the same 7456 work units, winning 489 of 501 pairs. The four control cases show no gain. One shapes run covers 16 sets of five primitives.
 
 A further 151 pairs per new case after integration with v0.3048 used the same SWF. Interpreter, stack and register medians were 2.2303 / 2.1711 / 1.1370 ms for forward and 3.9985 / 3.9094 / 1.4399 ms for display. Paired speedups against v0.3044 register JIT were 1.049× and 2.488× respectively.
+
+### v0.3057 · Passing loop outputs to Graphics
+
+The [planner](../src/avm2/register_jit/register_draw_successor.inc) links the normal exit of a separately compiled loop to the start of a numeric Graphics site. The [x64 leaf](../src/avm2/register_jit/register_draw_loop.inc) loads a Number from the loop buffer into XMM with `movsd` or converts a signed Int32 with `cvtsi2sd`. Mixed cells have an eight-byte stride. Those reads bypass the AVM2 operand stack and redundant local type checks.
+
+The [runtime](../src/avm2/register_jit/register_loop_runtime.cpp) still commits visible locals to the frame. Only a complete exit without an intervening poll can use the link. Conditional writes, flags and aliases use frame values. A receiver or argument guard miss resumes at the original site after the loop. Other branches retain their own entry.
+
+[Checks](../tests/avm2_register_graphics.inc) compare pixels, results and work cutoffs. Run `flashvm_tests_avm2_register_callee_bounds --benchmark-graphics-loop` for the first three workloads. A separate instrumented run counted 116 linked entries per 128 contours for Int32, 116 for mixed lanes and 100 for shape.graphics with a post-loop assignment.
+
+Linux x64 Release, 128 contours per measurement, 501 pairs per case and mode, 18,036 measurements. A common driver alternated the v0.3050 JIT and this change, rotating mode order. Tab tests ran concurrently. Times are medians in ms. The last column gives the median paired ratio of previous to current register JIT time.
+
+| Workload | Interpreter | Stack | Register | Interp. / reg. | Stack / reg. | Previous / current |
+|---|---:|---:|---:|---:|---:|---:|
+| Int32 | 2.5413 | 2.4649 | 1.1400 | 2.229× | 2.162× | 1.0035× |
+| Number + Int32 | 2.6954 | 2.5778 | 1.1476 | 2.349× | 2.246× | 0.9977× |
+| shape.graphics | 3.1007 | 3.0371 | 1.2913 | 2.401× | 2.352× | 1.0194× |
+| String fallback | 2.6657 | 2.5671 | 1.3495 | 1.975× | 1.902× | 0.9974× |
+| Assignments | 2.2371 | 2.2004 | 1.1359 | 1.969× | 1.937× | 0.9884× |
+| No loop, shape.graphics | 4.1643 | 4.1445 | 1.4427 | 2.886× | 2.873× | 1.0248× |
+
+The first three workloads run 2.23–2.40 times faster than the interpreter. This run shows no consistent speedup over the previous register JIT.
 
 ## 2. Establish the shared porting contract
 

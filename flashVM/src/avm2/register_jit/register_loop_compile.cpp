@@ -338,7 +338,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, deferred_calls,
                                  loop.returns, loop.return_cell, loop.texts.size(),
                                  !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size(),
-                                 0, 0, loop.indexed, 0, loop.sliced};
+                                 0, 0, loop.indexed, 0, loop.sliced, 0};
     /* EN: Verification appends marks in body order. An inherited line has no stop
      * at this opcode. A debugfile change may clear the source before the region ends.
      * RU: Верификатор добавляет метки по порядку тела. Наследование строки не создаёт

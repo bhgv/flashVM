@@ -4,33 +4,6 @@
  */
 
 
-/* EN: Select real contours, typed defaults, dynamic rebinding or admission failures.
- * RU: Выбрать контуры, значения по умолчанию, подмену методов или отказ при входе. */
-enum PenCase
-{
-    PenLines,        /* Move, line, quadratic and cubic segments. */
-    PenExpressions,  /* Paired local and literal arguments in all four segments. */
-    PenDynamic,      /* A string in a pair must coerce through the original handler. */
-    PenChains,       /* Nested expressions and noncommutative operators. */
-    PenForward,      /* Dependent assignments, a redefinition and post-call consumers. */
-    PenDisplay,      /* The same operations through shape.graphics. */
-    PenDeopt,        /* Late string guard after speculative assignments. */
-    PenCaught,       /* Catch only the invalid lineTo and read both committed locals. */
-    PenCold,         /* First graphics access allocates the pen through the ordinary getter. */
-    PenPressure,     /* All eight saved registers, including the last disp8. */
-    PenSpill,        /* Nine writes keep the original bytecode path. */
-    PenShapes,       /* All five compound operations. */
-    PenStyles,       /* Both defaults, NaN and a consumed void result. */
-    PenRebound,      /* A replacement line handler inside a rectangle. */
-    PenFailure,      /* The second replacement line fails. */
-    PenCoerce,       /* A string coordinate still needs the ordinary call. */
-    PenNan,          /* Reject a non-finite local. */
-    PenOverflow,     /* Valid coordinates exceed the limit when added. */
-    PenArity,        /* Too few arguments for lineTo. */
-    PenVersion       /* A SWF 9 file cannot call cubicCurveTo. */
-};
-
-
 #include "avm2_register_graphics_body.inc"
 
 
@@ -216,6 +189,10 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0, 
             0xd2, 0x62, 14, 0x62, 9, 0x62, 10, 0x62, 11, 0x62, 12, 0x62, 13, 0x4f, 9, 6};
         append(code, segments);
     }
+    else if (test >= PenLoopWord && test <= PenLoopMiss)
+    {
+        loop_contour(code, test);
+    }
     else if (test == PenShapes)
     {
         if (!primitive || primitive == 1)
@@ -398,10 +375,11 @@ FVM_Result install_capture(FVM_Context *context, void *data)
 bool verify_pen_pixels(bool require)
 {
     unsigned int rounded_alpha = 0;
-    for (unsigned int primitive = 0; primitive <= 13; ++primitive)
+    for (unsigned int primitive = 0; primitive <= 17; ++primitive)
     {
         const PenCase cases[] = {PenLines, PenShapes, PenShapes, PenShapes, PenShapes, PenShapes,
-            PenExpressions, PenChains, PenForward, PenDisplay, PenDeopt, PenCold, PenPressure, PenSpill};
+            PenExpressions, PenChains, PenForward, PenDisplay, PenDeopt, PenCold, PenPressure, PenSpill,
+            PenLoopWord, PenLoopNumber, PenLoopDisplay, PenLoopMiss};
         const Bytes swf = pen_movie(cases[primitive], 1, primitive);
         PenSurface baseline = PenSurface();
         const Outcome ref = play(swf, Modes[0], 0, install_capture, &baseline);
@@ -449,7 +427,7 @@ bool verify_graphics_calls(bool require)
         return false;
     }
 #endif
-    const unsigned long entries[] = {7, 7, 6, 6, 6, 6, 5, 4, 6, 6, 6, 8, 4, 0, 0, 3, 0, 1, 0, 3};
+    const unsigned long entries[] = {7, 7, 6, 6, 6, 6, 5, 4, 6, 6, 6, 7, 6, 6, 5, 8, 4, 0, 0, 3, 0, 1, 0, 3};
     for (int id = PenLines; id <= PenVersion; ++id)
     {
         const PenCase test = static_cast<PenCase>(id);

@@ -204,7 +204,16 @@ bool fvm_debug_source_stop(FVM_Context *c, const FVM_Value *returned)
     if (frame->embedded_source)
     {
         FVM_DebugSourcePosition position;
-        return may_step && fvm_debug_current_source(c, &position) == FVM_OK &&
+        /* EN: A jump can land on a compiler-generated edge after a skipped
+         * return. Its inherited line describes the preceding code. Only an
+         * executed debugline starts a new line in the same frame. A return
+         * may still stop in the caller at the original call site.
+         * RU: Переход может попасть на служебное ребро за пропущенным return.
+         * Унаследованная строка относится к предыдущему коду. В том же кадре
+         * нужна исполненная debugline. При возврате можно остановиться на
+         * строке вызова в родительском кадре. */
+        return may_step && (frame != step.frame || frame->source_mark) &&
+            fvm_debug_current_source(c, &position) == FVM_OK &&
             (frame != step.frame || position.line != step.line || position.source_size != step.path_size ||
                 (position.source != step.path && memcmp(position.source, step.path, position.source_size)));
     }

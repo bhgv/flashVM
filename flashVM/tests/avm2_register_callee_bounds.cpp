@@ -226,6 +226,12 @@ int main(int argc, char **argv)
         return !swf.empty() && measure(swf, calls ? "compiled-field-call-loop-returns" : "compiled-field-loop-returns",
             calls ? "10550" : "56690", calls ? "8 calls" : "16 calls") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-loop") == 0)
+    {
+        return measure(pen_movie(PenLoopWord, 128), "loop-word", "24", "128 contours") &&
+            measure(pen_movie(PenLoopNumber, 128), "loop-number", "24", "128 contours") &&
+            measure(pen_movie(PenLoopDisplay, 128), "loop-display", "24", "128 contours") ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-forward") == 0)
     {
         return measure(pen_movie(PenForward, 128), "graphics-forward", "24", "128 contours") ? 0 : 1;

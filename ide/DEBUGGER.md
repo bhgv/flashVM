@@ -32,6 +32,7 @@ image can share a tab group, retaining each editor's draft and undo history.
 2. Click line number 16 in the AS editor or place the caret on that line and press **F9**. An outlined dot queues the point for the next launch of that exact text. Repeat to cancel. After changing code, set new points or undo the edit.
 3. Press **F5** or **Debug**. The dot turns solid red after the VM accepts the point. You can also add and remove points during debugging. Movie Watch reports refusals for lines without executable code.
 4. Return to the ordinary `Steps.as3` window. The arrow and yellow band mark line 12. Three presses of **F11** move through 13, 14 and 15. **F5** continues to 16. **Shift+F11** steps over a call. **Shift+F5** stops debugging.
+5. In [Steps.as3](as3/course/Steps.as3) set a breakpoint on the condition at line 26. With `done = 2` and `total = 3`, one source step goes straight to the division on line 29. Only `total <= 0` reaches `return 0` on line 27. To try that path, pass 0 as the second argument and start a fresh debug run.
 
 The editor scrolls once per new stop, keeping the caret and selection intact. Draft binding uses the launching slot and logical path, the admitted window generation and the exact compiled source. Changed text requires a fresh build. Queued points live in the window until submitted and are never written to disk.
 

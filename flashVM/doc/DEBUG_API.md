@@ -732,6 +732,8 @@ calls. Explicit action and source breakpoints still stop. Unmapped actions
 are skipped. A return permits a stop in the caller, including at the call's
 own source line.
 
+Within an ABC frame the [step check](../src/core/source_debug_points.inc) recognizes a line change only at an executed `debugline` mark. A compiler jump can inherit a line from a branch that was skipped. Offset breakpoints still work at that jump. The [Steps regression](../tests/avm2_steps_debug.inc) covers both branches and an explicit point on the first return in all three modes.
+
 Call on the context owner inside a breakpoint handler and return
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) from the handler to resume AVM1. The API borrows the context and
 returns [`FVM_OK`](../include/flashvm/flashvm.h#L44) for an armed step, [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) without any line

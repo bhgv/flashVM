@@ -39,7 +39,9 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 }
 
 
+#include "register_draw_loop.inc"
 #include "register_draw_x64.inc"
+#include "register_draw_successor.inc"
 
 
 /* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
@@ -47,7 +49,7 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
  * RU: Выбирать локальные операнды или числовые константы и прямого потребителя. При переходе
  * внутрь последовательности доступны все обычные метки команд. */
 bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const Instruction *code,
-                       const fvm_detail::vector<RegisterLoopGate> &gates,
+                       fvm_detail::vector<RegisterLoopGate> &gates,
                        fvm_detail::vector<RegisterDirectSite> &sites, size_t &actions, FVM_JitCode &parent)
 {
     register_x64::Bytes bytes;
@@ -132,6 +134,10 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
                 ++actions;
             }
         }
+    }
+    if (!gates.empty() && !sites.empty() && actions < FVM_JIT_MAX_ACTIONS)
+    {
+        link_draw_successors(movie, method, code, gates, sites, actions, parent, group, bytes);
     }
     if (group)
     {

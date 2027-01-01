@@ -89,11 +89,15 @@ size_t draw_prefix(const Instruction *code, const RegisterDirectSite &site, size
  * or a value with a metatable. Literal bits contain no managed addresses.
  * RU: Прочитать локальную переменную относительно rdi. Вернуть ноль при другом типе или
  * метатаблице. В биты константы не попадают адреса объектов сборщика. */
-bool draw_load(register_x64::Bytes &bytes, const Instruction &ins, unsigned int reg)
+bool draw_load(register_x64::Bytes &bytes, const Instruction &ins, unsigned int reg, DrawLoopInputs *inputs)
 {
     using namespace register_x64;
     if (ins.opcode == GetLocal)
     {
+        if (inputs && inputs->cells[ins.index])
+        {
+            return draw_cell(bytes, *inputs, ins.index, reg);
+        }
         if (ins.index >= FVM_INT32_MAX_LONG / sizeof(FVM_Value) || sizeof(FVM_ValueType) != sizeof(uint32_t))
         {
             return false;
@@ -143,6 +147,7 @@ struct DrawRegisters
     bool valid[FVM_DRAW_SAVED]; /* Value already guarded or computed. */
     unsigned int count; /* Assigned and read-only slots together. */
     bool forwarded; /* A consumer used a preceding assignment. */
+    DrawLoopInputs *inputs; /* Optional producer for the first read of a local. */
 };
 
 
@@ -242,7 +247,7 @@ bool draw_expression(register_x64::Bytes &bytes, const Instruction *code, size_t
                 draw_copy(bytes, live, slot, false);
                 regs.forwarded = regs.forwarded || slot < plan.stores;
             }
-            else if (!draw_load(bytes, ins, live))
+            else if (!draw_load(bytes, ins, live, regs.inputs))
             {
                 return false;
             }
@@ -296,13 +301,15 @@ void draw_store_high(register_x64::Bytes &bytes, unsigned int slot, size_t offse
 
 /* EN: Write only native arguments and final local values to the private result.
  * RU: Выгрузить в частный буфер только аргументы и конечные значения локальных переменных. */
-bool emit_draw_leaf(register_x64::Bytes &bytes, const Instruction *code, RegisterDrawLeaf &plan, const size_t *ends)
+bool emit_draw_leaf(register_x64::Bytes &bytes, const Instruction *code, RegisterDrawLeaf &plan,
+                    const size_t *ends, DrawLoopInputs *inputs)
 {
     using namespace register_x64;
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3};
     const unsigned char store[] = {0xf2, 0x0f, 0x11, 0x46}; /* movsd [rsi+disp8],xmm0 */
     const unsigned char done[] = {0xb8, 1, 0, 0, 0, FVM_JIT_RET}; /* mov eax,1, ret */
     DrawRegisters regs = {};
+    regs.inputs = inputs;
     size_t cursor = plan.first;
     append(bytes, entry);
     if (!draw_registers(regs, plan, code) || !draw_expression(bytes, code, cursor, plan.receiver, regs, plan, true))
@@ -334,7 +341,7 @@ bool emit_draw_leaf(register_x64::Bytes &bytes, const Instruction *code, Registe
         append(bytes, store);
         bytes.push_back(static_cast<unsigned char>(arg * sizeof(double)));
     }
-    if (plan.stores && !regs.forwarded)
+    if ((plan.stores && !regs.forwarded) || (inputs && !inputs->used))
     {
         return false;
     }
@@ -352,7 +359,8 @@ bool emit_draw_leaf(register_x64::Bytes &bytes, const Instruction *code, Registe
  * RU: Сохранить исходный вход к вызову при отказе длинного участка.
  * При ошибке компиляции не оставлять в коде незаконченные инструкции. */
 bool record_draw_leaf(FVM_JitCode &parent, FVM_JitCode *&group, register_x64::Bytes &bytes,
-                      const Instruction *code, RegisterDirectSite &site, size_t receiver, const size_t *ends)
+                      const Instruction *code, RegisterDirectSite &site, size_t receiver, const size_t *ends,
+                      DrawLoopInputs *inputs = 0)
 {
     const size_t start = bytes.size();
     RegisterDrawLeaf plan = {};
@@ -361,7 +369,7 @@ bool record_draw_leaf(FVM_JitCode &parent, FVM_JitCode *&group, register_x64::By
     plan.pen = static_cast<unsigned int>(site.pen);
     plan.entry = static_cast<unsigned int>(start);
     plan.receiver = static_cast<unsigned int>(receiver);
-    if (!emit_draw_leaf(bytes, code, plan, ends) || bytes.size() > FVM_JIT_MAX_CODE_BYTES)
+    if (!emit_draw_leaf(bytes, code, plan, ends, inputs) || bytes.size() > FVM_JIT_MAX_CODE_BYTES)
     {
         bytes.resize(start);
         return false;

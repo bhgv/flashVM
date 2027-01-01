@@ -1834,6 +1834,22 @@ The slowest changed register selection took 536.483 ms. [Capture](../../flashVM/
 
 A separate diagnostic session with 512 warm switches counted entries immediately before the [numeric_graphics call](../../flashVM/src/avm2/register_jit/register_direct_runtime.inc). The entire replay recorded 15,009 entries, including 2288 with forwarded assignments. None occurred between the second and last tab selections. This JIT path has no direct effect on presenting those cached images. With `FVM_GC_OWNER_TIMING=1`, validation in three GC acceptance passes took 12.135, 9.371 and 16.219 ms on the owner thread.
 
+## v0.3057 · Tab replay after linking loops to Graphics
+
+[SDL replay](../tests/check_as3_source_tabs.py) on Linux x64 Release with SDL dummy software rendering and DisVM JIT. Both builds used the same v0.3044 desktop and 1-line and 151-line files. We compared the player with the v0.3050 register JIT to the player with this change. Two sessions per build and mode reversed the build order. Each session included two warm-up clicks and 1024 measurements. All 12,288 switches reused a cached bitmap and kept the project rows visible. Builds and tests ran concurrently for part of the replay.
+
+Times in ms from sending the click to checking pixels. The first median is for the original player and the remaining columns are for the changed player.
+
+| Mode | Previous median | Median | p95 | p99 | Maximum |
+|---|---:|---:|---:|---:|---:|
+| Interpreter | 13.616 | 11.038 | 34.168 | 82.057 | 638.884 |
+| Stack JIT | 13.123 | 15.623 | 37.907 | 82.716 | 627.403 |
+| Register JIT | 15.213 | 15.257 | 43.661 | 122.569 | 822.480 |
+
+The interpreter to register median ratio was 0.724× and stack to register was 1.024×. The two previous to current register ratios were 0.950× and 1.018×. There was no consistent tab speedup.
+
+At the changed register peak, the [pixel check](../tests/paired-sdl-as3-project-switch.inc) recorded 822.480 ms. The interval from [capture](../../flashVM/src/styxrpc/player_view_damage_raster.inc) to [frame completion](../../flashVM/src/styxrpc/player_view.c) was 221.239 ms. The pixel check runs inside SDL presentation, bounding the time before capture at 601.241–628.989 ms. Capture took 137.048 ms, submission 1.315 ms, worker execution 54.278 ms and the wait for presentation 0.850 ms. The full SDL interval of 27.748 ms extends beyond the pixel check. GC capture and acceptance counters were unchanged in this interval. They increased in 21 of 2048 intervals, with a maximum combined delta of 72.383 ms. The trace cannot separate input processing from scheduling delays before capture.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

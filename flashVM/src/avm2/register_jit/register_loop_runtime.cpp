@@ -76,7 +76,7 @@ struct RegisterLoopFrame
 
     /* [GC:] EN: Resolve the typed call descriptor over the rooted activation in state.
      * RU: Разрешить типизированный вызов по descriptor на удерживаемом кадре state. */
-    static FVM_Result draw(Invocation &state, size_t descriptor);
+    static FVM_Result draw(Invocation &state, size_t descriptor, const void *cells = 0);
 
 
     /* [GC:] EN: Verify receivers and borrow live fields for this native entry.
@@ -92,7 +92,7 @@ struct RegisterLoopFrame
     /* [GC:] EN: Execute complete iterations and publish the resulting locals.
      * RU: Выполнить целые итерации и опубликовать результат в локальных слотах. */
     template <class Cell>
-    static void run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+    static FVM_Result run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                     unsigned long remaining, bool observed);
 
     /* [GC:] EN: Initialize cells and check inputs. On refresh, reload only
@@ -163,7 +163,7 @@ bool RegisterLoopFrame::admit_text(Invocation &state, const FVM_JitCode &child, 
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 template <class Cell>
-void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+FVM_Result RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                            unsigned long remaining, bool observed)
 {
     Cell words[RegisterLoopInlineWords];
@@ -174,54 +174,63 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         (!resolve_register_work(state.activation.locals_.begin(), child.source.begin(), header, required) ||
          required > remaining))
     {
-        return;
+        return FVM_OK;
     }
     const unsigned long quantum = FVM_AVM2_REGISTER_POLL_WORK;
     if ((header.returns || (observed && header.inline_cycles)) && required > quantum)
     {
         /* EN: Leave long counts to ordinary loop entry gates with their own checkpoints.
          * RU: Длинные циклы передать обычным входам с собственными контрольными точками. */
-        return;
+        return FVM_OK;
     }
+    fvm_detail::vector<Cell> expanded;
+    Cell *cells = words;
     try
     {
         fvm_detail::vector<RegisterBoundField> expanded_fields(header.fields > RegisterLoopInlineFields ? header.fields : 0);
         RegisterBoundField *fields = expanded_fields.empty() ? inline_fields : expanded_fields.begin();
         if ((header.fields || header.calls || header.borrows) && !admit(state, child, header, fields))
         {
-            return;
+            return FVM_OK;
         }
         fvm_detail::vector<RegisterTextView> expanded_texts(header.texts > RegisterLoopInlineTexts ? header.texts : 0);
         RegisterTextView *texts = expanded_texts.empty() ? inline_texts : expanded_texts.begin();
         unsigned long text_work = 0;
         if (header.texts && !admit_text(state, child, header, texts, remaining, text_work))
         {
-            return;
+            return FVM_OK;
         }
         const unsigned long iteration = header.branching ? required : header.maximum_work.fixed + text_work;
         const unsigned long slice = observed ? std::min(remaining, std::max(quantum, iteration)) : remaining;
         const unsigned long budget = header.branching ? slice : header.once ? 1 : slice / iteration;
-        if (header.words <= sizeof(words) / sizeof(*words))
+        if (header.words > RegisterLoopInlineWords)
         {
-            if (capture(state, child, header, words, fields))
-            {
-                execute(state, child, header, words, fields, texts, budget, text_work, required);
-            }
+            expanded.resize(header.words);
+            cells = expanded.begin();
         }
-        else
+        if (!capture(state, child, header, cells, fields))
         {
-            fvm_detail::vector<Cell> expanded(header.words);
-            if (capture(state, child, header, expanded.begin(), fields))
-            {
-                execute(state, child, header, expanded.begin(), fields, texts, budget, text_work, required);
-            }
+            return FVM_OK;
         }
+        execute(state, child, header, cells, fields, texts, budget, text_work, required);
     }
     catch (const std::bad_alloc &)
     {
         /* EN: The original handlers remain available after scratch allocation failure.
          * RU: При нехватке памяти для буфера остаются доступны штатные обработчики. */
+        return FVM_OK;
     }
+    /* [GC:] EN: The frame is now authoritative. Only a complete exit with no
+     * intervening checkpoint may consume the numeric cells. Keep native effects
+     * outside the speculative allocation handler so an error cannot replay them.
+     * RU: Кадр уже обновлён. Читать числа можно только после полного выхода
+     * без промежуточного опроса. Нативный вызов вынесен из обработки ошибок
+     * подготовки, чтобы отказ не приводил к повтору эффекта. */
+    if (header.draw && !observed && state.condition && state.next == header.exit)
+    {
+        return draw(state, header.draw, cells);
+    }
+    return FVM_OK;
 }
 
 
@@ -283,11 +292,11 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
         }
         if (header.binary64)
         {
-            RegisterLoopFrame::run<double>(state, child, header, remaining, observed);
+            status = RegisterLoopFrame::run<double>(state, child, header, remaining, observed);
         }
         else
         {
-            RegisterLoopFrame::run<int32_t>(state, child, header, remaining, observed);
+            status = RegisterLoopFrame::run<int32_t>(state, child, header, remaining, observed);
         }
         if (state.returned)
         {
