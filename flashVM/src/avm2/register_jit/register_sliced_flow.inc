@@ -63,10 +63,82 @@ void queue_sliced_definitions(size_t target, const size_t *defined, size_t width
 }
 
 
-/* EN: Find numeric input guards by propagating the intersection of executed
- * definitions. A later predecessor can remove a definition and reopen a block.
- * RU: Найти входные проверки по пересечению определений. Поздний предшественник
- * может убрать определение и потребовать повторного просмотра блока. */
+/* EN: Record local reads that need an entry value and mark the writing
+ * blocks. On entry, defined contains the intersection from all predecessors.
+ * RU: Отметить читаемые входные слоты и блоки записей. В defined приходит
+ * пересечение определений от предшественников. */
+bool scan_sliced_locals(RegisterLowering &state, size_t index, size_t width, size_t *defined,
+                        fvm_detail::vector<size_t> &writers)
+{
+    RegisterLoop &loop = state.loop;
+    const RegisterBlock &block = loop.blocks[index];
+    const size_t start = index ? loop.blocks[index - 1].end : 0;
+    const size_t scan = 3 * width + block.end - start;
+    if (scan > state.scan_left)
+    {
+        return false;
+    }
+    state.scan_left -= scan;
+    for (size_t i = start; i < block.end; ++i)
+    {
+        const RegisterInstruction &op = loop.instructions[i];
+        if ((op.opcode == RegisterRead || op.opcode == RegisterWrite) && loop.homes[op.home].source == LocalSource)
+        {
+            size_t &bits = defined[op.home / DefinitionWordBits];
+            const size_t bit = static_cast<size_t>(1) << (op.home % DefinitionWordBits);
+            if (op.opcode == RegisterWrite)
+            {
+                bits |= bit;
+                record_register_writer(writers[op.home], index);
+            }
+            else if (!(bits & bit))
+            {
+                loop.homes[op.home].read_before_write = true;
+            }
+        }
+    }
+    return true;
+}
+
+
+/* EN: Visit closed forward blocks in bytecode order after all their
+ * predecessors have contributed definitions.
+ * RU: Обойти прямые блоки по порядку ABC после учёта всех предшественников. */
+bool sliced_forward_inputs(RegisterLowering &state, size_t width, fvm_detail::vector<size_t> &incoming,
+                            fvm_detail::vector<unsigned char> &seen, fvm_detail::vector<size_t> &writers)
+{
+    const RegisterLoop &loop = state.loop;
+    const size_t count = loop.blocks.size();
+    seen[0] = 1;
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (!seen[i])
+        {
+            continue;
+        }
+        size_t *const defined = incoming.begin() + i * width;
+        const RegisterBlock &block = loop.blocks[i];
+        if (block.taken <= i || !scan_sliced_locals(state, i, width, defined, writers))
+        {
+            return false;
+        }
+        if (block.taken < count)
+        {
+            join_register_definitions(block.taken, defined, width, incoming, seen);
+        }
+        if (block.condition.left != NoRegisterValue && block.next < count)
+        {
+            join_register_definitions(block.next, defined, width, incoming, seen);
+        }
+    }
+    return true;
+}
+
+
+/* EN: Find entry inputs by intersecting the definitions on executed paths.
+ * A backwards edge can remove a definition and reopen an earlier block.
+ * RU: Найти входные значения по пересечению определений путей. Обратное
+ * ребро может убрать определение и снова открыть ранний блок. */
 bool sliced_inputs(RegisterLowering &state, fvm_detail::vector<size_t> &writers)
 {
     RegisterLoop &loop = state.loop;
@@ -84,8 +156,14 @@ bool sliced_inputs(RegisterLowering &state, fvm_detail::vector<size_t> &writers)
             loop.homes[home].read_before_write = false;
         }
     }
-    fvm_detail::vector<size_t> incoming(count * width), defined(width), pending(1);
-    fvm_detail::vector<unsigned char> seen(count), queued(count);
+    fvm_detail::vector<size_t> incoming(count * width);
+    fvm_detail::vector<unsigned char> seen(count);
+    if (state.forward_receivers)
+    {
+        return sliced_forward_inputs(state, width, incoming, seen, writers);
+    }
+    fvm_detail::vector<size_t> defined(width), pending(1);
+    fvm_detail::vector<unsigned char> queued(count);
     seen[0] = queued[0] = 1;
     while (!pending.empty())
     {
@@ -93,33 +171,11 @@ bool sliced_inputs(RegisterLowering &state, fvm_detail::vector<size_t> &writers)
         pending.pop_back();
         queued[index] = 0;
         const RegisterBlock &block = loop.blocks[index];
-        const size_t start = index ? loop.blocks[index - 1].end : 0;
-        const size_t scan = 3 * width + block.end - start;
-        if (scan > state.scan_left)
-        {
-            return false;
-        }
-        state.scan_left -= scan;
         const size_t *const input = incoming.begin() + index * width;
         std::copy(input, input + width, defined.begin());
-        for (size_t i = start; i < block.end; ++i)
+        if (!scan_sliced_locals(state, index, width, defined.begin(), writers))
         {
-            const RegisterInstruction &op = loop.instructions[i];
-            if ((op.opcode == RegisterRead || op.opcode == RegisterWrite) &&
-                loop.homes[op.home].source == LocalSource)
-            {
-                size_t &bits = defined[op.home / DefinitionWordBits];
-                const size_t bit = static_cast<size_t>(1) << (op.home % DefinitionWordBits);
-                if (op.opcode == RegisterWrite)
-                {
-                    bits |= bit;
-                    record_register_writer(writers[op.home], index);
-                }
-                else if (!(bits & bit))
-                {
-                    loop.homes[op.home].read_before_write = true;
-                }
-            }
+            return false;
         }
         if (block.taken < count)
         {
@@ -188,6 +244,60 @@ void sliced_writes(RegisterLowering &state, const fvm_detail::vector<size_t> &wr
 }
 
 
+/* EN: Put a checkpoint at a forward successor whose longest remaining
+ * passage would exceed the native work quantum. Later checkpoints may
+ * shorten a reservation already computed for another predecessor.
+ * RU: Поставить контрольную точку на прямом преемнике, если оставшийся
+ * проход не помещается в квант. Поздняя отметка может укоротить уже
+ * рассчитанный резерв другого предшественника. */
+bool reserve_forward_passages(RegisterLoop &loop, const fvm_detail::vector<size_t> &leaders)
+{
+    const size_t count = loop.blocks.size();
+    fvm_detail::vector<size_t> forward(count + 1);
+    loop.slices.resize(count);
+    for (size_t i = count; i; --i)
+    {
+        const size_t index = i - 1;
+        const RegisterBlock &block = loop.blocks[index];
+        if (!block.work)
+        {
+            continue;
+        }
+        if (block.taken <= index || block.extra_work.expression ||
+            block.work > FVM_AVM2_REGISTER_POLL_WORK ||
+            block.extra_work.fixed > FVM_AVM2_REGISTER_POLL_WORK - block.work)
+        {
+            return false;
+        }
+        const size_t work = block.work + block.extra_work.fixed;
+        const size_t room = FVM_AVM2_REGISTER_POLL_WORK - work;
+        const size_t targets[] = {block.taken, block.condition.left != NoRegisterValue ? block.next : count};
+        size_t tail = 0;
+        for (size_t edge = 0; edge < 2; ++edge)
+        {
+            const size_t target = targets[edge];
+            if (target == count)
+            {
+                continue;
+            }
+            RegisterSlice &slice = loop.slices[target];
+            if (forward[target] > room)
+            {
+                slice.pc = static_cast<unsigned int>(leaders[target]);
+                slice.work = forward[target];
+            }
+            if (!slice.work)
+            {
+                tail = std::max(tail, forward[target]);
+            }
+        }
+        forward[index] = work + tail;
+    }
+    loop.maximum_work.fixed = forward[0];
+    return loop.maximum_work.fixed != 0;
+}
+
+
 /* EN: Compute the longest forward passage from each backwards destination.
  * RU: Вычислить самый длинный прямой проход от каждой цели обратного перехода. */
 bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_t> &leaders)
@@ -197,6 +307,15 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
     if (!sliced_inputs(state, writers))
     {
         return false;
+    }
+    if (state.forward_receivers)
+    {
+        if (!reserve_forward_passages(loop, leaders))
+        {
+            return false;
+        }
+        sliced_writes(state, writers);
+        return true;
     }
     const size_t count = loop.blocks.size();
     fvm_detail::vector<size_t> forward(count + 1);

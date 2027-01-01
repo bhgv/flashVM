@@ -27,10 +27,12 @@ void record_entry(unsigned char &count)
 }
 
 
-/* EN: Record all control entries indexed by PC in the verified method.
- * RU: Записать все точки входа по номеру команды проверенного метода. */
+/* EN: Record control entries and separately mark destinations of back edges
+ * so a forward call graph can start at the entry used on every iteration.
+ * RU: Записать точки входа и отдельно отметить цели обратных рёбер,
+ * чтобы прямой граф вызовов начинался со входа каждой итерации. */
 void control_entries(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
-                     fvm_detail::vector<unsigned char> &entries)
+                     fvm_detail::vector<unsigned char> &entries, fvm_detail::vector<unsigned char> &back_entries)
 {
     for (size_t i = method.handlers; i < method.handlers + method.handler_count; ++i)
     {
@@ -43,12 +45,21 @@ void control_entries(const FVM_AVM2Movie &movie, const Method &method, const Ins
         {
             for (size_t j = ins.index; j < ins.index + ins.arguments; ++j)
             {
-                record_entry(entries[movie.switch_targets[j]]);
+                const size_t target = movie.switch_targets[j];
+                record_entry(entries[target]);
+                if (target <= i)
+                {
+                    back_entries[target] = 1;
+                }
             }
         }
         else if (is_relative_branch(ins.opcode))
         {
             record_entry(entries[ins.index]);
+            if (ins.index <= i)
+            {
+                back_entries[ins.index] = 1;
+            }
         }
     }
 }
@@ -293,15 +304,15 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
 {
     size_t code_left = FVM_JIT_MAX_CODE_BYTES - fvm_jit_retained_bytes(&parent);
     size_t scan_left = FVM_JIT_MAX_ACTIONS;
-    fvm_detail::vector<unsigned char> entries(method.length);
-    control_entries(movie, method, operations, entries);
+    fvm_detail::vector<unsigned char> entries(method.length), back_entries(method.length);
+    control_entries(movie, method, operations, entries, back_entries);
     fvm_detail::vector<size_t> by_local(method.locals);
     std::fill(by_local.begin(), by_local.end(), NoRegisterValue);
     if (emit_return_body(movie, method, operations, parent, gates, by_local, scan_left, available_actions, code_left))
     {
         return;
     }
-    compile_forward_calls(movie, method, operations, parent, gates, by_local, available_actions, code_left);
+    compile_forward_calls(movie, method, operations, parent, gates, back_entries, by_local, available_actions, code_left);
     size_t first = 0;
     while (first + 1 < method.length && available_actions && scan_left && code_left)
     {

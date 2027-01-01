@@ -24,6 +24,18 @@ try
         return RegisterLoopFrame::capture(state, child, header, words, fields, true);
     }
     const unsigned char *const homes = child.source.begin() + sizeof(header);
+    if (header.forward_calls)
+    {
+        for (size_t i = 0; i < header.homes; ++i)
+        {
+            RegisterHome home;
+            std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
+            if (home.source == BooleanSource)
+            {
+                words[i + 1] = 0;
+            }
+        }
+    }
     const unsigned char *const layouts = homes + header.homes * sizeof(RegisterHome);
     for (size_t i = 0; i < header.fields; ++i)
     {
@@ -51,7 +63,7 @@ catch (const std::bad_alloc &)
  * завершённый проход переносит исполненные записи перед опросом работника,
  * GC и отладчика. Отказ следующего прохода сохраняет опубликованный кадр. */
 template <class Cell>
-FVM_Result run_sliced_return(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+FVM_Result run_sliced_region(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                              size_t first, const void *gc_frame)
 {
     FVM_Context &context = *state.context;
@@ -103,14 +115,15 @@ FVM_Result run_sliced_return(Invocation &state, const FVM_JitCode &child, const 
         {
             return context.worker ? register_slice_checkpoint(state, state.next, gc_frame) : FVM_OK;
         }
-        if (previous == context.avm1_steps)
+        if (state.condition || previous == context.avm1_steps)
         {
             return FVM_OK;
         }
         const FVM_Result status = register_slice_checkpoint(state, state.next, gc_frame);
         const unsigned char *outcome = reinterpret_cast<const unsigned char *>(words);
         const bool missed = header.indexed && outcome[sizeof(uint32_t)] != 0;
-        if (status != FVM_OK || missed || !register_slice_allowed(state, header, first))
+        if (status != FVM_OK || missed || !register_slice_allowed(state, header, first) ||
+            (header.forward_calls && (context.avm2_trace_level || fvm_sampler_active(context))))
         {
             return status;
         }

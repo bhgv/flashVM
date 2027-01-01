@@ -2090,6 +2090,32 @@ Per-run medians in execution order. Each cell has 1,008 clicks.
 | v0.3103 | 14.347 | 14.463 | 13.938 |
 | v0.3093 | 17.136 | 16.502 | 16.614 |
 
+## v0.3110 · x64 resumable forward call graphs
+
+The [same tab replay](../tests/check_as3_source_tabs.py) alternated the 151-line /Entry.as3 and the one-line /tools/scale.as3. Linux x64 Release, software SDL, NO_MEDIA. DisVM, the v0.3066 AS3 workspace and the rest of the application were identical. The tested register generators were v0.3103 and v0.3110. Modes changed before each file pair. The run order was A B B A. All 12,096 retained clicks matched the expected image. Times in ms from injected click to image check.
+
+| Build | Mode | Clicks | Median | p95 | p99 | Maximum | Interpreter / mode |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v0.3103 | Interpreter | 2016 | 14.189 | 48.297 | 103.917 | 524.507 | 1.000× |
+| v0.3103 | Stack | 2016 | 13.749 | 50.269 | 96.799 | 386.689 | 1.032× |
+| v0.3103 | Register | 2016 | 13.467 | 50.738 | 114.100 | 555.693 | 1.054× |
+| v0.3110 | Interpreter | 2016 | 13.522 | 49.238 | 154.129 | 1311.875 | 1.000× |
+| v0.3110 | Stack | 2016 | 13.760 | 50.589 | 149.965 | 659.510 | 0.983× |
+| v0.3110 | Register | 2016 | 14.223 | 52.983 | 102.692 | 546.413 | 0.951× |
+
+Per-run medians in execution order. Each cell has 1,008 clicks.
+
+| Build | Interpreter, ms | Stack, ms | Register, ms |
+|---|---:|---:|---:|
+| v0.3103 | 15.415 | 14.998 | 14.545 |
+| v0.3110 | 12.867 | 12.936 | 13.559 |
+| v0.3110 | 14.265 | 14.733 | 14.963 |
+| v0.3103 | 12.581 | 12.360 | 12.503 |
+
+New compilations were counted within input processing. The warm series recorded 0, 0, 0 across the three modes in table order. Event processing took 1232.835 ms in the slowest interpreter click, including 623.311 ms in MouseDown. MouseDown and capture GC counters reported 0 ms.
+
+A diagnostic run without signal sampling retained 3024 clicks. On the slowest MouseDown in stack mode, event delivery took 250.434 of the 250.492 ms. Path capture took 0.001 ms and event preparation took 0.057 ms.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

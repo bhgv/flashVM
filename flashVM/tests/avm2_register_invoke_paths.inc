@@ -41,3 +41,21 @@ void invoke_forward_path(Bytes &code, InvokeCase test)
         0x62, 5, 0x62, 6, 0x44, 1, 3, 0x63, 7};
     append(code, tail);
 }
+
+
+/* EN: Carry the fractional accumulator across a span that exceeds one native
+ * work quantum. Locals 3 and 11 hold branch parity and the outer loop count.
+ * RU: Сохранить дробную сумму в участке длиннее машинного кванта работы.
+ * Локальные 3 и 11 хранят чётность ветвления и повторы внешнего цикла. */
+void invoke_resumed_paths(Bytes &code, InvokeCase test)
+{
+    const InvokeCase diamond = test == InvokeResumeNaN ? InvokeForwardNaN : InvokeForwardZero;
+    for (size_t i = 0; i < 136; ++i)
+    {
+        invoke_forward_path(code, diamond);
+        const unsigned char accumulate[] = {0x62, 10, 0x62, 7, 0xa0, 0x63, 10, 0xc2, 3};
+        append(code, accumulate);
+    }
+    const unsigned char publish[] = {0x62, 10, 0x63, 7};
+    append(code, publish);
+}

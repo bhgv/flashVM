@@ -16,7 +16,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     {
         return false;
     }
-    if (loop.sliced && !repeats && !loop.indexed)
+    if (loop.sliced && !repeats && !loop.indexed && !state.forward_receivers)
     {
         return false;
     }

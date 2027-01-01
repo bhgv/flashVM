@@ -13,12 +13,11 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3103
+## Remaining work after v0.3110
 
-1. Carry live locals and the exact bytecode position across checkpoints in
-   longer caller graphs. Support computed receivers and account for getters
-   and user conversions. Resume long pure loops and measure cold compilation
-   of methods with fields.
+1. Support computed receivers and account for getters and user conversions.
+   Carry inlined call state through loop checkpoints and extend mixed regions
+   with loops and field operations. Measure cold compilation of hot methods.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -2003,6 +2002,25 @@ A separate series ran 8,192 iterations per sample. There were 121 pairs per scen
 | Fallthrough arm | 24.049 | 24.567 | 6.407 | 1.19× |
 | NaN arm | 24.845 | 27.651 | 5.887 | 0.88× |
 | Control without an internal branch | 33.988 | 31.519 | 8.207 | 1.00× |
+
+### v0.3110 · Long x64 call graphs
+
+[Selection](../src/avm2/register_jit/register_forward_calls.inc) finds regions with branches and scalar calls. A back-edge destination bounds selection, so later iterations can use the native loop body entry. Short graphs use the original ABC poll interval.
+
+[Lowering](../src/avm2/register_jit/register_sliced_flow.inc) computes live inputs from all predecessors and splits a long graph into passages of at most 4096 guest instructions, including inlined calls. At a checkpoint the [runner](../src/avm2/register_jit/register_loop_resume.inc) publishes executed assignments and the next PC, retains numeric cells and rechecks call bindings before resuming. Debugger activation or insufficient work transfers control to ordinary dispatch at that position.
+
+The test graph contains 136 successive diamonds. It checks fractional sums, skipped stores on NaN, fallback after debugger activation and work cutoffs around the checkpoint. Across eight repetitions, register region entries fell from 2184 to 17 for alternating branches and from 2425 to 25 on NaN. [Tests](../tests/avm2_register_resume_paths.inc).
+
+Two Linux x64 Release builds and three modes alternated on one CPU. The series with 8 and 64 repetitions used 601 and 181 pairs per scenario and mode, for 14,076 measurements. Medians are in ms. The last column gives the median of paired register JIT v0.3103/current ratios.
+
+| Repeats | Case | Interpreter | Stack | Register | I / R | S / R | Previous R / current R |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 8 | Alternating arms | 2.8878 | 2.9974 | 0.0831 | 34.77× | 36.09× | 14.63× |
+| 8 | Unordered NaN arm | 2.7542 | 2.8525 | 0.0876 | 31.44× | 32.57× | 10.48× |
+| 8 | Short control | 0.0337 | 0.0459 | 0.0631 | 0.53× | 0.73× | 0.99× |
+| 64 | Alternating arms | 22.7902 | 22.2378 | 0.4511 | 50.52× | 49.30× | 16.37× |
+| 64 | Unordered NaN arm | 22.0581 | 22.5091 | 0.5169 | 42.67× | 43.55× | 10.97× |
+| 64 | Short control | 0.2056 | 0.2102 | 0.1119 | 1.84× | 1.88× | 0.95× |
 
 ## 2. Establish the shared porting contract
 

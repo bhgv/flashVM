@@ -147,7 +147,7 @@ struct RegisterLoopFrame
                         Cell *words, const RegisterBoundField *fields, bool refresh = false);
 
     /* [GC:] EN: Execute with a prepared cell buffer. The last native argument is
-     * a reservation for ordinary loops or a resume marker for sliced returns.
+     * a reservation for ordinary loops or a resume marker for sliced regions.
      * RU: Исполнить код с готовыми ячейками. Последний машинный аргумент хранит
      * резерв обычного цикла либо метку продолжения метода с порциями. */
     template <class Cell>
@@ -303,7 +303,7 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     const FVM_JitCode &child = *block.code;
     RegisterLoopHeader header;
     std::memcpy(&header, child.source.begin(), sizeof(header));
-    if (header.forward_calls && (!direct_interval(state, header.exit - block.offset) ||
+    if (header.forward_calls && ((!header.sliced && !direct_interval(state, header.exit - block.offset)) ||
         context->avm2_trace_level || fvm_sampler_active(*context) || !fvm_gc_background_slice_allowed(context)))
     {
         return FVM_OK;
@@ -327,8 +327,8 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
             return status;
         }
         return header.binary64 ?
-            run_sliced_return<double>(state, child, header, block.offset, gc_frame) :
-            run_sliced_return<int32_t>(state, child, header, block.offset, gc_frame);
+            run_sliced_region<double>(state, child, header, block.offset, gc_frame) :
+            run_sliced_region<int32_t>(state, child, header, block.offset, gc_frame);
     }
     while (status == FVM_OK && register_slice_allowed(state, header, block.offset))
     {

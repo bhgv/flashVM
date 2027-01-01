@@ -35,7 +35,9 @@ enum InvokeCase
     InvokeForwardZero = InvokeCount, /* First round takes the fallthrough arm. */
     InvokeForwardOne,   /* First round keeps the previous value of slot 9. */
     InvokeForwardNaN,   /* Unordered branch joins the same numeric local. */
-    InvokeForwardMiss   /* The post-join call uses a rooted string numerically. */
+    InvokeForwardMiss,  /* The post-join call uses a rooted string numerically. */
+    InvokeResumePaths,  /* A long chain of alternating diamonds carries a fractional sum. */
+    InvokeResumeNaN     /* An unordered branch skips the optional local store in every diamond. */
 };
 
 
@@ -70,6 +72,7 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
         u30(abc, i);
     }
     const bool chain = test == InvokeLoopChain;
+    const bool resumed = test >= InvokeResumePaths;
     const bool drawing = invoke_drawing(test);
     const unsigned char runtime_name[] = {0x1b, 1};
     const unsigned char methods[] = {0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0};
@@ -103,6 +106,11 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
     {
         const unsigned char string[] = {0x2c, 8, 0x63, 9};
         append(code, string);
+    }
+    if (resumed)
+    {
+        const unsigned char totals[] = {0x24, 1, 0x24, 2, 0xa3, 0x63, 10, 0x24, 0, 0x63, 11};
+        append(code, totals);
     }
     size_t fault = 0;
     const size_t head = code.size();
@@ -197,6 +205,10 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
                                       1, 0x63, 7};
         append(code, call);
     }
+    else if (resumed)
+    {
+        invoke_resumed_paths(code, test);
+    }
     else if (test >= InvokeForwardZero)
     {
         invoke_forward_path(code, test);
@@ -242,8 +254,16 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
             link(code, end, code.size());
         }
     }
-    const unsigned char next[] = {0xc2, 3, 0xd3};
-    append(code, next);
+    if (resumed)
+    {
+        const unsigned char next[] = {0xc2, 11, 0x62, 11};
+        append(code, next);
+    }
+    else
+    {
+        const unsigned char next[] = {0xc2, 3, 0xd3};
+        append(code, next);
+    }
     repeat(code, head, rounds);
     if (test >= InvokeForwardZero)
     {
@@ -268,7 +288,7 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
         const unsigned char recover[] = {0x63, 7, 0xd0, 0x30, 0x5d, 1, 0x62, 7, 0x4f, 1, 1, 0x47};
         append(code, recover);
     }
-    body(abc, 0, 9, 10, 0, 1, &code[0], code.size());
+    body(abc, 0, 9, resumed ? 12 : 10, 0, 1, &code[0], code.size());
     if (test == InvokeThrow)
     {
         abc.resize(abc.size() - 2);

@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3110 · Long x64 call graphs.** Live numbers and the ABC position survive native checkpoints. Loop re-entry uses the same graph. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
+
 **0.3109 · IDE.** [Acclaim AMC motion for SMD and GLB](../ide/tutorials/viewer-motion.md). Load full XYZ tracks from the shared file picker. Generate two independent AMC clips per rig.
 
 **0.3108 · IDE.** [Snowy owl and flying fox](../ide/as3/models/README.md). Use two original wing rigs to compare delayed wingtip motion in steady flight and a banked turn.
