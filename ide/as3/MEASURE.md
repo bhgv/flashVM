@@ -2116,6 +2116,36 @@ New compilations were counted within input processing. The warm series recorded 
 
 A diagnostic run without signal sampling retained 3024 clicks. On the slowest MouseDown in stack mode, event delivery took 250.434 of the 250.492 ms. Path capture took 0.001 ms and event preparation took 0.057 ms.
 
+## v0.3116 · Tab MouseDown and numeric Array keys
+
+A 185.480 ms event contained a single `DesktopView.beginDrag` listener and 18 AS3 activations. Delivery to that listener took 182.162 ms. Within the event, `RightShelf.expanded` took 77.978 ms and the exclusive `beginDrag` body took 55.112 ms. In another event a single object allocation took 40.297 ms of wall time. These are individual peaks. [Listener](DesktopView.as3) · [Delivery](../../flashVM/src/avm2/loader_events.cpp).
+
+A closed menu or an inside click exits `dismissOutside` before reading `Stage.focus`. x64 now combines the numeric read, operand copy and comparison emitted for the tab lookup. A separate instrumented series observed 423 completed native comparisons and 74 continuations after just the store. [Menu](SourceTabMenu.as3) · [x64 region](../../flashVM/src/avm2/register_jit/register_read_runtime.inc).
+
+Linux x64 Release, software SDL, NO_MEDIA. The same replay alternated /Entry.as3 (151 lines) and /tools/scale.as3 (one line). The VM comparison used v0.3110 with and without the changes from this release. Both IDE builds use the v0.3066 sources with the one menu edit in the candidate. The replay, DisVM and build settings are shared. Runs were ordered A B B A. All 14,640 clicks matched their image. After warmup, equal numbers of both files were retained per mode, for 14,280 measurements. Latencies are in ms from injected click to checked image. [Replay](../tests/check_as3_source_tabs.py).
+
+| Build | Mode | Clicks | Median | p95 | p99 | Maximum | Interpreter / mode | MouseDown p95 | MouseDown maximum |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v0.3110 | Interpreter | 2380 | 11.117 | 25.159 | 44.243 | 676.546 | 1.000× | 2.995 | 611.977 |
+| v0.3110 | Stack | 2380 | 11.258 | 27.137 | 52.621 | 426.352 | 0.987× | 3.253 | 97.304 |
+| v0.3110 | Register | 2380 | 11.207 | 27.411 | 49.431 | 531.900 | 0.992× | 3.299 | 339.995 |
+| v0.3116 | Interpreter | 2380 | 13.547 | 41.035 | 115.887 | 785.858 | 1.000× | 4.352 | 263.599 |
+| v0.3116 | Stack | 2380 | 13.908 | 37.678 | 82.349 | 968.266 | 0.974× | 4.139 | 315.750 |
+| v0.3116 | Register | 2380 | 13.749 | 40.690 | 100.327 | 871.733 | 0.985× | 4.363 | 293.758 |
+
+Per-run medians in execution order.
+
+| Build | Interpreter, ms | Stack, ms | Register, ms |
+|---|---:|---:|---:|
+| v0.3110 | 11.391 | 11.399 | 11.332 |
+| v0.3116 | 14.794 | 14.966 | 14.706 |
+| v0.3116 | 12.581 | 12.758 | 13.009 |
+| v0.3110 | 10.922 | 11.066 | 11.005 |
+
+The full-cycle median increased in all three modes. The register median increased by 22.7%. In the candidate, register mode took 1.5% longer than the interpreter at the median. The full replay did not reproduce the local comparison speedup.
+
+The VM-only replay used one prebuilt SWF in both builds and retained 2304 clicks. All 2,544 images matched. Medians in table mode order were 15.255 / 15.759 / 16.012 ms before and 13.852 / 13.846 / 14.523 ms after. The previous/current register median ratio was 1.10× and p95 increased from 44.55 to 45.73 ms.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

@@ -38,7 +38,7 @@ struct RegisterDirectSite
         {
             return 3;
         }
-        return !call && (leaf & FVM_READ_LOCAL) && (leaf & FVM_READ_BRANCH) ? 3 : 2;
+        return !call && (leaf & FVM_READ_LOCAL) && (leaf & (FVM_READ_BRANCH | FVM_READ_EQUAL)) ? 3 : 2;
     }
 };
 

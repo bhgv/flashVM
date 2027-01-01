@@ -107,12 +107,15 @@ package desktop {
         // RU: Закрыть по нажатию вне меню или Escape, убрав фокус с удаляемых строк.
         public function dismissOutside(target:*):Boolean {
             var panel:* = this.panel;
-            var screen:* = this.stage;
-            var button:* = this.trigger;
-            var focus:* = screen == null ? null : screen.focus;
-            if (panel == null || target == button || (target != null && target.parent == panel)) {
+            if (panel == null) {
                 return false;
             }
+            var button:* = this.trigger;
+            if (target == button || (target != null && target.parent == panel)) {
+                return false;
+            }
+            var screen:* = this.stage;
+            var focus:* = screen == null ? null : screen.focus;
             if (focus != null && focus.parent == panel) {
                 screen.focus = button;
             }

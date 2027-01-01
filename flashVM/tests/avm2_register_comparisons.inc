@@ -61,11 +61,12 @@ Bytes getter_movie(bool branch = false)
  * вычисленного числа с rhs либо NaN. */
 Bytes comparison_movie(unsigned long count, unsigned char op, bool unordered, unsigned char rhs = 11)
 {
+    const bool index_equal = op >= 6 && op <= 10;
     const unsigned char version[] = {16, 0, 46, 0, 0, 0, 2};
     Bytes abc(version, version + sizeof(version));
     number(abc, std::numeric_limits<double>::quiet_NaN());
     const unsigned char tables[] = {
-        3, 5, 't', 'r', 'a', 'c', 'e', 5, 's', 't', 'a', 'r', 't',
+        4, 5, 't', 'r', 'a', 'c', 'e', 5, 's', 't', 'a', 'r', 't', 2, '4', '2',
         2, 0x16, 0, 2, 1, 1, 3, 7, 1, 1, 0x1b, 1,
         1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1
     };
@@ -75,7 +76,7 @@ Bytes comparison_movie(unsigned long count, unsigned char op, bool unordered, un
     u30(code, count);
     const unsigned char setup[] = {0xd5, 0x21, 0xd6, 0x24, 0, 0xd7};
     append(code, setup);
-    if (op == 1)
+    if (op == 1 || index_equal)
     {
         const unsigned char array[] = {0x24, 42, 0x56, 1, 0xd6};
         append(code, array);
@@ -92,6 +93,37 @@ Bytes comparison_movie(unsigned long count, unsigned char op, bool unordered, un
     {
         const unsigned char get[] = {0xd2, 0xd3, 0x66, 2, 0x63, 4, 0x62, 4, 0x63, 5, 0x62, 5};
         append(code, get);
+    }
+    else if (index_equal)
+    {
+        /* EN: Exercise an own element, a hole, coercion and an ordinary
+         * named property. The temporary alias follows the indexed store.
+         * RU: Проверить элемент, пропуск, преобразование и именное
+         * свойство. Копия второго операнда следует за записью элемента. */
+        if (op == 7 || op == 9)
+        {
+            const unsigned char key[] = {0x24, static_cast<unsigned char>(op == 7 ? 1 : 0xff), 0xd7};
+            append(code, key);
+        }
+        if (op == 9)
+        {
+            const unsigned char named[] = {0xd2, 0xd3, 0x24, 42, 0x61, 2};
+            append(code, named);
+        }
+        if (op == 7)
+        {
+            const unsigned char null_right[] = {0x20, 0x63, 6};
+            append(code, null_right);
+        }
+        else
+        {
+            const unsigned char right[] = {static_cast<unsigned char>(op == 8 ? 0x2c : 0x24),
+                static_cast<unsigned char>(op == 8 ? 3 : op == 10 ? 41 : 42), 0x63, 6};
+            append(code, right);
+        }
+        const unsigned char compare[] = {0xd2, 0xd3, 0x66, 2, 0x63, 4, 0x62, 6, 0x63, 5,
+            0x62, 4, 0x62, 5, static_cast<unsigned char>(op == 6 || op == 10 ? 0xac : 0xab), 0x63, 7, 0x62, 7};
+        append(code, compare);
     }
     else if (op == 3 || op == 4 || op == 5)
     {
@@ -145,7 +177,7 @@ Bytes comparison_movie(unsigned long count, unsigned char op, bool unordered, un
     const unsigned char output[] = {0x5d, 1, 0x62, 7, 0x4f, 1, 1, 0x5d, 1, 0xd3, 0x4f, 1, 1,
         0x5d, 1, 0x62, 4, 0x4f, 1, 1, 0x5d, 1, 0x62, 5, 0x4f, 1, 1, 0x5d, 1, 0x62, 6, 0x4f, 1, 1, 0x47};
     append(code, output);
-    body(abc, 0, 2, 8, 0, 1, &code[0], code.size());
+    body(abc, 0, 3, 8, 0, 1, &code[0], code.size());
     return movie(abc, 0);
 }
 
@@ -158,7 +190,8 @@ bool compare_cutoffs(const Bytes &swf, unsigned int id, bool cutoffs, bool requi
 {
     Result full = Result();
     if (play(swf, Modes[0], 0, full) != FVM_OK || full.lines.size() != (id == 2 ? 2U : 5U) ||
-        (id == 2 && (full.lines[0] != "77" || full.lines[1] != "42")))
+        (id == 2 && (full.lines[0] != "77" || full.lines[1] != "42")) ||
+        (id >= 6 && id <= 10 && full.lines[0] != (id == 10 ? "11" : "23")))
     {
         std::fprintf(stderr, "AVM2 comparison fixture failed at %u, lines=%lu\n", id, (unsigned long)full.lines.size());
         return false;
@@ -205,7 +238,12 @@ bool verify_comparisons(bool require)
         compare_cutoffs(getter_movie(true), 2, true, false) &&
         compare_cutoffs(comparison_movie(1, 3, false), 3, true, require) &&
         compare_cutoffs(comparison_movie(1, 4, false), 4, true, false) &&
-        compare_cutoffs(comparison_movie(1, 5, false), 5, true, require);
+        compare_cutoffs(comparison_movie(1, 5, false), 5, true, require) &&
+        compare_cutoffs(comparison_movie(1, 6, false), 6, true, false) &&
+        compare_cutoffs(comparison_movie(1, 7, false), 7, true, false) &&
+        compare_cutoffs(comparison_movie(1, 8, false), 8, true, false) &&
+        compare_cutoffs(comparison_movie(1, 9, false), 9, true, false) &&
+        compare_cutoffs(comparison_movie(1, 10, false), 10, true, false);
 }
 
 

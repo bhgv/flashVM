@@ -52,6 +52,21 @@ FVM_Result initialize_array_base(Script &script, FVM_Object &array, size_t count
 bool array_index_name(const FVM_Value &name);
 
 
+/* EN: Convert a plain Number key for a native Array to its exact public
+ * index. A miss leaves the computed property on the general dispatch path.
+ * RU: Преобразовать обычное число для нативного Array в точный публичный
+ * индекс. При отказе остаётся общая диспетчеризация вычисляемого свойства. */
+bool array_number_index(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key,
+                        unsigned long &index);
+
+
+/* [GC:] EN: Borrow an own data cell after checking visibility and excluding a binding.
+ * The owner must use it before another operation can mutate the Array.
+ * RU: Заимствовать видимую собственную ячейку данных без живой привязки.
+ * Владелец использует её до любой операции, меняющей Array. */
+const FVM_Value *array_own_cell(FVM_Object &array, unsigned long index);
+
+
 /* EN: Resolve an inherited Array member from a verified public or AS3 name.
  * RU: Найти унаследованный член Array по проверенному открытому имени или имени AS3. */
 bool array_native_member(const FVM_Value &name, FVM_AVM2ApiProfile level);

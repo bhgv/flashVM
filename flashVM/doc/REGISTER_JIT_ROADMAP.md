@@ -13,7 +13,7 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3110
+## Remaining work after v0.3116
 
 1. Support computed receivers and account for getters and user conversions.
    Carry inlined call state through loop checkpoints and extend mixed regions
@@ -2021,6 +2021,22 @@ Two Linux x64 Release builds and three modes alternated on one CPU. The series w
 | 64 | Alternating arms | 22.7902 | 22.2378 | 0.4511 | 50.52× | 49.30× | 16.37× |
 | 64 | Unordered NaN arm | 22.0581 | 22.5091 | 0.5169 | 42.67× | 43.55× | 10.97× |
 | 64 | Short control | 0.2056 | 0.2102 | 0.1119 | 1.84× | 1.88× | 0.95× |
+
+### v0.3116 · x64 Array index followed by comparison
+
+For a native Array and a plain integral Number key, AVM2 can read an own visible cell directly. Holes, prototypes and live bindings use the table's numeric access path. Fractional, negative and adorned keys use ordinary property resolution. [Array indices](../src/avm2/array_instance.cpp) · [Dispatch](../src/avm2/data_literals.cpp).
+
+The x64 generator joins the read with an optional copy of the other operand, equality and a Boolean store. If the poll interval or operand types admit only the read, the runner publishes its value and resumes ordinary ABC after the store. A getter that changes admission can instead leave its value for the ordinary store. A getter or live binding is evaluated once. [Selection](../src/avm2/register_jit/register_test_plan.inc) · [Execution](../src/avm2/register_jit/register_read_runtime.inc).
+
+The [differential checks](../tests/avm2_register_comparisons.inc) cover output, aliases, ABC work and every budget cutoff on an own element, a hole, loose equality with a string and a named property.
+
+Two Linux x64 Release builds and three modes alternated on one CPU. Each sample executed 1,001 comparisons. There were 501 pairs per case and mode, for 9,018 measurements. Times are medians in ms. The final column is the median paired previous/current register JIT ratio.
+
+| Case | Interpreter | Stack | Register | I / R | S / R | Previous R / current R |
+|---|---:|---:|---:|---:|---:|---:|
+| Own element | 0.7263 | 0.6191 | 0.3978 | 1.83× | 1.56× | 1.02× |
+| Hole | 1.8079 | 1.7352 | 1.5702 | 1.15× | 1.11× | 3.64× |
+| String comparison | 0.8800 | 0.7938 | 0.8106 | 1.09× | 0.98× | 1.02× |
 
 ## 2. Establish the shared porting contract
 

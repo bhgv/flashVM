@@ -9,13 +9,16 @@
 #include "caller_api_level.hpp"
 #include "data_literals.hpp"
 #include "host_bindings.hpp"
+#include "../capi/table_index_binding.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/numeric_constants.h"
+#include "../core/property_lookup.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/property.h"
 #include "flashvm/standard.h"
 #include <cmath>
+#include <cstdio>
 
 namespace fvm_avm2
 {
@@ -39,6 +42,47 @@ bool array_index_name(const FVM_Value &name)
         index = index * 10UL + static_cast<unsigned long>(ch - '0');
     }
     return index < FVM_UINT32_MASK;
+}
+
+
+/* EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+bool array_number_index(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &key,
+                        unsigned long &index)
+{
+    if (key.type != FVM_VALUE_NUMBER || key.metatable || receiver.metatable ||
+        !(key.number >= 0 && key.number < FVM_UINT32_MAX_NUMBER) ||
+        !array_receiver(context, receiver) || receiver.object->resource || receiver.object->metatable)
+    {
+        return false;
+    }
+    const unsigned long integer = static_cast<unsigned long>(key.number);
+    if (key.number != integer)
+    {
+        return false;
+    }
+    index = integer;
+    return true;
+}
+
+
+/* [GC:] EN/RU: See array_instance.hpp. / См. array_instance.hpp. */
+const FVM_Value *array_own_cell(FVM_Object &array, unsigned long index)
+{
+    const FVM_Value *const cell = array.indexed.get(index);
+    if (!cell || fvm_table_index_binding(*cell))
+    {
+        return 0;
+    }
+    if (!array.attributes.empty())
+    {
+        char name[3 * sizeof(unsigned long) + 1];
+        std::sprintf(name, "%lu", index);
+        if (!fvm_property_available(array.owner, &array, name))
+        {
+            return 0;
+        }
+    }
+    return cell;
 }
 
 

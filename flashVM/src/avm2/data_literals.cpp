@@ -18,6 +18,7 @@
 #include "../standard/base_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "flashvm/standard.h"
+#include "flashvm/table.h"
 #include <cmath>
 
 namespace fvm_avm2
@@ -272,6 +273,16 @@ FVM_Result Activation::late_property(const Instruction &ins)
 FVM_Result Activation::public_property(const Instruction &ins, const FVM_Value &receiver, const FVM_Value &key,
                                        const FVM_Value *assigned, FVM_Value &value)
 {
+    unsigned long index;
+    if (!assigned && ins.opcode == GetPublicLate && array_number_index(script_.context, receiver, key, index))
+    {
+        if (const FVM_Value *const cell = array_own_cell(*receiver.object, index))
+        {
+            value = *cell;
+            return FVM_OK;
+        }
+        return fvm_table_get_index(script_.context, receiver.object, index, &value);
+    }
     const bool write = assigned != 0;
     FVM_Result result;
     XmlName qualified;

@@ -26,6 +26,7 @@
 #define FVM_READ_BRANCH 0x10000000U /* Getter result consumed by a local test and forward branch. */
 #define FVM_READ_PCS 65536U         /* Low 16 bits hold a verified PC, the rest hold flags. */
 #define FVM_READ_COPY 0x20000000U  /* A second store consumes the same result. */
+#define FVM_READ_EQUAL 0x08000000U /* Compare the indexed result with a local and store the Boolean. */
 
 #define FVM_TEST_EQUAL 1U   /* Compare two rooted locals and save the Boolean. */
 #define FVM_TEST_NOT 2U     /* Invert the decision before the branch. */

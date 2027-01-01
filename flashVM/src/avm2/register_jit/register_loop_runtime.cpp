@@ -7,6 +7,7 @@
 #include "register_checkpoint.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "register_direct.hpp"
+#include "../array_instance.hpp"
 #include "../graphics.hpp"
 #include "../debug_frame.hpp"
 #include "../pane_call.h"
@@ -88,6 +89,12 @@ struct RegisterLoopFrame
      * RU: Читать с first, при необходимости копируя результат в state. Если
      * геттер потратил бюджет или включил отладчик, возобновить с записи. */
     static FVM_Result read(Invocation &state, size_t first, unsigned int flags);
+
+    /* [GC:] EN: Read an indexed value and publish its alias and comparison.
+     * Resume after the read or its store when the longer passage cannot run.
+     * RU: Прочитать значение по индексу и записать копию и сравнение.
+     * Продолжить после чтения либо записи, если длинный проход недоступен. */
+    static FVM_Result read_index_equal(Invocation &state, size_t first);
 
 
     /* [GC:] EN: Commit successful native results from the plan at offset.
