@@ -372,6 +372,21 @@ package {
                 mesh.attachMotion("HIERARCHY ROOT wrong {OFFSET 0 0 0 CHANNELS 0} MOTION "+keys) + " " +
                 mesh.frameTime);
             trace("bvh reload " + mesh.attachMotion(hierarchy+keys) + " " + mesh.frameTime);
+            var md:String = "MD5Version 10\ncommandline \"test motion\"\nnumFrames 2 numJoints 2 frameRate 2 " +
+                "numAnimatedComponents 2 hierarchy { \"root\" -1 17 0 // X and quaternion Y\n \"tip\" 0 0 0 } " +
+                "bounds {(-2 -2 -2)(2 2 2) (-2 -2 -2)(2 2 2)} " +
+                "baseframe {(0 0 0)(0 0 0) (1 0 0)(0 0 0)} frame 0 {0 0} ";
+            var last:String = "frame 1 {1 0.70710678}";
+            trace("md5 load " + mesh.attachMotion(md+last,false,true) + " " + mesh.frameCount + " " + mesh.duration);
+            mesh.selectTime(0.25);
+            mid = mesh.posedJoints;
+            trace("md5 mid " + this.near([mid[0][0]-zero[0][0],mid[0][1]-zero[0][1],mid[0][2]-zero[0][2]],radius*0.5,0,0) +
+                " " + this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],
+                    radius*Math.sqrt(0.5),radius*Math.sqrt(0.5),0));
+            trace("md5 reject " + mesh.attachMotion(md+last+" extra",false,true) + " " +
+                mesh.attachMotion(md+"frame 1 {0 1.1}",false,true) + " " +
+                mesh.attachMotion(md+"frame 1 {0}",false,true) + " " +
+                mesh.attachMotion(md+"frame 2 {0 0}",false,true) + " " + mesh.frameTime);
             var smd:String = "version 1\nnodes\n0 \"root\" -1\n1 \"tip\" 0\nend\nskeleton\n" +
                 "time 0\n0 0 0 0 0 0 0\n1 1 0 0 0 0 0\ntime 15\n0 1 0 0 0 0 0\nend\n";
             trace("smd load " + mesh.attachMotion(smd,true) + " " + mesh.frameCount + " " + mesh.duration);

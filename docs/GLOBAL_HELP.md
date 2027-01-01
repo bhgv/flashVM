@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3080 · IDE.** [MD5Anim clips for SMD rigs](../ide/tutorials/viewer-motion.md). Load sparse version 10 tracks with the shared Motion dialog. The offline generator adds a basset hound and two MD5Anim clips for each of six skeletons.
+
 **0.3079 · R55.** [BitmapData.colorTransform from FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md). Construct a local ColorTransform and apply it through the shared AVM2 pixel operation.
 
 **0.3078 · x64.** Inline numeric methods with loops and early returns into their caller. [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab timings](../ide/as3/MEASURE.md).

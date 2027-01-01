@@ -16,6 +16,8 @@ The 16 MiB S-record limit is a framing bound of the current profile, **not** a t
 
 [Independent SMD sequences](../ide/as3/SmdRig3D.as3) accept 2 Mi AS3 string units, 64 joints, 256 increasing keys from zero, at least two keys and normalized local translation radius at most 100. Require identical name/ID/parent order and no triangles, with 30 keys per second.
 
+[MD5Anim 10](../ide/as3/Md5Motion3D.as3) accepts up to 2,097,152 AS3 string units, 1–64 joints, 2–2,048 frames, at most 32,768 joint samples, and integer rates from 1 to 10,000 Hz. Scalar magnitudes are bounded by 1,000,000, normalized local translation radius by 100 and squared quaternion XYZ length by 1.00001. Every animated field has exactly one owner. [Examples](../ide/tutorials/viewer-motion.md).
+
 The [BVH motion decoder](../ide/as3/BvhMotion3D.as3) bounds copied source at 2,097,152 AS3 string units, 64 joints, 2048 frames and 32,768 total joint samples. Frame Time is 0.0001–10 s, scalar magnitude ≤1,000,000, normalized local translations within radius 100. Invalid data keeps the old model and clip. [Checks](../ide/tests/rig3d/DesktopView.as3).
 
 [DisVM Filebytes](../disVM/runtime/FILEBYTES.md) accepts up to 1536 input bytes per call and exactly 4 × ceil(n / 3) bytes of Base64 output. The IDE processes larger files in successive blocks within its existing signed array and message limits.

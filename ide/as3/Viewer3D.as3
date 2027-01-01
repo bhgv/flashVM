@@ -182,8 +182,8 @@ package desktop {
                 return false;
             }
             var name:String = path.substr(path.lastIndexOf("/") + 1);
-            var ext:String = name.substr(name.length-4).toLowerCase();
-            if (this.selectingMotion || ext == ".bvh" || ext == ".bhv" || ext == ".bip") {
+            var ext:String = name.substr(name.lastIndexOf(".")).toLowerCase();
+            if (this.selectingMotion || ext == ".bvh" || ext == ".bhv" || ext == ".bip" || ext == ".md5anim") {
                 return this.attachMotion(name,text,ext);
             }
             return this.replaceModel(text,name,2);

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Copyright (c) 2027 bhgv
-"""Original continuous implicit cow and Vietnamese pot-bellied pig meshes.
-Авторские цельные неявные сетки коровы и вьетнамской вислобрюхой свиньи.
+"""Original continuous implicit cow, hound and Vietnamese pot-bellied pig meshes.
+Авторские цельные неявные сетки коровы, бассета и вьетнамской вислобрюхой свиньи.
 """
 import math
 from itertools import product
-from rig_assets import weights, write_smd, write_bvh, write_smd_motion, subtract, normal
+from rig_assets import weights, write_smd, write_bvh, write_smd_motion, write_md5anim, subtract, normal
 
 
 # EN/RU: Cube corners and a consistent six-tetrahedron partition / Углы куба и разбиение.
@@ -138,6 +138,54 @@ def anatomy(pig):
     return parts,bones
 
 
+# EN: Long-backed basset with low chest, independently swinging pendulous ears,
+# a long muzzle and upturned tail. The two ear joints follow the head.
+# RU: Вытянутый бассет с низкой грудью, подвижными висячими ушами, длинной
+# мордой и поднятым хвостом. Два сустава ушей подчинены голове.
+def hound():
+    parts = [((0,.55,-.06),(.29,.30,.78)),((0,.52,.45),(.29,.35,.37)),
+             ((0,.53,-.57),(.28,.29,.31)),((0,.76,.58),(.23,.36,.25)),
+             ((0,.96,.78),(.255,.27,.29)),((0,.88,1.02),(.20,.17,.27)),
+             ((0,.85,1.20),(.16,.135,.17)),((0,.91,1.335),(.115,.082,.08)),
+             ((0,.68,-.83),(.07,.08,.17)),((0,.78,-.97),(.065,.15,.075)),
+             ((0,.94,-1.015),(.055,.105,.055))]
+    bones = [("root",-1,(0,.57,-.2)),("spine",0,(0,.58,.25)),
+             ("neck",1,(0,.69,.52)),("head",2,(0,.90,.70)),
+             ("jaw",3,(0,.81,.94)),("tail",0,(0,.65,-.72))]
+    for sign,side in ((1,"L"),(-1,"R")):
+        for name,z in (("front",.51),("hind",-.57)):
+            x = sign*.19
+            index = len(bones)
+            bones.extend([(name+"_upper_"+side,1 if name=="front" else 0,(x,.48,z)),
+                          (name+"_lower_"+side,index,(x,.25,z-.035)),
+                          (name+"_foot_"+side,index+1,(x,.08,z+.02))])
+            parts.extend([((x,.37,z),(.125,.218,.14)),((x,.185,z),(.09,.15,.10)),
+                          ((x,.077,z+.062),(.113,.079,.164))])
+    for sign,side in ((1,"L"),(-1,"R")):
+        bones.append(("ear_"+side,3,(sign*.212,1.026,.755)))
+        parts.extend([((sign*.245,.973,.745),(.102,.183,.16)),
+                      ((sign*.312,.741,.753),(.089,.236,.153)),
+                      ((sign*.33,.564,.756),(.085,.132,.124))])
+    return parts,bones
+
+
+# EN: Tricolor blanket, white stockings and blaze, brown ears and dark nose.
+# RU: Трёхцветная спина, белые лапы и проточина, рыжие уши и тёмный нос.
+def hound_coat(p):
+    x,y,z = p
+    if (z>1.297 and y>.86) or (.94<z<1.035 and 1.005<y<1.073 and .109<abs(x)<.203):
+        return 0x251d1e
+    if abs(x)>.235 and .59<z<.93 and y>.41:
+        return 0x69311f
+    if y<.19 or (z>.92 and (abs(x)<.061 or y<.96)) or (z<-.91 and y>.95):
+        return 0xfff1d8
+    if -.69<z<.28 and y>.49+.052*math.cos(10*z):
+        return 0x2d2726
+    if .28<z<.54 or (z>.6 and y<.64):
+        return 0xf6e4c4
+    return 0xb9642e
+
+
 # EN: Distance from vertex to a rig segment. Used for blended joint influence,
 # with a small floor to avoid singularities.
 # RU: Расстояние от вершины до звена рига; с нижним пределом для гладких весов.
@@ -191,6 +239,9 @@ def animal_pose(kind,name,phase):
             angle = 10*(1-math.cos(phase))
         elif name == "tail":
             yaw = 22*math.sin(phase*3)
+    if name.startswith("ear_"):
+        angle = 13*math.sin(phase*2-.45) if kind=="walk" else -14*(1-math.cos(phase))
+        yaw = 5*side*math.sin(phase*2)
     return (0,0,0),(angle,yaw,0)
 
 
@@ -199,6 +250,19 @@ def animal_pose(kind,name,phase):
 def generate(directory,pig,step):
     stem = "vietnamese-pot-bellied-pig" if pig else "cow"
     parts,bones = anatomy(pig)
+    export_animal(directory,stem,parts,bones,step,lambda point: coat(point,pig))
+
+
+# EN: A denser surface keeps the dog's long ears distinct.
+# RU: Более плотная сетка сохраняет форму длинных ушей собаки.
+def generate_hound(directory,step):
+    parts,bones = hound()
+    export_animal(directory,"basset-hound",parts,bones,step,hound_coat)
+
+
+# EN: Share skin weights, material assignment and motion export across quadrupeds.
+# RU: Общий расчёт весов, раскраска и экспорт движений четвероногих.
+def export_animal(directory,stem,parts,bones,step,paint):
     points,indices = surface(parts,step)
     children = [[j for j,b in enumerate(bones) if b[1] == i] for i in range(len(bones))]
     links = []
@@ -213,11 +277,14 @@ def generate(directory,pig,step):
     for ids in indices:
         center = tuple(sum(points[i][j] for i in ids)/3 for j in range(3))
         uv = [(math.atan2(points[i][0],points[i][2])/(2*math.pi)+.5,points[i][1]/2) for i in ids]
-        faces.append((ids,uv,"rgb_"+str(coat(center,pig))))
+        color = paint(center)
+        faces.append((ids,uv,"rgb_"+str(color)))
     write_smd(directory/(stem+".smd"),bones,points,links,faces)
     for kind in ("walk","sniff"):
         write_bvh(directory/f"{stem}-{kind}.bvh",bones,2,25,
                   lambda name,phase: animal_pose(kind,name,phase))
         write_smd_motion(directory/f"{stem}-{kind}.smd",bones,2,
+                         lambda name,phase: animal_pose(kind,name,phase))
+        write_md5anim(directory/f"{stem}-{kind}.md5anim",bones,2,
                          lambda name,phase: animal_pose(kind,name,phase))
     print(stem,len(points),"vertices",len(faces),"triangles",len(bones),"bones",flush=True)

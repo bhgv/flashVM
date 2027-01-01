@@ -1,4 +1,8 @@
-# Apply a separate BVH or SMD motion to the 3D viewer
+# Apply BVH, SMD and MD5Anim clips in the 3D viewer
+
+**Try MD5Anim (0.3080).** Open `basset-hound.smd`, select **Motion…**, choose `basset-hound-walk.md5anim` and press **Play**. Switch to `basset-hound-sniff.md5anim` to watch the neck, tail and both ear joints. For the larger mesh, generate [the stress sample](../as3/models/README.md) with `--high` and pair `woman-high.smd` with `woman-high-wave.md5anim`.
+
+The [MD5Anim reader](../as3/Md5Motion3D.as3) accepts text version 10 with a quoted commandline, hierarchy, bounds, baseframe and sequential frames. It expands flagged translation and quaternion fields over the local base pose and plays at the file's frameRate. Joint order, case-insensitive names, parents, Z-up axes and units must match the SMD model. This imports motion only. A failed import keeps the active clip. See [limits](../../docs/LIMITS.md) and [tests](../tests/rig3d/DesktopView.as3).
 
 **SMD sequence clips (0.3067).** Choose an animation-only `.smd` through **Motion…**, not the ordinary Open Model command. The source must have version 1, nodes and skeleton sections, the same IDs, names (case-insensitive) and parents in the same order, a full time-zero pose, and at least two keys. Subsequent keys may inherit omitted joints. It uses the model’s original Z-up units, not BVH scale retargeting. The reader accepts at most 2 Mi AS3 string units, 64 joints, 256 keys, normalized local translations within radius 100 and no triangles/trailing records. Keys are interpreted as 30Hz. [Decoder](../as3/SmdRig3D.as3) · [Generated models and motion clips](../as3/models/README.md).
 

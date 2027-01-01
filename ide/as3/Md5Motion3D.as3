@@ -1,0 +1,241 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Read independent MD5Anim 10 clips into the existing viewer pose player.
+ * RU: Прочитать отдельные клипы MD5Anim 10 для проигрывателя поз просмотрщика.
+ */
+package desktop {
+
+
+    // EN: One reader owns the cursor and all unpublished samples of a single clip.
+    // RU: Один объект владеет позицией и неопубликованными кадрами одного клипа.
+    public final class Md5Motion3D {
+        private var source:String = ""; // EN/RU: Input snapshot / снимок входа.
+        private var at:Number = 0; // EN/RU: Next source unit / следующая позиция.
+        private var valid:Boolean = true; // EN/RU: Sticky error / признак отказа.
+        private var offsets:* = []; // EN/RU: Frame indices or -1 / индексы кадра или -1.
+        private var base:* = []; // EN/RU: Local XYZ and quaternion XYZ / локальные XYZ и XYZ кватерниона.
+
+
+        // EN: Read one word, punctuation mark or quoted token. Skip line comments.
+        // RU: Прочитать слово, знак или строку в кавычках. Пропустить комментарии.
+        private function take():String {
+            var s:String = this.source;
+            var i:Number = this.at;
+            var first:Number = i;
+            var c:Number = 0;
+            while (i < s.length) {
+                c = s.charCodeAt(i);
+                if (c == 47 && s.charCodeAt(i+1) == 47) {
+                    while (i < s.length && s.charCodeAt(i) != 10) { i = i+1; }
+                } else if (c == 32 || c == 13 || c == 10 || c == 9) {
+                    i = i+1;
+                } else {
+                    break;
+                }
+            }
+            first = i;
+            if (i < s.length) {
+                c = s.charCodeAt(i);
+                i = i+1;
+                if (c == 34) {
+                    while (i < s.length && s.charCodeAt(i) != 34 && s.charCodeAt(i) >= 32) { i = i+1; }
+                    if (s.charCodeAt(i) != 34) { this.valid = false; return ""; }
+                    i = i+1;
+                } else if (c != 40 && c != 41 && c != 123 && c != 125) {
+                    while (i < s.length) {
+                        c = s.charCodeAt(i);
+                        if (c <= 32 || c == 40 || c == 41 || c == 123 || c == 125 || c == 47 || c == 34) { break; }
+                        i = i+1;
+                    }
+                }
+            }
+            this.at = i;
+            return s.substring(first,i);
+        }
+
+
+        // EN: Read a bounded number. Record failure before it can affect indexing.
+        // RU: Прочитать ограниченное число. Зафиксировать ошибку до обращения по индексу.
+        private function scalar():Number {
+            var s:String = this.take();
+            var value:Number = Number(s);
+            if (s.length == 0 || !(Math.abs(value) <= 1000000)) {
+                this.valid = false;
+                return 0;
+            }
+            return value;
+        }
+
+
+        // EN: Read an integer within inclusive bounds for counts, flags and IDs.
+        // RU: Прочитать целое в заданных границах для счётчиков, флагов и номеров.
+        private function integer(low:Number,high:Number):Number {
+            var value:Number = this.scalar();
+            if (value < low || value > high || value != Math.floor(value)) {
+                this.valid = false;
+                return low;
+            }
+            return value;
+        }
+
+
+        // EN: Read one signed triple in file coordinates.
+        // RU: Прочитать тройку чисел в координатах файла.
+        private function triple():* {
+            if (this.take() != "(") { this.valid = false; return null; }
+            var result:* = [this.scalar(),this.scalar(),this.scalar()];
+            if (this.take() != ")" || !this.valid) { this.valid = false; return null; }
+            return result;
+        }
+
+
+        // EN: Require identical joint order and parentage. Each animated component
+        // belongs to exactly one translation or rotation field. Others use baseframe.
+        // RU: Сверить порядок и родителей суставов. Каждый компонент принадлежит
+        // ровно одному полю переноса или вращения. Прочие берутся из baseframe.
+        private function hierarchy(joints:*,count:Number):Boolean {
+            if (this.take() != "hierarchy" || this.take() != "{") { return false; }
+            var used:* = [];
+            var map:* = this.offsets;
+            var assigned:Number = 0;
+            var name:String = "";
+            var bits:Number = 0;
+            var start:Number = 0;
+            var row:* = null;
+            var j:Number = 0;
+            for (var i:Number=0;i<joints.length;i=i+1) {
+                name = this.take();
+                if (name.length < 3 || name.charCodeAt(0) != 34 ||
+                    name.substring(1,name.length-1).toLowerCase() != joints[i][0].toLowerCase() ||
+                    this.integer(-1,i-1) != joints[i][1]) { return false; }
+                bits = this.integer(0,63);
+                start = this.integer(0,count);
+                if (!this.valid) { return false; }
+                row = [];
+                for (j=0;j<6;j=j+1) {
+                    if (bits & (1 << j)) {
+                        if (start >= count || used[start]) { return false; }
+                        used[start] = true;
+                        row.push(start);
+                        start = start+1;
+                        assigned = assigned+1;
+                    } else {
+                        row.push(-1);
+                    }
+                }
+                map.push(row);
+            }
+            return assigned == count && this.take() == "}";
+        }
+
+
+        // EN: Validate all bounds and copy local rest fields, never absolute transforms.
+        // RU: Проверить все границы и сохранить локальные компоненты исходной позы.
+        private function reference(frames:Number,bones:Number):Boolean {
+            if (this.take() != "bounds" || this.take() != "{") { return false; }
+            var a:* = null;
+            var b:* = null;
+            var i:Number = 0;
+            var rest:* = this.base;
+            for (i=0;i<frames;i=i+1) {
+                a = this.triple();
+                b = this.triple();
+                if (!this.valid || a[0]>b[0] || a[1]>b[1] || a[2]>b[2]) { return false; }
+            }
+            if (this.take() != "}" || this.take() != "baseframe" || this.take() != "{") { return false; }
+            for (i=0;i<bones;i=i+1) {
+                a = this.triple();
+                b = this.triple();
+                if (!this.valid || b[0]*b[0]+b[1]*b[1]+b[2]*b[2] > 1.00001) { return false; }
+                rest.push([a[0],a[1],a[2],b[0],b[1],b[2]]);
+            }
+            return this.take() == "}";
+        }
+
+
+        // EN: Expand sparse fields, convert Z-up XYZ to X,Z,-Y and reconstruct
+        // the missing quaternion component for the viewer's column vectors.
+        // RU: Развернуть неполный кадр, заменить XYZ на X,Z,-Y и восстановить
+        // четвёртую компоненту кватерниона для векторов-столбцов просмотрщика.
+        private function pose(values:*,map:*,rest:*):* {
+            var v:* = [];
+            for (var i:Number=0;i<6;i=i+1) {
+                v.push(map[i] < 0 ? rest[i] : values[map[i]]);
+            }
+            var x:Number = v[3];
+            var y:Number = v[5];
+            var z:Number = -v[4];
+            var square:Number = x*x+y*y+z*z;
+            if (square > 1.00001) { return null; }
+            var w:Number = -Math.sqrt(Math.max(0,1-square));
+            var length:Number = Math.sqrt(square+w*w);
+            var q:* = [x/length,y/length,z/length,w/length];
+            return [[v[0],v[2],-v[1]],BvhMotion3D.matrix(q),q];
+        }
+
+
+        // EN: Read and validate all source frames into an unpublished clip.
+        // RU: Прочитать и проверить все кадры в неопубликованном клипе.
+        private function samples(n:Number,rate:Number,count:Number):* {
+            var clip:* = new RigPose3D();
+            var map:* = this.offsets;
+            var rest:* = this.base;
+            var frames:* = clip.frames;
+            var times:* = clip.times;
+            var data:* = null;
+            var rows:* = null;
+            var joint:* = null;
+            var i:Number = 0;
+            for (var f:Number=0;f<n;f=f+1) {
+                if (this.take() != "frame" || this.integer(f,f) != f || this.take() != "{") { return null; }
+                data = [];
+                for (i=0;i<count;i=i+1) { data.push(this.scalar()); }
+                if (!this.valid || this.take() != "}") { return null; }
+                rows = [];
+                for (i=0;i<map.length;i=i+1) {
+                    joint = this.pose(data,map[i],rest[i]);
+                    if (joint == null) { return null; }
+                    rows.push(joint);
+                }
+                frames.push(rows);
+                times.push(f/rate);
+            }
+            if (this.take() != "" || !this.valid) { return null; }
+            return clip;
+        }
+
+
+        // EN: Decode version 10 against the loaded SMD bind scale. Reject a
+        // mismatched skeleton or out-of-range local translation before publication.
+        // RU: Разобрать версию 10 в масштабе скелета SMD. Отклонить несовместимый
+        // скелет или чрезмерный локальный перенос до публикации.
+        public function parse(text:String,joints:*,normalization:*):* {
+            if (text.length > 2097152 || joints.length < 1 || joints.length > 64) { return null; }
+            this.source = text;
+            if (this.take() != "MD5Version" || this.take() != "10" ||
+                this.take() != "commandline") { return null; }
+            var command:String = this.take();
+            if (command.charCodeAt(0) != 34 || this.take() != "numFrames") { return null; }
+            var frames:Number = this.integer(2,2048);
+            if (this.take() != "numJoints" || this.integer(1,64) != joints.length ||
+                frames*joints.length > 32768 || this.take() != "frameRate") { return null; }
+            var rate:Number = this.integer(1,10000);
+            if (this.take() != "numAnimatedComponents") { return null; }
+            var count:Number = this.integer(0,joints.length*6);
+            if (!this.valid || !this.hierarchy(joints,count) ||
+                !this.reference(frames,joints.length)) { return null; }
+            var clip:* = this.samples(frames,rate,count);
+            if (clip == null) { return null; }
+            clip.fit(normalization[0],normalization[1]);
+            var rows:* = clip.frames;
+            var p:* = null;
+            var j:Number = 0;
+            for (var i:Number=0;i<frames;i=i+1) {
+                for (j=0;j<joints.length;j=j+1) {
+                    p = rows[i][j][0];
+                    if (!(p[0]*p[0]+p[1]*p[1]+p[2]*p[2] <= 10000)) { return null; }
+                }
+            }
+            return clip;
+        }
+    }
+}

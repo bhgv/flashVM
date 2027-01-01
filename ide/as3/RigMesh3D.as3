@@ -466,15 +466,22 @@ package desktop {
             this.pose();
         }
 
-        // EN: Attach an independent BVH or SMD clip, preserving inverse bind data.
-        // RU: Подключить отдельный BVH или SMD, сохраняя обратные bind-матрицы.
-        public function attachMotion(text:String,smd:Boolean = false):Boolean {
+        // EN: Attach an independent BVH, MD5Anim or SMD clip, preserving inverse bind data.
+        // RU: Подключить отдельный BVH, MD5Anim или SMD, сохраняя обратные bind-матрицы.
+        public function attachMotion(text:String,smd:Boolean = false,md5:Boolean = false):Boolean {
             if (this.reference == null) {
                 return false;
             }
-            var reader:* = new BvhMotion3D();
-            var candidate:* = smd ? SmdRig3D.motion(text,this.joints,this.normalization) :
-                reader.parse(text,this.joints,this.reference);
+            var candidate:* = null;
+            if (md5) {
+                var md5reader:* = new Md5Motion3D();
+                candidate = md5reader.parse(text,this.joints,this.normalization);
+            } else if (smd) {
+                candidate = SmdRig3D.motion(text,this.joints,this.normalization);
+            } else {
+                var reader:* = new BvhMotion3D();
+                candidate = reader.parse(text,this.joints,this.reference);
+            }
             if (candidate == null) { return false; }
             this.clip = candidate;
             this.frameCount = candidate.frames.length;

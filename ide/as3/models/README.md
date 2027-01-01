@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+The generator also writes two standalone MD5Anim 10 clips per model. Each has 49 samples at 24 Hz, including the repeated endpoint of a two-second loop. Choose a matching `.md5anim` in **Motion…**. To verify all generated clips, closed surfaces and GLB metadata after the command below, run `python3 ide/tests/check_rig_assets.py /tmp/flashvm-models --high`.
+
 Since 0.3067 each generated motion is available in both BVH and animation-only SMD 1. SMD clips use nominal 30 Hz and the exact joint IDs, source scale and hierarchy of each specific model; BVH clips retain their own 25 Hz timing.
 
 [Русский](README.ru.md) · [Viewer motion tutorial](../../tutorials/viewer-motion.md)
@@ -17,6 +19,7 @@ python3 ide/as3/models/generate_rigs.py /tmp/flashvm-models --high
 | woman | Small original human | walk, wave | 497 triangles / 17 bones |
 | vietnamese-pot-bellied-pig | Original black, short-legged pot-bellied pig | walk, sniff | 8,940 triangles / 18 bones |
 | cow | Original spotted cow | walk, sniff | 9,212 triangles / 18 bones |
+| basset-hound | Original tricolor dog with moving ears | walk, sniff | 16,888 triangles / 20 bones |
 | woman-detailed | CC0 MakeHuman-derived detailed adult female | walk, wave | 27,432 triangles / 17 bones |
 | woman-high | Four-way subdivision of detailed mesh for stress testing | walk, wave | 109,728 triangles / 17 bones |
 

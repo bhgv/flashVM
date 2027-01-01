@@ -186,3 +186,59 @@ def human_clips(directory, prefix, bones):
                   lambda name, phase: human_pose(kind,name,phase))
         write_smd_motion(directory/f"{prefix}-{kind}.smd",bones,2,
                          lambda name,phase: human_pose(kind,name,phase))
+        write_md5anim(directory/f"{prefix}-{kind}.md5anim",bones,2,
+                         lambda name,phase: human_pose(kind,name,phase))
+
+
+# EN: Convert local SMD-compatible Euler rotations to the three stored
+# quaternion components of MD5Anim, using the negative-W column convention.
+# RU: Преобразовать локальные углы SMD в три компоненты кватерниона
+# MD5Anim в соглашении векторов-столбцов с отрицательным W.
+def md5_rotation(angles):
+    half = [math.radians(v)*.5 for v in xyz(angles)]
+    cx,cy,cz = map(math.cos,half)
+    sx,sy,sz = map(math.sin,half)
+    sign = -1 if cx*cy*cz+sx*sy*sz >= 0 else 1
+    return tuple(sign*v for v in (sx*cy*cz-cx*sy*sz, cx*sy*cz+sx*cy*sz, cx*cy*sz-sx*sy*cz))
+
+
+# EN: Write sparse 24 Hz MD5Anim 10. Bake only varying fields, preserving
+# parent-local offsets and the original joint order of the reference SMD.
+# RU: Записать MD5Anim 10 с частотой 24 Гц. Хранить только меняющиеся поля,
+# сохраняя локальные смещения и порядок суставов исходной сетки SMD.
+def write_md5anim(path,bones,seconds,callback):
+    rate = 24
+    count = int(round(seconds*rate))+1
+    frames = []
+    for frame in range(count):
+        fields = []
+        for i,(name,parent,_) in enumerate(bones):
+            translation,angles = callback(name,2*math.pi*frame/(count-1))
+            p = offset(bones,i)
+            if parent < 0:
+                p = tuple(a+b for a,b in zip(p,translation))
+            fields.extend(map(number,xyz(p)+md5_rotation(angles)))
+        frames.append(fields)
+    animated = []
+    hierarchy = []
+    base = []
+    for i,(name,parent,_) in enumerate(bones):
+        start = len(animated)
+        flags = 0
+        for field in range(6):
+            index = 6*i+field
+            if any(row[index] != frames[0][index] for row in frames[1:]):
+                flags |= 1 << field
+                animated.append(index)
+        hierarchy.append(f'  "{name}" {parent} {flags} {start if flags else 0}')
+        components = frames[0][6*i:6*i+6]
+        base.append("  ( "+" ".join(components[:3])+" ) ( "+" ".join(components[3:])+" )")
+    lines = ["MD5Version 10",'commandline ""',f"numFrames {count}",f"numJoints {len(bones)}",
+             f"frameRate {rate}",f"numAnimatedComponents {len(animated)}","hierarchy {",*hierarchy,
+             "}","bounds {"]
+    # EN/RU: All generated examples fit inside this box / Общие границы тестовых моделей.
+    lines.extend(["  ( -8 -8 -8 ) ( 8 8 8 )"]*count)
+    lines.extend(["}","baseframe {",*base,"}"])
+    for f,row in enumerate(frames):
+        lines.extend(["frame "+str(f)+" {","  "+" ".join(row[index] for index in animated),"}"])
+    path.write_text("\n".join(lines)+"\n", encoding="ascii")

@@ -117,10 +117,10 @@ package desktop {
             if (!(mesh is RigMesh3D)) {
                 return ru ? "Сначала откройте модель SMD со скелетом." : "Open a skeletal SMD model first.";
             }
-            if (ext != ".smd" && ext != ".bvh" && ext != ".bhv") {
-                return ru ? "Выберите анимацию SMD или BVH." : "Choose SMD or BVH motion.";
+            if (ext != ".smd" && ext != ".bvh" && ext != ".bhv" && ext != ".md5anim") {
+                return ru ? "Выберите анимацию SMD, BVH или MD5Anim." : "Choose SMD, BVH or MD5Anim motion.";
             }
-            if (!mesh.attachMotion(text,ext == ".smd")) {
+            if (!mesh.attachMotion(text,ext == ".smd",ext == ".md5anim")) {
                 return ru ? "Ошибка анимации или несовместимый скелет." : "Invalid motion or incompatible skeleton.";
             }
             this.pauseClock();

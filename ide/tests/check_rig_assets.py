@@ -11,8 +11,9 @@ import struct
 import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"as3/models"))
-from animal_rigs import anatomy, surface
+from animal_rigs import anatomy, surface, hound
 from human_rig import load
+from generate import BONES
 
 
 # EN: Check one closed connected orientable indexed component, with no dangling edges.
@@ -76,6 +77,36 @@ def glb(path,faces,rigged):
         raise ValueError("static preview includes a skin")
 
 
+# EN: Verify sparse motion tracks against their model, including the loop seam.
+# RU: Проверить разреженные дорожки по модели, включая стык цикла.
+def motions(directory,stem,bones,second):
+    for kind in ("walk",second):
+        path = directory/f"{stem}-{kind}.md5anim"
+        lines = path.read_text(encoding="ascii").splitlines()
+        if (lines[0] != "MD5Version 10" or lines[2:5] != [
+                "numFrames 49", f"numJoints {len(bones)}", "frameRate 24"]):
+            raise ValueError(f"{path}: invalid header")
+        count = int(lines[5].split()[1])
+        used = []
+        for i,(name,parent,_) in enumerate(bones):
+            joint,p,flags,start = lines[7+i].split()
+            if joint != f'"{name}"' or int(p) != parent or not 0 <= int(flags) < 64:
+                raise ValueError(f"{path}: joint {i}")
+            used.extend(range(int(start),int(start)+bin(int(flags)).count("1")))
+        if sorted(used) != list(range(count)):
+            raise ValueError(f"{path}: invalid channel layout")
+        rows = []
+        for i,line in enumerate(lines):
+            if line.startswith("frame "):
+                if line != "frame %d {" % len(rows) or lines[i+2] != "}":
+                    raise ValueError(f"{path}: discontinuous frames")
+                rows.append(tuple(map(float,lines[i+1].split())))
+        if (len(rows)!=49 or any(len(row)!=count for row in rows) or
+                len(set(rows))<2 or rows[0]!=rows[-1]):
+            raise ValueError(f"{path}: invalid loop")
+        print("PASS",path.name,count,"animated components",flush=True)
+
+
 # EN: Recompute synthetic surfaces and inspect authored body topology and generated exports.
 # RU: Пересчитать авторские поверхности и проверить топологию тела и экспорт.
 def main():
@@ -83,13 +114,22 @@ def main():
     parser.add_argument("generated",type=Path)
     parser.add_argument("--high",action="store_true")
     args = parser.parse_args()
+    motions(args.generated,"woman",BONES,"wave")
     for pig,step,count,faces in ((True,.078,4472,8940),(False,.09,4608,9212)):
         parts,bones = anatomy(pig)
+        motions(args.generated,"vietnamese-pot-bellied-pig" if pig else "cow",bones,"sniff")
         points,indices = surface(parts,step)
         topology(points,indices,count)
         if len(indices) != faces or len(bones) != 18:
             raise ValueError("unexpected animal sample")
         print("PASS", "pot-bellied pig" if pig else "cow", faces, "triangles", flush=True)
+    parts,bones = hound()
+    points,indices = surface(parts,.055)
+    topology(points,indices,8446)
+    if len(indices)!=16888 or len(bones)!=20:
+        raise ValueError("unexpected hound sample")
+    motions(args.generated,"basset-hound",bones,"sniff")
+    print("PASS basset hound",len(indices),"triangles",flush=True)
     for high in (False,True) if args.high else (False,):
         bones,points,links,triangles = load(high)
         count = 53514 if high else 13380
@@ -103,6 +143,7 @@ def main():
                     not 0<=i<len(bones) or w<1 for i,w in row):
                 raise ValueError("invalid skin weights")
         stem = "woman-high" if high else "woman-detailed"
+        motions(args.generated,stem,bones,"wave")
         for variant in ("textured","rigged"):
             glb(args.generated/f"{stem}-{variant}.glb",faces,variant=="rigged")
         print("PASS",stem,faces,"triangles",flush=True)

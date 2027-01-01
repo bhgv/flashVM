@@ -5,7 +5,7 @@
 """
 import argparse
 from pathlib import Path
-from animal_rigs import generate as animal
+from animal_rigs import generate as animal, generate_hound
 from human_rig import generate as human
 from rig_assets import human_clips
 from generate import BONES
@@ -24,6 +24,7 @@ def main():
     human_clips(args.output,"woman",BONES)
     animal(args.output,True,.078)
     animal(args.output,False,.09)
+    generate_hound(args.output,.055)
     human(args.output)
     if args.high:
         human(args.output,True)

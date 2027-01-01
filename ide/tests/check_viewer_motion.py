@@ -19,10 +19,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm","player","movie","font"):
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
-    parser.add_argument("--sample",choices=("woman","cow","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
+    parser.add_argument("--sample",choices=("woman","cow","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
-    parser.add_argument("--format",choices=("bvh","smd"),default="bvh")
+    parser.add_argument("--clip",choices=("walk","sniff","wave"),default="walk")
+    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
     parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
@@ -30,6 +31,8 @@ def main():
                         help="Prefix the input with one hash comment of this many bytes")
     parser.add_argument("--timeout",type=int,default=300)
     args = parser.parse_args()
+    if args.clip != "walk" and args.clip != ("wave" if args.sample.startswith("woman") else "sniff"):
+        parser.error("this model has no such clip")
     os.environ.setdefault("SDL_VIDEODRIVER","dummy")
     os.environ.setdefault("SDL_AUDIODRIVER","dummy")
     with TemporaryDirectory(prefix="viewer-motion-") as directory:
@@ -60,7 +63,8 @@ def main():
         else:
             shutil.copyfile(mesh,workspace/"model.smd")
         motion = "motion."+args.format
-        shutil.copyfile(samples/(args.sample+"-walk."+args.format),workspace/motion)
+        suffix = "bvh" if args.format == "bhv" else args.format
+        shutil.copyfile(samples/(args.sample+"-"+args.clip+"."+suffix),workspace/motion)
         mode = "--"+args.mode
 
         # EN: Start the ordinary SDL player with its linked frame probe.
@@ -82,7 +86,7 @@ def main():
         paired_exchange(workspace,player,desktop,
                         "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         ("PASS shared motion file dialog and playback",),timeout=args.timeout)
-        print("PASS",mode,args.sample,args.format,flush=True)
+        print("PASS",mode,args.sample,args.clip,args.format,flush=True)
 
 
 if __name__ == "__main__":

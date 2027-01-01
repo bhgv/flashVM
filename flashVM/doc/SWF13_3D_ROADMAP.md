@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3080 · IDE.** [MD5Anim clips for SMD rigs](../../ide/tutorials/viewer-motion.md). Load sparse version 10 tracks with the shared Motion dialog. The offline generator adds a basset hound and two MD5Anim clips for each of six skeletons.
+
 **0.3079 · R55.** [BitmapData.colorTransform from FRE](FRECALLOBJECTMETHOD.md). Construct a local ColorTransform and apply it through the shared AVM2 pixel operation.
 
 **0.3077 · 3D.** [Reuse SMD points across triangles](AVM2_BITMAPDATA_SET_SMD_SKIN_3D.md). Coincident bind points with identical influences share pose and software projection work. Colors and face normals remain independent.
