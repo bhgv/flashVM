@@ -67,6 +67,8 @@ python3 ide/tests/check_brush_admission.py --disvm "$disvm" \
 # EN: The stop/resume probe controls the native Dis child on Linux, outside QEMU.
 # RU: Проверка с остановкой и продолжением управляет нативным дочерним Dis вне QEMU.
 if [[ "$arch" != riscv64 ]]; then
+    python3 ide/tests/check_viewer_bytes.py --disvm "$disvm" \
+        --limbo "$build/disvm-runtime/own-limbo/limbo_dis" --modules "$out/desktop-ide-as3"
     python3 disVM/runtime/test_migration_source.py "$disvm" \
         "$build/disvm-runtime/own-limbo/limbo_dis" "$root/disVM/upstream/module"
     python3 disVM/runtime/test_migration_resume.py "$disvm" \

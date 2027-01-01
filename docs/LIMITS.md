@@ -1,5 +1,7 @@
 # Component limit register
 
+[DisVM Filebytes](../disVM/runtime/FILEBYTES.md) accepts up to 1536 input bytes per call and exactly 4 × ceil(n / 3) bytes of Base64 output. The IDE processes larger files in successive blocks within its existing signed array and message limits.
+
 [Context3D buffer limits](../flashVM/doc/AVM2_CONTEXT3D_BUFFER_LIMITS.md). Each side starts at 4096 pixels. The setter minimum is 32 before configuration and the last successful logical extent afterwards. The next configuration or scale change uses the new limits. Device budgets still apply.
 
 For [FRE perlinNoise](../flashVM/src/capi/fre_bitmap_perlin.inc), use 0–16 octaves and offsets with magnitude up to 1,000,000 per axis. Each base may be zero or have magnitude from 0.000001 through 1,000,000. Budget 256 unsigned integers, 1,024 pairs of doubles and four RGBA bytes per pixel. Charge a step per visited offset, one per output pixel and one per sampled gradient per octave at each pixel.

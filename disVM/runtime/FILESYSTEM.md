@@ -1,5 +1,7 @@
 # Native files and directories — v0.1650
 
+[Filebytes](FILEBYTES.md) accelerates comparison and Base64 encoding after the caller reads a snapshot.
+
 [Shell mkdir](MKDIR.md)
 
 [Mount ZIP, TAR, ISO, Git and SQLite volumes](VFS-VOLUMES.md)

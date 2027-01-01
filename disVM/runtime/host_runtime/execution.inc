@@ -142,6 +142,7 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
     dvm_script_initialize();
     dvm_unibus_initialize();
     dvm_vfsnative_initialize();
+    dvm_filebytes_initialize();
     dvm_cap_initialize();
     dvm_launch_context_initialize();
     dvm_proxyhost_initialize();

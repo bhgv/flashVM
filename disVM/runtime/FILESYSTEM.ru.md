@@ -1,5 +1,7 @@
 # Файлы и каталоги по платформам — v0.1650
 
+[Filebytes](FILEBYTES.ru.md) ускоряет сравнение байтов и кодирование Base64 после чтения файла.
+
 [Команда mkdir](MKDIR.ru.md)
 
 [Монтирование ZIP, TAR, ISO, Git и SQLite](VFS-VOLUMES.ru.md)

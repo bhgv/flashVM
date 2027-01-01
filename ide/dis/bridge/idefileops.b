@@ -1,10 +1,14 @@
+# Copyright (c) 2027 bhgv
+# EN: Checked file snapshots and complete writes through the caller's Sys module.
+# RU: Проверка снимков файлов и полная запись через модуль Sys вызывающей стороны.
 implement Idefileops;
 include "sys.m";
 include "idefileops.m";
+include "filebytes.m";
 
 
-# Validate a borrowed native path before any operation can open or truncate it.
-# Returns one for nonempty, bounded, NUL-free paths; no filesystem sandbox is implied.
+# EN: Check that the supplied path is nonempty, bounded and NUL-free before opening.
+# RU: До открытия убедиться, что путь непустой, допустимой длины и без нулевых символов.
 validpath(path: string): int
 {
     if (path == "" || len array of byte path > 4096) {
@@ -19,7 +23,8 @@ validpath(path: string): int
 }
 
 
-# Read a bounded strict UTF-8 snapshot; ownership/status/blocking follow idefileops.m.
+# EN: Read a strict UTF-8 snapshot of at most limit bytes from path through sys.
+# RU: Прочитать через sys снимок path размером до limit байт со строгой проверкой UTF-8.
 read(sys: Sys, path: string, limit: int): (int, string)
 {
     (status, bytes) := readbytes(sys, path, limit);
@@ -32,7 +37,25 @@ read(sys: Sys, path: string, limit: int): (int, string)
     if (len encoded != count) {
         return (Invalid, "");
     }
-    for (i := 0; i < count; i++) {
+    i := 0;
+    if (count >= Filebytes->Block) {
+        blocks := load Filebytes Filebytes->PATH;
+        while (blocks != nil && i < count) {
+            end := count;
+            if (count - i > Filebytes->Block) {
+                end = i + Filebytes->Block;
+            }
+            same := blocks->equal(encoded[i:end], bytes[i:end]);
+            if (same < 0) {
+                break;
+            }
+            if (!same) {
+                return (Invalid, "");
+            }
+            i = end;
+        }
+    }
+    for (; i < count; i++) {
         if (encoded[i] != bytes[i]) {
             return (Invalid, "");
         }
@@ -41,8 +64,8 @@ read(sys: Sys, path: string, limit: int): (int, string)
 }
 
 
-# Read binary data without UTF-8 conversion; see the public bounded I/O contract.
-# sys/path are borrowed; failure closes the local descriptor and returns nil.
+# EN: Read path through sys up to limit bytes. Close the local descriptor on all exits.
+# RU: Прочитать до limit байт из path через sys. Закрыть дескриптор при любом исходе.
 readbytes(sys: Sys, path: string, limit: int): (int, array of byte)
 {
     if (sys == nil || !validpath(path) || limit < 1) {
@@ -111,8 +134,8 @@ readbytes(sys: Sys, path: string, limit: int): (int, array of byte)
 
 
 
-# Validate then completely write a borrowed snapshot; no descriptor/array escapes.
-# Status and failure-side-effect guarantees follow the public interface.
+# EN: Write text to path through sys after validation. Return status as in idefileops.m.
+# RU: Проверить вход и записать text в path через sys. Вернуть статус по idefileops.m.
 write(sys: Sys, path: string, text: string): int
 {
     if (sys == nil || !validpath(path)) {
@@ -122,8 +145,8 @@ write(sys: Sys, path: string, text: string): int
 }
 
 
-# Completely write borrowed immutable bytes; validation precedes creation and
-# exclusive admission is performed by the OS port, never by a racy existence test.
+# EN: Write bytes through sys. When exclusive is one, create path only if absent.
+# RU: Записать bytes через sys. При exclusive равном единице создавать только новый путь.
 writebytes(sys: Sys, path: string, bytes: array of byte, exclusive: int): int
 {
     if (sys == nil || !validpath(path) || (exclusive != 0 && exclusive != 1)) {

@@ -11,6 +11,18 @@ add_custom_target(disvm_vfsnative_sources DEPENDS "${view}/vfsnative_decl.h" "${
 add_dependencies(disvm disvm_vfsnative_sources)
 target_sources(disvm PRIVATE vfs/provider_module.c vfs/module_adapter.c vfs/vfsnative.c vfs/stack.c vfs/stack_target.c)
 target_sources(disvm PRIVATE vfs/mounted_functions.c)
+# EN: Build the optional file data operations from the same Limbo ABI as the caller.
+# RU: Собирать операции над данными файлов с тем же ABI Limbo, что и у вызывающего.
+add_custom_command(OUTPUT "${view}/filebytes_decl.h" "${view}/filebytes_table.h"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${view}"
+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_proxyhost.py"
+        --module Filebytes --compiler "$<TARGET_FILE:limbo_dis>"
+        --interface "${root}/disVM/module/filebytes.m" --output "${view}"
+    DEPENDS limbo_dis prepare_proxyhost.py "${root}/disVM/module/filebytes.m" VERBATIM)
+add_custom_target(disvm_filebytes_sources DEPENDS "${view}/filebytes_decl.h" "${view}/filebytes_table.h")
+add_dependencies(disvm disvm_filebytes_sources)
+target_sources(disvm PRIVATE filebytes.c)
+
 list(APPEND module_names vfsctl vfspublish terminal styxscalar scalarowner styxmodule)
 list(APPEND module_sources "${root}/disVM/limbo/vfsctl.b" "${root}/disVM/limbo/vfspublish.b" "${root}/disVM/limbo/terminal.b"
     "${root}/disVM/limbo/styxscalar.b" "${root}/disVM/limbo/scalarowner.b" "${root}/disVM/limbo/styxmodule.b")

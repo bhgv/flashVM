@@ -1,5 +1,7 @@
 # Shared file dialog
 
+**0.3061.** The existing dialog uses [Filebytes](../../disVM/runtime/FILEBYTES.md) for large UTF-8 snapshots, binary STL, GLB and raster image imports. Files shorter than 1536 bytes stay in Limbo. Install DisVM with the rebuilt `idefileops.dis` and `desktop-ide.dis`. A runtime without the optional module can still execute the same bytecode. The [block test](../tests/check_viewer_bytes.py) compares both execution modes against Python.
+
 **Opening large files.** Thumbnail thresholds apply to automatic previews. Explicit Open reads a full source file or 3D model. The [file service](../dis/bridge/idefileops.b) sizes the buffer from the open file and checks for growth and invalid UTF-8. Rebuild the desktop modules, the AS3 movie and both runtimes together.
 
 Back and Forward work in the shared IDE and Linux FileReference window. In the IDE use Alt+Left, Alt+Right and Alt+Up for back, forward and parent. Ctrl+1, Ctrl+2 and Ctrl+3 select details, columns and icons. The IDE retains the layout and date format when reopening with the same file provider.

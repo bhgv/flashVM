@@ -2,6 +2,8 @@
 # EN: Read-only workspace file pages and UTF-8 models for the AS3 viewer.
 # RU: Чтение страниц каталога и моделей UTF-8 для просмотрщика AS3.
 
+include "filebytes.m";
+
 ViewerPage: con 10; # Entries visible at once / Записей на странице.
 ViewerMaxOffset: con 65536; # Directory cursor bound in entries / Предел смещения в записях.
 ViewerMaxBatches: con 1024; # Bounded directory read attempts / Число порций чтения каталога.
@@ -117,7 +119,25 @@ librarybase64(bytes: array of byte): string
     digits := array of byte "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     result := array[((len bytes+2)/3)*4] of byte;
     out := 0;
-    for (i := 0; i < len bytes; i += 3) {
+    i := 0;
+    if (len bytes >= Filebytes->Block) {
+        blocks := load Filebytes Filebytes->PATH;
+        while (blocks != nil && i < len bytes) {
+            count := len bytes - i;
+            if (count > Filebytes->Block) {
+                count = Filebytes->Block;
+            }
+            size := ((count+2)/3)*4;
+            if (blocks->encode64(bytes[i:i+count], result[out:out+size]) != size) {
+                break;
+            }
+            i += count;
+            out += size;
+        }
+    }
+    # EN: Full blocks end on triple boundaries, so Limbo can finish any remaining tail.
+    # RU: Граница полного блока кратна трём, поэтому остаток можно обработать в Limbo.
+    for (; i < len bytes; i += 3) {
         first := int bytes[i];
         second := 0;
         third := 0;

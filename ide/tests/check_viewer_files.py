@@ -91,7 +91,8 @@ def main():
             "@MODEL_DIR@", models.as_posix()).replace("@BASE@", base.as_posix()))
         module = base / "viewer-files.dis"
         subprocess.run([options.limbo.resolve(), "-I", root / "disVM/upstream/module",
-                        "-I", root / "ide/dis/bridge", "-I", root / "ide/dis/app",
+                        "-I", root / "disVM/module", "-I", root / "ide/dis/bridge",
+                        "-I", root / "ide/dis/app",
                         "-o", module, source], check=True)
         for mode in ("--no-jit", "--jit"):
             subprocess.run([runtime, mode, module], cwd=base, check=True, timeout=620)
