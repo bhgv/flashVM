@@ -23,6 +23,7 @@ struct Binding
 {
     FVM_NativeFunction call; /* Borrowed until revoke / До отзыва. */
     void *userdata;          /* Borrowed until revoke / До отзыва. */
+    bool air_call;           /* AVM2 exception policy / Исключения AIR в AVM2. */
     bool named;              /* May own a global / Может владеть именем. */
     bool selected;           /* In current batch / В текущей группе. */
     bool busy;               /* Any nested activation / Активен хотя бы один вызов. */
@@ -144,6 +145,24 @@ bool fvm_native_lease_active(const FVM_Object *function)
 }
 
 
+/* [GC:] EN/RU: See native_lease_internal.hpp. / См. native_lease_internal.hpp. */
+void fvm_native_lease_mark_air_call(FVM_Object *function)
+{
+    if (fvm_native_lease_active(function))
+    {
+        static_cast<Binding *>(function->invocable.root->resource)->air_call = true;
+    }
+}
+
+
+/* EN/RU: See native_lease_internal.hpp. / См. native_lease_internal.hpp. */
+bool fvm_native_lease_air_call(const FVM_Object *function)
+{
+    return fvm_native_lease_function(function) &&
+        static_cast<const Binding *>(function->invocable.root->resource)->air_call;
+}
+
+
 /* [GC:] EN/RU: See native_lease_bound.h. / См. native_lease_bound.h. */
 void *fvm_native_lease_data(const FVM_Object *function, FVM_NativeFunction callback)
 {
@@ -189,6 +208,7 @@ static FVM_Result bind_lease(FVM_Context *context, const char *name, size_t leng
     }
     binding->call = callback;
     binding->userdata = userdata;
+    binding->air_call = false;
     binding->named = name != 0;
     binding->selected = false;
     binding->busy = false;

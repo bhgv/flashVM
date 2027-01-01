@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3112 · R55.** [Report ExtensionContext.call errors to AS3](FVM_FRE_EXTENSION_PUBLISH.md). Direct and saved calls raise ArgumentError for missing exports and Error for disposed instances and invalid return tokens. C callers keep their original result codes.
+
 **0.3111 · R55.** [Load registered ANE on demand](FVM_FRE_EXTENSION_DEFER_ANE.md). In AIR 50 and 51, loadExtension(id, null) starts a trusted registration at most once.
 
 **0.3109 · IDE.** [Acclaim AMC motion for SMD and GLB](../../ide/tutorials/viewer-motion.md). Load full XYZ tracks from the shared file picker. Generate two independent AMC clips per rig.

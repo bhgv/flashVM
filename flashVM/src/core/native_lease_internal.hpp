@@ -28,6 +28,18 @@ bool fvm_native_lease_function(const FVM_Object *function);
 bool fvm_native_lease_active(const FVM_Object *function);
 
 
+/* [GC:] EN: Mark one private AIR dispatcher before exposing its proxy. The
+ * flag lives on the core anchor, without retaining any extension data.
+ * RU: Отметить частный диспетчер AIR до выдачи объекта. Флаг хранится
+ * в ядре без удержания данных расширения. */
+void fvm_native_lease_mark_air_call(FVM_Object *function);
+
+
+/* EN: Identify an AIR call even after revocation, including saved references.
+ * RU: Узнать вызов AIR даже после отзыва, в том числе через ссылку. */
+bool fvm_native_lease_air_call(const FVM_Object *function);
+
+
 /* [GC:] EN: Only the core's private binding destructor can retire on a worker.
  * RU: Только собственный деструктор привязки допустим в потоке освобождения. */
 bool fvm_native_lease_leaf_release(const FVM_Object &object);

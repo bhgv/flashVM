@@ -1,5 +1,7 @@
 # fvm_fre_context_object
 
+**0.3112 · ExtensionContext.call.** On an AS3-created instance, an unknown function name or a malformed key, including an embedded zero, raises ArgumentError. A call after dispose raises Error, as does an invalid native result token. These exceptions have errorID 0. The private marker belongs to the function, so a saved reference follows the same rule after collection and even when invoked with a different receiver. No pointer to a disposed context is retained. The [AVM2 adapter](../src/avm2/native_lease_call.cpp) passes through allocation errors, unsupported data and execution limits. Host-created proxies and calls through [fvm_function_invoke](../include/flashvm/function.h#L79) retain the C contract. [Regression](../tests/fre_air.cpp) covers SWF 44, 50 and 51 in both modes.
+
 **0.3107 · StatusEvent.** Each successful unpaused [fvm_advance](FVM_ADVANCE.md) with an active AIR root, even with zero elapsed time, delivers at most one queued status to an AS3-created ExtensionContext after normal playback work. The [dispatcher](../src/capi/fre_dispatch.cpp) rotates extensions and instances before entering a listener. Each instance retains FIFO order. No listener runs under the registry lock. The listener may call dispose, which drops all remaining messages on that instance. Listener errors propagate with the event consumed. Explicitly created host contexts still use [manual dispatch](FVM_FRE_CONTEXT_DISPATCH_STATUS.md). A direct movie clip step does not poll. [Regression](../tests/fre_air.cpp) covers pause, reentry, exceptions, self-disposal and three simultaneous queues.
 
 The [AIR factory](FVM_FRE_EXTENSION_PUBLISH.md) limits one registration to a copied ID of 1 through 1024 bytes and a positive host-selected count of live AS3 instances. At capacity creation returns null without entering the initializer. [Tests](../tests/fre_air.cpp) exercise rejection, release and slot reuse.
@@ -42,6 +44,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:199](../include/flashvm/fre.h#L199) |
 | `fvm_fre_context_object` | function | [include/flashvm/fre.h:217](../include/flashvm/fre.h#L217) |
 | `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:53](../src/capi/fre_context_private.hpp#L53) |
+| `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |

@@ -3,6 +3,7 @@
  * RU: Передавать проверенные аргументы AVM2 через существующий шлюз lease.
  */
 #include "native_lease_call.hpp"
+#include "fre_status.hpp"
 #include "host_bindings.hpp"
 #include "abc_ids.h"
 #include "../avm1/encoding_constants.h"
@@ -49,11 +50,36 @@ FVM_Result invoke_native_lease(FVM_Context *context, FVM_Object *function,
     {
         return ready;
     }
+    /* EN: Only AIR-created call functions translate failures. The anchor
+     * outlives dispose, so extracted methods follow the same rules without
+     * looking up a receiver or consulting a retired context.
+     * RU: Только функции call, созданные из AIR, преобразуют ошибки.
+     * Маркер живёт после dispose, поэтому для извлечённого метода не нужен
+     * получатель или доступ к закрытому контексту. */
+    const bool air_call = fvm_native_lease_air_call(function);
+    if (air_call && !fvm_native_lease_active(function))
+    {
+        return raise_error(context, NativeError, "ExtensionContext has been disposed", 0);
+    }
+    if (air_call && !fvm_fre_call_key(count, args))
+    {
+        return raise_error(context, NativeArgumentError, "Invalid native function name", 0);
+    }
     /* [GC:] EN: The common C entry snapshots args/function/receiver, validates
      * return values and retains the gate anchor across the callback. A null
      * receiver follows the existing C API's global-receiver convention.
      * RU: Общий вход C удерживает args/function/receiver и anchor, проверяет
      * результат. Null-получатель следует существующему правилу глобального. */
-    return fvm_function_invoke(context, function, self, static_cast<unsigned int>(count), args, &out);
+    const FVM_Result status = fvm_function_invoke(context, function, self,
+        static_cast<unsigned int>(count), args, &out);
+    if (air_call && status == FVM_NOT_FOUND)
+    {
+        return raise_error(context, NativeArgumentError, "Unknown native function", 0);
+    }
+    if (air_call && status == FVM_INVALID_ARGUMENT)
+    {
+        return raise_error(context, NativeError, "Invalid native extension call or result", 0);
+    }
+    return status;
 }
 }

@@ -126,6 +126,7 @@ FVM_Result fvm_fre_air_create(FVM_Context *owner, const FVM_Value *args, FVM_Val
         try
         {
             fvm_value_boolean(&proxy->indexed[FvmFreAirSlot], 1);
+            fvm_native_lease_mark_air_call(context->dispatcher.function);
             out.type = FVM_VALUE_OBJECT;
             out.object = proxy;
             return FVM_OK;

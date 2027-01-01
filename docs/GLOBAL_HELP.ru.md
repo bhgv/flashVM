@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3112 · R55.** [Исключения ExtensionContext.call в AS3](../flashVM/doc/FVM_FRE_EXTENSION_PUBLISH.ru.md). Прямой и сохранённый вызовы дают ArgumentError для отсутствующего имени и Error после dispose или при неверном токене результата. Коды C API сохранены.
+
 **0.3111 · R55.** [Отложенная активация ANE](../flashVM/doc/FVM_FRE_EXTENSION_DEFER_ANE.ru.md). В AIR 50 и 51 вызов loadExtension(id, null) запускает доверенную регистрацию не более одного раза.
 
 **0.3110 · Длинные графы вызовов x64.** Числа и позиция ABC сохраняются между машинными порциями. Повторный вход в тело цикла использует тот же граф. [Регистровый JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.ru.md) · [Замеры вкладок](../ide/as3/MEASURE.ru.md).

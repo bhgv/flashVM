@@ -30,9 +30,9 @@ enum Key
 };
 enum Slot
 {
-    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, Activate, End
+    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, Activate, Named, Indirect, End
 };
-const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 2}; /* Arguments / Аргументы. */
+const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 2, 2, 2}; /* Arguments / Аргументы. */
 unsigned int starts; /* Native initializations / Инициализации. */
 unsigned int stops;  /* Finalizers / Финализаторы. */
 FREContext token;    /* Last live identity / Последний токен. */
@@ -47,7 +47,7 @@ Bytes film(unsigned char version)
     const char *names[] = {"ExtensionContext", "createExtensionContext", "dispose", "call",
         "actionScriptData", "read", "status", "addEventListener", "code", "target", "trace", "loadExtension",
         "factory", "isContext", "use", "release", "save",
-        "extract", "bound", "watch", "note", "retire", "fail", "activate", "flash.external"};
+        "extract", "bound", "watch", "note", "retire", "fail", "activate", "named", "indirect", "flash.external"};
     const unsigned char package = sizeof(names) / sizeof(*names);
     const unsigned char header[] = {16,0,46,0,0,0,0,package+1};
     Bytes abc(header, header + sizeof(header));
@@ -95,10 +95,12 @@ Bytes film(unsigned char version)
         0xd1,0x66,Target,0x4f,Dispose,0,0x47};
     const unsigned char fail[] = {0xd1,0x66,Code,0x03};
     const unsigned char activate[] = {0x60,Class,0xd1,0xd2,0x46,Load,2,0x48};
-    const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail,activate};
+    const unsigned char named[] = {0xd1,0xd2,0x46,Call,1,0x48};
+    const unsigned char indirect[] = {0xd1,0x20,0xd2,0x41,1,0x48};
+    const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail,activate,named,indirect};
     const size_t sizes[] = {sizeof(make),sizeof(is),sizeof(use),sizeof(release),
         sizeof(save),sizeof(extract),sizeof(bound),sizeof(watch),sizeof(note),sizeof(retire),sizeof(fail),
-        sizeof(activate)};
+        sizeof(activate),sizeof(named),sizeof(indirect)};
     for (unsigned char i = 1; i < End; ++i)
     {
         body(abc, i, 3, arity[i]+1, 1, 1, code[i-1], sizes[i-1]);
@@ -116,17 +118,28 @@ FREObject read_slot(FREContext context, void *, uint32_t argc, FREObject *)
 }
 
 
+/* EN: Return a foreign token without dereferencing it.
+ * RU: Вернуть посторонний токен без разыменования. */
+FREObject invalid_result(FREContext, void *, uint32_t, FREObject *)
+{
+    return reinterpret_cast<FREObject>(&starts);
+}
+
+
 /* EN: Accept an absent, empty or known type. Return an invalid table on
  * purpose for other types to exercise initialization rollback.
  * RU: Принять отсутствующий, пустой или известный тип. Для остальных типов
  * вернуть ошибочную таблицу для проверки отката. */
 void start(void *, const uint8_t *type, FREContext context, uint32_t *count, const FRENamedFunction **table)
 {
-    static const FRENamedFunction entry = {reinterpret_cast<const uint8_t *>("read"), 0, read_slot};
+    static const FRENamedFunction entries[] = {
+        {reinterpret_cast<const uint8_t *>("read"), 0, read_slot},
+        {reinterpret_cast<const uint8_t *>("invalid"), 0, invalid_result}
+    };
     ++starts;
     token = context;
-    *count = 1;
-    *table = !type || !*type || !std::strcmp(reinterpret_cast<const char *>(type), "demo") ? &entry : 0;
+    *count = 2;
+    *table = !type || !*type || !std::strcmp(reinterpret_cast<const char *>(type), "demo") ? entries : 0;
 }
 
 
@@ -162,6 +175,17 @@ FVM_Result run(FVM_Object *root, Slot slot, const FVM_Value *args, FVM_Value &ou
     FVM_ExecutionWorkScope work(root->owner);
     return fvm_avm2::invoke_function(root->owner, plan->entries[0].state.values[slot].object,
         receiver, arity[slot], args, 1024*1024, 0, work, out);
+}
+
+
+/* EN: Require an exact error class, then clear it for the next call.
+ * RU: Проверить точный класс исключения и снять его до следующего вызова. */
+bool fault(FVM_Context *owner, FVM_Result status, fvm_avm2::GlobalNative expected)
+{
+    FVM_Value error;
+    CHECK(status == FVM_EXCEPTION && fvm_exception_get(owner, &error) == FVM_OK);
+    CHECK(error.type == FVM_VALUE_OBJECT && fvm_avm2::error_value_id(*error.object) == expected);
+    return fvm_exception_clear(owner) == FVM_OK;
 }
 
 
@@ -306,9 +330,27 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char versio
         CHECK(fvm_value_string(&key, "read") == FVM_OK);
         CHECK(run(root, Extract, target, saved) == FVM_OK && saved.type == FVM_VALUE_OBJECT);
         FVM_ObjectRootScope pin(owner, saved.object);
+        FVM_Value call[2];
+        call[0] = saved;
+        CHECK(fvm_value_string(call + 1, "read") == FVM_OK);
+        CHECK(run(root, Indirect, call, value) == FVM_OK && value.number == 42);
+        CHECK(fvm_value_string(call + 1, "missing") == FVM_OK);
+        target[1] = call[1];
+        CHECK(fault(owner, run(root, Named, target, value), fvm_avm2::NativeArgumentError));
+        CHECK(fault(owner, run(root, Indirect, call, value), fvm_avm2::NativeArgumentError));
+        CHECK(fvm_function_invoke(owner, saved.object, 0, 1, call + 1, &value) == FVM_NOT_FOUND);
+        CHECK(fvm_value_string_bytes(call + 1, "read\0x", 6) == FVM_OK);
+        CHECK(fault(owner, run(root, Indirect, call, value), fvm_avm2::NativeArgumentError));
+        CHECK(fvm_value_string(call + 1, "invalid") == FVM_OK);
+        CHECK(fault(owner, run(root, Indirect, call, value), fvm_avm2::NativeError));
+        CHECK(fvm_function_invoke(owner, saved.object, 0, 1, call + 1, &value) == FVM_INVALID_ARGUMENT);
+        CHECK(fvm_value_string(call + 1, "read") == FVM_OK);
         const FREContext withdrawn = token;
         CHECK(run(root, Release, target, value) == FVM_OK && stops == 2);
         CHECK(run(root, Release, target, value) == FVM_OK && stops == 2);
+        CHECK(fvm_gc_collect(owner, 0) == FVM_OK);
+        CHECK(fault(owner, run(root, Use, target, value), fvm_avm2::NativeError));
+        CHECK(fault(owner, run(root, Indirect, call, value), fvm_avm2::NativeError));
         CHECK(fvm_function_invoke(owner, saved.object, 0, 1, &key, &value) == FVM_NOT_FOUND);
         const uint8_t text[] = "late";
         CHECK(FREDispatchStatusEventAsync(withdrawn, text, text) == FRE_INVALID_ARGUMENT);

@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3112 · R55.** [Исключения ExtensionContext.call в AS3](FVM_FRE_EXTENSION_PUBLISH.ru.md). Прямой и сохранённый вызовы дают ArgumentError для отсутствующего имени и Error после dispose или при неверном токене результата. Коды C API сохранены.
+
 **0.3111 · R55.** [Отложенная активация ANE](FVM_FRE_EXTENSION_DEFER_ANE.ru.md). В AIR 50 и 51 вызов loadExtension(id, null) запускает доверенную регистрацию не более одного раза.
 
 **0.3109 · IDE.** [Движения Acclaim AMC для SMD и GLB](../../ide/tutorials/viewer-motion.ru.md). Полные дорожки XYZ в общем диалоге файлов. Генератор записывает два отдельных клипа AMC для каждого рига.

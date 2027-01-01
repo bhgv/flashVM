@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3112 · R55.** [Report ExtensionContext.call errors to AS3](FVM_FRE_EXTENSION_PUBLISH.md). Direct and saved calls raise ArgumentError for missing exports and Error for disposed instances and invalid return tokens. C callers keep their original result codes.
+
 **0.3111 · R55.** [Load registered ANE on demand](FVM_FRE_EXTENSION_DEFER_ANE.md). In AIR 50 and 51, loadExtension(id, null) starts a trusted registration at most once.
 
 **0.3107 · R55.** [Dispatch AIR status events during playback](FVM_FRE_EXTENSION_PUBLISH.md). A successful [fvm_advance](../include/flashvm/flashvm.h#L97) delivers up to one notification, rotating among guest instances and extensions.

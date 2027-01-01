@@ -30,8 +30,7 @@ FVM_Result invoke(FVM_Context *owner, FVM_Object *, unsigned int argc,
     Operation operation(extension, context);
     if (binding == &context->dispatcher)
     {
-        if (!argc || !argv || argv[0].type != FVM_VALUE_STRING || argv[0].metatable ||
-            !valid_key(argv[0].string,fvm_value_string_size(argv)))
+        if (!fvm_fre_call_key(argc, argv))
         {
             return FVM_INVALID_ARGUMENT;
         }

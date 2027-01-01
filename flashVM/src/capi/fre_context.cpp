@@ -146,6 +146,15 @@ FVM_Result copy_table(FVM_FREContext *context, uint32_t count, const FRENamedFun
 }
 
 
+/* EN/RU: See avm2/fre_status.hpp. / См. avm2/fre_status.hpp. */
+bool fvm_fre_call_key(size_t count, const FVM_Value *args)
+{
+    return count && args && args[0].type == FVM_VALUE_STRING && !args[0].metatable &&
+        valid_key(args[0].string, fvm_value_string_size(args));
+}
+
+
+
 #include "fre_open.inc"
 
 

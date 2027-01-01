@@ -1,5 +1,7 @@
 # AIR и SWF 44–51: дорожная карта совместимости R49–R55
 
+**0.3112 · R55.** [Исключения ExtensionContext.call в AS3](FVM_FRE_EXTENSION_PUBLISH.ru.md). Прямой и сохранённый вызовы дают ArgumentError для отсутствующего имени и Error после dispose или при неверном токене результата. Коды C API сохранены.
+
 **0.3111 · R55.** [Отложенная активация ANE](FVM_FRE_EXTENSION_DEFER_ANE.ru.md). В AIR 50 и 51 вызов loadExtension(id, null) запускает доверенную регистрацию не более одного раза.
 
 **0.3107 · R55.** [Доставка событий AIR при воспроизведении](FVM_FRE_EXTENSION_PUBLISH.ru.md). После успешного продвижения [fvm_advance](../include/flashvm/flashvm.h#L97) доставляет до одного уведомления с чередованием экземпляров AS3 и расширений.

@@ -31,6 +31,11 @@ FVM_Result fvm_fre_air_dispose(FVM_Context *owner, FVM_Object *proxy);
 const unsigned long FvmFreCallSlot = 1; /* Slot zero is EventDelegate / В нулевом слоте EventDelegate. */
 
 
+/* EN: Validate the first of count borrowed call arguments as an export key.
+ * RU: Проверить первый из count аргументов как имя экспортированной функции. */
+bool fvm_fre_call_key(size_t count, const FVM_Value *args);
+
+
 /* [GC:] EN: Borrow the protected dispatcher only on a host-created event
  * target with a private native lease in the designated slot.
  * RU: Заимствовать диспетчер только у созданного хостом получателя событий

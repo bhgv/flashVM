@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3112 · R55.** [Report ExtensionContext.call errors to AS3](../flashVM/doc/FVM_FRE_EXTENSION_PUBLISH.md). Direct and saved calls raise ArgumentError for missing exports and Error for disposed instances and invalid return tokens. C callers keep their original result codes.
+
 **0.3111 · R55.** [Load registered ANE on demand](../flashVM/doc/FVM_FRE_EXTENSION_DEFER_ANE.md). In AIR 50 and 51, loadExtension(id, null) starts a trusted registration at most once.
 
 **0.3110 · Long x64 call graphs.** Live numbers and the ABC position survive native checkpoints. Loop re-entry uses the same graph. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
