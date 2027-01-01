@@ -8,6 +8,7 @@
 #include "../core/runtime.hpp"
 #include "../avm2/movie_security.hpp"
 #include "../capi/model_preview_private.hpp"
+#include "../avm2/bitmap_skin_import.hpp"
 #include "flashvm/binary_text.h"
 #include "flashvm/model_preview.h"
 #include <new>
@@ -42,7 +43,7 @@ extern "C" FVM_Result fvm_styxrpc_player_avm2_turn(FVM_Context *context, const F
 }
 
 
-enum PreviewFormat { PreviewGlb, PreviewStl, PreviewPly };
+enum PreviewFormat { PreviewGlb, PreviewStl, PreviewPly, PreviewModelGlb };
 
 
 /* [GC:] EN: Validate the paired root and decode two arguments into out on
@@ -119,6 +120,11 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
         {
             fvm_value_number(out,static_cast<double>(bitmap->preview_vertices.size()/3U));
         }
+        else if (format == PreviewModelGlb && status == FVM_UNSUPPORTED)
+        {
+            return fvm_avm2::import_glb_skin(*context, *bitmap, data.begin(), size,
+                budget-size, work, *out);
+        }
     }
     catch (const std::bad_alloc &)
     {
@@ -149,4 +155,12 @@ extern "C" FVM_Result fvm_styxrpc_player_preview_ply(FVM_Context *context, FVM_O
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
 {
     return preview(context,argc,args,out,PreviewPly);
+}
+
+
+/* [GC:] EN/RU: See player_terminal.h. / См. player_terminal.h. */
+extern "C" FVM_Result fvm_styxrpc_player_preview_model_glb(FVM_Context *context, FVM_Object *,
+    unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
+{
+    return preview(context, argc, args, out, PreviewModelGlb);
 }

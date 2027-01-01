@@ -38,10 +38,7 @@ triangle throughput without claiming four times the original anatomical detail.
 The detailed human comes with three additional generated files:
 `PREFIX-atlas.png`, `PREFIX-textured.glb` (static texture preview)
 and `PREFIX-rigged.glb` (standard glTF skin, weights, inverse bind matrices,
-texture, no embedded animation). The viewer uses colored SMD for moving
-geometry, and the static GLB for texture preview. The current native GLB
-scene admission does not yet support skin animation; the separate rigged
-GLB is for other glTF-capable authoring tools and future testing.
+texture, no embedded animation). Since 0.3083 the viewer accepts both SMD and rigged GLB for animation. It samples one atlas color per GLB triangle. Open the model and attach a separate clip with the same prefix.
 The costume is painted onto the mesh, not a fully modeled garment.
 The PNG texture is derived from these authored colors and preserved UVs,
 not a photographic skin scan. Actual physical-GPU speed depends on the

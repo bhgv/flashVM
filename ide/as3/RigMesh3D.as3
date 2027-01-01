@@ -102,39 +102,27 @@ package desktop {
                     return false;
                 }
             }
-            return section == 8 && faces.length > 0 && this.fit();
+            if (section != 8 || !faces.length) {
+                return false;
+            }
+            var bounds:* = RigPose3D.fitPoints(rest);
+            return bounds != null && this.fitPose(bounds[0],bounds[1]);
         }
 
-        // EN: Normalize vertices and bind joints in the same coordinate system.
-        // RU: Нормировать вершины и кости в одной системе координат.
-        private function fit():Boolean {
-            var rest:* = this.rest;
-            var low:* = [1000000,1000000,1000000];
-            var high:* = [-1000000,-1000000,-1000000];
-            var c:* = [0,0,0];
-            var p:* = null;
-            var radius:Number = 0;
-            var i:Number = 0;
-            var k:Number = 0;
-            for (i=0;i<rest.length;i=i+1) {
-                p=rest[i];
-                for (k=0;k<3;k=k+1) {
-                    low[k]=Math.min(low[k],p[k]); high[k]=Math.max(high[k],p[k]);
-                }
-            }
-            for (k=0;k<3;k=k+1) { c[k]=(low[k]+high[k])*0.5; }
-            for (i=0;i<rest.length;i=i+1) {
-                p=rest[i];
-                for (k=0;k<3;k=k+1) { p[k]=p[k]-c[k]; }
-                radius=Math.max(radius,Math.sqrt(p[0]*p[0]+p[1]*p[1]+p[2]*p[2]));
-            }
-            if (!(radius>0)) { return false; }
-            for (i=0;i<rest.length;i=i+1) {
-                p=rest[i];
-                for (k=0;k<3;k=k+1) { p[k]=p[k]/radius; }
-            }
-            return this.fitPose(c,radius);
+
+        // EN: Adopt the paired player's validated GLB bind records and retain bitmap for pose updates.
+        // RU: Принять проверенные кости GLB от плеера и сохранить bitmap для смены позы.
+        public function fromGlb(bitmap:*,records:*):void {
+            var clip:* = new RigPose3D();
+            clip.bindGlb(records,this.joints);
+            this.clip = clip;
+            this.nativeFaceCount = records[4];
+            this.deferred = true;
+            this.surface = bitmap;
+            this.fitPose([records[0],records[1],records[2]],records[3]);
+            this.matrices = null;
         }
+
 
         // EN: Fit the skeleton to either the native or script source bounds.
         // RU: Нормировать скелет по исходным границам нативной или AS-сетки.

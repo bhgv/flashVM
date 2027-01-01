@@ -1,5 +1,7 @@
 # Component limit register
 
+[GLB skin import](../flashVM/src/capi/model_preview_skin.inc) reuses the SMD palette, ±10⁶ coordinates and local translations, the current memory budget and up to 4 MiB of decoded RGBA for an atlas. [Atomic refusal check](../flashVM/tests/model_preview_skin.inc).
+
 [GLB skins](../common/modelio/src/gltf_skin.inc) use 1–64 joints to match the FlashVM palette, up to 127 UTF-8 bytes per name plus NUL and four influence lanes per vertex. Weight sums, squared quaternion length and each world × inverse identity element allow 0.0001 absolute error. [Boundary test](../common/modelio/tests/gltf_skin_test.c) checks atomic refusal and a one-byte budget deficit.
 
 [Native color fields](../flashVM/doc/FREGETOBJECTPROPERTY.md) accept finite Number tokens only. Each read consumes one local token. The packed color setter leaves alpha unchanged. The [concat method](../flashVM/src/capi/fre_color_method.inc) accepts one local transform and charges eight work units before mutation.

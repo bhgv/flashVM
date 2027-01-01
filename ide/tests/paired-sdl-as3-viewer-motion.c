@@ -110,7 +110,7 @@ static void motion(SDL_Renderer *renderer)
     case 3:
         if (pixel(renderer,209,119) != 0xeaf0f6) { return; }
         load_begin = SDL_GetTicks();
-        choose("/model.smd");
+        choose(getenv("FVM_TEST_ASSET_MODEL") ? getenv("FVM_TEST_ASSET_MODEL") : "/model.smd");
         break;
     case 4:
         if (pixel(renderer,209,119) == 0xeaf0f6) {

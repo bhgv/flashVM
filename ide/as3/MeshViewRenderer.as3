@@ -38,6 +38,19 @@ package desktop {
                     total = port.previewSTL(bitmap,stl ? text.substr(5) : "!ASCII!" + text);
                 } else if (port != null && suffix == ".ply" && port.previewPLY != null) {
                     total = port.previewPLY(bitmap,text);
+                } else if (port != null && suffix == ".glb" && port.previewModelGLB != null) {
+                    var model:* = port.previewModelGLB(bitmap,text);
+                    if (model is Array) {
+                        mesh = new RigMesh3D();
+                        mesh.fromGlb(bitmap,model);
+                        this.retained = null;
+                        this.textual = false;
+                        this.count = mesh.nativeFaceCount;
+                        this.points = null;
+                        this.faces = null;
+                        return mesh;
+                    }
+                    total = model;
                 } else if (port != null && suffix == ".glb" && port.previewGLB != null) {
                     total = port.previewGLB(bitmap,text);
                 }

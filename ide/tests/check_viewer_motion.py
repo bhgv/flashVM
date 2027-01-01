@@ -21,6 +21,7 @@ def main():
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
     parser.add_argument("--sample",choices=("woman","cow","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
+    parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
     parser.add_argument("--clip",choices=("walk","sniff","wave"),default="walk")
     parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim"),default="bvh")
@@ -54,6 +55,11 @@ def main():
         workspace.mkdir()
         (workspace/".flashvm-as3-language").write_text("1")
         mesh = ROOT/"ide/as3/models/woman.smd" if args.sample == "woman" else samples/(args.sample+".smd")
+        model = "model.glb" if args.glb else "model.smd"
+        if args.glb:
+            if args.pad_bytes or args.sample not in ("woman-detailed","woman-high"):
+                parser.error("--glb requires a generated human and no text padding")
+            mesh = samples/(args.sample+"-rigged.glb")
         if args.pad_bytes:
             if args.pad_bytes < 2:
                 parser.error("--pad-bytes must be zero or at least two")
@@ -61,7 +67,7 @@ def main():
                 target.write(b"#"+b"x"*(args.pad_bytes-2)+b"\n")
                 shutil.copyfileobj(source,target)
         else:
-            shutil.copyfile(mesh,workspace/"model.smd")
+            shutil.copyfile(mesh,workspace/model)
         motion = "motion."+args.format
         suffix = "bvh" if args.format == "bhv" else args.format
         shutil.copyfile(samples/(args.sample+"-"+args.clip+"."+suffix),workspace/motion)
@@ -70,7 +76,7 @@ def main():
         # EN: Start the ordinary SDL player with its linked frame probe.
         # RU: Запустить обычный SDL-плеер со связанным тестом кадров.
         def player(connection):
-            environment = ["env","FVM_TEST_ASSET_MOTION=/"+motion]
+            environment = ["env","FVM_TEST_ASSET_MOTION=/"+motion,"FVM_TEST_ASSET_MODEL=/"+model]
             if args.shot:
                 environment.append("FVM_TEST_ASSET_SHOT="+str(args.shot))
             if args.metrics:
@@ -86,7 +92,7 @@ def main():
         paired_exchange(workspace,player,desktop,
                         "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         ("PASS shared motion file dialog and playback",),timeout=args.timeout)
-        print("PASS",mode,args.sample,args.clip,args.format,flush=True)
+        print("PASS",mode,args.sample,model,args.clip,args.format,flush=True)
 
 
 if __name__ == "__main__":

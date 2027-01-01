@@ -210,7 +210,7 @@ FVM_Result smd_triangles(const char *text, size_t length, FVM_ExecutionWorkScope
  * private rest points and generate the initial expanded render corners.
  * RU: Найти центр исходного AABB и радиус; нормировать частные вершины
  * и подготовить начальные углы для отрисовки. */
-bool smd_normalize(FvmBitmapSkin &skin, double *fit, fvm_detail::vector<FvmPreviewVertex> &vertices)
+bool normalize_skin(FvmBitmapSkin &skin, double *fit, fvm_detail::vector<FvmPreviewVertex> &vertices)
 {
     double low[3] = {1e6,1e6,1e6}, high[3] = {-1e6,-1e6,-1e6};
     for (size_t i = 0; i < skin.points.size(); ++i)
@@ -316,24 +316,32 @@ FVM_Result BitmapOperation::set_smd(FVM_Object &target, const FVM_Value *values,
     {
         return status == FVM_INVALID_ARGUMENT ? FVM_OK : status;
     }
-    status = script.work.step(4*skin.points.size()+5*skin.faces.size());
+    FVM_Value row[FVM_SKIN_FIT];
+    return publish_skin(*target.owner, *bitmap, skin, script.work, row, FVM_SKIN_FIT, out);
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — bitmap_skin_import.hpp. */
+FVM_Result publish_skin(FVM_Context &owner, FVM_BitmapState &bitmap, FvmBitmapSkin &skin,
+    FVM_ExecutionWorkScope &work, FVM_Value *row, size_t count, FVM_Value &out)
+{
+    FVM_Result status = work.step(4*skin.points.size()+5*skin.faces.size());
     if (status != FVM_OK)
     {
         return status;
     }
-    double fit[5];
+    double fit[FVM_SKIN_FIT];
     fvm_detail::vector<FvmPreviewVertex> vertices;
-    if (!smd_normalize(skin,fit,vertices))
+    if (!normalize_skin(skin,fit,vertices))
     {
         return FVM_OK;
     }
     skin_batches(skin,skin.points.size());
-    FVM_Value row[5];
     for (size_t i = 0; i < 5; ++i)
     {
         fvm_value_number(row+i,fit[i]);
     }
-    status = packed_array(script.context,script.work,5,row,out);
+    status = packed_array(&owner,work,count,row,out);
     if (status != FVM_OK)
     {
         return status;
@@ -356,8 +364,8 @@ FVM_Result BitmapOperation::set_smd(FVM_Object &target, const FVM_Value *values,
             }
         }
     }
-    skin.revision = target.owner->stage3d_host.next_preview_revision();
-    fvm_preview_commit_model(*target.owner,*bitmap,vertices,corners,first);
-    bitmap->skin.swap(skin);
+    skin.revision = owner.stage3d_host.next_preview_revision();
+    fvm_preview_commit_model(owner,bitmap,vertices,corners,first);
+    bitmap.skin.swap(skin);
     return FVM_OK;
 }

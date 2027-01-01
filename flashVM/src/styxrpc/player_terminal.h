@@ -41,6 +41,14 @@ FVM_Result fvm_styxrpc_player_preview_glb(FVM_Context *context, FVM_Object *rece
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
 
 
+/* [GC:] EN: Same paired owner, bitmap and payload as preview_glb. On a
+ * skinned model return the fitted skeleton instead of a static count in out.
+ * RU: Те же владелец, bitmap и данные, что у preview_glb. Для сетки с костями
+ * выдать в out скелет с параметрами нормировки вместо числа граней. */
+FVM_Result fvm_styxrpc_player_preview_model_glb(FVM_Context *context, FVM_Object *receiver,
+    unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
+
+
 /* [GC:] EN: Same ownership and result as preview_glb. Pass binary STL
  * in Base64 or an ASCII solid prefixed with !ASCII! as argument two.
  * RU: Владение и результат как у preview_glb. Второй аргумент содержит

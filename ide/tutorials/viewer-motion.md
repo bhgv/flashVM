@@ -1,5 +1,7 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+Open `woman-high-rigged.glb`, then choose **Motion… → woman-high-wave.md5anim → Play**. [GLB skin import](../../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.md).
+
 **Try MD5Anim (0.3080).** Open `basset-hound.smd`, select **Motion…**, choose `basset-hound-walk.md5anim` and press **Play**. Switch to `basset-hound-sniff.md5anim` to watch the neck, tail and both ear joints. For the larger mesh, generate [the stress sample](../as3/models/README.md) with `--high` and pair `woman-high.smd` with `woman-high-wave.md5anim`.
 
 The [MD5Anim reader](../as3/Md5Motion3D.as3) accepts text version 10 with a quoted commandline, hierarchy, bounds, baseframe and sequential frames. It expands flagged translation and quaternion fields over the local base pose and plays at the file's frameRate. Joint order, case-insensitive names, parents, Z-up axes and units must match the SMD model. This imports motion only. A failed import keeps the active clip. See [limits](../../docs/LIMITS.md) and [tests](../tests/rig3d/DesktopView.as3).

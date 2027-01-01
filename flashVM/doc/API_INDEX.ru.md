@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[StyxTerminal.previewModelGLB](STYX_TERMINAL_PREVIEW_MODEL_GLB.ru.md) открывает и статические сцены, и сетки с костями.
+
 [GLB в IDE через StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.ru.md)
 
 [BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md)

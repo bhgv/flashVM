@@ -216,6 +216,59 @@ package desktop {
         }
 
 
+        // EN: Normalize rest points in place and return their center and radius, or null.
+        // RU: Нормировать вершины rest на месте и вернуть центр и радиус либо null.
+        public static function fitPoints(rest:*):* {
+            var low:* = [1000000,1000000,1000000];
+            var high:* = [-1000000,-1000000,-1000000];
+            var c:* = [0,0,0];
+            var p:* = null;
+            var radius:Number = 0;
+            var i:Number = 0;
+            var k:Number = 0;
+            for (i=0;i<rest.length;i=i+1) {
+                p=rest[i];
+                for (k=0;k<3;k=k+1) {
+                    low[k] = Math.min(low[k],p[k]);
+                    high[k] = Math.max(high[k],p[k]);
+                }
+            }
+            for (k=0;k<3;k=k+1) { c[k]=(low[k]+high[k])*0.5; }
+            for (i=0;i<rest.length;i=i+1) {
+                p=rest[i];
+                for (k=0;k<3;k=k+1) { p[k]=p[k]-c[k]; }
+                radius=Math.max(radius,Math.sqrt(p[0]*p[0]+p[1]*p[1]+p[2]*p[2]));
+            }
+            if (!(radius>0)) { return null; }
+            for (i=0;i<rest.length;i=i+1) {
+                p=rest[i];
+                for (k=0;k<3;k=k+1) { p[k]=p[k]/radius; }
+            }
+            return [c,radius];
+        }
+
+
+        // EN: Expand nine fields per native joint into local Y-up pose rows.
+        // The inverse bind transforms have already been checked by ModelIO.
+        // RU: Преобразовать по девять полей на сустав в локальные позы Y вверх.
+        // Обратные матрицы исходной позы уже проверены в ModelIO.
+        public function bindGlb(records:*,joints:*):void {
+            var rows:* = [];
+            var q:* = null;
+            var p:* = null;
+            for (var i:Number = 5; i < records.length; i = i+9) {
+                joints.push([records[i],records[i+1],null,0,0,null]);
+                p = [records[i+2],records[i+3],records[i+4]];
+                q = [records[i+5],records[i+6],records[i+7],records[i+8]];
+                rows.push([p,this.blendRotation(q,q,0),q]);
+            }
+            var frames:* = this.frames;
+            var times:* = this.times;
+            frames.push(rows);
+            times.push(0);
+        }
+
+
         // EN: Apply the mesh radius to every translation. Center only the root once per frame.
         // RU: Разделить переносы на радиус модели. Сместить на центр только корень каждого кадра.
         public function fit(center:*,radius:Number):void {

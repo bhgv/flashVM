@@ -1,5 +1,7 @@
 # StyxTerminal.previewGLB
 
+[StyxTerminal.previewModelGLB](STYX_TERMINAL_PREVIEW_MODEL_GLB.md) opens both static scenes and skinned meshes.
+
 **0.3027 · R17.** [Text STL loading through ModelIO](../../ide/tutorials/viewer-3d-stl.md). The CPU and GLES paths share retained geometry and the original source remains available to copy.
 
 **0.3022 · R17.** Viewer and icons use authored NORMAL after the ModelIO transform, including reflected instances. Missing normals keep face lighting. [PLY](../../ide/tutorials/viewer-3d-ply.md) also supports independent vertex colors. CPU and GLES interpolate lit RGB with perspective correction. The single-tint host function [fvm_bitmap_set_model_glb](../include/flashvm/model_preview.h#L36) retains its previous lighting.

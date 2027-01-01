@@ -11,6 +11,8 @@
 #include "../src/standard/bitmap_state.hpp"
 #include "../src/standard/bitmap_preview_model.hpp"
 #ifdef FVM_MODEL_PREVIEW_MODELIO
+#include "modelio/glb.h"
+#include "../src/avm2/bitmap_skin_import.hpp"
 #include "modelio/stl.h"
 #include "modelio/ply.h"
 #endif
@@ -117,6 +119,7 @@ Bytes fixture(bool materials = false, bool invalid = false, bool normals = false
 
 #ifdef FVM_MODEL_PREVIEW_MODELIO
 #include "model_preview_ply.inc"
+#include "model_preview_skin.inc"
 
 
 /* EN: Draw using the actual AVM2 shared native path and check lit separated
@@ -444,6 +447,7 @@ bool run(FVM_Context &context, FVM_Context &other)
     {
         CHECK(compare_projections(context,*image.object,FVM_STAGE3D_ALLOW_SOFTWARE_GL));
     }
+    CHECK(skin_import(context,*state));
     CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),1,0,budget) == FVM_OK);
     CHECK(state->preview_vertices.empty() && state->preview_projection.empty() && !state->preview_revision);
     return true;

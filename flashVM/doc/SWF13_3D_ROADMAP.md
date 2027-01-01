@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3083 · R17.** [Pose a GLB skin in the IDE](STYX_TERMINAL_PREVIEW_MODEL_GLB.md). Load an indexed skeleton and embedded colors through the common dialog. Attach separate BVH, SMD or MD5Anim motion and use the same FK and IK tools.
+
 **0.3082 · R17.** [GLB skeletons in ModelIO](../../common/modelio/doc/modelio_gltf_decode_skin.md). Decode a rigid bind hierarchy, weighted triangles and a borrowed base color map in one call. The original static importer stays strict.
 
 **0.3081 · R55.** [Native ColorTransform properties](FREGETOBJECTPROPERTY.md). Read or set eight RGBA fields and packed color from a local extension, then compose with concat and apply the result to BitmapData.
