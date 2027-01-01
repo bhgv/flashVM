@@ -6,6 +6,7 @@
  */
 #include "fre_collections.hpp"
 #include "fre_matrix.hpp"
+#include "fre_date.hpp"
 #include "fre_bitmap_members.hpp"
 #include "fre_geometry_access.hpp"
 #include "../standard/geometry_state.hpp"
@@ -168,7 +169,8 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     const unsigned coordinates = fvm_fre::geometry_fields(frame->owner, *entry);
     const bool color = fvm_fre::color_argument(frame->owner, *entry);
     const bool matrix = fvm_fre::matrix_argument(frame->owner,*entry);
-    if (!matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
+    const bool date = fvm_fre::date_argument(frame->owner,*entry);
+    if (!date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -187,6 +189,11 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     if (out.key == "__proto__")
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (date)
+    {
+        out.object = entry->object;
+        return FRE_OK;
     }
     if (matrix)
     {
@@ -305,6 +312,10 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
         {
             return FRE_INVALID_ARGUMENT;
         }
+        if (property.object && property.object->resource_kind == FVM_RESOURCE_DATE)
+        {
+            return fvm_fre::date_member(*fvm_fre::current,*property.object,property.key.c_str(),true,0,0,value);
+        }
         if (property.region)
         {
             return fvm_fre::bitmap_rect(*fvm_fre::current,*property.region,value);
@@ -353,6 +364,10 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         if (!entry)
         {
             return FRE_INVALID_OBJECT;
+        }
+        if (property.object && property.object->resource_kind == FVM_RESOURCE_DATE)
+        {
+            return fvm_fre::date_member(frame,*property.object,property.key.c_str(),true,1,&value,0);
         }
         if (property.derived)
         {

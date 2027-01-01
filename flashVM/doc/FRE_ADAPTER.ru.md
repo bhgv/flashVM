@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3121 · Date.** [FRENewObject](FRENEWOBJECT.ru.md) создаёт встроенные даты. Объекты Date из AMF0 и AMF3 поддерживают тот же набор методов [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#date).
+
 **0.3119.** В локальном частном ByteArray с objectEncoding 0 доступны чтение и запись [AMF0](FRECALLOBJECTMETHOD.ru.md#данные-amf0).
 
 **0.3115 · Обычный Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.

@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3121 · Date.** [FRENewObject](FRENEWOBJECT.md) creates native dates. AMF0 and AMF3 dates support the same numeric operations through [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#date).
+
 **0.3119.** Read and write [AMF0 records](FRECALLOBJECTMETHOD.md#amf0-data) in a private local ByteArray with objectEncoding 0.
 
 **0.3115 · Plain Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.

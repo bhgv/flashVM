@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+**0.3121 · Date.** Write the numeric fields of a native date. For names and restrictions see [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#date).
+
 **0.3115 · Plain Object.** FRESetObjectProperty can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
 
 [Matrix](FRENEWOBJECT.md) exposes six finite numbers a, b, c, d, tx and ty by exact name. Private slot indices are inaccessible. The adapter rejects shadow descriptors and respects read-only flags on writes. [Tests](../tests/fre_matrix.inc).
@@ -20,7 +22,7 @@ FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 ```
 
-Link with flashvm. `object` is a callback-local Object, ByteArray or BitmapData token.
+Link with flashvm. `object` is a callback-local Object, Date, ByteArray or BitmapData token.
 `propertyName` is the [same bounded UTF-8 name](FREGETOBJECTPROPERTY.md).
 `value` is a current local token (NULL writes ActionScript null); no conversion.
 `thrownException` may be NULL and remains unchanged because no script runs.

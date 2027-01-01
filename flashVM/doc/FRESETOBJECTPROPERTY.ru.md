@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+**0.3121 · Date.** Запись числовых полей встроенной даты. Список полей и ограничения см. в [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#date).
+
 **0.3115 · Обычный Object.** FRESetObjectProperty создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.
 
 [Matrix](FRENEWOBJECT.ru.md) предоставляет шесть конечных чисел a, b, c, d, tx, ty. Обращайтесь по этим именам, индексы закрытых слотов недоступны. Подменённые дескрипторы отклоняются. Запись соблюдает флаги чтения. [Проверки](../tests/fre_matrix.inc).
@@ -20,7 +22,7 @@ FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 ```
 
-Линковка с flashvm. `object` — локальный токен обычного Object или ByteArray.
+Линковка с flashvm. `object` — локальный токен обычного Object, Date или ByteArray.
 `propertyName` — [то же ограниченное имя UTF-8](FREGETOBJECTPROPERTY.ru.md).
 `value` — действующий локальный токен (NULL записывает null ActionScript),
 без преобразования. `thrownException` может быть NULL и не меняется,

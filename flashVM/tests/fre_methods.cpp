@@ -10,6 +10,7 @@
 #include "../src/avm2/byte_array_shared.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "../src/standard/movieclip_storage.hpp"
+#include "../src/standard/date_calendar.hpp"
 #include "flashvm/air.h"
 #include "flashvm/fre.h"
 #include "flashvm/jit.h"
@@ -94,13 +95,14 @@ bool get(FREObject bytes, const char *method, double expected)
 #include "fre_method_codec.inc"
 #include "fre_method_charset.inc"
 #include "fre_method_amf.inc"
+#include "fre_method_date.inc"
 
 
 /* EN: Verify the byte sequence and failure atomicity on a local argument.
  * RU: Проверить последовательность байтов и атомарность ошибок локального аргумента. */
 bool exercise(uint32_t argc, FREObject argv[])
 {
-    CHECK(transfer_fields() && codec_fields() && charset_fields() && amf_fields() && legacy_fields());
+    CHECK(transfer_fields() && codec_fields() && charset_fields() && amf_fields() && legacy_fields() && date_fields());
     FREObject fields = 0;
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && floating_fields(fields));
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && string_fields(fields));
@@ -355,7 +357,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned int i = 0; i < 28; ++i)
+    for (unsigned int i = 0; i < 32; ++i)
     {
         if (i == 1 && !fvm_jit_available())
         {
@@ -393,6 +395,11 @@ int main()
                     2U*(sizeof(FREObject)+sizeof(FVM_Value))+(i < 24 ? 4U : 18U) :
                     sizeof(FREObject)+2U*sizeof(FVM_Value);
             }
+            if (i >= 28)
+            {
+                config.memory_limit_bytes = 3U*sizeof(FVM_Value) + (i < 30 ?
+                    sizeof(FREObject)+sizeof(FVM_Object) : 2U*sizeof(FREObject));
+            }
             config.memory_limit_bytes -= short_budget ? 1U : 0U;
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
@@ -402,7 +409,8 @@ int main()
         const bool ok = i < 2 ? run_guest(owner,i ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER) :
             i < 6 ? budget(owner,i < 4) : i < 10 ? utf_budget(owner,i >= 8) :
             i < 14 ? transfer_budget(owner,i < 12) : i < 16 ? codec_budget(owner) :
-            i < 20 ? charset_budget(owner,i < 18) : amf_budget(owner,(i-20)%4 < 2,i >= 24);
+            i < 20 ? charset_budget(owner,i < 18) :
+            i < 28 ? amf_budget(owner,(i-20)%4 < 2,i >= 24) : date_budget(owner,i < 30);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE method scenario %u %s\n",i,ok ? "PASS" : "FAIL");

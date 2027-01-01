@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "core_members.hpp"
 #include "date.hpp"
+#include "date_data.hpp"
 #include "host_bindings.hpp"
 #include "../standard/date_constants.h"
 #include "../../ports/clock_port.h"
@@ -223,20 +224,80 @@ FVM_Result DateOperation::number(const FVM_Value &input, double &out)
 /* EN/RU: See date.hpp. / См. date.hpp. */
 FVM_Result DateOperation::components(size_t count, const FVM_Value *args, bool utc, double &out)
 {
-    Fields parts = {0, 0, 1, 0, 0, 0, 0, 0};
-    double *const fields[] = {&parts.year, &parts.month, &parts.day, &parts.hour,
-        &parts.minute, &parts.second, &parts.ms};
     const size_t used = std::min(count, static_cast<size_t>(FVM_DATE_ARGUMENT_LIMIT));
-    bool valid = true;
+    double values[FVM_DATE_ARGUMENT_LIMIT];
     for (size_t i = 0; i < used; ++i)
     {
-        const FVM_Result status = number(args[i], *fields[i]);
+        const FVM_Result status = number(args[i], values[i]);
         if (status != FVM_OK)
         {
             return status;
         }
-        valid = valid && finite(*fields[i]);
-        *fields[i] = integer(*fields[i]);
+    }
+    return numeric_date_components(values,used,utc,out);
+}
+
+
+/* EN/RU: See date_data.hpp / См. date_data.hpp. */
+FVM_Result numeric_date_member(const FVM_Object &date, const FVM_Value &key, bool property,
+    size_t count, const double *values, FVM_Value &out, bool &write)
+{
+    const Field *field = find_field(key,property,write);
+    if (!field)
+    {
+        if (property || !core_name(key,"valueOf"))
+        {
+            return FVM_NOT_FOUND;
+        }
+        out = date.resource_result;
+        return count ? FVM_INVALID_ARGUMENT : FVM_OK;
+    }
+    if (property && count)
+    {
+        if (!field->set)
+        {
+            return FVM_NOT_FOUND;
+        }
+        write = true;
+    }
+    if (count > (write ? field->width : 0U))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!write)
+    {
+        return read_field(date,*field,out);
+    }
+    bool valid = true;
+    for (size_t i = 0; i < count; ++i)
+    {
+        valid = valid && finite(values[i]);
+    }
+    double time = valid ? date.resource_result.number : invalid();
+    const FVM_Result status = valid ? adjust(time,*field,count,values) : FVM_OK;
+    if (status == FVM_OK)
+    {
+        fvm_value_number(&out,time);
+    }
+    return status;
+}
+
+
+/* EN/RU: See date_data.hpp / См. date_data.hpp. */
+FVM_Result numeric_date_components(const double *values, size_t count, bool utc, double &out)
+{
+    Fields parts = {0, 0, 1, 0, 0, 0, 0, 0};
+    double *const fields[] = {&parts.year, &parts.month, &parts.day, &parts.hour,
+        &parts.minute, &parts.second, &parts.ms};
+    if (count > FVM_DATE_ARGUMENT_LIMIT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    bool valid = true;
+    for (size_t i = 0; i < count; ++i)
+    {
+        valid = valid && finite(values[i]);
+        *fields[i] = integer(values[i]);
     }
     if (!valid)
     {

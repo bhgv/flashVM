@@ -1,5 +1,7 @@
 # FREGetObjectProperty
 
+**0.3121 · Date.** Чтение числовых полей встроенной даты. Список полей и ограничения см. в [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#date).
+
 **0.3115 · Обычный Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.
 
 [Matrix](FRENEWOBJECT.ru.md) предоставляет шесть конечных чисел a, b, c, d, tx, ty. Обращайтесь по этим именам, индексы закрытых слотов недоступны. Подменённые дескрипторы отклоняются. Запись соблюдает флаги чтения. [Проверки](../tests/fre_matrix.inc).
@@ -12,7 +14,7 @@
 
 [English](FREGETOBJECTPROPERTY.md) · [Адаптер FRE](FRE_ADAPTER.ru.md#properties) · [API](API_INDEX.ru.md)
 
-Прочитать существующее собственное открытое свойство обычного Object владельца либо встроенное свойство ByteArray или BitmapData.
+Прочитать существующее собственное открытое свойство обычного Object владельца либо встроенное свойство Date, ByteArray или BitmapData.
 
 ```c
 #include "flashvm/fre_values.h"

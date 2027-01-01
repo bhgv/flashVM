@@ -48,6 +48,23 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
 
 Link with `flashvm`. A ByteArray target must be a complete native ByteArray in the current live owner, not shared, subscribed as domainMemory, or a partial URLStream buffer. The case-sensitive UTF-8 method name is NUL-terminated (1–1024 bytes excluding NUL). Alternate own descriptors, prototypes or metatables are not dispatched.
 
+## Date
+
+[FRENewObject](FRENEWOBJECT.md) and readObject() with objectEncoding 0 or 3 return a FRE_TYPE_OBJECT token. getTime() and valueOf() return UTC milliseconds, as does the time property. setTime(ms) replaces the time. For property access use the names below. For UTC append UTC to the property (monthUTC) or insert UTC after get/set (getUTCMonth, setUTCMonth).
+
+| Field | Methods | Max setter arguments |
+|---|---|---:|
+| fullYear | getFullYear, setFullYear | 3 |
+| month | getMonth, setMonth | 2 |
+| date | getDate, setDate | 1 |
+| hours | getHours, setHours | 4 |
+| minutes | getMinutes, setMinutes | 3 |
+| seconds | getSeconds, setSeconds | 2 |
+| milliseconds | getMilliseconds, setMilliseconds | 1 |
+| day | getDay | — |
+
+day, dayUTC and timezoneOffset (getTimezoneOffset) are read-only. time and timezoneOffset have no UTC variants. Setters take Numbers. For instance, setUTCHours(24, 0, 0, 0) returns the timestamp of the next UTC midnight. Failure to allocate the result leaves the old time intact. Dates with custom properties, parsing and string formatting are outside this adapter.
+
 ## BitmapData
 
 Use a callback token for a live bitmap in the same context. The [implementation](../src/capi/fre_bitmap_data.cpp) verifies the original native callback before addressing a pixel. Shadowed names give FRE_NO_SUCH_NAME. Disposed images or an active acquisition give FRE_ILLEGAL_STATE. Read dimensions and transparency via [FREGetObjectProperty](FREGETOBJECTPROPERTY.md).
@@ -118,7 +135,7 @@ For example, write the Number 42 at position zero, set position back to zero and
 
 ### AMF3 data
 
-With objectEncoding 3, readObject() consumes one record and returns a callback-local token. writeObject(value) writes one record at position and returns a null token. Both use AMF network order independent of endian. The [adapter](../src/capi/fre_amf.inc) calls the same data codec as transport. This includes numbers, Boolean, null, counted strings, ordinary data objects, arrays, supported vectors and ByteArrays. Aliases and cycles within one record are preserved. Returned objects are rooted in the current frame. The FRE token must be representable when a result is requested. An undefined root yields FRE_TYPE_MISMATCH. A null result pointer discards the decoded value. No dynamic property writer, class constructor or externalizable hook runs.
+With objectEncoding 3, readObject() consumes one record and returns a callback-local token. writeObject(value) writes one record at position and returns a null token. Both use AMF network order independent of endian. The [adapter](../src/capi/fre_amf.inc) calls the same data codec as transport. This includes numbers, Boolean, null, counted strings, ordinary data objects, arrays, Date, supported vectors and ByteArrays. Aliases and cycles within one record are preserved. Returned objects are rooted in the current frame. The FRE token must be representable when a result is requested. An undefined root yields FRE_TYPE_MISMATCH. A null result pointer discards the decoded value. No dynamic property writer, class constructor or externalizable hook runs.
 
 The frame budget covers decoded data, the optional result, staged wire bytes and target growth. An overrun gives FRE_INSUFFICIENT_MEMORY. Truncation, invalid references, unsupported externalizable input and execution limits give FRE_ILLEGAL_STATE. Failed reads leave the previous result, cursor and thrownException intact. A self-write snapshots the previous bytes. [Tests](../tests/fre_method_amf.inc) include an embedded NUL, reference cycles, unsupported hooks and exact memory boundaries.
 

@@ -6,6 +6,7 @@
  */
 #include "fre_collections.hpp"
 #include "fre_matrix.hpp"
+#include "fre_date.hpp"
 #include "fre_bitmap_members.hpp"
 #include "../avm2/geometry_queries.hpp"
 #include "../standard/geometry_state.hpp"
@@ -392,7 +393,8 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         entry->object->resource_kind == FVM_RESOURCE_COLOR_TRANSFORM;
     const unsigned fields_count = fvm_fre::geometry_fields(frame->owner,*entry);
     const bool matrix = fvm_fre::matrix_argument(frame->owner,*entry);
-    if (!matrix && !bytes && !color && !fields_count && !fvm_fre::bitmap_argument(frame->owner,*entry))
+    const bool date = fvm_fre::date_argument(frame->owner,*entry);
+    if (!date && !matrix && !bytes && !color && !fields_count && !fvm_fre::bitmap_argument(frame->owner,*entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -412,6 +414,10 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     }
     try
     {
+        if (date)
+        {
+            return fvm_fre::date_member(*frame,*entry->object,name,false,argc,argv,out);
+        }
         if (matrix)
         {
             return matrix_method(*frame,*entry->object,name,argc,argv,out);

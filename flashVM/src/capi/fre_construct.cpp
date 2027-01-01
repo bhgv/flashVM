@@ -23,6 +23,8 @@
 #include "flashvm/fre.h"
 #include <cmath>
 
+#include "fre_date.inc"
+
 namespace fvm_fre
 {
 
@@ -422,6 +424,10 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
+        if (kind == Date)
+        {
+            return fvm_fre::construct_date(*frame, work, argc, argv, object);
+        }
         if (kind == Matrix)
         {
             double values[] = {1,0,0,1,0,0};

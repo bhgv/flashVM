@@ -1,10 +1,20 @@
 # FRENewObject
 
+**0.3121 · Date.** Пример создания даты начала эпохи внутри вызова FRE
+
+```c
+FREObject epoch, ms;
+FREResult result = FRENewObjectFromDouble(0, &ms);
+if (result == FRE_OK) {
+    result = FRENewObject((const uint8_t *)"Date", 1, &ms, &epoch, 0);
+}
+```
+
 **0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) поддерживает readObject() и writeObject(value) на полном локальном ByteArray с objectEncoding 3. При сериализации гостевые обработчики не запускаются. При отказе позиция и данные сохраняются.
 
 [English](FRENEWOBJECT.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Доступ к Array](FREGETARRAYELEMENTAT.ru.md)
 
-Создаёт новый встроенный Object, Array, Point, Rectangle, Matrix, ColorTransform, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
+Создаёт новый встроенный Object, Array, Point, Rectangle, Matrix, ColorTransform, Date, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -24,6 +34,8 @@ FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 - [`flash.geom.Matrix`](../src/capi/fre_matrix.hpp), `flash.geom::Matrix` и `Matrix` принимают до шести конечных Number в порядке a, b, c, d, tx, ty. Пропущенные коэффициенты берутся из единичной матрицы (1, 0, 0, 1, 0, 0). Это локальный тип AVM2 с закрытыми слотами и FRE_TYPE_OBJECT. Коэффициенты, токен и корень занимают восемь ячеек [FVM_Value](../include/flashvm/value.h#L26). [Методы](FRECALLOBJECTMETHOD.ru.md) · [Проверки](../tests/fre_matrix.inc).
 
 - [`flash.geom.ColorTransform`](../src/capi/fre_color_construct.inc) также доступен как `flash.geom::ColorTransform` и `ColorTransform`. До восьми конечных Number задают сначала множители RGBA, затем смещения RGBA. По умолчанию множители равны 1, смещения равны 0. Закрытое состояние доступно через [BitmapData.colorTransform](FRECALLOBJECTMETHOD.ru.md). Для отдельных каналов и упакованного `color` используйте [FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) и [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md).
+
+- [Date](../src/capi/fre_date.inc) принимает от нуля до семи аргументов типа Number. Без аргументов берётся текущее время. Один аргумент задаёт миллисекунды от начала 1970 года UTC. От двух до семи аргументов задают год, месяц с нуля, число с единицы, часы, минуты, секунды и миллисекунды местного времени. По умолчанию число равно 1, время суток равно нулю. Строки дают FRE_TYPE_MISMATCH. См. [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#date).
 
 - `flash.utils.ByteArray` (также `flash.utils::ByteArray` и `ByteArray`): без аргументов создаёт пустой локальный буфер в big-endian с position=0 и defaultObjectEncoding текущего домена AVM2 (AMF3 при прямом вызове хоста). Затем [задать длину](FRESETOBJECTPROPERTY.ru.md) и заполнить через [FREAcquireByteArray](FREACQUIREBYTEARRAY.ru.md).
 

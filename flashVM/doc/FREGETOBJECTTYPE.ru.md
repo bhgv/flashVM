@@ -1,5 +1,7 @@
 # FREGetObjectType
 
+**0.3121 · Date.** Для встроенной даты из [FRENewObject](FRENEWOBJECT.ru.md) или readObject() возвращается FRE_TYPE_OBJECT.
+
 [ColorTransform](FRENEWOBJECT.ru.md) возвращает FRE_TYPE_OBJECT. Закрытое состояние проверяется без вызова геттеров.
 
 [Point и Rectangle](FRENEWOBJECT.ru.md) имеют тип FRE_TYPE_OBJECT. Доступны собственные конечные координаты x и y, а у Rectangle также width и height. Геттеры, сеттеры и наблюдатели не вызываются.

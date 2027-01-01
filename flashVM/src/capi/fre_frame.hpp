@@ -44,6 +44,11 @@ bool bitmap_argument(FVM_Context *owner, const FVM_Value &value);
 FREObjectType collection_type(FVM_Context *owner, const FVM_Value &value);
 
 
+/* [GC:] EN: Accept only a plain native timestamp in its live owner.
+ * RU: Принимать только обычную нативную дату действующего владельца. */
+bool date_argument(FVM_Context *owner, const FVM_Value &value);
+
+
 /* [GC:] EN: Recognize an ordinary owner-local Object data literal or instance
  * with the built-in Object prototype, no callable or opaque resource.
  * RU: Распознать обычный Object владельца с встроенным прототипом,
@@ -153,7 +158,7 @@ struct Frame
             fvm_value_number(&value, input.number);
         }
         else if (input.type == FVM_VALUE_OBJECT && owner && (byte_argument(owner, input) || bitmap_argument(owner, input) ||
-            collection_type(owner, input) != FRE_TYPE_OBJECT || plain_argument(owner, input) ||
+            collection_type(owner, input) != FRE_TYPE_OBJECT || plain_argument(owner, input) || date_argument(owner, input) ||
             geometry_fields(owner, input) || color_argument(owner, input) || matrix_argument(owner, input)))
         {
             value = input;

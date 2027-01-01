@@ -1,5 +1,7 @@
 # FREGetObjectType
 
+**0.3121 · Date.** A native Date from [FRENewObject](FRENEWOBJECT.md) or readObject() reports FRE_TYPE_OBJECT.
+
 [ColorTransform](FRENEWOBJECT.md) reports FRE_TYPE_OBJECT. Private channel state is checked without getters.
 
 [Point and Rectangle](FRENEWOBJECT.md) report FRE_TYPE_OBJECT. Only finite own coordinates x and y, plus width and height on Rectangle, are accessible. No getters, setters or watchers run.

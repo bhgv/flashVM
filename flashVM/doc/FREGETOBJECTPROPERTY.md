@@ -1,5 +1,7 @@
 # FREGetObjectProperty
 
+**0.3121 · Date.** Read the numeric fields of a native date. For names and restrictions see [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#date).
+
 **0.3115 · Plain Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
 
 [Matrix](FRENEWOBJECT.md) exposes six finite numbers a, b, c, d, tx and ty by exact name. Private slot indices are inaccessible. The adapter rejects shadow descriptors and respects read-only flags on writes. [Tests](../tests/fre_matrix.inc).
@@ -12,7 +14,7 @@
 
 [Русский](FREGETOBJECTPROPERTY.ru.md) · [FRE adapter](FRE_ADAPTER.md#properties) · [API index](API_INDEX.md)
 
-Read an existing own public data property of an ordinary owner-local Object or a native ByteArray or BitmapData property.
+Read an existing own public data property of an ordinary owner-local Object or a native Date, ByteArray or BitmapData property.
 
 ```c
 #include "flashvm/fre_values.h"

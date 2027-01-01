@@ -1,10 +1,20 @@
 # FRENewObject
 
+**0.3121 · Date.** Create the epoch inside a live FRE callback
+
+```c
+FREObject epoch, ms;
+FREResult result = FRENewObjectFromDouble(0, &ms);
+if (result == FRE_OK) {
+    result = FRENewObject((const uint8_t *)"Date", 1, &ms, &epoch, 0);
+}
+```
+
 **0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports readObject() and writeObject(value) on a private complete ByteArray with objectEncoding 3. No ActionScript serialization callbacks are invoked. Failed calls leave both cursor and data unchanged.
 
 [Русский](FRENEWOBJECT.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Array access](FREGETARRAYELEMENTAT.md)
 
-Construct a new built-in Object, Array, Point, Rectangle, Matrix, ColorTransform, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
+Construct a new built-in Object, Array, Point, Rectangle, Matrix, ColorTransform, Date, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -24,6 +34,8 @@ Link with `flashvm`. The NUL-terminated, valid UTF-8 class name is case-sensitiv
 - [`flash.geom.Matrix`](../src/capi/fre_matrix.hpp), `flash.geom::Matrix` and `Matrix` accept up to six finite Number values in a, b, c, d, tx, ty order. Omitted coefficients use the corresponding identity values (1, 0, 0, 1, 0, 0). This local AVM2 type has private slots and reports FRE_TYPE_OBJECT. Coefficients, token and root cost eight [FVM_Value](../include/flashvm/value.h#L26) cells. [Methods](FRECALLOBJECTMETHOD.md) · [Tests](../tests/fre_matrix.inc).
 
 - [`flash.geom.ColorTransform`](../src/capi/fre_color_construct.inc) also accepts `flash.geom::ColorTransform` and `ColorTransform`. Supply up to eight finite Numbers in RGBA multiplier order and then RGBA offset order. Defaults are one for multipliers and zero for offsets. Pass the private state to [BitmapData.colorTransform](FRECALLOBJECTMETHOD.md). Use [FREGetObjectProperty](FREGETOBJECTPROPERTY.md) and [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) for individual channels or packed `color`.
+
+- [Date](../src/capi/fre_date.inc) accepts zero to seven Numbers. No arguments selects the current clock. One argument specifies milliseconds since the start of 1970 UTC. Two to seven specify local year, zero-based month, day of month, hours, minutes, seconds and milliseconds. The day defaults to 1 and the time of day defaults to midnight. Strings yield FRE_TYPE_MISMATCH. See [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#date).
 
 - `flash.utils.ByteArray` (also `flash.utils::ByteArray` and `ByteArray`): no arguments creates an empty local big-endian buffer with position=0 and the AVM2 domain’s defaultObjectEncoding (AMF3 for direct host callbacks). Then [set length](FRESETOBJECTPROPERTY.md) and fill using [FREAcquireByteArray](FREACQUIREBYTEARRAY.md).
 

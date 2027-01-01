@@ -2,7 +2,7 @@
  * EN: Resolve only built-in class names before opening a construction scope.
  * RU: До начала создания разрешать только имена встроенных классов.
  */
-enum ClassKind { PlainObject, Array, ByteArray, BitmapData, Point, Rectangle, Matrix, ColorTransform }; /* Trusted builtin identities / Встроенные типы. */
+enum ClassKind { PlainObject, Date, Array, ByteArray, BitmapData, Point, Rectangle, Matrix, ColorTransform }; /* Trusted builtin identities / Встроенные типы. */
 
 
 /* EN: Match an exact bounded UTF-8 class name; never resolve guest classes.
@@ -22,6 +22,10 @@ FREResult select_class(const uint8_t *name, ClassKind &kind)
     if (!std::strcmp(bytes, "Array"))
     {
         kind = Array;
+    }
+    else if (!std::strcmp(bytes, "Date"))
+    {
+        kind = Date;
     }
     else if (!std::strcmp(bytes, "Object"))
     {
