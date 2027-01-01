@@ -15,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 
 #define CHECK(test) do { if (!(test)) { std::fprintf(stderr,"GLB preview:%d: %s\n",__LINE__,#test); return false; } } while (0)
 
@@ -38,9 +39,9 @@ void word(Bytes &bytes, uint32_t value)
  * (one reflected) and a second empty selectable scene.
  * RU: Собрать GLB с индексированным квадратом, двумя экземплярами (один
  * отражён) и второй пустой сценой. */
-Bytes fixture()
+Bytes fixture(bool materials = false, bool invalid = false)
 {
-    const char json[] =
+    std::string json =
         "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":60}],"
         "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":48},"
         "{\"buffer\":0,\"byteOffset\":48,\"byteLength\":12}],"
@@ -51,14 +52,28 @@ Bytes fixture()
         "\"nodes\":[{\"mesh\":0,\"translation\":[-2,0,0]},"
         "{\"mesh\":0,\"translation\":[2,0,0],\"scale\":[-1,1,1]}],"
         "\"scenes\":[{\"nodes\":[0,1]},{\"nodes\":[]}],\"scene\":0}";
-    const size_t padded = (sizeof(json)-1U+3U)&~static_cast<size_t>(3U);
+    if (materials)
+    {
+        const size_t start = json.find("\"meshes\"");
+        const size_t end = json.find("\"translation\":[2,");
+        json.replace(start,end-start,
+            "\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorFactor\":[0,0.5,0,1]}}],"
+            "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1}]},"
+            "{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1,\"material\":0}]}],"
+            "\"nodes\":[{\"mesh\":0,\"translation\":[-2,0,0]},{\"mesh\":1,");
+        if (invalid)
+        {
+            json[json.find("0.5")] = '2';
+        }
+    }
+    const size_t padded = (json.size()+3U)&~static_cast<size_t>(3U);
     Bytes glb;
     word(glb,0x46546c67U);
     word(glb,2U);
     word(glb,static_cast<uint32_t>(28U+padded+60U));
     word(glb,static_cast<uint32_t>(padded));
     word(glb,0x4e4f534aU);
-    glb.insert(glb.end(),json,json+sizeof(json)-1U);
+    glb.insert(glb.end(),json.begin(),json.end());
     glb.resize(20U+padded,' ');
     word(glb,60U);
     word(glb,0x004e4942U);
@@ -79,7 +94,7 @@ Bytes fixture()
 /* EN: Draw using the actual AVM2 shared native path and check lit separated
  * instances, no pixels in the gap or above them. RU: Вывести общим путём
  * AVM2 и проверить два освещённых экземпляра и пустой зазор. */
-bool render(FVM_Context &context, FVM_Object &image, int policy, double expected)
+bool render(FVM_Context &context, FVM_Object &image, int policy, double expected, bool colors = false)
 {
     CHECK(fvm_stage3d_set_renderer(&context,policy) == FVM_OK);
     FVM_ExecutionWorkScope work(&context);
@@ -92,7 +107,15 @@ bool render(FVM_Context &context, FVM_Object &image, int policy, double expected
     const unsigned char *right = state->pixels.begin()+(32U*64U+47U)*4U;
     const unsigned char *gap = state->pixels.begin()+(32U*64U+32U)*4U;
     CHECK(left[0] >= 223 && left[0] <= 225 && !left[1] && !left[2] && left[3] == 255);
-    CHECK(!std::memcmp(left,right,4) && !gap[3] && !state->pixels[3]);
+    CHECK(!gap[3] && !state->pixels[3]);
+    if (colors)
+    {
+        CHECK(!right[0] && right[1] >= 164 && right[1] <= 166 && !right[2] && right[3] == 255);
+    }
+    else
+    {
+        CHECK(!std::memcmp(left,right,4));
+    }
     return true;
 }
 
@@ -214,7 +237,20 @@ bool run(FVM_Context &context, FVM_Context &other)
         CHECK(render(context,*image.object,FVM_STAGE3D_ALLOW_SOFTWARE_GL,info.hardware ? 3 : 2));
         std::printf("GLB rendered with %s\n",info.renderer);
     }
+    const Bytes colored = fixture(true), invalid = fixture(true,true);
+    CHECK(fvm_bitmap_set_model_glb(&context,image.object,&colored[0],colored.size(),0,
+        0xff0000UL,budget) == FVM_OK);
+    CHECK(render(context,*image.object,FVM_STAGE3D_CPU,1));
+    CHECK(fvm_preview_import_glb(context,*state,&colored[0],colored.size(),0,
+        0xff0000UL,budget,false,true) == FVM_OK);
     const uint64_t active = state->preview_revision;
+    CHECK(fvm_preview_import_glb(context,*state,&invalid[0],invalid.size(),0,
+        0xff0000UL,budget,false,true) == FVM_INVALID_ARGUMENT && state->preview_revision == active);
+    CHECK(render(context,*image.object,FVM_STAGE3D_CPU,1,true));
+    if (info.gles)
+    {
+        CHECK(render(context,*image.object,FVM_STAGE3D_ALLOW_SOFTWARE_GL,info.hardware ? 3 : 2,true));
+    }
     CHECK(fvm_preview_import_glb(context,*state,&glb[0],glb.size(),1,0,budget,false) == FVM_INVALID_ARGUMENT);
     CHECK(active && state->preview_revision == active && state->preview_vertices.size() == 12);
     CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),1,0,budget) == FVM_OK);

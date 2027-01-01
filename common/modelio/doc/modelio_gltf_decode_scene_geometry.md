@@ -1,5 +1,7 @@
 # modelio_gltf_decode_scene_geometry
 
+The variant `modelio_gltf_decode_scene_colors(data, size, scene_index, max_bytes, &out)` validates scene and materials in one parse. The caller owns `geometry` and `colors` of `modelio_gltf_colored_scene out`. Each `colors[i].rgba` holds four linear floats from draw range i’s baseColorFactor, all one by default. Check `geometry->ranges[i].has_material` to distinguish a missing material. Colors count against max_bytes. Failures leave out unchanged. Release both parts with `modelio_gltf_colored_scene_free(&out)`.
+
 [Русский](modelio_gltf_decode_scene_geometry.ru.md) · [ModelIO](../README.md) · [Scene hierarchy](modelio_gltf_decode_scene.md) · [Instance bake](modelio_gltf_bake_mesh.md)
 
 Assemble a selected **static GLB 2.0 scene** into one independent world-space vertex array and one globally indexed triangle array, ready for a renderer to upload. A range retains the original node, mesh and primitive identities, its vertex and index slices, whether NORMAL and TEXCOORD_0 are present, and the original material reference. Different instances of a shared mesh remain distinct.

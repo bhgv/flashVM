@@ -56,6 +56,7 @@ typedef struct GltfBudget {
 } GltfBudget;
 
 /* EN/RU: Additional metadata preflight / Проверка метаданных. */
+#define MODELIO_GLTF_CHECK_COLORS 7 /* Scene and material metadata / Сцена и материалы. */
 #define MODELIO_GLTF_CHECK_SCENE 1
 #define MODELIO_GLTF_CHECK_CAMERA 2
 #define MODELIO_GLTF_CHECK_MATERIAL 3
@@ -107,12 +108,12 @@ modelio_glb_status modelio_gltf_locate_image(const cgltf_data *doc, const unsign
  * передать владение mesh только при успехе. При ошибке mesh остаётся у вызывающего. */
 modelio_glb_status modelio_gltf_bind_surface(const cgltf_data *doc, const unsigned char *bin,
     size_t size, modelio_gltf_mesh *mesh, modelio_gltf_surface *out);
-/* EN: Probe, check float32 and parse strict scene metadata once. Budget is
+/* EN: With colors, also check materials. Probe, check float32 and parse strict scene metadata once. Budget is
  * initialized even on refusal; free doc and clear budget on return.
- * RU: Проверить GLB и float32, однократно разобрать строгую сцену; budget
+ * RU: С colors проверить и материалы. Проверить GLB и float32, однократно разобрать строгую сцену; budget
  * инициализируется даже при отказе. Освободить doc и очистить budget. */
 modelio_glb_status modelio_gltf_parse_scene(const void *data, size_t size, size_t max_bytes,
-    modelio_glb_info *info, GltfBudget *budget, cgltf_data **doc);
+    int colors, modelio_glb_info *info, GltfBudget *budget, cgltf_data **doc);
 
 /* EN: Extract one prepared scene hierarchy from checked parser metadata.
  * RU: Извлечь иерархию сцены из проверенных метаданных. */

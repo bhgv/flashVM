@@ -424,6 +424,9 @@ modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,
         status = scene_checks == MODELIO_GLTF_CHECK_MATERIAL || scene_checks == MODELIO_GLTF_CHECK_TEXTURE ?
             material_preflight(json,tokens,scene_checks == MODELIO_GLTF_CHECK_TEXTURE) :
             scene_preflight(json,tokens,scene_checks);
+        if (status == MODELIO_GLB_OK && scene_checks == MODELIO_GLTF_CHECK_COLORS) {
+            status = material_preflight(json,tokens,0);
+        }
     }
     budget_free(budget, tokens);
     if (status != MODELIO_GLB_OK) {

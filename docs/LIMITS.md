@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3010 · R17.** [GLB colors in the viewer and thumbnails](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md) Each draw range costs four floats in the existing decoder and conversion budgets. See [ModelIO boundary and atomicity tests](../common/modelio/tests/gltf_bake_test.c).
+
 [BitmapData operations from FRE extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md#bitmapdata). Clone accounting includes working pixels and 3D arrays. Scroll and fill validate temporary storage before pixel edits.
 
 [Image and model thumbnails](../ide/as3/FILE_DIALOG.md) · 88 × 48, up to 192 KiB for images and 4 MiB of decoded RGBA. IDE models up to 32 KiB. At most one request in flight.

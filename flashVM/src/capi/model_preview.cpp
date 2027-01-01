@@ -22,11 +22,11 @@ namespace
  * RU: Владеть декодированным выходом до конца преобразования при любой ошибке. */
 struct SceneOwner
 {
-    modelio_gltf_scene_geometry *scene; /* Owned or null / Владение либо null. */
+    modelio_gltf_colored_scene scene; /* Owned or null / Владение либо null. */
 
 
     /* EN: Start without output. RU: Начать без выхода. */
-    SceneOwner() : scene(0)
+    SceneOwner() : scene()
     {
     }
 
@@ -35,7 +35,7 @@ struct SceneOwner
      * RU: Освободить выход через исходную библиотеку. */
     ~SceneOwner()
     {
-        modelio_gltf_scene_geometry_free(scene);
+        modelio_gltf_colored_scene_free(&scene);
     }
 
   private:
@@ -62,7 +62,7 @@ bool take(size_t &remaining, size_t count, size_t stride)
  * arrays. The preceding parser peak is separately bounded by the same budget.
  * RU: Ограничить сохранённый результат декодирования и максимальные массивы
  * кандидата. Предыдущий пик парсера ограничен отдельно тем же бюджетом. */
-bool fits(const modelio_gltf_scene_geometry &scene, size_t budget)
+bool fits(const modelio_gltf_scene_geometry &scene, size_t budget, bool colors)
 {
     const size_t points = scene.vertex_count;
     const size_t corners = scene.index_count;
@@ -71,6 +71,7 @@ bool fits(const modelio_gltf_scene_geometry &scene, size_t budget)
         take(budget,points,sizeof(modelio_gltf_vertex)) &&
         take(budget,corners,sizeof(size_t)) &&
         take(budget,scene.range_count,sizeof(modelio_gltf_draw_range)) &&
+        (!colors || take(budget,scene.range_count,sizeof(modelio_gltf_base_color))) &&
         take(budget,points,sizeof(FvmPreviewPoint)) &&
         take(budget,corners,sizeof(FvmPreviewVertex)) &&
         take(budget,points,sizeof(uint16_t)) &&
@@ -146,20 +147,36 @@ bool normalize(const modelio_gltf_scene_geometry &scene, FvmPreviewPoint *points
 }
 
 
+/* EN: Convert one validated linear RGB factor to the preview's sRGB24.
+ * RU: Перевести проверенный линейный RGB в sRGB24 просмотрщика. */
+unsigned long srgb(const modelio_gltf_base_color &color)
+{
+    unsigned long rgb = 0;
+    for (unsigned int i = 0; i < 3; ++i)
+    {
+        const double n = color.rgba[i];
+        const double value = n <= 0.0031308 ? 12.92*n : 1.055*std::pow(n,1.0/2.4)-0.055;
+        rgb = (rgb << 8) | static_cast<unsigned long>(value*255+0.5);
+    }
+    return rgb;
+}
+
+
 /* EN: Build checked expanded corners and compact point identities, then
  * publish via the same transactional path as setModel3D. All allocation
  * failures propagate to the enclosing protected C entry.
  * RU: Построить углы и компактные номера точек, затем опубликовать через
  * транзакционный путь setModel3D. Ошибки выделения передать входу C. */
 FVM_Result convert(FVM_Context &context, FVM_BitmapState &bitmap,
-    const modelio_gltf_scene_geometry &scene, unsigned long rgb, size_t budget)
+    const modelio_gltf_colored_scene &decoded, unsigned long rgb, size_t budget)
 {
+    const modelio_gltf_scene_geometry &scene = *decoded.geometry;
     const size_t points = scene.vertex_count, corners = scene.index_count;
     if (points > FVM_PREVIEW_POINTS || corners > FVM_PREVIEW_FACES*3U || corners%3U)
     {
         return FVM_UNSUPPORTED;
     }
-    if (!fits(scene,budget))
+    if (!fits(scene,budget,decoded.colors != 0))
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -185,9 +202,15 @@ FVM_Result convert(FVM_Context &context, FVM_BitmapState &bitmap,
         }
         corner_points[i] = point;
     }
-    for (size_t i = 0; i < corners; i += 3U)
+    for (size_t r = 0; r < scene.range_count; ++r)
     {
-        fvm_preview_face(normalized.begin(),scene.indices+i,rgb,vertices.begin()+i);
+        const modelio_gltf_draw_range &range = scene.ranges[r];
+        const unsigned long face = decoded.colors && range.has_material ? srgb(decoded.colors[r]) : rgb;
+        const size_t end = range.first_index+range.index_count;
+        for (size_t i = range.first_index; i < end; i += 3U)
+        {
+            fvm_preview_face(normalized.begin(),scene.indices+i,face,vertices.begin()+i);
+        }
     }
     fvm_preview_commit_model(context,bitmap,vertices,corner_points,first_corners);
     return FVM_OK;
@@ -222,13 +245,15 @@ extern "C" FVM_Result fvm_bitmap_set_model_glb(FVM_Context *context, FVM_Object 
 
 /* [GC:] EN/RU: See model_preview_private.hpp. / См. model_preview_private.hpp. */
 FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
-    const void *data, size_t size, size_t scene, unsigned long rgb, size_t budget, bool allow_empty)
+    const void *data, size_t size, size_t scene, unsigned long rgb, size_t budget, bool allow_empty, bool colors)
 {
 #ifdef FVM_MODEL_PREVIEW_MODELIO
     try
     {
         SceneOwner decoded;
-        const modelio_glb_status status = modelio_gltf_decode_scene_geometry(data,size,scene,budget,&decoded.scene);
+        const modelio_glb_status status = colors ?
+            modelio_gltf_decode_scene_colors(data,size,scene,budget,&decoded.scene) :
+            modelio_gltf_decode_scene_geometry(data,size,scene,budget,&decoded.scene.geometry);
         if (status != MODELIO_GLB_OK)
         {
             if (status == MODELIO_GLB_MEMORY || status == MODELIO_GLB_LIMIT)
@@ -237,11 +262,11 @@ FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
             }
             return status == MODELIO_GLB_UNSUPPORTED ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT;
         }
-        if (!allow_empty && !decoded.scene->index_count)
+        if (!allow_empty && !decoded.scene.geometry->index_count)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        return convert(context,bitmap,*decoded.scene,rgb,budget);
+        return convert(context,bitmap,decoded.scene,rgb,budget);
     }
     catch (const std::bad_alloc &)
     {
@@ -256,6 +281,7 @@ FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
     (void)rgb;
     (void)budget;
     (void)allow_empty;
+    (void)colors;
     return FVM_UNSUPPORTED;
 #endif
 }

@@ -278,7 +278,7 @@ done:
 
 /* EN/RU: Contract/Договор — gltf_private.h. */
 modelio_glb_status modelio_gltf_parse_scene(const void *data, size_t size, size_t max_bytes,
-    modelio_glb_info *info, GltfBudget *budget, cgltf_data **doc)
+    int colors, modelio_glb_info *info, GltfBudget *budget, cgltf_data **doc)
 {
     modelio_glb_status status;
     const float one = 1.0f;
@@ -297,7 +297,7 @@ modelio_glb_status modelio_gltf_parse_scene(const void *data, size_t size, size_
         return MODELIO_GLB_UNSUPPORTED;
     }
     return modelio_gltf_parse(budget,(const char *)data+info->json_offset,
-        info->json_size,MODELIO_GLTF_CHECK_SCENE,doc);
+        info->json_size,colors ? MODELIO_GLTF_CHECK_COLORS : MODELIO_GLTF_CHECK_SCENE,doc);
 }
 
 
@@ -312,7 +312,7 @@ modelio_glb_status modelio_gltf_decode_scene(const void *data, size_t size,
     if (!out) {
         return MODELIO_GLB_ARGUMENT;
     }
-    status = modelio_gltf_parse_scene(data,size,max_bytes,&info,&budget,&doc);
+    status = modelio_gltf_parse_scene(data,size,max_bytes,0,&info,&budget,&doc);
     if (status == MODELIO_GLB_OK) {
         status = modelio_gltf_extract_scene(doc,scene_index,budget.limit-budget.used,out);
     }

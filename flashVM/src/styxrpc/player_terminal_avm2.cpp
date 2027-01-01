@@ -89,7 +89,7 @@ extern "C" FVM_Result fvm_styxrpc_player_preview_glb(FVM_Context *context, FVM_O
             return FVM_OK;
         }
         const FVM_Result status = fvm_preview_import_glb(*context,*bitmap,data.begin(),size,
-            FVM_MODEL_PREVIEW_DEFAULT_SCENE,0x55c6cbUL,budget-size,false);
+            FVM_MODEL_PREVIEW_DEFAULT_SCENE,0x55c6cbUL,budget-size,false,true);
         if (status == FVM_OK)
         {
             fvm_value_number(out,static_cast<double>(bitmap->preview_vertices.size()/3U));

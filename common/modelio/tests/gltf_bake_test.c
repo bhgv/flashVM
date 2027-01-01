@@ -25,7 +25,7 @@ static const char json[] =
     "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},"
     "{\"bufferView\":1,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},"
     "{\"bufferView\":2,\"componentType\":5126,\"count\":3,\"type\":\"VEC2\"}],"
-    "\"materials\":[{}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1,\"TEXCOORD_0\":2},\"material\":0},{\"attributes\":{\"POSITION\":0}}]}],"
+    "\"materials\":[{\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.25,0.5,0,0.75]}}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":1,\"TEXCOORD_0\":2},\"material\":0},{\"attributes\":{\"POSITION\":0}}]}],"
     "\"nodes\":[{\"translation\":[10,5,0],\"children\":[1,2]},"
     "{\"mesh\":0,\"scale\":[-2,3,4]},{\"mesh\":0,\"translation\":[1,0,0]}],"
     "\"scenes\":[{\"nodes\":[0]}],\"scene\":0}";
@@ -147,11 +147,40 @@ static void merged(void)
         CHECK(modelio_gltf_decode_scene_geometry(bytes,size,1,hi,&probe) == MODELIO_GLB_ARGUMENT &&
             probe == &sentinel);
     }
-    modelio_glb_free_bytes(bytes);
+    {
+        modelio_gltf_colored_scene colored = {&sentinel,NULL};
+        size_t lower = 0, upper = 65536;
+        CHECK(modelio_gltf_decode_scene_colors(bytes,size,0,upper,NULL) == MODELIO_GLB_ARGUMENT);
+        while (lower+1 < upper) {
+            size_t mid = lower+(upper-lower)/2;
+            modelio_glb_status status = modelio_gltf_decode_scene_colors(bytes,size,0,mid,&colored);
+            if (status == MODELIO_GLB_OK) {
+                modelio_gltf_colored_scene_free(&colored);
+                CHECK(!colored.geometry && !colored.colors);
+                colored.geometry = &sentinel;
+                upper = mid;
+            } else {
+                CHECK(status == MODELIO_GLB_LIMIT && colored.geometry == &sentinel && !colored.colors);
+                lower = mid;
+            }
+        }
+        CHECK(upper >= hi && modelio_gltf_decode_scene_colors(bytes,size,0,lower,&colored) == MODELIO_GLB_LIMIT);
+        CHECK(colored.geometry == &sentinel && !colored.colors);
+        CHECK(modelio_gltf_decode_scene_colors(bytes,size,0,upper,&colored) == MODELIO_GLB_OK);
+        modelio_glb_free_bytes(bytes);
+        CHECK(colored.colors && colored.geometry->range_count == 4);
+        for (i = 0; i < 4; ++i) {
+            const float *rgba = colored.colors[i].rgba;
+            CHECK(i % 2 ? (rgba[0] == 1 && rgba[1] == 1 && rgba[2] == 1 && rgba[3] == 1) :
+                (rgba[0] == 0.25f && rgba[1] == 0.5f && rgba[2] == 0 && rgba[3] == 0.75f));
+        }
+        modelio_gltf_colored_scene_free(&colored);
+        modelio_gltf_colored_scene_free(&colored);
+    }
     for (i = 0; i < 4; ++i) {
         const modelio_gltf_draw_range *r = geometry->ranges+i;
         const int mirror = i < 2;
-        const int present = (i % 2) == 0;
+        const unsigned int present = (i % 2) == 0;
         CHECK(r->node_index == 1+i/2 && r->mesh_index == 0 && r->primitive_index == i%2);
         CHECK(r->first_vertex == 3*i && r->first_index == 3*i && r->vertex_count == 3 && r->index_count == 3);
         CHECK(r->has_normals == present && r->has_texcoords == present && r->has_material == present && !r->material_index);

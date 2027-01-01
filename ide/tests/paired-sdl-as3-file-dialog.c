@@ -142,7 +142,13 @@ static void viewer(SDL_Renderer *renderer)
         if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "glb") == 0)
         {
             unsigned int center = pixel(renderer, 514, 322);
-            if ((center >> 16) < 44 || (center >> 16) > 85 ||
+            /* EN/RU: Distinct copper and gold rings / Медное и золотое кольца. */
+            unsigned int copper = pixel(renderer, 390, 322);
+            unsigned int gold = pixel(renderer, 410, 322);
+            if ((copper >> 16) < 190 || (gold >> 16) < 190 ||
+                ((copper >> 8) & 255) > 125 || ((gold >> 8) & 255) < 140 ||
+                (gold & 255) > 100 || (copper & 255) > 80 ||
+                (center >> 16) < 44 || (center >> 16) > 85 ||
                 (center & 255) < 106 || (center & 255) > 203 ||
                 (center & 255) <= ((center >> 8) & 255))
             {
@@ -157,7 +163,8 @@ static void viewer(SDL_Renderer *renderer)
         break;
     case 9:
         /* EN/RU: Lit sphere in the second icon row / шар во втором ряду. */
-        if ((pixel(renderer, 390, 338) >> 16) < 44 || (pixel(renderer, 390, 338) >> 16) > 85)
+        if ((pixel(renderer, 370, 338) >> 16) < 190 || (pixel(renderer, 370, 338) & 255) > 80 ||
+            (pixel(renderer, 390, 338) >> 16) < 44 || (pixel(renderer, 390, 338) >> 16) > 85)
         {
             return;
         }

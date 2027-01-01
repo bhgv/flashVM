@@ -1,5 +1,7 @@
 # modelio_gltf_decode_scene_geometry
 
+Вариант `modelio_gltf_decode_scene_colors(data, size, scene_index, max_bytes, &out)` за один раз проверяет сцену и материалы. В `modelio_gltf_colored_scene out` поля `geometry` и `colors` принадлежат вызывающему. Элемент `colors[i].rgba` содержит четыре линейных float из baseColorFactor примитива i. По умолчанию все равны единице. Отсутствие материала отличает `geometry->ranges[i].has_material`. Цвета учтены в max_bytes. При отказе выход не меняется. Освобождайте обе части вызовом `modelio_gltf_colored_scene_free(&out)`.
+
 [English](modelio_gltf_decode_scene_geometry.md) · [ModelIO](../README.ru.md) · [Иерархия сцены](modelio_gltf_decode_scene.ru.md) · [Преобразование экземпляра](modelio_gltf_bake_mesh.ru.md)
 
 Объединить выбранную **статическую сцену GLB 2.0** в один независимый массив мировых вершин и один массив треугольников с глобальными индексами, готовые для загрузки рендерером. Диапазон вывода сохраняет исходные индексы узла, меша и примитива, диапазоны вершин и индексов, наличие NORMAL и TEXCOORD_0, ссылку на исходный материал. Различные экземпляры общей сетки остаются раздельными.

@@ -41,8 +41,11 @@ def planet():
     angles = [math.pi * i / 16 for i in range(1, 16)]
     globe = [(0, 1)] + [(math.sin(a), math.cos(a)) for a in angles] + [(0, -1)]
     revolve(points, indices, globe, 32)
+    cuts = [0, len(indices)]
     for inner, outer in ((1.24, 1.64), (1.72, 1.88)):
         revolve(points, indices, [(inner, 0), (outer, 0)], 64)
+        cuts.append(len(indices))
+    colors = [[0.091, 0.565, 0.598, 1], [1, 0.52, 0.11, 1], [1, 0.23, 0.06, 1]]
     positions = b"".join(struct.pack("<3f", *p) for p in points)
     elements = struct.pack("<%dH" % len(indices), *indices)
     data = positions + elements
@@ -52,9 +55,12 @@ def planet():
         "bufferViews": [{"buffer": 0, "byteLength": len(positions)},
                         {"buffer": 0, "byteOffset": len(positions), "byteLength": len(elements)}],
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(points),
-                       "type": "VEC3", "min": [-1.88, -1, -1.88], "max": [1.88, 1, 1.88]},
-                      {"bufferView": 1, "componentType": 5123, "count": len(indices), "type": "SCALAR"}],
-        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+                       "type": "VEC3", "min": [-1.88, -1, -1.88], "max": [1.88, 1, 1.88]}] +
+                     [{"bufferView": 1, "componentType": 5123, "byteOffset": 2 * a,
+                       "count": b - a, "type": "SCALAR"} for a, b in zip(cuts, cuts[1:])],
+        "materials": [{"pbrMetallicRoughness": {"baseColorFactor": c}} for c in colors],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": i + 1,
+                                    "material": i} for i in range(len(colors))]}],
         "nodes": [{"mesh": 0, "rotation": [0, 0, math.sin(tilt), math.cos(tilt)]}],
         "scenes": [{"nodes": [0]}], "scene": 0,
     }

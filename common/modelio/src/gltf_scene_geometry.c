@@ -113,14 +113,38 @@ static modelio_glb_status append(const cgltf_data *doc, const unsigned char *bin
 }
 
 
+/* EN: Resolve a preflighted range in doc into one independent linear color.
+ * RU: Скопировать линейный цвет проверенного диапазона range из doc. */
+static modelio_glb_status range_color(const cgltf_data *doc,
+    const modelio_gltf_draw_range *range, modelio_gltf_base_color *color)
+{
+    size_t i;
+    if (!range->has_material) {
+        for (i = 0; i < 4; ++i) {
+            color->rgba[i] = 1.0f;
+        }
+    } else {
+        const cgltf_material *material;
+        if (range->material_index >= doc->materials_count) {
+            return MODELIO_GLB_MALFORMED;
+        }
+        material = doc->materials+range->material_index;
+        memcpy(color->rgba,material->pbr_metallic_roughness.base_color_factor,sizeof(color->rgba));
+    }
+    return MODELIO_GLB_OK;
+}
+
+
 /* EN: Allocate exact merged arrays and fill in traversal order. On any
  * refusal caller still owns only the old output, not partially filled arrays.
  * RU: Выделить точные массивы и заполнить по обходу. При отказе старый
  * выход вызывающего не меняется, частичные массивы удаляются. */
 static modelio_glb_status assemble(const cgltf_data *doc, const unsigned char *bin, size_t bin_size,
-    const modelio_gltf_scene *scene, size_t remaining, modelio_gltf_scene_geometry **out)
+    const modelio_gltf_scene *scene, size_t remaining, modelio_gltf_scene_geometry **out,
+    modelio_gltf_base_color **colors)
 {
     modelio_gltf_scene_geometry *geometry;
+    modelio_gltf_base_color *palette = NULL;
     modelio_glb_status status;
     size_t i, p, v = 0, k = 0, r = 0;
     if (!charge(&remaining,1,sizeof(*scene)) ||
@@ -134,6 +158,16 @@ static modelio_glb_status assemble(const cgltf_data *doc, const unsigned char *b
     }
     geometry->scene_index = scene->scene_index;
     status = layout(doc,bin,bin_size,scene,&remaining,geometry);
+    if (status == MODELIO_GLB_OK && colors && geometry->range_count) {
+        if (!charge(&remaining,geometry->range_count,sizeof(*palette))) {
+            status = MODELIO_GLB_LIMIT;
+        } else {
+            palette = (modelio_gltf_base_color *)malloc(geometry->range_count*sizeof(*palette));
+            if (!palette) {
+                status = MODELIO_GLB_MEMORY;
+            }
+        }
+    }
     if (status == MODELIO_GLB_OK && geometry->range_count) {
         geometry->vertices = (modelio_gltf_vertex *)malloc(geometry->vertex_count*sizeof(*geometry->vertices));
         geometry->indices = (size_t *)malloc(geometry->index_count*sizeof(*geometry->indices));
@@ -152,6 +186,9 @@ static modelio_glb_status assemble(const cgltf_data *doc, const unsigned char *b
             }
             range = geometry->ranges+r;
             status = append(doc,bin,bin_size,node,p,remaining,geometry,range,v,k);
+            if (status == MODELIO_GLB_OK && palette) {
+                status = range_color(doc,range,palette+r);
+            }
             if (status == MODELIO_GLB_OK) {
                 v += range->vertex_count;
                 k += range->index_count;
@@ -165,16 +202,23 @@ static modelio_glb_status assemble(const cgltf_data *doc, const unsigned char *b
     }
     if (status == MODELIO_GLB_OK) {
         *out = geometry;
+        if (colors) {
+            *colors = palette;
+        }
     } else {
+        free(palette);
         modelio_gltf_scene_geometry_free(geometry);
     }
     return status;
 }
 
 
-/* EN/RU: Contract/Договор — modelio/gltf.h. */
-modelio_glb_status modelio_gltf_decode_scene_geometry(const void *data, size_t size,
-    size_t scene_index, size_t max_bytes, modelio_gltf_scene_geometry **out)
+/* EN: Decode data/size once for scene_index under max_bytes. Publish out and
+ * optional colors together. RU: Разобрать data/size один раз для scene_index
+ * в пределах max_bytes. Вместе вернуть out и необязательные colors. */
+static modelio_glb_status decode(const void *data, size_t size,
+    size_t scene_index, size_t max_bytes, modelio_gltf_scene_geometry **out,
+    modelio_gltf_base_color **colors)
 {
     modelio_glb_info info;
     GltfBudget budget;
@@ -184,13 +228,13 @@ modelio_glb_status modelio_gltf_decode_scene_geometry(const void *data, size_t s
     if (!out) {
         return MODELIO_GLB_ARGUMENT;
     }
-    status = modelio_gltf_parse_scene(data,size,max_bytes,&info,&budget,&doc);
+    status = modelio_gltf_parse_scene(data,size,max_bytes,colors != NULL,&info,&budget,&doc);
     if (status == MODELIO_GLB_OK) {
         status = modelio_gltf_extract_scene(doc,scene_index,budget.limit-budget.used,&scene);
     }
     if (status == MODELIO_GLB_OK) {
         const unsigned char *bin = info.has_bin ? (const unsigned char *)data+info.bin_offset : NULL;
-        status = assemble(doc,bin,info.bin_size,scene,budget.limit-budget.used,out);
+        status = assemble(doc,bin,info.bin_size,scene,budget.limit-budget.used,out,colors);
     }
     modelio_gltf_scene_free(scene);
     if (doc) {
@@ -198,4 +242,36 @@ modelio_glb_status modelio_gltf_decode_scene_geometry(const void *data, size_t s
     }
     modelio_gltf_budget_clear(&budget);
     return status;
+}
+
+
+
+/* EN/RU: Contract/Договор — modelio/gltf.h. */
+modelio_glb_status modelio_gltf_decode_scene_geometry(const void *data, size_t size,
+    size_t scene_index, size_t max_bytes, modelio_gltf_scene_geometry **out)
+{
+    return decode(data,size,scene_index,max_bytes,out,NULL);
+}
+
+
+/* EN/RU: Contract/Договор — modelio/gltf.h. */
+modelio_glb_status modelio_gltf_decode_scene_colors(const void *data, size_t size,
+    size_t scene_index, size_t max_bytes, modelio_gltf_colored_scene *out)
+{
+    if (!out) {
+        return MODELIO_GLB_ARGUMENT;
+    }
+    return decode(data,size,scene_index,max_bytes,&out->geometry,&out->colors);
+}
+
+
+/* EN/RU: Contract/Договор — modelio/gltf.h. */
+void modelio_gltf_colored_scene_free(modelio_gltf_colored_scene *scene)
+{
+    if (scene) {
+        modelio_gltf_scene_geometry_free(scene->geometry);
+        free(scene->colors);
+        scene->geometry = NULL;
+        scene->colors = NULL;
+    }
 }

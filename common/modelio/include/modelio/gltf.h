@@ -163,6 +163,36 @@ modelio_glb_status modelio_gltf_decode_scene_geometry(const void *data, size_t s
 void modelio_gltf_scene_geometry_free(modelio_gltf_scene_geometry *geometry);
 
 
+/* EN: Core linear baseColorFactor, white when absent.
+ * RU: Линейный baseColorFactor, по умолчанию белый. */
+typedef struct modelio_gltf_base_color {
+    float rgba[4]; /* Linear RGBA in [0,1] / Линейный RGBA в [0,1]. */
+} modelio_gltf_base_color;
+
+
+/* EN: Caller-owned pair with independent arrays in draw order.
+ * RU: Пара вызывающего с собственными массивами в порядке рисования. */
+typedef struct modelio_gltf_colored_scene {
+    modelio_gltf_scene_geometry *geometry; /* Owned geometry / Владение геометрией. */
+    modelio_gltf_base_color *colors;       /* One per range / По одному на диапазон. */
+} modelio_gltf_colored_scene;
+
+
+/* EN: Decode borrowed data of size bytes for scene_index as above. Also
+ * validate core materials and count the color array against max_bytes.
+ * Replace out only on success. No texture reads. Free before reusing out.
+ * RU: Декодировать сцену scene_index из заимствованных size байт data как
+ * выше. Проверить материалы и учесть цвета в max_bytes. Записать out только
+ * при успехе. Без чтения текстур. Перед повторным вызовом освободить out. */
+modelio_glb_status modelio_gltf_decode_scene_colors(const void *data, size_t size,
+    size_t scene_index, size_t max_bytes, modelio_gltf_colored_scene *out);
+
+
+/* EN: Free both arrays and clear scene. Accept NULL or zero initialization.
+ * RU: Освободить обе части и обнулить scene. Допустим NULL или нулевой вход. */
+void modelio_gltf_colored_scene_free(modelio_gltf_colored_scene *scene);
+
+
 /* EN: Camera projection kind / RU: Вид проекции камеры. */
 typedef enum modelio_gltf_camera_kind {
     MODELIO_GLTF_PERSPECTIVE = 1,

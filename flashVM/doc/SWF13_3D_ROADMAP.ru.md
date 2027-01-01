@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3010 · R17.** [Цвета GLB в просмотрщике и миниатюрах](STYX_TERMINAL_PREVIEW_GLB.ru.md)
+
 **0.3009 · R55.** [Операции с BitmapData из расширения FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Добавлены clone, scroll и floodFill. Произвольные методы гостя пока не поддерживаются.
 
 **0.3007 · R17.** [Проверка 3D-драйвера IDE](STYX_RPC_PLAYER.ru.md#mesh-renderer). Команда `./8.sh --list-renderers` показывает драйвер. После `./8.sh --renderer auto` при выходе видны счётчики GLES и CPU.

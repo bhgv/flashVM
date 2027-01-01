@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3010 · R17.** [Цвета GLB в просмотрщике и миниатюрах](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md)
+
 [Операции с BitmapData из расширения FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata)
 
 [Проверка 3D-драйвера IDE](../flashVM/doc/STYX_RPC_PLAYER.ru.md#mesh-renderer)
