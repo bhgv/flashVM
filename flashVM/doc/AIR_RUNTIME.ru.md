@@ -1,5 +1,7 @@
 # Автономные фильмы AIR
 
+[fvm_fre_extension_open_ane](FVM_FRE_EXTENSION_OPEN_ANE.ru.md) связывает проверенную пару библиотек ANE с обработчиками хоста.
+
 [Соберите исходник AS3 для AIR](../../tools/native-as3/README.ru.md) с помощью `--air-swf-version`. [Пример AIR 51](../examples/actionscript/air51_bytes/AirBytesMovie.as) декодирует 00FF8041, выводит AP+AQQ== и меняет два байта с позиции 1. Получается 00010241. Обе проверки начала и конца строки возвращают true. [Запускатель](../tests/avm2_timeline.cpp) принимает `--reference-air 51 movie.swf expected.trace.txt 1` для одного кадра, загружает фильм через [fvm_air_load_memory](../include/flashvm/air.h#L45) и проверяет оба движка. Генерация ABC 47.16 и float остаётся открытой.
 
 [SWL 0.3.57](../../linker/swl_link_abc_movie_ex.ru.md) собирает ABC 46.16 для AIR 33.1 (SWF 44), 50 и 51. Загружайте фильм через соответствующий профиль AIR.
@@ -550,6 +552,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
 | `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
+| `fvm_fre_extension_open_ane` | function | [include/flashvm/fre.h:93](../include/flashvm/fre.h#L93) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |
 | `fvm_get_global` | function | [include/flashvm/value.h:125](../include/flashvm/value.h#L125) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

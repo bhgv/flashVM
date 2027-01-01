@@ -6,7 +6,7 @@
 
 Remove the oldest pending event from one extension context and copy it to
 the host. Each context has an independent FIFO with room for 64 events
-([`FVM_FRE_STATUS_LIMIT`](../include/flashvm/fre.h#L126)).
+([`FVM_FRE_STATUS_LIMIT`](../include/flashvm/fre.h#L157)).
 
 ```c
 #include "flashvm/fre.h"
@@ -19,11 +19,11 @@ Link with `flashvm`. Call synchronously on the owner thread, outside any
 extension callback. Pass the live host handle `context` returned by
 [fvm_fre_context_create](FVM_FRE_CONTEXT_CREATE.md). The worker uses a
 separate `FREContext` token for posting. Never cast between these handles.
-Provide a non-null pointer `out` to a writable [`FVM_FREStatus`](../include/flashvm/fre.h#L132).
+Provide a non-null pointer `out` to a writable [`FVM_FREStatus`](../include/flashvm/fre.h#L163).
 
 On [`FVM_OK`](../include/flashvm/flashvm.h#L44) the call consumes exactly one event. The caller owns the copy.
 The `code` and `level` fields are inline `char` arrays. Each holds up to
-4,096 UTF-8 bytes ([`FVM_FRE_STATUS_TEXT_LIMIT`](../include/flashvm/fre.h#L127)) plus a terminating zero.
+4,096 UTF-8 bytes ([`FVM_FRE_STATUS_TEXT_LIMIT`](../include/flashvm/fre.h#L158)) plus a terminating zero.
 No field needs a separate allocation or release. A copy remains usable
 after [context disposal](FVM_FRE_CONTEXT_DISPOSE.md).
 
@@ -69,12 +69,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
-| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:151](../include/flashvm/fre.h#L151) |
-| `FVM_FRE_STATUS_LIMIT` | macro / define | [include/flashvm/fre.h:126](../include/flashvm/fre.h#L126) |
-| `FVM_FRE_STATUS_TEXT_LIMIT` | macro / define | [include/flashvm/fre.h:127](../include/flashvm/fre.h#L127) |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
+| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:182](../include/flashvm/fre.h#L182) |
+| `FVM_FRE_STATUS_LIMIT` | macro / define | [include/flashvm/fre.h:157](../include/flashvm/fre.h#L157) |
+| `FVM_FRE_STATUS_TEXT_LIMIT` | macro / define | [include/flashvm/fre.h:158](../include/flashvm/fre.h#L158) |
 | `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:47](../src/capi/fre_context_private.hpp#L47) |
-| `FVM_FREStatus` | struct | [include/flashvm/fre.h:132](../include/flashvm/fre.h#L132) |
+| `FVM_FREStatus` | struct | [include/flashvm/fre.h:163](../include/flashvm/fre.h#L163) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

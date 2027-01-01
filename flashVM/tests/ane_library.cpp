@@ -6,6 +6,9 @@
  */
 #include "ane/zip_fixture.hpp"
 #include "flashvm/ane.h"
+#include "flashvm/fre.h"
+#include "flashvm/function.h"
+#include "flashvm/gc.h"
 #include <cstdio>
 
 #define CHECK(test) do { if (!(test)) { std::fprintf(stderr, "ANE line %d: %s\n", __LINE__, #test); return false; } } while (0)
@@ -137,6 +140,9 @@ bool scripts(unsigned char version, bool compressed)
 }
 
 
+#include "ane/fre_binding.inc"
+
+
 /* EN: Read the test-built DSO, pack it twice with different metadata and
  * require the machine type to agree with the exact selected target.
  * RU: Прочитать собранную тестовую DSO, упаковать с разными метаданными
@@ -163,7 +169,7 @@ bool native(const char *source, const char *target)
         CHECK(archive.add(std::string("META-INF/ANE/") + platform + "/demo.so", image, true));
         CHECK(read(archive.finish(), platform, FVM_ANE_NATIVE, image, i ? FVM_UNSUPPORTED : FVM_OK));
     }
-    return true;
+    return binding_cases(image,target);
 }
 
 

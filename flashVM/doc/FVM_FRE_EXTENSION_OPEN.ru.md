@@ -1,5 +1,7 @@
 # fvm_fre_extension_open
 
+[fvm_fre_extension_open_ane](FVM_FRE_EXTENSION_OPEN_ANE.ru.md) связывает проверенную пару библиотек ANE с обработчиками хоста.
+
 [English](FVM_FRE_EXTENSION_OPEN.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Заголовок](../include/flashvm/fre.h) · [Реализация](../src/capi/fre_context.cpp)
 
 Вызов связывает переданные хостом обработчики с одним действующим владельцем
@@ -81,9 +83,10 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
-| `fvm_fre_extension_close` | function | [include/flashvm/fre.h:97](../include/flashvm/fre.h#L97) |
-| `fvm_fre_extension_open` | function | [include/flashvm/fre.h:62](../include/flashvm/fre.h#L62) |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
+| `fvm_fre_extension_close` | function | [include/flashvm/fre.h:128](../include/flashvm/fre.h#L128) |
+| `fvm_fre_extension_open` | function | [include/flashvm/fre.h:63](../include/flashvm/fre.h#L63) |
+| `fvm_fre_extension_open_ane` | function | [include/flashvm/fre.h:93](../include/flashvm/fre.h#L93) |
 | `FVM_FREExtension` | struct | [src/capi/fre_context_private.hpp:16](../src/capi/fre_context_private.hpp#L16) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

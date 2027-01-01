@@ -1,5 +1,7 @@
 # Component limit register
 
+[ANE binding](../flashVM/doc/FVM_FRE_EXTENSION_OPEN_ANE.md) uses only host callbacks and a reference image. Trust, ABI and code lifetime belong to the host. This call does not load code from ZIP or run library.swf.
+
 [GLB splines](../flashVM/doc/STYX_TERMINAL_PREVIEW_MOTION_GLB.md) add 15 numbers per key and joint. The AS3 sampler rejects zero quaternions and out-of-range translations.
 
 The [two marine rigs](../ide/as3/models/README.md) have equal joint counts but different names and parents. Select a clip with the same model prefix.

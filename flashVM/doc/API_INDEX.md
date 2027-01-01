@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[fvm_fre_extension_open_ane](FVM_FRE_EXTENSION_OPEN_ANE.md) binds the verified ANE library pair to host callbacks.
+
 [StyxTerminal.previewModelGLB](STYX_TERMINAL_PREVIEW_MODEL_GLB.md) opens both static scenes and skinned meshes.
 
 [GLB in the IDE with StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.md)
@@ -660,13 +662,14 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
 | `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:71](../include/flashvm/avm2_api_profile.h#L71) |
-| `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
-| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:160](../include/flashvm/fre.h#L160) |
-| `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:90](../include/flashvm/fre.h#L90) |
-| `fvm_fre_context_function` | function | [include/flashvm/fre.h:80](../include/flashvm/fre.h#L80) |
-| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:151](../include/flashvm/fre.h#L151) |
-| `fvm_fre_extension_close` | function | [include/flashvm/fre.h:97](../include/flashvm/fre.h#L97) |
-| `fvm_fre_extension_open` | function | [include/flashvm/fre.h:62](../include/flashvm/fre.h#L62) |
+| `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
+| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:191](../include/flashvm/fre.h#L191) |
+| `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:121](../include/flashvm/fre.h#L121) |
+| `fvm_fre_context_function` | function | [include/flashvm/fre.h:111](../include/flashvm/fre.h#L111) |
+| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:182](../include/flashvm/fre.h#L182) |
+| `fvm_fre_extension_close` | function | [include/flashvm/fre.h:128](../include/flashvm/fre.h#L128) |
+| `fvm_fre_extension_open` | function | [include/flashvm/fre.h:63](../include/flashvm/fre.h#L63) |
+| `fvm_fre_extension_open_ane` | function | [include/flashvm/fre.h:93](../include/flashvm/fre.h#L93) |
 | `fvm_graphics_buffer_create_typed_usage` | function | [include/flashvm/graphics_buffer.h:66](../include/flashvm/graphics_buffer.h#L66) |
 | `fvm_graphics_buffer_usage` | function | [include/flashvm/graphics_buffer.h:75](../include/flashvm/graphics_buffer.h#L75) |
 | `fvm_graphics_device_draw_triangles_mrt2` | function | [include/flashvm/graphics_render_mrt.h:65](../include/flashvm/graphics_render_mrt.h#L65) |

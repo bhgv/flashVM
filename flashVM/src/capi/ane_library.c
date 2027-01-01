@@ -7,6 +7,7 @@
 #include "ane_archive_private.h"
 #include "ane_binary_private.h"
 #include "ane_xml_private.h"
+#include "flashvm/fre.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -73,6 +74,43 @@ static FVM_Result locate(const void *archive, size_t size, const FVM_ANEInfo *se
 }
 
 
+/* EN: On success selected borrows the descriptor in xml. Release its
+ * scratch after the last use of selected. On failure retain no allocation.
+ * RU: При успехе selected заимствует дескриптор из xml. Освободить scratch
+ * после работы с selected. При отказе не оставлять выделенной памяти. */
+static FVM_Result select_archive(const void *archive, size_t archive_size,
+    FVM_ANESpan extension_id, FVM_ANESpan platform, ANE_Member *xml, FVM_ANEInfo *selected)
+{
+    FVM_Result result;
+    result = fvm_ane_member(archive, archive_size, NULL, FVM_ANE_DESCRIPTOR_LIMIT, xml);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    selected->struct_size = sizeof(*selected);
+    result = fvm_ane_select_platform((const char *)xml->data, xml->size,
+        platform.data, platform.size, selected);
+    if (result == FVM_OK && (selected->id.size != extension_id.size ||
+        memcmp(selected->id.data, extension_id.data, extension_id.size)))
+    {
+        result = FVM_NOT_FOUND;
+    }
+    if (result != FVM_OK)
+    {
+        free(xml->scratch);
+    }
+    return result;
+}
+
+
+/* EN: Test whether two validated local ZIP byte ranges intersect.
+ * RU: Проверить пересечение двух проверенных локальных записей ZIP. */
+static int overlap(const ANE_Member *a, const ANE_Member *b)
+{
+    return a->begin < b->end && b->begin < a->end;
+}
+
+
 /* EN: Read descriptor and library from a single borrowed archive. Match the
  * requested ID, platform and kind, reject overlapping records and run the
  * matching image check before changing output or written. See ane.h.
@@ -93,18 +131,10 @@ FVM_Result fvm_ane_read_library(const void *archive, size_t archive_size,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    result = fvm_ane_member(archive, archive_size, NULL, FVM_ANE_DESCRIPTOR_LIMIT, &xml);
+    result = select_archive(archive,archive_size,extension_id,platform,&xml,&selected);
     if (result != FVM_OK)
     {
         return result;
-    }
-    selected.struct_size = sizeof(selected);
-    result = fvm_ane_select_platform((const char *)xml.data, xml.size,
-        platform.data, platform.size, &selected);
-    if (result == FVM_OK && (selected.id.size != extension_id.size ||
-        memcmp(selected.id.data, extension_id.data, extension_id.size)))
-    {
-        result = FVM_NOT_FOUND;
     }
     if (result == FVM_OK)
     {
@@ -112,7 +142,7 @@ FVM_Result fvm_ane_read_library(const void *archive, size_t archive_size,
     }
     if (result == FVM_OK)
     {
-        if (xml.begin < library.end && library.begin < xml.end)
+        if (overlap(&xml,&library))
         {
             result = FVM_ERROR;
         }
@@ -133,4 +163,105 @@ FVM_Result fvm_ane_read_library(const void *archive, size_t archive_size,
     }
     free(xml.scratch);
     return result;
+}
+
+
+/* EN: Compare counted names. Empty names match only each other.
+ * RU: Сравнить имена с длиной. Пустое имя совпадает только с пустым. */
+static int matches(FVM_ANESpan actual, FVM_ANESpan expected)
+{
+    return actual.size == expected.size &&
+        (!actual.size || !memcmp(actual.data,expected.data,actual.size));
+}
+
+
+/* EN: Verify the script and native entries from the same platform. Keep
+ * only the script range while decompressing the native image. Compare
+ * every byte with the host's reference, including any overlay.
+ * RU: Проверить обе записи одной платформы. На время распаковки нативного
+ * образа сохранить только границы записи скрипта. Сверить с эталоном
+ * хоста все байты, включая возможное продолжение после секций. */
+static FVM_Result verify_pair(const void *archive, size_t size, const ANE_Member *xml,
+    const FVM_ANEInfo *selected, const FVM_FREBinding *binding)
+{
+    ANE_Member movie;
+    ANE_Member image;
+    FVM_Result result = locate(archive,size,selected,FVM_ANE_ACTIONSCRIPT,FVM_ANE_LIBRARY_LIMIT,&movie);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = overlap(xml,&movie) ? FVM_ERROR : fvm_ane_check_swf(movie.data,movie.size);
+    free(movie.scratch);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    result = locate(archive,size,selected,FVM_ANE_NATIVE,binding->image_size,&image);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (overlap(xml,&image) || overlap(&movie,&image))
+    {
+        result = FVM_ERROR;
+    }
+    else if (image.size != binding->image_size || memcmp(image.data,binding->image,image.size))
+    {
+        result = FVM_NOT_FOUND;
+    }
+    else
+    {
+        result = fvm_ane_check_binary(image.data,image.size,selected->platform);
+    }
+    free(image.scratch);
+    return result;
+}
+
+
+/* [GC:] EN: Validate all borrowed bytes before handing control to the
+ * existing owner-thread FRE adapter. Never call a pointer from an archive.
+ * RU: До вызова существующего адаптера FRE в потоке владельца проверить
+ * все заимствованные байты. Не вызывать указатели из архива. */
+FVM_Result fvm_fre_extension_open_ane(FVM_Context *owner, const void *archive,
+    size_t archive_size, const FVM_FREBinding *binding, FVM_FREExtension **out)
+{
+    ANE_Member xml;
+    FVM_ANEInfo selected;
+    FVM_Result result;
+    if (!owner || !archive || !archive_size || !out || !binding ||
+        binding->struct_size != sizeof(*binding) || !binding->open || !binding->image ||
+        !binding->image_size || binding->image_size > FVM_ANE_LIBRARY_LIMIT ||
+        !selector(binding->id) || !selector(binding->version) || !selector(binding->platform) ||
+        !selector(binding->library) || !selector(binding->initializer) ||
+        (binding->close ? !selector(binding->finalizer) : binding->finalizer.size != 0))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    result = select_archive(archive,archive_size,binding->id,binding->platform,&xml,&selected);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (selected.deployment != FVM_ANE_APPLICATION || fvm_ane_span_is(selected.platform,"default"))
+    {
+        result = FVM_UNSUPPORTED;
+    }
+    else if (!matches(selected.version,binding->version) ||
+        !matches(selected.native_library,binding->library) ||
+        !matches(selected.initializer,binding->initializer) ||
+        !matches(selected.finalizer,binding->finalizer))
+    {
+        result = FVM_NOT_FOUND;
+    }
+    else
+    {
+        result = verify_pair(archive,archive_size,&xml,&selected,binding);
+    }
+    free(xml.scratch);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    return fvm_fre_extension_open(owner,binding->open,binding->close,out);
 }

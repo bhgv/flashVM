@@ -24,14 +24,14 @@ VM. Дескриптор не продлевает срок жизни конт�
 
 Передайте ненулевые указатели на строки UTF-8 с завершающим нулём. В каждом
 из полей `code` и `level` допустимо до 4 096 байтов до первого нуля
-([`FVM_FRE_STATUS_TEXT_LIMIT`](../include/flashvm/fre.h#L127)). Согласуйте смысл полей с получателем.
+([`FVM_FRE_STATUS_TEXT_LIMIT`](../include/flashvm/fre.h#L158)). Согласуйте смысл полей с получателем.
 Оба буфера должны оставаться доступными для чтения до возврата. При
 `FRE_OK` адаптер уже скопировал обе строки в собственную очередь FIFO
 контекста. Буферы можно использовать повторно. Успешная отправка не
 гарантирует, что хост прочтёт событие.
 
 Каждый контекст хранит не более 64 непрочитанных событий
-([`FVM_FRE_STATUS_LIMIT`](../include/flashvm/fre.h#L126)). При заполнении очереди вызов возвращает
+([`FVM_FRE_STATUS_LIMIT`](../include/flashvm/fre.h#L157)). При заполнении очереди вызов возвращает
 `FRE_INSUFFICIENT_MEMORY` без ожидания места и перезаписи старых событий.
 Нулевой аргумент, недействительный дескриптор, некорректный UTF-8 или слишком
 длинное поле дают `FRE_INVALID_ARGUMENT`. В финализаторе контекста, после
@@ -71,6 +71,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_FRE_STATUS_LIMIT` | macro / define | [include/flashvm/fre.h:126](../include/flashvm/fre.h#L126) |
-| `FVM_FRE_STATUS_TEXT_LIMIT` | macro / define | [include/flashvm/fre.h:127](../include/flashvm/fre.h#L127) |
+| `FVM_FRE_STATUS_LIMIT` | macro / define | [include/flashvm/fre.h:157](../include/flashvm/fre.h#L157) |
+| `FVM_FRE_STATUS_TEXT_LIMIT` | macro / define | [include/flashvm/fre.h:158](../include/flashvm/fre.h#L158) |
 <!-- source-links:end -->

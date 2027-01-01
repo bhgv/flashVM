@@ -5,6 +5,7 @@
 #ifndef FLASHVM_FRE_H
 #define FLASHVM_FRE_H /* C89 host API / API хоста C89. */
 #include "fre_values.h"
+#include "ane.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -61,6 +62,36 @@ typedef void (*FREFinalizer)(void *extensionData);
  * получает расширение хоста. Без файлов, динамической линковки или автозагрузки. */
 FVM_API FVM_Result fvm_fre_extension_open(FVM_Context *owner, FREInitializer initializer,
     FREFinalizer finalizer, FVM_FREExtension **out);
+
+
+/* EN: Host registration for an already linked or independently loaded
+ * extension. Each name is a counted string without a trailing NUL.
+ * RU: Регистрация уже слинкованного либо отдельно загруженного расширения.
+ * Каждое имя передаётся с длиной без завершающего нуля. */
+typedef struct FVM_FREBinding
+{
+    unsigned long struct_size; /* sizeof(FVM_FREBinding). */
+    FVM_ANESpan id;            /* Extension ID / Идентификатор расширения. */
+    FVM_ANESpan version;       /* Exact versionNumber / Точная версия. */
+    FVM_ANESpan platform;      /* Exact target / Точная платформа. */
+    FVM_ANESpan library;       /* File name / Имя библиотеки. */
+    FVM_ANESpan initializer;   /* Required name / Обязательное имя. */
+    FVM_ANESpan finalizer;     /* Empty when absent / Пусто при отсутствии. */
+    const void *image;         /* Host reference bytes / Эталонные байты хоста. */
+    size_t image_size;         /* Reference length / Длина эталона. */
+    FREInitializer open;       /* Trusted entry / Доверенная функция. */
+    FREFinalizer close;        /* Optional cleanup / Необязательная очистка. */
+} FVM_FREBinding;
+
+
+/* [GC:] EN: On the owner thread, verify a borrowed archive and binding.
+ * Check both libraries and the host's reference bytes before opening.
+ * Keep callbacks alive through close. Success writes an owned extension.
+ * RU: В потоке owner проверить заимствованные архив и привязку. До открытия
+ * проверить обе библиотеки и эталон хоста. Обработчики живут до закрытия.
+ * При успехе выдать расширение, которым владеет хост. */
+FVM_API FVM_Result fvm_fre_extension_open_ane(FVM_Context *owner, const void *archive,
+    size_t archive_size, const FVM_FREBinding *binding, FVM_FREExtension **out);
 
 
 /* EN: Create one owned context from extension and nullable terminated UTF-8

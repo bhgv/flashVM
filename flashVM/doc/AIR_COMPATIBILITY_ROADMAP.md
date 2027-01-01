@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3098 · R55.** [Bind ANE metadata to a registered FRE extension](FVM_FRE_EXTENSION_OPEN_ANE.md). Check the paired SWF and native image against the requested platform and host registration before entering the trusted initializer.
+
 **0.3095 · R55.** [Draw BitmapData from a local extension](FRECALLOBJECTMETHOD.md). Draw a live bitmap with an affine transform, color, blend, clip and smoothing through the AVM2 sampler.
 
 **0.3091 · R55.** [Typed Matrix in the FRE adapter](FRECALLOBJECTMETHOD.md). Create, inspect and update six affine coefficients. Eleven local methods share AVM2 composition and box calculations and the native affine projection.

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3098 · R55.** [Bind ANE metadata to a registered FRE extension](FVM_FRE_EXTENSION_OPEN_ANE.md). Check the paired SWF and native image against the requested platform and host registration before entering the trusted initializer.
+
 **0.3097 · R17.** [GLB cubic motion](STYX_TERMINAL_PREVIEW_MOTION_GLB.md). ModelIO and the AS3 viewer preserve Hermite slopes at merged times. The dive clips use cubic position and rotation.
 
 **0.3096 · IDE.** [Orca and hammerhead shark](../../ide/as3/models/README.md). Open either rig and compare vertical and lateral tail beats with swim and dive.

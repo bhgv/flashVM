@@ -1,5 +1,7 @@
 # fvm_ane_read_library
 
+[fvm_fre_extension_open_ane](FVM_FRE_EXTENSION_OPEN_ANE.md) binds the verified ANE library pair to host callbacks.
+
 [Русский](FVM_ANE_READ_LIBRARY.ru.md) · [AIR runtime](AIR_RUNTIME.md#ane-library) · [Read the descriptor](FVM_ANE_READ_DESCRIPTOR.md) · [Select a platform](FVM_ANE_SELECT_PLATFORM.md)
 
 [R55 · FRE callbacks and revocable functions](FRE_ADAPTER.md).
@@ -190,6 +192,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ANELibraryKind` | enum | [include/flashvm/ane.h:91](../include/flashvm/ane.h#L91) |
 | `FVM_ANESpan` | struct | [include/flashvm/ane.h:42](../include/flashvm/ane.h#L42) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_fre_extension_open_ane` | function | [include/flashvm/fre.h:93](../include/flashvm/fre.h#L93) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
