@@ -328,6 +328,21 @@ FVM_Result convert(FVM_Context &context, FVM_BitmapState &bitmap,
         for (size_t i = range.first_index; i < end; i += 3U)
         {
             fvm_preview_face(normalized.begin(),scene.indices+i,face,vertices.begin()+i);
+            /* EN: Only the viewer asks for authored shading. ModelIO already
+             * applied the inverse transpose and reflected winding.
+             * RU: Только просмотрщик запрашивает авторское освещение.
+             * ModelIO уже учёл обратную транспозицию и отражение обхода. */
+            if (decoded.colors && range.has_normals)
+            {
+                for (size_t j = 0; j < 3; ++j)
+                {
+                    const float *n = scene.vertices[scene.indices[i+j]].normal;
+                    if (n[0] || n[1] || n[2])
+                    {
+                        std::copy(n,n+3,vertices[i+j].normal);
+                    }
+                }
+            }
         }
     }
     fvm_preview_commit_model(context,bitmap,vertices,corner_points,first_corners);

@@ -39,6 +39,22 @@ using fvm_preview::project;
 using fvm_preview::samples;
 
 
+/* EN: Mirror the two-sided vertex shader before perspective interpolation.
+ * RU: Повторить двустороннее освещение вершин до перспективной интерполяции. */
+unsigned long shade(const FvmPreviewCamera &camera, const FvmPreviewVertex &corner)
+{
+    const double light = std::min(1.0, 0.53 + 0.47 * std::fabs(
+        -2.0*dot(camera.rows[0], corner.normal) + 3.0*dot(camera.rows[1], corner.normal) +
+        4.0*dot(camera.rows[2], corner.normal)) / std::sqrt(29.0));
+    unsigned long rgb = 0;
+    for (unsigned int j = 0; j < 3; ++j)
+    {
+        rgb = rgb*256UL + static_cast<unsigned long>(std::floor(corner.color[j]*light));
+    }
+    return rgb;
+}
+
+
 /* EN: Pack projected native triangles for the existing reference renderer.
  * With projected, admission filled this camera's scratch earlier in the
  * same call. Keep color and lighting per face and charge the original work.
@@ -61,10 +77,8 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
     {
         double row[FVM_MESH_FIELDS];
         const FvmPreviewVertex &corner = bitmap.preview_vertices[i];
-        const double light = std::min(1.0, 0.53 + 0.47 * std::fabs(
-            -2.0*dot(camera.rows[0], corner.normal) + 3.0*dot(camera.rows[1], corner.normal) +
-            4.0*dot(camera.rows[2], corner.normal)) / std::sqrt(29.0));
-        unsigned long rgb = 0;
+        unsigned long colors[3];
+        colors[0] = shade(camera,corner);
         for (unsigned int j = 0; j < 3; ++j)
         {
             if (indexed)
@@ -76,12 +90,19 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
             {
                 project(camera, bitmap.preview_vertices[i+j], row+j*3U);
             }
-            rgb = rgb*256UL + static_cast<unsigned long>(std::floor(corner.color[j]*light));
+            const FvmPreviewVertex &v = bitmap.preview_vertices[i+j];
+            if (j)
+            {
+                colors[j] = std::equal(corner.normal,corner.normal+3,v.normal) &&
+                    std::equal(corner.color,corner.color+3,v.color) ? colors[0] : shade(camera,v);
+            }
             indices[2U*(i+j)] = static_cast<unsigned char>(i+j);
             indices[2U*(i+j)+1U] = static_cast<unsigned char>((i+j) >> 8);
         }
-        row[9] = rgb;
-        if (!mesh_detail::triangle(row, bitmap.width, bitmap.height, packed.begin()+i*FVM_MESH_STRIDE))
+        row[9] = colors[0];
+        const bool varying = colors[0] != colors[1] || colors[0] != colors[2];
+        if (!mesh_detail::triangle(row, bitmap.width, bitmap.height,
+                packed.begin()+i*FVM_MESH_STRIDE, varying ? colors : 0))
         {
             return FVM_INVALID_ARGUMENT;
         }

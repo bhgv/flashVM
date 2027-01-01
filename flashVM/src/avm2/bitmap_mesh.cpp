@@ -130,14 +130,14 @@ void lane(unsigned char *dst, float value)
 
 /* EN: Convert a checked pixel triangle to clip space and append its RGB to every vertex.
  * RU: Перевести треугольник из пикселей в clip space и записать RGB в каждую вершину. */
-bool triangle(const double *row, unsigned int width, unsigned int height, unsigned char *dst)
+bool triangle(const double *row, unsigned int width, unsigned int height, unsigned char *dst,
+    const unsigned long *shades)
 {
     const double colour = row[FVM_MESH_FIELDS - 1U];
     if (!(colour >= 0 && colour <= FVM_MESH_MAX_RGB && std::floor(colour) == colour))
     {
         return false;
     }
-    const unsigned long rgb = static_cast<unsigned long>(colour);
     for (unsigned int i = 0; i < FVM_DRAW_TRIANGLE_VERTICES; ++i)
     {
         const double *point = row + i * 3U;
@@ -146,10 +146,20 @@ bool triangle(const double *row, unsigned int width, unsigned int height, unsign
         {
             return false;
         }
-        lane(dst, static_cast<float>(point[0] * 2.0 / width - 1.0));
-        lane(dst + 4, static_cast<float>(1.0 - point[1] * 2.0 / height));
-        lane(dst + 8, static_cast<float>(point[2]));
-        lane(dst + 12, 1.0f);
+        /* EN: Recover clip W only for varying preview colors. Legacy
+         * projected triangles keep their original unit W and depth.
+         * RU: Восстановить W только для переменного цвета модели.
+         * У обычных проекций сохранить единичный W и глубину. */
+        const unsigned long rgb = shades ? shades[i] : static_cast<unsigned long>(colour);
+        if (shades && point[2] >= 1.0)
+        {
+            return false;
+        }
+        const double w = shades ? 1.0/(1.0-point[2]) : 1.0;
+        lane(dst, static_cast<float>((point[0] * 2.0 / width - 1.0)*w));
+        lane(dst + 4, static_cast<float>((1.0 - point[1] * 2.0 / height)*w));
+        lane(dst + 8, static_cast<float>(point[2]*w));
+        lane(dst + 12, static_cast<float>(w));
         lane(dst + 16, ((rgb >> 16) & 255U) / 255.0f);
         lane(dst + 20, ((rgb >> 8) & 255U) / 255.0f);
         lane(dst + 24, (rgb & 255U) / 255.0f);

@@ -1,5 +1,7 @@
 # StyxTerminal.previewGLB
 
+**0.3022 · R17.** Viewer and icons use authored NORMAL after the ModelIO transform, including reflected instances. Missing normals keep face lighting. [PLY](../../ide/tutorials/viewer-3d-ply.md) also supports independent vertex colors. CPU and GLES interpolate lit RGB with perspective correction. The single-tint host function [fvm_bitmap_set_model_glb](../include/flashvm/model_preview.h#L36) retains its previous lighting.
+
 [Colored PLY models in the IDE](../../ide/tutorials/viewer-3d-ply.md)
 
 [Русский](STYX_TERMINAL_PREVIEW_GLB.ru.md) · [Workshop](../../ide/tutorials/viewer-3d.md) · [ModelIO](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.md) · [C host](FVM_BITMAP_SET_MODEL_GLB.md)
@@ -24,3 +26,15 @@ The [player method](../src/styxrpc/player_terminal_avm2.cpp) accepts only the lo
 On success the positive triangle count lets the example [draw](AVM2_BITMAPDATA_DRAW_MODEL_3D.md) at the given camera. The call itself leaves pixels unchanged. The bitmap owns the model until replacement, release via `setModel3D([], [])` or disposal. Copying text is disabled for binary files. Invalid input, an empty scene, unsupported features or a disabled decoder return zero without replacing the previous mesh. VM work or allocation errors can abort the call. The native host entry retains its own empty-scene semantics.
 
 [Limits](../../docs/LIMITS.md) · [Generated example](../../ide/build_glb_example.py) · [Paired SDL test with --glb](../../ide/tests/check_as3_file_dialog.py) · [CPU and EGL checks](../tests/model_preview_glb.cpp)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_bitmap_set_model_glb` | function | [include/flashvm/model_preview.h:36](../include/flashvm/model_preview.h#L36) |
+<!-- source-links:end -->

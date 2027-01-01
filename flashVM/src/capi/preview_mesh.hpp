@@ -7,7 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define FVM_PREVIEW_FACES 4096U /* Maximal flat-shaded triangles / Предел граней. */
+#define FVM_PREVIEW_FACES 4096U /* Maximal preview triangles / Предел граней. */
 #define FVM_PREVIEW_POINTS (FVM_PREVIEW_FACES * 3U) /* Unique input points / Вершины. */
 #define FVM_PREVIEW_RADIUS 3.0 /* Camera at z=4, near plane at w=1 / Ближняя плоскость. */
 #define FVM_PREVIEW_ANGLE 3600.0 /* Absolute angle in degrees / Модуль угла в градусах. */
@@ -17,12 +17,12 @@
 struct FVM_GraphicsDevice;
 
 
-/* EN: Expanded corners share a face normal and RGB (0..255).
- * RU: У углов одной грани общая нормаль и RGB (0..255). */
+/* EN: Expanded corners retain independent normals and RGB (0..255).
+ * RU: Углы грани сохраняют отдельные нормали и RGB (0..255). */
 struct FvmPreviewVertex
 {
     float position[3]; /* Model XYZ / Координаты модели. */
-    float normal[3];   /* Unit face normal or zero / Нормаль или ноль. */
+    float normal[3];   /* Unit normal or zero / Нормаль или ноль. */
     float color[3];    /* Unlit RGB / Цвет без освещения. */
 };
 

@@ -95,29 +95,39 @@ FVM_Result ply_triangles(PlyOwner &owner, size_t count, size_t budget)
 }
 
 
-/* EN: Prefer opaque face color, then mean vertex RGB, then the viewer tint.
- * RU: Выбрать цвет грани, средний RGB вершин либо цвет просмотрщика. */
-bool ply_color(const modelio_ply_mesh &m, size_t face, const size_t *ids, unsigned long &rgb)
+/* EN: Keep opaque vertex attributes unless explicitly overridden by a
+ * face. A zero normal leaves the computed geometric normal in place.
+ * RU: Сохранить непрозрачные атрибуты вершин, если их не переопределила
+ * грань. Нулевая нормаль оставляет вычисленную геометрическую нормаль. */
+bool ply_attributes(const modelio_ply_mesh &m, size_t face, const size_t *ids, FvmPreviewVertex *out)
 {
-    if (!(m.attributes & (MODELIO_PLY_FACE_RGB | MODELIO_PLY_RGB)))
+    for (size_t i = 0; i < 3; ++i)
     {
-        return true;
-    }
-    const unsigned char *a = m.faces[face].rgba, *b = a, *c = a;
-    if (!(m.attributes & MODELIO_PLY_FACE_RGB))
-    {
-        a = m.vertices[ids[0]].rgba;
-        b = m.vertices[ids[1]].rgba;
-        c = m.vertices[ids[2]].rgba;
-    }
-    if (a[3] != 255 || b[3] != 255 || c[3] != 255)
-    {
-        return false;
-    }
-    rgb = 0;
-    for (size_t j = 0; j < 3; ++j)
-    {
-        rgb = (rgb << 8) | ((a[j]+b[j]+c[j]+1U)/3U);
+        const modelio_ply_vertex &vertex = m.vertices[ids[i]];
+        if (m.attributes & (MODELIO_PLY_FACE_RGB | MODELIO_PLY_RGB))
+        {
+            const unsigned char *color = (m.attributes & MODELIO_PLY_FACE_RGB) ?
+                m.faces[face].rgba : vertex.rgba;
+            if (color[3] != 255)
+            {
+                return false;
+            }
+            std::copy(color,color+3,out[i].color);
+        }
+        if (m.attributes & (MODELIO_PLY_FACE_NORMALS | MODELIO_PLY_NORMALS))
+        {
+            const float *n = (m.attributes & MODELIO_PLY_FACE_NORMALS) ?
+                m.faces[face].normal : vertex.normal;
+            const double length = std::sqrt(static_cast<double>(n[0])*n[0]+
+                static_cast<double>(n[1])*n[1]+static_cast<double>(n[2])*n[2]);
+            if (length > 0)
+            {
+                for (size_t j = 0; j < 3; ++j)
+                {
+                    out[i].normal[j] = static_cast<float>(n[j]/length);
+                }
+            }
+        }
     }
     return true;
 }
@@ -178,16 +188,15 @@ FVM_Result ply_model(FVM_Context &context, FVM_BitmapState &bitmap, PlyOwner &ow
             }
             indices[3*i+j] = slot;
         }
-        unsigned long color = rgb;
-        if (!ply_color(m,triangle.face,ids,color))
-        {
-            return FVM_UNSUPPORTED;
-        }
-        fvm_preview_face(points.begin(),ids,color,vertices.begin()+3*i);
+        fvm_preview_face(points.begin(),ids,rgb,vertices.begin()+3*i);
         const float *normal = vertices[3*i].normal;
         if (!normal[0] && !normal[1] && !normal[2])
         {
             return FVM_INVALID_ARGUMENT;
+        }
+        if (!ply_attributes(m,triangle.face,ids,vertices.begin()+3*i))
+        {
+            return FVM_UNSUPPORTED;
         }
     }
     fvm_preview_commit_model(context,bitmap,vertices,indices,first);

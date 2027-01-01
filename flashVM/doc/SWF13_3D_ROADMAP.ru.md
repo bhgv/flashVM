@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3022 · R17.** [Освещение вершин GLB и PLY на CPU и GLES](STYX_TERMINAL_PREVIEW_GLB.ru.md). Текстуры и анимация GLB остаются открыты.
+
 **0.3018 · R17.** [Буфер глубины GLES3 по требованию и повторное использование индексов рёбер](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md).
 
 **0.3017 · R55.** [Point и Rectangle](FRENEWOBJECT.ru.md) для [fillRect и copyPixels](FRECALLOBJECTMETHOD.ru.md#bitmapdata) с отсечением, альфа-маской и перекрытием.

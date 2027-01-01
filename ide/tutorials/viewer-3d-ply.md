@@ -8,7 +8,7 @@ Run `./8.sh` and choose **Files → 3D viewer → Open**. In the installed model
 
 In the paired ModelIO desktop the worker requests a DisVM snapshot through source operation B. The local root movie calls `StyxTerminal.previewPLY(bitmap, base64)` under the same rules as [previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). It returns the triangle count or 0. Failure preserves the previous geometry and pixels.
 
-The decoder accepts PLY 1.0 ASCII, binary LE and BE. Simple planar polygons, including concave faces, are triangulated in source winding. Only referenced positions affect framing. Face RGB takes precedence, followed by rounded mean vertex RGB per triangle and then the default teal tint. The selected color must be opaque. Normals are computed per triangle. File normals, UVs and explicit edges are ignored. Points or edges alone cannot be opened.
+The decoder accepts PLY 1.0 ASCII, binary LE and BE. Simple planar polygons, including concave faces, are triangulated in source winding. Only referenced positions affect framing. Face RGB takes precedence over vertex RGB and the default teal tint. Selected colors must be opaque. Face normals override vertex normals. Missing or zero normals use the triangle normal. Since 0.3022 CPU and GLES interpolate lit vertex colors with perspective correction. Orbit the balloon to see smooth shading across the envelope and flat faces on the basket. UVs and explicit edges are ignored. Points or edges alone cannot be opened.
 
 ## Limits and checks
 

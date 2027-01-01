@@ -1,5 +1,7 @@
 # BitmapData.drawModel3D
 
+**0.3022 · R17.** Viewer and icons use authored NORMAL after the ModelIO transform, including reflected instances. Missing normals keep face lighting. [PLY](../../ide/tutorials/viewer-3d-ply.md) also supports independent vertex colors. CPU and GLES interpolate lit RGB with perspective correction. The single-tint host function [fvm_bitmap_set_model_glb](../include/flashvm/model_preview.h#L36) retains its previous lighting.
+
 Since 0.3018 a GLES3 wire pass clears only color. A wire-first target has no depth texture. The first filled frame adds D24 to the same target. Same-size mode changes keep it, while a wire resize drops it. After a fill, glInvalidateFramebuffer discards private depth when available. This lets tile-based GPUs avoid storing depth to memory. Color remains available for readback or presentation. Smaller meshes reuse a prefix of the edge index buffer. [Mode and counter tests](../tests/graphics_gles_preview_depth.inc).
 
 Since 0.3015 CPU fill shares the point map used for GLES admission and wireframe. CPU fallback after a rejected GLES draw reuses projections within that call. Every new frame recomputes camera coordinates. [Binary STL](../../ide/tutorials/viewer-3d-stl.md) groups exactly equal retained XYZ positions without tolerance. Face normals and colors stay independent. The map is kept when it saves at least one quarter of projections. Tight import budgets keep the expanded path. The [test](../tests/model_preview_glb.cpp) compares pixels and execution work at two solid and two wireframe angles.
@@ -51,3 +53,15 @@ trace(image.drawModel3D([30,15,40,64,64], true));
 [Renderer policy](STAGE3D_RUNTIME_RENDERERS.md) · [Host counters](FVM_STAGE3D_MESH_RENDERER_INFO.md) · [GLES implementation](../src/capi/gles/preview.cpp) · [Reference and admission](../src/avm2/bitmap_model.cpp)
 
 [Retained VBO/FBO regression](../tests/graphics_gles_model_preview.cpp) · [Real viewer controls](../tests/avm2_viewer3d.cpp) · [Real rig viewer](../tests/avm2_viewer_rig.cpp).
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_bitmap_set_model_glb` | function | [include/flashvm/model_preview.h:36](../include/flashvm/model_preview.h#L36) |
+<!-- source-links:end -->

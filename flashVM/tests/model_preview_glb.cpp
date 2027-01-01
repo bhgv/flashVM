@@ -45,7 +45,7 @@ void word(Bytes &bytes, uint32_t value)
  * (one reflected) and a second empty selectable scene.
  * RU: Собрать GLB с индексированным квадратом, двумя экземплярами (один
  * отражён) и второй пустой сценой. */
-Bytes fixture(bool materials = false, bool invalid = false)
+Bytes fixture(bool materials = false, bool invalid = false, bool normals = false)
 {
     std::string json =
         "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":60}],"
@@ -72,16 +72,25 @@ Bytes fixture(bool materials = false, bool invalid = false)
             json[json.find("0.5")] = '2';
         }
     }
+    if (normals)
+    {
+        json.replace(json.find("60"),2,"108");
+        json.insert(json.find("],\"accessors\""),",{\"buffer\":0,\"byteOffset\":60,\"byteLength\":48}");
+        json.insert(json.find("],\"meshes\""),
+            ",{\"bufferView\":2,\"componentType\":5126,\"count\":4,\"type\":\"VEC3\"}");
+        json.insert(json.find("},\"indices\""),",\"NORMAL\":2");
+    }
+    const unsigned int binary = normals ? 108 : 60;
     const size_t padded = (json.size()+3U)&~static_cast<size_t>(3U);
     Bytes glb;
     word(glb,0x46546c67U);
     word(glb,2U);
-    word(glb,static_cast<uint32_t>(28U+padded+60U));
+    word(glb,static_cast<uint32_t>(28U+padded+binary));
     word(glb,static_cast<uint32_t>(padded));
     word(glb,0x4e4f534aU);
     glb.insert(glb.end(),json.begin(),json.end());
     glb.resize(20U+padded,' ');
-    word(glb,60U);
+    word(glb,binary);
     word(glb,0x004e4942U);
     const float positions[12] = {-1,-1,0,1,-1,0,1,1,0,-1,1,0};
     for (size_t i = 0; i < 12; ++i)
@@ -92,6 +101,16 @@ Bytes fixture(bool materials = false, bool invalid = false)
     }
     const unsigned char indices[12] = {0,0,1,0,2,0,0,0,2,0,3,0};
     glb.insert(glb.end(),indices,indices+sizeof(indices));
+    if (normals)
+    {
+        const float axes[12] = {1,0,0, 0,0,1, 0,0,1, 1,0,0};
+        for (size_t i = 0; i < 12; ++i)
+        {
+            uint32_t bits = 0;
+            std::memcpy(&bits,axes+i,sizeof(bits));
+            word(glb,bits);
+        }
+    }
     return glb;
 }
 
@@ -385,6 +404,7 @@ bool run(FVM_Context &context, FVM_Context &other)
     CHECK(fvm_preview_import_glb(context,*state,&glb[0],glb.size(),1,0,budget,false) == FVM_INVALID_ARGUMENT);
     CHECK(active && state->preview_revision == active && state->preview_vertices.size() == 12);
     CHECK(ply_test(context,*image.object,info.gles ? (info.hardware ? 3 : 2) : 0));
+    CHECK(shading_test(context,*image.object,info.gles ? (info.hardware ? 3 : 2) : 0));
     CHECK(stl_limits(context,*state));
     CHECK(compare_projections(context,*image.object,FVM_STAGE3D_CPU));
     if (info.gles)

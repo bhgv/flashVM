@@ -21,7 +21,7 @@ const char Vertex[] =
     "uniform vec4 rows[3];\n"
     "uniform vec4 viewport;\n"
     "uniform int wire;\n"
-    "flat out vec3 shade;\n"
+    "smooth out vec3 shade;\n"
     "void main(){\n"
     "  vec3 p=vec3(dot(rows[0].xyz,position),dot(rows[1].xyz,position),dot(rows[2].xyz,position));\n"
     "  vec3 n=vec3(dot(rows[0].xyz,normal),dot(rows[1].xyz,normal),dot(rows[2].xyz,normal));\n"
@@ -33,7 +33,7 @@ const char Vertex[] =
 const char Fragment[] =
     "#version 300 es\n"
     "precision highp float;\n"
-    "flat in vec3 shade;\n"
+    "smooth in vec3 shade;\n"
     "out vec4 color;\n"
     "void main(){color=vec4(shade,1.0);}\n"; /* Opaque face / Непрозрачная грань. */
 

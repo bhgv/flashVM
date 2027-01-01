@@ -18,9 +18,10 @@ namespace mesh_detail
  * RU: Подготовить отдельное устройство и при необходимости память глубины CPU. */
 FVM_Result prepare(FVM_Stage3DHostState &host, unsigned int width, unsigned int height, bool reference);
 
-/* EN: Pack a checked projected triangle into caller storage; false rejects it.
- * RU: Упаковать проверенный треугольник; false при недопустимых данных. */
-bool triangle(const double *row, unsigned int width, unsigned int height, unsigned char *dst);
+/* EN: Pack a checked projected triangle into caller storage; optional shades supplies three RGB24 colors.
+ * RU: Упаковать проверенный треугольник; shades задаёт три цвета RGB24 либо NULL. */
+bool triangle(const double *row, unsigned int width, unsigned int height, unsigned char *dst,
+    const unsigned long *shades = 0);
 
 /* EN: Draw borrowed packed geometry to private reference storage.
  * RU: Вывести заимствованную упакованную геометрию в закрытую цель. */
