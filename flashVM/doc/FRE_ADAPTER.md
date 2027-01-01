@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3100 · Export lifetime.** The host may pass a [dispatcher](FVM_FRE_CONTEXT_DISPATCHER.md) or an individual [named Function](FVM_FRE_CONTEXT_FUNCTION.md) through the existing [live function broker](REMOTE_FUNCTIONS.md). Transfer only the required authority. The dispatcher can reach the entire table. The callback runs on the broker thread with the original heap. FRE tokens and host pointers stay there. Reclaim the heap with `fvm_context_function_serve(owner, 0)` before reading status events or [disposing the context](FVM_FRE_CONTEXT_DISPOSE.md). Disposal removes the broker roots for that context. Calls to its stale proxies return [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) while the authority remains available. Closing the broker can instead cause a transport failure.
+
 [fvm_fre_context_object](FVM_FRE_CONTEXT_OBJECT.md) · [fvm_fre_context_dispatcher](FVM_FRE_CONTEXT_DISPATCHER.md)
 
 [fvm_fre_extension_open_ane](FVM_FRE_EXTENSION_OPEN_ANE.md) binds the verified ANE library pair to host callbacks.
@@ -169,6 +171,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_context_function_serve` | function | [include/flashvm/capability.h:80](../include/flashvm/capability.h#L80) |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
 | `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:191](../include/flashvm/fre.h#L191) |
 | `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:200](../include/flashvm/fre.h#L200) |

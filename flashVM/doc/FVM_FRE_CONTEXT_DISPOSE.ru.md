@@ -1,5 +1,7 @@
 # fvm_fre_context_dispose
 
+**0.3100 · Срок действия экспорта.** Хост может передать [диспетчер](FVM_FRE_CONTEXT_DISPATCHER.ru.md) или [именованную функцию](FVM_FRE_CONTEXT_FUNCTION.ru.md) через [брокер функций](REMOTE_FUNCTIONS.ru.md). Передавайте только необходимые полномочия. Диспетчер открывает доступ ко всей таблице. Обработчик работает в потоке брокера с исходной кучей. Токены FRE и указатели хоста остаются на источнике. Перед чтением очереди событий или [закрытием контекста](FVM_FRE_CONTEXT_DISPOSE.ru.md) верните кучу вызовом `fvm_context_function_serve(owner, 0)`. Закрытие контекста снимает его корни в брокере. Пока брокер доступен, вызовы старых прокси возвращают [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49). После остановки брокера возможна ошибка транспорта.
+
 [English](FVM_FRE_CONTEXT_DISPOSE.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Заголовок](../include/flashvm/fre.h) · [Реализация](../src/capi/fre_context.cpp)
 
 Завершите [контекст](FVM_FRE_CONTEXT_CREATE.ru.md) после возврата всех
@@ -64,6 +66,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_context_function_serve` | function | [include/flashvm/capability.h:80](../include/flashvm/capability.h#L80) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:121](../include/flashvm/fre.h#L121) |
 | `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:47](../src/capi/fre_context_private.hpp#L47) |

@@ -7,6 +7,7 @@
  * завершении без вызова чужих финализаторов из сборщика.
  */
 #include "fre_context_private.hpp"
+#include "flashvm/capability.h"
 #include "flashvm/gc.h"
 #include "flashvm/userdata.h"
 #include "flashvm/utf8.h"
@@ -342,13 +343,13 @@ extern "C" FVM_Result fvm_fre_context_dispose(FVM_FREContext *context)
         }
         if (context->dispatcher.function)
         {
-            fvm_gc_unpin(owner,context->dispatcher.function);
+            release_function(owner, context->dispatcher.function);
         }
         for (FRETable::iterator it = context->functions.begin(); it != context->functions.end(); ++it)
         {
             if (it->second.function)
             {
-                fvm_gc_unpin(owner, it->second.function);
+                release_function(owner, it->second.function);
             }
         }
     }

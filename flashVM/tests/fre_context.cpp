@@ -6,6 +6,8 @@
 #include "../ports/thread_port.h"
 #include "../src/standard/movieclip_storage.hpp"
 #include "flashvm/air.h"
+#include "flashvm/capability.h"
+#include "flashvm/transfer.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/fre.h"
 #include "flashvm/function.h"
@@ -21,6 +23,9 @@ namespace
 {
 using fvm_movieclip_storage::object;
 using fvm_movieclip_storage::number;
+
+
+#include "fre_remote.inc"
 
 
 /* EN: One synchronous test case with independent per-context state.
@@ -318,6 +323,9 @@ int main()
         return 1;
     }
     bool ok = true;
+#ifdef OS_PORTS
+    ok = remote_contexts(runtime);
+#endif
     for (unsigned int i = 0; i < 4 && ok; ++i)
     {
         const FVM_ExecutionMode mode = i % 2 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;

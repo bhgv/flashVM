@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3100 · FRE over the function broker.** [The loopback test](../flashVM/tests/fre_remote.inc) transfers two dispatchers and one named function between two heaps. It checks status ownership and removal of roots from 3 to 1 to 0. No automatic event relay, cross-machine validation or authenticated session is implied.
+
 The [FRE object](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md) grants the whole function table of one context. Pass an individual function to expose a single operation. Creation and disposal belong to the host. There is no ExtensionContext class with automatic ID lookup yet.
 
 [ANE binding](../flashVM/doc/FVM_FRE_EXTENSION_OPEN_ANE.md) uses only host callbacks and a reference image. Trust, ABI and code lifetime belong to the host. This call does not load code from ZIP or run library.swf.

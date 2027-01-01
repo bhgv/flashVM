@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3100 · R55.** [Retire exported FRE functions with their context](../flashVM/doc/FVM_FRE_CONTEXT_DISPOSE.md). After broker handoff ends, disposal removes the dispatcher and named functions from the broker without interrupting other contexts.
+
 **0.3099 · R55.** [AS3 calls and status events on one FRE object](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md). A host can pass an EventDispatcher with call(name, ...) or a separate revocable Function to the guest.
 
 **0.3098 · R55.** [Bind ANE metadata to a registered FRE extension](../flashVM/doc/FVM_FRE_EXTENSION_OPEN_ANE.md). Check the paired SWF and native image against the requested platform and host registration before entering the trusted initializer.
