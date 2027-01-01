@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3031 · R17.** [Вывод в текстуру хоста GLES3](../flashVM/doc/MODEL_TEXTURE.ru.md). Прямое рисование без чтения пикселей и копирования цветового буфера.
+
 **0.3030.** [Аргументы Graphics в JIT x64](../flashVM/doc/REGISTER_JIT_ROADMAP.ru.md), [позы SMD](../ide/tutorials/viewer-3d-rig.ru.md) и [навигация во время поиска](../ide/as3/FILE_DIALOG.ru.md). Обновляйте FlashVM, desktop-ide.dis и desktop-view-as3.swf вместе.
 
 **0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.

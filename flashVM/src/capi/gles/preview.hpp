@@ -39,10 +39,12 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache);
 
 /* EN: Draw one checked model and read color into caller-owned scratch.
  * Null pixels requires null region and keeps the full RGBA image on GPU.
+ * A borrowed color name is attached only for this draw, without readback.
  * RU: Вывести проверенную модель и прочитать цвет в память вызывающего.
- * При pixels == null нужен region == null, полный результат остаётся на GPU. */
+ * При pixels == null нужен region == null, полный результат остаётся на GPU.
+ * Заимствованная текстура подключается на один вызов без чтения. */
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire = false,
-    const FvmPreviewRect *region = 0, uint64_t revision = 0);
+    const FvmPreviewRect *region = 0, uint64_t revision = 0, GLuint borrowed = 0);
 #endif

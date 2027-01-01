@@ -284,11 +284,11 @@ void fvm_gles_preview_release(const FvmGl *gl, FvmGlesPreview &cache)
 bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     const FvmPreviewVertex *vertices, size_t count, const FvmPreviewCamera &camera,
     unsigned int width, unsigned int height, bool transparent, unsigned char *pixels, bool wire,
-    const FvmPreviewRect *region, uint64_t revision)
+    const FvmPreviewRect *region, uint64_t revision, GLuint borrowed)
 {
     const FvmPreviewRect full = {0,0,width,height};
     const FvmPreviewRect &read = region ? *region : full;
-    if ((!pixels && region) || !vertices || !width || !height || read.left > read.right || read.top > read.bottom ||
+    if ((borrowed && pixels) || (!pixels && region) || !vertices || !width || !height || read.left > read.right || read.top > read.bottom ||
         read.right > width || read.bottom > height)
     {
         return false;
@@ -312,6 +312,16 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
         (wire && !edges(gl, cache, count)) || !target(gl, cache, width, height, wire))
     {
         return false;
+    }
+    if (borrowed)
+    {
+        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, borrowed, 0);
+        if (gl->glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE ||
+            gl->glGetError() != GL_NO_ERROR)
+        {
+            gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, cache.color, 0);
+            return false;
+        }
     }
     gl->glDisable(GL_BLEND);
     gl->glDisable(GL_CULL_FACE);
@@ -373,6 +383,10 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
          * барьера общей текстуры, чтобы тайловый GPU мог пропустить запись. */
         const GLenum unused = GL_DEPTH_ATTACHMENT;
         gl->invalidate(GL_FRAMEBUFFER,1,&unused);
+    }
+    if (borrowed)
+    {
+        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, cache.color, 0);
     }
     if (!pixels)
     {

@@ -4,7 +4,7 @@
  * RU: Текстура для хоста через барьеры GPU и отдельный контекст EGL.
  * Без сохранения указателей VM и без чтения через BitmapData.
  */
-#include "flashvm/model_texture.h"
+#include "model_texture_host.h"
 #include "preview_bounds.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "../core/native_call_guard.hpp"
@@ -55,12 +55,27 @@ extern "C" FVM_Result fvm_model_texture_open(FVM_ModelTexture **out)
 }
 
 
-/* [GC:] EN/RU: Contract/Договор — flashvm/model_texture.h. */
-extern "C" FVM_Result fvm_model_texture_draw(FVM_ModelTexture *renderer,
-    FVM_Context *context, FVM_Object *bitmap, const double *values, int wire, unsigned int *texture)
+/* EN/RU: Contract/Договор — model_texture_host.h. */
+extern "C" int fvm_model_texture_hardware(const FVM_ModelTexture *renderer)
+{
+#ifdef FVM_STAGE3D_GLES
+    return renderer && !renderer->lost && !fvm_egl_software(renderer->producer);
+#else
+    (void)renderer;
+    return 0;
+#endif
+}
+
+
+/* [GC:] EN: Validate a rooted model once for both host targets. A null
+ * output selects the host binding. Sample it before switching contexts.
+ * RU: Общая проверка закреплённой модели. При нулевом выходе получить
+ * привязку хоста до переключения контекста. */
+static FVM_Result draw_model(FVM_ModelTexture *renderer, FVM_Context *context, FVM_Object *bitmap,
+    const double *values, int wire, unsigned int *texture)
 {
     FvmPreviewCamera camera;
-    if (!renderer || !context || !bitmap || bitmap->owner != context || !texture ||
+    if (!renderer || !context || !bitmap || bitmap->owner != context ||
         (wire != 0 && wire != 1) || !values || !fvm_preview::make_camera(values, camera) ||
         context->destroying || context->gc_collecting || context->gc_releasing ||
         context->swf_advancing || context->swf_importing || context->avm2_running ||
@@ -100,14 +115,24 @@ extern "C" FVM_Result fvm_model_texture_draw(FVM_ModelTexture *renderer,
     {
         return FVM_UNSUPPORTED;
     }
+    const FvmGl *gl = fvm_egl_gl(renderer->producer);
+    GLint attachment = 0;
+    if (!texture)
+    {
+        gl->glGetIntegerv(GL_TEXTURE_BINDING_2D, &attachment);
+        if (!attachment || static_cast<GLuint>(attachment) == renderer->cache.color ||
+            static_cast<GLuint>(attachment) == renderer->cache.depth)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
     if (!fvm_egl_producer_enter(renderer->producer))
     {
         renderer->lost = true;
         return FVM_ERROR;
     }
-    const FvmGl *gl = fvm_egl_gl(renderer->producer);
     const bool success = fvm_gles_preview_draw(gl, renderer->cache, vertices, count,
-        camera, state->width, state->height, state->transparent, 0, wire != 0);
+        camera, state->width, state->height, state->transparent, 0, wire != 0, 0, 0, static_cast<GLuint>(attachment));
     if (!success)
     {
         fvm_gles_preview_release(gl, renderer->cache);
@@ -117,11 +142,30 @@ extern "C" FVM_Result fvm_model_texture_draw(FVM_ModelTexture *renderer,
     {
         return FVM_ERROR;
     }
-    *texture = renderer->cache.color;
+    if (texture)
+    {
+        *texture = renderer->cache.color;
+    }
     return FVM_OK;
 #else
     return FVM_UNSUPPORTED;
 #endif
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — flashvm/model_texture.h. */
+extern "C" FVM_Result fvm_model_texture_draw(FVM_ModelTexture *renderer,
+    FVM_Context *context, FVM_Object *bitmap, const double *values, int wire, unsigned int *texture)
+{
+    return texture ? draw_model(renderer, context, bitmap, values, wire, texture) : FVM_INVALID_ARGUMENT;
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — model_texture_host.h. */
+extern "C" FVM_Result fvm_model_texture_draw_bound(FVM_ModelTexture *renderer, FVM_Context *context,
+    FVM_Object *bitmap, const double *camera, int wire)
+{
+    return draw_model(renderer, context, bitmap, camera, wire, 0);
 }
 
 

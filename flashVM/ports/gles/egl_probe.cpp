@@ -256,7 +256,7 @@ static bool render_probe(const FvmGl &gl, GLuint program)
 
 
 /* EN/RU: See egl_private.hpp / См. egl_private.hpp. */
-const char *fvm_egl_probe(FvmEgl &owner, bool allowSoftware)
+const char *fvm_egl_identify(FvmEgl &owner)
 {
     const FvmGl &gl = owner.gl;
     GLint major = 0;
@@ -274,6 +274,19 @@ const char *fvm_egl_probe(FvmEgl &owner, bool allowSoftware)
     }
     std::memcpy(owner.renderer, name, length);
     owner.renderer[length] = 0;
+    return NULL;
+}
+
+
+/* EN/RU: See egl_private.hpp / См. egl_private.hpp. */
+const char *fvm_egl_probe(FvmEgl &owner, bool allowSoftware)
+{
+    const FvmGl &gl = owner.gl;
+    const char *error = fvm_egl_identify(owner);
+    if (error)
+    {
+        return error;
+    }
     if (owner.software && !allowSoftware)
     {
         return NULL;

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3031 · R17.** [Host-owned GLES3 render targets](MODEL_TEXTURE.md). Draw into a bound texture without reading pixels or copying a second color image.
+
 **0.3029 · R55.** [Masked BitmapData bounds through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The getColorBoundsRect method returns an independent Rectangle.
 
 **0.3027 · R17.** [Text STL loading through ModelIO](../../ide/tutorials/viewer-3d-stl.md). The CPU and GLES paths share retained geometry and the original source remains available to copy.

@@ -83,6 +83,11 @@ bool fvm_egl_load_gl(FvmEgl &owner);
 void fvm_egl_unload(FvmEgl &owner);
 
 
+/* EN: Identify the current driver without drawing or reading back. Return NULL or a static error.
+ * RU: Определить драйвер без отрисовки и чтения. Вернуть NULL или статическую ошибку. */
+const char *fvm_egl_identify(FvmEgl &owner);
+
+
 /* EN: Verify a real draw on the current owner unless a software driver
  * will be rejected by policy. Return NULL or a static error.
  * RU: Проверить отрисовку текущего owner, кроме программных драйверов,

@@ -165,7 +165,7 @@ static const char *create_context(FvmEgl &owner, bool surfaceless, EGLDeviceEXT 
     {
         /* EN: A shared producer never reads pixels, including during creation.
          * RU: Общий производитель не читает пиксели даже при создании. */
-        error = owner.peer == EGL_NO_CONTEXT ? fvm_egl_probe(owner, allowSoftware) : NULL;
+        error = owner.peer == EGL_NO_CONTEXT ? fvm_egl_probe(owner, allowSoftware) : fvm_egl_identify(owner);
     }
     fvm_egl_leave(&owner);
     return error;

@@ -5,6 +5,7 @@
  * вывод, старые пиксели и отказ при смене владельца.
  */
 #include "../ports/gles/egl_runtime.hpp"
+#include "../src/capi/model_texture_host.h"
 #include "../src/standard/bitmap_state.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/model_texture.h"
@@ -84,6 +85,34 @@ bool check(FvmEgl *host, FVM_Context *context)
             viewport[2] == 17 && viewport[3] == 19);
         CHECK(sample(gl, texture, x, 24, true) && sample(gl, texture, Edge-x, 24, false));
     }
+    /* EN: Render directly into two alternating host-owned textures. The
+     * independent host FBO samples the result after the producer fence.
+     * RU: Чередовать две текстуры хоста. Отдельный FBO хоста читает
+     * результат после барьера рендерера. */
+    CHECK(fvm_model_texture_hardware(renderer) == !fvm_egl_software(host));
+    GLuint external[2] = {0,0};
+    gl->glGenTextures(2, external);
+    for (unsigned i = 0; i < 2; ++i)
+    {
+        gl->glBindTexture(GL_TEXTURE_2D, external[i]);
+        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, Edge, Edge, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    }
+    for (unsigned i = 0; i < 16; ++i)
+    {
+        const GLuint name = external[i%2];
+        const unsigned int x = (i/2)%2 ? 16U : 48U;
+        camera[3] = x;
+        gl->glBindTexture(GL_TEXTURE_2D, name);
+        CHECK(fvm_model_texture_draw_bound(renderer, context, image.object, camera, 0) == FVM_OK);
+        gl->glBindTexture(GL_TEXTURE_2D, 0);
+        CHECK(sample(gl, name, x, 24, true) && sample(gl, name, Edge-x, 24, false));
+    }
+    CHECK(fvm_model_texture_draw_bound(renderer, context, image.object, camera, 0) == FVM_INVALID_ARGUMENT);
+    gl->glBindTexture(GL_TEXTURE_2D, first);
+    CHECK(fvm_model_texture_draw_bound(renderer, context, image.object, camera, 0) == FVM_INVALID_ARGUMENT);
+    gl->glBindTexture(GL_TEXTURE_2D, 0);
+    gl->glDeleteTextures(2,external);
     CHECK(fvm_model_texture_draw(renderer, context, image.object, camera, 1, &texture) == FVM_OK);
     CHECK(sample(gl, texture, 16, 24, false));
     unsigned char pixels[Edge*Edge*4U];

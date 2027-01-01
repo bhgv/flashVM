@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3031 · R17.** [Host-owned GLES3 render targets](../flashVM/doc/MODEL_TEXTURE.md). Draw into a bound texture without reading pixels or copying a second color image.
+
 **0.3030.** [x64 JIT Graphics arguments](../flashVM/doc/REGISTER_JIT_ROADMAP.md), [SMD poses](../ide/tutorials/viewer-3d-rig.md) and [navigation during search](../ide/as3/FILE_DIALOG.md). Update FlashVM, desktop-ide.dis and desktop-view-as3.swf together.
 
 **0.3029 · R55.** [Masked BitmapData bounds through FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md#bitmapdata). The getColorBoundsRect method returns an independent Rectangle.

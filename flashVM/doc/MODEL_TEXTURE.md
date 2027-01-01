@@ -1,5 +1,7 @@
 # Direct GLES3 model textures
 
+**0.3031.** The [desktop bridge](../src/capi/model_texture_host.h) can use a bound host texture as the color attachment. The host owns the storage and supplies a complete RGBA8 level zero matching the bitmap extent. The [producer](../src/capi/gles/preview.cpp) detaches this texture before the return fence, even on an incomplete framebuffer. The compositor must bind it again before sampling. The usual private target remains available to other calls. Both paths use [driver classification](../ports/gles/egl_probe.cpp) without a readback probe for shared contexts. The [GLES test](../tests/graphics_gles_model_texture.cpp) alternates two external targets, checks their contents from the host, rejects an absent binding and the producer's own texture, then resumes private drawing.
+
 Since 0.3018 a GLES3 wire pass clears only color. A wire-first target has no depth texture. The first filled frame adds D24 to the same target. Same-size mode changes keep it, while a wire resize drops it. After a fill, glInvalidateFramebuffer discards private depth when available. This lets tile-based GPUs avoid storing depth to memory. Color remains available for readback or presentation. Smaller meshes reuse a prefix of the edge index buffer. [Mode and counter tests](../tests/graphics_gles_preview_depth.inc).
 
 [Русский](MODEL_TEXTURE.ru.md) · [API index](API_INDEX.md) · [GLB import](FVM_BITMAP_SET_MODEL_GLB.md) · [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md)
