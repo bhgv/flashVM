@@ -5,11 +5,25 @@
 #ifndef FVM_FRE_GEOMETRY_HPP
 #define FVM_FRE_GEOMETRY_HPP
 #include "../core/runtime.hpp"
+#include "flashvm/fre_values.h"
 #include <cfloat>
 #include <cstring>
 
+class FVM_ExecutionWorkScope;
+
 namespace fvm_fre
 {
+struct Frame;
+
+
+/* [GC:] EN: Publish two or four trusted numeric coordinates as a new
+ * local Point or Rectangle. Validate the installed class and reserve
+ * all field and root cells before allocation. Leave out unchanged on error.
+ * RU: Выдать две или четыре проверенные координаты новым локальным Point
+ * или Rectangle. Проверить класс и бюджет полей и корней до выделения.
+ * При ошибке оставить out без изменений. */
+FREResult store_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectangle,
+    const FVM_Value *numbers, FREObject *out);
 
 
 /* [GC:] EN: Return the number of direct scalar fields on a local native

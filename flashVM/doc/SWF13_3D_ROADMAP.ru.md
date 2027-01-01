@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.
+
 **0.3027 · R17.** [Открытие текстового STL через ModelIO](../../ide/tutorials/viewer-3d-stl.ru.md). Общая сетка CPU и GLES, текст остаётся доступен для копирования.
 
 **0.3025 · R17.** [Камера 3D в IDE](../../ide/tutorials/viewer-3d.ru.md). Один вывод за проход ввода при вращении, сдвиге, масштабировании и смене позы. Физический GPU и прямая композиция SDL остаются открыты.

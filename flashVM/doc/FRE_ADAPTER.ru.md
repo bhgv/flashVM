@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.
+
 **0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.
 
 **0.3023 · R55.** [Каналы BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Методы copyChannel и merge используют общий с ActionScript обход без временного растра.

@@ -1,5 +1,7 @@
 # Component limit register
 
+[FRE color bounds](../flashVM/src/capi/fre_bitmap_operations.inc) reserve six FVM_Value cells per Rectangle result including four fields plus token and root. The [test](../flashVM/tests/fre_bitmap_bounds.inc) checks an exact fit and a one-byte shortage.
+
 [ModelIO text STL](../flashVM/src/capi/model_preview_stl.inc) accepts up to 131,072 text bytes. Check the shared 4096-facet ceiling and candidate budget before allocation. Excess input preserves the model. [Tests](../flashVM/tests/model_preview_glb.cpp) cover exact length, one byte over and a budget one byte short. The AS3 fallback retains its 384-facet cap.
 
 [FRE getPixels](../flashVM/src/capi/fre_bitmap_argb.inc) charges 4 bytes per clipped pixel and two FVM_Value records to the callback budget. An exact fit succeeds, one byte short returns FRE_INSUFFICIENT_MEMORY without publishing the token. [Boundary test](../flashVM/tests/fre_bitmap_argb.inc).

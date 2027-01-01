@@ -8,6 +8,17 @@
 FVM_Result fvm_bitmap_flood_fill(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 
 
+struct FVM_BitmapState;
+
+
+/* [GC:] EN: Scan rooted working pixels without callbacks or allocation. Write
+ * x, y, width and height as four Numbers. A miss produces four zeros.
+ * RU: Сканировать закреплённые пиксели без вызовов и выделений. Вернуть
+ * x, y, ширину и высоту четырьмя числами. Без совпадений вернуть нули. */
+void fvm_bitmap_scan_bounds(const FVM_BitmapState *target, unsigned long mask, unsigned long color,
+    bool find, FVM_Value *values);
+
+
 /* [GC:] Return a typed Rectangle enclosing matching or nonmatching masked ARGB pixels. */
 FVM_Result fvm_bitmap_color_bounds(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 

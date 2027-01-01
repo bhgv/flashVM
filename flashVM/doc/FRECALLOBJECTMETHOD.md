@@ -26,11 +26,16 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | copyPixels | Source BitmapData, source Rectangle and destination Point. Optional alpha BitmapData, mask origin Point and Boolean mergeAlpha follow. Return null |
 | copyChannel | Source BitmapData, source Rectangle, destination Point and two uint selectors for source and destination. Return null |
 | merge | Source BitmapData, source Rectangle, destination Point and four uint weights in RGBA order. Return null |
+| getColorBoundsRect | uint mask, uint color and optional Boolean findColor. Return an independent Rectangle |
 | getPixels | Rectangle. Return an independent ByteArray positioned at the end |
 | setPixels | Rectangle and ByteArray. Read at the current position and return null |
 | clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
 | scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
+
+[getColorBoundsRect](../src/capi/fre_bitmap_operations.inc) finds the smallest rectangle covering all matching working pixels. The [scan shared with ActionScript](../src/standard/bitmap_ops.cpp) tests `(ARGB & mask) == color` using the entire supplied color. The default findColor is true. Pass false to enclose the nonmatching pixels. An empty result has zero origin and size. For example, mask `0xff000000`, color 0 and false select pixels with nonzero alpha.
+
+The bitmap is unchanged. For a requested result [Rectangle creation](../src/capi/fre_construct.cpp) costs six [FVM_Value](../include/flashvm/value.h#L26) cells from the callback budget. The token lasts until the callback returns and can be returned to ActionScript or passed to fillRect. Omitting the output pointer validates the arguments without scanning or allocating. [FRE and SWF 51 checks](../tests/fre_bitmap_bounds.inc) cover the budget boundary, mask, inversion and last pixel.
 
 The callback holds a GC root for the result of `clone` and may return it to ActionScript. The new bitmap receives working pixels even during a lock. It starts unlocked, without any deferred recording. Omitting the output pointer validates the call and skips allocation.
 

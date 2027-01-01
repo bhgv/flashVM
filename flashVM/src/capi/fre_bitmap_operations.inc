@@ -87,3 +87,59 @@ FREResult bitmap_scratch(Frame &frame, FVM_ExecutionWorkScope &work, const FVM_B
     }
     return fvm_fre_collections::result(fvm_avm2::charge_byte_array(work, bytes));
 }
+
+
+/* [GC:] EN: Read the working RGBA image with the same masked ARGB test
+ * as ActionScript. Only construct a Rectangle for a requested result.
+ * RU: Проверить рабочие пиксели RGBA по той же маске ARGB, что в
+ * ActionScript. Создать Rectangle только при запросе результата. */
+FREResult color_bounds(Frame &frame, const FVM_BitmapState &bitmap, uint32_t argc,
+    FREObject argv[], FREObject *out)
+{
+    if (argc != 2 && argc != 3)
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    uint32_t words[2];
+    bool find = true;
+    for (uint32_t i = 0; i < argc; ++i)
+    {
+        const FVM_Value *arg = frame.find(argv[i]);
+        if (!arg)
+        {
+            return FRE_INVALID_OBJECT;
+        }
+        if (i < 2)
+        {
+            if (!fvm_avm2::exact_byte_integer(*arg,false,words[i]))
+            {
+                return FRE_TYPE_MISMATCH;
+            }
+        }
+        else if (arg->type == FVM_VALUE_BOOLEAN)
+        {
+            find = arg->boolean != 0;
+        }
+        else
+        {
+            return FRE_TYPE_MISMATCH;
+        }
+    }
+    FVM_ExecutionWorkScope work(frame.owner);
+    if (work.step() != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    if (!out)
+    {
+        return FRE_OK;
+    }
+    const FVM_Result scan = fvm_avm2::charge_byte_array(work,bitmap.pixels.size());
+    if (scan != FVM_OK)
+    {
+        return fvm_fre_collections::result(scan);
+    }
+    FVM_Value values[4];
+    fvm_bitmap_scan_bounds(&bitmap,words[0],words[1],find,values);
+    return store_geometry(frame,work,true,values,out);
+}

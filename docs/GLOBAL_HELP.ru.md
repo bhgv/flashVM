@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.
+
 **0.3028 · R54.** [Фильтр клавиатуры, мыши и касаний DisVM](../flashVM/doc/STYX_RPC_PLAYER_INPUT.ru.md#фильтр-ввода-disvm).
 
 **0.3027 · R17.** [Открытие текстового STL через ModelIO](../ide/tutorials/viewer-3d-stl.ru.md). Общая сетка CPU и GLES, текст остаётся доступен для копирования.

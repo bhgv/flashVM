@@ -1,5 +1,7 @@
 # AIR и SWF 44–51: дорожная карта совместимости R49–R55
 
+**0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.
+
 **0.3028 · R54.** [Фильтр клавиатуры, мыши и касаний DisVM](STYX_RPC_PLAYER_INPUT.ru.md#фильтр-ввода-disvm).
 
 **0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.

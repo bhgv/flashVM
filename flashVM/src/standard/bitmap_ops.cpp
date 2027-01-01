@@ -238,6 +238,45 @@ fvm_bitmap_flood_fill(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Va
 }
 
 
+/* [GC:] EN/RU: Contract in bitmap_ops.hpp. / Договор в bitmap_ops.hpp. */
+void fvm_bitmap_scan_bounds(const FVM_BitmapState *target, unsigned long mask, unsigned long color,
+    bool find, FVM_Value *values)
+{
+    bool any = false;
+    unsigned left = target->width, top = target->height, right = 0, bottom = 0;
+    for (unsigned y = 0; y < target->height; ++y)
+    {
+        for (unsigned x = 0; x < target->width; ++x)
+        {
+            if (((pixel_word(target->pixels, (size_t)y * target->width + x) & mask) == color) == find)
+            {
+                any = true;
+                if (x < left)
+                {
+                    left = x;
+                }
+                if (y < top)
+                {
+                    top = y;
+                }
+                if (x + 1 > right)
+                {
+                    right = x + 1;
+                }
+                if (y + 1 > bottom)
+                {
+                    bottom = y + 1;
+                }
+            }
+        }
+    }
+    fvm_value_number(values, any ? left : 0);
+    fvm_value_number(values + 1, any ? top : 0);
+    fvm_value_number(values + 2, any ? right - left : 0);
+    fvm_value_number(values + 3, any ? bottom - top : 0);
+}
+
+
 /* [GC:] Scan a protected native bitmap and allocate an independent Rectangle from captured classes.
  */
 FVM_Result
@@ -274,40 +313,9 @@ fvm_bitmap_color_bounds(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_
     bool find = n < 3 || args[2].type == FVM_VALUE_OBJECT || (args[2].type == FVM_VALUE_BOOLEAN && args[2].boolean) ||
                 (args[2].type == FVM_VALUE_NUMBER && args[2].number && args[2].number == args[2].number) ||
                 (args[2].type == FVM_VALUE_STRING && fvm_value_string_size(args + 2));
-    bool any = false;
-    unsigned left = target->width, top = target->height, right = 0, bottom = 0;
-    for (unsigned y = 0; y < target->height; ++y)
-    {
-        for (unsigned x = 0; x < target->width; ++x)
-        {
-            if (((pixel_word(target->pixels, (size_t)y * target->width + x) & mask) == color) == find)
-            {
-                any = true;
-                if (x < left)
-                {
-                    left = x;
-                }
-                if (y < top)
-                {
-                    top = y;
-                }
-                if (x + 1 > right)
-                {
-                    right = x + 1;
-                }
-                if (y + 1 > bottom)
-                {
-                    bottom = y + 1;
-                }
-            }
-        }
-    }
     const char *const names[] = {"x", "y", "width", "height"};
     FVM_Value values[4];
-    fvm_value_number(values, any ? left : 0);
-    fvm_value_number(values + 1, any ? top : 0);
-    fvm_value_number(values + 2, any ? right - left : 0);
-    fvm_value_number(values + 3, any ? bottom - top : 0);
+    fvm_bitmap_scan_bounds(target, mask, color, find, values);
     /* [GC:] Reuse the Rectangle class retained by this bitmap's imported callback capture. */
     FVM_Object *klass = 0;
     r = captured_class(c, u, "Rectangle", klass);

@@ -47,6 +47,62 @@ FVM_Result new_private_bytes(Frame &frame, FVM_ExecutionWorkScope &work, FVM_Val
     }
     return status;
 }
+
+
+/* [GC:] EN/RU: Contract in fre_geometry.hpp. / Договор в fre_geometry.hpp. */
+FREResult store_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectangle,
+    const FVM_Value *numbers, FREObject *out)
+{
+    const unsigned count = rectangle ? 4U : 2U;
+    const fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::const_iterator found = frame.owner->constructors.find(
+        rectangle ? "flash.geom.Rectangle" : "flash.geom.Point");
+    const FVM_NativeEntry *entry = found == frame.owner->constructors.end() ? 0 : &found->second;
+    FVM_Object *klass = entry ? entry->root : 0;
+    if (!klass || klass->owner != frame.owner || klass->metatable || entry->userdata != klass ||
+        klass->resource_kind != (rectangle ? FVM_RESOURCE_RECTANGLE_CLASS : FVM_RESOURCE_POINT_CLASS) ||
+        fvm_geometry_callback_id(entry->callback) != (rectangle ? 1200U : 1100U) ||
+        klass->constructable.callback != entry->callback || klass->accessors.get_entry("prototype") ||
+        klass->watchers.get_entry("prototype"))
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    const FVM_Value *link = klass->properties.get("prototype");
+    FVM_Object *base = link && link->type == FVM_VALUE_OBJECT ? link->object : 0;
+    const FVM_Value *back = base ? base->properties.get("constructor") : 0;
+    if (!base || base->owner != frame.owner || base->metatable || !back ||
+        back->type != FVM_VALUE_OBJECT || back->object != klass || base->accessors.get_entry("constructor") ||
+        base->watchers.get_entry("constructor"))
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    if (frame.available < (count+2U)*sizeof(FVM_Value))
+    {
+        return FRE_INSUFFICIENT_MEMORY;
+    }
+    FVM_Object *instance = 0;
+    FVM_Result status = work.step(count);
+    if (status == FVM_OK)
+    {
+        status = fvm_object_create(frame.owner,&instance);
+    }
+    if (status != FVM_OK)
+    {
+        return fvm_fre_collections::result(status);
+    }
+    FVM_ObjectRootScope root(frame.owner,instance);
+    instance->resource_kind = rectangle ? FVM_RESOURCE_RECTANGLE : FVM_RESOURCE_POINT;
+    instance->prototype = base;
+    for (unsigned i = 0; i < count; ++i)
+    {
+        instance->properties.set(fvm_fre::coordinate_name(i),numbers[i]);
+    }
+    const FREResult stored = frame.store(fvm_movieclip_storage::object(instance),out,true);
+    if (stored == FRE_OK)
+    {
+        frame.available -= count*sizeof(FVM_Value);
+    }
+    return stored;
+}
 }
 
 
@@ -134,54 +190,7 @@ FREResult construct_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool re
             numbers[i] = *argument;
         }
     }
-    const fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::const_iterator found = frame.owner->constructors.find(
-        rectangle ? "flash.geom.Rectangle" : "flash.geom.Point");
-    const FVM_NativeEntry *entry = found == frame.owner->constructors.end() ? 0 : &found->second;
-    FVM_Object *klass = entry ? entry->root : 0;
-    if (!klass || klass->owner != frame.owner || klass->metatable || entry->userdata != klass ||
-        klass->resource_kind != (rectangle ? FVM_RESOURCE_RECTANGLE_CLASS : FVM_RESOURCE_POINT_CLASS) ||
-        fvm_geometry_callback_id(entry->callback) != (rectangle ? 1200U : 1100U) ||
-        klass->constructable.callback != entry->callback || klass->accessors.get_entry("prototype") ||
-        klass->watchers.get_entry("prototype"))
-    {
-        return FRE_ILLEGAL_STATE;
-    }
-    const FVM_Value *link = klass->properties.get("prototype");
-    FVM_Object *base = link && link->type == FVM_VALUE_OBJECT ? link->object : 0;
-    const FVM_Value *back = base ? base->properties.get("constructor") : 0;
-    if (!base || base->owner != frame.owner || base->metatable || !back ||
-        back->type != FVM_VALUE_OBJECT || back->object != klass || base->accessors.get_entry("constructor") ||
-        base->watchers.get_entry("constructor"))
-    {
-        return FRE_ILLEGAL_STATE;
-    }
-    if (frame.available < (count+2U)*sizeof(FVM_Value))
-    {
-        return FRE_INSUFFICIENT_MEMORY;
-    }
-    FVM_Object *instance = 0;
-    FVM_Result status = work.step(count);
-    if (status == FVM_OK)
-    {
-        status = fvm_object_create(frame.owner,&instance);
-    }
-    if (status != FVM_OK)
-    {
-        return fvm_fre_collections::result(status);
-    }
-    FVM_ObjectRootScope root(frame.owner,instance);
-    instance->resource_kind = rectangle ? FVM_RESOURCE_RECTANGLE : FVM_RESOURCE_POINT;
-    instance->prototype = base;
-    for (unsigned i = 0; i < count; ++i)
-    {
-        instance->properties.set(fvm_fre::coordinate_name(i),numbers[i]);
-    }
-    const FREResult stored = frame.store(fvm_movieclip_storage::object(instance),out,true);
-    if (stored == FRE_OK)
-    {
-        frame.available -= count*sizeof(FVM_Value);
-    }
-    return stored;
+    return fvm_fre::store_geometry(frame,work,rectangle,numbers,out);
 }
 
 
