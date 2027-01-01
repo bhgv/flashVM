@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3018 · R17.** [On-demand GLES3 depth storage and reusable wire indices](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md).
+
 **0.3017 · R55.** [Point and Rectangle](../flashVM/doc/FRENEWOBJECT.md) for [fillRect and copyPixels](../flashVM/doc/FRECALLOBJECTMETHOD.md#bitmapdata) with clipping, alpha masks and overlap.
 
 [Colored PLY models in the IDE](../ide/tutorials/viewer-3d-ply.md)

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3018 · R17.** [On-demand GLES3 depth storage and reusable wire indices](AVM2_BITMAPDATA_DRAW_MODEL_3D.md).
+
 **0.3017 · R55.** [Point and Rectangle](FRENEWOBJECT.md) for [fillRect and copyPixels](FRECALLOBJECTMETHOD.md#bitmapdata) with clipping, alpha masks and overlap.
 
 **0.3016 · R17.** [Colored PLY models in the IDE](../../ide/tutorials/viewer-3d-ply.md)

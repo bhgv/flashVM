@@ -297,6 +297,9 @@ bool indexed_bounds()
 }
 
 
+#include "graphics_gles_preview_depth.inc"
+
+
 /* EN: Move the camera alone, then change geometry, then recreate the target.
  * RU: Сменить только камеру, затем геометрию, затем пересоздать цель. */
 bool exercise(const FvmGl *gl, FvmGlesPreview &cache)
@@ -355,7 +358,7 @@ bool exercise(const FvmGl *gl, FvmGlesPreview &cache)
     if (!fvm_gles_preview_draw(gl, cache, changed, 6, camera, Edge, Edge, true, pixels, true) ||
         cache.edges != ebo || cache.edge_corners != 6 ||
         !fvm_gles_preview_draw(gl, cache, changed, 3, camera, Edge, Edge, true, pixels, true) ||
-        cache.edges != ebo || cache.edge_corners != 3 ||
+        cache.edges != ebo || cache.edge_corners != 6 ||
         !fvm_gles_preview_draw(gl, cache, changed, 6, camera, Edge, Edge, true, pixels, true) ||
         cache.edges != ebo || cache.edge_corners != 6)
     {
@@ -436,7 +439,7 @@ int main()
     }
     const FvmGl *gl = fvm_egl_gl(owner);
     FvmGlesPreview cache = {};
-    const bool success = exercise(gl, cache) && readback_cases(gl, cache) && wide_readback(gl, cache) && empty_frames(gl) && revisions(gl, cache);
+    const bool success = depth_cases(gl) && exercise(gl, cache) && readback_cases(gl, cache) && wide_readback(gl, cache) && empty_frames(gl) && revisions(gl, cache);
     std::printf("Retained model cache on %s: %s\n", fvm_egl_renderer(owner), success ? "PASS" : "FAIL");
     fvm_gles_preview_release(gl, cache);
     fvm_egl_leave(owner);

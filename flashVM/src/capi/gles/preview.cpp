@@ -145,13 +145,13 @@ bool geometry(const FvmGl *gl, FvmGlesPreview &cache,
 }
 
 
-/* EN: Upload two indices per edge, only when the expanded corner count
- * changes. The active VAO owns the binding; vertices remain in the same VBO.
- * RU: Загрузить по два индекса ребра только при смене числа углов.
- * Привязка принадлежит активному VAO, вершины остаются в том же VBO. */
+/* EN: The three edges of triangle i always reference corners 3i..3i+2.
+ * Shorter meshes use a prefix of the same VAO index buffer.
+ * RU: Рёбра треугольника i всегда используют углы 3i..3i+2.
+ * Меньшим сеткам достаточно начала того же буфера индексов VAO. */
 bool edges(const FvmGl *gl, FvmGlesPreview &cache, size_t count)
 {
-    if (cache.edges && cache.edge_corners == count)
+    if (cache.edges && cache.edge_corners >= count)
     {
         return true;
     }
@@ -189,37 +189,61 @@ bool edges(const FvmGl *gl, FvmGlesPreview &cache, size_t count)
 }
 
 
-/* EN: Allocate one complete color/depth target on first use or resize.
- * RU: Создать цель с цветом и глубиной при первом выводе или смене размеров. */
-bool target(const FvmGl *gl, FvmGlesPreview &cache, unsigned int width, unsigned int height)
+/* EN: Wire passes display hidden edges and need only color. Allocate D24
+ * on the first filled draw. Reuse it across mode changes at this size,
+ * but drop stale depth storage when a wire-only resize changes the target.
+ * RU: Каркас показывает невидимые рёбра, нужен только цвет. Создать D24
+ * при первой заливке и повторно использовать при смене режима. При смене
+ * размера в режиме каркаса освободить прежнюю текстуру глубины. */
+bool target(const FvmGl *gl, FvmGlesPreview &cache, unsigned int width, unsigned int height, bool wire)
 {
     if (!cache.framebuffer)
     {
         gl->glGenFramebuffers(1, &cache.framebuffer);
         gl->glGenTextures(1, &cache.color);
-        gl->glGenTextures(1, &cache.depth);
     }
-    if (!cache.framebuffer || !cache.color || !cache.depth)
+    if (!cache.framebuffer || !cache.color)
     {
         return false;
     }
     gl->glBindFramebuffer(GL_FRAMEBUFFER, cache.framebuffer);
-    if (cache.width == width && cache.height == height)
+    const bool resize = cache.width != width || cache.height != height;
+    if (!resize && (wire || cache.depth))
     {
         return true;
     }
     gl->glActiveTexture(GL_TEXTURE0);
-    gl->glBindTexture(GL_TEXTURE_2D, cache.color);
-    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, cache.color, 0);
-    gl->glBindTexture(GL_TEXTURE_2D, cache.depth);
-    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0,
-        GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, 0);
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, cache.depth, 0);
+    if (resize)
+    {
+        gl->glBindTexture(GL_TEXTURE_2D, cache.color);
+        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, 0);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, cache.color, 0);
+    }
+    if (wire && cache.depth)
+    {
+        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+        gl->glDeleteTextures(1, &cache.depth);
+        cache.depth = 0;
+    }
+    if (!wire)
+    {
+        if (!cache.depth)
+        {
+            gl->glGenTextures(1, &cache.depth);
+            if (!cache.depth)
+            {
+                return false;
+            }
+        }
+        gl->glBindTexture(GL_TEXTURE_2D, cache.depth);
+        gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0,
+            GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, 0);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, cache.depth, 0);
+    }
     const GLenum output = GL_COLOR_ATTACHMENT0;
     gl->glDrawBuffers(1, &output);
     gl->glReadBuffer(output);
@@ -285,7 +309,7 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
         return true;
     }
     if (!program(gl, cache) || !geometry(gl, cache, vertices, count, revision) ||
-        (wire && !edges(gl, cache, count)) || !target(gl, cache, width, height))
+        (wire && !edges(gl, cache, count)) || !target(gl, cache, width, height, wire))
     {
         return false;
     }
@@ -307,13 +331,20 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     }
     gl->glDisable(GL_STENCIL_TEST);
     gl->glDisable(GL_DITHER);
-    gl->glEnable(GL_DEPTH_TEST);
-    gl->glDepthFunc(GL_LEQUAL);
-    gl->glDepthMask(GL_TRUE);
+    if (wire)
+    {
+        gl->glDisable(GL_DEPTH_TEST);
+    }
+    else
+    {
+        gl->glEnable(GL_DEPTH_TEST);
+        gl->glDepthFunc(GL_LEQUAL);
+        gl->glDepthMask(GL_TRUE);
+    }
     gl->glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     gl->glViewport(0, 0, width, height);
     gl->glClearColor(0, 0, 0, transparent ? 0.0f : 1.0f);
-    gl->glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    gl->glClear(wire ? GL_COLOR_BUFFER_BIT : GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     gl->glUseProgram(cache.program);
     const float viewport[4] = {8.0f * camera.size / width, 8.0f * camera.size / height,
         2.0f * camera.x / width - 1.0f, 1.0f - 2.0f * camera.y / height};
@@ -324,7 +355,6 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     {
         /* EN: Show every edge, including behind other faces.
          * RU: Показать все рёбра, в том числе за другими гранями. */
-        gl->glDisable(GL_DEPTH_TEST);
         gl->glDrawElements(GL_LINES, static_cast<GLsizei>(count*2U), GL_UNSIGNED_SHORT, 0);
     }
     else
@@ -334,6 +364,15 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     if (clipped)
     {
         gl->glDisable(GL_SCISSOR_TEST);
+    }
+    if (!wire && gl->invalidate)
+    {
+        /* EN: Only color leaves this private FBO. Discard D24 before
+         * readback or a shared texture fence so tiled GPUs can skip its store.
+         * RU: Из FBO выдаётся только цвет. Отбросить D24 до чтения или
+         * барьера общей текстуры, чтобы тайловый GPU мог пропустить запись. */
+        const GLenum unused = GL_DEPTH_ATTACHMENT;
+        gl->invalidate(GL_FRAMEBUFFER,1,&unused);
     }
     if (!pixels)
     {

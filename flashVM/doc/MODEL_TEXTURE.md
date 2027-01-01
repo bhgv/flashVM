@@ -1,5 +1,7 @@
 # Direct GLES3 model textures
 
+Since 0.3018 a GLES3 wire pass clears only color. A wire-first target has no depth texture. The first filled frame adds D24 to the same target. Same-size mode changes keep it, while a wire resize drops it. After a fill, glInvalidateFramebuffer discards private depth when available. This lets tile-based GPUs avoid storing depth to memory. Color remains available for readback or presentation. Smaller meshes reuse a prefix of the edge index buffer. [Mode and counter tests](../tests/graphics_gles_preview_depth.inc).
+
 [Русский](MODEL_TEXTURE.ru.md) · [API index](API_INDEX.md) · [GLB import](FVM_BITMAP_SET_MODEL_GLB.md) · [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md)
 
 A native compositor with an EGL OpenGL ES 3 context can sample a retained model directly. The renderer creates its own pbuffer and GLES3 producer context in the host share group. It leaves window ownership, composition and swap with the host. A GPU fence orders earlier host draws before texture reuse and another orders producer commands before host sampling. There is no per-frame CPU image, pixel transfer or CPU fence wait in this path. Driver calls may still block. Creation also avoids a readback probe. A software EGL driver remains software.

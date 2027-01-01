@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3018 · R17.** [Буфер глубины GLES3 по требованию и повторное использование индексов рёбер](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md).
+
 **0.3017 · R55.** [Point и Rectangle](../flashVM/doc/FRENEWOBJECT.ru.md) для [fillRect и copyPixels](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata) с отсечением, альфа-маской и перекрытием.
 
 [Цветные модели PLY в IDE](../ide/tutorials/viewer-3d-ply.ru.md)

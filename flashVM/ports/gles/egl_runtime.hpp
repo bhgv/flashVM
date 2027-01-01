@@ -32,6 +32,7 @@ struct FvmGl
 #include "gles_entries.inc"
 #undef FVM_GL_ENTRY
     FvmGlIndexed indexed; /* All or none, admitted by current context / Полный набор либо ноль. */
+    PFNGLINVALIDATEFRAMEBUFFERPROC invalidate; /* Optional tile discard / Сброс ненужной глубины. */
     GLenum reverse_pack; /* Advertised top-down pack token or zero / Обратная упаковка или ноль. */
 };
 

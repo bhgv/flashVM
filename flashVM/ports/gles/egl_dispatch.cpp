@@ -227,6 +227,8 @@ bool fvm_egl_load_gl(FvmEgl &owner)
     {
         return false;
     }
+    owner.gl.invalidate = 0;
+    indexed_symbol(owner,owner.gl.invalidate,"glInvalidateFramebuffer","");
     load_indexed(owner);
     load_reverse_pack(owner);
     return true;

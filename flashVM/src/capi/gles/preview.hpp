@@ -17,10 +17,10 @@ struct FvmGlesPreview
     GLuint array;       /* Vertex format / Формат вершин. */
     GLuint buffer;      /* Model geometry / Геометрия модели. */
     GLuint edges;       /* Edge index buffer / Индексы рёбер. */
-    size_t edge_corners; /* Corner count of index buffer / Число углов в индексах. */
+    size_t edge_corners; /* Reusable index capacity in corners / Ёмкость по углам. */
     GLuint framebuffer; /* Private color and depth / Свой цвет и глубина. */
     GLuint color;       /* RGBA8 texture / Текстура RGBA8. */
-    GLuint depth;       /* D24 texture / Текстура D24. */
+    GLuint depth;       /* D24 on demand / D24 по требованию. */
     FvmPreviewVertex *shadow; /* Exact cached geometry / Точная копия геометрии. */
     uint64_t revision;  /* Immutable ticket or zero / Номер или ноль. */
     size_t geometry_uploads; /* Diagnostic upload count / Число загрузок. */
