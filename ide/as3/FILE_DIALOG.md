@@ -1,5 +1,7 @@
 # Shared file dialog
 
+**0.3065.** Explicit model and binary reads return up to 65,536 Unicode scalars per named record (the ordinary editor and directory responses remain at 2,048). The local worker hands off replies over 262,144 UTF-16 code units in a counted stream of blocks, without splitting surrogate pairs; the display owner consumes up to eight records per turn and rejects incomplete streams. The single S-record body limit is unchanged; simultaneous live copies and decoding still require memory. Obsolete local streams are closed without interrupting the previous named request.
+
 **0.3061.** The existing dialog uses [Filebytes](../../disVM/runtime/FILEBYTES.md) for large UTF-8 snapshots, binary STL, GLB and raster image imports. Files shorter than 1536 bytes stay in Limbo. Install DisVM with the rebuilt `idefileops.dis` and `desktop-ide.dis`. A runtime without the optional module can still execute the same bytecode. The [block test](../tests/check_viewer_bytes.py) compares both execution modes against Python.
 
 **Opening large files.** Thumbnail thresholds apply to automatic previews. Explicit Open reads a full source file or 3D model. The [file service](../dis/bridge/idefileops.b) sizes the buffer from the open file and checks for growth and invalid UTF-8. Rebuild the desktop modules, the AS3 movie and both runtimes together.

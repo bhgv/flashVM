@@ -25,6 +25,8 @@ def main():
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
     parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
+    parser.add_argument("--pad-bytes",type=int,default=0,
+                        help="Prefix the input with one hash comment of this many bytes")
     parser.add_argument("--timeout",type=int,default=300)
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER","dummy")
@@ -48,7 +50,14 @@ def main():
         workspace.mkdir()
         (workspace/".flashvm-as3-language").write_text("1")
         mesh = ROOT/"ide/as3/models/woman.smd" if args.sample == "woman" else samples/(args.sample+".smd")
-        shutil.copyfile(mesh,workspace/"model.smd")
+        if args.pad_bytes:
+            if args.pad_bytes < 2:
+                parser.error("--pad-bytes must be zero or at least two")
+            with (workspace/"model.smd").open("wb") as target, mesh.open("rb") as source:
+                target.write(b"#"+b"x"*(args.pad_bytes-2)+b"\n")
+                shutil.copyfileobj(source,target)
+        else:
+            shutil.copyfile(mesh,workspace/"model.smd")
         shutil.copyfile(samples/(args.sample+"-walk.bvh"),workspace/"motion.bvh")
         mode = "--"+args.mode
 

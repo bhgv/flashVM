@@ -1,0 +1,96 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Assemble large copied file replies without a single oversized channel record.
+ * RU: Собирать большие копии файлов без одной чрезмерно большой записи канала.
+ */
+package desktop {
+
+
+    // EN: One generation's local file handoff, consumed only by the display owner.
+    // RU: Передача файла одного поколения, которую читает только владелец интерфейса.
+    public final class WorkspaceFileReply {
+        private var blocks:* = []; // EN/RU: Held copied parts / принятые копии.
+        private var expected:Number = -1; // EN/RU: Counted UTF-16 length / длина UTF-16.
+        private var received:Number = 0; // EN/RU: Length accepted / принятая длина.
+        private var invalid:Boolean = false; // EN/RU: Sticky error / признак отказа.
+
+
+        // EN: Drop obsolete fragments before admitting another job.
+        // RU: Отбросить старые порции перед новым запросом.
+        public function reset():void {
+            this.blocks = [];
+            this.expected = -1;
+            this.received = 0;
+            this.invalid = false;
+        }
+
+
+        // EN: Poll at most eight local records per display turn. Return null while
+        // waiting, "!" on missing/inconsistent data, or one complete snapshot.
+        // RU: Опросить до восьми локальных записей за проход. Вернуть null во время
+        // ожидания, "!" при ошибке либо один полный снимок.
+        public function receive(task:*,mailbox:*):* {
+            var blocks:* = this.blocks;
+            var data:String = "";
+            for (var i:Number=0;i<8 && mailbox.pending()>0;i=i+1) {
+                data = mailbox.recv(1);
+                if (this.expected < 0 && blocks.length == 0 && data.charAt(0) == "@") {
+                    this.expected = Number("0x"+data.substr(1));
+                    if (data.length != 9 || !(this.expected > 0 && this.expected <= 2147483647)) {
+                        this.invalid = true;
+                    }
+                } else {
+                    if (this.expected < 0) {
+                        this.expected = data.length;
+                    }
+                    this.received = this.received+data.length;
+                    if (this.received > this.expected) {
+                        this.invalid = true;
+                    }
+                    if (!this.invalid) {
+                        blocks.push(data);
+                    }
+                }
+            }
+            var state:* = task.poll();
+            if (!state.done || mailbox.pending()>0) {
+                return null;
+            }
+            if (this.invalid || this.expected < 1 || this.received != this.expected) {
+                this.reset();
+                return "!";
+            }
+            data = blocks.join("");
+            this.reset();
+            return data;
+        }
+
+
+        // EN: Worker side; use one record for small replies, a counted block stream
+        // for large files. Closing the mailbox cancels a blocked obsolete transfer.
+        // RU: Сторона потока: одна запись для малых ответов, поток порций с длиной
+        // для больших файлов. Закрытие ящика отменяет устаревшую передачу.
+        public static function send(reply:*,data:String):void {
+            if (data.length <= 262144) {
+                reply.send(data);
+                return;
+            }
+            if (!reply.send("@"+SourceExchange.word(data.length))) {
+                return;
+            }
+            var end:Number = 0;
+            var code:Number = 0;
+            for (var i:Number=0;i<data.length;i=end) {
+                end = Math.min(i+262144,data.length);
+                if (end < data.length) {
+                    code = data.charCodeAt(end-1);
+                    if (code >= 55296 && code <= 56319) {
+                        end = end-1;
+                    }
+                }
+                if (!reply.send(data.substring(i,end))) {
+                    return;
+                }
+            }
+        }
+    }
+}

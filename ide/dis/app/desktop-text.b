@@ -16,6 +16,7 @@ PairedText: adt
 
 textnamed: Styxnamed; # Immutable named-channel provider for this desktop.
 RecordPort, RecordMessage: import textnamed;
+ViewerReplyPart: con 65536; # Unicode scalars per bulk model reply / порция ответа модели.
 TextPart: con 2048;    # Unicode scalars per named-channel source fragment.
 # EN: Each nonfinal chunk carries at least 1024 scalars, even for surrogate pairs.
 # RU: В непоследней порции не менее 1024 символов даже с суррогатными парами.
@@ -157,19 +158,29 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
 
 # EN: Send the fixed reply and its counted scalar fragments on the owned port.
 # RU: Передать фиксированный ответ и порции текста через принадлежащий задаче порт.
-textanswer(codec: Uibridge, port: ref RecordPort, revision, saved, anchor, caret: int, reply: string)
+textanswerparts(codec: Uibridge, port: ref RecordPort, revision, saved, anchor, caret: int, reply: string, partsize: int)
 {
-    parts := len reply / TextPart + (len reply % TextPart != 0);
+    parts := len reply / partsize + (len reply % partsize != 0);
     textsend(port, "k" + codec->hexword(revision) + codec->hexword(saved) +
         codec->hexword(anchor) + codec->hexword(caret) + codec->hexword(parts));
     for (first := 0; first < len reply; ) {
         last := len reply;
-        if (last-first > TextPart) {
-            last = first + TextPart;
+        if (last-first > partsize) {
+            last = first + partsize;
         }
         textsend(port, reply[first:last]);
         first = last;
     }
+}
+
+
+# EN: Preserve the ordinary editor response fragmentation. Only the VFS
+# model reader selects larger bounded records below.
+# RU: Сохранить дробление ответа редактора; лишь чтение модели выбирает
+# более крупные ограниченные записи ниже.
+textanswer(codec: Uibridge, port: ref RecordPort, revision, saved, anchor, caret: int, reply: string)
+{
+    textanswerparts(codec, port, revision, saved, anchor, caret, reply, TextPart);
 }
 
 
@@ -211,7 +222,11 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
             } else {
                 reply = viewerread(sys, files, job.source);
             }
-            textanswer(codec, port, 0, 0, 0, 0, reply);
+            partsize := TextPart;
+            if (job.apply != ViewerList) {
+                partsize = ViewerReplyPart;
+            }
+            textanswerparts(codec, port, 0, 0, 0, 0, reply, partsize);
             continue;
         }
         if (lane >= 0) {

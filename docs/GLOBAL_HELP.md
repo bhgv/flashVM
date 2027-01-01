@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3065 · IDE.** [Bulk VFS model replies](../ide/as3/FILE_DIALOG.md). Larger bounded reads and counted local handoff for model files; ordinary source editor records are unchanged.
+
 **0.3064 · IDE.** [Source-generated continuous quadrupeds and detailed human](../ide/as3/models/README.md). Two independent BVH clips per rig; 109728-triangle stress variant and separate textured/rigged GLB exports.
 
 **0.3063 · IDE.** [Apply independent BVH motions](../ide/tutorials/viewer-motion.md). Validated matching rig, timing, seek and looping playback; BIP conversion remains open.

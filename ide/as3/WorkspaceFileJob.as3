@@ -17,7 +17,7 @@ package desktop {
             var operation:String = reading ? (binary ? "B" : "Q") : "D";
             var header:String = operation + "0000000000000000" + SourceExchange.word(offset) + "0000000000000000";
             var response:String = SourceExchange.exchange(header, path, "/ide-files-" + lane);
-            reply.send(response.charAt(0) == "k" ? response.substr(41) : "!");
+            WorkspaceFileReply.send(reply,response.charAt(0) == "k" ? response.substr(41) : "!");
             reply.close();
         }
     }

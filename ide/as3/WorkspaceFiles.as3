@@ -35,6 +35,7 @@ package desktop {
         private var lane:Number = 0; // EN/RU: Current private port / текущий частный порт.
         private var closed:Boolean = false; // EN/RU: One final repaint / последний показ.
         private var task:* = null;            // EN/RU: Current worker / текущий поток.
+        private var transfer:* = new WorkspaceFileReply(); // EN/RU: Counted handoff / передача порциями.
         private var mailbox:* = null;         // EN/RU: Reply channel / канал ответа.
         private var epoch:Number = 0;         // EN/RU: Latest generation / поколение запроса.
         private var active:* = null;          // EN/RU: Running request / выполняемый запрос.
@@ -403,6 +404,8 @@ package desktop {
         // на своём порту, пока другой обслуживает актуальную команду.
         private function retire():void {
             var task:* = this.task;
+            var mailbox:* = this.mailbox;
+            if (mailbox != null) { mailbox.close(); }
             if (task != null && this.retiring == null) {
                 this.lane = 1-this.lane;
                 this.retiring = task;
@@ -431,8 +434,8 @@ package desktop {
             if (prior != null && prior[4] != this.epoch) { this.retire(); }
             var task:* = this.task;
             var mailbox:* = this.mailbox;
-            var state:* = null;
-            var data:String = "";
+            var transfer:* = this.transfer;
+            var data:* = null;
             var job:* = this.active;
             var rows:* = this.rows;
             var row:* = null;
@@ -440,15 +443,14 @@ package desktop {
             var dialog:* = this.view;
             var previousNotice:* = null;
             if (task != null) {
-                state = task.poll();
-                if (!state.done) {
+                data = transfer.receive(task,mailbox);
+                if (data == null) {
                     return 35;
                 }
                 this.task = null;
                 this.mailbox = null;
                 this.active = null;
                 if (this.visible && job[4] == this.epoch) {
-                    data = mailbox.pending() > 0 ? mailbox.recv(1) : "!";
                     if (job.length > 6) {
                         row = job[6];
                         if (this.page == 15 && rows[job[7]] === row && job[7] >= this.first-this.offset &&
@@ -482,6 +484,7 @@ package desktop {
                     return -1;
                 }
                 this.queued = null;
+                transfer.reset();
                 mailbox = new Channel("local",1);
                 this.mailbox = mailbox;
                 this.active = job;
