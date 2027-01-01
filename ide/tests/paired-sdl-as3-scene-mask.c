@@ -83,7 +83,7 @@ static void advance(SDL_Renderer *renderer)
     }
     const int first = mask.w == 0 && art.w > 15 && art.w < original.w / 2 && abs(art.x - original.x) <= 2;
     const int second = mask.w == 0 && art.w > 15 && art.w < original.w / 2 && art.x > original.x + original.w / 2;
-    const int prompt = pixel(renderer, 660, 283) == 0x293d53;
+    const int prompt = prompt_visible(renderer);
     if (phase == 0 && mask.w > 40 && art.w > 40 && pixel(renderer, 555, 51) == 0xffcb71)
     {
         original = art;

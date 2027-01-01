@@ -1,0 +1,31 @@
+models|Folder||2024-02-29 12:34
+next.stl|stl|456|2024-03-01 10:11
+next.stl|stl|456|2024-03-01
+column 302 114
+icon 12 194
+4.smd|smd|17|-
+5.smd|smd|17|-
+set1/mesh.smd|smd|888|-
+address /models/ s[ae]t?/mesh*.{obj,smd}
+child/boat.obj|obj|888|-
+recursive *.obj
+Space name.OBJ|obj|1234|2024-02-29 12:34
+mask *.obj
+Space name.OBJ|obj|1234|2024-02-29 12:34
+path /models/Space name.OBJ
+load /models/Space name.OBJ mesh
+visible false
+escape false
+operation 1|
+012345670000000000000000/test.txt
+operation 2|
+012345670000000000000000/test.txt
+operation 8|*.swf
+012345670000000000000000/test.txt
+operation 16|*.{as,as2}
+012345670000000000000000/test.txt
+operation 17|*.{as,as2}
+012345670000000000000000/test.txt
+operation 18|*.{png,jpg,jpeg,gif}
+012345670000000000000000/test.txt
+cancel 0000001b

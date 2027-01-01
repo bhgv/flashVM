@@ -1,5 +1,7 @@
 # Global project help
 
+[Shared IDE and player file dialog](../ide/as3/FILE_DIALOG.md)
+
 [BitmapData.drawModelWire3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)
 
 [Direct 3D output into a shared GLES3 texture](../flashVM/doc/MODEL_TEXTURE.md)

@@ -26,7 +26,7 @@ static void advance(SDL_Renderer *renderer)
     static int phase; /* EN/RU: Next UI transition / следующий переход интерфейса. */
     static unsigned before_step; /* EN/RU: Entry stop of the frame script / входная остановка скрипта кадра. */
     int source_x, source_y; /* EN/RU: Visible source window / видимое окно исходника. */
-    const int prompt = pixel(renderer, 660, 283) == 0x293d53;
+    const int prompt = prompt_visible(renderer);
     const int menu = pixel(renderer, 938, 285) == 0x252b2e;
     const int scene = pixel(renderer, 226, 144) == 0xe04444;
     const unsigned stop = phase >= 13 && phase <= 19 ? movie_stop_stamp(renderer) : 0;

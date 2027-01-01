@@ -1,0 +1,154 @@
+/* Copyright (c) 2026-2027 bhgv
+ * EN: Shared SWF scrollbar and pointer gestures in local dialog coordinates.
+ * RU: Общая полоса и жесты SWF в локальных координатах диалога.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.geom.Point;
+
+
+    // EN: One thumb, wheel and drag controller for all file view modes.
+    // RU: Единый контроллер бегунка, колеса и перетаскивания для всех видов.
+    public final class FileScroll extends Sprite {
+        private var host:*;             // EN/RU: Dialog / диалог.
+        private var extent:Number;      // EN/RU: Track height / высота дорожки.
+        private var maximum:Number = 0; // EN/RU: Last first row / последнее начало.
+        private var thumb:Number = 0;   // EN/RU: Thumb height / высота бегунка.
+        private var top:Number = 0;     // EN/RU: Thumb top / верх бегунка.
+        private var grab:Number = 0;    // EN/RU: Grab offset / смещение захвата.
+        private var capture:* = null;   // EN/RU: Stage while held / сцена при захвате.
+        private var middle:Boolean;     // EN/RU: Pan gesture / сдвиг средней кнопкой.
+        private var fingers:* = [];     // EN/RU: Touch IDs and local Y / касания и локальный Y.
+
+
+        // EN: The embedded host uses SWF input. SDL already sends native pan commands.
+        // RU: Встроенный диалог принимает события SWF. SDL уже передаёт команды сдвига.
+        public function FileScroll(owner:*, h:Number, embedded:Boolean) {
+            super();
+            this.host = owner;
+            this.extent = h;
+            this.addEventListener("mouseDown",this.press);
+            if (embedded) {
+                owner.addEventListener("mouseWheel",this.wheel);
+                owner.addEventListener("middleMouseDown",this.press);
+                owner.addEventListener("touchBegin",this.touch);
+                owner.addEventListener("touchMove",this.touch);
+                owner.addEventListener("touchEnd",this.touch);
+            }
+        }
+
+
+        // EN: Map the window of page entries into the total sorted result.
+        // RU: Отобразить окно page записей в полном отсортированном результате.
+        public function update(first:Number, count:Number, page:Number):void {
+            this.maximum = Math.max(0,count-page);
+            this.thumb = count > page ? Math.max(22,this.extent*page/count) : this.extent;
+            this.top = this.maximum > 0 ? (this.extent-this.thumb)*first/this.maximum : 0;
+            var ink:* = this.graphics;
+            ink.clear();
+            ink.beginFill(0xe4ebf1);
+            ink.drawRect(0,0,16,this.extent);
+            ink.endFill();
+            ink.beginFill(this.maximum > 0 ? 0x718da6 : 0xc4d1dc);
+            ink.drawRect(3,this.top+2,10,this.thumb-4);
+            ink.endFill();
+        }
+
+
+        // EN: Bound wheel propagation to the dialog even at either end.
+        // RU: Перехватить колесо в диалоге даже на границе списка.
+        private function wheel(event:*):void {
+            var owner:* = this.host;
+            owner.command("scroll",String(-event.delta));
+            event.stopPropagation();
+        }
+
+
+        // EN: Transform stage coordinates before dragging a moved window's thumb.
+        // RU: Перевести координаты сцены в смещённое окно перед перемещением бегунка.
+        private function localY(event:*):Number {
+            var bar:* = this;
+            var point:* = bar.globalToLocal(new Point(event.stageX,event.stageY));
+            return point.y;
+        }
+
+
+        // EN: Capture the thumb or middle pan until button release or cancellation.
+        // RU: Захватить бегунок или сдвиг до отпускания кнопки или отмены.
+        private function press(event:*):void {
+            var screen:* = this.stage;
+            var y:Number = this.localY(event);
+            this.release();
+            if (screen == null) {
+                return;
+            }
+            this.capture = screen;
+            this.middle = event.type == "middleMouseDown";
+            this.grab = this.middle ? y : y >= this.top && y <= this.top+this.thumb ? y-this.top : this.thumb/2;
+            screen.addEventListener("mouseMove",this.move);
+            screen.addEventListener(this.middle ? "middleMouseUp" : "mouseUp",this.end);
+            screen.addEventListener("cancel",this.end);
+            this.move(event);
+        }
+
+
+        // EN: Convert thumb travel or pixel displacement into a bounded command.
+        // RU: Преобразовать ход бегунка или сдвиг в пикселях в команду.
+        private function move(event:*):void {
+            var owner:* = this.host;
+            var y:Number = this.localY(event);
+            var travel:Number = this.extent-this.thumb;
+            if (this.middle) {
+                owner.command("pan",String(this.grab-y));
+                this.grab = y;
+            } else if (travel > 0) {
+                owner.command("position",String(Math.round(this.maximum*Math.max(0,Math.min(travel,y-this.grab))/travel)));
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Track two touch points and pan by their centroid displacement.
+        // RU: Отслеживать два касания и прокручивать по сдвигу их центра.
+        private function touch(event:*):void {
+            var fingers:* = this.fingers;
+            var owner:* = this.host;
+            var id:Number = event.touchPointID;
+            var y:Number = this.localY(event);
+            var slot:Number = fingers.length > 0 && fingers[0] == id ? 0 :
+                fingers.length > 2 && fingers[2] == id ? 2 : -1;
+            if (event.type == "touchBegin" && slot < 0 && fingers.length < 4) {
+                fingers.push(id);
+                fingers.push(y);
+            } else if (slot >= 0 && event.type == "touchEnd") {
+                fingers.splice(slot,2);
+            } else if (slot >= 0 && event.type == "touchMove") {
+                if (fingers.length == 4) {
+                    owner.command("pan",String((fingers[slot+1]-y)/2));
+                }
+                fingers[slot+1] = y;
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: End a stage gesture. RU: Завершить жест на сцене.
+        private function end(event:*):void {
+            this.release();
+        }
+
+
+        // EN: Drop all captures when closing, including outside releases.
+        // RU: При закрытии снять захват, в том числе за границами окна.
+        public function release():void {
+            var screen:* = this.capture;
+            if (screen != null) {
+                screen.removeEventListener("mouseMove",this.move);
+                screen.removeEventListener(this.middle ? "middleMouseUp" : "mouseUp",this.end);
+                screen.removeEventListener("cancel",this.end);
+                this.capture = null;
+            }
+            this.fingers = [];
+        }
+    }
+}

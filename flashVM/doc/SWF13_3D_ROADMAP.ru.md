@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3001** · [Общий файловый диалог IDE и плеера](../../ide/as3/FILE_DIALOG.ru.md)
+
 **0.2997 · R17.** [BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md) в SWF-просмотрщике с каркасом GLES3 или CPU и измерением поворота маяка.
 
 **0.2995 · R17.** [Прямой вывод 3D в общую текстуру GLES3](MODEL_TEXTURE.ru.md). Для хоста EGL GLES3 без чтения кадра в CPU. Прямая композиция рабочего стола SDL и испытания на физическом GPU открыты.

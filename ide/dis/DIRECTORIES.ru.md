@@ -1,5 +1,7 @@
 # Канальный владелец каталогов Idefiles
 
+[Общий файловый диалог IDE и плеера](../as3/FILE_DIALOG.ru.md)
+
 [English](DIRECTORIES.md) · [Интерфейс](bridge/idefiles.m) ·
 [Реализация](bridge/idefiles.b) · [Исполняемый пример](examples/directory-browser/README.ru.md) ·
 [OS-порты](../../disVM/runtime/FILESYSTEM.ru.md)

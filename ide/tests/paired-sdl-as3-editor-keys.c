@@ -103,7 +103,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         fprintf(stderr, "editor keys phase %d\n", phase);
         reported = phase;
     }
-    const int dialog = pixel(renderer, 660, 283) == 0x293d53;
+    const int dialog = prompt_visible(renderer);
     if (phase == 0 && (source_visible(renderer, 115, 23) || source_visible(renderer, 300, 23)))
     {
         window = SDL_GetWindowID(SDL_RenderGetWindow(renderer));

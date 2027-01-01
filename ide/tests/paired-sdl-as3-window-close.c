@@ -64,7 +64,7 @@ static int file_dialog(SDL_Renderer *renderer)
         chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
         return 1;
     case 1:
-        if (pixel(renderer, 660, 283) != 0x293d53) { return 0; }
+        if (!prompt_visible(renderer)) { return 0; }
         puts("PASS native close arrived while the file field was open");
         close_native_window(renderer);
         return 1;

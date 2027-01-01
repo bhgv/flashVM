@@ -189,7 +189,7 @@ static void advance(SDL_Renderer *renderer)
         click(110, 63);
         break;
     case 2:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
@@ -230,14 +230,14 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_s, SDL_SCANCODE_S, KMOD_CTRL | KMOD_SHIFT);
         break;
     case 7:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
         submit_path("/Копия.svg", 1);
         break;
     case 8:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Копия.svg", F_OK) != 0)
+        if (prompt_visible(renderer) || access("Копия.svg", F_OK) != 0)
         {
             return;
         }
@@ -251,7 +251,7 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
         break;
     case 10:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
@@ -289,7 +289,7 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
         break;
     case 15:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
@@ -400,7 +400,7 @@ static void advance(SDL_Renderer *renderer)
         click(110, 125);
         break;
     case 29:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
@@ -408,7 +408,7 @@ static void advance(SDL_Renderer *renderer)
         submit_path("/Перо.svg", 1);
         break;
     case 30:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Перо.svg", F_OK) != 0)
+        if (prompt_visible(renderer) || access("Перо.svg", F_OK) != 0)
         {
             return;
         }

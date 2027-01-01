@@ -136,7 +136,7 @@ static void advance(SDL_Renderer *renderer)
     static int held_x, held_y; /* Point in the first title before moving it. */
     static int inactive_x, inactive_y; /* Point in the unfocused title before activating it. */
     const unsigned int menu = pixel(renderer, 225, 58);
-    const unsigned int modal = pixel(renderer, 660, 283);
+    const int modal = prompt_visible(renderer);
     struct stat saved_file;
     const struct utimbuf old_times = {1, 1};
     int x, y;
@@ -177,7 +177,7 @@ static void advance(SDL_Renderer *renderer)
         click(110, 63);
         break;
     case 2:
-        if (modal != 0x293d53)
+        if (!modal)
         {
             return;
         }
@@ -185,12 +185,12 @@ static void advance(SDL_Renderer *renderer)
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
         break;
     case 3:
-        if (modal == 0x293d53) { return; }
+        if (modal) { return; }
         puts("PASS AS3 Open cancellation cleared the Limbo dialog");
         click(25, 61);
         break;
     case 5:
-        if (modal != 0x293d53) { return; }
+        if (!modal) { return; }
         submit_path("/probe-Я.as3", 0);
         break;
     case 6:
@@ -243,11 +243,11 @@ static void advance(SDL_Renderer *renderer)
         click(25, 61);
         break;
     case 14:
-        if (modal != 0x293d53) { return; }
+        if (!modal) { return; }
         submit_path("/second.as3", 0);
         break;
     case 15:
-        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
+        if (modal || !title(renderer, 0x4b657d, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y) ||
             !source_visible(renderer, x, y)) { return; }
         if (!edit_composition(x, y))
@@ -320,11 +320,11 @@ static void advance(SDL_Renderer *renderer)
         click(110, 125);
         break;
     case 25:
-        if (modal != 0x293d53) { return; }
+        if (!modal) { return; }
         submit_path("/отмена.as3", 1);
         break;
     case 26:
-        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
+        if (modal || !title(renderer, 0x4b657d, &x, &y) ||
             !source_visible(renderer, x, y)) { return; }
         puts("PASS AS3 saved the result of Undo");
         click(x + 24, y + 23);
@@ -336,11 +336,11 @@ static void advance(SDL_Renderer *renderer)
         click(110, 125);
         break;
     case 28:
-        if (modal != 0x293d53) { return; }
-        click(355, 266);
+        if (!modal) { return; }
+        click(file_left + 432, file_top + 411);
         break;
     case 29:
-        if (modal == 0x293d53) { return; }
+        if (modal) { return; }
         puts("PASS AS3 cancelled Save As through the Limbo dialog");
         click(25, 61);
         break;
@@ -349,11 +349,11 @@ static void advance(SDL_Renderer *renderer)
         click(110, 125);
         break;
     case 31:
-        if (modal != 0x293d53) { return; }
+        if (!modal) { return; }
         submit_path("/копия.as3", 1);
         break;
     case 32:
-        if (modal == 0x293d53) { return; }
+        if (modal) { return; }
         if (utime("копия.as3", &old_times) != 0)
         {
             perror("AS3 Save As fixture");
@@ -399,11 +399,11 @@ static void advance(SDL_Renderer *renderer)
         click(110, 63);
         break;
     case 40:
-        if (modal != 0x293d53) { return; }
+        if (!modal) { return; }
         submit_path("/копия.as3", 0);
         break;
     case 41:
-        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
+        if (modal || !title(renderer, 0x4b657d, &x, &y) ||
             !title(renderer, 0x3d5369, &inactive_x, &inactive_y) ||
             !source_visible(renderer, x, y)) { return; }
         puts("PASS AS3 reopened the saved source from the workspace");

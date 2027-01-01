@@ -17,7 +17,7 @@ static void advance(SDL_Renderer *renderer)
     Uint8 note[sizeof(initial)];
     const SDL_Rect message = {260, 210, 360, 24};
     const int palette = getenv("FVM_REPLAY_IMAGE_PALETTE") != NULL;
-    const int prompt = pixel(renderer, 660, 283) == 0x293d53;
+    const int prompt = prompt_visible(renderer);
     if (phase == 0 && pixel(renderer, 226, 144) == 0xe04444 && pixel(renderer, 555, 51) == 0xffcb71)
     {
         if (palette)

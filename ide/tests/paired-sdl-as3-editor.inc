@@ -106,7 +106,7 @@ static int check_clipboard(SDL_Renderer *renderer, unsigned int modal, int *held
 
     if (clip_step == 0)
     {
-        if (modal == 0x293d53 || !title(renderer, 0x4b657d, held_x, held_y) ||
+        if (modal || !title(renderer, 0x4b657d, held_x, held_y) ||
             !source_visible(renderer, *held_x, *held_y))
         {
             return 0;
@@ -177,7 +177,7 @@ static int check_search(SDL_Renderer *renderer, unsigned int modal)
     if (search_step == 1 || search_step == 3 || search_step == 4)
     {
         unsigned int caption = search_caption(renderer);
-        if (modal != 0x293d53 || !caption || (search_step == 4 && caption == needle_caption))
+        if (!modal || !caption || (search_step == 4 && caption == needle_caption))
         {
             return 0;
         }
@@ -190,7 +190,7 @@ static int check_search(SDL_Renderer *renderer, unsigned int modal)
         search_step++;
         return 0;
     }
-    if (modal == 0x293d53)
+    if (modal)
     {
         return 0;
     }

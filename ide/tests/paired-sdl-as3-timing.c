@@ -13,7 +13,7 @@
 static void advance(SDL_Renderer *renderer)
 {
     static int phase; /* EN/RU: Next UI transition / следующий переход интерфейса. */
-    const int prompt = pixel(renderer, 660, 283) == 0x293d53;
+    const int prompt = prompt_visible(renderer);
     const int menu = pixel(renderer, 938, 285) == 0x252b2e;
     const char *values[] = {"Launch", "24", "17"};
     if (phase < 9)

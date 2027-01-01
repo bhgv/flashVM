@@ -1,5 +1,7 @@
 # Channel-owned directory browsing — Idefiles
 
+[Shared IDE and player file dialog](../as3/FILE_DIALOG.md)
+
 [Русский](DIRECTORIES.ru.md) · [Interface](bridge/idefiles.m) ·
 [Implementation](bridge/idefiles.b) · [Executable tutorial](examples/directory-browser/README.md) ·
 [OS ports](../../disVM/runtime/FILESYSTEM.md)

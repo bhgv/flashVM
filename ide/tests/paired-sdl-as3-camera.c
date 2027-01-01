@@ -96,7 +96,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     const unsigned above = pixel(renderer, 240, 80);
     const unsigned card_now = pixel(renderer, 32, 49);
     const unsigned rail_now = pixel(renderer, 967, 30);
-    const int dialog = pixel(renderer, 660, 283) == 0x293d53;
+    const int dialog = prompt_visible(renderer);
     const int reversed = center == orange && above == orange && outline(renderer, 402);
     int ready = 0;
     if (!present)

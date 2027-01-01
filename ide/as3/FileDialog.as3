@@ -1,0 +1,377 @@
+/* Copyright (c) 2027 bhgv
+ * EN: The shared SWF file dialog for workspace and standalone hosts. A
+ * provider owns file operations. This view owns layout, controls and gestures.
+ * RU: Общий файловый диалог SWF для IDE и плеера. Поставщик выполняет
+ * файловые операции, представление отвечает за компоновку, ввод и жесты.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+
+    // EN: The owner supplies snapshots and accepts commands. It never gives
+    // this widget a native handle or an open file.
+    // RU: Владелец передаёт снимки и принимает команды. У виджета нет
+    // нативных указателей и открытых файлов.
+    public final class FileDialog extends Sprite {
+        public var address:*;            // EN/RU: Path editor / поле пути.
+        public var filterBox:*;          // EN/RU: Live pattern / маска при наборе.
+        public var rows:* = [];          // EN/RU: Reusable cells / повторно используемые ячейки.
+        public var actions:* = [];       // EN/RU: Command buttons / кнопки команд.
+        private var labels:* = [];       // EN/RU: Button captions / подписи команд.
+        private var keys:* = [];         // EN/RU: Command names / имена команд.
+        private var host:*;              // EN/RU: Data provider / поставщик данных.
+        private var note:*;              // EN/RU: Status or error / статус или ошибка.
+        private var title:*;             // EN/RU: Operation / операция.
+        private var bar:*;               // EN/RU: Scroll gestures / жесты прокрутки.
+        private var large:Boolean;       // EN/RU: Standalone size / отдельное окно.
+        private var ru:Boolean;          // EN/RU: Locale / язык.
+        private var mode:Number = 0;     // EN/RU: Layout / вид.
+        private var full:Boolean = true; // EN/RU: Date precision / точность даты.
+        private var pan:Number = 0;      // EN/RU: Unconsumed pixels / остаток сдвига.
+        private var updating:Boolean;    // EN/RU: Programmatic text / установка текста из кода.
+        private var widthList:Number;     // EN/RU: Table width / ширина таблицы.
+        private var start:Number;         // EN/RU: First row Y / начало списка.
+        private var line:Number;          // EN/RU: Row height / высота строки.
+
+
+        // EN: Compose one set of controls for owner. The 820x560 standalone
+        // host delegates editing to SDL. The 620x438 IDE uses TextField input.
+        // RU: Собрать общий набор элементов. Отдельное окно 820x560 получает
+        // текст от SDL, IDE 620x438 редактирует его через TextField.
+        public function FileDialog(owner:*, standalone:Boolean, russian:Boolean, action:String, caption:String, upload:Boolean = false) {
+            super();
+            this.host = owner;
+            this.large = standalone;
+            this.ru = russian;
+            var w:Number = standalone ? 820 : 620;
+            var h:Number = standalone ? 560 : 438;
+            var y:Number = standalone ? 42 : 10;
+            var ink:* = this.graphics;
+            this.widthList = w - 40;
+            this.start = standalone ? 176 : 114;
+            this.line = standalone ? 20 : 24;
+            ink.beginFill(0xeaf0f6);
+            ink.drawRect(0,0,w,h);
+            ink.endFill();
+            ink.beginFill(0xb9c9d8);
+            ink.drawRect(11,this.start-28,w-22,standalone ? 330 : 270);
+            ink.endFill();
+            ink.beginFill(0xffffff);
+            ink.drawRect(12,this.start,w-24,standalone ? 300 : 240);
+            ink.endFill();
+            if (standalone) {
+                this.text(this,caption,12,8,w-24,0x183955,14);
+            }
+            if (upload) {
+                this.note = this.text(this,"",12,56,w-24,0x183955,13);
+                this.button("cancel",russian ? "Отмена" : "Cancel",w-224,h-40,94);
+                this.button("accept",action,w-123,h-40,111);
+                return;
+            }
+            this.button("parent",russian ? "Вверх" : "Up",12,y,64);
+            this.button("root",russian ? "Корень" : "Root",80,y,68);
+            this.address = this.input(156,y,w-251,false);
+            this.button("go",russian ? "Перейти" : "Go",w-88,y,76);
+            y = standalone ? 82 : 48;
+            this.text(this,russian ? "Маска" : "Mask",11,y+4,52,0x38536a,12);
+            this.filterBox = this.input(62,y,w-470,true);
+            this.button("recursive",russian ? "Подпапки" : "Subfolders",w-400,y,113);
+            this.button("details",russian ? "Таблица" : "Details",w-277,y,87);
+            this.button("compact",russian ? "Колонки" : "Columns",w-190,y,90);
+            this.button("icons",russian ? "Значки" : "Icons",w-100,y,88);
+            this.button("name","",12,this.start-27,this.widthList-332);
+            this.button("type","",w-360,this.start-27,79);
+            this.button("size","",w-281,this.start-27,111);
+            this.button("date","",w-170,this.start-27,142);
+            var list:* = this.rows;
+            var row:* = null;
+            for (var i:Number = 0; i < (standalone ? 30 : 20); i = i + 1) {
+                row = new FileRowView();
+                row.addEventListener("click",this.selectRow);
+                list.push(row);
+                this.addChild(row);
+            }
+            var scroll:* = new FileScroll(this,standalone ? 300 : 240,!standalone);
+            this.bar = scroll;
+            scroll.x = w - 28;
+            scroll.y = this.start;
+            this.addChild(scroll);
+            this.note = this.text(this,"",12,h-77,w-24,0x324f6b,12);
+            this.button("precision",russian ? "Дата и время" : "Date and time",12,h-40,126);
+            this.button("unfilter",russian ? "Все файлы" : "All files",145,h-40,106);
+            this.title = this.text(this,standalone ? "" : caption,258,h-36,w-490,0x38536a,11);
+            this.button("cancel",russian ? "Отмена" : "Cancel",w-224,h-40,94);
+            this.button("accept",action,w-123,h-40,111);
+        }
+
+
+        // EN: Place a noninteractive caption on its parent in local pixels.
+        // RU: Поместить подпись на родительский объект в локальных пикселях.
+        private function text(parent:*, s:String, x:Number, y:Number, w:Number, color:Number, size:Number):* {
+            var format:* = new TextFormat();
+            format.size = size;
+            var label:* = new TextField();
+            label.defaultTextFormat = format;
+            label.text = s;
+            label.textColor = color;
+            label.mouseEnabled = false;
+            label.selectable = false;
+            label.x = x;
+            label.y = y;
+            label.width = w;
+            label.height = 23;
+            parent.addChild(label);
+            return label;
+        }
+
+
+        // EN: A field is editable in the IDE. Native prompts send focus to SDL.
+        // RU: Поле IDE редактируемое. Отдельный диалог передаёт фокус SDL.
+        private function input(x:Number, y:Number, w:Number, mask:Boolean):* {
+            var field:* = this.text(this,"",x,y,w,0x142e46,13);
+            field.height = 28;
+            field.border = true;
+            field.borderColor = 0xa2b9cb;
+            field.background = true;
+            field.backgroundColor = 0xffffff;
+            field.mouseEnabled = true;
+            if (!this.large) {
+                field.type = "input";
+                field.selectable = true;
+                field.maxChars = mask ? 128 : 256;
+                field.addEventListener("change",this.changed);
+                field.addEventListener("keyDown",this.key);
+            }
+            field.addEventListener("click",this.focusField);
+            return field;
+        }
+
+
+        // EN: Keep the command independent of translated caption text.
+        // RU: Отделить команду от перевода подписи.
+        private function button(key:String, caption:String, x:Number, y:Number, w:Number):void {
+            var item:* = new Sprite();
+            var labels:* = this.labels;
+            var keys:* = this.keys;
+            var actions:* = this.actions;
+            item.x = x;
+            item.y = y;
+            item.mouseChildren = false;
+            item.addEventListener("click",this.clickButton);
+            actions.push(item);
+            keys.push(key);
+            labels.push(this.text(item,caption,7,3,w-12,0x244864,12));
+            this.addChild(item);
+            this.highlight(actions.length-1,key == "accept");
+        }
+
+
+        // EN: Paint one button and a clear selected state.
+        // RU: Нарисовать кнопку и видимое состояние выбора.
+        private function highlight(index:Number, active:Boolean):void {
+            var actions:* = this.actions;
+            var labels:* = this.labels;
+            var label:* = labels[index];
+            var item:* = actions[index];
+            var header:Boolean = index >= 7 && index <= 10;
+            var ink:* = item.graphics;
+            var w:Number = label.width + 12;
+            var h:Number = header ? 27 : 28;
+            ink.clear();
+            ink.beginFill(active ? 0x2269ae : 0xb9c9d8);
+            ink.drawRect(0,0,w,h);
+            ink.endFill();
+            ink.beginFill(active ? 0x2269ae : header ? 0xdce7f1 : 0xffffff);
+            ink.drawRect(1,1,w-2,h-2);
+            ink.endFill();
+            label.textColor = active ? 0xffffff : 0x233f56;
+            if (!header) {
+                label.x = Math.max(3,Math.floor((w-label.textWidth)/2)-2);
+            }
+        }
+
+
+        // EN: Apply a copied provider snapshot and preserve active text selection.
+        // RU: Применить снимок данных и сохранить выделение в поле ввода.
+        public function refresh():void {
+            var owner:* = this.host;
+            var data:* = owner.snapshot();
+            var path:* = this.address;
+            var mask:* = this.filterBox;
+            var note:* = this.note;
+            var labels:* = this.labels;
+            var label:* = null;
+            var list:* = this.rows;
+            var entries:* = data[4];
+            var scroll:* = this.bar;
+            var row:* = null;
+            var headings:* = this.ru ? ["Имя","Тип","Байты","Изменён"] : ["Name","Type","Bytes","Modified"];
+            var selected:Number = Math.floor(data[5]/2);
+            var columns:Number = this.mode == 2 ? (this.large ? 6 : 5) : this.mode == 1 ? 2 : 1;
+            var lines:Number = this.mode == 2 ? (this.large ? 4 : 3) : (this.large ? 15 : 10);
+            var h:Number = this.mode == 2 ? (this.large ? 75 : 80) : this.line;
+            var w:Number = this.widthList / columns;
+            if (path == null) {
+                note.height = 390;
+                note.multiline = true;
+                note.wordWrap = true;
+                note.text = data[0] + "\n" + data[7];
+                return;
+            }
+            this.updating = true;
+            if (path.text != data[0]) {
+                path.text = data[0];
+                path.scrollH = path.maxScrollH;
+            }
+            if (mask.text != data[1]) {
+                mask.text = data[1];
+            }
+            this.updating = false;
+            note.text = data[7];
+            mask.borderColor = data[8] ? 0x2269ae : 0xa2b9cb;
+            path.borderColor = data[8] ? 0xa2b9cb : 0x2269ae;
+            this.highlight(3,data[6]);
+            this.highlight(11,this.full);
+            this.highlight(12,data[1] == "");
+            for (var i:Number = 0; i < 4; i = i + 1) {
+                label = labels[7+i];
+                label.text = headings[i] + (i == selected ? (data[5]%2 == 0 ? " ↑" : " ↓") : "");
+                this.highlight(7+i,i == selected);
+                if (i < 3) {
+                    this.highlight(4+i,i == this.mode);
+                }
+            }
+            for (i = 0; i < list.length; i = i + 1) {
+                row = list[i];
+                if (i < entries.length && i < columns*lines && entries[i][0] != "") {
+                    row.x = 12 + w * (this.mode == 1 ? Math.floor(i/lines) : i%columns);
+                    row.y = this.start + h * (this.mode == 1 ? i%lines : Math.floor(i/columns));
+                    row.show(entries[i],this.mode,w,h,i%2 == 1,this.full);
+                } else {
+                    row.visible = false;
+                }
+            }
+            scroll.update(data[3],data[2],columns*lines);
+        }
+
+
+        // EN: Share SDL and SWF gestures. Pixel pan retains fractional row movement.
+        // RU: Объединить жесты SDL и SWF, сохранять неполную строку движения.
+        public function command(key:String, value:String):void {
+            var owner:* = this.host;
+            var step:Number = this.mode == 2 ? (this.large ? 75 : 80) : this.line;
+            var delta:Number = 0;
+            if (key == "pan") {
+                this.pan = this.pan + Number(value);
+                delta = this.pan < 0 ? Math.ceil(this.pan/step) : Math.floor(this.pan/step);
+                this.pan = this.pan - delta*step;
+                if (delta == 0) {
+                    return;
+                }
+                key = "scroll";
+                value = String(delta);
+            }
+            if (key == "scroll" && this.mode == 2) {
+                value = String(Number(value)*(this.large ? 6 : 5));
+            }
+            if (key == "layout") {
+                this.mode = Number(value);
+                this.pan = 0;
+            }
+            if (key == "precision") {
+                this.full = !this.full;
+            } else {
+                owner.edit(key,value);
+            }
+            if (this.visible && key != "cancel") {
+                this.refresh();
+            }
+        }
+
+
+        // EN: Dispatch a button by its stable command index.
+        // RU: Передать команду кнопки по её постоянному индексу.
+        private function clickButton(event:*):void {
+            var actions:* = this.actions;
+            var keys:* = this.keys;
+            var index:Number = actions.indexOf(event.currentTarget);
+            if (index >= 4 && index <= 6) {
+                this.command("layout",String(index-4));
+            } else if (index >= 7 && index <= 10) {
+                this.command("sort",String(index-7));
+            } else if (index >= 0) {
+                this.command(keys[index],"");
+            }
+            event.stopPropagation();
+        }
+
+
+        // EN: Send the visible index, never a shortened display string.
+        // RU: Передать индекс строки, не сокращённую подпись.
+        private function selectRow(event:*):void {
+            var list:* = this.rows;
+            this.command("row",String(list.indexOf(event.currentTarget)));
+            event.stopPropagation();
+        }
+
+
+        // EN: Update the provider's editing focus. RU: Обновить фокус ввода.
+        private function focusField(event:*):void {
+            this.command("focus",event.currentTarget == this.filterBox ? "mask" : "address");
+            event.stopPropagation();
+        }
+
+
+        // EN: Incremental mask search and path editing in an embedded IDE window.
+        // RU: Поиск при наборе маски и ввод пути во встроенном окне IDE.
+        private function changed(event:*):void {
+            var field:* = event.currentTarget;
+            if (!this.updating) {
+                this.command(field == this.filterBox ? "pattern" : "path",field.text);
+            }
+        }
+
+
+        // EN: Enter applies a path or a filter. Escape cancels the caller's request.
+        // RU: Enter применяет путь или маску. Escape отменяет запрос владельца.
+        private function key(event:*):void {
+            var screen:* = this.stage;
+            var target:* = null;
+            var code:Number = event.keyCode;
+            var mask:Boolean = event.currentTarget == this.filterBox;
+            if (code == 9 || (event.ctrlKey && (code == 70 || code == 76))) {
+                mask = code == 9 ? !mask : code == 70;
+                target = mask ? this.filterBox : this.address;
+                screen.focus = target;
+                target.setSelection(0,target.text.length);
+                this.command("focus",mask ? "mask" : "address");
+                event.preventDefault();
+                event.stopPropagation();
+            } else if (code == 33 || code == 34) {
+                this.command("scroll",String((code == 33 ? -1 : 1)*(this.mode == 2 ? 3 : this.mode == 1 ? 20 : 10)));
+                event.preventDefault();
+                event.stopPropagation();
+            } else if (code == 13 || code == 27) {
+                this.command(event.keyCode == 27 ? "cancel" : event.currentTarget == this.filterBox ? "pattern" : "accept",
+                    event.currentTarget.text);
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }
+
+
+        // EN: Release capture on close. RU: Снять захват при закрытии.
+        public function release():void {
+            var scroll:* = this.bar;
+            var screen:* = this.stage;
+            if (screen != null && (screen.focus == this.address || screen.focus == this.filterBox)) {
+                screen.focus = null;
+            }
+            if (scroll != null) {
+                scroll.release();
+            }
+        }
+    }
+}

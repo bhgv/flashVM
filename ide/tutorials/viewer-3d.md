@@ -2,7 +2,7 @@
 
 [Русский](viewer-3d.ru.md) · [Course](flash-3d-start.md) · [Projection API](flash-3d-api-camera.md)
 
-In the AS3 desktop choose **Files → 3D viewer**, not Help. Press **Open…** inside the viewer. The directory dialog reads the actual DisVM VFS. Navigate with Parent, Workspace, Previous and Next, select a filename and press Open. You can also enter its absolute VFS path; a directory path ends in a slash. An invalid or oversized file leaves the previous model available.
+In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [shared file dialog](../as3/FILE_DIALOG.md) shows OBJ, STL and SMD files. For example, enter `/models/**/*.obj` and press Enter. Click a row, check the full path and press **Open**. A damaged or oversized file leaves the previous model available.
 
 ![Viewer controls and skeleton joint handles, schematic](images/viewer-3d.svg)
 

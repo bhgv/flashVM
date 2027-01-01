@@ -1,0 +1,44 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Deterministic service replies for the isolated dialog SWF.
+ * RU: Детерминированные ответы службы для изолированного SWF диалога.
+ */
+package desktop {
+    public final class WorkspaceFileJob {
+
+
+        // EN: Send one page through the same local channel. Unknown requests fail.
+        // RU: Передать страницу по штатному локальному каналу. Неизвестный запрос отклонить.
+        public static function run(reply:*, reading:Boolean, path:String, offset:Number):* {
+            var response:String = "!";
+            var i:Number = 0;
+            if (reading && path == "/models/Space name.OBJ") {
+                response = "kmesh";
+            } else if (path == "@0*.{obj,stl,smd}\n/" && offset == 0) {
+                response = "12\nmodels/\t/\t-\t2024-02-29 12:34\nnext.stl\tstl\t456\t2024-03-01 10:11\n";
+                for (i = 0; i < 10; i = i+1) {
+                    response = response + "sample" + i + ".obj\tobj\t1000\t2024-02-25 16:43\n";
+                }
+            } else if (path == "@4*.{obj,stl,smd}\n/" || path == "@5*.{obj,stl,smd}\n/") {
+                response = "1\n" + path.charAt(1) + ".smd\tsmd\t17\t-\n";
+            } else if (path == "@5s[ae]t?/mesh*.{obj,smd}\n/models") {
+                response = "1\nset1/mesh.smd\tsmd\t888\t-\n";
+            } else if (path == "@5**/*.obj\n/models") {
+                response = "1\nchild/boat.obj\tobj\t888\t-\n";
+            } else if (path == "@5*.obj\n/models") {
+                response = "1\nSpace name.OBJ\tobj\t1234\t2024-02-29 12:34\n";
+            } else if (path.indexOf("@0") == 0) {
+                response = "0\n";
+            }
+            reply.send(response);
+            reply.close();
+            return new WorkspaceFileJob();
+        }
+
+
+        // EN: Complete on the next owner poll, preserving stale-request tests.
+        // RU: Завершить при следующем опросе владельца для проверки устаревших ответов.
+        public function poll():* {
+            return {done:true};
+        }
+    }
+}

@@ -102,14 +102,14 @@ static void advance_paint(SDL_Renderer *renderer)
         click(847, 84);
         break;
     case 2:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
         submit_path("/Краска.svg", 1);
         break;
     case 3:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Краска.svg", F_OK) != 0)
+        if (prompt_visible(renderer) || access("Краска.svg", F_OK) != 0)
         {
             return;
         }

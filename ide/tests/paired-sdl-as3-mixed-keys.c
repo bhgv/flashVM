@@ -192,14 +192,14 @@ static void advance(SDL_Renderer *renderer)
         after_paint(847, 84);
         break;
     case 14:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
         submit_path("/Edited.svg", 1);
         break;
     case 15:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Edited.svg", F_OK) != 0)
+        if (prompt_visible(renderer) || access("Edited.svg", F_OK) != 0)
         {
             return;
         }

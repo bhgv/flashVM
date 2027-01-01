@@ -82,6 +82,24 @@ static unsigned int pixel(SDL_Renderer *renderer, int x, int y)
 }
 
 
+/* EN: Locate the centered file dialog using its two outside margins
+ * and primary action. Ordinary text prompts keep their smaller bounds.
+ * RU: Найти общий диалог по двум полям и основной кнопке. У запросов
+ * обычного текста сохраняются прежние размеры. */
+static int file_left, file_top;
+static int prompt_visible(SDL_Renderer *renderer)
+{
+    int width = 0, height = 0;
+    SDL_GetRendererOutputSize(renderer, &width, &height);
+    file_left = width > 620 ? (width - 620) / 2 : 0;
+    file_top = height > 438 ? (height - 438) / 2 : 0;
+    return (pixel(renderer, file_left + 5, file_top + 5) == 0xeaf0f6 &&
+            pixel(renderer, file_left + 615, file_top + 430) == 0xeaf0f6 &&
+            pixel(renderer, file_left + 501, file_top + 402) == 0x2269ae) ||
+        pixel(renderer, 660, 283) == 0x293d53;
+}
+
+
 /* EN: Fingerprint the current source location and stop token in the preview title.
  * RU: Снять отпечаток позиции исходника и номера остановки в заголовке. */
 static unsigned movie_stop_stamp(SDL_Renderer *renderer)
@@ -203,6 +221,14 @@ static void type_text(const char *text)
  * RU: Подтвердить path в активном диалоге AS3, при необходимости заменив начальный путь. */
 static void submit_path(const char *path, int replace)
 {
+    if (path[0] == '/')
+    {
+        click(file_left + 224, file_top + 23);
+        select_all();
+        type_text(path);
+        click(file_left + 550, file_top + 411);
+        return;
+    }
     click(310, 194);
     if (replace)
     {

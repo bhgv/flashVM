@@ -8,7 +8,7 @@ Each movie has its own SWF 9 document class and includes the required ActionScri
 
 | Movie | Reused implementation | Current operation |
 | --- | --- | --- |
-| FileWindow | [WorkspaceDialog](../as3/WorkspaceDialog.as3), [ToolbarButton](../as3/ToolbarButton.as3), [DesktopSkin](../as3/DesktopSkin.as3) | Trusted host file list, path entry and selection. Requires the private host adapter. |
+| FileWindow | [FileDialog](../as3/FileDialog.as3), [FileRowView](../as3/FileRowView.as3), [FileScroll](../as3/FileScroll.as3) | Trusted host file list, path entry and selection. Requires the private host adapter. |
 | [ListView](ListView.as) | ToolbarButton, DesktopSkin | Up to ten labels, index selection and change event. |
 | [CodeEditor](CodeEditor.as) | [WorkspaceSource](../as3/WorkspaceSource.as3) style batches | Editable text, local limited lexical colors and revision-checked external style ranges. |
 | [VectorEditor](VectorEditor.as) | [VectorPath](../as3/VectorPath.as3), [VectorDrawing](../as3/VectorDrawing.as3) | Pen anchors, handles, and committed editable path data. |

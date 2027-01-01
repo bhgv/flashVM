@@ -221,7 +221,7 @@ static int sort_case(FVM_DesktopWindow *view, FVM_Context *context, int header, 
     }
     if (good && layout)
     {
-        good = click(prompt, id, layout == 1 ? 180 : 320, 121);
+        good = click(prompt, id, layout == 1 ? 664 : 756, 96);
     }
     if (!good)
     {
@@ -229,7 +229,7 @@ static int sort_case(FVM_DesktopWindow *view, FVM_Context *context, int header, 
         return 0;
     }
     /* EN/RU: Optional development screenshot, never a build asset / Не ресурс сборки. */
-    if (getenv("FLASHVM_CHOOSER_SCREENSHOT") && layout == 0 && !reverse && header == 365)
+    if (getenv("FLASHVM_CHOOSER_SCREENSHOT") && layout == 0 && !reverse && header == 485)
     {
         SDL_Window *window = SDL_GetWindowFromID(id);
         SDL_Renderer *renderer = SDL_GetRenderer(window);
@@ -256,7 +256,7 @@ static int search_case(FVM_DesktopWindow *view, FVM_Context *context, int recurs
         type_text(prompt, id, recursive ? "target[39].{txt,md}" : "b.{txt,as}");
     if (good && recursive)
     {
-        good = click(prompt, id, 530, 87);
+        good = click(prompt, id, 470, 94);
     }
     if (!good)
     {
@@ -398,11 +398,11 @@ static int rich_exercise(FVM_DesktopWindow *view, FVM_Context *context)
         symlink("nest", "nasty-link") == 0 && symlink("a.z", "0-link.txt") == 0;
     if (good)
     {
-        good = sort_case(view, context, 365, 0, 0, "/c.as") &&
-            sort_case(view, context, 465, 0, 1, "/b.txt") &&
-            sort_case(view, context, 465, 1, 2, "/c.as") &&
-            sort_case(view, context, 610, 0, 0, "/b.txt") &&
-            sort_case(view, context, 610, 1, 0, "/a.z") &&
+        good = sort_case(view, context, 485, 0, 0, "/c.as") &&
+            sort_case(view, context, 570, 0, 1, "/b.txt") &&
+            sort_case(view, context, 570, 1, 2, "/c.as") &&
+            sort_case(view, context, 698, 0, 0, "/b.txt") &&
+            sort_case(view, context, 698, 1, 0, "/a.z") &&
             search_case(view, context, 0) && search_case(view, context, 1) &&
             address_case(view, context);
     }

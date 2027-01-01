@@ -8,7 +8,7 @@
 
 | Фильм | Повторно используемый код | Текущие возможности |
 | --- | --- | --- |
-| FileWindow | [WorkspaceDialog](../as3/WorkspaceDialog.as3), [ToolbarButton](../as3/ToolbarButton.as3), [DesktopSkin](../as3/DesktopSkin.as3) | Доверенный список файлов, ввод пути и выбор. Требуется закрытый адаптер хоста. |
+| FileWindow | [FileDialog](../as3/FileDialog.as3), [FileRowView](../as3/FileRowView.as3), [FileScroll](../as3/FileScroll.as3) | Доверенный список файлов, ввод пути и выбор. Требуется закрытый адаптер хоста. |
 | [ListView](ListView.as) | ToolbarButton, DesktopSkin | До десяти подписей, выбор по индексу и событие change. |
 | [CodeEditor](CodeEditor.as) | Пакеты стилей [WorkspaceSource](../as3/WorkspaceSource.as3) | Правка текста, ограниченная местная лексическая подсветка, внешние диапазоны с проверкой черновика. |
 | [VectorEditor](VectorEditor.as) | [VectorPath](../as3/VectorPath.as3), [VectorDrawing](../as3/VectorDrawing.as3) | Опорные точки, ручки пера, готовые редактируемые данные контура. |

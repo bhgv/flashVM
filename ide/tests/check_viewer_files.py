@@ -2,10 +2,52 @@
 # Copyright (c) 2026 bhgv
 """Exercise the actual VFS file service under DisVM / Проверить службу VFS под DisVM."""
 import argparse
+from datetime import datetime, timezone
+import os
 from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+
+
+# EN: Create independent VFS pages from a shuffled directory with ties
+# in all metadata columns. UTC leap day, Unicode and spaces are intentional.
+# RU: Сформировать эталонные страницы из перемешанных записей с равными
+# ключами. Проверить високосную дату UTC, Юникод и пробелы.
+def ranked_pages(base):
+    folder = base / "ranked"
+    answers = base / "expected"
+    folder.mkdir()
+    answers.mkdir()
+    records = []
+    for i in range(134):
+        index = (i * 13) % 134
+        item = folder / ("entry %02d.%s" % (index, ("OBJ", "stl", "smd")[index % 3]))
+        if index < 2:
+            item = folder / ("folder %d" % index)
+            item.mkdir()
+        else:
+            if index == 2:
+                item = folder / "ёжик.OBJ"
+            item.write_bytes(b"x" * ((index * 7) % 19))
+        stamp = 1709210096 + (index % 16) * 67
+        os.utime(item, (stamp, stamp))
+        records.append((item.name + ("/" if index < 2 else ""), item.suffix[1:].lower(),
+                        item.stat().st_size if index >= 2 else 0, stamp, index < 2))
+    for order in range(9):
+        selected = sorted(records)
+        if order == 8:
+            selected = [row for row in selected if row[4] or row[0] == "ёжик.OBJ" or
+                        (len(row[0]) == 12 and row[0].startswith("entry 1") and row[1] in ("obj", "smd"))]
+        else:
+            selected.sort(key=lambda row: row[order // 2], reverse=bool(order % 2))
+        selected.sort(key=lambda row: not row[4])
+        for offset in (0, 30, 60, 90, 150):
+            page = [str(len(selected))]
+            for name, kind, size, stamp, directory in selected[offset:offset+60]:
+                date = datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%d %H:%M")
+                page.append("\t".join((name, "/" if directory else kind, "-" if directory else str(size), date)))
+            (answers / ("%d-%d" % (order, offset))).write_bytes(("\n".join(page) + "\n").encode("utf-8"))
 
 
 # EN: Stage the shipped models and verify read-only access from both DisVM execution modes.
@@ -19,6 +61,7 @@ def main():
     runtime = options.disvm.resolve()
     with TemporaryDirectory(prefix="viewer-files-") as tmp:
         base = Path(tmp)
+        ranked_pages(base)
         models = base / "models"
         models.mkdir()
         for filename in ("woman.smd", "brilliant.stl", "boat.obj"):
@@ -26,19 +69,23 @@ def main():
         (models / "space name.obj").write_text("v 0 0 0\n")
         (models / "bad.txt").write_bytes(b"\xff")
         (models / "large.txt").write_bytes(b"x" * 131073)
-        (models / "child").mkdir()
+        (models / "child/deeper").mkdir(parents=True)
+        for relative in ("child/ship.obj", "child/deeper/ship.OBJ", "child/deeper/skip.txt"):
+            file = models / relative
+            file.write_bytes(b"v 1 2 3")
+            os.utime(file, (1709210096, 1709210096))
         for i in range(8):
             (models / ("entry" + str(i))).touch()
         shutil.copyfile(runtime.with_name("idefileops.dis"), base / "idefileops.dis")
         source = base / "viewer-files.b"
         source.write_text((root / "ide/dis/tests/viewer-files.b").read_text().replace(
-            "@MODEL_DIR@", models.as_posix()))
+            "@MODEL_DIR@", models.as_posix()).replace("@BASE@", base.as_posix()))
         module = base / "viewer-files.dis"
         subprocess.run([options.limbo.resolve(), "-I", root / "disVM/upstream/module",
                         "-I", root / "ide/dis/bridge", "-I", root / "ide/dis/app",
                         "-o", module, source], check=True)
         for mode in ("--no-jit", "--jit"):
-            subprocess.run([runtime, mode, module], cwd=base, check=True, timeout=60)
+            subprocess.run([runtime, mode, module], cwd=base, check=True, timeout=180)
 
 if __name__ == "__main__":
     main()

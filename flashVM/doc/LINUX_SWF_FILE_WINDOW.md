@@ -1,5 +1,7 @@
 # Linux SWF file window
 
+[Shared IDE and player file dialog](../../ide/as3/FILE_DIALOG.md). Detached builds can set FVM_FILE_DIALOG_SOURCES (ide/as3 directory) and FVM_FILE_DIALOG_SDK (tools/native-as3 directory). The builder accepts --controls and --sdk.
+
 [Русский](LINUX_SWF_FILE_WINDOW.ru.md) · [Local LOAD](LINUX_FILE_REFERENCE_LOAD.md) · [Local SAVE](LINUX_FILE_REFERENCE_SAVE.md) · [Independent IDE widgets](../../ide/widgets/README.md)
 
 ## Purpose

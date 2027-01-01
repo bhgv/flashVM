@@ -169,14 +169,14 @@ static void advance_timeline(SDL_Renderer *renderer)
         click(847, 84);
         break;
     case 14:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
         submit_path("/Сцена.svg", 1);
         break;
     case 15:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Сцена.svg", F_OK) != 0)
+        if (prompt_visible(renderer) || access("Сцена.svg", F_OK) != 0)
         {
             return;
         }
@@ -211,7 +211,7 @@ static void advance_scene_export(SDL_Renderer *renderer)
     switch (step)
     {
     case 6:
-        if (pixel(renderer, 660, 283) != 0x293d53 || !appearance_note(renderer, hint))
+        if (!prompt_visible(renderer) || !appearance_note(renderer, hint))
         {
             return;
         }
@@ -220,7 +220,7 @@ static void advance_scene_export(SDL_Renderer *renderer)
     case 7:
     {
         unsigned char note[sizeof(hint)];
-        if (pixel(renderer, 660, 283) != 0x293d53 || !appearance_note(renderer, note) ||
+        if (!prompt_visible(renderer) || !appearance_note(renderer, note) ||
             memcmp(hint, note, sizeof(note)) == 0)
         {
             return;
@@ -229,7 +229,7 @@ static void advance_scene_export(SDL_Renderer *renderer)
         break;
     }
     case 8:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Экспорт.swf", F_OK) != 0)
+        if (prompt_visible(renderer) || access("Экспорт.swf", F_OK) != 0)
         {
             return;
         }

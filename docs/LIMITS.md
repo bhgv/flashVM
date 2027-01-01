@@ -1,5 +1,7 @@
 # Component limit register
 
+The [shared file dialog](../ide/as3/FILE_DIALOG.md) uses VFS paths up to 256 characters and masks up to 128 characters excluding a leading `**/`. [Parsing](../ide/dis/app/desktop-file-mask.b) caps brace expansion at 32 alternatives per component. The [service](../ide/dis/app/desktop-file-page.b) admits up to 65,536 entries and 1,024 dirread calls per query to bound memory and traversal. Exceeding these budgets fails the query to prevent incomplete sorting. A 60-row cache bounds one response. Overlong paths are skipped. [Boundary tests](../ide/dis/tests/viewer-files.b) cover 32 and 64 alternatives, 128 and 129 characters, invalid offsets, empty tails and sizes above 4 GiB.
+
 [FRE writeUTF](../flashVM/src/capi/fre_methods.cpp) accepts 65,535 UTF-8 bytes per uint16 prefix. At 65,536 it returns FRE_INVALID_ARGUMENT without modifying the array. Ordinary array and FRE frame budgets apply to writeUTFBytes. [Boundary tests](../flashVM/tests/fre_method_fields.inc).
 
 [Русский](LIMITS.ru.md)

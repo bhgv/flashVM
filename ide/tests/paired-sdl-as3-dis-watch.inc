@@ -108,7 +108,7 @@ static void edit_watch(SDL_Renderer *renderer)
         click(110, 63);
         break;
     case 2:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }

@@ -108,13 +108,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         ++phase;
         chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
     }
-    else if (phase == 8 && pixel(renderer, 660, 283) == 0x293d53)
+    else if (phase == 8 && prompt_visible(renderer))
     {
         ++phase;
         puts("AS3 wide: file dialog opened");
         chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
     }
-    else if (phase == 9 && pixel(renderer, 660, 283) != 0x293d53 && pixel(renderer, 2640, 208) == 0xe18437)
+    else if (phase == 9 && !prompt_visible(renderer) && pixel(renderer, 2640, 208) == 0xe18437)
     {
         ++phase;
         puts("PASS AS3 kept the normal SVG pane beyond x=2048 across full layouts");

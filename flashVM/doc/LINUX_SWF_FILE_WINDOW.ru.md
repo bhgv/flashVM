@@ -1,5 +1,7 @@
 # Файловое окно Linux на SWF
 
+[Общий файловый диалог IDE и плеера](../../ide/as3/FILE_DIALOG.ru.md). Для отдельной сборки задайте FVM_FILE_DIALOG_SOURCES (каталог ide/as3) и FVM_FILE_DIALOG_SDK (каталог tools/native-as3). Скрипт сборки принимает --controls и --sdk.
+
 [English](LINUX_SWF_FILE_WINDOW.md) · [Локальный LOAD](LINUX_FILE_REFERENCE_LOAD.ru.md) · [Локальный SAVE](LINUX_FILE_REFERENCE_SAVE.ru.md) · [Независимые виджеты IDE](../../ide/widgets/README.ru.md)
 
 ## Назначение

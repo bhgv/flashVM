@@ -95,14 +95,14 @@ static void advance(SDL_Renderer *renderer)
         click(847, 84);
         break;
     case 11:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }
         submit_path("/Removed.svg", 1);
         break;
     case 12:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Removed.svg", F_OK) != 0)
+        if (prompt_visible(renderer) || access("Removed.svg", F_OK) != 0)
         {
             return;
         }

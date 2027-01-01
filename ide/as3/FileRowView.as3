@@ -1,0 +1,143 @@
+/* Copyright (c) 2026-2027 bhgv
+ * EN: Shared file row for compact, detail and icon layouts. All cells
+ * display copies. A click always addresses the original unabridged name.
+ * RU: Общая строка таблицы, колонок и значков. Поля выводят копии,
+ * щелчок всегда адресует полное исходное имя.
+ */
+package desktop {
+    import flash.display.Sprite;
+    import flash.text.TextField;
+    import flash.text.TextFormat;
+
+
+    // EN: Retain the four cell labels across sorting and view changes.
+    // RU: Сохранять четыре подписи при смене сортировки и вида.
+    public final class FileRowView extends Sprite {
+        private var labels:* = [];  // EN/RU: Name, type, size, date / имя, тип, размер, дата.
+
+
+        // EN: Create non-interactive text so all events address the row.
+        // RU: Создать неинтерактивный текст, направить события строке.
+        public function FileRowView() {
+            super();
+            this.mouseChildren = false;
+            var cells:* = this.labels;
+            var label:* = null;
+            var format:* = new TextFormat();
+            format.size = 12;
+            for (var i:Number = 0; i < 4; i = i + 1) {
+                label = new TextField();
+                label.defaultTextFormat = format;
+                label.selectable = false;
+                label.mouseEnabled = false;
+                cells.push(label);
+                this.addChild(label);
+            }
+            this.visible = false;
+        }
+
+
+        // EN: Place a label, eliding the middle so an extension remains visible.
+        // RU: Разместить подпись, сокращая середину и оставляя расширение.
+        private function cell(index:Number, value:String, left:Number, top:Number, w:Number, color:Number):void {
+            var labels:* = this.labels;
+            var label:* = labels[index];
+            var limit:Number = Math.max(4, Math.floor((w - 4) / 7.3));
+            var tail:Number = Math.min(7, Math.floor(limit / 2));
+            label.visible = true;
+            label.x = left;
+            label.y = top;
+            label.width = w;
+            label.height = 21;
+            label.textColor = color;
+            label.text = value.length > limit ? value.substr(0,limit-tail-1) + "…" + value.substr(value.length-tail) : value;
+        }
+
+
+        // EN: Draw a folder tab or folded sheet. The file type controls its accent.
+        // RU: Нарисовать папку с язычком или лист с загнутым углом. Цвет зависит от типа.
+        private function icon(ink:*, folder:Boolean, kind:String, x:Number, y:Number, n:Number):void {
+            var model:Boolean = kind == "obj" || kind == "smd" || kind == "stl" || kind == "glb";
+            var picture:Boolean = kind == "png" || kind == "jpg" || kind == "gif" || kind == "jpeg";
+            var color:Number = model ? 0x147d84 : picture ? 0x258456 :
+                kind == "as" || kind == "as3" || kind == "swf" || kind == "b" ? 0x7155ba : 0x447cb6;
+            if (folder) {
+                ink.beginFill(0xc18932);
+                ink.drawRect(x,y+n*0.12,n*0.47,n*0.23);
+                ink.drawRect(x,y+n*0.26,n,n*0.62);
+                ink.endFill();
+                ink.beginFill(0xf1bc52);
+                ink.drawRect(x,y+n*0.36,n,n*0.55);
+                ink.endFill();
+            } else {
+                ink.beginFill(color);
+                ink.moveTo(x+n*0.11,y);
+                ink.lineTo(x+n*0.65,y);
+                ink.lineTo(x+n*0.89,y+n*0.24);
+                ink.lineTo(x+n*0.89,y+n);
+                ink.lineTo(x+n*0.11,y+n);
+                ink.endFill();
+                ink.beginFill(0xffffff,0.65);
+                ink.moveTo(x+n*0.65,y);
+                ink.lineTo(x+n*0.65,y+n*0.24);
+                ink.lineTo(x+n*0.89,y+n*0.24);
+                ink.endFill();
+                if (n < 20) {
+                    ink.beginFill(0xffffff,0.9);
+                    ink.drawRect(x+n*0.26,y+n*0.48,n*0.48,1);
+                    ink.drawRect(x+n*0.26,y+n*0.68,n*0.32,1);
+                    ink.endFill();
+                }
+            }
+        }
+
+
+        // EN: Paint one row with copied fields. Each mode uses the same selection.
+        // RU: Вывести строку по копиям полей. Выделение общее для всех режимов.
+        public function show(row:*, view:Number, w:Number, h:Number, stripe:Boolean, full:Boolean):void {
+            var fields:* = this.labels;
+            var field:* = null;
+            var folder:Boolean = row[4];
+            var marked:Boolean = row[5];
+            var kind:String = row[1];
+            var name:String = row[0];
+            var stamp:String = row[3];
+            var ink:* = this.graphics;
+            var top:Number = Math.floor((h - 20) / 2);
+            var text:Number = marked ? 0x0d4783 : 0x162c42;
+            var meta:Number = marked ? 0x164c87 : 0x465f74;
+            if (folder && name.charAt(name.length - 1) == "/") {
+                name = name.substr(0,name.length-1);
+            }
+            this.visible = true;
+            ink.clear();
+            ink.beginFill(marked ? 0xcbe4ff : stripe && view != 2 ? 0xf3f7fa : 0xffffff);
+            ink.drawRect(0,0,w,h);
+            ink.endFill();
+            if (marked) {
+                ink.beginFill(0x2074c9);
+                ink.drawRect(0,0,3,h);
+                ink.endFill();
+            }
+            for (var i:Number = 1; i < 4; i = i + 1) {
+                field = fields[i];
+                field.visible = false;
+            }
+            if (view == 2) {
+                this.icon(ink,folder,kind.toLowerCase(),Math.floor(w/2)-21,7,42);
+                if (!folder) {
+                    this.cell(1,kind.toUpperCase().substr(0,4),Math.floor(w/2)-13,22,32,0xffffff);
+                }
+                this.cell(0,name,6,52,w-10,text);
+            } else {
+                this.icon(ink,folder,kind.toLowerCase(),7,Math.floor(h/2)-8,16);
+                this.cell(0,name,28,top,view == 1 ? w-36 : w-361,text);
+                if (view == 0) {
+                    this.cell(1,kind,w-327,top,74,meta);
+                    this.cell(2,folder ? "" : row[2],w-248,top,105,meta);
+                    this.cell(3,full ? stamp : stamp.substr(0,10),w-137,top,135,meta);
+                }
+            }
+        }
+    }
+}

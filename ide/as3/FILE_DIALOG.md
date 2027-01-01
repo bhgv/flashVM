@@ -1,0 +1,36 @@
+# Shared file dialog
+
+[Русский](FILE_DIALOG.ru.md) · [IDE](README.md) · [3D viewer](../tutorials/viewer-3d.md) · [Linux player](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.md)
+
+Press **Ctrl+O** to open or **Ctrl+Shift+S** to save under a different name. In **Files → 3D viewer**, press **Open…**. Both routes use the same [FileDialog](FileDialog.as3). Image import, SWF export, frame script load and save also use this control. AVM1 and AVM2 movies using FileReference with the default Linux adapter see the same component.
+
+## Selecting a file
+
+1. Click a folder or type an absolute directory and press **Go**. **Up** opens the parent and **Root** returns to the VFS root.
+2. Type a mask to update the results as you type. **Subfolders** extends the search down the tree. **All files** resets user filtering and recursion. The caller still enforces its format checks.
+3. Choose **Details**, **Columns** or **Icons**. Click a heading to sort all matches by name, type, byte count or modification time. Click again to reverse. Directories stay first. Toggle **Date and time** to show just the date. IDE dates are UTC. The Linux player uses local time.
+4. Scroll with the wheel, thumb, middle mouse drag, two fingers or Page Up / Page Down. In the IDE **Ctrl+L** and **Ctrl+F** select the address and mask text. **Tab** switches fields.
+5. Click an entry to see its complete path even when its label is shortened. Confirm the operation. For a new file, type the full path. **Esc** cancels.
+
+| IDE example | Matches |
+| --- | --- |
+| `*.{obj,stl,smd}` | All three model formats |
+| `/models/boat?.obj` | One character between boat and the dot |
+| `/art/part[1-3]/*.{png,jpg}` | Images in three directories |
+| `/src/**/*.as[23]` | Scripts in src and its descendants |
+
+Masks match the whole name, folding ASCII and Russian letters. A leading `**/` enables descent. Each ordinary intermediate component consumes one level. Press **Go** or Enter to apply an address mask. Ordinary name filtering leaves folders available for navigation. Icons show file categories and extensions. Content thumbnails remain open.
+
+## Reusing the control
+
+[WorkspaceFiles](WorkspaceFiles.as3) uses a [background request](WorkspaceFileJob.as3) to `/ide-source`. The [DisVM service](../dis/app/desktop-file-page.b) sorts records and returns the match count. One active and one latest pending request bound work during typing. Closing invalidates late replies. Editor operations keep the original ticket and receive the exact path. The viewer requests a copied model at that path. The root listing omits IDE endpoints and service mounts. A mount path can still be entered directly.
+
+The [Linux adapter](../../flashVM/frontend/linux/chooser/FileWindow.as) forwards commands to the private host. New callers provide a snapshot through `snapshot()` and an `edit(key,value)` handler. The layout, [rows](FileRowView.as3) and [scrolling](FileScroll.as3) are shared. The separate IDE presentation explicitly started with `--as2` still uses its legacy AVM1 code.
+
+Rebuild and install `desktop-ide.dis` and `desktop-view-as3.swf` together. The AS3 installer names this movie `desktop-view.swf`. The Linux player embeds its movie during the build.
+
+## Verification
+
+For the [paired test](../tests/check_as3_file_dialog.py), link a Linux test copy of flashvm_styx_player with the [event fixture](../tests/paired-sdl-as3-file-dialog.c) and `-Wl,--wrap=SDL_RenderPresent`. Pass `--disvm`, `--player`, `--movie` and `--font`. Supply the companion modules beside DisVM, the desktop movie and a font covering Cyrillic. The test selects a model by mouse, checks the rendered sail, opens a source and compares the bytes after Save As in both VM modes.
+
+[Limits](../../docs/LIMITS.md) · [Directory tests](../tests/check_viewer_files.py) · [SWF events](../tests/check_viewer_dialog.py) · [Paired VM test](../tests/check_as3_file_dialog.py)

@@ -89,7 +89,7 @@ static void advance(SDL_Renderer *renderer)
         click(110, 63);
         break;
     case 2:
-        if (pixel(renderer, 660, 283) != 0x293d53) { return; }
+        if (!prompt_visible(renderer)) { return; }
         submit_path("/console.b", 0);
         break;
     case 3:

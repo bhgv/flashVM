@@ -470,7 +470,7 @@ static void figures(SDL_Renderer *renderer)
         click(110, 125);
         break;
     case 28:
-        if (pixel(renderer, 660, 283) != 0x293d53)
+        if (!prompt_visible(renderer))
         {
             return;
         }

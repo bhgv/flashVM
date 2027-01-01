@@ -133,7 +133,7 @@ static void advance(SDL_Renderer *renderer)
         submit_path("/Saved.svg", 1);
         break;
     case 8:
-        if (pixel(renderer, 660, 283) == 0x293d53 || access("Saved.svg", F_OK) != 0) { return; }
+        if (prompt_visible(renderer) || access("Saved.svg", F_OK) != 0) { return; }
         puts("PASS AS3 saved the object edit from native menus");
         click(25, 61);
         break;

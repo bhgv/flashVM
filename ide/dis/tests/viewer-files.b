@@ -26,6 +26,65 @@ init(nil: ref Draw->Context, nil: list of string)
     if (files == nil) {
         raise "fail: file module";
     }
+    for (order := 0; order < 9; order++) {
+        query := "@" + string order + "\n@BASE@/ranked";
+        if (order == 8) {
+            query = "@0{ЁЖИК,entry [1]?}.{obj,smd}\n@BASE@/ranked";
+        }
+        offsets := array[] of {0, 30, 60, 90, 150};
+        for (k := 0; k < len offsets; k++) {
+            offset := offsets[k];
+            got := viewerlist(sys, query, offset);
+            expected := viewerread(sys, files, "@BASE@/expected/" + string order + "-" + string offset);
+            if ("k" + got != expected) {
+                sys->print("order=%d offset=%d\n%s\nexpected\n%s\n", order, offset, got, expected);
+                raise "fail: ranked page";
+            }
+        }
+    }
+    if (viewerlist(sys, "@8*\n@BASE@/ranked", 0) != "!" ||
+        viewerlist(sys, "@0{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}\n@BASE@/ranked", 0) != "!" ||
+        viewerlist(sys, "@0*\n@BASE@/ranked", ViewerMaxOffset+1) != "!" ||
+        viewerlist(sys, "@0*\n@BASE@/ranked", -1) != "!" ||
+        viewerlist(sys, "@0*\n@BASE@/../ranked", 0) != "!" ||
+        !viewermatch(viewermasks("*.o[!x]j"), "Space name.OBJ") ||
+        viewermatch(viewermasks("*.o[!b]j"), "Space name.OBJ") ||
+        !viewermatch(viewermasks("*[0-9]?*c"), "ab3 c")) {
+        raise "fail: ranked arguments or masks";
+    }
+    if (!fileendpoint("ide-analysis-8") || !fileendpoint("ide-debug-state") ||
+        !fileendpoint("ide-compile-frame") || !fileendpoint("ide-link-scene") ||
+        !fileendpoint("rpc/") || !fileendpoint("fonts/") || !fileendpoint("ide-assets/") ||
+        !fileendpoint(".channels") || !fileendpoint(".execctl") || !fileendpoint(".varref") ||
+        fileendpoint("fonts") || fileendpoint("rpc.obj") || !fileendpoint("ide-source") || fileendpoint("ide-analysis-8.as") || fileendpoint("ide-test.obj")) {
+        raise "fail: reserved endpoints";
+    }
+    longest := "";
+    for (length := 0; length < ViewerMaskLimit; length++) {
+        longest += "?";
+    }
+    wide := ref ViewerItem("wide.obj", "obj", big 1 << 33, 1709210096, 0);
+    narrow := ref ViewerItem("narrow.obj", "obj", big 31, 1709210096, 0);
+    if (len viewermasks("{a,b}{a,b}{a,b}{a,b}{a,b}") != ViewerMaskChoices ||
+        viewermasks(longest) == nil || viewermasks(longest+"?") != nil ||
+        !viewerearlier(narrow, wide, 4) || !viewerearlier(wide, narrow, 5) ||
+        viewerpage(sys, array[] of {wide}, 1, 0, 4, 1) != "1\nwide.obj\tobj\t8589934592\t2024-02-29 12:34\n") {
+        raise "fail: wildcard limits or 64-bit size";
+    }
+    sys->print("PASS 45 sorted VFS pages, byte counts, UTC, masks and query bounds\n");
+    nested := viewerlist(sys, "@0**/sh?p.{obj,stl}\n@MODEL_DIR@", 0);
+    if (nested != "2\nchild/deeper/ship.OBJ\tobj\t7\t2024-02-29 12:34\nchild/ship.obj\tobj\t7\t2024-02-29 12:34\n" ||
+        viewerread(sys, files, "@MODEL_DIR@/child/deeper/ship.OBJ") != "kv 1 2 3") {
+        sys->print("unexpected recursive page: %s\n", nested);
+        raise "fail: recursive file query";
+    }
+    if (viewerlist(sys, "@0ch[iu]ld/deep*/sh?p.{obj,stl}\n@MODEL_DIR@", 0) !=
+        "1\nchild/deeper/ship.OBJ\tobj\t7\t2024-02-29 12:34\n" ||
+        viewerlist(sys, "@0**/ch*/ship.obj\n@MODEL_DIR@", 0) != nested ||
+        viewerlist(sys, "@0ch*/../*.obj\n@MODEL_DIR@", 0) != "!" ||
+        viewerlist(sys, "@0ch*//*.obj\n@MODEL_DIR@", 0) != "!") {
+        raise "fail: wildcard directory segments";
+    }
     first := viewerlist(sys, "@MODEL_DIR@", 0);
     second := viewerlist(sys, "@MODEL_DIR@", 10);
     if (len first < 2 || len second < 2 || first[0:2] != "1\n" || second[0:2] != "0\n") {

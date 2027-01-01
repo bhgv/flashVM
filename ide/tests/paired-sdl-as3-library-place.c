@@ -73,11 +73,11 @@ static void advance(SDL_Renderer *renderer)
     {
         click(847, 84);
     }
-    else if (phase == 15 && pixel(renderer, 660, 283) == 0x293d53)
+    else if (phase == 15 && prompt_visible(renderer))
     {
         submit_path("/Placed.svg", 1);
     }
-    else if (phase == 16 && pixel(renderer, 660, 283) != 0x293d53 && access("Placed.svg", F_OK) == 0)
+    else if (phase == 16 && !prompt_visible(renderer) && access("Placed.svg", F_OK) == 0)
     {
         puts("PASS AS3 placed a library bitmap and replayed its history");
         close_native_window(renderer);

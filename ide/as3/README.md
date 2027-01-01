@@ -1,5 +1,7 @@
 # Dis IDE AS3 presentation
 
+[Shared IDE and player file dialog](FILE_DIALOG.md)
+
 [Learn ActionScript 3 from scratch](course/README.md)
 
 [Русский](README.ru.md) · [Migration roadmap](ROADMAP.md) · [Find across files](SEARCH.md)

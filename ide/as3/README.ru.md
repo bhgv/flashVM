@@ -1,5 +1,7 @@
 # Интерфейс Dis IDE на AS3
 
+[Общий файловый диалог IDE и плеера](FILE_DIALOG.ru.md)
+
 [Курс ActionScript 3 с нуля](course/README.ru.md)
 
 [English](README.md) · [Дорожная карта переноса](ROADMAP.ru.md) · [Найти в файлах](SEARCH.ru.md)

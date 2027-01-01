@@ -11,10 +11,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 WORKSPACE = HERE.parents[3]
 IDE = WORKSPACE / "ide/as3"
-sys.path.insert(0, str(WORKSPACE / "tools/native-as3"))
-sys.path.insert(0, str(IDE.parent))
-from movie import compile_movie
-from build_as3_view import desktop_skin
+
 
 
 def source():
@@ -28,12 +25,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--controls", type=Path, default=IDE)
+    parser.add_argument("--sdk", type=Path, default=WORKSPACE / "tools/native-as3")
     args = parser.parse_args()
-    skin = desktop_skin(IDE.parent / "assets/fvm-welcome.svg", (IDE / "DesktopSkin.as3").read_text(encoding="utf-8"))
-    dependencies = [("ToolbarButton.as3", (IDE / "ToolbarButton.as3").read_text(encoding="utf-8")),
-                    ("DesktopSkin.as3", skin),
-                    ("FileRowView.as3", (HERE / "FileRowView.as").read_text(encoding="utf-8")),
-                    ("FileScroll.as3", (HERE / "FileScroll.as").read_text(encoding="utf-8"))]
+    sys.path.insert(0, str(args.sdk.resolve()))
+    from movie import compile_movie
+    dependencies = [(name, (args.controls / name).read_text(encoding="utf-8"))
+                    for name in ("FileRowView.as3", "FileScroll.as3", "FileDialog.as3")]
     with tempfile.TemporaryDirectory() as work:
         data = compile_movie(args.compiler, Path(work), "FileWindow", source(), dependencies, 820, 560)
     args.output.mkdir(parents=True, exist_ok=True)

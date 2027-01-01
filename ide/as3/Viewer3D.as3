@@ -104,7 +104,7 @@ package desktop {
             this.button(480, 399, 128);
             var picker:* = null;
             if (!this.standalone) {
-                picker = new ViewerFileDialog(this.loadFile);
+                picker = new WorkspaceFiles(this.loadFile);
                 this.picker = picker;
                 this.addChild(picker);
             }

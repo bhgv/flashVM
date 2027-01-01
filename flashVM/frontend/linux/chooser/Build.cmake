@@ -3,11 +3,13 @@
 # RU: Собирать доверенное файловое окно компилятором AS3 рабочего дерева на машине сборки.
 find_package(PythonInterp 3 REQUIRED)
 get_filename_component(chooser_workspace "${PROJECT_SOURCE_DIR}/.." ABSOLUTE)
-set(chooser_root "${chooser_workspace}/ide/as3")
+set(FVM_FILE_DIALOG_SOURCES "${chooser_workspace}/ide/as3" CACHE PATH "Shared AS3 file dialog controls")
+set(chooser_root "${FVM_FILE_DIALOG_SOURCES}")
 set(chooser_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/chooser")
-set(chooser_sdk "${chooser_workspace}/tools/native-as3")
-if(NOT EXISTS "${chooser_root}/ToolbarButton.as3" OR NOT EXISTS "${chooser_sdk}/movie.py")
-  message(FATAL_ERROR "Linux chooser requires the IDE AS3 sources and native AS3 compiler from the workspace")
+set(FVM_FILE_DIALOG_SDK "${chooser_workspace}/tools/native-as3" CACHE PATH "Native AS3 host build SDK")
+set(chooser_sdk "${FVM_FILE_DIALOG_SDK}")
+if(NOT EXISTS "${chooser_root}/FileDialog.as3" OR NOT EXISTS "${chooser_sdk}/movie.py")
+  message(FATAL_ERROR "Specify FVM_FILE_DIALOG_SOURCES and FVM_FILE_DIALOG_SDK for the shared SWF window")
 endif()
 
 include("${chooser_sdk}/External.cmake")
@@ -16,14 +18,11 @@ fvm_native_as3_host(chooser_compiler chooser_compiler_target)
 add_custom_command(OUTPUT "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf"
   COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_LIST_DIR}/build.py"
     --compiler "${chooser_compiler}" --output "${chooser_dir}"
+    --controls "${chooser_root}" --sdk "${chooser_sdk}"
   DEPENDS "${CMAKE_CURRENT_LIST_DIR}/build.py" "${CMAKE_CURRENT_LIST_DIR}/FileWindow.as"
-    "${CMAKE_CURRENT_LIST_DIR}/FileRowView.as" "${CMAKE_CURRENT_LIST_DIR}/FileScroll.as"
-    "${chooser_sdk}/movie.py" "${chooser_compiler}" ${chooser_compiler_target}
-    "${chooser_root}/ToolbarButton.as3"
-    "${chooser_root}/DesktopSkin.as3" "${chooser_workspace}/ide/build_as3_view.py"
-    "${chooser_workspace}/ide/build_tutorials.py" "${chooser_workspace}/ide/assets/fvm-welcome.svg"
-    "${chooser_workspace}/ide/assets/vector-tools.svg"
-    "${chooser_workspace}/ide/as2/desktop-paired-svg-toolbar-icons.as" VERBATIM)
+    "${chooser_root}/FileRowView.as3" "${chooser_root}/FileScroll.as3"
+    "${chooser_root}/FileDialog.as3"
+    "${chooser_sdk}/movie.py" "${chooser_compiler}" ${chooser_compiler_target} VERBATIM)
 add_custom_target(fvm_file_window DEPENDS "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf")
 add_dependencies(flashvm_player_host fvm_file_window)
 

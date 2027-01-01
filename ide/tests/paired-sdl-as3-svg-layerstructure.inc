@@ -20,7 +20,7 @@ static void advance_layerstructure(SDL_Renderer *renderer)
     }
     const int front = has_fill(renderer, 0xe04444);
     const int back = has_fill(renderer, 0x245ac4);
-    const int modal = pixel(renderer, 660, 283) == 0x293d53;
+    const int modal = prompt_visible(renderer);
     if (step < 14 && !getenv("FVM_PAIRED_TEST_REOPEN_STRUCTURE") && !back)
     {
         return;

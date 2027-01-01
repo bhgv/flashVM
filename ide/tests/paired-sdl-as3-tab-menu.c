@@ -44,7 +44,7 @@ static void advance(SDL_Renderer *renderer)
     const unsigned first = pixel(renderer, 211, 44);
     const unsigned second = pixel(renderer, 319, 44);
     const unsigned third = pixel(renderer, 425, 44);
-    const int dialog = pixel(renderer, 660, 283) == 0x293d53;
+    const int dialog = prompt_visible(renderer);
     const int confirm = pixel(renderer, 870, 52) == 0x293d53;
     const unsigned trigger = pixel(renderer, 106, 44);
     const int menu_ready = trigger == 0xf6f9fc || trigger == 0xe9f3fb;

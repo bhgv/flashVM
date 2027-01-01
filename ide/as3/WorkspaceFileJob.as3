@@ -3,7 +3,7 @@
  * RU: Читать копии данных VFS вне потока интерфейса через типизированный порт.
  */
 package desktop {
-    public final class ViewerFileJob {
+    public final class WorkspaceFileJob {
 
 
         // EN: Send one request without an editor identity. Reply owns a copy of the

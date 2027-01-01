@@ -15,7 +15,7 @@ static void advance(SDL_Renderer *renderer)
     static int step; /* Ordered replay state on the SDL owner thread. */
     const char *expected = getenv("FVM_AS3_RECENT_CONTENTS");
     const int card = pixel(renderer, 625, 519) == 0x293d53;
-    const int modal = pixel(renderer, 660, 283) == 0x293d53;
+    const int modal = prompt_visible(renderer);
     int x, y;
     switch (step)
     {

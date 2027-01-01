@@ -92,7 +92,7 @@ package {
             var menu:* = new DesktopMenu();
             menu.install(this, [this.filesButton, this.buildButton, this.helpButton]);
             this.popup = menu;
-            var dialog:* = new WorkspaceDialog();
+            var dialog:* = new WorkspaceDialog(this.finishDialog);
             this.dialog = dialog;
             this.addChild(dialog);
             this.confirmation = layout.confirmation;
@@ -606,6 +606,11 @@ package {
             var movie:* = this.movie;
             var gesture:* = this.gesture;
             var layout:* = this.layout;
+            var dialog:* = this.dialog;
+            if (this.fileTicket != "" && dialog.fileKey(event.keyCode)) {
+                event.preventDefault();
+                return;
+            }
             if (menu.debugRail.helpKey(event, this.terminal)) {
                 return;
             }
@@ -851,6 +856,8 @@ package {
             var dialog:* = this.dialog;
             var gesture:* = this.gesture;
             var help:Number = menu.helpTurn();
+            var files:Number = dialog.fileTurn();
+            help = files < 0 ? help : help < 0 ? files : Math.min(help,files);
             var modal:Boolean = this.fileTicket != "" || confirm.visible || menu.expanded();
             var next:* = tools.nextTurn(menu.debugRail, movie, port,
                 modal, dialog.takePreview() || cameraChanged || selectedRetainedTab || this.redraw || help == 0,

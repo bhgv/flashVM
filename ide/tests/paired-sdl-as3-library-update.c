@@ -14,7 +14,7 @@ static void advance(SDL_Renderer *renderer)
 {
     static int phase; /* EN/RU: Last replay transition / последний шаг сценария. */
     const unsigned int art = pixel(renderer, 197, 115);
-    const int prompt = pixel(renderer, 660, 283) == 0x293d53;
+    const int prompt = prompt_visible(renderer);
     if (phase == 0 && art == 0x229955 && pixel(renderer, 555, 51) == 0xffcb71)
     {
         click(712, 43);

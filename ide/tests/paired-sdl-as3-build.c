@@ -54,7 +54,7 @@ static void dependency(int x, int y, const char *expression)
  * RU: Допускать нажатие очередной команды после появления предыдущего результата. */
 static void advance(SDL_Renderer *renderer)
 {
-    const unsigned int modal = pixel(renderer, 660, 283);
+    const int modal = prompt_visible(renderer);
     const unsigned int build = pixel(renderer, 220, 100);
     int x, y, inactive_x, inactive_y;
     switch (step)
@@ -68,7 +68,7 @@ static void advance(SDL_Renderer *renderer)
         click(110, 63);
         break;
     case 2:
-        if (modal != 0x293d53) { return; }
+        if (!modal) { return; }
         submit_path("/Project.as3", 0);
         break;
     case 3:
@@ -80,11 +80,11 @@ static void advance(SDL_Renderer *renderer)
         click(110, 63);
         break;
     case 5:
-        if (modal != 0x293d53) { return; }
+        if (!modal) { return; }
         submit_path("/project/price.as3", 0);
         break;
     case 6:
-        if (modal == 0x293d53 || !title(renderer, 0x4b657d, &x, &y) ||
+        if (modal || !title(renderer, 0x4b657d, &x, &y) ||
             !source_visible(renderer, x, y) || !title(renderer, 0x3d5369, &inactive_x, &inactive_y)) { return; }
         dependency(x, y, "value +");
         click(inactive_x, inactive_y);

@@ -122,6 +122,15 @@ static void edit(FVM_FileWindow *panel, const char *key, const char *value)
     {
         panel->edit_mask = !strcmp(value, "mask");
     }
+    else if (!strcmp(key, "unfilter"))
+    {
+        /* EN: Clear both typed patterns, preserving the caller's file filters.
+         * RU: Снять обе введённые маски, сохранив фильтры вызывающего приложения. */
+        panel->mask[0] = 0;
+        panel->address_mask[0] = 0;
+        panel->recursive = panel->edit_mask = 0;
+        reload_search(panel);
+    }
     else if (!strcmp(key, "go"))
     {
         navigate(panel);
@@ -164,6 +173,11 @@ static void edit(FVM_FileWindow *panel, const char *key, const char *value)
                 }
             }
         }
+    }
+    else if (!strcmp(key, "root"))
+    {
+        strcpy(panel->path, "/");
+        navigate(panel);
     }
     else if (!strcmp(key, "parent") && strlen(panel->directory) > 1)
     {

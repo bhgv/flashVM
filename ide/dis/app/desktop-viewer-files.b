@@ -30,6 +30,10 @@ viewerentry(entry: Sys->Dir): string
 }
 
 
+include "desktop-file-mask.b";
+include "desktop-file-page.b";
+
+
 # EN: Read a page from the VFS namespace. The FD belongs to the service call
 # and is released on return. A leading 1 indicates another page, 0 the end,
 # and ! a refusal. Offset counts admitted entries, including directories.
@@ -38,6 +42,9 @@ viewerentry(entry: Sys->Dir): string
 # Смещение считает принятые записи, включая каталоги.
 viewerlist(sys: Sys, path: string, offset: int): string
 {
+    if (len path > 0 && path[0] == '@') {
+        return viewerranked(sys, path, offset);
+    }
     if (!chooserpath(path) || offset < 0 || offset > ViewerMaxOffset) {
         return "!";
     }

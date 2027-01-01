@@ -1,0 +1,157 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Exercise the real chooser with a deterministic read-only worker.
+ * RU: Проверить настоящий диалог с детерминированным потоком чтения.
+ */
+package {
+    import desktop.WorkspaceFiles;
+    import desktop.WorkspaceDialog;
+    import flash.display.Sprite;
+    import flash.events.Event;
+    import flash.events.KeyboardEvent;
+    import flash.events.MouseEvent;
+
+
+    // EN: Dispatch ordinary SWF events and inspect text in the visible controls.
+    // RU: Передать события SWF и прочитать текст видимых элементов.
+    public final class DesktopView extends Sprite {
+
+
+        // EN: Show the real dialog and drive controls at their display-list indices.
+        // RU: Открыть настоящий диалог и управлять кнопками по индексам списка отображения.
+        public function DesktopView() {
+            super();
+            var dialog:* = new WorkspaceFiles(this.loaded);
+            this.addChild(dialog);
+            dialog.open(false);
+            this.flush(dialog);
+            this.inspect(dialog);
+            var ui:* = dialog.view;
+            ui.dispatchEvent(new MouseEvent("mouseWheel",true,false,0,0,null,false,false,false,false,-1));
+            this.flush(dialog);
+            this.inspect(dialog);
+            this.click(dialog,11);
+            this.inspect(dialog);
+            this.click(dialog,11);
+            var cells:* = ui.rows;
+            this.click(dialog,5);
+            trace("column " + cells[10].x + " " + cells[10].y);
+            this.click(dialog,6);
+            trace("icon " + cells[5].x + " " + cells[5].y);
+            this.click(dialog,4);
+            this.click(dialog,9);
+            this.inspect(dialog);
+            this.click(dialog,9);
+            this.inspect(dialog);
+            var path:* = ui.address;
+            var filterBox:* = ui.filterBox;
+            path.text = "/models/s[ae]t?/mesh*.{obj,smd}";
+            this.click(dialog,2);
+            this.inspect(dialog);
+            trace("address " + path.text + " " + filterBox.text);
+            path.text = "/models/**/*.obj";
+            path.dispatchEvent(new KeyboardEvent("keyDown",true,true,0,13));
+            this.flush(dialog);
+            this.inspect(dialog);
+            trace("recursive " + filterBox.text);
+            path.text = "/models/*.obj";
+            this.click(dialog,14);
+            this.inspect(dialog);
+            trace("mask " + filterBox.text);
+            filterBox.text = "*.stl";
+            filterBox.dispatchEvent(new Event("change"));
+            dialog.turn();
+            filterBox.text = "*.obj";
+            filterBox.dispatchEvent(new Event("change"));
+            this.flush(dialog);
+            this.inspect(dialog);
+            this.click(dialog,5);
+            this.click(dialog,6);
+            var rows:* = ui.rows;
+            var row:* = rows[0];
+            row.dispatchEvent(new Event("click"));
+            trace("path " + path.text);
+            this.click(dialog,14);
+            trace("visible " + dialog.visible);
+            dialog.open(true);
+            dialog.turn();
+            ui = dialog.view;
+            path = ui.address;
+            path.dispatchEvent(new KeyboardEvent("keyDown",true,true,0,27));
+            this.flush(dialog);
+            trace("escape " + dialog.visible);
+            var workspace:* = new WorkspaceDialog(this.finish);
+            this.workspace = workspace;
+            this.addChild(workspace);
+            var modes:* = [1,2,8,16,17,18];
+            for (var i:Number = 0; i < modes.length; i = i+1) {
+                workspace.publish("","01234567",modes[i],"/test.txt");
+                workspace.fileTurn();
+                workspace.fileTurn();
+                dialog = workspace.files;
+                ui = dialog.view;
+                filterBox = ui.filterBox;
+                trace("operation " + workspace.mode + "|" + filterBox.text);
+                this.click(dialog,14);
+                workspace.publish("01234567","",0,"");
+            }
+            workspace.publish("","01234567",1,"");
+            workspace.fileKey(27);
+            workspace.publish("01234567","",0,"");
+        }
+
+
+        private var workspace:*; // EN/RU: Ticket owner / владелец билета.
+
+
+        // EN: Inspect the original correlated wire for each editor operation.
+        // RU: Проверить исходное сообщение с билетом каждой операции редактора.
+        private function finish(accept:Boolean):void {
+            var owner:* = this.workspace;
+            var sources:* = {vectors:null};
+            var wire:String = owner.request("01234567",false,accept,sources,1);
+            trace(accept ? wire.substr(29) : "cancel " + wire.substr(21,8));
+        }
+
+
+        // EN: Advance the owner's queued, running and completion phases.
+        // RU: Пройти постановку в очередь, ожидание и завершение на владельце.
+        private function flush(dialog:*):void {
+            dialog.turn();
+            dialog.turn();
+            dialog.turn();
+        }
+
+
+        // EN: Activate a visible control by index and allow its reply to arrive.
+        // RU: Нажать на элемент по индексу и дождаться ответа.
+        private function click(dialog:*, index:Number):void {
+            var ui:* = dialog.view;
+            var buttons:* = ui.actions;
+            var button:* = buttons[index];
+            button.dispatchEvent(new Event("click"));
+            this.flush(dialog);
+        }
+
+
+        // EN: Inspect the first row as painted by the production dialog.
+        // RU: Проверить первую строку, подготовленную штатным диалогом.
+        private function inspect(dialog:*):void {
+            var ui:* = dialog.view;
+            var rows:* = ui.rows;
+            var row:* = rows[0];
+            var name:* = row.getChildAt(0);
+            var kind:* = row.getChildAt(1);
+            var size:* = row.getChildAt(2);
+            var date:* = row.getChildAt(3);
+            trace(name.text + "|" + kind.text + "|" + size.text + "|" + date.text);
+        }
+
+
+        // EN: Acknowledge a successful model copy and verify exact values in the trace.
+        // RU: Подтвердить загрузку модели и проверить точные значения в трассе.
+        private function loaded(path:String, model:String):Boolean {
+            trace("load " + path + " " + model);
+            return true;
+        }
+    }
+}
