@@ -96,7 +96,7 @@ int transfer_at(void *state, unsigned access, uint64_t offset, void *bytes, size
 {
     Callback *callback = static_cast<Callback *>(state);
     FVM_Context *context = callback->context;
-    if (size > UINT_MAX || size > SIZE_MAX / sizeof(FVM_Value))
+    if (size > UINT_MAX || size > static_cast<size_t>(-1) / sizeof(FVM_Value))
     {
         return 0;
     }

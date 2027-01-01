@@ -41,7 +41,7 @@ struct FVM_Stage3DHostState
      * RU: Не повторять номера; при исчерпании использовать сравнение байтов. */
     uint64_t next_preview_revision()
     {
-        return preview_revision == UINT64_MAX ? 0 : ++preview_revision;
+        return preview_revision == static_cast<uint64_t>(-1) ? 0 : ++preview_revision;
     }
 
 
@@ -55,7 +55,7 @@ struct FVM_Stage3DHostState
              * RU: Маленький bitmap не должен получить большой буфер. */
             release_preview_rgba();
             preview_rgba.resize(bytes);
-            if (preview_rgba_growths != SIZE_MAX)
+            if (preview_rgba_growths != static_cast<size_t>(-1))
             {
                 ++preview_rgba_growths;
             }

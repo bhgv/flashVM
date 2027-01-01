@@ -5,6 +5,10 @@
 #include "egl_shared.hpp"
 #include "egl_private.hpp"
 
+/* EN: GL_TIMEOUT_IGNORED is all ones. Avoid the ULL suffix in GLES headers under strict C++98.
+ * RU: Все биты GL_TIMEOUT_IGNORED равны единице. В строгом C++98 избегаем суффикса ULL. */
+static const GLuint64 ServerWaitForever = static_cast<GLuint64>(-1);
+
 
 /* EN/RU: See egl_shared.hpp / См. egl_shared.hpp. */
 bool fvm_egl_host_current(const FvmEgl *owner)
@@ -48,7 +52,7 @@ bool fvm_egl_producer_enter(FvmEgl *owner)
         owner->releaseSync(fence);
         return false;
     }
-    owner->wait(fence, 0, GL_TIMEOUT_IGNORED);
+    owner->wait(fence, 0, ServerWaitForever);
     owner->releaseSync(fence);
     if (owner->gl.glGetError() != GL_NO_ERROR)
     {
@@ -77,7 +81,7 @@ bool fvm_egl_producer_leave(FvmEgl *owner)
         }
         return false;
     }
-    owner->wait(fence, 0, GL_TIMEOUT_IGNORED);
+    owner->wait(fence, 0, ServerWaitForever);
     owner->releaseSync(fence);
     return true;
 }

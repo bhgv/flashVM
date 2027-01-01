@@ -151,8 +151,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, int policy, const char
         ok = ok && host.preview_rgba.size() == 4 && host.preview_rgba.capacity() == 4 &&
             host.preview_rgba_growths == growths+2;
         host.release_preview_rgba();
-        host.preview_revision = UINT64_MAX-1;
-        ok = ok && host.next_preview_revision() == UINT64_MAX &&
+        host.preview_revision = static_cast<uint64_t>(-1)-1;
+        ok = ok && host.next_preview_revision() == static_cast<uint64_t>(-1) &&
             host.next_preview_revision() == 0 && host.next_preview_revision() == 0;
     }
     if (!ok)

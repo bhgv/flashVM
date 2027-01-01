@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3034 · R17.** [C++98 fence and cache limits](MODEL_TEXTURE.md). Keep all bits set in GPU waits and saturated counters on targets with missing or incompatible SDK macros.
+
 **0.3033 · R54.** [Live DisVM input filters](STYX_RPC_PLAYER_INPUT.md). Switch the active keyboard, mouse and touch subset within the launch grant, including across pause and resume.
 
 **0.3032 · R17.** [Direct SDL presentation in the AS3 viewer](MODEL_TEXTURE.md). A shared EGL context can put the mesh between the desktop and overlapping controls.

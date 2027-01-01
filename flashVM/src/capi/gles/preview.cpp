@@ -136,7 +136,7 @@ bool geometry(const FvmGl *gl, FvmGlesPreview &cache,
         cache.shadow = copy;
         cache.count = count;
         cache.revision = revision;
-        if (cache.geometry_uploads != SIZE_MAX)
+        if (cache.geometry_uploads != static_cast<size_t>(-1))
         {
             ++cache.geometry_uploads;
         }
