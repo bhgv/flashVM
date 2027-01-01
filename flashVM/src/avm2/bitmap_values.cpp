@@ -348,9 +348,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         }
         return raise_error(context, NativeArgumentError, "Invalid BitmapData", BitmapError);
     }
-    if (type == BitmapDataType && core_name(name, "setModel3D"))
+    if (type == BitmapDataType && (core_name(name, "setSkinnedModel3D") ||
+        core_name(name, "poseModel3D") || core_name(name, "setModel3D")))
     {
-        return set_model(target, values.begin(), out);
+        return set_model(target, values.begin(), out, static_cast<unsigned int>(values.size()));
     }
     if (type == BitmapDataType && core_name(name, "drawModelWire3D"))
     {

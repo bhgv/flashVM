@@ -33,4 +33,4 @@ image.setPixel32(1, 0, 64 * 16777216 + 255);
 trace(image.getPixel32(1, 0));
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.getPixel](flash.display.BitmapData.getPixel.md) · [flash.display.BitmapData.setPixel](flash.display.BitmapData.setPixel.md) · [flash.display.BitmapData.transparent](flash.display.BitmapData.transparent.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap.cpp#L646) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#setPixel32%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.getPixel](flash.display.BitmapData.getPixel.md) · [flash.display.BitmapData.setPixel](flash.display.BitmapData.setPixel.md) · [flash.display.BitmapData.transparent](flash.display.BitmapData.transparent.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap_dispatch.inc#L247) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#setPixel32%28%29)

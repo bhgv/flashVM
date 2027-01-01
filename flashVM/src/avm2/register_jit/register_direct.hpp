@@ -21,6 +21,7 @@ struct RegisterDirectSite
     size_t call;    /* Verified property call or zero for local transfers. */
     size_t exit;    /* Fallthrough after consuming the result. */
     size_t branch;  /* Optional second continuation, zero when absent. */
+    unsigned int pairs; /* Bit i joins two numeric sources for argument i. */
     fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
 };
 

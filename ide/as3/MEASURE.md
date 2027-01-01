@@ -1785,6 +1785,17 @@ retained bitmap, so the speedup in contour construction did not carry over
 to presentation. These counters do not isolate the cause of the slower repeat.
 [Implementation and numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03026-numeric-graphics-calls-on-x64)
 
+### v0.3030 · Graphics arguments and source tabs
+
+The frozen editor and v0.3026 VM replay isolates the direct call plan and execution change. Each pair includes 128 warm switches per version and mode. Linux x64 Release medians are in milliseconds before and after the change.
+
+| Pairs | Interpreter | Stack JIT | Register JIT | New register p95 / maximum |
+|---|---|---|---|---|
+| 8 | 7.840 → 9.357 | 9.080 → 8.555 | 8.532 → 8.551 | 21.053 / 58.438 |
+| 3 | 7.111 → 6.939 | 7.375 → 7.966 | 7.820 → 7.442 | 11.484 / 23.681 |
+
+The first run partly overlapped a build. The repeat used a separate CPU set. Across 8448 switches, warm tabs reused cached pixels and showed no consistent gain from [Graphics argument handling](../../flashVM/doc/REGISTER_JIT_ROADMAP.md).
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

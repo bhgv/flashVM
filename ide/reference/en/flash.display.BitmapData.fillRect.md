@@ -34,4 +34,4 @@ image.fillRect(rect, 255 * 16777216 + 65280);
 trace(image.getPixel(1, 1));
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.rectangle](flash.display.BitmapData.rectangle.md) · [flash.display.BitmapData.floodFill](flash.display.BitmapData.floodFill.md) · [flash.display.BitmapData.setPixel32](flash.display.BitmapData.setPixel32.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap.cpp#L588) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#fillRect%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.rectangle](flash.display.BitmapData.rectangle.md) · [flash.display.BitmapData.floodFill](flash.display.BitmapData.floodFill.md) · [flash.display.BitmapData.setPixel32](flash.display.BitmapData.setPixel32.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap_dispatch.inc#L189) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#fillRect%28%29)

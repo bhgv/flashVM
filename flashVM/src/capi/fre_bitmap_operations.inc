@@ -62,6 +62,7 @@ FREResult clone_bitmap(Frame &frame, FVM_ExecutionWorkScope &work, const FVM_Bit
     copy->preview_first_corners = source.preview_first_corners;
     copy->preview_projection.resize(source.preview_projection.size());
     copy->preview_revision = source.preview_revision;
+    copy->skin = source.skin;
     const FREResult stored = frame.store(result, out, true);
     if (stored == FRE_OK)
     {

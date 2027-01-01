@@ -3,6 +3,7 @@
  * RU: Атомарная эталонная отрисовка цвета поверх общей геометрии и AGAL.
  */
 #include "graphics_draw_private.h"
+#include "graphics_program_private.h"
 #include "graphics_acceleration.h"
 #include <limits.h>
 #include "graphics_multisample_private.h"
@@ -71,6 +72,37 @@ FVM_Result fvm_draw_prepare(FvmDrawTarget *target, FVM_GraphicsDevice *device, s
 }
 
 
+/* EN: Match the complete fragment shader once per draw. Other varying
+ * registers must be unwritten so skipping them cannot hide an overflow.
+ * RU: Проверить всю программу фрагмента один раз на вызов. Другие varying
+ * должны оставаться нулевыми, чтобы их пропуск не скрыл переполнение. */
+static int direct_color_program(FVM_GraphicsDevice *device, FVM_GraphicsHandle handle)
+{
+    const DeviceBuffer *entry = fvm_graphics_program_entry(device, handle);
+    const GraphicsProgram *program = entry ? (const GraphicsProgram *)entry->local : NULL;
+    const AgalInstruction *op;
+    unsigned int i;
+    if (!program || !program->ready || program->fragment.count != 1U)
+    {
+        return 0;
+    }
+    op = program->fragment.code;
+    if (op->opcode != AGAL_MOV || op->type != AGAL_OUTPUT || op->reg || op->mask != AGAL_ALL ||
+        op->a.type != AGAL_VARYING || op->a.reg || op->a.indirect || op->a.swizzle != FVM_DRAW_XYZW)
+    {
+        return 0;
+    }
+    for (i = 1; i < FVM_GRAPHICS_AGAL2_VARYINGS; ++i)
+    {
+        if (program->vertex.may_write[i])
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN/RU: Contract/Договор — graphics_draw_private.h. */
 FVM_Result fvm_draw_prepare_targets(FvmDrawTarget *target, FVM_GraphicsDevice *device, size_t count,
     const unsigned long *tokens, unsigned int token_count, unsigned int color_mask,
@@ -99,6 +131,8 @@ FVM_Result fvm_draw_prepare_targets(FvmDrawTarget *target, FVM_GraphicsDevice *d
         return result;
     }
     memset(target->extra_pixels, 0, sizeof(target->extra_pixels));
+    target->direct_color = color_mask == 1U && !target->shader_depth && !target->helper_steps &&
+        !target->derivative_quad && direct_color_program(device, program);
     target->measure = 0;
     target->mrt = NULL;
     target->half_color_mask = 0U;

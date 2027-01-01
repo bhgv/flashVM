@@ -18,7 +18,9 @@ def main():
     parser.add_argument("--disvm", type=Path, required=True, help="Compiler-enabled DisVM with desktop-as3-build.dis")
     parser.add_argument("--runner", type=Path, required=True, help="flashvm_tests_avm2_viewer_rig executable")
     parser.add_argument("--font", type=Path, required=True, help="Prepared Mono font for the IDE controls")
-    parser.add_argument("--gles", action="store_true", help="Require a GLES renderer, including software drivers")
+    rendering = parser.add_mutually_exclusive_group()
+    rendering.add_argument("--series", action="store_true", help="Measure 24 time steps and 24 wrist moves per engine on CPU")
+    rendering.add_argument("--gles", action="store_true", help="Require a GLES renderer, including software drivers")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="viewer-rig-") as directory:
         root = Path(directory)
@@ -26,7 +28,7 @@ def main():
         movie = root / "probe.swf"
         subprocess.run([sys.executable, root / "build_as3_view.py", movie,
                         "--disvm", args.disvm.resolve(), "--embed-viewer-fixtures"], check=True)
-        mode = "--rig-gl" if args.gles else "--rig"
+        mode = "--rig-gl" if args.gles else "--rig-series" if args.series else "--rig"
         subprocess.run([args.runner.resolve(), mode, args.font.resolve(), movie], check=True, timeout=180)
 
 

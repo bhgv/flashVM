@@ -4,6 +4,7 @@
  */
 package {
     import flash.display.Sprite;
+    import flash.display.BitmapData;
     import desktop.RigMesh3D;
     import desktop.ViewerModels;
 
@@ -17,11 +18,46 @@ package {
         // RU: Выполнить проверки поз, отказов, границ и реального примера по порядку.
         public function DesktopView() {
             super();
+            this.palette();
             this.rotated();
             this.boundaries();
             this.wave();
             this.interpolate();
             this.sparse();
+        }
+
+
+        // EN: The bitmap owns a snapshot. Mutation, bad poses, failed replacements
+        // and clearing the original must not damage the clone or its bind coordinates.
+        // RU: Растр владеет снимком. Изменения массивов, отказы и очистка оригинала
+        // не должны портить копию или исходные координаты.
+        private function palette():void {
+            var image:* = new BitmapData(32,32,true,0);
+            var vertices:* = [[-1,-1,0],[1,-1,0],[0,1,0]];
+            var faces:* = [[0,1,2,16711680]];
+            var links:* = [[0,1],[0,0.5,1,0.5],[1,1]];
+            var rest:* = [1,0,0,0,1,0,0,0,1,0,0,0,0,0,0];
+            var moved:* = [1,0,0,0,1,0,0,0,1,0,0,0,1,0,0];
+            var far:* = [1,0,0,0,1,0,0,0,1,0,0,0,8,0,0];
+            var camera:* = [0,0,8,16,16];
+            trace("upload " + image.poseModel3D([rest,rest]) + " " +
+                image.setSkinnedModel3D(vertices,faces,links,[rest,rest]));
+            var copy:* = image.clone();
+            trace("skin reject " + image.setSkinnedModel3D(vertices,faces,[[0,1],[2,1],[0,1]],[rest,rest]) +
+                " " + image.setSkinnedModel3D(vertices,faces,[[0,1],[0,0.5],[0,1]],[rest,rest]) +
+                " " + image.poseModel3D([rest]) + " " + image.poseModel3D([rest,[0]]) +
+                " " + image.poseModel3D([rest,far]));
+            vertices[0] = [100,100,100];
+            links[0] = [91,1];
+            faces[0] = [1,2,99,0];
+            trace("skin move " + image.poseModel3D([moved,moved]) + " " +
+                (image.drawModel3D(camera) > 0) + " " + (image.getPixel32(16,16) == 0) + " " +
+                (image.getPixel32(24,16) != 0));
+            trace("skin clear " + image.setModel3D([],[]) + " " + image.poseModel3D([rest,rest]) +
+                " " + copy.poseModel3D([rest,rest]) + " " + (copy.drawModel3D(camera) > 0) +
+                " " + (copy.getPixel32(16,16) != 0));
+            copy.dispose();
+            image.dispose();
         }
 
 

@@ -181,8 +181,33 @@ static void viewer(SDL_Renderer *renderer)
             step = 9;
             return;
         }
-        click(270, 388);
+        /* EN: Queue a recursive search and enter a cached empty folder in the
+         * same input burst. Cancel during another query, reopen and return home.
+         * RU: Запросить рекурсивный поиск и сразу войти в видимую пустую папку.
+         * При новом запросе закрыть диалог, открыть снова и вернуться в корень. */
+        click(540, 179);
+        click(270, 243);
+        step = 13;
+        return;
+    case 13:
+        if (pixel(renderer, 228, 243) != 0xffffff || pixel(renderer, 228, 384) != 0xffffff) { return; }
+        click(540, 179);
+        click(646, 528);
         break;
+    case 14:
+        if (pixel(renderer, 230, 141) != 0xf6f9fc) { return; }
+        click(248, 142);
+        break;
+    case 15:
+        if (pixel(renderer, 209, 119) != 0xeaf0f6) { return; }
+        click(374, 141);
+        break;
+    case 16:
+        if (pixel(renderer, 228, 384) != 0x147d84) { return; }
+        puts("PASS folder during search, cancel, reopen and root");
+        click(270, 388);
+        step = 4;
+        return;
     case 4:
         if (pixel(renderer, 240, 392) != 0xcbe4ff) { return; }
         click(740, 528);

@@ -13,9 +13,9 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3026
+## Remaining work after v0.3030
 
-1. Pass numeric expression results directly from x64 registers to Graphics.
+1. Extend Graphics arguments to chained arithmetic and results in x64 registers.
    Support receivers beyond local variables. Resume native execution after
    dynamic operations, including nonnumeric keys and indices with side effects.
    Verify exception handlers in the current method and source stops. Reduce
@@ -1795,6 +1795,12 @@ flashvm_tests_avm2_register_callee_bounds --benchmark-graphics-lines
 flashvm_tests_avm2_register_callee_bounds --benchmark-graphics-shapes
 flashvm_tests_avm2_register_callee_bounds --require-register-callee-bounds
 ```
+
+### v0.3030 · Arithmetic in x64 Graphics arguments
+
+The [planner](../src/avm2/register_jit/register_direct_plan.inc) groups coordinate arithmetic with the call. Each of up to eight arguments can include one `+`, `-`, `*` or `/` on two locals or constants. The receiver must be a local. The [native helper](../src/avm2/register_jit/register_direct_runtime.inc) guards numeric inputs and evaluates the expressions without intermediate AVM2 stack values. Strings and dynamic operations retain ordinary execution. Entry boundaries, debugger stops and work accounting still apply.
+
+The [expression test](../tests/avm2_register_graphics.inc) with `--benchmark-graphics-expressions` ran 201 alternating pairs on Linux x64 Release. Median milliseconds were 2.3815 / 2.2590 / 1.1278 for interpreter, stack and register JIT. The previous register median was 1.8211 ms. The paired median speedup was 1.625× with 183 wins. Direct regions rose from 369 to 807 at the same 6304 work units. See the separate [tab measurements](../../ide/as3/MEASURE.md).
 
 ## 2. Establish the shared porting contract
 

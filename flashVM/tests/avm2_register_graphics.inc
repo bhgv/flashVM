@@ -9,6 +9,8 @@
 enum PenCase
 {
     PenLines,        /* Move, line, quadratic and cubic segments. */
+    PenExpressions,  /* Paired local and literal arguments in all four segments. */
+    PenDynamic,      /* A string in a pair must coerce through the original handler. */
     PenShapes,       /* All five compound operations. */
     PenStyles,       /* Both defaults, NaN and a consumed void result. */
     PenRebound,      /* A replacement line handler inside a rectangle. */
@@ -63,7 +65,7 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
     const unsigned char start[] = {0x5d, 1, 0x2c, 5, 0x4f, 1, 1};
     append(code, start);
     const size_t head = code.size();
-    if (test == PenLines || test == PenShapes || test == PenCoerce)
+    if (test <= PenShapes || test == PenCoerce)
     {
         const unsigned char fill[] = {0xd2, 0x4f, 10, 0, 0xd2, 0x24, 42, 0x2f, 1, 0x4f, 11, 2};
         append(code, fill);
@@ -76,6 +78,24 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
             0xd2, 0x62, 4, 0x24, 8, 0x24, 12, 0x24, 12, 0x46, 8, 4, 0x29,
             0xd2, 0x24, 8, 0x24, 12, 0x24, 4, 0x24, 8, 0x24, 0, 0x24, 0, 0x4f, 9, 6};
         append(code, lines);
+    }
+    else if (test == PenExpressions || test == PenDynamic)
+    {
+        /* EN: Same contour as PenLines. Exercise both sides, a mixed layout,
+         * and the extra operand of the last cubic argument.
+         * RU: Контур PenLines с разными порядками операндов, смешанными
+         * аргументами и парой в конце кубической кривой. */
+        unsigned char pairs[] = {
+            0xd2, 0x62, 4, 0x62, 4, 0xa1, 0x24, 0, 0x4f, 6, 2,
+            0xd2, 0x62, 4, 0x24, 0, 0xa1, 0x24, 0, 0x24, 0, 0xa0, 0x4f, 7, 2,
+            0xd2, 0x24, 0, 0x62, 4, 0xa0, 0x24, 8, 0x62, 4, 0x2f, 1, 0xa2,
+                0x62, 4, 0x24, 2, 0xa3, 0x46, 8, 4, 0x29,
+            0xd2, 0x24, 8, 0x24, 12, 0x24, 4, 0x24, 8, 0x24, 0, 0x62, 4, 0x24, 0, 0xa2, 0x4f, 9, 6};
+        if (test == PenDynamic)
+        {
+            pairs[2] = 6;
+        }
+        append(code, pairs);
     }
     else if (test == PenShapes)
     {
@@ -142,7 +162,7 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
             code[code.size() - 6] = 6;
         }
     }
-    if (test == PenLines || test == PenShapes || test == PenCoerce)
+    if (test <= PenShapes || test == PenCoerce)
     {
         const unsigned char end[] = {0xd2, 0x4f, 12, 0};
         append(code, end);
@@ -259,9 +279,9 @@ FVM_Result install_capture(FVM_Context *context, void *data)
 bool verify_pen_pixels(bool require)
 {
     unsigned int rounded_alpha = 0;
-    for (unsigned int primitive = 0; primitive <= 5; ++primitive)
+    for (unsigned int primitive = 0; primitive <= 6; ++primitive)
     {
-        const Bytes swf = pen_movie(primitive ? PenShapes : PenLines, 1, primitive);
+        const Bytes swf = pen_movie(primitive == 6 ? PenExpressions : primitive ? PenShapes : PenLines, 1, primitive);
         PenSurface baseline = PenSurface();
         const Outcome ref = play(swf, Modes[0], 0, install_capture, &baseline);
         const unsigned char *center = baseline.pixels + 4 * (6 * 32 + 8);
@@ -308,7 +328,7 @@ bool verify_graphics_calls(bool require)
         return false;
     }
 #endif
-    const unsigned long entries[] = {7, 8, 4, 0, 0, 3, 0, 1, 0, 3};
+    const unsigned long entries[] = {7, 7, 6, 8, 4, 0, 0, 3, 0, 1, 0, 3};
     for (int id = PenLines; id <= PenVersion; ++id)
     {
         const PenCase test = static_cast<PenCase>(id);

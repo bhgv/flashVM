@@ -253,7 +253,9 @@ package desktop {
                 this.paint(false);
                 this.repaintOwner();
             }
-            return picker == null ? -1 : picker.turn();
+            var delay:Number = picker == null ? -1 : picker.turn();
+            if (delay == 0) { this.repaintOwner(); }
+            return delay;
         }
 
 
@@ -350,7 +352,6 @@ package desktop {
                 label.text = this.ru ? "Откройте GLB, OBJ, PLY, STL или SMD." : "Open a GLB, OBJ, PLY, STL or SMD model file.";
                 return;
             }
-            var vertices:* = mesh.points;
             var faces:* = mesh.faces;
             layer.x = this.panX - 12;
             layer.y = this.panY - 54;
@@ -361,7 +362,7 @@ package desktop {
                 return;
             }
             if (renderer == 0) {
-                MeshProjection.draw(ink, faces, MeshProjection.project(vertices, this.yaw, this.pitch, this.size), this.wire);
+                MeshProjection.draw(ink, faces, MeshProjection.project(mesh.points, this.yaw, this.pitch, this.size), this.wire);
             }
             this.boneScreen = [];
             if (mesh is RigMesh3D && this.skeleton) {
@@ -400,6 +401,7 @@ package desktop {
                 p.x < 12 || p.x > 608 || p.y < 54 || p.y > 372) { return; }
             this.endPointer(null);
             if (mode == 1 && mesh is RigMesh3D && this.skeleton) {
+                mesh.resolveDrag();
                 if (this.cameraDirty) { screen = MeshProjection.project(mesh.posedJoints,this.yaw,this.pitch,this.size); }
                 joints = mesh.joints;
                 for (i=2;i<screen.length;i=i+1) {
@@ -436,8 +438,8 @@ package desktop {
                 this.panX=Math.max(-500,Math.min(500,this.panX+dx));
                 this.panY=Math.max(-300,Math.min(300,this.panY+dy));
             } else if (drag[1]==3) {
-                mesh.placeJoint(drag[4],MeshProjection.unproject(p.x+drag[5]-this.panX,
-                    p.y+drag[6]-this.panY,drag[7],this.yaw,this.pitch,this.size));
+                mesh.target = [drag[4],MeshProjection.unproject(p.x+drag[5]-this.panX,
+                    p.y+drag[6]-this.panY,drag[7],this.yaw,this.pitch,this.size)];
             } else {
                 this.yaw=(this.yaw+dx*0.65)%360;
                 this.pitch=Math.max(-90,Math.min(90,this.pitch-dy*0.65));

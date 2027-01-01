@@ -30,4 +30,4 @@ trace(image.getPixel(0, 0));
 trace(copy.getPixel(0, 0));
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.copyPixels](flash.display.BitmapData.copyPixels.md) · [flash.display.BitmapData.dispose](flash.display.BitmapData.dispose.md) · [flash.display.BitmapData.getPixel](flash.display.BitmapData.getPixel.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap.cpp#L313) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#clone%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.copyPixels](flash.display.BitmapData.copyPixels.md) · [flash.display.BitmapData.dispose](flash.display.BitmapData.dispose.md) · [flash.display.BitmapData.getPixel](flash.display.BitmapData.getPixel.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap_dispatch.inc#L22) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#clone%28%29)

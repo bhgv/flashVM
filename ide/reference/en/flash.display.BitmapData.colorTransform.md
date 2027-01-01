@@ -34,4 +34,4 @@ image.colorTransform(image.rectangle, paint);
 trace(image.getPixel(0, 0));
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.getPixel](flash.display.BitmapData.getPixel.md) · [flash.display.BitmapData.applyFilter](flash.display.BitmapData.applyFilter.md) · [ColorMatrixFilter](flash.filters.ColorMatrixFilter.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap.cpp#L462) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#colorTransform%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.getPixel](flash.display.BitmapData.getPixel.md) · [flash.display.BitmapData.applyFilter](flash.display.BitmapData.applyFilter.md) · [ColorMatrixFilter](flash.filters.ColorMatrixFilter.md) · [Provider guide](../../../flashVM/doc/BITMAP_DATA.md) · [Implementation](../../../flashVM/src/standard/bitmap_dispatch.inc#L76) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#colorTransform%28%29)

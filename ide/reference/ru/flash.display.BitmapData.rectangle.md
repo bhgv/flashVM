@@ -28,4 +28,4 @@ var bounds = image.rectangle;
 trace(bounds.width);
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.fillRect](flash.display.BitmapData.fillRect.md) · [flash.display.BitmapData.dispose](flash.display.BitmapData.dispose.md) · [Руководство по реализации](../../../flashVM/doc/BITMAP_DATA.md) · [Реализация](../../../flashVM/src/standard/bitmap.cpp#L282) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#rectangle)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.fillRect](flash.display.BitmapData.fillRect.md) · [flash.display.BitmapData.dispose](flash.display.BitmapData.dispose.md) · [Руководство по реализации](../../../flashVM/doc/BITMAP_DATA.md) · [Реализация](../../../flashVM/src/standard/bitmap.cpp#L328) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#rectangle)

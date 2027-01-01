@@ -1,5 +1,7 @@
 # Component limit register
 
+An [SMD pose](../flashVM/src/standard/bitmap_skin_constants.h) has at most 64 joints with 15 numbers each (3 × 3 matrix, bind and current pivots). A vertex takes up to four weight pairs plus a residual with total weight from 1 to 1.00001. [Tests](../ide/tests/rig3d/DesktopView.as3) cover cloning and rejecting a bad pose without changing the last good pose. The [chooser](../ide/as3/FILE_DIALOG.md) uses two read ports and one pending slot per instance.
+
 [FRE color bounds](../flashVM/src/capi/fre_bitmap_operations.inc) reserve six FVM_Value cells per Rectangle result including four fields plus token and root. The [test](../flashVM/tests/fre_bitmap_bounds.inc) checks an exact fit and a one-byte shortage.
 
 [ModelIO text STL](../flashVM/src/capi/model_preview_stl.inc) accepts up to 131,072 text bytes. Check the shared 4096-facet ceiling and candidate budget before allocation. Excess input preserves the model. [Tests](../flashVM/tests/model_preview_glb.cpp) cover exact length, one byte over and a budget one byte short. The AS3 fallback retains its 384-facet cap.

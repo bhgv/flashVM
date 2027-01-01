@@ -35,4 +35,4 @@ if (badge) {
 }
 ```
 
-[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.decodeImage](flash.display.BitmapData.decodeImage.md) · [flash.display.BitmapData.clone](flash.display.BitmapData.clone.md) · [MovieClip.attachBitmap](MovieClip.attachBitmap.md) · [Provider guide](../../../flashVM/doc/BITMAP_LOAD_RESOURCE.md) · [Implementation](../../../flashVM/src/standard/bitmap.cpp#L195) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#loadBitmap%28%29)
+[flash.display.BitmapData](flash.display.BitmapData.md) · [flash.display.BitmapData.decodeImage](flash.display.BitmapData.decodeImage.md) · [flash.display.BitmapData.clone](flash.display.BitmapData.clone.md) · [MovieClip.attachBitmap](MovieClip.attachBitmap.md) · [Provider guide](../../../flashVM/doc/BITMAP_LOAD_RESOURCE.md) · [Implementation](../../../flashVM/src/standard/bitmap.cpp#L271) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/flash/display/BitmapData.html#loadBitmap%28%29)

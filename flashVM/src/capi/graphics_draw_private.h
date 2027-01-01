@@ -6,6 +6,7 @@
 #define FLASHVM_GRAPHICS_DRAW_PRIVATE_H
 #include "graphics_device_internal.h"
 
+#define FVM_DRAW_XYZW 0xe4U /* Packed identity swizzle / Порядок компонент xyzw. */
 #define FVM_DRAW_CLIP_VERTICES 12U /* Triangle clipped by 6 planes: at most 9 / Предел с запасом. */
 #define FVM_DRAW_CLIP_PLANES 6U   /* Homogeneous frustum / Плоскости видимости. */
 #define FVM_DRAW_VERTEX_LANES 4U  /* Position/varying xyzw / Компоненты. */
@@ -43,6 +44,7 @@ typedef struct FvmDrawTarget
     FVM_GraphicsDrawWork work; /* Optional accounting / Учёт работы. */
     void *work_state; /* Borrowed callback state / Состояние callback. */
     unsigned int vertex_steps; /* Static records per vertex, zero for AGAL1-only / Команды вершины. */
+    int direct_color; /* Exact mov oc,v0 with one varying / Прямая передача v0 в oc. */
     unsigned int fragment_steps; /* Static center records, zero for AGAL1-only / Команды фрагмента. */
     unsigned long shader_steps_left; /* Shared AGAL2 vertex/fragment/helper cap / Остаток команд. */
     unsigned int helper_steps; /* Extra AGAL instruction visits / Команды соседей. */

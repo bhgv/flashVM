@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Read copied workspace values off the display owner using the typed source port.
- * RU: Читать копии данных VFS вне потока интерфейса через типизированный порт.
+ * EN: Read copied workspace values off the display owner through an isolated read port.
+ * RU: Читать копии данных VFS вне потока интерфейса через отдельный порт чтения.
  */
 package desktop {
     public final class WorkspaceFileJob {
@@ -10,13 +10,13 @@ package desktop {
         // directory page or text. The blocking exchange and port belong to this worker.
         // RU: Передать один запрос без идентификатора редактора. Ответ владеет копией
         // страницы или текста. Блокирующий обмен и порт принадлежат этому потоку.
-        public static asinc function run(reply:*, reading:Boolean, path:String, offset:Number):void {
+        public static asinc function run(reply:*, reading:Boolean, path:String, offset:Number, lane:Number):void {
             var ext:String = path.substr(path.length-4).toLowerCase();
             var binary:Boolean = ext == ".ply" || ext == ".glb" || ext == ".png" || ext == ".gif" || ext == ".jpg" ||
                 path.substr(path.length-5).toLowerCase() == ".jpeg";
             var operation:String = reading ? (binary ? "B" : "Q") : "D";
             var header:String = operation + "0000000000000000" + SourceExchange.word(offset) + "0000000000000000";
-            var response:String = SourceExchange.exchange(header, path, "/ide-source");
+            var response:String = SourceExchange.exchange(header, path, "/ide-files-" + lane);
             reply.send(response.charAt(0) == "k" ? response.substr(41) : "!");
             reply.close();
         }

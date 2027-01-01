@@ -3,6 +3,8 @@
  * RU: Проверенные сигнатуры диспетчера ресурсов AVM2.
  */
 const AssetMethod Methods[] = {
+    {"poseModel3D", BitmapDataType, 1, 1, {ArrayType}, false},
+    {"setSkinnedModel3D", BitmapDataType, 4, 4, {ArrayType, ArrayType, ArrayType, ArrayType}, false},
     {"setModel3D", BitmapDataType, 2, 2, {ArrayType, ArrayType}, false},
     {"drawModelWire3D", BitmapDataType, 1, 1, {ArrayType}, true},
     {"drawModel3D", BitmapDataType, 1, 2, {ArrayType, BooleanType}, true},

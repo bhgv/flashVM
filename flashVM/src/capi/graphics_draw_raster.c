@@ -90,7 +90,7 @@ static unsigned char rgba8(double value)
  * triangle. A nonpositive reciprocal-W sum or nonfinite result is invalid.
  * RU: Интерполировать центр либо экстраполированного соседа из того же
  * отсечённого треугольника. Неположительная сумма 1/W или Inf/NaN — отказ. */
-static int interpolate(const ScreenVertex *v, const double *edges, FvmRasterInput *input)
+static int interpolate_count(const ScreenVertex *v, const double *edges, FvmRasterInput *input, unsigned int registers)
 {
     double weights[3];
     double sum = 0.0;
@@ -110,7 +110,7 @@ static int interpolate(const ScreenVertex *v, const double *edges, FvmRasterInpu
     {
         weights[i] /= sum;
     }
-    for (reg = 0; reg < FVM_GRAPHICS_AGAL2_VARYINGS; ++reg)
+    for (reg = 0; reg < registers; ++reg)
     {
         for (lane = 0; lane < FVM_DRAW_VERTEX_LANES; ++lane)
         {
@@ -127,6 +127,14 @@ static int interpolate(const ScreenVertex *v, const double *edges, FvmRasterInpu
         }
     }
     return 1;
+}
+
+
+/* EN: General shaders and helper samples retain the full input bank.
+ * RU: Для общих шейдеров и вспомогательных проб сохранить полный набор. */
+static int interpolate(const ScreenVertex *v, const double *edges, FvmRasterInput *input)
+{
+    return interpolate_count(v, edges, input, FVM_GRAPHICS_AGAL2_VARYINGS);
 }
 
 
@@ -218,8 +226,15 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
             return FVM_OK;
         }
     }
-    valid = target->derivative_quad ? quad_inputs(target, v, edges, sample_index / target->sample_count, inputs, &center) :
-        fragment_inputs(target, v, edges, inputs);
+    if (target->direct_color)
+    {
+        valid = interpolate_count(v, edges, inputs, 1U);
+    }
+    else
+    {
+        valid = target->derivative_quad ? quad_inputs(target, v, edges, sample_index / target->sample_count, inputs, &center) :
+            fragment_inputs(target, v, edges, inputs);
+    }
     if (!valid)
     {
         return FVM_INVALID_ARGUMENT;
@@ -235,8 +250,18 @@ static FVM_Result fragment(FvmDrawTarget *target, const ScreenVertex *v,
     {
         return result;
     }
-    result = target->derivative_quad ? fvm_graphics_program_run_quad(target->device, inputs, center, &output, &shader_depth, extra_out) :
-        fvm_graphics_program_run_raster(target->device, inputs, valid, &output, &shader_depth, extra_out);
+    /* EN: Share the same charge, coverage, depth, blending and output masks.
+     * RU: Сохранить стоимость, покрытие, глубину, смешивание и маски записи. */
+    if (target->direct_color)
+    {
+        memcpy(output.output, inputs[0].varyings[0], sizeof(output.output));
+        output.discarded = 0;
+    }
+    else
+    {
+        result = target->derivative_quad ? fvm_graphics_program_run_quad(target->device, inputs, center, &output, &shader_depth, extra_out) :
+            fvm_graphics_program_run_raster(target->device, inputs, valid, &output, &shader_depth, extra_out);
+    }
     if (result == FVM_OK && !output.discarded)
     {
         if (depth_pixel && target->shader_depth)

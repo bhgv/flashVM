@@ -3,6 +3,7 @@
  * RU: Проверить переходы между позами SMD, ИК и камеру через события FlashVM.
  */
 #include "avm2_fixture.hpp"
+#include "../ports/monotonic_port.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/keyboard.h"
 #include "flashvm/mouse.h"
@@ -151,10 +152,49 @@ bool inspect(const Bytes *frames, const Bytes *reference)
 }
 
 
+/* EN: Time actual pointer input, including mesh rendering in the non-batched
+ * test viewer. Capture the full stage separately. Restore the starting pose.
+ * RU: Замерить ввод вместе с выводом сетки в тестовом просмотрщике без
+ * группировки событий. Отдельно снять кадр сцены. Восстановить начальную позу. */
+bool measure(FVM_Context *context, FVM_Object *root, FVM_ExecutionMode mode, bool wrist)
+{
+    Bytes frame;
+    if (wrist)
+    {
+        CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 390, 214) == FVM_OK);
+        CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, 390, 214) == FVM_OK);
+    }
+    for (int i = 0; i < 24; ++i)
+    {
+        double start, drawn, captured;
+        CHECK(fvm_port_monotonic_ms(&start));
+        if (wrist)
+        {
+            CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, i%2 ? 386 : 373, i%2 ? 209 : 168) == FVM_OK);
+        }
+        else
+        {
+            CHECK(fvm_input_dispatch_mouse_wheel(context, i%2 ? -1 : 1, 310, 213) == FVM_OK);
+        }
+        CHECK(fvm_port_monotonic_ms(&drawn));
+        CHECK(render(context, root, frame));
+        CHECK(fvm_port_monotonic_ms(&captured));
+        std::printf("rig %s mode=%d sample=%d input_ms=%.5f stage_ms=%.5f total_ms=%.5f\n",
+            wrist ? "wrist" : "wheel", static_cast<int>(mode), i, drawn-start, captured-drawn, captured-start);
+    }
+    if (wrist)
+    {
+        CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, 386, 209) == FVM_OK);
+        CHECK(gesture(context, 187, 23, 187, 23));
+    }
+    return true;
+}
+
+
 /* EN: Replay a real Shift transition, mouse wheel, joint drags and both reset buttons.
  * RU: Воспроизвести нажатие Shift, прокрутку колеса, перетаскивание суставов и оба сброса. */
 bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const Bytes &movie,
-          avm2_test::Trace &trace, Bytes *frames, const Bytes *reference, bool gl)
+          avm2_test::Trace &trace, Bytes *frames, const Bytes *reference, bool gl, bool series)
 {
     CHECK(fvm_execution_set_mode(context, mode, 0) == FVM_OK);
     CHECK(fvm_standard_text_register_font(context, "Mono", &font[0], font.size(), 0) == FVM_OK);
@@ -173,6 +213,10 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
     state.last_code = FVM_KEY_CONTROL;
     state.down[FVM_KEY_CONTROL] = 1;
     CHECK(fvm_input_dispatch_keyboard(context, &state, 1) == FVM_OK);
+    if (series)
+    {
+        CHECK(measure(context, trace.root, mode, false));
+    }
     CHECK(fvm_input_dispatch_mouse_wheel(context, 1, 310, 213) == FVM_OK);
     CHECK(render(context, trace.root, frames[BetweenSkin]));
     CHECK(fvm_input_dispatch_mouse_wheel(context, -1, 310, 213) == FVM_OK);
@@ -193,6 +237,10 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
 
     // EN: Grab the projected wrist, pull it towards the shoulder and reset the pose.
     // RU: Потянуть запястье к плечу, затем сбросить позу.
+    if (series)
+    {
+        CHECK(measure(context, trace.root, mode, true));
+    }
     CHECK(gesture(context, 390, 214, 373, 168));
     CHECK(render(context, trace.root, frames[Dragged]));
     CHECK(gesture(context, 187, 23, 187, 23));
@@ -221,7 +269,7 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     CHECK(fvm_execution_get_stats(context, &stats) == FVM_OK);
-    if (mode == FVM_EXECUTION_JIT)
+    if (mode != FVM_EXECUTION_INTERPRETER)
     {
         CHECK(stats.native_entries && !stats.fallbacks);
     }
@@ -235,18 +283,18 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
 
 /* EN: Leave the callback state alive until its VM context is destroyed.
  * RU: Сохранить состояние обратного вызова до уничтожения контекста VM. */
-bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie, bool gl)
+bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie, bool gl, bool series)
 {
     Bytes interpreted[Count];
     Bytes compiled[Count];
-    const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_JIT};
-    for (int i = 0; i < 2; ++i)
+    const FVM_ExecutionMode modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGACY_JIT, FVM_EXECUTION_JIT};
+    for (size_t i = 0; i < sizeof(modes)/sizeof(*modes); ++i)
     {
         FVM_Context *context = 0;
         avm2_test::Trace trace;
         CHECK(fvm_context_create(runtime, &context) == FVM_OK);
         const bool ok = play(context, modes[i], font, movie, trace,
-                             i ? compiled : interpreted, i ? interpreted : 0, gl);
+                             i ? compiled : interpreted, i ? interpreted : 0, gl, series);
         fvm_context_destroy(context);
         CHECK(ok);
     }
@@ -263,9 +311,10 @@ int main(int argc, char **argv)
     {
         return 77;
     }
-    if (argc != 4 || (std::strcmp(argv[1], "--rig") && std::strcmp(argv[1], "--rig-gl")))
+    const bool series = argc == 4 && !std::strcmp(argv[1], "--rig-series");
+    if (argc != 4 || (!series && std::strcmp(argv[1], "--rig") && std::strcmp(argv[1], "--rig-gl")))
     {
-        std::fprintf(stderr, "usage: %s --rig|--rig-gl FONT SWF\n", argv[0]);
+        std::fprintf(stderr, "usage: %s --rig|--rig-gl|--rig-series FONT SWF\n", argv[0]);
         return EXIT_FAILURE;
     }
     Bytes font;
@@ -278,11 +327,11 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool ok = verify(runtime, font, movie, !std::strcmp(argv[1], "--rig-gl"));
+    const bool ok = verify(runtime, font, movie, !std::strcmp(argv[1], "--rig-gl"), series);
     fvm_runtime_destroy(runtime);
     if (ok)
     {
-        std::printf("PASS SWF9 rig viewer: %d viewport comparisons, interpreter and native JIT\n", Count);
+        std::printf("PASS SWF9 rig viewer: %d viewport comparisons, interpreter, legacy and register JIT\n", Count);
     }
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

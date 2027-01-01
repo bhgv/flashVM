@@ -2,6 +2,7 @@
 #ifndef FVM_BITMAP_STATE_HPP
 #define FVM_BITMAP_STATE_HPP /* Include guard for managed bitmap integration. */
 #include "geometry_support.hpp"
+#include "bitmap_skin.hpp"
 #include "../render/movie_raster.hpp"
 #include "../capi/preview_mesh.hpp"
 
@@ -21,6 +22,7 @@ struct FVM_BitmapState
     fvm_detail::vector<uint16_t> preview_corner_points; /* Compact index for each corner / Индекс угла. */
     fvm_detail::vector<uint16_t> preview_first_corners; /* First corner per point / Первый угол. */
     fvm_detail::vector<FvmPreviewProjected> preview_projection; /* Reusable admission scratch / Рабочие проекции. */
+    FvmBitmapSkin skin; /* Optional private pose source / Данные скелета. */
     uint64_t preview_revision; /* Owner-local immutable model ticket / Номер модели владельца. */
     FVM_BitmapState *locked_picture;           /* Owned read-only picture displayed during a lock. */
 

@@ -8,7 +8,14 @@ package desktop {
 
         // EN: Send one page through the same local channel. Unknown requests fail.
         // RU: Передать страницу по штатному локальному каналу. Неизвестный запрос отклонить.
-        public static function run(reply:*, reading:Boolean, path:String, offset:Number):* {
+        public static function run(reply:*, reading:Boolean, path:String, offset:Number, lane:Number):* {
+            var stalled:* = null;
+            if (path.indexOf("wait.*") >= 0) {
+                stalled = new WorkspaceFileJob();
+                trace("pending " + lane);
+                stalled.blocked = true;
+                return stalled;
+            }
             var response:String = "!";
             var i:Number = 0;
             if (reading && path == "/models/Space name.OBJ") {
@@ -28,6 +35,8 @@ package desktop {
                 response = "1\nchild/boat.obj\tobj\t888\t-\n";
             } else if (path == "@5*.obj\n/models") {
                 response = "1\nSpace name.OBJ\tobj\t1234\t2024-02-29 12:34\n";
+            } else if (path == "@0*.obj\n/models" && lane == 1) {
+                response = "1\nentered.obj\tobj\t12\t-\n";
             } else if (path == "@5*.obj\n/" || path.indexOf("@0") == 0) {
                 response = "0\n";
             }
@@ -37,10 +46,13 @@ package desktop {
         }
 
 
+        public var blocked:Boolean = false; // EN/RU: Simulated stalled read / зависшее чтение.
+
+
         // EN: Complete on the next owner poll, preserving stale-request tests.
         // RU: Завершить при следующем опросе владельца для проверки устаревших ответов.
         public function poll():* {
-            return {done:true};
+            return {done:!this.blocked};
         }
     }
 }

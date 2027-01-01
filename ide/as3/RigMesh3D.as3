@@ -17,6 +17,8 @@ package desktop {
         private var frame:* = null; // EN/RU: Active local transforms / локальные преобразования.
         private var rest:* = [];     // EN/RU: Original normalized vertices / исходные вершины.
         private var matrices:* = []; // EN/RU: World rotations at current pose / мировые вращения.
+        public var target:* = null; // EN/RU: Latest drag target / последняя цель жеста.
+        public var deferred:Boolean = false; // EN/RU: Skin on paint / деформация при выводе.
         private var weights:* = [];  // EN/RU: [bone,weight,...] / кости и веса.
 
         // EN: Strict finite coordinates; SMD Z-up becomes the viewer's Y-up.
@@ -182,7 +184,7 @@ package desktop {
                 m = matrices[i];
                 joint.push([m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]]);
             }
-            this.pose();
+            this.changed();
             return true;
         }
 
@@ -207,7 +209,6 @@ package desktop {
             return out;
         }
 
-
         // EN: Return the local FK rotation, optionally following a previously solved IK rotation.
         // RU: Вернуть локальное FK-вращение после ранее найденного IK-вращения.
         private function localRotation(j:*,base:*):* {
@@ -218,7 +219,6 @@ package desktop {
             var m:* = [cz*cy,-sz,cz*sy,sz*cy,cz,sz*sy,-sy,0,cy];
             return this.multiply(j[5] == null ? base : j[5],m);
         }
-
 
         // EN: Recompute world rotations and joint origins without skinning the vertices.
         // RU: Пересчитать мировые вращения и начала костей без деформации вершин.
@@ -255,48 +255,46 @@ package desktop {
             this.matrices = matrices;
         }
 
-
-        // EN: Update the skin exactly once using the current computed skeleton.
-        // RU: Обновить сетку один раз по вычисленному скелету.
+        // EN: Keep joint picking current even if several events precede one paint.
+        // RU: Обновить суставы для выбора даже между событиями до одной отрисовки.
         public function pose():void {
             this.kinematics();
-            var joints:* = this.joints;
-            var rest:* = this.rest;
-            var weights:* = this.weights;
-            var matrices:* = this.matrices;
-            var origins:* = this.posedJoints;
-            var points:* = [];
-            var p:* = null;
-            var b:* = null;
-            var origin:* = null;
-            var q:* = null;
-            var links:* = null;
-            var dest:* = null;
-            var k:Number = 0;
-            var row:Number = 0;
-            // EN: A model-space vertex must first lose its bone's bind transformation.
-            // RU: Для каждой вершины сначала отменить исходное преобразование кости.
-            var skin:* = [];
-            for (var i:Number = 0; i < joints.length; i = i + 1) {
-                skin.push(this.multiply(matrices[i],joints[i][6]));
-            }
-            for (i = 0; i < rest.length; i = i + 1) {
-                p = rest[i];
-                links = weights[i];
-                dest = [0,0,0];
-                for (k = 0; k < links.length; k = k + 2) {
-                    b = joints[links[k]][2];
-                    q = origins[links[k]];
-                    origin = this.rotate(skin[links[k]],[p[0]-b[0],p[1]-b[1],p[2]-b[2]]);
-                    for (row = 0; row < 3; row = row + 1) {
-                        dest[row] = dest[row]+(origin[row]+q[row])*links[k+1];
-                    }
-                }
-                points.push(dest);
-            }
-            this.points = points;
+            this.changed();
         }
 
+        // EN: Standalone readers still expose points immediately.
+        // RU: При отдельном чтении точки по-прежнему доступны сразу.
+        private function changed():void {
+            this.points = null;
+            if (!this.deferred) { this.skin(null); }
+        }
+
+        // EN: Submit one transform per bone. Materialize AS points only on fallback.
+        // RU: Передать по матрице на кость. Создавать точки AS лишь для запасного пути.
+        public function skin(bitmap:*,update:Boolean = false):Boolean {
+            var joints:* = this.joints;
+            var matrices:* = this.matrices;
+            var origins:* = this.posedJoints;
+            var palette:* = [];
+            var m:* = null;
+            var b:* = null;
+            var q:* = null;
+            for (var i:Number = 0; i < joints.length; i = i + 1) {
+                m = this.multiply(matrices[i],joints[i][6]);
+                if (bitmap != null) {
+                    b = joints[i][2];
+                    q = origins[i];
+                    m.push(b[0],b[1],b[2],q[0],q[1],q[2]);
+                }
+                palette.push(m);
+            }
+            if (bitmap != null && ((update && bitmap.poseModel3D(palette)) ||
+                bitmap.setSkinnedModel3D(this.rest,this.faces,this.weights,palette))) {
+                return true;
+            }
+            this.points = RigPose3D.deform(this.rest,this.weights,joints,origins,palette);
+            return false;
+        }
 
         // EN: Difference, dot and length of normalized model-space vectors.
         // RU: Разность, скалярное произведение и длина векторов пространства модели.
@@ -304,25 +302,21 @@ package desktop {
             return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];
         }
 
-
         // EN: Scalar product of two vectors a and b. / RU: Скалярное произведение a и b.
         private function dot(a:*, b:*):Number {
             return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
         }
-
 
         // EN: Euclidean magnitude of vector p. / RU: Евклидова длина вектора p.
         private function magnitude(p:*):Number {
             return Math.sqrt(this.dot(p,p));
         }
 
-
         // EN: The cross product supplies a right-handed rotation axis.
         // RU: Векторное произведение задаёт правую ось вращения.
         private function cross(a:*, b:*):* {
             return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
         }
-
 
         // EN: Align a child to target by rotating only its parent, keeping segment length.
         // RU: Направить потомка к цели вращением только его родителя, сохранив длину.
@@ -373,6 +367,13 @@ package desktop {
             this.kinematics();
         }
 
+        // EN: Resolve only the final pointer position before drawing or picking.
+        // RU: Перед выводом или выбором учесть последнюю позицию указателя.
+        public function resolveDrag():void {
+            var goal:* = this.target;
+            this.target = null;
+            if (goal != null) { this.placeJoint(goal[0],goal[1]); }
+        }
 
         // EN: Two-link IK in the current bend plane; preserve both lengths and clamp excess reach.
         // RU: IK двух звеньев в текущей плоскости сгиба; сохранять длины и ограничивать дальность.
@@ -388,7 +389,7 @@ package desktop {
             var name:String = end[0];
             if (base < 1 || (name.indexOf("hand_") != 0 && name.indexOf("foot_") != 0)) {
                 this.aim(middle,index,target);
-                this.pose();
+                this.changed();
                 return true;
             }
             var start:* = origins[base];
@@ -419,7 +420,7 @@ package desktop {
             }
             this.aim(base,middle,elbow);
             this.aim(middle,index,tip);
-            this.pose();
+            this.changed();
             return true;
         }
 
@@ -433,7 +434,6 @@ package desktop {
             this.pose();
         }
 
-
         // EN: Choose a decoded pose by index and clear manual rotations. Invalid input changes nothing.
         // RU: Выбрать готовую позу по индексу и сбросить правки. Ошибка сохраняет прежнюю позу.
         public function selectFrame(index:Number):Boolean {
@@ -446,7 +446,6 @@ package desktop {
             this.setPose(frames[index],index,times[index]);
             return true;
         }
-
 
         // EN: Seek within the authored interval in SMD time units. Clear manual FK/IK.
         // RU: Выбрать время в пределах клипа в единицах SMD. Сбросить ручные FK/IK.
@@ -463,12 +462,12 @@ package desktop {
             return true;
         }
 
-
         // EN: Publish local transforms and counters, then rebuild the weighted skin.
         // RU: Показать локальные преобразования и счётчики, затем пересчитать сетку.
         private function setPose(rows:*,index:Number,time:Number):void {
             var joints:* = this.joints;
             var j:* = null;
+            this.target = null;
             this.frame = rows;
             this.frameIndex = index;
             this.frameTime = time;
@@ -480,7 +479,6 @@ package desktop {
             }
             this.pose();
         }
-
 
         // EN: Clear both FK and IK rotations and restore weighted reference geometry.
         // RU: Сбросить FK и IK, восстановив исходную сетку с весами.

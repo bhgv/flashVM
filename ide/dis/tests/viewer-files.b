@@ -70,7 +70,9 @@ init(nil: ref Draw->Context, nil: list of string)
         !viewermatch(viewermasks("*[0-9]?*c"), "ab3 c")) {
         raise "fail: ranked arguments or masks";
     }
-    if (!fileendpoint("ide-analysis-8") || !fileendpoint("ide-debug-state") ||
+    if (!fileendpoint("ide-files-0") || !fileendpoint("ide-files-3") ||
+        fileendpoint("ide-files-4") || fileendpoint("ide-files-0.obj") ||
+        !fileendpoint("ide-analysis-8") || !fileendpoint("ide-debug-state") ||
         !fileendpoint("ide-compile-frame") || !fileendpoint("ide-link-scene") ||
         !fileendpoint("rpc/") || !fileendpoint("fonts/") || !fileendpoint("ide-assets/") ||
         !fileendpoint(".channels") || !fileendpoint(".execctl") || !fileendpoint(".varref") ||

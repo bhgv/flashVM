@@ -4,6 +4,7 @@
  */
 package desktop {
     import flashvm.StyxTerminal;
+    import flash.display.BitmapData;
 
 
     public final class MeshViewRenderer {
@@ -54,6 +55,7 @@ package desktop {
             if (suffix == ".stl") {
                 valid = mesh.parseStl(text);
             } else if (standalone || suffix == ".obj" || suffix == ".smd") {
+                if (suffix == ".smd") { mesh.deferred = true; }
                 valid = mesh.parse(text);
             }
             if (!valid) {
@@ -67,28 +69,30 @@ package desktop {
         }
 
 
-        // EN: Render by updating five camera values only. A changed pose gets a new point array.
-        // RU: Обновить лишь пять параметров камеры. Новая поза получает новый массив точек.
+        // EN: Pose identity changes on joint edits, never on a camera change.
+        // RU: Ссылка на позу меняется при правке суставов, но не камеры.
         public function draw(bitmap:*, mesh:*, yaw:Number, pitch:Number, size:Number, panX:Number, panY:Number, wire:Boolean):Number {
             var path:Number = 0;
             var centerX:Number = bitmap.width/2 + panX;
             var centerY:Number = bitmap.height/2 + panY;
-            if (mesh !== this.retained && (this.points !== mesh.points || this.faces !== mesh.faces)) {
-                if (!bitmap.setModel3D(mesh.points, mesh.faces)) {
+            var rig:Boolean = mesh is RigMesh3D;
+            if (rig) { mesh.resolveDrag(); }
+            var identity:* = rig ? mesh.posedJoints : mesh.points;
+            if (mesh !== this.retained && (this.points !== identity || this.faces !== mesh.faces)) {
+                if (!(rig && mesh.skin(bitmap,this.faces === mesh.faces)) && !bitmap.setModel3D(mesh.points, mesh.faces)) {
                     if (wire) {
                         return 0;
                     }
                     return MeshProjection.raster(bitmap, mesh.faces,
                         MeshProjection.project(mesh.points, yaw, pitch, size), centerX-310, centerY-213);
                 }
-                this.points = mesh.points;
+                this.points = identity;
                 this.faces = mesh.faces;
             }
             var camera:* = [yaw, pitch, size, centerX, centerY];
-            if (wire) {
-                return bitmap.drawModelWire3D(camera);
-            }
-            path = bitmap.drawModel3D(camera);
+            path = wire ? bitmap.drawModelWire3D(camera) : bitmap.drawModel3D(camera);
+            if (path == 0 && rig && mesh.points == null) { mesh.skin(null); }
+            if (wire) { return path; }
             if (path == 0 && mesh !== this.retained) {
                 return MeshProjection.raster(bitmap, mesh.faces,
                     MeshProjection.project(mesh.points, yaw, pitch, size), centerX-310, centerY-213);
@@ -112,6 +116,39 @@ package desktop {
                 ink.beginFill(0xffd06a); ink.drawCircle(p[0],p[1],3); ink.endFill();
             }
             return screen;
+        }
+
+
+        // EN: Render an independent 88 by 48 snapshot. Keep no full-size bitmap,
+        // model, camera or source in the cache. Failure keeps the type icon.
+        // RU: Создать отдельный снимок 88 на 48. Не оставлять в кэше полный
+        // растр, модель, камеру и исходник. При ошибке остаётся значок типа.
+        public static function preview(job:*, data:String):* {
+            var target:* = null;
+            var renderer:* = null;
+            var mesh:* = null;
+            var kind:String = job[8];
+            if (data.charAt(0) != "k") {
+                return null;
+            }
+            if (kind == "png" || kind == "gif" || kind == "jpg" || kind == "jpeg") {
+                return FileRowView.raster(data.substr(1));
+            }
+            // EN/RU: Recheck the reply if the file changed / повторная проверка изменившегося файла.
+            var binaryStl:Boolean = kind == "stl" && data.substr(1,5) == "!STL!";
+            if (data.length-1 > (binaryStl ? 5+Math.ceil(32768/3)*4 :
+                (kind == "glb" || kind == "ply") ? Math.ceil(32768/3)*4 : 32768)) {
+                return null;
+            }
+            target = new BitmapData(88,48,true,0);
+            renderer = new MeshViewRenderer();
+            mesh = renderer.load(target,data.substr(1),job[1],false);
+            if (mesh != null && renderer.draw(target,mesh,-28,14,22,0,0,false) > 0) {
+                renderer.clear(target);
+                return target;
+            }
+            target.dispose();
+            return null;
         }
 
 

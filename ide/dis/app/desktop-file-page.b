@@ -18,6 +18,9 @@ fileendpoint(name: string): int
         name == "rpc/" || name == "ide-assets/" || name == "fonts/") {
         return 1;
     }
+    if (len name == 11 && name[:10] == "ide-files-" && name[10] >= '0' && name[10] <= '3') {
+        return 1;
+    }
     if (name == "ide-source" || name == "ide-debug-state" || name == "ide-link-scene" ||
         name == "ide-compile-frame") {
         return 1;

@@ -157,13 +157,19 @@ textanswer(codec: Uibridge, port: ref RecordPort, revision, saved, anchor, caret
 }
 
 
-# EN: Own the port and serialize source exchanges until Processctl retires it.
-# RU: Владеть портом и упорядочивать обмен до остановки через Processctl.
-textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText, ready: chan of int)
+# EN: A negative lane owns editor transfers. Each file lane accepts only
+# read-only requests, including when a previous listing is still draining.
+# RU: Отрицательный номер обслуживает редакторы. Остальные порты принимают
+# лишь запросы чтения, в том числе пока предыдущий каталог ещё передаётся.
+textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText, ready: chan of int, lane: int)
 {
     port: ref RecordPort;
+    endpoint := "/ide-source";
+    if (lane >= 0) {
+        endpoint = "/ide-files-" + string lane;
+    }
     {
-        port = textnamed->open("/ide-source");
+        port = textnamed->open(endpoint);
     } exception {
         * => ready <-= 0; return;
     }
@@ -190,6 +196,10 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
                 reply = viewerread(sys, files, job.source);
             }
             textanswer(codec, port, 0, 0, 0, 0, reply);
+            continue;
+        }
+        if (lane >= 0) {
+            textsend(port, "!");
             continue;
         }
         if (job != nil && job.apply == SourceReadAttached) {
@@ -223,20 +233,26 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
 }
 
 
-# EN: Start a lexical owner per editor slot, with PIDs owned by the desktop.
-# RU: Запустить процесс разбора для каждого слота. Владельцем PID остаётся рабочий стол.
+# EN: One analyzer per editor plus two independent read ports for each
+# chooser. Keep all PIDs in the existing desktop shutdown list.
+# RU: По анализатору на редактор и два порта чтения на каждый диалог.
+# Все PID входят в штатный список завершения рабочего стола.
 startanalysis(codec: Uibridge, control: Processctl, slots: int): array of int
 {
     ready := chan of int;
-    pids := array[slots] of int;
-    for (index := 0; index < slots; index++) {
-        spawn analysisserve(codec, control, index + 1, ready);
+    pids := array[slots+4] of int;
+    for (index := 0; index < len pids; index++) {
+        if (index < slots) {
+            spawn analysisserve(codec, control, index + 1, ready);
+        } else {
+            spawn textserve(codec, control, nil, ready, index-slots);
+        }
         pids[index] = <-ready;
         if (pids[index] == 0) {
             for (previous := 0; previous < index; previous++) {
                 control->kill(pids[previous]);
             }
-            raise "fail: open paired analysis channel";
+            raise "fail: open paired read channel";
         }
     }
     return pids;
@@ -350,7 +366,7 @@ starttext(codec: Uibridge, control: Processctl): (chan of ref PairedText, int)
     textnamed->init();
     commands := chan of ref PairedText;
     ready := chan of int;
-    spawn textserve(codec, control, commands, ready);
+    spawn textserve(codec, control, commands, ready, -1);
     pid := <-ready;
     if (pid == 0) {
         raise "fail: open paired editor channel";

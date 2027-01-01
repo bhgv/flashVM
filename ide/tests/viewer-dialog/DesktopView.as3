@@ -20,6 +20,7 @@ package {
         // RU: Открыть настоящий диалог и управлять кнопками по индексам списка отображения.
         public function DesktopView() {
             super();
+            this.stall();
             var dialog:* = new WorkspaceFiles(this.loaded);
             this.addChild(dialog);
             dialog.open(false);
@@ -117,6 +118,35 @@ package {
             workspace.publish("","01234567",1,"");
             workspace.fileKey(27);
             workspace.publish("01234567","",0,"");
+        }
+
+
+        // EN: Enter a visible folder with both a stuck worker and newer queued
+        // text. Then cancel another stuck exchange and check that polling stops.
+        // RU: Открыть видимую папку при зависшем чтении и новом тексте в очереди.
+        // Отменить второе зависшее чтение и проверить прекращение опроса.
+        private function stall():void {
+            var dialog:* = new WorkspaceFiles(this.loaded);
+            this.addChild(dialog);
+            dialog.open(false);
+            this.flush(dialog);
+            var ui:* = dialog.view;
+            var rows:* = ui.rows;
+            var folder:* = rows[0];
+            ui.command("pattern","wait.*");
+            dialog.turn();
+            dialog.turn();
+            ui.command("pattern","*.obj");
+            folder.dispatchEvent(new Event("click"));
+            ui.command("layout","1");
+            this.flush(dialog);
+            var data:* = dialog.snapshot();
+            trace("entered " + data[9] + " " + data[4][0][0]);
+            ui.command("pattern","wait.*");
+            dialog.turn();
+            this.click(dialog,13);
+            trace("cancel pending " + dialog.visible + " " + dialog.turn());
+            this.removeChild(dialog);
         }
 
 

@@ -5,15 +5,12 @@
  * Limbo. Обычные операции с билетом получают только точный путь.
  */
 package desktop {
-    import flash.display.BitmapData;
     import flash.display.Sprite;
     import flashvm.Channel;
 
 
-    // EN: At most one service exchange runs. A newer request supersedes a
-    // pending one and invalidates the response of the running operation.
-    // RU: Одновременно выполняется один обмен. Новый запрос заменяет
-    // ожидающий и отзывает ответ уже выполняющегося запроса.
+    // EN: Coalesce user requests before the next owner turn.
+    // RU: Объединять команды до очередного прохода владельца.
     public final class WorkspaceFiles extends Sprite {
         public var view:* = null;             // EN/RU: Shared widget / общий виджет.
         private var done:*;                   // EN/RU: Owner completion / ответ владельцу.
@@ -34,7 +31,10 @@ package desktop {
         private var count:Number = 0;         // EN/RU: Total matches / число совпадений.
         private var selected:String = "";     // EN/RU: Exact selected path / выбранный путь.
         private var notice:String = "";       // EN/RU: Pending operation or failure / запрос или отказ.
-        private var task:* = null;            // EN/RU: Single worker / один поток.
+        private var retiring:* = null; // EN/RU: Draining request / завершающийся запрос.
+        private var lane:Number = 0; // EN/RU: Current private port / текущий частный порт.
+        private var closed:Boolean = false; // EN/RU: One final repaint / последний показ.
+        private var task:* = null;            // EN/RU: Current worker / текущий поток.
         private var mailbox:* = null;         // EN/RU: Reply channel / канал ответа.
         private var epoch:Number = 0;         // EN/RU: Latest generation / поколение запроса.
         private var active:* = null;          // EN/RU: Running request / выполняемый запрос.
@@ -56,6 +56,7 @@ package desktop {
         // билет операции для передачи пути, включая сохранение.
         public function open(russian:Boolean, mode:Number = 0, initial:String = ""):void {
             this.close();
+            this.closed = false;
             this.ru = russian;
             this.operation = mode;
             this.page = 10;
@@ -94,17 +95,19 @@ package desktop {
         }
 
 
-        // EN: Retire the view and scroll captures. turn drains any late reply.
-        // RU: Освободить виджет и захваты ввода. Поздний ответ дочитает turn.
+        // EN: Release focus and detach pending reads before detaching the view.
+        // RU: Снять фокус и отсоединить чтение до удаления виджета.
         public function close():void {
             var dialog:* = this.view;
             if (dialog != null) {
+                this.closed = true;
                 dialog.release();
                 this.removeChild(dialog);
                 this.view = null;
             }
             this.visible = false;
             this.epoch = this.epoch + 1;
+            this.retire();
             this.queued = null;
             this.rows = [];
             this.selected = "";
@@ -199,6 +202,9 @@ package desktop {
         // RU: Ограничить положение окна. Использовать кэш до пересечения его границы.
         private function position(index:Number):void {
             var rows:* = this.rows;
+            var job:* = this.queued == null ? this.active : this.queued;
+            if (job != null && job[4] == this.epoch && job.length == 6 &&
+                (job[0] || job[1] != this.folder)) { return; }
             this.first = Math.max(0,Math.min(index,this.count-this.page));
             if (this.first < this.offset || Math.min(this.first+this.page,this.count) > this.offset+rows.length) {
                 this.list(this.folder,this.first);
@@ -209,7 +215,6 @@ package desktop {
         // EN: Receive commands from the common SWF view, never native OS widgets.
         // RU: Обработать команды общего виджета SWF в потоке интерфейса.
         public function edit(key:String, value:String):void {
-            var active:* = this.active;
             var rows:* = this.rows;
             var index:Number = this.first-this.offset+Number(value);
             var row:* = null;
@@ -258,7 +263,7 @@ package desktop {
                 this.navigate(key == "root" ? "/" : this.parentPath(this.folder));
             } else if (key == "scroll" || key == "position") {
                 this.position(key == "position" ? Number(value) : this.first+Number(value));
-            } else if (key == "row" && (active == null || active.length > 6) && this.queued == null &&
+            } else if (key == "row" && this.visible &&
                 index >= 0 && index < rows.length) {
                 this.notice = "";
                 row = rows[index];
@@ -306,7 +311,7 @@ package desktop {
                 entries.push(row);
             }
             var active:* = this.active;
-            var pending:Boolean = this.queued != null || (active != null && active.length == 6);
+            var pending:Boolean = this.queued != null || (active != null && active[4] == this.epoch && active.length == 6);
             return [this.path,this.pattern,this.count,this.first,entries,this.order,this.recursive,text,this.editingMask,
                 pending ? "" : this.folder];
         }
@@ -392,44 +397,38 @@ package desktop {
         }
 
 
-        // EN: Render an independent 88 by 48 snapshot. Keep no full-size bitmap,
-        // model, camera or source in the cache. Failure keeps the type icon.
-        // RU: Создать отдельный снимок 88 на 48. Не оставлять в кэше полный
-        // растр, модель, камеру и исходник. При ошибке остаётся значок типа.
-        private function preview(job:*, data:String):* {
-            var target:* = null;
-            var renderer:* = null;
-            var mesh:* = null;
-            var kind:String = job[8];
-            if (data.charAt(0) != "k") {
-                return null;
+        // EN: Never interrupt a multi-record reply midway. Let one obsolete
+        // exchange finish on its own port while the other serves current input.
+        // RU: Не прерывать передачу посередине ответа. Предыдущий обмен завершается
+        // на своём порту, пока другой обслуживает актуальную команду.
+        private function retire():void {
+            var task:* = this.task;
+            if (task != null && this.retiring == null) {
+                this.lane = 1-this.lane;
+                this.retiring = task;
+                this.task = null;
+                this.mailbox = null;
+                this.active = null;
             }
-            if (kind == "png" || kind == "gif" || kind == "jpg" || kind == "jpeg") {
-                return FileRowView.raster(data.substr(1));
-            }
-            // EN/RU: Recheck the reply if the file changed / повторная проверка изменившегося файла.
-            var binaryStl:Boolean = kind == "stl" && data.substr(1,5) == "!STL!";
-            if (data.length-1 > (binaryStl ? 5+Math.ceil(32768/3)*4 :
-                (kind == "glb" || kind == "ply") ? Math.ceil(32768/3)*4 : 32768)) {
-                return null;
-            }
-            target = new BitmapData(88,48,true,0);
-            renderer = new MeshViewRenderer();
-            mesh = renderer.load(target,data.substr(1),job[1],false);
-            if (mesh != null && renderer.draw(target,mesh,-28,14,22,0,0,false) > 0) {
-                renderer.clear(target);
-                return target;
-            }
-            target.dispose();
-            return null;
         }
 
 
-        // EN: Drain the old exchange before launching the newest query. Return
-        // redraw now, poll in milliseconds or idle. No UI thread file operations.
-        // RU: Дочитать старый обмен перед запуском нового. Вернуть перерисовку,
-        // задержку в миллисекундах или простой. В потоке интерфейса нет чтения файлов.
+        // EN: Prefer current input over obsolete replies. A closed view never polls.
+        // RU: Новая команда важнее старого ответа. Закрытое окно не опрашивает поток.
         public function turn():Number {
+            if (!this.visible) {
+                if (!this.closed) { return -1; }
+                this.closed = false;
+                return 0;
+            }
+            var retired:* = this.retiring;
+            var prior:* = this.active;
+            var status:* = null;
+            if (retired != null) {
+                status = retired.poll();
+                if (status.done) { this.retiring = null; }
+            }
+            if (prior != null && prior[4] != this.epoch) { this.retire(); }
             var task:* = this.task;
             var mailbox:* = this.mailbox;
             var state:* = null;
@@ -453,7 +452,7 @@ package desktop {
                         row = job[6];
                         if (this.page == 15 && rows[job[7]] === row && job[7] >= this.first-this.offset &&
                             job[7] < this.first-this.offset+this.page) {
-                            row.push(this.preview(job,data));
+                            row.push(MeshViewRenderer.preview(job,data));
                             dialog.refresh();
                         }
                         return 0;
@@ -462,6 +461,7 @@ package desktop {
                         if (callback(job[1],data.substr(1))) {
                             this.folder = this.parentPath(job[1]);
                             this.close();
+                            this.closed = false;
                             return 0;
                         }
                         this.notice = this.ru ? "Ошибка чтения модели." : "Invalid model.";
@@ -481,7 +481,8 @@ package desktop {
                 mailbox = new Channel("local",1);
                 this.mailbox = mailbox;
                 this.active = job;
-                this.task = WorkspaceFileJob.run(mailbox,job[0],job[3],job[2]);
+                this.task = WorkspaceFileJob.run(mailbox,job[0],job[3],job[2],
+                    this.lane + (this.operation == 0 ? 0 : 2));
                 return 35;
             }
             return -1;

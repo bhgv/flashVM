@@ -224,5 +224,40 @@ package desktop {
                 }
             }
         }
+
+        // EN: Reference linear blend for scripts and rejected native previews.
+        // RU: Эталонное взвешивание для скриптов и отказа нативного просмотра.
+        public static function deform(rest:*,weights:*,joints:*,origins:*,skin:*):* {
+            var points:* = [];
+            var p:* = null;
+            var b:* = null;
+            var m:* = null;
+            var x:Number = 0;
+            var y:Number = 0;
+            var z:Number = 0;
+            var q:* = null;
+            var links:* = null;
+            var dest:* = null;
+            var k:Number = 0;
+            var row:Number = 0;
+            for (var i:Number = 0; i < rest.length; i = i + 1) {
+                p = rest[i];
+                links = weights[i];
+                dest = [0,0,0];
+                for (k = 0; k < links.length; k = k + 2) {
+                    b = joints[links[k]][2];
+                    q = origins[links[k]];
+                    m = skin[links[k]];
+                    x = p[0]-b[0];
+                    y = p[1]-b[1];
+                    z = p[2]-b[2];
+                    for (row = 0; row < 3; row = row + 1) {
+                        dest[row] = dest[row]+(m[3*row]*x+m[3*row+1]*y+m[3*row+2]*z+q[row])*links[k+1];
+                    }
+                }
+                points.push(dest);
+            }
+            return points;
+        }
     }
 }

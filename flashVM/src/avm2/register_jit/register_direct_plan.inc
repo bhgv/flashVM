@@ -29,6 +29,16 @@ size_t transfer_end(const Instruction *code, size_t first, size_t length,
 }
 
 
+/* EN: Numeric expressions cannot run getters or cross a conversion.
+ * RU: Принимать числовые выражения без геттеров и явных преобразований. */
+static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
+{
+    const unsigned int op = load.opcode;
+    return op == GetLocal || (pen != fvm_pen::None &&
+        (op == PushByte || op == PushShort || op == PushInt || op == PushUInt || op == PushDouble));
+}
+
+
 /* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
  * A branch into the middle still has all the ordinary instruction labels.
  * RU: Выбирать локальные операнды или числовые константы и прямого потребителя. При переходе
@@ -42,7 +52,7 @@ void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         const size_t end = transfer_end(code, pc, method.length, gates);
         if (end - pc >= 2 * FVM_AVM2_MOVE_MIN_PAIRS)
         {
-            const RegisterDirectSite run = {pc, 0, end, 0, fvm_pen::None};
+            const RegisterDirectSite run = {pc, 0, end, 0, 0, fvm_pen::None};
             sites.push_back(run);
             ++actions;
             pc = end - 1;
@@ -65,23 +75,32 @@ void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         {
             continue;
         }
-        const size_t first = pc - ins.arguments - 1;
-        size_t local = first;
-        while (local < pc)
+        unsigned int pairs = 0;
+        size_t first = pc;
+        size_t arg = ins.arguments;
+        while (arg && first)
         {
-            const unsigned int op = code[local].opcode;
-            if (op != GetLocal && (local == first || pen == fvm_pen::None ||
-                (op != PushByte && op != PushShort && op != PushInt && op != PushUInt && op != PushDouble)))
+            --arg;
+            const unsigned int op = code[first - 1].opcode;
+            const bool pair = pen != fvm_pen::None &&
+                (op == Add || op == Subtract || op == Multiply || op == Divide);
+            if (pair)
             {
+                pairs |= 1U << arg;
+                --first;
+            }
+            if (!first || !draw_source(code[--first], pen) ||
+                (pair && (!first || !draw_source(code[--first], pen))))
+            {
+                first = 0;
                 break;
             }
-            ++local;
         }
-        if (local != pc)
+        if (!first || code[--first].opcode != GetLocal)
         {
             continue;
         }
-        RegisterDirectSite site = {first, pc, pc + 1, 0, pen};
+        RegisterDirectSite site = {first, pc, pc + 1, 0, pairs, pen};
         if (ins.opcode == CallProperty)
         {
             const Instruction &sink = code[pc + 1];
@@ -123,7 +142,10 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
     entry.offset = index++;
     if (site.call)
     {
-        const size_t descriptor = site.call * fvm_pen::OperationCount + site.pen;
+        /* EN: 16 bits of PC, four for the pen and one bit per argument.
+         * RU: 16 бит позиции, четыре для пера и по биту на аргумент. */
+        const size_t descriptor = ((site.call * fvm_pen::OperationCount + site.pen) <<
+            FVM_GRAPHICS_NUMERIC_SLOTS) | site.pairs;
         entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_draw>, static_cast<unsigned int>(descriptor)));
     }
     else

@@ -38,6 +38,14 @@ A single SMD version 1 file must contain `nodes`, `skeleton` and `triangles` in 
 
 The first sample defines the bind transformation. The viewer applies its inverse before each bone's current world transformation. The mesh remains in the original shape at time zero even when the bind rotations are nonzero. The viewer accepts up to four explicit weights per vertex and assigns any missing weight to the declared parent bone. The file chooser admits up to 131,072 UTF-8 bytes and the mesh reader accepts up to 1,800 triangle corners. Separate animation files and automatic playback are outside this profile.
 
+## Measuring motion
+
+The [viewer](../as3/Viewer3D.as3) retains the latest target until presentation or another pick. The [renderer](../as3/MeshViewRenderer.as3) sends rest points, faces and weights through `BitmapData.setSkinnedModel3D`. Subsequent `poseModel3D` calls need only joint transforms. [Native code](../../flashVM/src/avm2/bitmap_skin.inc) computes vertices from rest coordinates and updates normals. The AS3 fallback remains available. The [software rasterizer](../../flashVM/src/capi/graphics_draw.c) recognizes an exact color copy `mov oc,v0.xyzw`. A channel swizzle requires the ordinary shader.
+
+Add `--series` to the command below to compare 15 captures across all three modes. A separate Linux x64 Release CPU measurement included event handling, mesh drawing and stage rendering to memory. On `woman.smd` (17 joints, 497 triangles), each mode and version ran five sets of 24 events per gesture. Register JIT median wrist motion fell from 297.402 to 31.432 ms and wheel rotation from 215.870 to 22.910 ms.
+
+On a separate three-joint, one-triangle model with 240 moves per version and mode, the register JIT median fell from 16.475 to 12.066 ms. Independent medians were 0.018 ms for native mesh update, 1.791 ms for mesh drawing and 7.731 ms for rendering the stage. These measurements exclude window driver and display waits.
+
 ## Reproduce the gesture test
 
 From the checkout root, set `DISVM` to a compiler-enabled DisVM with `desktop-as3-build.dis`, `RUNNER` to the [flashvm_tests_avm2_viewer_rig](../../flashVM/tests/avm2_viewer_rig.cpp) executable built with graphics, fonts and JIT, and `FONT` to the path of a monospaced TrueType font.

@@ -20,6 +20,7 @@
 #include "flashvm/stage3d_renderer.h"
 #include <algorithm>
 #include <cmath>
+#include <cfloat>
 #include <climits>
 
 namespace fvm_avm2
@@ -122,19 +123,24 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
 }
 
 
+#include "bitmap_skin.inc"
+
+
 /* [GC:] EN/RU: Contract/Договор — bitmap.hpp. */
-FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *values, FVM_Value &out)
+FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *values, FVM_Value &out, unsigned int arrays)
 {
     fvm_value_boolean(&out, false);
     Script &script = frame_.script_;
-    unsigned long lengths[2];
-    for (unsigned int i = 0; i < 2; ++i)
+    const bool skin = arrays == FVM_SKIN_INPUTS;
+    const bool update = arrays == FVM_SKIN_UPDATE;
+    unsigned long lengths[FVM_SKIN_INPUTS] = {};
+    for (unsigned int i = 0; i < arrays; ++i)
     {
         if (!plain_array(script.context, values[i]))
         {
             return FVM_OK;
         }
-        const FVM_Result result = frame_.array_scan_length(values[i], lengths[i]);
+        const FVM_Result result = frame_.array_scan_length(values[i], lengths[update ? 3 : i]);
         if (result != FVM_OK)
         {
             return result;
@@ -144,6 +150,32 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
         ((lengths[0] == 0) != (lengths[1] == 0)))
     {
         return FVM_OK;
+    }
+    if ((skin && (!lengths[0] || lengths[2] != lengths[0])) ||
+        ((skin || update) && (!lengths[3] || lengths[3] > FVM_SKIN_BONES)))
+    {
+        return FVM_OK;
+    }
+    fvm_detail::vector<SkinTransform> palette(lengths[3]);
+    for (unsigned long i = 0; i < lengths[3]; ++i)
+    {
+        unsigned long length;
+        const FVM_Result result = model_row(values[update ? 0 : 3], i, palette[i].v, FVM_SKIN_FIELDS, length);
+        if (result != FVM_OK || length != FVM_SKIN_FIELDS)
+        {
+            return result;
+        }
+    }
+    if (update)
+    {
+        return apply_pose(target, palette, script.work, out);
+    }
+    FvmBitmapSkin source;
+    if (skin)
+    {
+        source.bones = palette.size();
+        source.points.resize(lengths[0]);
+        source.faces.resize(lengths[1]);
     }
     fvm_detail::vector<FvmPreviewPoint> points(lengths[0]);
     fvm_detail::vector<FvmPreviewVertex> vertices(lengths[1]*3U);
@@ -158,36 +190,26 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     {
         for (unsigned long i = 0; i < lengths[stream]; ++i)
         {
-            FVM_Result result = script.work.step(stream ? 5 : 4);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            FVM_Value row;
-            result = frame_.array_scan_element(values[stream], i, row);
-            if (result != FVM_OK || !plain_array(script.context, row))
-            {
-                return result == FVM_NOT_FOUND ? FVM_OK : result;
-            }
-            unsigned long length;
-            result = frame_.array_scan_length(row, length);
-            if (result != FVM_OK || length != (stream ? 4U : 3U))
-            {
-                return result;
-            }
             double fields[4];
-            for (unsigned long j = 0; j < length; ++j)
+            unsigned long length;
+            const unsigned long count = stream ? 4U : 3U;
+            FVM_Result result = model_row(values[stream], i, fields, count, length);
+            if (result != FVM_OK || length != count)
             {
-                FVM_Value value;
-                result = frame_.array_scan_element(row, j, value);
-                if (result != FVM_OK || value.type != FVM_VALUE_NUMBER)
-                {
-                    return result == FVM_NOT_FOUND ? FVM_OK : result;
-                }
-                fields[j] = value.number;
+                return result;
             }
             if (!stream)
             {
+                if (skin)
+                {
+                    FvmSkinPoint &p = source.points[i];
+                    std::copy(fields, fields+3, p.rest);
+                    result = model_row(values[2], i, p.links, FVM_SKIN_LINK_FIELDS, p.length);
+                    if (result != FVM_OK || !skin_point(fields, p.links, p.length, palette))
+                    {
+                        return result;
+                    }
+                }
                 const double squared = fields[0]*fields[0]+fields[1]*fields[1]+fields[2]*fields[2];
                 if (!(squared <= FVM_PREVIEW_RADIUS*FVM_PREVIEW_RADIUS))
                 {
@@ -221,7 +243,13 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
                 {
                     return FVM_OK;
                 }
-                fvm_preview_face(points.begin(), indices, static_cast<unsigned long>(fields[3]), vertices.begin()+i*3U);
+                const unsigned long rgb = static_cast<unsigned long>(fields[3]);
+                if (skin)
+                {
+                    std::copy(indices, indices+3, source.faces[i].indices);
+                    source.faces[i].rgb = rgb;
+                }
+                fvm_preview_face(points.begin(), indices, rgb, vertices.begin()+i*3U);
             }
         }
     }
@@ -231,6 +259,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
         return FVM_OK;
     }
     fvm_preview_commit_model(*target.owner, *bitmap, vertices, corner_points, first_corners);
+    bitmap->skin.swap(source);
     fvm_value_boolean(&out, true);
     return FVM_OK;
 }

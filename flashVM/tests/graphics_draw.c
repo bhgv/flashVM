@@ -367,6 +367,26 @@ static int perspective(void)
     CHECK(fvm_graphics_device_present(device) == FVM_OK);
     CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK);
     CHECK(memcmp(pixels, expected, sizeof(pixels)) == 0);
+    /* EN: Replace the bound pass-through with a swizzle. The next draw must
+     * evaluate it even though both programs consist of one MOV.
+     * RU: Заменить прямую передачу цвета выборкой каналов. При следующем
+     * выводе применить её, хотя оба шейдера состоят из одного MOV. */
+    {
+        Movie vertex;
+        Movie fragment;
+        const Operand red = {AGAL_VARYING, 0, 0};
+        const unsigned char expected_red[] = {36,36,36,36, 0,0,0,0, 0,0,0,0, 0,0,0,0};
+        begin(&vertex, 0);
+        emit(&vertex, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, Position, Unused);
+        emit(&vertex, AGAL_MOV, AGAL_VARYING, 0, AGAL_ALL, Color, Unused);
+        begin(&fragment, 1);
+        emit(&fragment, AGAL_MOV, AGAL_OUTPUT, 0, AGAL_ALL, red, Unused);
+        CHECK(upload(device, program, &vertex, &fragment) == FVM_OK);
+        CHECK(fvm_graphics_device_draw_triangles(device, ib, 0, 1) == FVM_OK);
+        CHECK(fvm_graphics_device_present(device) == FVM_OK);
+        CHECK(fvm_graphics_device_readback(device, pixels, sizeof(pixels)) == FVM_OK);
+        CHECK(memcmp(pixels, expected_red, sizeof(pixels)) == 0);
+    }
     fvm_graphics_device_destroy(device);
     puts("GraphicsDraw perspective varyings, default viewport and top-left coverage: PASS");
     return 1;

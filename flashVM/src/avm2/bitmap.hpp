@@ -113,9 +113,16 @@ class BitmapOperation
      * отдельного устройства. В out вернуть путь либо ноль без изменения пикселей. */
     FVM_Result draw_mesh(FVM_Object &target, const FVM_Value &array, FVM_Value &out);
 
-    /* [GC:] EN: Replace checked private model data; empty input releases it.
-     * RU: Заменить проверенную сетку; пустые массивы освобождают её. */
-    FVM_Result set_model(FVM_Object &target, const FVM_Value *values, FVM_Value &out);
+    /* [GC:] EN: Read a dense numeric row without getters. Zero length means refusal.
+     * RU: Прочитать сплошную числовую строку без геттеров. Нулевая длина означает отказ. */
+    FVM_Result model_row(const FVM_Value &array, unsigned long index, double *fields,
+        unsigned long capacity, unsigned long &length);
+
+    /* [GC:] EN: Replace private geometry only after all rooted inputs pass validation.
+     * arrays is 1 for a new palette, 2 for static geometry or 4 with weights and palette.
+     * RU: Проверить все входные корни. arrays равно 1 для новой позы, 2 для статической
+     * сетки и 4 для сетки с весами и преобразованиями костей. */
+    FVM_Result set_model(FVM_Object &target, const FVM_Value *values, FVM_Value &out, unsigned int arrays);
 
     /* [GC:] EN: Render the camera on target, return actual path in out. cpu_wire allows native fallback.
      * RU: Вывести модель target камерой camera, записать путь в out. cpu_wire разрешает каркас CPU. */
