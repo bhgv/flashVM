@@ -11,6 +11,8 @@
 #include "flashvm/userdata.h"
 #include "flashvm/utf8.h"
 #include "fre_frame.hpp"
+#include "../avm2/fre_status.hpp"
+#include "../core/object_root_scope.hpp"
 #include "../core/runtime.hpp"
 #include <cstring>
 #include <new>
@@ -137,23 +139,7 @@ FVM_Result copy_table(FVM_FREContext *context, uint32_t count, const FRENamedFun
 }
 
 
-/* [GC:] EN: Enter a live lease on owner. The receiver is unused. Marshal argc
- * borrowed argv values and copy the successful result to out.
- * RU: Войти в живую регистрацию owner без использования получателя.
- * Передать argc аргументов argv и записать успешный результат в out. */
-FVM_Result invoke(FVM_Context *owner, FVM_Object *, unsigned int argc,
-    const FVM_Value *argv, FVM_Value *out, void *userdata)
-{
-    FREBinding *binding = static_cast<FREBinding *>(userdata);
-    FVM_FREContext *context = binding->context;
-    FVM_FREExtension *extension = context->extension;
-    if (owner != extension->owner || !available(owner) || extension->busy)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    Operation operation(extension, context);
-    return fvm_fre_invoke(owner, context->token, binding->call, binding->data, argc, argv, out);
-}
+#include "fre_call_binding.inc"
 }
 
 
@@ -305,13 +291,11 @@ extern "C" FVM_Result fvm_fre_context_create(FVM_FREExtension *extension,
 extern "C" FVM_Result fvm_fre_context_function(FVM_FREContext *context,
     const char *name, size_t length, FVM_Object **out)
 {
-    if (!context || !out || !name || !length || length > FVM_FRE_NAME_LIMIT ||
-        std::memchr(name, 0, length) || fvm_utf8_validate(name, length, 0) != FVM_UTF8_OK ||
+    if (!context || !out || !valid_key(name,length) ||
         context->extension->busy || !available(context->extension->owner))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_Context *owner = context->extension->owner;
     Operation operation(context->extension, 0);
     try
     {
@@ -320,30 +304,7 @@ extern "C" FVM_Result fvm_fre_context_function(FVM_FREContext *context,
         {
             return FVM_NOT_FOUND;
         }
-        FREBinding &binding = found->second;
-        if (!binding.function)
-        {
-            context->leases.push_back(0);
-            FVM_NativeLease &lease = context->leases.back();
-            FVM_Object *function = 0;
-            FVM_Result status = fvm_native_lease_create(owner, invoke, &binding, 0, &function, &lease);
-            if (status == FVM_OK)
-            {
-                status = fvm_gc_pin(owner, function);
-                if (status != FVM_OK)
-                {
-                    fvm_native_lease_revoke(owner, lease);
-                }
-            }
-            if (status != FVM_OK)
-            {
-                context->leases.pop_back();
-                return status;
-            }
-            binding.function = function;
-        }
-        *out = binding.function;
-        return FVM_OK;
+        return issue_function(context,found->second,out);
     }
     catch (...)
     {
@@ -374,6 +335,14 @@ extern "C" FVM_Result fvm_fre_context_dispose(FVM_FREContext *context)
         if (status != FVM_OK)
         {
             return status;
+        }
+        if (context->proxy)
+        {
+            fvm_gc_unpin(owner,context->proxy);
+        }
+        if (context->dispatcher.function)
+        {
+            fvm_gc_unpin(owner,context->dispatcher.function);
         }
         for (FRETable::iterator it = context->functions.begin(); it != context->functions.end(); ++it)
         {
@@ -476,3 +445,25 @@ bool fvm_fre_status_ready(FVM_FREContext *context)
 {
     return context && !context->extension->busy && available(context->extension->owner);
 }
+
+
+/* [GC:] EN/RU: Contract in fre.h / Договор в fre.h. */
+extern "C" FVM_Result fvm_fre_context_dispatcher(FVM_FREContext *context, FVM_Object **out)
+{
+    if (!context || !out || context->extension->busy || !available(context->extension->owner))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    Operation operation(context->extension,0);
+    try
+    {
+        return issue_function(context,context->dispatcher,out);
+    }
+    catch (...)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+#include "fre_proxy.inc"

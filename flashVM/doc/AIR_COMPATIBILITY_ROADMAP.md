@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3099 · R55.** [AS3 calls and status events on one FRE object](FVM_FRE_CONTEXT_OBJECT.md). A host can pass an EventDispatcher with call(name, ...) or a separate revocable Function to the guest.
+
 **0.3098 · R55.** [Bind ANE metadata to a registered FRE extension](FVM_FRE_EXTENSION_OPEN_ANE.md). Check the paired SWF and native image against the requested platform and host registration before entering the trusted initializer.
 
 **0.3095 · R55.** [Draw BitmapData from a local extension](FRECALLOBJECTMETHOD.md). Draw a live bitmap with an affine transform, color, blend, clip and smoothing through the AVM2 sampler.

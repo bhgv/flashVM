@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3099 · R55.** [AS3 calls and status events on one FRE object](FVM_FRE_CONTEXT_OBJECT.md). A host can pass an EventDispatcher with call(name, ...) or a separate revocable Function to the guest.
+
 **0.3098 · R55.** [Bind ANE metadata to a registered FRE extension](FVM_FRE_EXTENSION_OPEN_ANE.md). Check the paired SWF and native image against the requested platform and host registration before entering the trusted initializer.
 
 **0.3097 · R17.** [GLB cubic motion](STYX_TERMINAL_PREVIEW_MOTION_GLB.md). ModelIO and the AS3 viewer preserve Hermite slopes at merged times. The dive clips use cubic position and rotation.

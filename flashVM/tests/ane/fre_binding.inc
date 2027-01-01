@@ -146,6 +146,12 @@ bool bound_extension(FVM_Context *owner, const Bytes &image, const char *target,
     CHECK(fvm_gc_pin(owner,fn) == FVM_OK);
     CHECK(fvm_function_invoke(owner,fn,0,0,0,&result) == FVM_OK);
     CHECK(result.type == FVM_VALUE_NUMBER && result.number == 42);
+    FVM_Object *dispatch = 0;
+    FVM_Value key;
+    CHECK(fvm_fre_context_dispatcher(ctx,&dispatch) == FVM_OK);
+    CHECK(fvm_value_string_bytes(&key,"answer",6) == FVM_OK);
+    CHECK(fvm_function_invoke(owner,dispatch,0,1,&key,&result) == FVM_OK);
+    CHECK(result.type == FVM_VALUE_NUMBER && result.number == 42);
     CHECK(fvm_fre_context_dispose(ctx) == FVM_OK);
     CHECK(fvm_function_invoke(owner,fn,0,0,0,&result) == FVM_NOT_FOUND);
     CHECK(fvm_gc_unpin(owner,fn) == FVM_OK);

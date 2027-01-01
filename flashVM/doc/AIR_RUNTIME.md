@@ -1,5 +1,7 @@
 # Standalone AIR movies
 
+[fvm_fre_context_object](FVM_FRE_CONTEXT_OBJECT.md) · [fvm_fre_context_dispatcher](FVM_FRE_CONTEXT_DISPATCHER.md)
+
 [fvm_fre_extension_open_ane](FVM_FRE_EXTENSION_OPEN_ANE.md) binds the verified ANE library pair to host callbacks.
 
 [Build AS3 for AIR](../../tools/native-as3/README.md) with `--air-swf-version`. The [AIR 51 example](../examples/actionscript/air51_bytes/AirBytesMovie.as) decodes 00FF8041, prints AP+AQQ== and overwrites two bytes at position 1. The result is 00010241. Both prefix and suffix checks return true. The [runner](../tests/avm2_timeline.cpp) accepts `--reference-air 51 movie.swf expected.trace.txt 1` for one frame, loads with [fvm_air_load_memory](../include/flashvm/air.h#L45) and checks both engines. ABC 47.16 and float emission remain open.
@@ -550,6 +552,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
 | `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
+| `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:200](../include/flashvm/fre.h#L200) |
+| `fvm_fre_context_object` | function | [include/flashvm/fre.h:209](../include/flashvm/fre.h#L209) |
 | `fvm_fre_extension_open_ane` | function | [include/flashvm/fre.h:93](../include/flashvm/fre.h#L93) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |
 | `fvm_get_global` | function | [include/flashvm/value.h:125](../include/flashvm/value.h#L125) |

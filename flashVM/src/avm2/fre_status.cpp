@@ -3,6 +3,7 @@
  * RU: Позволить слушателям AS3 хранить StatusEvent после удаления записи очереди FRE.
  */
 #include "fre_status.hpp"
+#include "../core/native_lease_internal.hpp"
 #include "loader.hpp"
 #include "loader_state.hpp"
 #include "service_events.hpp"
@@ -12,6 +13,21 @@
 #include "flashvm/utf8.h"
 #include <cstring>
 #include <new>
+
+
+/* [GC:] EN/RU: See fre_status.hpp. / См. fre_status.hpp. */
+const FVM_Value *fvm_fre_call_member(FVM_Context *owner, const FVM_Value &receiver, const FVM_Value &name)
+{
+    if (receiver.type != FVM_VALUE_OBJECT || !receiver.object ||
+        receiver.object->resource_kind != FVM_RESOURCE_AVM2_EVENT_DISPATCHER ||
+        receiver.object->owner != owner || !fvm_avm2::load_name(name,"call"))
+    {
+        return 0;
+    }
+    const FVM_Value *entry = receiver.object->indexed.get(FvmFreCallSlot);
+    return entry && entry->type == FVM_VALUE_OBJECT && entry->object && entry->object->owner == owner &&
+        fvm_native_lease_function(entry->object) ? entry : 0;
+}
 
 
 /* [GC:] EN/RU: See fre_status.hpp. / См. fre_status.hpp. */

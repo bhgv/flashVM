@@ -12,6 +12,7 @@
 #include "movie_security.hpp"
 #include "url_request.hpp"
 #include "event_members.hpp"
+#include "fre_status.hpp"
 #include "display_transform.hpp"
 #include "abc_ids.h"
 #include "bitmap.hpp"
@@ -321,6 +322,12 @@ FVM_Result read_loader(FVM_Context *context, const FVM_Value &receiver, const FV
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != context)
     {
         return FVM_NOT_FOUND;
+    }
+    const FVM_Value *entry = fvm_fre_call_member(context,receiver,name);
+    if (entry)
+    {
+        out = *entry;
+        return FVM_OK;
     }
     FVM_Object *value = receiver.object;
     if (value->resource_kind == FVM_RESOURCE_AVM2_BUILTIN_CLASS)

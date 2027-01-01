@@ -1,0 +1,34 @@
+# fvm_fre_context_object
+
+[English](FVM_FRE_CONTEXT_OBJECT.md) · [FRE](FRE_ADAPTER.ru.md) · [fre.h](../include/flashvm/fre.h) · [fre_proxy.inc](../src/capi/fre_proxy.inc)
+
+~~~c
+#include "flashvm/fre.h"
+FVM_Result fvm_fre_context_object(FVM_FREContext *context, FVM_Object **out);
+~~~
+
+Передайте объект в AS3 как динамически типизированное значение. Вызов context.call("change", 2) и обращение context["call"]("change", 2) используют [одну Function](FVM_FRE_CONTEXT_DISPATCHER.ru.md). Свойство call хранит закрытую отзываемую функцию. Обычные EventDispatcher такого метода не получают. Слушатель status устанавливается через addEventListener. Для доставки одного сообщения вызовите [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md) с этим же объектом. Получатель видит его в target и currentTarget. Автоматического опроса очереди нет.
+
+Слинкуйте хост C89 с flashvm. Передайте живой context и отдельный выход out в потоке владельца вне сборки мусора и чужих вызовов. [FVM_OK](../include/flashvm/flashvm.h#L44) возвращает один и тот же заимствованный объект на каждый запрос. Разные контексты имеют разные объекты. Сборщик удерживает объект до [удаления контекста](FVM_FRE_CONTEXT_DISPOSE.ru.md). Сохранившийся у гостя вызов после отзыва даёт [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49). Хост отвечает за создание и удаление. Отдавайте этот объект только гостю, которому разрешена вся таблица функций.
+
+При ошибке out сохраняется. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) означает неверный указатель, занятый либо отсоединённый контекст. Нехватка памяти даёт [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). Ошибки создания и закрепления регистрации передаются вызывающему. Покрытие включает [вызовы](../tests/fre_context.cpp) и [события](../tests/fre_status_avm2.cpp) для SWF 9 и AIR SWF 51 в интерпретаторе и JIT.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:191](../include/flashvm/fre.h#L191) |
+| `fvm_fre_context_object` | function | [include/flashvm/fre.h:209](../include/flashvm/fre.h#L209) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:47](../src/capi/fre_context_private.hpp#L47) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

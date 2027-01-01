@@ -5,6 +5,16 @@
 #ifndef FVM_AVM2_FRE_STATUS_HPP
 #define FVM_AVM2_FRE_STATUS_HPP /* Private declarations / Внутренние объявления. */
 #include "flashvm/flashvm.h"
+#include "flashvm/value.h"
+
+const unsigned long FvmFreCallSlot = 1; /* Slot zero is EventDelegate / В нулевом слоте EventDelegate. */
+
+
+/* [GC:] EN: Borrow the protected dispatcher only on a host-created event
+ * target with a private native lease in the designated slot.
+ * RU: Заимствовать диспетчер только у созданного хостом получателя событий
+ * с закрытой нативной регистрацией в назначенном слоте. */
+const FVM_Value *fvm_fre_call_member(FVM_Context *owner, const FVM_Value &receiver, const FVM_Value &name);
 
 
 /* [GC:] EN: Test a live target for EventDispatcher compatibility before taking

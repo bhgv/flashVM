@@ -9,6 +9,7 @@
 #include "../src/avm2/host_bindings.hpp"
 #include "../src/avm2/payload_events.hpp"
 #include "../src/core/object_root_scope.hpp"
+#include "../src/core/execution_work_scope.hpp"
 #include "flashvm/air.h"
 #include "flashvm/exception.h"
 #include "flashvm/execution_mode.h"
@@ -32,7 +33,7 @@ enum Key
 enum Slot
 {
     Subject = 1, Last, IsStatus, GotCode, GotLevel, GotType, GotTarget, GotCurrent,
-    DidBubble, CanCancel, Proxy, Thrower, SeenBeforeThrow, End
+    DidBubble, CanCancel, Proxy, Thrower, SeenBeforeThrow, Watch, Observe, End
 };
 
 
@@ -47,7 +48,7 @@ Bytes film(unsigned char version)
     const char *names[] = {"EventDispatcher", "StatusEvent", "STATUS", "addEventListener",
         "code", "level", "type", "target", "currentTarget", "bubbles", "cancelable",
         "subject", "last", "isStatus", "gotCode", "gotLevel", "gotType", "gotTarget",
-        "gotCurrent", "didBubble", "canCancel", "proxy", "thrower", "seenBeforeThrow", "flash.events"};
+        "gotCurrent", "didBubble", "canCancel", "proxy", "thrower", "seenBeforeThrow", "watch", "observe", "flash.events"};
     const unsigned char package = sizeof(names) / sizeof(*names);
     const unsigned char prefix[] = {16, 0, 46, 0, 0, 0, 0, package + 1};
     Bytes abc(prefix, prefix + sizeof(prefix));
@@ -62,17 +63,18 @@ Bytes film(unsigned char version)
         const unsigned char key[] = {7, static_cast<unsigned char>(i <= StatusClass ? 2 : 1), i};
         abc.insert(abc.end(), key, key + sizeof(key));
     }
-    const unsigned char script[] = {3, 0,0,0,0, 1,0,0,0,0, 1,0,0,0,0, 0,0,1,0, End - 1};
+    const unsigned char script[] = {4, 0,0,0,0, 1,0,0,0,0, 1,0,0,0,0, 1,0,0,0,0, 0,0,1,0, End - 1};
     abc.insert(abc.end(), script, script + sizeof(script));
     for (unsigned char i = 1; i < End; ++i)
     {
         const unsigned char trait[] = {static_cast<unsigned char>(FirstSlot + i - 1), 0, i, 0, 0};
         abc.insert(abc.end(), trait, trait + sizeof(trait));
     }
-    abc.push_back(3);
+    abc.push_back(4);
     const unsigned char init[] = {0xd0,0x30, 0xd0,0x60,Dispatcher,0x42,0,0x6d,Subject,
         0xd0,0x60,Dispatcher,0xd0,0x6c,Subject,0x42,1,0x6d,Proxy,
         0xd0,0x60,Dispatcher,0x42,0,0x6d,Thrower,
+        0xd0,0x40,3,0x6d,Watch, 0xd0,0x40,1,0x6d,Observe,
         0xd0,0x6c,Subject,0x60,StatusClass,0x66,StatusConstant,0x40,1,0x4f,AddListener,2,
         0xd0,0x6c,Proxy,0x60,StatusClass,0x66,StatusConstant,0x40,1,0x4f,AddListener,2,
         0xd0,0x6c,Thrower,0x60,StatusClass,0x66,StatusConstant,0x40,2,0x4f,AddListener,2,0x47};
@@ -88,6 +90,8 @@ Bytes film(unsigned char version)
     body(abc, 1, 2, 2, 1, 1, &listener[0], listener.size());
     const unsigned char throwing[] = {0x64,0xd1,0x66,Code,0x6d,SeenBeforeThrow,0x64,0x6c,SeenBeforeThrow,0x03};
     body(abc, 2, 2, 2, 1, 1, throwing, sizeof(throwing));
+    const unsigned char watch[] = {0xd1,0x60,StatusClass,0x66,StatusConstant,0x64,0x6c,Observe,0x4f,AddListener,2,0x47};
+    body(abc, 3, 3, 2, 1, 1, watch, sizeof(watch));
     return movie(abc, 0, false, version);
 }
 
@@ -103,14 +107,15 @@ bool equal(const FVM_Value &value, const char *text)
 
 /* [GC:] EN: Check both the listener's observations and the retained typed event.
  * RU: Проверить наблюдения слушателя и сохранённое типизированное событие. */
-bool observed(const fvm_detail::vector<FVM_Value> &slots, const char *code, const char *level)
+bool observed(const fvm_detail::vector<FVM_Value> &slots, const char *code, const char *level, FVM_Object *expected = 0)
 {
     CHECK(slots[Last].type == FVM_VALUE_OBJECT && slots[Last].object);
     FVM_Object &event = *slots[Last].object;
     CHECK(fvm_avm2::payload_event_id(event) == fvm_avm2::NativeStatusEvent);
     CHECK(slots[IsStatus].type == FVM_VALUE_BOOLEAN && slots[IsStatus].boolean);
     CHECK(equal(slots[GotType], "status") && equal(slots[GotCode], code) && equal(slots[GotLevel], level));
-    CHECK(slots[GotTarget].object == slots[Subject].object && slots[GotCurrent].object == slots[Subject].object);
+    FVM_Object *target = expected ? expected : slots[Subject].object;
+    CHECK(slots[GotTarget].object == target && slots[GotCurrent].object == target);
     CHECK(slots[DidBubble].type == FVM_VALUE_BOOLEAN && !slots[DidBubble].boolean);
     CHECK(slots[CanCancel].type == FVM_VALUE_BOOLEAN && !slots[CanCancel].boolean);
     FVM_Value key, value;
@@ -145,6 +150,10 @@ extern "C" void send_status(void *, const uint8_t *, FREContext context,
     if (enqueued == FRE_OK)
     {
         enqueued = FREDispatchStatusEventAsync(context, (const uint8_t *)"B", (const uint8_t *)"info");
+    }
+    if (enqueued == FRE_OK)
+    {
+        enqueued = FREDispatchStatusEventAsync(context, (const uint8_t *)"bound", (const uint8_t *)"ready");
     }
 }
 
@@ -218,11 +227,27 @@ bool run(FVM_Context *owner, FVM_Context *other, unsigned char version, FVM_Exec
     FVM_FREStatus pending;
     CHECK(fvm_fre_context_poll_status(context, &pending) == FVM_OK);
     CHECK(!std::strcmp(pending.code, "B") && !std::strcmp(pending.level, "info"));
+    CHECK(observed(slots, "queued", "note \xf0\x9f\x94\x94"));
+    FVM_Object *bound = 0;
+    CHECK(fvm_fre_context_object(context,&bound) == FVM_OK && fvm_fre_status_target(owner,bound));
+    {
+        FVM_Value argument, receiver, ignored;
+        fvm_value_undefined(&argument);
+        fvm_value_undefined(&receiver);
+        argument.type = FVM_VALUE_OBJECT;
+        argument.object = bound;
+        FVM_ExecutionWorkScope work(owner);
+        CHECK(fvm_avm2::invoke_function(owner,slots[Watch].object,receiver,1,&argument,
+            1024*1024,0,work,ignored) == FVM_OK);
+    }
+    CHECK(fvm_gc_collect(owner,0) == FVM_OK);
+    CHECK(fvm_fre_context_dispatch_status(context,bound) == FVM_OK);
+    CHECK(observed(slots,"bound","ready",bound));
     CHECK(fvm_fre_context_dispatch_status(context, proxy) == FVM_NOT_FOUND);
     CHECK(fvm_fre_context_dispose(context) == FVM_OK);
     CHECK(fvm_fre_extension_close(extension) == FVM_OK);
     CHECK(fvm_gc_collect(owner, 0) == FVM_OK);
-    CHECK(observed(slots, "queued", "note \xf0\x9f\x94\x94"));
+    CHECK(observed(slots,"bound","ready",bound));
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     CHECK(fvm_execution_get_stats(owner, &stats) == FVM_OK);

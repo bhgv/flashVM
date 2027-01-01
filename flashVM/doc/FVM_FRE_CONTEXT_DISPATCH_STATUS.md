@@ -1,5 +1,7 @@
 # fvm_fre_context_dispatch_status
 
+[fvm_fre_context_object](FVM_FRE_CONTEXT_OBJECT.md) · [fvm_fre_context_dispatcher](FVM_FRE_CONTEXT_DISPATCHER.md)
+
 [Русский](FVM_FRE_CONTEXT_DISPATCH_STATUS.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Posting](FREDISPATCHSTATUSEVENTASYNC.md) · [Polling](FVM_FRE_CONTEXT_POLL_STATUS.md)
 
 Deliver one pending native notification as an AVM2 StatusEvent. Link with
@@ -57,6 +59,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:191](../include/flashvm/fre.h#L191) |
+| `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:200](../include/flashvm/fre.h#L200) |
+| `fvm_fre_context_object` | function | [include/flashvm/fre.h:209](../include/flashvm/fre.h#L209) |
 | `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:47](../src/capi/fre_context_private.hpp#L47) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

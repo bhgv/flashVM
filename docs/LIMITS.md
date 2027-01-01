@@ -1,5 +1,7 @@
 # Component limit register
 
+The [FRE object](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md) grants the whole function table of one context. Pass an individual function to expose a single operation. Creation and disposal belong to the host. There is no ExtensionContext class with automatic ID lookup yet.
+
 [ANE binding](../flashVM/doc/FVM_FRE_EXTENSION_OPEN_ANE.md) uses only host callbacks and a reference image. Trust, ABI and code lifetime belong to the host. This call does not load code from ZIP or run library.swf.
 
 [GLB splines](../flashVM/doc/STYX_TERMINAL_PREVIEW_MOTION_GLB.md) add 15 numbers per key and joint. The AS3 sampler rejects zero quaternions and out-of-range translations.

@@ -55,14 +55,20 @@ struct FVM_FREContext
     FREStatusNode *head;                          /* Oldest pending status / Первое событие. */
     FREStatusNode *tail;                          /* Newest pending status / Последнее событие. */
     size_t pending;                               /* Guarded queue length / Длина очереди. */
+    FVM_Object *proxy;                             /* Event target / Получатель событий. */
+    FREBinding dispatcher;                         /* Name-first Function / Вызов по имени. */
     FRETable functions;                            /* Immutable keys / Неизменные имена. */
     fvm_detail::vector<FVM_NativeLease> leases;    /* Atomic revoke set / Группа отзыва. */
 
 
     /* EN: Prepare the empty script slot before any operation can fail.
      * RU: Подготовить пустой слот скрипта до возможных ошибок. */
-    FVM_FREContext() : registered_next(0), head(0), tail(0), pending(0)
+    FVM_FREContext() : registered_next(0), head(0), tail(0), pending(0), proxy(0)
     {
+        dispatcher.context = this;
+        dispatcher.call = 0;
+        dispatcher.data = 0;
+        dispatcher.function = 0;
         fvm_value_undefined(&script);
         script.type = FVM_VALUE_NULL;
     }

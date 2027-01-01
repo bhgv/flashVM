@@ -14,6 +14,7 @@
 #include "date.hpp"
 #include "display_list.hpp"
 #include "events.hpp"
+#include "fre_status.hpp"
 #include "graphics.hpp"
 #include "matrix.hpp"
 #include "native_prototypes.hpp"
@@ -147,6 +148,12 @@ FVM_Result Activation::call_value(const FVM_Value &function, const FVM_Value &re
 FVM_Result Activation::call_data(const FVM_Value &owner, const FVM_Value &receiver, const FVM_Value &name,
                                  size_t count, const FVM_Value *args, FVM_Value &out)
 {
+    const FVM_Value *entry = fvm_fre_call_member(script_.context,owner,name);
+    if (entry)
+    {
+        const FVM_Value function = *entry;
+        return call_value(function,receiver,count,args,out);
+    }
     if (owner.type == FVM_VALUE_OBJECT && owner.object && name.type == FVM_VALUE_STRING &&
         (owner.object->resource_kind == FVM_RESOURCE_ARRAY || owner.object->resource_kind == FVM_RESOURCE_OBJECT))
     {

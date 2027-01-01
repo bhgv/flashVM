@@ -190,6 +190,24 @@ FVM_API FVM_Result fvm_fre_context_poll_status(FVM_FREContext *context, FVM_FRES
  * получатель оставляет событие в очереди. */
 FVM_API FVM_Result fvm_fre_context_dispatch_status(FVM_FREContext *context, FVM_Object *target);
 
+
+/* [GC:] EN: Borrow one pinned Function that takes a UTF-8 name followed
+ * by arguments for any entry in this context. Revoke on context disposal.
+ * Owner thread only. Keep out unchanged on failure.
+ * RU: Заимствовать закреплённую Function, принимающую имя UTF-8 и аргументы
+ * любой записи этого контекста. Отозвать при удалении контекста. Только
+ * поток владельца. При отказе сохранить out. */
+FVM_API FVM_Result fvm_fre_context_dispatcher(FVM_FREContext *context, FVM_Object **out);
+
+
+/* [GC:] EN: Borrow a stable AVM2 EventDispatcher with a context-local
+ * call(name, ...) method. The context pins this object through disposal.
+ * Owner thread only. Return it unchanged on repeated successful requests.
+ * RU: Заимствовать постоянный EventDispatcher AVM2 с локальным методом
+ * call(name, ...). Контекст удерживает объект до удаления. Только поток
+ * владельца. Повторный успешный запрос возвращает тот же объект. */
+FVM_API FVM_Result fvm_fre_context_object(FVM_FREContext *context, FVM_Object **out);
+
 #ifdef __cplusplus
 }
 #endif

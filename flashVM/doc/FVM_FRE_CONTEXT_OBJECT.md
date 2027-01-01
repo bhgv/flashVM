@@ -1,0 +1,34 @@
+# fvm_fre_context_object
+
+[Русский](FVM_FRE_CONTEXT_OBJECT.ru.md) · [FRE](FRE_ADAPTER.md) · [fre.h](../include/flashvm/fre.h) · [fre_proxy.inc](../src/capi/fre_proxy.inc)
+
+~~~c
+#include "flashvm/fre.h"
+FVM_Result fvm_fre_context_object(FVM_FREContext *context, FVM_Object **out);
+~~~
+
+Pass the object to AS3 as a dynamically typed value. Both context.call("change", 2) and context["call"]("change", 2) use [one Function](FVM_FRE_CONTEXT_DISPATCHER.md). The call member uses a private revocable lease. Ordinary EventDispatchers gain no method. Register a status listener with addEventListener. Deliver one queued message with [fvm_fre_context_dispatch_status](FVM_FRE_CONTEXT_DISPATCH_STATUS.md) on this same object. The listener observes it as target and currentTarget. There is no automatic polling.
+
+Link a C89 host with flashvm. Pass a live context and separate output out on the owner thread outside collection and callback execution. [FVM_OK](../include/flashvm/flashvm.h#L44) returns the same borrowed object each time. Different contexts have independent objects. A pin keeps the object alive through [context disposal](FVM_FRE_CONTEXT_DISPOSE.md). Calls retained by the guest return [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) after revocation. The host manages creation and disposal. Only give this object to guests authorized for the whole table.
+
+Failure preserves out. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) indicates a missing pointer or busy or detached context. Allocation failure returns [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46). Lease creation and pin errors propagate. Tests cover [calls](../tests/fre_context.cpp) and [events](../tests/fre_status_avm2.cpp) on SWF 9 and AIR SWF 51 in both interpreter and JIT.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:191](../include/flashvm/fre.h#L191) |
+| `fvm_fre_context_object` | function | [include/flashvm/fre.h:209](../include/flashvm/fre.h#L209) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:47](../src/capi/fre_context_private.hpp#L47) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

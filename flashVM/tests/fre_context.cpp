@@ -10,6 +10,7 @@
 #include "flashvm/fre.h"
 #include "flashvm/function.h"
 #include "flashvm/gc.h"
+#include "../src/avm2/fre_status.hpp"
 #include "flashvm/jit.h"
 #include <cstdio>
 #include <cstring>
@@ -222,6 +223,28 @@ bool run(FVM_Context *owner, unsigned char version, FVM_ExecutionMode mode)
     unsigned long reclaimed = 0;
     CHECK(fvm_gc_collect(owner, &reclaimed) == FVM_OK);
     CHECK(fvm_fre_context_function(state.first, "change", 6, &again) == FVM_OK && again == fn);
+    FVM_Object *dispatcher = 0;
+    FVM_Object *proxy = 0;
+    CHECK(fvm_fre_context_dispatcher(state.first,&dispatcher) == FVM_OK && dispatcher != fn);
+    CHECK(fvm_fre_context_dispatcher(state.first,&again) == FVM_OK && again == dispatcher);
+    CHECK(fvm_fre_context_dispatcher(second,&again) == FVM_OK && again != dispatcher);
+    CHECK(fvm_fre_context_dispatcher(0,&again) == FVM_INVALID_ARGUMENT && again);
+    CHECK(fvm_fre_context_dispatcher(second,0) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_gc_collect(owner,&reclaimed) == FVM_OK);
+    FVM_Object *repeat = 0;
+    CHECK(fvm_fre_context_object(state.first,&proxy) == FVM_OK && fvm_gc_pin(owner,proxy) == FVM_OK);
+    CHECK(fvm_fre_status_target(owner,proxy) && fvm_gc_collect(owner,&reclaimed) == FVM_OK);
+    CHECK(fvm_fre_context_object(state.first,&repeat) == FVM_OK && repeat == proxy);
+    CHECK(fvm_fre_context_object(second,&repeat) == FVM_OK && repeat != proxy);
+    FVM_Value named[] = {object(proxy),number(0),number(2)};
+    FVM_Value rejected;
+    CHECK(fvm_function_invoke(owner,dispatcher,0,0,0,&rejected) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_function_invoke(owner,dispatcher,0,2,named+1,&rejected) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_value_string_bytes(named+1,"change\0x",8) == FVM_OK);
+    CHECK(fvm_function_invoke(owner,dispatcher,0,2,named+1,&rejected) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_value_string_bytes(named+1,"Change",6) == FVM_OK);
+    CHECK(fvm_function_invoke(owner,dispatcher,0,2,named+1,&rejected) == FVM_NOT_FOUND);
+    CHECK(fvm_value_string_bytes(named+1,"change",6) == FVM_OK && !state.calls);
     FVM_Value args[] = {object(fn), number(0), number(2)};
     fvm_value_undefined(&args[1]);
     FVM_Value out;
@@ -244,16 +267,25 @@ bool run(FVM_Context *owner, unsigned char version, FVM_ExecutionMode mode)
     CHECK(fvm_value_string_bytes(args + 2, "\xed\xa0\x80", 3) == FVM_OK);
     CHECK(fvm_function_invoke(owner, fn, 0, 1, args + 2, &out) == FVM_UNSUPPORTED);
     CHECK(state.calls == 5);
+    CHECK(guest(root,StaticCall,named,out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == 42);
+    CHECK(state.calls == 6 && state.valid);
+    FVM_Value late[] = {object(proxy),number(0),named[1],number(2)};
+    CHECK(fvm_value_string(late+1,"call") == FVM_OK);
+    CHECK(guest(root,LateCall,late,out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == 42);
     CHECK(fvm_gc_pin(owner, fn) == FVM_OK && fvm_gc_pin(owner, stale) == FVM_OK);
     CHECK(fvm_fre_context_dispose(state.first) == FVM_OK && state.finalized == 1);
     CHECK(fvm_gc_collect(owner, &reclaimed) == FVM_OK);
     args[2] = number(2);
     CHECK(guest(root, Direct, args, out) == FVM_NOT_FOUND);
-    CHECK(fvm_function_invoke(owner, stale, 0, 1, args + 2, &out) == FVM_NOT_FOUND && state.calls == 5);
+    CHECK(fvm_function_invoke(owner, stale, 0, 1, args + 2, &out) == FVM_NOT_FOUND && state.calls == 7);
+    CHECK(guest(root,StaticCall,named,out) == FVM_NOT_FOUND && state.calls == 7);
+    CHECK(fvm_gc_unpin(owner,proxy) == FVM_OK);
     CHECK(fvm_gc_unpin(owner, fn) == FVM_OK && fvm_gc_unpin(owner, stale) == FVM_OK);
     args[0] = object(other);
     CHECK(guest(root, Direct, args, out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == 22);
-    CHECK(state.calls == 6 && state.valid);
+    CHECK(state.calls == 8 && state.valid);
+    CHECK(fvm_function_invoke(owner,again,0,2,named+1,&out) == FVM_OK && out.number == 22);
+    CHECK(state.calls == 9 && state.valid);
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     CHECK(fvm_execution_get_stats(owner, &stats) == FVM_OK);
@@ -264,6 +296,8 @@ bool run(FVM_Context *owner, unsigned char version, FVM_ExecutionMode mode)
         fvm_context_destroy(owner);
         state.owner = 0;
         CHECK(fvm_fre_context_function(second, "change", 6, &again) == FVM_INVALID_ARGUMENT);
+        CHECK(fvm_fre_context_dispatcher(second,&again) == FVM_INVALID_ARGUMENT);
+        CHECK(fvm_fre_context_object(second,&again) == FVM_INVALID_ARGUMENT);
         CHECK(state.finalized == 1 && !state.closed);
     }
     CHECK(fvm_fre_context_dispose(second) == FVM_OK && state.finalized == 2);
