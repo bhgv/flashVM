@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3052 · IDE.** [Check both editor scrollbars and source marks](../ide/as3/MEASURE.md). The SDL replay follows the source area above Run and Debug and can continue after Copy without an idle repaint.
+
 **0.3051 · R04–R05.** [Native compilation of bitmap and filter movies](../flashVM/doc/AVM2_BITMAP_TIMER.md). Implicit instance access, native package functions and scoped objects run through the source compiler and both VM modes.
 
 **0.3050 · x64.** [Register JIT and Graphics](../flashVM/doc/REGISTER_JIT_ROADMAP.md). How calculated coordinates reach Graphics and when shape.graphics needs the ordinary handler.

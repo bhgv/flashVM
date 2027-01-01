@@ -1,5 +1,7 @@
 # Compare installed DesktopIDE packages
 
+**0.3052.** Run the [SDL scenarios](../tests/check_as3_desktop_camera.py) `text-scroll` and `text-scroll-mdi` against the same installed AS3 desktop. The [wheel and drag test](../tests/paired-sdl-as3-text-scroll.c) uses the rails inside the source viewport, above Run and Debug. Keep Dis paused while checking both axes. The [source-gutter replay](../tests/paired-sdl-as3-source-gutter.c) checks the copied text and visible number ink in the same frame before selecting a line. An idle editor can stop presenting immediately after Copy.
+
 [Русский](MEASURE.ru.md) · [Roadmap](ROADMAP.md)
 
 Run AS2, AS3 and AS2 again on one device in the same VM mode. The second

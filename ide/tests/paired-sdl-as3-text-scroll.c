@@ -134,11 +134,24 @@ static unsigned body(SDL_Renderer *renderer, int x, int y)
 }
 
 
+/* EN: The source viewport ends above Run and Debug. Its gutter width
+ * determines the left edge of the horizontal rail.
+ * RU: Область текста кончается над Пуском и Отладкой. Левый край
+ * горизонтальной полосы зависит от ширины поля номеров строк. */
+enum
+{
+    TextLeft = 295,     /* First horizontal thumb pixel / Левый пиксель бегунка. */
+    TextRailY = 232,    /* Rail center / Середина полосы. */
+    TextPageY = 218,    /* Track below the thumb / Полоса ниже бегунка. */
+    TextBottom = 225    /* Vertical endpoint / Нижняя точка. */
+};
+
+
 /* EN: Find the first thumb pixel on the retained vertical rail.
  * RU: Найти первый пиксель бегунка на сохранённой вертикальной полосе. */
 static int vertical_thumb(SDL_Renderer *renderer)
 {
-    for (int y = 33; y < 239; ++y)
+    for (int y = 33; y <= TextBottom; ++y)
     {
         if (pixel(renderer, 456, y) == 0x86a0a8)
         {
@@ -153,9 +166,9 @@ static int vertical_thumb(SDL_Renderer *renderer)
  * RU: Найти левую границу горизонтального бегунка. */
 static int horizontal_thumb(SDL_Renderer *renderer)
 {
-    for (int x = 308; x < 450; ++x)
+    for (int x = TextLeft; x < 450; ++x)
     {
-        if (pixel(renderer, x, 244) == 0x86a0a8)
+        if (pixel(renderer, x, TextRailY) == 0x86a0a8)
         {
             return x;
         }
@@ -244,7 +257,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     switch (phase)
     {
     case 0:
-        if (vertical == 34 && pixel(renderer, 308, 244) == thumb && source_visible(renderer, 300, 23))
+        if (vertical == 34 && horizontal == TextLeft && source_visible(renderer, 300, 23))
         {
             ++phase;
             chrome = current_chrome;
@@ -266,7 +279,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 2:
-        if (vertical == scrolled && horizontal > 308 && body(renderer, 314, 35) != vertical_body)
+        if (vertical == scrolled && horizontal > TextLeft && body(renderer, 314, 35) != vertical_body)
         {
             ++phase;
             across = horizontal;
@@ -274,7 +287,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 3:
-        if (vertical < scrolled && horizontal >= 308 && horizontal < across)
+        if (vertical < scrolled && horizontal >= TextLeft && horizontal < across)
         {
             ++phase;
             across = horizontal;
@@ -288,7 +301,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         if (vertical == scrolled && horizontal > across)
         {
             ++phase;
-            button(SDL_MOUSEBUTTONDOWN, 456, 228);
+            button(SDL_MOUSEBUTTONDOWN, 456, TextPageY);
         }
         break;
     case 5:
@@ -296,7 +309,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         {
             ++phase;
             chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
-            button(SDL_MOUSEBUTTONUP, 456, 228);
+            button(SDL_MOUSEBUTTONUP, 456, TextPageY);
         }
         break;
     case 6:
@@ -308,7 +321,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         }
         break;
     case 7:
-        if (vertical > scrolled + 45 && current_chrome == chrome && pixel(renderer, 456, 237) == thumb)
+        if (vertical > scrolled + 45 && current_chrome == chrome && pixel(renderer, 456, TextBottom) == thumb)
         {
             ++phase;
             puts("PASS AS3 source consumed fractional wheel on both axes, diagonally and with Shift, "

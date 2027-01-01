@@ -51,9 +51,10 @@ static int mark(SDL_Renderer *renderer, int x, unsigned color)
  * RU: Найти тёмный номер в первых строках колонки. */
 static int numbered(SDL_Renderer *renderer, int left)
 {
-    const SDL_Rect region = {left + 8, 35, 12, 33};
-    unsigned char data[12 * 33 * 3];
-    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, 12 * 3))
+    enum { Width = 19, Height = 33 };
+    const SDL_Rect region = {left + 8, 35, Width, Height};
+    unsigned char data[Width * Height * 3];
+    if (SDL_RenderReadPixels(renderer, &region, SDL_PIXELFORMAT_RGB24, data, Width * 3))
     {
         return 0;
     }
@@ -136,7 +137,7 @@ static int selection_step(SDL_Renderer *renderer, int left, int phase)
     const int code = code_origin(renderer, left);
     switch (phase)
     {
-    case -9:
+    case -8:
         if (!numbered(renderer, left))
         {
             return 0;
@@ -148,18 +149,14 @@ static int selection_step(SDL_Renderer *renderer, int left, int phase)
         chord(SDLK_c, SDL_SCANCODE_C, KMOD_CTRL);
         control_key(0);
         break;
-    case -8:
-        if (!copied("implement Probe;"))
+    case -7:
+        if (!copied("implement Probe;") || !numbered(renderer, left))
         {
             return 0;
         }
         puts("PASS AS3 selected source text by dragging inside the native field");
-        break;
-    case -7:
-        if (!numbered(renderer, left))
-        {
-            return 0;
-        }
+        /* EN: Copy does not dirty the view. Queue the next input before the renderer goes idle.
+         * RU: Копирование не меняет вид. Отправить следующий ввод до остановки перерисовки. */
         SDL_SetClipboardText("");
         click(left + 14, 40);
         click(left + 14, 40);
@@ -219,7 +216,7 @@ static int selection_step(SDL_Renderer *renderer, int left, int phase)
  * RU: Проверять видимый растр после ввода, записи и подтверждения отладчика. */
 static void advance(SDL_Renderer *renderer)
 {
-    static int phase = -9;  /* EN/RU: Last transition / последний переход. */
+    static int phase = -8;  /* EN/RU: Last transition / последний переход. */
     static int origin; /* EN/RU: Initial divider position / исходное положение разделителя. */
     static int row;    /* EN/RU: First bookmarked row pixel / пиксель первой закладки. */
     static int step;   /* EN/RU: Logical line spacing / высота строки. */
