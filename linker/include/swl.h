@@ -83,7 +83,7 @@ int swl_emit_uncompressed(SwlContext *, SwlWriter, void *, char *, size_t);
 
 
 #define SWL_ABC_MIN_VERSION 9U /* Earliest ABC target / Первая версия ABC. */
-#define SWL_ABC_MAX_VERSION 43U /* Admitted ABC 46.16 target / Допустимая версия ABC 46.16. */
+#define SWL_ABC_MAX_VERSION 43U /* Player ceiling / Верхняя граница Player. */
 #define SWL_ZWS_MIN_VERSION 13U /* Earliest LZMA SWF / Первая версия LZMA SWF. */
 #define SWL_ZWS_MAX_BYTES (64U * 1024U * 1024U) /* Full input/output container. / Весь контейнер. */
 
@@ -212,16 +212,23 @@ typedef enum
 {
     SWL_ABC_FWS = 0, /* Uncompressed / Без сжатия. */
     SWL_ABC_CWS = 1, /* zlib / zlib. */
-    SWL_ABC_ZWS = 2  /* Raw LZMA1, SWF13..43 / LZMA1, SWF13..43. */
+    SWL_ABC_ZWS = 2, /* Raw LZMA1, SWF13..43 / LZMA1, SWF13..43. */
+    SWL_ABC_AIR_FWS = 16, /* Explicit AIR, uncompressed / Явный AIR без сжатия. */
+    SWL_ABC_AIR_CWS = 17  /* Explicit AIR, zlib / Явный AIR с zlib. */
 } SwlAbcEncoding;
 
 
-/* EN: Author a one-frame ABC 46.16 movie targeting SWF 9..43.
+/* EN: Return one only for SWF 44, 50 and 51 in the explicit AIR encodings.
+ * RU: Вернуть единицу только для SWF 44, 50 и 51 в явных форматах AIR. */
+int swl_is_air_target(unsigned swf_version);
+
+
+/* EN: Author a one-frame ABC 46.16 movie for Player SWF 9..43 or explicit AIR SWF 44/50/51.
  * FWS/CWS work for all admitted versions; ZWS requires 13..43 and the built encoder.
  * The tag set and ABC bytes do not change with the target version. This is
  * container selection, not validation of the ABC's native API requirements.
  * No writer call on invalid target/encoding or failed linking/compression.
- * RU: Создать однокадровый фильм ABC 46.16 для SWF 9..43.
+ * RU: Создать однокадровый фильм ABC 46.16 для Player SWF 9..43 или явно выбранного AIR SWF 44/50/51.
  * FWS/CWS для всех допустимых версий; ZWS требует 13..43 и включённый кодировщик.
  * Набор тегов и ABC не меняются с версией. Это выбор контейнера, а не
  * проверка требований ABC к нативному API. При ошибке writer не вызывается. */
@@ -230,10 +237,10 @@ int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, 
     SwlWriter writer, void *user, char *error, size_t capacity);
 
 
-/* EN: Link the same SWLP1 plan with an exact SWF9..43 target. Winding
+/* EN: Link the same SWLP1 plan for Player SWF9..43 or AIR SWF44/50/51. Winding
  * shapes require at least SWF10; reject a lower target before writer.
  * ZWS requires SWF13..43 and the encoder. No silent version promotion.
- * RU: Собрать тот же SWLP1 с точным target SWF9..43. Фигуры winding
+ * RU: Собрать тот же SWLP1 для Player SWF9..43 или AIR SWF44/50/51. Фигуры winding
  * требуют как минимум SWF10; меньшая версия отвергается до writer.
  * ZWS требует SWF13..43 и кодировщик. Не повышает версию неявно. */
 int swl_link_abc_scene_ex(const void *plan, size_t size, const SwlAbcBlock *blocks, size_t count,

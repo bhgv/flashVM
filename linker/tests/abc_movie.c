@@ -275,7 +275,8 @@ static int scene_encoding(const SceneMovie *reference, const SceneMovie *actual,
     unsigned version, SwlAbcEncoding encoding)
 {
     const unsigned char *data = actual->bytes;
-    const unsigned char signature = encoding == SWL_ABC_ZWS ? 'Z' : encoding == SWL_ABC_CWS ? 'C' : 'F';
+    const int compressed = encoding == SWL_ABC_CWS || encoding == SWL_ABC_AIR_CWS;
+    const unsigned char signature = encoding == SWL_ABC_ZWS ? 'Z' : compressed ? 'C' : 'F';
     if (actual->calls != 1 || actual->size < 8 || reference->size < 8 ||
         data[0] != signature || memcmp(data + 1, "WS", 2) || data[3] != version ||
         memcmp(data + 4, reference->bytes + 4, 4))
@@ -287,7 +288,7 @@ static int scene_encoding(const SceneMovie *reference, const SceneMovie *actual,
         return actual->size > 17 && (size_t)(data[8] | (uint32_t)data[9] << 8 |
             (uint32_t)data[10] << 16 | (uint32_t)data[11] << 24) == actual->size - 17;
     }
-    if (encoding == SWL_ABC_CWS)
+    if (compressed)
     {
         unsigned char body[2048];
         uLongf amount = sizeof(body);
@@ -322,12 +323,14 @@ static int scene_targets(const SwlAbcBlock *block)
             return 0;
         }
         const SwlAbcProject project = {block, 1, NULL, 0, "a.Entry", plan, size};
-        for (unsigned version = 9; version <= 43; ++version)
+        for (unsigned version = 9; version <= 51; ++version)
         {
-            for (int format = SWL_ABC_FWS; format <= SWL_ABC_ZWS; ++format)
+            const int air = version > 43;
+            const int last = air ? SWL_ABC_AIR_CWS : SWL_ABC_ZWS;
+            for (int format = air ? SWL_ABC_AIR_FWS : SWL_ABC_FWS; format <= last; ++format)
             {
                 const SwlAbcEncoding encoding = (SwlAbcEncoding)format;
-                const int allowed = version >= minimum &&
+                const int allowed = version >= minimum && (!air || swl_is_air_target(version)) &&
                     (encoding != SWL_ABC_ZWS || (version >= 13 && swl_zws_available()));
                 SceneMovie scene = {{0}, 0, 0};
                 SceneMovie whole = {{0}, 0, 0};
@@ -397,6 +400,21 @@ static int target_versions(const SwlOptions *stage, const SwlAbcBlock *blocks)
                     (SwlAbcEncoding)encoding, inspect, &output, error, sizeof(error)) || output.calls != 1)
             {
                 fprintf(stderr, "explicit SWF %u encoding %d: %s\n", version, encoding, error);
+                return 0;
+            }
+        }
+    }
+    for (unsigned version = 42; version <= 52; ++version)
+    {
+        const int admitted = version == 44 || version == 50 || version == 51;
+        for (int format = SWL_ABC_AIR_FWS; format <= SWL_ABC_AIR_CWS; ++format)
+        {
+            Output air = {0, format == SWL_ABC_AIR_CWS, 0, version};
+            if (swl_is_air_target(version) != admitted ||
+                swl_link_abc_movie_ex(stage, blocks, 2, "demo.Entry", version,
+                    (SwlAbcEncoding)format, inspect, &air, error, sizeof(error)) != admitted ||
+                air.calls != (unsigned)admitted)
+            {
                 return 0;
             }
         }

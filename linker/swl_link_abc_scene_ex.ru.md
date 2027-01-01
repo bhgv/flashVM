@@ -1,5 +1,7 @@
 # Точная версия SWLP1 и SWC-проекта
 
+В SWL 0.3.57 все три функции принимают также [явные форматы AIR](swl_link_abc_movie_ex.ru.md) для SWF 44, 50 и 51. [Перенумерация ресурсов SWC](src/swc_dictionary.inc) происходит до сжатия.
+
 [English](swl_link_abc_scene_ex.md) · [Обзор SWL](README.ru.md) · [Заголовок SWL](include/swl.h) · [Заголовок SWC](include/swl_swc.h) · [Реализация сцен](src/scene.c) · [Реализация SWC](src/swc_link.c)
 
 Новые функции SWL 0.3.35 дополняют [однокадровую упаковку](swl_link_abc_movie_ex.ru.md).

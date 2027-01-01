@@ -141,13 +141,20 @@ static int verify(const unsigned char *entry, size_t size, const char *expected,
     }
     /* EN: Relocate the same dictionary and select blocks for every target.
      * RU: Перенумеровать тот же словарь и отобрать блоки для всех версий. */
-    for (unsigned version = 9; version <= 24; ++version)
+    for (unsigned version = 9; version <= 51; ++version)
     {
+        const int air = swl_is_air_target(version);
+        if (version > 43 && !air)
+        {
+            continue;
+        }
         for (int compressed = 0; compressed <= 1; ++compressed)
         {
             Output selected = {expected, with_symbol, version, compressed, 0};
             Output whole = {"BACDE", with_symbol, version, compressed, 0};
-            const SwlAbcEncoding encoding = compressed ? SWL_ABC_CWS : SWL_ABC_FWS;
+            const SwlAbcEncoding encoding = air ?
+                (compressed ? SWL_ABC_AIR_CWS : SWL_ABC_AIR_FWS) :
+                (compressed ? SWL_ABC_CWS : SWL_ABC_FWS);
             if (!swl_link_swc_reachable_ex(NULL, &project, version, encoding,
                     inspect, &selected, error, sizeof(error)) || selected.calls != 1 ||
                 !swl_link_swc_project_ex(NULL, &project, version, encoding,

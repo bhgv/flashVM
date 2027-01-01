@@ -1,5 +1,7 @@
 # Автономные фильмы AIR
 
+[SWL 0.3.57](../../linker/swl_link_abc_movie_ex.ru.md) собирает ABC 46.16 для AIR 33.1 (SWF 44), 50 и 51. Загружайте фильм через соответствующий профиль AIR.
+
 [English](AIR_RUNTIME.md) · [Роадмап](AIR_COMPATIBILITY_ROADMAP.ru.md) · [Player](SWF43_SUBSET.ru.md)
 
 **0.2925 · R55.** [Коллекции FRE](FRE_ADAPTER.ru.md#collections): Array/Vector, длина, индексное чтение и запись; отдельные корни для извлечённых объектов; проверка разреженных индексов, типов, фиксированной длины, GC и бюджета.

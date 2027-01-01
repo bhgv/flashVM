@@ -1,5 +1,7 @@
 # Exact SWLP1 and SWC project output target
 
+In SWL 0.3.57 all three functions also accept [explicit AIR encodings](swl_link_abc_movie_ex.md) for SWF 44, 50 and 51. [SWC dictionary relocation](src/swc_dictionary.inc) precedes compression.
+
 [Русский](swl_link_abc_scene_ex.ru.md) · [SWL overview](README.md) · [SWL header](include/swl.h) · [SWC header](include/swl_swc.h) · [Scene implementation](src/scene.c) · [SWC implementation](src/swc_link.c)
 
 SWL 0.3.35 adds project-level versions of the [one-frame packager](swl_link_abc_movie_ex.md).

@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+[SWL 0.3.57](../../linker/swl_link_abc_movie_ex.md) packages ABC 46.16 for AIR 33.1 (SWF 44), 50 and 51. Load it through the matching AIR profile.
+
 **0.3035 · R55.** [BitmapData.threshold from native extensions](FRECALLOBJECTMETHOD.md). ActionScript and FRE share a masked comparison that handles overlapping regions without allocating a pixel copy. Cloning a skinned model charges the retained points and faces.
 
 **0.3033 · R54.** [Live DisVM input filters](STYX_RPC_PLAYER_INPUT.md). Switch the active keyboard, mouse and touch subset within the launch grant, including across pause and resume.

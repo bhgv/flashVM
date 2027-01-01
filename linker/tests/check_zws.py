@@ -64,8 +64,9 @@ def main():
         abc = bytes((16, 0, 46, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0))
         source.write_bytes(abc)
         command = [encoder, "abc", str(output), str(source)]
-        for version in range(9, 44):
-            args = ["--swf-version", str(version)]
+        for version in list(range(9, 44)) + [44, 50, 51]:
+            selector = "--swf-version" if version <= 43 else "--air-swf-version"
+            args = [selector, str(version)]
             subprocess.run(command + args + ["--uncompressed"], check=True, timeout=30)
             fws = output.read_bytes()
             assert fws[:4] == b"FWS" + bytes((version,))
@@ -74,10 +75,14 @@ def main():
             cws = output.read_bytes()
             assert cws[:8] == b"C" + fws[1:8]
             assert zlib.decompress(cws[8:]) == fws[8:]
-            if version >= 13:
+            if 13 <= version <= 43:
                 subprocess.run(command + ["--zws"] + args, check=True, timeout=30)
                 verify(fws, output.read_bytes())
         for args in (["--zws"], ["--swf-version", "12", "--zws"],
+                     ["--air-swf-version", "51", "--zws"], ["--air-swf-version", "43"],
+                     ["--air-swf-version", "45"], ["--air-swf-version", "49"],
+                     ["--air-swf-version", "52"], ["--air-swf-version", "050"],
+                     ["--swf-version", "43", "--air-swf-version", "44"],
                      ["--swf-version"], ["--swf-version", "44"], ["--swf-version", "020"],
                      ["--swf-version", "99999999999999"], ["--swf-version", "-20"],
                      ["--swf-version", "13", "--swf-version", "13"],
@@ -95,15 +100,16 @@ def main():
         scene.write_text("SWLP1 12 2 W 1 16711680 255 -1 -1 255 0 M 0 0 L 10 0 L 10 10 Z ; F F E\n",
                          encoding="ascii")
         options = ["--scene", str(scene)]
-        for version in range(10, 44):
-            args = ["--swf-version", str(version)] + options
+        for version in list(range(10, 44)) + [44, 50, 51]:
+            selector = "--swf-version" if version <= 43 else "--air-swf-version"
+            args = [selector, str(version)] + options
             subprocess.run(command + args + ["--uncompressed"], check=True, timeout=30)
             fws = output.read_bytes()
             assert fws[:4] == b"FWS" + bytes((version,))
             subprocess.run(command + args, check=True, timeout=30)
             cws = output.read_bytes()
             assert cws[:8] == b"C" + fws[1:8] and zlib.decompress(cws[8:]) == fws[8:]
-            if version >= 13:
+            if 13 <= version <= 43:
                 subprocess.run(command + args + ["--zws"], check=True, timeout=30)
                 verify(fws, output.read_bytes())
         output.write_bytes(b"untouched")

@@ -305,7 +305,7 @@ int swl_finish_movie(Buffer *movie, int compressed, SwlWriter writer, void *user
              * RU: Кодировать готовый FWS с точной длиной, сохраняя диагностику. */
             ok = swl_encode_zws(movie->data, movie->size, writer, user, error, capacity);
         }
-        else if (!compressed || swl_compress_movie(movie, 8, error, capacity))
+        else if (!compressed || compressed == SWL_ABC_AIR_FWS || swl_compress_movie(movie, 8, error, capacity))
         {
             ok = writer(user, movie->data, movie->size);
             if (!ok)

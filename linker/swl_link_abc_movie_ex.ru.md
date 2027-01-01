@@ -1,5 +1,9 @@
 # swl_link_abc_movie_ex
 
+С версии 0.3.57 [swl_is_air_target](src/abc_movie.c) возвращает 1 для номеров SWF 44, 50 и 51, иначе 0. Функция принимает один unsigned и не выделяет память. Для этих трёх версий укажите формат AIR из [swl.h](include/swl.h). Сочетание формата Player с версией AIR или наоборот даёт 0 до вызова writer. Версия ABC остаётся 46.16. Фильм не содержит дескриптора, подписи или расширений AIR.
+
+В [командной строке](src/abc_command.inc) выполните `swl abc out.swf main.abc --air-swf-version 51` для упаковки main.abc в CWS. Добавьте `--uncompressed` для FWS. Сочетание с `--swf-version` или `--zws` даёт код 2 до открытия выхода. [Проверка](tests/check_zws.py) сопоставляет распакованные тела фильмов.
+
 [English](swl_link_abc_movie_ex.md) · [SWL](README.ru.md) · [Старый API](swl_link_abc_movie.ru.md).
 
 C99-библиотека `swl_core`, начиная с 0.3.34. Собирает один кадр из
@@ -16,8 +20,9 @@ int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, 
 | Параметр | Договор |
 | --- | --- |
 | options, blocks/count, document_class | Правила исходного API. Заимствованы на время вызова. |
-| swf_version | Целое 9–43, без автоматического повышения. |
-| encoding | SWL_ABC_FWS (0), SWL_ABC_CWS (1), SWL_ABC_ZWS (2). Последний только для SWF13–43 и включённого LZMA SDK. |
+| AIR | SWF 44, 50 или 51. Только SWL_ABC_AIR_FWS (16) и SWL_ABC_AIR_CWS (17). |
+| swf_version (Player) | Целое 9–43, без автоматического повышения. |
+| encoding (Player) | SWL_ABC_FWS (0), SWL_ABC_CWS (1), SWL_ABC_ZWS (2). Последний только для SWF13–43 и включённого LZMA SDK. |
 | writer/user | Один вызов с полным результатом; указатель действителен только во время callback. |
 | error/capacity | Необязательный буфер ошибки вызывающего. |
 

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Assemble a one-frame SWF 9..13 from already compiled ABC blocks.
- * RU: Собрать однокадровый SWF 9..13 из скомпилированных блоков ABC.
+ * EN: Assemble a one-frame SWF for Player or AIR from already compiled ABC blocks.
+ * RU: Собрать однокадровый SWF для Player или AIR из скомпилированных блоков ABC.
  */
 #include "internal.h"
 #include <stdlib.h>
@@ -64,11 +64,23 @@ int swl_abc_tags(Buffer *movie, const SwlAbcBlock *blocks, size_t count,
 }
 
 
+/* EN/RU: See swl.h. / См. swl.h. */
+int swl_is_air_target(unsigned swf_version)
+{
+    return swf_version == 44 || swf_version == 50 || swf_version == 51;
+}
+
+
 /* EN: Shared exact target policy for one-frame, timeline and SWC projects.
  * RU: Общий договор точной версии для однокадровых, timeline и SWC-проектов. */
 int swl_validate_abc_target(unsigned swf_version, SwlAbcEncoding encoding,
     char *error, size_t capacity)
 {
+    if (encoding == SWL_ABC_AIR_FWS || encoding == SWL_ABC_AIR_CWS)
+    {
+        return swl_is_air_target(swf_version) ||
+            swl_fail(error, capacity, "invalid AIR SWF target");
+    }
     if (swf_version < SWL_ABC_MIN_VERSION || swf_version > SWL_ABC_MAX_VERSION ||
         (encoding != SWL_ABC_FWS && encoding != SWL_ABC_CWS && encoding != SWL_ABC_ZWS) ||
         (encoding == SWL_ABC_ZWS && swf_version < SWL_ZWS_MIN_VERSION))

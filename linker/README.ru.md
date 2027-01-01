@@ -1,4 +1,6 @@
-# Линкер SWL 0.3.56
+# Линкер SWL 0.3.57
+
+[Сборка AIR SWF 44, 50 и 51](swl_link_abc_movie_ex.ru.md).
 
 [Явный выбор версии SWF9–43 и формата FWS/CWS/ZWS](swl_link_abc_movie_ex.ru.md).
 

@@ -1,5 +1,7 @@
 # Component limit register
 
+In [SWL](../linker/src/abc_movie.c) explicit AIR encodings accept only SWF numbers 44, 50 and 51, matching the separate loader profiles. Versions 45–49, AIR ZWS and mixed families fail before output. [Boundary tests](../linker/tests/abc_movie.c).
+
 The [AS3 viewer](../flashVM/doc/MODEL_TEXTURE.md) can present one plain model rectangle through a shared EGL ES3 SDL renderer. The two desktop layers still use CPU rasterization and uploads. Transformed or nested paints, snapshots and thumbnails may read pixels back. Captures, other SDL drivers and unavailable sharing use the readable path.
 
 An [SMD pose](../flashVM/src/standard/bitmap_skin_constants.h) has at most 64 joints with 15 numbers each (3 × 3 matrix, bind and current pivots). A vertex takes up to four weight pairs plus a residual with total weight from 1 to 1.00001. [Tests](../ide/tests/rig3d/DesktopView.as3) cover cloning and rejecting a bad pose without changing the last good pose. The [chooser](../ide/as3/FILE_DIALOG.md) uses two read ports and one pending slot per instance.

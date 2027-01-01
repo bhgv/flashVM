@@ -1,5 +1,9 @@
 # swl_link_abc_movie_ex
 
+Since 0.3.57 [swl_is_air_target](src/abc_movie.c) returns 1 for SWF numbers 44, 50 and 51 and 0 otherwise. It takes one unsigned and allocates nothing. For those three versions choose an AIR encoding from [swl.h](include/swl.h). Pairing an AIR version with a Player encoding or the reverse returns 0 before calling the writer. ABC stays at 46.16. The output excludes AIR descriptors, signatures and extensions.
+
+On the [command line](src/abc_command.inc), run `swl abc out.swf main.abc --air-swf-version 51` to package main.abc as CWS. Add `--uncompressed` for FWS. Combining the selector with `--swf-version` or `--zws` exits with code 2 before opening the output. The [test](tests/check_zws.py) compares decompressed movie bodies.
+
 [Русский](swl_link_abc_movie_ex.ru.md) · [SWL](README.md) · [Original API](swl_link_abc_movie.md).
 
 C99 library `swl_core`, since 0.3.34. Author a one-frame movie
@@ -16,8 +20,9 @@ int swl_link_abc_movie_ex(const SwlOptions *options, const SwlAbcBlock *blocks, 
 | Parameter | Contract |
 | --- | --- |
 | options, blocks/count, document_class | Original API rules. Borrowed during the call. |
-| swf_version | Integer 9–43, never automatically promoted. |
-| encoding | SWL_ABC_FWS (0), SWL_ABC_CWS (1), SWL_ABC_ZWS (2). The last requires SWF13–43 and the enabled LZMA SDK. |
+| AIR | SWF 44, 50 or 51. Only SWL_ABC_AIR_FWS (16) and SWL_ABC_AIR_CWS (17). |
+| swf_version (Player) | Integer 9–43, never automatically promoted. |
+| encoding (Player) | SWL_ABC_FWS (0), SWL_ABC_CWS (1), SWL_ABC_ZWS (2). The last requires SWF13–43 and the enabled LZMA SDK. |
 | writer/user | One call with the complete result; bytes are valid only during the callback. |
 | error/capacity | Optional caller diagnostic buffer. |
 
