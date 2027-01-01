@@ -19,6 +19,15 @@ package desktop {
         // EN: Associate a local palette with usemtl. Unknown names get the default turquoise.
         // RU: Связать usemtl с локальной палитрой. Для прочих имён использовать бирюзовый.
         public static function material(name:String):Number {
+            // EN: Source-generated colored previews use a decimal RGB material name.
+            // RU: Цветные примеры из исходников используют десятичное имя RGB.
+            var rgb:Number = -1;
+            if (name.substr(0,4) == "rgb_") {
+                rgb = Number(name.substr(4));
+                if (rgb >= 0 && rgb <= 16777215 && Math.floor(rgb) == rgb) {
+                    return rgb;
+                }
+            }
             if (name == "ink") {
                 return 0x426184;
             }
@@ -47,6 +56,14 @@ package desktop {
         // EN: Split a line on spaces and tabs. A hash starts a comment, including after a face.
         // RU: Разделить строку по пробелам и табуляциям. Решётка начинает комментарий.
         public static function words(row:String):* {
+            // EN: Canonical single-space model rows use the native split. Keep
+            // the complete tokeniser for arbitrary whitespace, CRLF and comments.
+            // RU: Канонические строки с одним пробелом используют нативный split.
+            // Полный разбор сохраняется для любых пробелов, CRLF и комментариев.
+            if (row.length != 0 && row.charAt(0) != " " && row.charAt(row.length-1) != " " &&
+                row.indexOf("  ") < 0 && row.indexOf("\t") < 0 && row.indexOf("\r") < 0 && row.indexOf("#") < 0) {
+                return row.split(" ");
+            }
             var fields:* = [];
             var start:Number = -1;
             var ch:String = "";

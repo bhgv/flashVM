@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3064 · IDE.** [Source-generated continuous quadrupeds and detailed human](../../ide/as3/models/README.md). Two independent BVH clips per rig; 109728-triangle stress variant and separate textured/rigged GLB exports.
+
 **0.3063 · IDE.** [Apply independent BVH motions](../../ide/tutorials/viewer-motion.md). Validated matching rig, timing, seek and looping playback; BIP conversion remains open.
 
 **0.3061 · IDE.** [Large source and model snapshots](../../ide/as3/FILE_DIALOG.md). The common file service checks UTF-8 round trips and encodes binary models in native DisVM blocks when available.

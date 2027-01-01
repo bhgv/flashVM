@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# Copyright (c) 2027 bhgv
+"""Exercise the actual shared file dialog and elapsed-time playback on a paired desktop.
+Проверить общий файловый диалог и воспроизведение по времени на парном рабочем столе.
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import sys
+import subprocess
+from tempfile import TemporaryDirectory
+from check_as3_desktop_open import ROOT, paired_exchange
+
+
+# EN: Stage the production movie and two real files; drive SDL input in the active owner.
+# RU: Подготовить штатный ролик и два реальных файла; выполнить ввод SDL у владельца.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm","player","movie","font"):
+        parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
+    parser.add_argument("--sample",choices=("woman","cow","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
+                        default="woman")
+    parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
+    parser.add_argument("--generated",type=Path,help="Already generated asset directory")
+    parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
+    parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
+    parser.add_argument("--timeout",type=int,default=300)
+    args = parser.parse_args()
+    os.environ.setdefault("SDL_VIDEODRIVER","dummy")
+    os.environ.setdefault("SDL_AUDIODRIVER","dummy")
+    with TemporaryDirectory(prefix="viewer-motion-") as directory:
+        root = Path(directory)
+        assets = root/"assets"
+        assets.mkdir()
+        (assets/"fonts").mkdir()
+        for module in args.disvm.parent.glob("*.dis"):
+            shutil.copyfile(module,assets/module.name)
+        shutil.copyfile(args.movie,assets/"desktop-view.swf")
+        shutil.copyfile(args.font,assets/"fonts/default.ttf")
+        samples = args.generated.resolve() if args.generated else root/"models"
+        if not args.generated:
+            command = [sys.executable,ROOT/"ide/as3/models/generate_rigs.py",samples]
+            if args.sample == "woman-high":
+                command.append("--high")
+            subprocess.run(command,check=True)
+        workspace = root/"workspace"
+        workspace.mkdir()
+        (workspace/".flashvm-as3-language").write_text("1")
+        mesh = ROOT/"ide/as3/models/woman.smd" if args.sample == "woman" else samples/(args.sample+".smd")
+        shutil.copyfile(mesh,workspace/"model.smd")
+        shutil.copyfile(samples/(args.sample+"-walk.bvh"),workspace/"motion.bvh")
+        mode = "--"+args.mode
+
+        # EN: Start the ordinary SDL player with its linked frame probe.
+        # RU: Запустить обычный SDL-плеер со связанным тестом кадров.
+        def player(connection):
+            environment = ["env"]
+            if args.shot:
+                environment.append("FVM_TEST_ASSET_SHOT="+str(args.shot))
+            if args.metrics:
+                environment.append("FVM_TEST_ASSET_METRICS="+str(args.metrics))
+            return (*environment,args.player,*connection,mode,"--window")
+
+        # EN: Run the real DisVM file service and IDE module in the same execution mode.
+        # RU: Запустить штатную службу файлов DisVM и IDE в том же режиме исполнения.
+        def desktop(connection):
+            return (args.disvm,*connection,"--at","/rpc","--assets",assets,"--",
+                    "--native-spawn",mode,assets/"desktop-paired.dis")
+
+        paired_exchange(workspace,player,desktop,
+                        "PASS MovieClip desktop: independent panes and acknowledged shutdown",
+                        ("PASS shared motion file dialog and playback",),timeout=args.timeout)
+        print("PASS",mode,args.sample,flush=True)
+
+
+if __name__ == "__main__":
+    main()

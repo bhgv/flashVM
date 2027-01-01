@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+# Copyright (c) 2027 bhgv
+"""Source-generated SMD meshes and independent BVH clips (Y-up working coordinates).
+Генерация SMD-сеток и отдельных BVH-клипов из исходников (рабочая ось Y вверх).
+"""
+import math
+from pathlib import Path
+
+
+# EN: Format decimal coordinates and weights consistently; avoid negative zero.
+# RU: Одинаковая запись координат и весов без отрицательного нуля.
+def number(value):
+    return f"{value:.5f}".rstrip("0").rstrip(".") if abs(value) >= 0.000005 else "0"
+
+
+# EN: SMD Z-up coordinates from the generator's Y-up triples.
+# RU: Получить координаты SMD Z вверх из рабочих троек с Y вверх.
+def xyz(point):
+    return point[0], -point[2], point[1]
+
+
+# EN: Component-wise difference of triples.
+# RU: Покомпонентная разность троек.
+def subtract(a, b):
+    return tuple(x-y for x, y in zip(a, b))
+
+
+# EN: Unit normal of an oriented triangle; degenerate faces use a safe normal.
+# RU: Единичная нормаль ориентированного треугольника; запасная для вырожденных граней.
+def normal(a, b, c):
+    u, v = subtract(b, a), subtract(c, a)
+    n = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+    length = math.sqrt(sum(x*x for x in n))
+    return tuple(x/length for x in n) if length else (0, 1, 0)
+
+
+# EN: Keep up to four largest positive influences. Integer quantization yields exactly
+# 100000 units so the SMD reader never rejects harmless independent rounding.
+# RU: Сохранить четыре наибольших положительных веса. Целое квантование даёт ровно
+# 100000 единиц, устраняя отказ чтения SMD из-за независимого округления.
+def weights(values):
+    rows = sorted(((i, w) for i, w in values.items() if w > 0),
+                  key=lambda row: (-row[1], row[0]))[:4]
+    if not rows:
+        return [(0, 100000)]
+    total = sum(w for _, w in rows)
+    result = [(i, int(w*100000/total)) for i, w in rows]
+    result[0] = (result[0][0], result[0][1]+100000-sum(w for _, w in result))
+    return [(i, w) for i, w in result if w]
+
+
+# EN: Convert parent-relative bind offset of a Y-up skeleton node.
+# RU: Получить локальное исходное смещение узла скелета Y вверх.
+def offset(bones, index):
+    _, parent, point = bones[index]
+    return point if parent < 0 else subtract(point, bones[parent][2])
+
+
+# EN: Write a standard Valve SMD reference mesh. Face entries contain corner indices,
+# UV pairs, and a material name. Each vertex contains one or more weighted bones.
+# RU: Записать эталонную сетку Valve SMD. Грани хранят индексы, UV и имя материала.
+# Каждая вершина содержит одну или несколько взвешенных костей.
+def write_smd(path, bones, points, links, faces):
+    with path.open("w", encoding="ascii", newline="\n") as out:
+        out.write("version 1\nnodes\n")
+        for i, (name, parent, _) in enumerate(bones):
+            out.write(f'{i} "{name}" {parent}\n')
+        out.write("end\nskeleton\ntime 0\n")
+        for i in range(len(bones)):
+            out.write(f"{i} " + " ".join(map(number, xyz(offset(bones, i))))+" 0 0 0\n")
+        out.write("end\ntriangles\n")
+        # EN/RU: Reuse the text of spatial/weight data / повторное использование строк координат и весов.
+        locations = [" ".join(map(number, xyz(point))) for point in points]
+        tails = [str(len(row))+" "+" ".join(f"{i} {number(w/100000)}" for i, w in row)
+                 for row in links]
+        for indices, uv, material in faces:
+            direction = " ".join(map(number, xyz(normal(*(points[i] for i in indices)))))
+            out.write(material+"\n")
+            for i, pair in zip(indices, uv):
+                out.write(f"{links[i][0][0]} {locations[i]} {direction} " +
+                          " ".join(map(number, pair))+" "+tails[i]+"\n")
+        out.write("end\n")
+
+
+# EN: Write a BVH hierarchy and samples. Callback returns XYZ translations and
+# XYZ degree rotations for a node at phase; channel order is Z X Y.
+# RU: Записать дерево и кадры BVH. Callback возвращает перенос XYZ и углы XYZ
+# в градусах для узла при phase; порядок каналов Z X Y.
+def write_bvh(path, bones, seconds, rate, callback):
+    order = []
+    lines = ["HIERARCHY"]
+
+    # EN: Depth-first entry i at indentation d; remember BVH channel order.
+    # RU: Вход i на глубине d; запомнить порядок каналов BVH.
+    def node(i, d):
+        order.append(i)
+        name, parent, _ = bones[i]
+        tab = "  "*d
+        lines.append(tab+("ROOT " if parent < 0 else "JOINT ")+name)
+        lines.append(tab+"{")
+        lines.append(tab+"  OFFSET "+" ".join(map(number,offset(bones,i))))
+        lines.append(tab+"  CHANNELS "+("6 Xposition Yposition Zposition " if parent < 0 else "3 ")+
+                     "Zrotation Xrotation Yrotation")
+        children = [j for j, b in enumerate(bones) if b[1] == i]
+        if children:
+            for j in children:
+                node(j,d+1)
+        else:
+            lines.extend([tab+"  End Site",tab+"  {",tab+"    OFFSET 0 0.04 0",tab+"  }"])
+        lines.append(tab+"}")
+
+    node(0,0)
+    count = int(round(seconds*rate))+1
+    lines.extend(["MOTION", f"Frames: {count}", f"Frame Time: {1/rate:.9f}"])
+    for f in range(count):
+        phase = 2*math.pi*f/(count-1)
+        row = []
+        for i in order:
+            p, angles = callback(bones[i][0],phase)
+            if i == 0:
+                row.extend(p)
+            row.extend((angles[2], angles[0], angles[1]))
+        lines.append(" ".join(map(number,row)))
+    path.write_text("\n".join(lines)+"\n", encoding="ascii")
+
+
+# EN: Human clips share the original 17 joint names. Return local rotations
+# for a walk or arm wave and a small periodic root translation.
+# RU: Человеческие клипы используют исходные 17 имён. Локальные углы ходьбы
+# или взмаха, небольшой периодический перенос корня.
+def human_pose(kind, name, phase):
+    sine = math.sin(phase)
+    side = -1 if name.endswith("_R") else 1
+    angle = 0
+    z = 0
+    vertical = 0
+    if kind == "walk":
+        if name.startswith("thigh"):
+            angle = 28*sine*side
+        elif name.startswith("shin"):
+            angle = -35*max(0,sine*side)
+        elif name.startswith("upper_arm"):
+            angle = -20*sine*side
+        elif name.startswith("forearm"):
+            angle = -9-7*sine*side
+        vertical = .014*(1-math.cos(phase*2))
+    elif kind == "wave":
+        if name == "upper_arm_L":
+            z = 25*(1-math.cos(phase))
+        elif name == "forearm_L":
+            z = 30*(1-math.cos(phase))+16*math.sin(phase*3)
+        elif name == "hand_L":
+            z = 16*math.sin(phase*3)
+    return (0,vertical,0), (angle,0,z)
+
+
+# EN: Generate two independent humanoid BVHs (25Hz, two seconds) for bones.
+# RU: Создать два отдельных BVH человека (25 Гц, две секунды) для bones.
+def human_clips(directory, prefix, bones):
+    for kind in ("walk","wave"):
+        write_bvh(directory/f"{prefix}-{kind}.bvh", bones, 2, 25,
+                  lambda name, phase: human_pose(kind,name,phase))

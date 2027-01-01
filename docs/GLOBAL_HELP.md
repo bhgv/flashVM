@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3064 · IDE.** [Source-generated continuous quadrupeds and detailed human](../ide/as3/models/README.md). Two independent BVH clips per rig; 109728-triangle stress variant and separate textured/rigged GLB exports.
+
 **0.3063 · IDE.** [Apply independent BVH motions](../ide/tutorials/viewer-motion.md). Validated matching rig, timing, seek and looping playback; BIP conversion remains open.
 
 **0.3062 · x64.** [Comparisons and branches without the AVM2 stack](../flashVM/doc/REGISTER_JIT_ROADMAP.md) and [time from click to frame capture](../ide/as3/MEASURE.md).

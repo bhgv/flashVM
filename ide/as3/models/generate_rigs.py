@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+# Copyright (c) 2027 bhgv
+"""Generate all original/CC0 test assets locally; no network or binary assets in Git.
+Создать все тестовые модели (авторские/CC0) локально, без сети и бинарных ресурсов в Git.
+"""
+import argparse
+from pathlib import Path
+from animal_rigs import generate as animal
+from human_rig import generate as human
+from rig_assets import human_clips
+from generate import BONES
+
+
+# EN: Generate into output directory. With --high include an additional 4x triangle
+# stress variant, not required for ordinary IDE installation.
+# RU: Создать в output. С --high дополнительно вариант нагрузки с четырёхкратным
+# числом треугольников, необязательный при обычной установке IDE.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output",type=Path)
+    parser.add_argument("--high",action="store_true")
+    args = parser.parse_args()
+    args.output.mkdir(parents=True,exist_ok=True)
+    human_clips(args.output,"woman",BONES)
+    animal(args.output,True,.078)
+    animal(args.output,False,.09)
+    human(args.output)
+    if args.high:
+        human(args.output,True)
+
+
+if __name__ == "__main__":
+    main()

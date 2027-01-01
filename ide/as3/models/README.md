@@ -1,0 +1,53 @@
+# 3D test assets and independent motion examples
+
+[Русский](README.ru.md) · [Viewer motion tutorial](../../tutorials/viewer-motion.md)
+
+The original small `woman.smd`, boat, beacon and brilliant remain available.
+The AS3 package installer also runs the following offline generator, using
+only source files in this directory and the Python 3 standard library:
+
+```sh
+python3 ide/as3/models/generate_rigs.py /tmp/flashvm-models --high
+```
+
+| Prefix | Model | Independent clips | Mesh size |
+|---|---|---|---|
+| woman | Small original human | walk, wave | 497 triangles / 17 bones |
+| vietnamese-pot-bellied-pig | Original black, short-legged pot-bellied pig | walk, sniff | 8,940 triangles / 18 bones |
+| cow | Original spotted cow | walk, sniff | 9,212 triangles / 18 bones |
+| woman-detailed | CC0 MakeHuman-derived detailed adult female | walk, wave | 27,432 triangles / 17 bones |
+| woman-high | Four-way subdivision of detailed mesh for stress testing | walk, wave | 109,728 triangles / 17 bones |
+
+Open the SMD in the IDE 3D viewer, then open a `PREFIX-walk.bvh` or
+`PREFIX-wave.bvh`/ `PREFIX-sniff.bvh` through **Motion…** and press **Play**.
+All BVH clips are authored 25 Hz and two seconds long. They use the actual
+model skeleton and local rotations; the human variants share joint names
+and topology. These are synthetic test motions, not recorded mocap.
+The 3D viewer animates the SMD geometry with smooth joint weights;
+the indexed *source* animal surfaces are closed and connected (one component,
+two faces per edge). The human body component is likewise connected and
+closed, with separate hair and eye surfaces. The high variant splits each
+triangle into four with shared midpoints and blended weights; it measures
+triangle throughput without claiming four times the original anatomical detail.
+
+The detailed human comes with three additional generated files:
+`PREFIX-atlas.png`, `PREFIX-textured.glb` (static texture preview)
+and `PREFIX-rigged.glb` (standard glTF skin, weights, inverse bind matrices,
+texture, no embedded animation). The viewer uses colored SMD for moving
+geometry, and the static GLB for texture preview. The current native GLB
+scene admission does not yet support skin animation; the separate rigged
+GLB is for other glTF-capable authoring tools and future testing.
+The costume is painted onto the mesh, not a fully modeled garment.
+The PNG texture is derived from these authored colors and preserved UVs,
+not a photographic skin scan. Actual physical-GPU speed depends on the
+target device, not on file size or the reported triangle count alone.
+
+Geometry provenance, CC0 rights and upstream revision are in
+[human-source/README.md](human-source/README.md); the extraction script is
+[import_makehuman.py](import_makehuman.py). No PNG, GLB or other generated
+binary resource is committed. Build outputs belong outside Git.
+
+Gallacia Santos (CrimeCraft) is a separate requested compatibility asset.
+It is not bundled: redistribution rights and an authorized source file
+have not been established. A lawful local export may be tested with
+the relevant mesh/skin/texture importer without adding it to Git.
