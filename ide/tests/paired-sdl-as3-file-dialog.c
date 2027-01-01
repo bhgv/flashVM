@@ -227,7 +227,7 @@ static void viewer(SDL_Renderer *renderer)
         if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "stl") == 0)
         {
             unsigned int center = pixel(renderer, 514, 322);
-            if ((center >> 16) < 44 || (center >> 16) > 85 ||
+            if ((center >> 16) < 44 || (center >> 16) > (getenv("FVM_TEST_ASCII_STL") ? 125U : 85U) ||
                 (center & 255) <= ((center >> 8) & 255) || (center & 255) < 106 ||
                 pixel(renderer, 490, 319) != center || pixel(renderer, 541, 323) != center)
             {
@@ -265,6 +265,16 @@ static void viewer(SDL_Renderer *renderer)
             {
                 return;
             }
+            click(390,338);
+            break;
+        }
+        /* EN: A large text STL keeps its type icon. Its final cyan grid
+         * must still cover the same area as the small binary quad.
+         * RU: Большой текстовый STL сохраняет значок типа. Бирюзовая сетка
+         * затем покрывает ту же область, что и малая двоичная модель. */
+        if (getenv("FVM_TEST_ASCII_STL"))
+        {
+            if (pixel(renderer, 379, 330) != 0x147d84) { return; }
             click(390,338);
             break;
         }

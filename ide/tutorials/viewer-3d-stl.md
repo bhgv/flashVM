@@ -6,6 +6,12 @@ In the paired AS3 desktop with ModelIO choose Files → 3D viewer → Open. Sele
 
 The [DisVM service](../dis/app/desktop-viewer-files.b) reads one snapshot. An exact match between byte length and facet count identifies binary STL even with a `solid` header. Operation Q returns `k!STL!` and Base64. After removing the prefix the [viewer](../as3/MeshViewRenderer.as3) calls `StyxTerminal.previewSTL(bitmap, payload)` on the trusted root movie. It returns the face count or zero on refusal. Publication is atomic. The viewer accepts 1–4096 triangles without vendor attributes. Normals follow vertex winding. Degenerate faces, infinity and NaN are rejected. The [test](../tests/check_as3_file_dialog.py) with `--stl` builds a temporary file.
 
+## Native text STL loading since 0.3027
+
+The viewer and icons share one [ModelIO importer](../../flashVM/src/capi/model_preview_stl.inc) for both STL encodings. For text the trusted root movie passes a string prefixed with `!ASCII!` to previewSTL. The prefix is added in memory and does not belong in the file. The DisVM exchange is unchanged. Ctrl+C copies the original text.
+
+The 131,072-byte file limit applies before parsing. Text records hit that limit before the shared ceiling of 4096 facets. Geometry stays with the renderer across camera turns. The [paired test](../tests/check_as3_file_dialog.py) with `--ascii-stl` opens a 392-triangle grid through 8.sh. Without ModelIO or when its strict syntax rejects a file, AS3 still supports comments and line diagnostics. The limits below concern this fallback and direct parseStl calls.
+
 ## ASCII STL
 
 [Русский](viewer-3d-stl.ru.md) · [3D viewer](viewer-3d.md) · [ASCII STL model](../as3/models/brilliant.stl)

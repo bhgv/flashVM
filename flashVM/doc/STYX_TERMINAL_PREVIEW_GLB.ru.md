@@ -1,5 +1,7 @@
 # StyxTerminal.previewGLB
 
+**0.3027 · R17.** [Открытие текстового STL через ModelIO](../../ide/tutorials/viewer-3d-stl.ru.md). Общая сетка CPU и GLES, текст остаётся доступен для копирования.
+
 **0.3022 · R17.** Просмотрщик и значки используют нормали NORMAL после преобразования ModelIO, включая отражённые экземпляры. При отсутствии нормалей остаётся освещение грани. В [PLY](../../ide/tutorials/viewer-3d-ply.ru.md) поддержаны также индивидуальные цвета вершин. CPU и GLES интерполируют освещённый RGB с учётом перспективы. Одноцветная функция хоста [fvm_bitmap_set_model_glb](../include/flashvm/model_preview.h#L36) сохраняет прежнее освещение.
 
 [Цветные модели PLY в IDE](../../ide/tutorials/viewer-3d-ply.ru.md)

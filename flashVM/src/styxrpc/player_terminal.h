@@ -41,8 +41,10 @@ FVM_Result fvm_styxrpc_player_preview_glb(FVM_Context *context, FVM_Object *rece
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
 
 
-/* [GC:] EN: Same arguments, ownership and result as preview_glb for binary STL.
- * RU: Те же параметры, владение и результат, что у preview_glb, для двоичного STL. */
+/* [GC:] EN: Same ownership and result as preview_glb. Pass binary STL
+ * in Base64 or an ASCII solid prefixed with !ASCII! as argument two.
+ * RU: Владение и результат как у preview_glb. Второй аргумент содержит
+ * двоичный STL в Base64 либо текст STL с префиксом !ASCII!. */
 FVM_Result fvm_styxrpc_player_preview_stl(FVM_Context *context, FVM_Object *receiver,
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
 

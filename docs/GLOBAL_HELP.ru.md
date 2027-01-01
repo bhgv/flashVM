@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3027 · R17.** [Открытие текстового STL через ModelIO](../ide/tutorials/viewer-3d-stl.ru.md). Общая сетка CPU и GLES, текст остаётся доступен для копирования.
+
 **0.3025 · R17.** [Камера 3D в IDE](../ide/tutorials/viewer-3d.ru.md). Один вывод за проход ввода при вращении, сдвиге, масштабировании и смене позы. Физический GPU и прямая композиция SDL остаются открыты.
 
 **0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.

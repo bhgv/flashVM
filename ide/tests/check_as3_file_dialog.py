@@ -29,12 +29,28 @@ def two_pixels():
             chunk(b"IDAT", zlib.compress(b"\0\xff\0\0\0\xff\0")) + chunk(b"IEND", b""))
 
 
+# EN: A 14 by 14 grid exceeds the legacy 384 triangles and icon budget.
+# RU: Сетка 14 на 14 превышает прежние 384 треугольника и бюджет значка.
+def stl_grid():
+    lines = ["solid grid"]
+    for x in range(14):
+        for y in range(14):
+            corners = [(x, y), (x+1, y), (x+1, y+1), (x, y+1)]
+            for triangle in ((0, 1, 2), (0, 2, 3)):
+                lines.extend(("facet normal 0 0 1", "outer loop"))
+                lines.extend("vertex %d %d 0" % corners[i] for i in triangle)
+                lines.extend(("endloop", "endfacet"))
+    return "\n".join(lines + ["endsolid grid", ""])
+
+
 # EN: Check 8.sh with a local pair, the AS3 default and actual model draws.
 # RU: Проверить 8.sh с локальной парой, AS3 по умолчанию и отрисовкой модели.
 def launch(args, workspace, mode, assets, kind):
     env = dict(os.environ, DISVM_EXECUTABLE=str(args.disvm), FLASHVM_STYX_PLAYER=str(args.player),
                FVM_TEST_MODEL_PICKER=kind, FVM_IDE_CRASH_DIR=str(assets.parent / "reports"),
                XDG_RUNTIME_DIR=str(assets.parent))
+    if args.ascii_stl:
+        env["FVM_TEST_ASCII_STL"] = "1"
     if args.camera_burst:
         env["FVM_TEST_CAMERA_BURST"] = "1"
     command = [ROOT / "8.sh", "--out", assets.parent]
@@ -69,8 +85,11 @@ def main():
     parser.add_argument("--images", action="store_true", help="Also test an image-codec player")
     parser.add_argument("--launcher", action="store_true", help="Run GLB, PLY and binary STL through 8.sh and check draw counters")
     parser.add_argument("--camera-burst", action="store_true", help="Check batched PLY camera redraws via 8.sh")
+    parser.add_argument("--ascii-stl", action="store_true", help="Check a 392-facet ASCII STL through the IDE")
     args = parser.parse_args()
-    if args.camera_burst:
+    if args.ascii_stl and args.camera_burst:
+        parser.error("Choose one dedicated camera or STL scenario")
+    if args.ascii_stl or args.camera_burst:
         args.launcher = True
     if args.launcher:
         args.glb = True
@@ -78,6 +97,8 @@ def main():
         args.ply = True
     cases = (["image"] if args.images else []) + (["glb"] if args.glb else [])
     cases += (["stl"] if args.stl else []) + (["ply"] if args.ply else []) + ["model", "editor"]
+    if args.ascii_stl:
+        cases = ["stl"]
     if args.camera_burst:
         cases = ["ply"]
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -122,7 +143,10 @@ def main():
                         header = b"solid example".ljust(80, b"\0") + struct.pack("<I", 2)
                         first = struct.pack("<12fH", 0, 0, 1, -1, -1, 0, 1, -1, 0, 1, 1, 0, 0)
                         last = struct.pack("<12fH", 0, 0, 1, -1, -1, 0, 1, 1, 0, -1, 1, 0, 0)
-                        (workspace / "boat.STL").write_bytes(header + first + last)
+                        if args.ascii_stl:
+                            (workspace / "boat.STL").write_text(stl_grid(), encoding="ascii")
+                        else:
+                            (workspace / "boat.STL").write_bytes(header + first + last)
 
                     if kind == "ply":
                         (workspace / "boat.obj").unlink()

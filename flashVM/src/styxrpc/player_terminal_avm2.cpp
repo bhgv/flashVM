@@ -11,6 +11,7 @@
 #include "flashvm/binary_text.h"
 #include "flashvm/model_preview.h"
 #include <new>
+#include <cstring>
 
 
 /* EN/RU: See player_terminal.h. / См. player_terminal.h. */
@@ -79,6 +80,22 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
     if (charged != FVM_OK)
     {
         return charged;
+    }
+    /* EN: '!' cannot start Base64. Borrow a validated text snapshot
+     * without a second copy, file operation or binary autodetection.
+     * RU: Base64 не начинается с '!'. Заимствовать проверенный текст
+     * без второй копии, работы с файлами и автоматического выбора формата. */
+    static const char ascii[] = "!ASCII!";
+    const size_t prefix = sizeof(ascii)-1U;
+    if (format == PreviewStl && length > prefix && !std::memcmp(args[1].string,ascii,prefix))
+    {
+        const size_t bytes = length-prefix;
+        if (bytes <= FVM_PREVIEW_STL_TEXT_LIMIT && bytes < budget &&
+            fvm_preview_import_stl(*context,*bitmap,args[1].string+prefix,bytes,0x7dc7d4UL,budget-bytes,true) == FVM_OK)
+        {
+            fvm_value_number(out,static_cast<double>(bitmap->preview_vertices.size()/3U));
+        }
+        return FVM_OK;
     }
     size_t size = 0;
     if (fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64,args[1].string,length,0,0,&size) != FVM_OK ||

@@ -1,5 +1,7 @@
 # Component limit register
 
+[ModelIO text STL](../flashVM/src/capi/model_preview_stl.inc) accepts up to 131,072 text bytes. Check the shared 4096-facet ceiling and candidate budget before allocation. Excess input preserves the model. [Tests](../flashVM/tests/model_preview_glb.cpp) cover exact length, one byte over and a budget one byte short. The AS3 fallback retains its 384-facet cap.
+
 [FRE getPixels](../flashVM/src/capi/fre_bitmap_argb.inc) charges 4 bytes per clipped pixel and two FVM_Value records to the callback budget. An exact fit succeeds, one byte short returns FRE_INSUFFICIENT_MEMORY without publishing the token. [Boundary test](../flashVM/tests/fre_bitmap_argb.inc).
 
 The shared dialog keeps up to 32 confirmed folder visits per window. Entering a new folder after going back discards forward visits. See [viewer-dialog](../ide/tests/viewer-dialog/DesktopView.as3) · [FileReference](../flashVM/frontend/tests/native_file_window.c).

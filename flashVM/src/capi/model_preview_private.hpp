@@ -6,6 +6,7 @@
 #define FVM_MODEL_PREVIEW_PRIVATE_HPP
 #include "../standard/bitmap_state.hpp"
 
+#define FVM_PREVIEW_STL_TEXT_LIMIT 131072U /* DisVM text bytes / Текст DisVM в байтах. */
 #define FVM_PREVIEW_STL_HEADER 84U /* Header and count / Заголовок и счётчик. */
 #define FVM_PREVIEW_STL_RECORD 50U /* One binary facet / Одна двоичная грань. */
 #define FVM_PREVIEW_STL_LIMIT (FVM_PREVIEW_STL_HEADER + FVM_PREVIEW_STL_RECORD*FVM_PREVIEW_FACES) /* Bytes / Байты. */
@@ -26,14 +27,14 @@ FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
     bool colors = false);
 
 
-/* [GC:] EN: Borrow binary STL data of size bytes for a live bitmap owned by
+/* [GC:] EN: Borrow size bytes of binary or ASCII STL (text=true) for a live bitmap owned by
  * context. Normalize once and publish opaque rgb under budget bytes. Return
  * a status without replacing the old mesh on any failure. Owner thread only.
- * RU: Заимствовать size байт двоичного STL для живого bitmap контекста context.
+ * RU: Заимствовать size байт двоичного либо ASCII STL (text=true) для живого bitmap контекста context.
  * Нормировать и опубликовать с цветом rgb в пределах budget. При отказе
  * сохранить старую сетку. Только в потоке владельца. */
 FVM_Result fvm_preview_import_stl(FVM_Context &context, FVM_BitmapState &bitmap,
-    const void *data, size_t size, unsigned long rgb, size_t budget);
+    const void *data, size_t size, unsigned long rgb, size_t budget, bool text = false);
 
 
 /* [GC:] EN: Borrow a rooted writable bitmap and size stable PLY bytes from

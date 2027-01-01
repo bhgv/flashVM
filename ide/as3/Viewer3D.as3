@@ -226,7 +226,7 @@ package desktop {
                     "Unsupported model or invalid record, line " + renderer.line;
                 return false;
             }
-            this.current = renderer.binary == null ? text : "";
+            this.current = renderer.textual ? text : "";
             this.filename = name;
             this.mesh = candidate;
             this.model = id;
@@ -356,7 +356,7 @@ package desktop {
             layer.y = this.panY - 54;
             renderer = nativeMesh.draw(this.surface, mesh, this.yaw, this.pitch, this.size, this.panX, this.panY, this.wire);
             picture.visible = renderer > 0;
-            if (renderer == 0 && mesh === nativeMesh.binary) {
+            if (renderer == 0 && mesh === nativeMesh.retained) {
                 label.text = this.ru ? "Не удалось вывести модель" : "Model rendering failed";
                 return;
             }

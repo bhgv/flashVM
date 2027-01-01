@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+[Текстовый STL в ModelIO](../flashVM/src/capi/model_preview_stl.inc) допускает до 131 072 байт текста. Общий предел 4096 граней и бюджет кандидата проверяются до выделения. При превышении лимита модель не заменяется. [Проверены](../flashVM/tests/model_preview_glb.cpp) точная длина, лишний байт и нехватка байта в бюджете. Резервный разбор AS3 ограничен 384 гранями.
+
 [FRE getPixels](../flashVM/src/capi/fre_bitmap_argb.inc) расходует 4 байта на видимый пиксель и два FVM_Value из бюджета вызова. Точный предел допускается, нехватка байта даёт FRE_INSUFFICIENT_MEMORY без публикации токена. [Проверка](../flashVM/tests/fre_bitmap_argb.inc).
 
 История общего диалога хранит до 32 подтверждённых папок на окно. При навигации после возврата новая папка заменяет ветку вперёд. Проверки в [viewer-dialog](../ide/tests/viewer-dialog/DesktopView.as3) · [FileReference](../flashVM/frontend/tests/native_file_window.c).

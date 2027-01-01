@@ -10,7 +10,8 @@ package desktop {
         private var points:* = null; // EN/RU: Uploaded point identity / загруженные точки.
         private var faces:* = null; // EN/RU: Uploaded face identity / загруженные грани.
 
-        public var binary:* = null; // EN/RU: Current binary mesh / текущая двоичная модель.
+        public var retained:* = null; // EN/RU: Host mesh / модель хоста.
+        public var textual:Boolean = true; // EN/RU: Source available for copy / доступен исходник.
         public var count:Number = 0; // EN/RU: Displayed face count / число граней.
         public var line:Number = 0; // EN/RU: Parse diagnostic / строка ошибки.
 
@@ -29,26 +30,26 @@ package desktop {
             var port:* = null;
             var total:Number = 0;
             this.line = 0;
-            if ((suffix == ".glb" || suffix == ".ply" || stl) && !standalone) {
+            if ((suffix == ".glb" || suffix == ".ply" || suffix == ".stl") && !standalone) {
                 port = StyxTerminal;
-                if (port == null) {
-                    return null;
-                }
-                if (stl && port.previewSTL != null) {
-                    total = port.previewSTL(bitmap,text.substr(5));
-                } else if (suffix == ".ply" && port.previewPLY != null) {
+                if (port != null && suffix == ".stl" && port.previewSTL != null) {
+                    total = port.previewSTL(bitmap,stl ? text.substr(5) : "!ASCII!" + text);
+                } else if (port != null && suffix == ".ply" && port.previewPLY != null) {
                     total = port.previewPLY(bitmap,text);
-                } else if (suffix == ".glb" && port.previewGLB != null) {
+                } else if (port != null && suffix == ".glb" && port.previewGLB != null) {
                     total = port.previewGLB(bitmap,text);
                 }
-                if (!(total > 0)) {
-                    return null;
+                if (total > 0) {
+                    this.retained = mesh;
+                    this.textual = suffix == ".stl" && !stl;
+                    this.count = total;
+                    this.points = null;
+                    this.faces = null;
+                    return mesh;
                 }
-                this.binary = mesh;
-                this.count = total;
-                this.points = null;
-                this.faces = null;
-                return mesh;
+                // EN: Keep the AS parser for comments, diagnostics and hosts without ModelIO.
+                // RU: Оставить AS для комментариев, диагностики и хостов без ModelIO.
+                if (suffix != ".stl" || stl) { return null; }
             }
             if (suffix == ".stl") {
                 valid = mesh.parseStl(text);
@@ -59,7 +60,8 @@ package desktop {
                 this.line = mesh.line;
                 return null;
             }
-            this.binary = null;
+            this.retained = null;
+            this.textual = true;
             this.count = mesh.faces.length;
             return mesh;
         }
@@ -71,7 +73,7 @@ package desktop {
             var path:Number = 0;
             var centerX:Number = bitmap.width/2 + panX;
             var centerY:Number = bitmap.height/2 + panY;
-            if (mesh !== this.binary && (this.points !== mesh.points || this.faces !== mesh.faces)) {
+            if (mesh !== this.retained && (this.points !== mesh.points || this.faces !== mesh.faces)) {
                 if (!bitmap.setModel3D(mesh.points, mesh.faces)) {
                     if (wire) {
                         return 0;
@@ -87,7 +89,7 @@ package desktop {
                 return bitmap.drawModelWire3D(camera);
             }
             path = bitmap.drawModel3D(camera);
-            if (path == 0 && mesh !== this.binary) {
+            if (path == 0 && mesh !== this.retained) {
                 return MeshProjection.raster(bitmap, mesh.faces,
                     MeshProjection.project(mesh.points, yaw, pitch, size), centerX-310, centerY-213);
             }
@@ -117,7 +119,8 @@ package desktop {
         // RU: Освободить нативную геометрию и ссылки AS при закрытии просмотра.
         public function clear(bitmap:*):void {
             bitmap.setModel3D([], []);
-            this.binary = null;
+            this.retained = null;
+            this.textual = true;
             this.count = 0;
             this.points = null;
             this.faces = null;

@@ -171,6 +171,40 @@ Bytes stl_fixture(size_t count)
 }
 
 
+/* [GC:] EN: Accept an ASCII solid beyond the AS parser limit and at the
+ * byte ceiling. Preserve the active model on text, size and budget errors.
+ * RU: Принять текстовую модель сверх лимита AS и на границе длины.
+ * Сохранить модель при ошибках текста, размера или бюджета. */
+bool ascii_limits(FVM_Context &context, FVM_BitmapState &bitmap)
+{
+    const size_t count = 392;
+    const size_t unit = sizeof(modelio_stl_triangle)+3U*(sizeof(FvmPreviewPoint)+sizeof(FvmPreviewVertex));
+    const size_t exact = unit*count;
+    std::string text = "solid source\r\n";
+    for (size_t i = 0; i < count; ++i)
+    {
+        text += "facet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\n"
+            "endloop\nendfacet\n";
+    }
+    text += "endsolid source\n";
+    CHECK(text.size() < FVM_PREVIEW_STL_TEXT_LIMIT);
+    text.resize(FVM_PREVIEW_STL_TEXT_LIMIT,' ');
+    CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0x7dc7d4UL,exact,true) == FVM_OK);
+    CHECK(bitmap.preview_vertices.size() == count*3 && bitmap.preview_vertices[0].color[1] == 199);
+    const uint64_t active = bitmap.preview_revision;
+    const FvmPreviewVertex *prior = bitmap.preview_vertices.begin();
+    CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0,exact-1,true) == FVM_OUT_OF_MEMORY);
+    text += ' ';
+    CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0,exact,true) == FVM_UNSUPPORTED);
+    text.resize(text.find("endsolid"));
+    CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0,exact,true) == FVM_INVALID_ARGUMENT);
+    text = "solid empty\nendsolid empty\n";
+    CHECK(fvm_preview_import_stl(context,bitmap,text.data(),text.size(),0,exact,true) == FVM_INVALID_ARGUMENT);
+    CHECK(active && bitmap.preview_revision == active && bitmap.preview_vertices.begin() == prior);
+    return true;
+}
+
+
 /* [GC:] EN: Check exact scratch and face boundaries on a rooted bitmap.
  * Rejected input must preserve its prior revision and native arrays.
  * RU: Проверить точные пределы памяти и граней на удерживаемом bitmap.
@@ -405,6 +439,7 @@ bool run(FVM_Context &context, FVM_Context &other)
     CHECK(active && state->preview_revision == active && state->preview_vertices.size() == 12);
     CHECK(ply_test(context,*image.object,info.gles ? (info.hardware ? 3 : 2) : 0));
     CHECK(shading_test(context,*image.object,info.gles ? (info.hardware ? 3 : 2) : 0));
+    CHECK(ascii_limits(context,*state));
     CHECK(stl_limits(context,*state));
     CHECK(compare_projections(context,*image.object,FVM_STAGE3D_CPU));
     if (info.gles)
