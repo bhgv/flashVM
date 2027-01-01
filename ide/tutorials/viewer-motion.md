@@ -1,5 +1,9 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+**0.3092 · Diagnosing a long wait.** The [paired viewer test](../tests/check_viewer_motion.py) writes the current phase, clip ordinal, elapsed milliseconds and count of viewport changes to the provider trace. The timeout report includes the last checkpoint even when frames stop arriving. Use `--glb --sample woman-high --format glb --next-glb --wait-shot /tmp/flashvm-wait.bmp --wait-ms 10000` with the usual player, movie, font and DisVM arguments. The optional BMP covers the full test window, including chooser messages. Keep its path separate from `--shot` and `--metrics`.
+
+The [SDL probe](../tests/paired-sdl-as3-viewer-motion.c) updates diagnostics on a presented frame after the requested interval in one phase (1–300000 ms, default 10000). It cannot capture new images while presentation is stopped. A later slow phase can overwrite an earlier image. The test deadline and minimum number of changed images are unchanged. During the 0.3091 Linux software runs one interpreter and one JIT attempt exceeded 210 seconds. Unmodified retries completed both clips. The intermittent delay remains under investigation.
+
 **0.3090.** The GLB player preserves pauses before the first key and after a shorter track ends. A STEP translation can stay fixed while the same joint rotates smoothly. The [clock test](../../common/modelio/tests/gltf_motion_test.inc) combines translation keys at 2 and 4 seconds with rotation keys at 1 and 3 seconds.
 
 **0.3088.** Open `hare-rigged.glb`. In **Motion…** choose the same file and press **Play** to see two jumps. Choose the file again through **Motion…** to see the sniffing clip. The next selection wraps to the first clip. The status shows the clip number. You can also open `red-fox.smd` and select motions from `red-fox-rigged.glb`. A failed import keeps the active motion. [Data format](../../flashVM/doc/STYX_TERMINAL_PREVIEW_MOTION_GLB.md).

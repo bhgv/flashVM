@@ -28,11 +28,20 @@ def main():
     parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","glb"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
+    parser.add_argument("--wait-shot",type=lambda s:Path(s).resolve(),
+                        help="Overwrite this BMP with the most recent long wait in the test window")
+    parser.add_argument("--wait-ms",type=int,default=10000,
+                        help="Interval between diagnostic frames during a wait, 1..300000 ms")
     parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
     parser.add_argument("--pad-bytes",type=int,default=0,
                         help="Prefix the input with one hash comment of this many bytes")
     parser.add_argument("--timeout",type=int,default=300)
     args = parser.parse_args()
+    if not 1 <= args.wait_ms <= 300000:
+        parser.error("--wait-ms must be between 1 and 300000")
+    outputs = [path for path in (args.shot,args.wait_shot,args.metrics) if path]
+    if len(set(outputs)) != len(outputs):
+        parser.error("use separate paths for viewport, waiting window and measurements")
     if args.next_glb and args.format != "glb":
         parser.error("--next-glb requires --format glb")
     primary = "hop" if args.sample == "hare" else "walk"
@@ -87,6 +96,9 @@ def main():
         # RU: Запустить обычный SDL-плеер со связанным тестом кадров.
         def player(connection):
             environment = ["env","FVM_TEST_ASSET_MOTION=/"+motion,"FVM_TEST_ASSET_MODEL=/"+model]
+            environment.append("FVM_TEST_ASSET_WAIT_MS="+str(args.wait_ms))
+            if args.wait_shot:
+                environment.append("FVM_TEST_ASSET_WAIT_SHOT="+str(args.wait_shot))
             if args.next_glb:
                 environment.append("FVM_TEST_ASSET_NEXT=1")
             if args.shot:

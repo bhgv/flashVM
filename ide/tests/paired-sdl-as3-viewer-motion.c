@@ -82,6 +82,77 @@ static int loading_meter(SDL_Renderer *renderer)
 }
 
 
+/* EN: Capture the test renderer, including the chooser's progress or error
+ * message. No capture is attempted without an explicit diagnostic destination.
+ * RU: Снять тестовое окно вместе с прогрессом или ошибкой в диалоге.
+ * Без явного пути для диагностики снимок не создаётся. */
+static void waiting_screen(SDL_Renderer *renderer)
+{
+    const char *path = getenv("FVM_TEST_ASSET_WAIT_SHOT");
+    SDL_Surface *surface;
+    int width, height;
+    if (!path || !*path)
+    {
+        return;
+    }
+    if (SDL_GetRendererOutputSize(renderer,&width,&height) != 0)
+    {
+        fprintf(stderr,"motion screen dimensions: %s\n",SDL_GetError());
+        return;
+    }
+    surface = SDL_CreateRGBSurfaceWithFormat(0,width,height,24,SDL_PIXELFORMAT_RGB24);
+    if (!surface || SDL_RenderReadPixels(renderer,NULL,SDL_PIXELFORMAT_RGB24,surface->pixels,surface->pitch) != 0 ||
+        SDL_SaveBMP(surface,path) != 0)
+    {
+        fprintf(stderr,"motion screen capture: %s\n",SDL_GetError());
+    }
+    if (surface)
+    {
+        SDL_FreeSurface(surface);
+    }
+}
+
+
+/* EN: Leave an unbuffered checkpoint in the provider trace even if no
+ * further frame arrives. Periodic diagnostics never advance the scenario.
+ * RU: Сохранить последний этап в журнале даже при отсутствии следующего
+ * кадра. Периодическая диагностика не переключает этапы теста. */
+static void motion_checkpoint(SDL_Renderer *renderer, int step, int repeated, unsigned changes)
+{
+    static const char *const phases[] = {
+        "desktop","menu","viewer","model-dialog","model-load",
+        "motion-dialog","motion-load","playback","pause","close"
+    };
+    static int previous = -1;
+    static Uint32 entered, last, interval;
+    const Uint32 now = SDL_GetTicks();
+    if (previous < 0)
+    {
+        const char *option = getenv("FVM_TEST_ASSET_WAIT_MS");
+        const unsigned long value = option ? strtoul(option,NULL,10) : 0;
+        interval = value > 0 && value <= 300000UL ? (Uint32)value : 10000U;
+    }
+    if (step != previous)
+    {
+        previous = step;
+        entered = now;
+    }
+    else if (now-last < interval)
+    {
+        return;
+    }
+    last = now;
+    fprintf(stderr,"motion phase=%s clip=%d wait_ms=%u changes=%u at_ms=%u\n",
+        step >= 0 && (size_t)step < sizeof(phases)/sizeof(phases[0]) ? phases[step] : "finished",
+        repeated+1,(unsigned)(now-entered),changes,(unsigned)now);
+    fflush(stderr);
+    if (now-entered >= interval)
+    {
+        waiting_screen(renderer);
+    }
+}
+
+
 /* EN: Advance the scenario at actual displayed frames. Count unique pose updates
  * over an observed playback interval, not synthetic GPU completions.
  * RU: Продвигать сценарий по реальным кадрам. Считать различные позы за
@@ -92,6 +163,7 @@ static void motion(SDL_Renderer *renderer)
     static unsigned long prior;
     static unsigned int changes, began, load_begin;
     unsigned long now;
+    motion_checkpoint(renderer,step,repeated,changes);
     switch (step)
     {
     case 0:

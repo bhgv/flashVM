@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3092 · IDE.** [Playback timeout diagnostics](../ide/tutorials/viewer-motion.md). The paired viewer test records its last phase and clip number. An optional full window capture shows a slow chooser or playback state.
+
 **0.3091 · R55.** [Typed Matrix in the FRE adapter](../flashVM/doc/FRECALLOBJECTMETHOD.md). Create, inspect and update six affine coefficients. Eleven local methods share AVM2 composition and box calculations and the native affine projection.
 
 **0.3090 · R17.** [Independent GLB animation clocks](../flashVM/doc/STYX_TERMINAL_PREVIEW_MOTION_GLB.md). Merge up to 256 distinct times, keep initial holds and mix STEP with LINEAR per joint and path.
