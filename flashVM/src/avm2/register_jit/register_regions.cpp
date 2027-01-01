@@ -305,7 +305,7 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
     {
         if (gates[first].exit)
         {
-            first = gates[first].exit;
+            first = gates[first].exit == method.length ? first + 1 : gates[first].exit;
             continue;
         }
         if (scan_left >= 6 && materialized_branch(operations, first, method.length - 1))

@@ -1,0 +1,50 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Measure an AS3 loop whose step depends on the accumulator at runtime.
+ * RU: Измерять цикл AS3 с шагом, зависящим от накопленной суммы во время работы.
+ */
+package
+{
+    import flash.display.Sprite;
+
+
+    /* EN: Exercise both a long call and short calls along different loop paths.
+     * RU: Выполнить один длинный и короткие вызовы с разными путями внутри цикла. */
+    public class GeneralLoopReturns extends Sprite
+    {
+        /* EN: Warm the method and accumulate its results over varying inputs.
+         * RU: Прогреть метод и сложить его результаты для разных входных значений. */
+        public function GeneralLoopReturns()
+        {
+            super();
+            var total:int = this.fold(768, 3);
+            trace("start");
+            for (var call:int = 0; call < 3000; ++call)
+            {
+                total += this.fold(15 + (call & 7), call & 3);
+            }
+            trace(total);
+        }
+
+
+        /* EN: Fold positive remainders into total, taking a step of one or three
+         * according to the new accumulator. Return the final accumulator.
+         * RU: Добавлять положительные остатки к total, делая шаг на один или три
+         * по обновлённому аккумулятору. Вернуть конечный аккумулятор. */
+        private function fold(remaining:int, total:int):int
+        {
+            while (remaining > 0)
+            {
+                total += (remaining ^ total) & 7;
+                if ((total & 2) == 0)
+                {
+                    remaining -= 1;
+                }
+                else
+                {
+                    remaining -= 3;
+                }
+            }
+            return total;
+        }
+    }
+}

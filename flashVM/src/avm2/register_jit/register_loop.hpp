@@ -70,6 +70,14 @@ struct RegisterBlock
     bool inverted;            /* Taken means the stored Boolean is false. */
 };
 
+/* EN: A bounded passage that starts at an ABC back-edge target.
+ * RU: Ограниченный проход от цели обратного перехода ABC. */
+struct RegisterSlice
+{
+    unsigned int pc; /* ABC position to resume before executing this passage. */
+    size_t work;     /* Maximum cost before the next backwards edge or return. */
+};
+
 /* EN: One operation with explicit virtual registers. Reads and writes also refer to a local home.
  * RU: Операция с явными виртуальными регистрами. Чтение и запись также указывают слот локального значения. */
 struct RegisterInstruction
@@ -255,6 +263,8 @@ struct RegisterLoop
     bool indexed;        /* Uses guarded numeric indexing. */
     bool once;           /* A forward fragment without an internal back edge. */
     bool returns;        /* Every reachable exit returns from the current method. */
+    bool sliced;         /* Back edges check work and may resume at an ABC target. */
+    fvm_detail::vector<RegisterSlice> slices; /* One optional checkpoint per block. */
     size_t return_cell;  /* One-based result cell, or zero for an undefined return. */
     MathUnary unary;     /* Optional pure C ABI Number kernel taking one argument. */
     MathBinary binary;   /* Optional pure C ABI Number kernel taking two arguments. */
@@ -299,6 +309,7 @@ struct RegisterLoopHeader
     unsigned int last_mark;  /* Inclusive final mark, excluding the continuation. */
     bool indexed;            /* Indexed helpers can initialize owner-local lookup state. */
     unsigned int write_guards; /* Byte offset of per-home Boolean guards before resume targets, or zero. */
+    bool sliced;               /* A partial return restores locals before dispatch resumes. */
 };
 
 /* EN: Fold AVM2 literal word operands before assigning machine locations in loop.

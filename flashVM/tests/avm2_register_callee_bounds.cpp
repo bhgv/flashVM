@@ -15,6 +15,7 @@ namespace
 #include "avm2_register_forward_calls.inc"
 #include "avm2_register_method_returns.inc"
 #include "avm2_register_counted_returns.inc"
+#include "avm2_register_general_returns.inc"
 
 
 /* EN: Compare observable outcomes, guest work and the expected native caller entry.
@@ -140,6 +141,12 @@ int main(int argc, char **argv)
         const Bytes swf((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
         return !swf.empty() && measure(swf, "compiled-counted-loop-exits", "21000", "3000 calls") ? 0 : 1;
     }
+    if (argc == 3 && std::strcmp(argv[1], "--benchmark-general-loops-swf") == 0)
+    {
+        std::ifstream input(argv[2], std::ios::binary);
+        const Bytes swf((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        return !swf.empty() && measure(swf, "compiled-general-loop-returns", "164301", "3000 calls") ? 0 : 1;
+    }
     if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-calls") == 0)
     {
         const bool skipped = std::strcmp(argv[2], "skipped") == 0;
@@ -161,6 +168,7 @@ int main(int argc, char **argv)
         return benchmark(install_source_probe) ? 0 : 1;
     }
     if (!verify_method_returns(require) || !verify_method_return_limit(require) || !verify_counted_returns(require) ||
+        !verify_general_returns(require) ||
         !verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||
         !verify_forward_calls(NestedCalls, 12, false, "4294967296", require) ||
         !verify_forward_calls(NestedCalls, 14.75, false, "10", require) ||

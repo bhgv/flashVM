@@ -13,11 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.2998
+## Remaining work after v0.3000
 
 1. Extend Linux x64 coverage from verified regions to full hot methods.
-   Extend direct returns from verified counts to general loops, effectful
-   operations and dynamic fallbacks. Extend guarded numeric calls
+   Extend scalar general loops with native re-entry after a budget checkpoint.
+   Extend full-method regions to effectful operations and dynamic fallbacks.
+   Extend guarded numeric calls
    to more receiver shapes and effectful callees. Track live values and
    executed definitions at every exit.
    Verify resumption after effects, exception handlers and source-level stops.
@@ -1362,6 +1363,61 @@ CPU for register-region compilation was 0.362 → 0.187 ms. The returning
 machine region of that smaller method occupied 300 bytes.
 
 [AS3 source tab replay](../../ide/as3/MEASURE.md#early-x64-loop-exits-in-the-as3-tab-replay)
+
+### v0.3000. General scalar loops in returning x64 methods
+
+The x64 compiler can emit one returning region for a scalar method whose
+trip counts depend on values computed inside the body. The compiler walks
+the reachable control flow, including destinations reachable only by
+backwards edges. It intersects executed local definitions at joins to
+find the inputs that require guards. Each backward destination reserves
+the longest forward passage until the next backward edge or return.
+The machine code charges only the ABC blocks it executes.
+
+The leaf uses the existing 4096-instruction checkpoint quantum. If it
+cannot reserve the next passage, it reports its original ABC instruction
+and publishes the locals that were actually written. Numeric stores track
+whether they executed. Materialized Booleans retain their last executed
+value. The dispatcher can use smaller native regions from that position.
+Source breakpoints execute in the original activation. Proved-count
+methods keep their single reservation before native entry.
+
+The strict test covers every budget cutoff in a short backwards-entry
+loop. Two long variants suspend after 4086 or 4088 guest instructions
+and check that the continuation sees either the updated local or the
+original argument. Both variants match the interpreter's result and
+total work.
+
+[Graph verification](../src/avm2/register_jit/register_sliced_flow.inc) · [Native checks](../src/avm2/register_jit/register_flow_x64.cpp) · [Frame transfer](../src/avm2/register_jit/register_loop_execute.inc)
+
+From the repository root, build the SWF with the AS3 compiler and pass it
+to the regression runner.
+
+```sh
+mkdir -p out
+disvm_native_as3_movie out/GeneralLoopReturns.swf flashVM/tests/fixtures/avm2/register_general_loops/GeneralLoopReturns.as3
+flashvm_tests_avm2_register_callee_bounds --benchmark-general-loops-swf out/GeneralLoopReturns.swf
+```
+
+The compiled `fold` method has a 1767-byte x64 leaf covering instructions
+2 through 111 and one continuation at the loop header. The benchmark
+checks the trace result and 2,560,748 guest instructions across 3000 calls.
+Register-region entries fell from 98,656 to 13,001.
+
+The Release series on Linux x86‑64 compared against v0.2998. Build order
+alternated in each pair. The runner took the median of seven warm
+measurements for each build and mode and checked the trace and guest work
+on each run. Both builds recorded 24,004 register-region entries in the control.
+
+| Workload | Pairs | Interpreter, ms | Stack JIT, ms | x64 before → after, ms | x64 vs interpreter / stack | Paired x64 ratio | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `GeneralLoopReturns.swf`, 3000 calls | 181 | 92.573 | 86.848 | 35.101 → 11.719 | 7.90× / 7.41× | 2.954× | 181/181 |
+| `CountedReturns.swf`, 6000 calls | 141 | 141.463 | 124.066 | 19.023 → 19.402 | 7.29× / 6.40× | 0.981× | 61/141 |
+
+Across 121 pairs of fresh processes, median thread CPU for compiling
+register regions of `fold` rose from 0.211 to 0.310 ms.
+
+[AS3 source tab replay](../../ide/as3/MEASURE.md#general-x64-loops-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

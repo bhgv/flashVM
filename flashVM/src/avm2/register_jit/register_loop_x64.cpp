@@ -162,7 +162,7 @@ bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &wo
     }
     for (size_t i = 0; i < homes; ++i)
     {
-        if (loop.homes[i].written && (!loop.returns || i + 1 == loop.return_cell))
+        if (loop.homes[i].written && (!loop.returns || loop.sliced || i + 1 == loop.return_cell))
         {
             const Location memory = {NoMachineRegister, i + 1};
             move(bytes, memory, home(i));

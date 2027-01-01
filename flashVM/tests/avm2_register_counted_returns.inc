@@ -16,7 +16,7 @@ enum ReturnLoop
     ReturnTwoLoops,    /* Two disjoint ascending counts in one method. */
     ReturnCompilerTop, /* Compiler-style header test, copies and an unconditional latch. */
     ReturnCompilerExit, /* A return, break, or continue inside a top-tested body. */
-    ReturnMovingLimit  /* A changing upper bound requires the ordinary loop. */
+    ReturnMovingLimit  /* A changing upper bound uses a sliced returning region. */
 };
 
 
@@ -309,7 +309,7 @@ bool verify_counted_returns(bool require)
         !verify_counted_return(ReturnCompilerTop, 7, 4, "0", require, true) ||
         !verify_counted_return(ReturnUp, 0.5, 4, "4", require, false) ||
         !verify_counted_return(ReturnCompilerTop, 0, 4.5, "5", require, false) ||
-        !verify_counted_return(ReturnMovingLimit, 0, 8, "4", require, false) ||
+        !verify_counted_return(ReturnMovingLimit, 0, 8, "4", require, true) ||
         !verify_counted_return(ReturnThrough, maximum - 1, maximum, "2", require, false) ||
         !verify_counted_return(ReturnUp, 0, 511, "511", require, true, false) ||
         !verify_counted_return(ReturnUp, 0, 511, "511", require, false, false, true) ||

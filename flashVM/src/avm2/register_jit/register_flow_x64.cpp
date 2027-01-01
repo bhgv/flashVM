@@ -110,6 +110,17 @@ static void store_predicate(Bytes &bytes, size_t offset, bool value)
 void Flow::begin(size_t index)
 {
     labels_[index] = bytes_.size();
+    if (loop_.sliced && loop_.slices[index].work)
+    {
+        const RegisterSlice &slice = loop_.slices[index];
+        work_immediate(bytes_, 0xfe, static_cast<uint32_t>(slice.work)); /* cmp rsi */
+        const size_t enough = conditional(bytes_, 0x83); /* jae passage */
+        const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi],pc+2 */
+        append(bytes_, marker);
+        word(bytes_, slice.pc + 2);
+        connect(jump(bytes_), loop_.blocks.size() + 2);
+        relocate(bytes_, enough, bytes_.size());
+    }
     const RegisterBlock &block = loop_.blocks[index];
     if (block.work)
     {
@@ -147,7 +158,7 @@ void Flow::begin(size_t index)
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void Flow::connect(size_t at, size_t target)
 {
-    const Link link = {at, target ? target : loop_.blocks.size() + 1};
+    const Link link = {at, target || loop_.sliced ? target : loop_.blocks.size() + 1};
     links_.push_back(link);
 }
 
@@ -186,7 +197,7 @@ void Flow::materialize(const RegisterBlock &block, const PredicateJumps &jumps)
 void Flow::edge(size_t index, const PredicateJumps &jumps)
 {
     const RegisterBlock &block = loop_.blocks[index];
-    if (block.boolean_cell && !loop_.returns)
+    if (block.boolean_cell && (!loop_.returns || loop_.sliced))
     {
         materialize(block, jumps);
         return;

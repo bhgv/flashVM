@@ -467,7 +467,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
     {
         const Location home = registers.homes[i];
         if (loop.homes[i].written && loop.homes[i].source != InlineSource && home.reg != NoMachineRegister &&
-            (!loop.returns || i + 1 == loop.return_cell))
+            (!loop.returns || loop.sliced || i + 1 == loop.return_cell))
         {
             const Location memory = {NoMachineRegister, i + 1};
             if (loop.homes[i].word)

@@ -4,10 +4,42 @@
  */
 
 
-/* EN: Compile a callback-free body, including proved counts, through its returns. The normal
- * receiver scope prologue and any failed guards still use ABC dispatch.
- * RU: Скомпилировать тело без обратных вызовов до возвратов, включая доказанные повторы.
- * Ввод области получателя и отказы проверок обслуживает диспетчер ABC. */
+/* EN: Try one lowering of a scalar body. Clear its local ordinals before any retry.
+ * RU: Попытаться перевести скалярное тело. Перед повтором очистить номера локальных. */
+bool try_return_body(const FVM_AVM2Movie &movie, const Method &method, const Instruction *code,
+                     FVM_JitCode &parent, RegisterLoopGate &gate, size_t first,
+                     fvm_detail::vector<size_t> &by_local, size_t &scan_left,
+                     size_t &actions, size_t &code_left, bool sliced)
+{
+    const size_t length = method.length - first;
+    if (length > scan_left)
+    {
+        return false;
+    }
+    scan_left -= length;
+    RegisterLoop loop = RegisterLoop();
+    loop.once = loop.returns = true;
+    loop.sliced = sliced;
+    RegisterLowering state(movie, method, loop, by_local, scan_left);
+    const bool lowered = lower_register_flow(state, code, first, method.length, true, true);
+    if (lowered && loop.maximum_work.fixed <= FVM_AVM2_REGISTER_POLL_WORK &&
+        state.by_length.empty() && (useful_region(loop) || !loop.calls.empty()) && stable_register_inputs(state))
+    {
+        if (loop.blocks.size() == 1 && !loop.inline_labels)
+        {
+            loop.blocks.clear();
+        }
+        emit_register_region(state, parent, gate, first, method.length, actions, code_left);
+    }
+    reset_register_locals(loop, by_local);
+    return lowered;
+}
+
+
+/* EN: Give proved counts the single-reservation path. Otherwise try a bounded
+ * passage from each backward target of a scalar method.
+ * RU: Для доказанных циклов сохранить единое резервирование. Иначе попробовать
+ * ограниченные машинные проходы от целей обратных переходов скалярного метода. */
 bool emit_return_body(const FVM_AVM2Movie &movie, const Method &method, const Instruction *code,
                       FVM_JitCode &parent, fvm_detail::vector<RegisterLoopGate> &gates,
                       fvm_detail::vector<size_t> &by_local, size_t &scan_left, size_t &actions, size_t &code_left)
@@ -24,20 +56,21 @@ bool emit_return_body(const FVM_AVM2Movie &movie, const Method &method, const In
     {
         return false;
     }
-    scan_left -= length;
-    RegisterLoop loop = RegisterLoop();
-    loop.once = loop.returns = true;
-    RegisterLowering state(movie, method, loop, by_local, scan_left);
-    if (lower_register_flow(state, code, first, method.length, true, true) &&
-        loop.maximum_work.fixed <= FVM_AVM2_REGISTER_POLL_WORK &&
-        state.by_length.empty() && (useful_region(loop) || !loop.calls.empty()) && stable_register_inputs(state))
+    if (!try_return_body(movie, method, code, parent, gates[first], first, by_local,
+                        scan_left, actions, code_left, false) && length <= scan_left)
     {
-        if (loop.blocks.size() == 1 && !loop.inline_labels)
+        for (size_t pc = first; pc < method.length; ++pc)
         {
-            loop.blocks.clear();
+            --scan_left;
+            if (is_relative_branch(code[pc].opcode) && code[pc].index <= pc)
+            {
+                try_return_body(movie, method, code, parent, gates[first], first, by_local,
+                                scan_left, actions, code_left, true);
+                /* EN: Compile smaller gates for continuation after a slice.
+                 * RU: Скомпилировать меньшие входы для продолжения после порции. */
+                return false;
+            }
         }
-        emit_register_region(state, parent, gates[first], first, method.length, actions, code_left);
     }
-    reset_register_locals(loop, by_local);
     return gates[first].exit != 0;
 }

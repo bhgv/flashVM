@@ -297,6 +297,13 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     {
         resume_pcs.push_back(loop.blocks[0].resume_pc);
     }
+    for (size_t i = 1; i < loop.slices.size(); ++i)
+    {
+        if (loop.slices[i].work)
+        {
+            resume_pcs.push_back(loop.slices[i].pc);
+        }
+    }
     const size_t resumes = resume_pcs.size();
     if (resumes >= available_actions)
     {
@@ -320,7 +327,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, deferred_calls,
                                  loop.returns, loop.return_cell, loop.texts.size(),
                                  !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size(),
-                                 0, 0, loop.indexed, 0};
+                                 0, 0, loop.indexed, 0, loop.sliced};
     /* EN: Verification appends marks in body order. An inherited line has no stop
      * at this opcode. A debugfile change may clear the source before the region ends.
      * RU: Верификатор добавляет метки по порядку тела. Наследование строки не создаёт
