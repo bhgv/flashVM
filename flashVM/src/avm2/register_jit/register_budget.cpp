@@ -75,7 +75,7 @@ bool evaluate(const FVM_Value *locals, const unsigned char *ranges, const unsign
     {
         RegisterWorkExpression expression;
         std::memcpy(&expression, expressions + i * sizeof(expression), sizeof(expression));
-        if (expression.opcode == WorkCount)
+        if (expression.opcode == WorkCount || expression.opcode == WorkTrips)
         {
             RegisterCountRange range;
             std::memcpy(&range, ranges + expression.count * sizeof(range), sizeof(range));
@@ -86,7 +86,7 @@ bool evaluate(const FVM_Value *locals, const unsigned char *ranges, const unsign
             {
                 return false;
             }
-            values[i] = trips ? trips - 1 : 0;
+            values[i] = trips - (trips && expression.opcode == WorkCount);
         }
         else if (!calculate(expression.opcode, value_of(expression.left, values),
                             value_of(expression.right, values), values[i]))
@@ -153,10 +153,10 @@ bool register_trip_count(const RegisterCountRange &range, int32_t initial, int32
 
 
 /* EN/RU: See register_budget.hpp. / См. register_budget.hpp. */
-RegisterWork reserve_register_count(RegisterLoop &loop, const RegisterCountRange &range)
+RegisterWork reserve_register_count(RegisterLoop &loop, const RegisterCountRange &range, bool all_visits)
 {
     const RegisterWork empty = {0, 0};
-    const RegisterWorkExpression expression = {WorkCount, empty, empty, loop.count_ranges.size()};
+    const RegisterWorkExpression expression = {all_visits ? WorkTrips : WorkCount, empty, empty, loop.count_ranges.size()};
     loop.count_ranges.push_back(range);
     loop.work_expressions.push_back(expression);
     const RegisterWork result = {0, loop.work_expressions.size()};

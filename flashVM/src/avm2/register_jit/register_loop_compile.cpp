@@ -134,37 +134,6 @@ bool take_register_branch(RegisterLowering &state, RegisterCondition &condition)
 }
 
 
-/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
-bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
-                          bool branch, RegisterCondition &condition, Opcode terminal)
-{
-    condition.left = condition.right = NoRegisterValue;
-    size_t limit = end;
-    if (branch && !prepare_register_branch(operations, first, end, limit, condition))
-    {
-        return false;
-    }
-    for (size_t i = first; i < limit;)
-    {
-        /* EN: Index reads need their own resume rules. / RU: Для индексов нужны отдельные правила возврата. */
-        const size_t indexed = state.loop.returns ? 0 : lower_register_index(state, operations, i, limit);
-        if (indexed == NoRegisterValue)
-        {
-            return false;
-        }
-        const size_t consumed = indexed || state.loop.returns ? indexed :
-            lower_register_text(state, operations + i, limit - i);
-        if (!consumed && !lower_register_operation(state, operations[i]))
-        {
-            return false;
-        }
-        i += consumed ? consumed : 1;
-    }
-    return branch ? take_register_branch(state, condition) :
-        terminal == Nop ? state.stack.empty() : lower_register_return(state, terminal);
-}
-
-
 /* EN: Keep every guarded receiver invariant across the entire graph.
  * RU: Сохранять неизменными всех проверенных получателей графа. */
 bool stable_register_inputs(const RegisterLowering &state)

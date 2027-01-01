@@ -27,15 +27,17 @@ void join_register_definitions(size_t target, const size_t *defined, size_t widt
 }
 
 
-/* EN: Forward-only successors let each block receive all predecessors
- * before analysis. Check reads before definition and guard each output
+/* EN: Check definitions across forward predecessors. An entry through a
+ * counted top test supplies the same initial definitions to the body.
+ * The proved repetition only adds definitions. Guard each output
  * absent on any path to the exit. Locals written only by the same block
  * share an execution flag. Boolean cells encode skipped, false and true.
- * RU: У каждого блока все предшественники разобраны до него. Проверить
- * чтения до определения и отметить условные выходы. Локальные с записями
+ * RU: Проверить определения на прямых рёбрах. Вход через верхнюю проверку
+ * счётного цикла передаёт телу те же начальные определения. Повтор может
+ * только добавлять определения. Отметить условные выходы. Локальные с записями
  * только в одном общем блоке делят флаг. Ячейка Boolean сама кодирует
  * пропуск, ложь и истину. */
-bool classify_nested_arms(RegisterLoop &loop)
+bool classify_nested_arms(RegisterLoop &loop, const fvm_detail::vector<unsigned char> &top_entries)
 {
     const size_t homes = loop.homes.size();
     if (!homes)
@@ -80,11 +82,14 @@ bool classify_nested_arms(RegisterLoop &loop)
                 }
             }
         }
-        if (block.condition.left != NoRegisterValue)
+        if (block.condition.left != NoRegisterValue || (!top_entries.empty() && top_entries[i]))
         {
             join_register_definitions(block.next, defined, width, incoming, seen);
         }
-        join_register_definitions(block.taken, defined, width, incoming, seen);
+        if (block.taken > i)
+        {
+            join_register_definitions(block.taken, defined, width, incoming, seen);
+        }
     }
     if (loop.returns || !seen[count])
     {

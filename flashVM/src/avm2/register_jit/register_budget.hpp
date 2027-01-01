@@ -63,7 +63,8 @@ enum RegisterWorkOp
     WorkAdd,       /* Both sections may execute along the same path. */
     WorkMaximum,   /* Either path may execute. */
     WorkMultiply,  /* One expression counts repeated passages of the other. */
-    WorkCount      /* The input range supplies the number of extra trips beyond the first. */
+    WorkCount,     /* The input range supplies the number of extra trips beyond the first. */
+    WorkTrips      /* The input range supplies every trip, excluding the final failed test. */
 };
 
 
@@ -88,9 +89,9 @@ bool combine_register_work(RegisterLoop &loop, RegisterWorkOp opcode, RegisterWo
 bool register_trip_count(const RegisterCountRange &range, int32_t initial, int32_t limit, size_t &trips);
 
 
-/* EN: Register an entry-dependent count and return the reservation multiplier for additional visits.
- * RU: Зарегистрировать входную границу и вернуть множитель резерва для дополнительных проходов. */
-RegisterWork reserve_register_count(RegisterLoop &loop, const RegisterCountRange &range);
+/* EN: Register an entry-dependent count, using every visit when all_visits is set.
+ * RU: Зарегистрировать входную границу, учитывая все проходы при all_visits. */
+RegisterWork reserve_register_count(RegisterLoop &loop, const RegisterCountRange &range, bool all_visits);
 
 
 /* EN: Evaluate a serialized work reservation before transferring any written guest state.

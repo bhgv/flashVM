@@ -1,0 +1,38 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Measure real AS3 calls that return a result after a short counted loop.
+ * RU: Измерять вызовы AS3 с возвратом результата после короткого счётного цикла.
+ */
+package
+{
+    import flash.display.Sprite;
+
+    public class CountedReturns extends Sprite
+    {
+        // EN: Warm the kernel, then trace the sum from 6000 varied calls.
+        // RU: Прогреть метод, затем вывести сумму 6000 вызовов с разными границами.
+        public function CountedReturns()
+        {
+            super();
+            var total:int = this.count(8) - 12;
+            trace("start");
+            for (var call:int = 0; call < 6000; ++call)
+            {
+                total += this.count(8 + (call & 7));
+            }
+            trace(total);
+        }
+
+
+        // EN: Sum the low two bits for each index below limit.
+        // RU: Сложить два младших бита каждого индекса до limit.
+        private function count(limit:int):int
+        {
+            var total:int = 0;
+            for (var index:int = 0; index < limit; ++index)
+            {
+                total += index & 3;
+            }
+            return total;
+        }
+    }
+}

@@ -14,6 +14,7 @@ namespace
 {
 #include "avm2_register_forward_calls.inc"
 #include "avm2_register_method_returns.inc"
+#include "avm2_register_counted_returns.inc"
 
 
 /* EN: Compare observable outcomes, guest work and the expected native caller entry.
@@ -117,11 +118,21 @@ bool benchmark(PlaybackSetup setup)
  * RU: Проверить границы бюджета либо вывести замер большого вложенного цикла. */
 int main(int argc, char **argv)
 {
-    if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-swf") == 0)
+    if (argc == 3 && std::strcmp(argv[1], "--benchmark-counted-return") == 0)
+    {
+        const bool fixed = std::strcmp(argv[2], "fixed") == 0;
+        return (fixed || std::strcmp(argv[2], "input") == 0) &&
+            measure(counted_return_movie(fixed ? ReturnFixed : ReturnTop, 0, 12, 6000),
+                fixed ? "counted-fixed" : "counted-input", "12", "6000 calls") ? 0 : 1;
+    }
+    if (argc == 3 && (std::strcmp(argv[1], "--benchmark-forward-swf") == 0 ||
+                      std::strcmp(argv[1], "--benchmark-counted-swf") == 0))
     {
         std::ifstream input(argv[2], std::ios::binary);
         const Bytes swf((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-        return !swf.empty() && measure(swf, "compiled-forward-calls", "255000", "12000 calls") ? 0 : 1;
+        const bool counted = std::strcmp(argv[1], "--benchmark-counted-swf") == 0;
+        return !swf.empty() && measure(swf, counted ? "compiled-counted-returns" : "compiled-forward-calls",
+            counted ? "96000" : "255000", counted ? "6000 calls" : "12000 calls") ? 0 : 1;
     }
     if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-calls") == 0)
     {
@@ -143,7 +154,7 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_method_returns(require) || !verify_method_return_limit(require) ||
+    if (!verify_method_returns(require) || !verify_method_return_limit(require) || !verify_counted_returns(require) ||
         !verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||
         !verify_forward_calls(NestedCalls, 12, false, "4294967296", require) ||
         !verify_forward_calls(NestedCalls, 14.75, false, "10", require) ||

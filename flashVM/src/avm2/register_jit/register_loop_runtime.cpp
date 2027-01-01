@@ -389,10 +389,10 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
         return;
     }
     const unsigned long quantum = FVM_AVM2_REGISTER_POLL_WORK;
-    if (observed && header.inline_cycles && required > quantum)
+    if ((header.returns || (observed && header.inline_cycles)) && required > quantum)
     {
-        /* EN: Use the real callee so its own next loop header can become a checkpoint.
-         * RU: Вызвать настоящий метод, чтобы его заголовок цикла стал контрольной точкой. */
+        /* EN: Leave long counts to ordinary loop entry gates with their own checkpoints.
+         * RU: Длинные циклы передать обычным входам с собственными контрольными точками. */
         return;
     }
     try

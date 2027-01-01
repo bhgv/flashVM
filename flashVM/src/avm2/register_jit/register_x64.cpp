@@ -411,54 +411,7 @@ void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t 
 }
 
 
-/* EN: Assign local homes and allocate independent GPR and XMM intervals.
- * RU: Назначить локальные места и независимо разместить интервалы GPR и XMM. */
-void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &words)
-{
-    registers.homes.resize(loop.homes.size());
-    registers.values.resize(loop.values);
-    registers.word.resize(loop.values);
-    size_t number_home = 0, word_home = 0;
-    bool calls = loop.unary || loop.binary;
-    for (size_t i = 0; !calls && i < loop.homes.size(); ++i)
-    {
-        calls = loop.homes[i].source == MovingKeySource || loop.homes[i].source == StoreKeySource;
-    }
-    for (size_t i = 0; i < loop.homes.size(); ++i)
-    {
-        Location &location = registers.homes[i];
-        location.reg = NoMachineRegister;
-        location.slot = i + 1;
-        if (loop.homes[i].source == DenseKeySource || loop.homes[i].source == DenseSizeSource ||
-            loop.homes[i].source == DirectFieldSource || loop.homes[i].source == BooleanSource)
-        {
-            continue;
-        }
-        if (!calls && loop.homes[i].word && word_home < sizeof(WordHomes) / sizeof(*WordHomes))
-        {
-            location.reg = WordHomes[word_home++];
-        }
-        else if (!calls && !loop.homes[i].word && number_home < HomeCount)
-        {
-            location.reg = FirstHome + static_cast<unsigned int>(number_home++);
-        }
-    }
-    for (size_t i = 0; i < loop.instructions.size(); ++i)
-    {
-        const RegisterInstruction &ins = loop.instructions[i];
-        if (ins.output != NoRegisterValue)
-        {
-            registers.word[ins.output] = register_word_result(ins) ||
-                (ins.opcode == RegisterRead && loop.homes[ins.home].word);
-        }
-    }
-    words = loop.homes.size() + 1;
-    allocate(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.homes.begin(), registers.values,
-             words, registers.word.begin(), 0);
-    const size_t words_available = sizeof(WordTemporaries) / sizeof(*WordTemporaries) - !loop.texts.empty();
-    allocate(loop, WordTemporaries, words_available, registers.homes.begin(), registers.values,
-             words, registers.word.begin(), 1);
-}
+#include "register_mixed_locations.inc"
 
 /* [GC:] EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void slot_number(Bytes &bytes, bool store)

@@ -219,8 +219,8 @@ void register_inline_control(RegisterLoop &loop, RegisterOpcode opcode, size_t o
                              size_t left = NoRegisterValue, size_t right = NoRegisterValue);
 
 
-/* EN: Translate an acyclic inlined method and merge the values from its returns.
- * RU: Перевести ациклический встроенный метод и объединить результаты его возвратов. */
+/* EN: Translate an inlined method with bounded control flow and merge its returns.
+ * RU: Перевести встроенный метод с ограниченным потоком и объединить его возвраты. */
 bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t start,
                         bool discard, RegisterOperand &result);
 
@@ -229,10 +229,13 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
  * RU: Перевести оператор или арифметическую команду внутри цикла. */
 bool lower_register_operation(RegisterLowering &state, const Instruction &ins);
 
-/* EN: Lower [first,end), then consume the operands of a branch or terminal return if supplied.
- * RU: Перевести [first,end), затем снять операнды перехода либо заключительного возврата, если он задан. */
+/* EN: Lower [first,end), using an Int32 form at the proved induction step, if
+ * present. Consume the branch or terminal return operands when requested.
+ * RU: Перевести [first,end), используя Int32 для доказанного шага, если он
+ * задан. Снять операнды перехода или заключительного возврата по запросу. */
 bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
-                          bool branch, RegisterCondition &condition, Opcode terminal = Nop);
+                          bool branch, RegisterCondition &condition, Opcode terminal = Nop,
+                          size_t step = NoRegisterValue);
 
 
 /* EN: Lower a numeric or bare return into the current method's result cell.

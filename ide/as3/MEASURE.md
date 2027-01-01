@@ -1456,6 +1456,36 @@ wait. Those samples have the original coarse timings.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02989-direct-returns-from-x64-register-methods)
 
+### x64 counted loops in the AS3 tab replay
+
+The source-tab replay compared the v0.2990 player with a build containing
+the x64 change from v0.2994. The players shared the IDE assets, DisVM
+and the SDL dummy driver on Linux x86‑64. Each mode alternated build order
+in six pairs of launches with 128 warm switches per launch, for 4,608
+timings. The short and long source alternated. Each mode used a separate
+pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 9.534 → 9.038 | 18.234 → 13.914 | 43.976 → 23.010 | 1.05× |
+| Legacy stack JIT | 9.708 → 9.712 | 16.208 → 15.422 | 55.495 → 23.374 | 1.00× |
+| x64 register JIT | 9.014 → 9.297 | 16.200 → 13.937 | 27.769 → 82.475 | 0.97× |
+
+The warm intervals recorded 5 active owner GC captures and
+acceptances across all three modes.
+
+The candidate x64 peak was 82.475 ms. Of that time, 73.768 ms elapsed
+between the end of raster work and the start of presentation. Raster work
+took 1.168 ms. [Phase boundaries](../../flashVM/src/styxrpc/player_view_damage_raster.inc#L242)
+
+A separate x64 recheck measured 512 warm switches. The median was
+8.302 → 8.980 ms, p95 14.020 → 14.164 ms, and the peak 18.373 → 230.225 ms.
+In that candidate peak, at least 225.6 ms elapsed between posting
+the event and pane capture. The recheck recorded zero warm owner GC
+captures and acceptances.
+
+[Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02994-counted-loops-inside-returning-x64-methods)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

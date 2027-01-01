@@ -78,7 +78,7 @@ Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
       budget_offset_(NoRegisterValue), inline_offset_(NoRegisterValue), stride_(stride),
       marked_flags_(loop.write_predicates.empty() ? 0 : loop.homes.size())
 {
-    if (loop.maximum_work.expression)
+    if (!loop.once && loop.maximum_work.expression)
     {
         budget_offset_ = words * stride;
         words += sizeof(unsigned long) / stride;

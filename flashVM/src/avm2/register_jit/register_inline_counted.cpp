@@ -49,8 +49,10 @@ bool caller_input(RegisterLowering &state, size_t word, RegisterCountInput &inpu
 }
 
 
-/* EN: Read a bytecode literal or an original argument that the callee must leave unchanged.
- * RU: Прочитать литерал байткода либо исходный аргумент, который метод не должен менять. */
+/* EN: Read an exact literal or name a local whose value is checked at native entry.
+ * Inline arguments must first be mapped to their caller's literals or locals.
+ * RU: Прочитать точный литерал либо указать проверяемую на входе локальную.
+ * Аргументы встроенного метода сначала связываются с литералами или слотами вызывающего. */
 bool count_input(RegisterLowering &state, const Instruction &ins, RegisterCountInput &input, size_t &argument)
 {
     switch (ins.opcode)
@@ -59,6 +61,11 @@ bool count_input(RegisterLowering &state, const Instruction &ins, RegisterCountI
         return register_word(ins.literal, input.literal);
     case GetLocal:
         argument = ins.index;
+        if (!state.frame)
+        {
+            input.local = argument;
+            return true;
+        }
         return state.frame->locals[argument].word != NoRegisterValue &&
             caller_input(state, state.frame->locals[argument].word, input);
     default:
@@ -237,10 +244,10 @@ bool closed_path(const Instruction *code, const fvm_detail::vector<size_t> &star
 
 
 /* EN/RU: See register_inline_counted.hpp. / См. register_inline_counted.hpp. */
-bool prove_inline_cycles(RegisterLowering &state, const Instruction *code,
-                         const fvm_detail::vector<size_t> &starts,
-                         const fvm_detail::vector<size_t> &labels,
-                         fvm_detail::vector<RegisterCountedCycle> &cycles)
+bool prove_counted_cycles(RegisterLowering &state, const Instruction *code,
+                          const fvm_detail::vector<size_t> &starts,
+                          const fvm_detail::vector<size_t> &labels,
+                          fvm_detail::vector<RegisterCountedCycle> &cycles)
 {
     size_t previous = 0;
     for (size_t latch = 0; latch + 1 < starts.size(); ++latch)
@@ -251,11 +258,12 @@ bool prove_inline_cycles(RegisterLowering &state, const Instruction *code,
         {
             continue;
         }
-        const size_t header = labels[ins.index];
+        const size_t header = labels[ins.index - starts.front()];
         const size_t scan = starts.back() - starts.front();
         RegisterCountedCycle cycle = RegisterCountedCycle();
         cycle.header = header;
         cycle.latch = latch;
+        cycle.step = NoRegisterValue;
         cycle.range.initial.local = cycle.range.limit.local = NoRegisterValue;
         size_t update, counter, initial_arg = NoRegisterValue, limit_arg = NoRegisterValue;
         if (header <= previous || scan > state.scan_left)
@@ -263,8 +271,14 @@ bool prove_inline_cycles(RegisterLowering &state, const Instruction *code,
             return false;
         }
         state.scan_left -= scan;
-        if (!bound(state, code, starts, cycle, update, counter, initial_arg, limit_arg) ||
-            !closed_path(code, starts, cycle, update, counter, initial_arg, limit_arg))
+        if (ins.opcode == Jump && state.loop.returns && !state.frame)
+        {
+            /* EN: Check a header test after its compiler temporaries become scalar IR.
+             * RU: Доказать верхнюю проверку после перевода временных слотов компилятора в скалярное IR. */
+            cycle.test_at_head = true;
+        }
+        else if (!bound(state, code, starts, cycle, update, counter, initial_arg, limit_arg) ||
+                 !closed_path(code, starts, cycle, update, counter, initial_arg, limit_arg))
         {
             return false;
         }
@@ -272,6 +286,42 @@ bool prove_inline_cycles(RegisterLowering &state, const Instruction *code,
         previous = latch;
     }
     return true;
+}
+
+
+/* EN/RU: See register_inline_counted.hpp. / См. register_inline_counted.hpp. */
+Opcode register_counted_step(Opcode opcode)
+{
+    switch (opcode)
+    {
+    case IncLocal: return IncLocalInt;
+    case DecLocal: return DecLocalInt;
+    case Increment: return IncrementInt;
+    case Decrement: return DecrementInt;
+    default: return opcode;
+    }
+}
+
+
+/* EN/RU: See register_inline_counted.hpp. / См. register_inline_counted.hpp. */
+RegisterWork reserve_counted_repeats(RegisterLoop &loop, const RegisterCountedCycle &cycle)
+{
+    const RegisterWork fixed = {cycle.trips - (cycle.trips && !cycle.test_at_head), 0};
+    return cycle.range.initial.local != NoRegisterValue || cycle.range.limit.local != NoRegisterValue ?
+        reserve_register_count(loop, cycle.range, cycle.test_at_head) : fixed;
+}
+
+
+/* EN/RU: See register_inline_counted.hpp. / См. register_inline_counted.hpp. */
+bool extend_counted_work(RegisterLoop &loop, RegisterWork &worst_case, const RegisterCountedCycle &cycle,
+                         RegisterWork prefix, const RegisterWork &body, const RegisterWork &test,
+                         RegisterWork repeat_body, const RegisterWork &repeats)
+{
+    return combine_register_work(loop, WorkMultiply, repeat_body, repeats) &&
+        combine_register_work(loop, WorkAdd, prefix, body) &&
+        (!cycle.range.top_tested || combine_register_work(loop, WorkAdd, prefix, test)) &&
+        combine_register_work(loop, WorkAdd, prefix, repeat_body) &&
+        combine_register_work(loop, WorkMaximum, worst_case, prefix);
 }
 }
 #endif

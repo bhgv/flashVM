@@ -1,12 +1,12 @@
 /* Copyright (c) 2026 bhgv
- * EN: Select returning AVM2 methods for one bounded forward register region.
- * RU: Выбирать методы AVM2 с возвратами для одного ограниченного прямого регистрового участка.
+ * EN: Select returning AVM2 methods for one bounded register region.
+ * RU: Выбирать методы AVM2 с возвратами для одного ограниченного регистрового участка.
  */
 
 
-/* EN: Compile a callback-free forward body through its returns. The normal
+/* EN: Compile a callback-free body, including proved counts, through its returns. The normal
  * receiver scope prologue and any failed guards still use ABC dispatch.
- * RU: Скомпилировать прямое тело без обратных вызовов до возвратов включительно.
+ * RU: Скомпилировать тело без обратных вызовов до возвратов, включая доказанные повторы.
  * Ввод области получателя и отказы проверок обслуживает диспетчер ABC. */
 bool emit_return_body(const FVM_AVM2Movie &movie, const Method &method, const Instruction *code,
                       FVM_JitCode &parent, fvm_detail::vector<RegisterLoopGate> &gates,
@@ -29,7 +29,7 @@ bool emit_return_body(const FVM_AVM2Movie &movie, const Method &method, const In
     loop.once = loop.returns = true;
     RegisterLowering state(movie, method, loop, by_local, scan_left);
     if (lower_register_flow(state, code, first, method.length, true, true) &&
-        loop.maximum_work.fixed <= FVM_AVM2_REGISTER_POLL_WORK && !loop.maximum_work.expression &&
+        loop.maximum_work.fixed <= FVM_AVM2_REGISTER_POLL_WORK &&
         state.by_length.empty() && (useful_region(loop) || !loop.calls.empty()) && stable_register_inputs(state))
     {
         if (loop.blocks.size() == 1 && !loop.inline_labels)

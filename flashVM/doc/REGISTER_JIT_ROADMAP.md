@@ -13,11 +13,11 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.2989
+## Remaining work after v0.2994
 
 1. Extend Linux x64 coverage from verified regions to full hot methods.
-   Extend direct returns from forward numeric methods to paths through loops,
-   effectful operations and dynamic fallbacks. Extend guarded numeric calls
+   Extend direct returns from verified counts to general loops, effectful
+   operations and dynamic fallbacks. Extend guarded numeric calls
    to more receiver shapes and effectful callees. Track live values and
    executed definitions at every exit.
    Verify resumption after effects, exception handlers and source-level stops.
@@ -1255,6 +1255,62 @@ passes was 0.092537 → 0.089292 ms.
 [Selection](../src/avm2/register_jit/register_return_body.inc) · [Flow](../src/avm2/register_jit/register_flow.cpp) · [Exit routing](../src/avm2/native.cpp) · [Result publication](../src/avm2/register_jit/register_loop_runtime.cpp) · [Method return fixture](../tests/avm2_register_method_returns.inc)
 
 [AS3 source tab replay](../../ide/as3/MEASURE.md#direct-x64-returns-in-the-as3-tab-replay)
+
+### v0.2994. Counted loops inside returning x64 methods
+
+One numeric region can now execute a method from its entry to its result,
+including disjoint counted loops. The compiler shares the induction proof
+with the existing inliner. It recognizes ascending tests at the top or
+bottom of a loop and positive counters that decrement to zero. A count can
+depend on exact signed integer inputs that the body leaves unchanged.
+It also recognizes the AS3 compiler's forward test with an unconditional
+back edge. It follows temporary copies in the scalar IR to find the original
+counter, upper bound and unit step. A proved bytecode step can lower to
+Int32 and the allocator gives repeatedly tested input limits register homes
+before it assigns homes to one-time entry locals.
+
+Before machine entry, the runtime evaluates any input-dependent bound and
+reserves at most 4096 guest instructions to finish the return. The machine
+back edge needs no call or separate per-iteration budget test. The method
+charges the instructions of the blocks it actually visits, including the
+final test and return. A failed count or insufficient budget reaches the
+existing loop gates, which can suspend at a loop checkpoint, and ABC
+dispatch. A source breakpoint reaches the real activation with its loop
+locals visible.
+
+[Count proof](../src/avm2/register_jit/register_inline_counted.cpp) · [Header tests in scalar IR](../src/avm2/register_jit/register_header_count.inc) · [Path work](../src/avm2/register_jit/register_counted_flow.inc) · [Runtime entry](../src/avm2/register_jit/register_loop_runtime.cpp) · [Regression tests](../tests/avm2_register_counted_returns.inc)
+
+Run the same workload with the built AS3 compiler and VM regression runner.
+The runner warms the method and checks its guest work and trace result in
+all three modes. Run from the repository root.
+
+```sh
+fixture=flashVM/tests/fixtures/avm2/register_counted_returns
+mkdir -p out
+disvm_native_as3_movie out/CountedReturns.swf "$fixture/CountedReturns.as3"
+flashvm_tests_avm2_register_callee_bounds --benchmark-counted-swf out/CountedReturns.swf
+flashvm_tests_avm2_register_callee_bounds --benchmark-counted-return fixed
+flashvm_tests_avm2_register_callee_bounds --benchmark-counted-return input
+```
+
+The Release series on Linux x86‑64 isolated the JIT changes against
+v0.2990. Each timing covers the same 6,000 calls per mode. Each pair
+alternated build order and used the median of seven warm timings. The
+runner checked the result and work count for every timing.
+
+| Workload | Pairs | Interpreter, ms | Stack JIT, ms | x64 before → after, ms | x64 vs interpreter / stack | Paired x64 speedup | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ABC, fixed bound | 161 | 26.960 | 24.857 | 5.867 → 4.476 | 6.02× / 5.55× | 1.327× | 133/161 |
+| ABC, argument bound | 161 | 34.337 | 32.143 | 7.811 → 5.651 | 6.08× / 5.69× | 1.383× | 140/161 |
+| Compiler-generated `CountedReturns.swf` | 121 | 141.361 | 125.092 | 58.431 → 19.042 | 7.42× / 6.57× | 3.059× | 121/121 |
+
+In the compiled SWF the count of register-region entries fell from
+237,029 to 24,004. A checked native loop took 83 bytes. The counter,
+accumulator, and upper bound stayed in GPRs across the loop body and
+back edge. Across 161 pairs of fresh processes, median thread CPU for
+register-region compilation of the test method was 0.011671 → 0.132429 ms.
+
+[AS3 source tab replay](../../ide/as3/MEASURE.md#x64-counted-loops-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 
