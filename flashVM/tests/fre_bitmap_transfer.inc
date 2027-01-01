@@ -116,6 +116,7 @@ bool transfer_budget(FVM_Context *owner)
         CHECK(pixel(*fvm_bitmap_paint_source(args[0].object),1) == Original);
     }
     CHECK(palette_budget(owner, args, *bitmap));
+    CHECK(dissolve_budget(owner, args, *bitmap));
     CHECK(fvm_bitmap_lock_picture(*args[0].object,false) == FVM_OK);
     return true;
 }

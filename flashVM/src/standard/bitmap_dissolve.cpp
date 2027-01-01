@@ -3,7 +3,7 @@
  * RU: Выполнять растворение пикселей с детерминированной перестановкой и подготовкой областей.
  */
 #include "bitmap_dissolve.hpp"
-#include "bitmap_region.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "flashvm/standard.h"
 #include <cmath>
 #include <cstring>
@@ -69,8 +69,8 @@ dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FV
         return FVM_OK;
     }
 
-    FVM_BitmapRegion region;
-    FVM_Result result = fvm_bitmap_region_read(c, n, args, region);
+    FVM_BitmapDissolve edit;
+    FVM_Result result = fvm_bitmap_region_read(c, n, args, edit.region);
     double seed = 0, count = 0, color = 0;
     if (result == FVM_OK)
     {
@@ -93,6 +93,28 @@ dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FV
         return FVM_INVALID_ARGUMENT;
     }
 
+    const unsigned long limit = c->runtime->config.memory_limit_bytes;
+    FVM_ExecutionWorkScope work(c, false);
+    result = edit.stage(c, self, seed, count, color, n <= 4 || (default_zero && count == 0),
+        limit ? limit : std::numeric_limits<size_t>::max(), work);
+    if (result == FVM_OK)
+    {
+        if (!edit.pixels.empty())
+        {
+            edit.apply(*fvm_bitmap_pixels(self));
+        }
+        fvm_value_number(out, edit.next);
+    }
+    return result;
+}
+}
+
+
+/* [GC:] EN/RU: See bitmap_dissolve.hpp. / См. bitmap_dissolve.hpp. */
+FVM_Result FVM_BitmapDissolve::stage(FVM_Context *c, FVM_Object *self, double seed,
+    double count, double color, bool use_default, size_t budget, FVM_ExecutionWorkScope &work)
+{
+    next = -1;
     /* Same-object dissolve fills the source area; public destPoint is coerced but not used. */
     bool same = region.source == self;
     if (same)
@@ -101,7 +123,8 @@ dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FV
         region.destination[1] = region.box[1];
     }
     FVM_BitmapState *source = 0;
-    result = fvm_bitmap_region_clip(self, region, target, source);
+    FVM_BitmapState *target = 0;
+    FVM_Result result = fvm_bitmap_region_clip(self, region, target, source);
     if (result != FVM_OK)
     {
         return FVM_OK;
@@ -109,10 +132,10 @@ dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FV
     unsigned long area = (unsigned long)region.width * region.height;
     if (!area)
     {
-        fvm_value_number(out, 0);
+        next = 0;
         return FVM_OK;
     }
-    if (n <= 4 || (default_zero && count == 0))
+    if (use_default)
     {
         count = std::floor((double)area / 30);
     }
@@ -126,16 +149,19 @@ dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FV
     unsigned long cursor = word(seed) & (domain - 1);
     if (!steps)
     {
-        fvm_value_number(out, (double)cursor);
+        next = (double)cursor;
         return FVM_OK;
     }
 
     /* Reserve both unpublished output and copied input before performing any destination write. */
     size_t bytes = (size_t)area * 4;
-    unsigned long limit = c->runtime->config.memory_limit_bytes;
-    if (limit && bytes > limit / (same ? 1 : 2))
+    if (bytes > budget / (same ? 1U : 2U))
     {
         return FVM_OUT_OF_MEMORY;
+    }
+    if (work.step(area) != FVM_OK)
+    {
+        return FVM_ERROR;
     }
     fvm_detail::vector<unsigned char> output(bytes), input;
     if (!same)
@@ -158,6 +184,10 @@ dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FV
         unsigned long index;
         do
         {
+            if (work.step() != FVM_OK)
+            {
+                return FVM_ERROR;
+            }
             cursor = (cursor + 1) & (domain - 1);
             index = permute(cursor, bits / 2);
         } while (index >= area);
@@ -176,17 +206,21 @@ dissolve(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FV
         }
     }
 
-    /* [GC:] No allocation, callback or collector safe point occurs during final pixel publication.
-     */
-    for (unsigned y = 0; y < region.height; ++y)
-    {
-        std::memcpy(target->pixels.begin() + ((size_t)(region.dy + y) * target->width + region.dx) * 4,
-                    output.begin() + (size_t)y * region.width * 4,
-                    (size_t)region.width * 4);
-    }
-    fvm_value_number(out, (double)cursor);
+    next = (double)cursor;
+    pixels.swap(output);
     return FVM_OK;
 }
+
+
+/* [GC:] EN/RU: See bitmap_dissolve.hpp. / См. bitmap_dissolve.hpp. */
+void FVM_BitmapDissolve::apply(FVM_BitmapState &target) const
+{
+    for (unsigned y = 0; y < region.height; ++y)
+    {
+        std::memcpy(target.pixels.begin() + ((size_t)(region.dy + y) * target.width + region.dx) * 4,
+                    pixels.begin() + (size_t)y * region.width * 4,
+                    (size_t)region.width * 4);
+    }
 }
 
 

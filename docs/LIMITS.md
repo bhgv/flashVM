@@ -1,5 +1,7 @@
 # Component limit register
 
+For nonempty [FRE pixelDissolve](../flashVM/src/capi/fre_bitmap_dissolve.inc) writes, budget four bytes per clipped pixel in place or eight bytes for a distinct source, plus one FVM_Value if the caller requests a continuation. Work counts each clipped pixel and every permutation candidate, including skipped indices.
+
 A native [BitmapData.noise](../flashVM/src/capi/fre_bitmap_noise.inc) call needs four temporary bytes and one work step per pixel. The exact boundary is sufficient. A short budget leaves both working and visible pixels unchanged.
 
 The [tab benchmark](../ide/tests/check_as3_source_tabs.py) accepts a positive number of round trips, default 16. Two initial selections plus all round trips must fit the int counter of the [SDL replay](../ide/tests/paired-sdl-as3-project-switch.inc). This validation applies only to the test counter. The IDE tab count is unaffected.

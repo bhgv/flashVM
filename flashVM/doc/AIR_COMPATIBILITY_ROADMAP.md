@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3054 · R55.** [Resume BitmapData.pixelDissolve from a native extension](FRECALLOBJECTMETHOD.md). AS3 and FRE share the clipped pixel order. The extension can pass the returned seed to the next call.
+
 **0.3053 · R55.** [Generate bitmap noise from FRE](FRECALLOBJECTMETHOD.md). The native callback shares the script pixel generator and publishes only a complete image.
 
 **0.3048 · R55.** [Map bitmap channels in native extensions](FRECALLOBJECTMETHOD.md). Native Arrays and AS3 use the same clipped snapshot, color sums and Flash alpha rounding.

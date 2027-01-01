@@ -5,6 +5,31 @@
 #ifndef FVM_BITMAP_DISSOLVE_HPP
 #define FVM_BITMAP_DISSOLVE_HPP /* Include guard for pixel dissolve integration. */
 #include "../core/runtime.hpp"
+#include "bitmap_region.hpp"
+
+
+/* [GC:] EN: One local operation on rooted bitmaps. Keep the output private
+ * until the caller has also secured the return value.
+ * RU: Одна операция над удерживаемыми растрами. Скрывать новые пиксели
+ * до успешного выделения возвращаемого значения. */
+struct FVM_BitmapDissolve
+{
+    FVM_BitmapRegion region; /* [GC:] Borrowed source / Удерживаемый источник. */
+    fvm_detail::vector<unsigned char> pixels; /* Staged RGBA / Новые пиксели RGBA. */
+    double next; /* Continuation or -1 on invalid geometry / Продолжение или -1 при отказе. */
+
+
+    /* [GC:] EN: Clip, check the scratch budget and prepare an atomic write.
+     * RU: Отсечь область, проверить бюджет и подготовить атомарную запись. */
+    FVM_Result stage(FVM_Context *c, FVM_Object *self, double seed, double count, double color,
+        bool use_default, size_t budget, FVM_ExecutionWorkScope &work);
+
+
+    /* [GC:] EN: Copy staged rows to the same target without allocation or callbacks.
+     * RU: Скопировать готовые строки в тот же растр без выделений и обратных вызовов. */
+    void apply(FVM_BitmapState &target) const;
+};
+
 
 
 /* [GC:] EN: Coerce rooted legacy arguments and publish pixels atomically.

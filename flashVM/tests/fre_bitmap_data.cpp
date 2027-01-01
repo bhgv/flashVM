@@ -162,6 +162,7 @@ bool exercise(uint32_t argc, FREObject argv[])
     if (probe.action == Shadow)
     {
         FREObject result = token;
+        CHECK(FRECallObjectMethod(token,key("pixelDissolve"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("noise"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("paletteMap"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("hitTest"),0,0,&result,0) == FRE_NO_SUCH_NAME);
@@ -229,6 +230,7 @@ bool exercise(uint32_t argc, FREObject argv[])
 
 
 #include "fre_bitmap_operations.inc"
+#include "fre_bitmap_dissolve.inc"
 #include "fre_bitmap_noise.inc"
 #include "fre_bitmap_palette.inc"
 #include "fre_bitmap_transfer.inc"
@@ -248,7 +250,7 @@ FREObject edit(FREContext, void *, uint32_t argc, FREObject argv[])
         FREObject copy = 0;
         probe.valid = argc && masked_bounds(argv[0]) && pixel_buffers(argv[0]) && channels(argv[0]) &&
             hit_tests(argv[0]) && comparisons(argv[0]) && thresholds(argv[0]) &&
-            noises(argv[0]) &&
+            noises(argv[0]) && dissolves(argv[0]) &&
             palettes(argv[0]) && transfers(argv[0]) && operations(argv[0],copy);
         return copy;
     }
@@ -359,6 +361,7 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
         CHECK(fvm_stage_get_update(owner,&requested) == FVM_OK && requested);
         CHECK(pixels(*fvm_bitmap_paint_source(args[2].object),probe.alpha,true));
         args[2].object->properties["clone"] = args[1];
+        args[2].object->properties["pixelDissolve"] = args[1];
         args[2].object->properties["noise"] = args[1];
         args[2].object->properties["paletteMap"] = args[1];
         args[2].object->properties["hitTest"] = args[1];

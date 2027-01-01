@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3054 · R55.** [Resume BitmapData.pixelDissolve from a native extension](../flashVM/doc/FRECALLOBJECTMETHOD.md). AS3 and FRE share the clipped pixel order. The extension can pass the returned seed to the next call.
+
 **0.3053 · R55.** [Generate bitmap noise from FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md). The native callback shares the script pixel generator and publishes only a complete image.
 
 **0.3052 · IDE.** [Check both editor scrollbars and source marks](../ide/as3/MEASURE.md). The SDL replay follows the source area above Run and Debug and can continue after Copy without an idle repaint.
