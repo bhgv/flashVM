@@ -19,6 +19,7 @@ set(STYXRPC_DISVM_LANES_LIMBO "" CACHE FILEPATH "Limbo compiler for the mounted 
 option(STYXRPC_EXAMPLES "Build the hosted Styx callback device" OFF)
 set(STYXRPC_DISVM_SOURCE "" CACHE PATH "DisVM source directory for integration tests")
 set(STYXRPC_DISVM_BUILD "" CACHE PATH "Native DisVM build with the terminal launch SDK")
+set(STYXRPC_DISVM_LIMBO "" CACHE FILEPATH "Optional Limbo compiler for DisVM integration tests")
 set(STYXRPC_FLASHVM_TEST_HOST "" CACHE FILEPATH "FlashVM test executable built with FVM_ENABLE_STYXRPC")
 set(STYXRPC_FLASHVM_PLAYER "" CACHE FILEPATH "Installed-equivalent flashvm_styx_player binary for native pair tests")
 set(STYXRPC_FLASHVM_CELL_GENERATOR "" CACHE FILEPATH "FlashVM avm2_worker_values executable for generated live-cell movies")

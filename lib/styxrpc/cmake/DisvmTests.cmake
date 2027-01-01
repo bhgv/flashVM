@@ -3,7 +3,13 @@
 # RU: Проверка документированных двусторонних RPC-сценариев в настоящих процессах DisVM.
 set(disvm_examples "${CMAKE_CURRENT_SOURCE_DIR}/examples/disvm")
 set(disvm_runtime "${STYXRPC_DISVM_BUILD}/disvm")
-set(disvm_limbo "${STYXRPC_DISVM_BUILD}/bootstrap/limbo-bootstrap")
+# EN: Prefer the host's explicit compiler, otherwise preserve the SDK default.
+# RU: Указанный компилятор имеет приоритет. По умолчанию использовать SDK.
+if(STYXRPC_DISVM_LIMBO)
+    set(disvm_limbo "${STYXRPC_DISVM_LIMBO}")
+else()
+    set(disvm_limbo "${STYXRPC_DISVM_BUILD}/bootstrap/limbo-bootstrap")
+endif()
 set(disvm_upstream_modules "${STYXRPC_DISVM_SOURCE}/upstream/module")
 set(disvm_native_modules "${STYXRPC_DISVM_SOURCE}/module")
 foreach(required_path IN ITEMS "${disvm_runtime}" "${disvm_limbo}"
@@ -274,7 +280,17 @@ if(STYXRPC_FLASHVM_TEST_HOST)
                     COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/run.py"
                         ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}"
                         --flash-host "${STYXRPC_FLASHVM_TEST_HOST}" --direction "${direction}" ${profile_args} ${mode_args})
-                set_tests_properties("${test_name}" PROPERTIES TIMEOUT 75)
+                set_tests_properties("${test_name}" PROPERTIES TIMEOUT 75 LABELS "flashvm-g8-local")
+                # EN: Keep the existing module-load TCP test name registered below.
+                # RU: Сохранить прежнее имя проверки module-load через TCP ниже.
+                if(NOT profile STREQUAL "module-load")
+                    add_test(NAME "${test_name}-tcp"
+                        COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/run.py"
+                            ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}"
+                            --flash-host "${STYXRPC_FLASHVM_TEST_HOST}" --direction "${direction}"
+                            ${profile_args} ${mode_args} --tcp)
+                    set_tests_properties("${test_name}-tcp" PROPERTIES TIMEOUT 75 LABELS "flashvm-g8-local")
+                endif()
             endforeach()
         endforeach()
     endforeach()
@@ -298,12 +314,19 @@ if(STYXRPC_FLASHVM_TEST_HOST)
                 ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}"
                 --flash-host "${STYXRPC_FLASHVM_TEST_HOST}" --direction flash-to-dis --module-load --tcp ${mode_args})
         set_tests_properties("styxrpc-flashvm-library-${mode}-tcp" PROPERTIES TIMEOUT 45)
+        set_tests_properties("styxrpc-flashvm-launch-${mode}" "styxrpc-flashvm-launch-${mode}-tcp"
+            "styxrpc-flashvm-library-${mode}-tcp" PROPERTIES LABELS "flashvm-g8-local")
     endforeach()
     add_test(NAME styxrpc-flashvm-vfs
         COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/run.py"
             ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}"
             --flash-host "${STYXRPC_FLASHVM_TEST_HOST}" --direction vfs --device "$<TARGET_FILE:styxrpc-device>")
-    set_tests_properties(styxrpc-flashvm-vfs PROPERTIES TIMEOUT 45)
+    add_test(NAME styxrpc-flashvm-vfs-tcp
+        COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/run.py"
+            ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}"
+            --flash-host "${STYXRPC_FLASHVM_TEST_HOST}" --direction vfs --tcp --device "$<TARGET_FILE:styxrpc-device>")
+    set_tests_properties(styxrpc-flashvm-vfs styxrpc-flashvm-vfs-tcp
+        PROPERTIES TIMEOUT 45 LABELS "flashvm-g8-local")
 endif()
 
 

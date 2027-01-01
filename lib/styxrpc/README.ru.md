@@ -1,5 +1,7 @@
 # libstyxrpc
 
+[90 локальных проверок FlashVM и DisVM](../../flashVM/doc/G8_LOCAL_BRIDGE.ru.md)
+
 Copyright (c) 2026 bhgv
 
 [Переносимые атрибуты Table](reference/table_access.ru.md)

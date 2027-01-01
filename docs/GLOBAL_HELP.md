@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3105 · R55.** [FlashVM and DisVM in two processes](../flashVM/doc/G8_LOCAL_BRIDGE.md). Select 90 local CTest cases covering both call directions, channels, VFS, launch and native module lifetime with the flashvm-g8-local label.
+
 **0.3104 · R55.** [Share actionScriptData with FRE](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md). Fixed and computed names access the same per-context value as the native getter and setter. Failed writes preserve it.
 
 **0.3103 · x64 calls across branches.** Numeric calls on both sides of a branch join run in one register region. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).

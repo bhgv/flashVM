@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3105 · R55.** [FlashVM and DisVM in two processes](G8_LOCAL_BRIDGE.md). Select 90 local CTest cases covering both call directions, channels, VFS, launch and native module lifetime with the flashvm-g8-local label.
+
 **0.3104 · R55.** [Share actionScriptData with FRE](FVM_FRE_CONTEXT_OBJECT.md). Fixed and computed names access the same per-context value as the native getter and setter. Failed writes preserve it.
 
 **0.3102 · IDE.** [One GLB with multiple clips for an SMD](../../ide/tutorials/viewer-motion.md). Open Motion once and use Clip+ to cycle the attached file without another VFS transfer.

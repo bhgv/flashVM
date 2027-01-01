@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3105 · [Local G8 bridge](../flashVM/doc/G8_LOCAL_BRIDGE.md).** 90 cases passed on Linux x64 with CMake 3.10.3, a socket pair and loopback TCP. After an earlier undiagnosed channel failure, load tests reproduced two premature stops before submission. The fixture now checks both cancellation phases and never retries a possible effect. The local group covers neither a second machine nor the full AIR or physical GPU matrix.
+
 **0.3104 · FRE data.** [The shared property](../flashVM/doc/FVM_FRE_CONTEXT_OBJECT.md) uses the local FRE value subset. Arbitrary classes, unsupported native resources, metatable behavior and remote property synchronization remain outside this path.
 
 **0.3102 · [External GLB clips](../ide/tutorials/viewer-motion.md).** The viewer keeps one Base64 snapshot for the current model or a multi-clip GLB attached to an SMD. Switching decodes the chosen animation again. It does not cache all poses.

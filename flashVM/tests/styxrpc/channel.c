@@ -306,6 +306,51 @@ static int stop_operation(void *state)
 }
 
 
+/* EN: Require an immediate pre-submit stop, then exercise a pending guard
+ * on lease. Setup time varies under load. Start a fresh test only after a
+ * confirmed pre-submit cancellation. Never replay a possibly sent operation.
+ * RU: Сначала подтвердить отмену до отправки, затем проверить ожидание
+ * операции lease. Время подготовки зависит от нагрузки. Повторить тест
+ * только при подтверждённой отмене до отправки. Возможную отправку не повторять. */
+static int cancel_pending(StyxRpcChannelLease *lease, const StyxRpcSelection *selection)
+{
+    static const unsigned windows[] = {CHANNEL_TEST_STOP_MS, CHANNEL_TEST_STOP_MS * 3U, CHANNEL_TEST_STOP_MS * 9U};
+    const char *phase = selection->guards[0].recv ? "recv" : "send";
+    unsigned char request[128], reply[512];
+    StyxRpcChannelResult result = {0};
+    StyxRpcStatus status = styxrpc_channel_lease_exchange_until(lease, 0, selection, CHANNEL_TEST_WAIT_MS,
+        NULL, 0, request, sizeof(request), reply, sizeof(reply), &result, stop_operation, NULL);
+    if (status != STYXRPC_CANCELLED || result.selected)
+    {
+        fprintf(stderr, "channel %s immediate stop status=%d selected=%u\n",
+            phase, (int)status, (unsigned)result.selected);
+        return 0;
+    }
+    for (size_t i = 0; i < sizeof(windows) / sizeof(windows[0]); ++i)
+    {
+        double deadline;
+        if (!fvm_port_monotonic_ms(&deadline))
+        {
+            return 0;
+        }
+        deadline += windows[i];
+        status = styxrpc_channel_lease_exchange_until(lease, 0, selection, CHANNEL_TEST_WAIT_MS,
+            NULL, 0, request, sizeof(request), reply, sizeof(reply), &result, stop_operation, &deadline);
+        if (status == STYXRPC_CANCELLED_UNCERTAIN && !result.selected)
+        {
+            return 1;
+        }
+        fprintf(stderr, "channel %s stop after %u ms status=%d selected=%u\n",
+            phase, windows[i], (int)status, (unsigned)result.selected);
+        if (status != STYXRPC_CANCELLED || result.selected)
+        {
+            return 0;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Cancel waits on a full and empty queue, then prove the original lease
  * delivers only the newly submitted value to a fresh receive.
  * RU: Отменить ожидания на полной и пустой очереди и проверить, что исходная
@@ -324,7 +369,6 @@ static int retained_lease(const StyxRpcManagedTarget *target)
     StyxRpcSelection recv = {.count = 1, .guards = {{0, 1, NULL, 0}}};
     StyxRpcSelection send = {.count = 1, .guards = {{0, 0, encoded, 0}}};
     StyxRpcChannelResult result = {0};
-    double deadline;
     if (route)
     {
         recv.guards[0].key = route->channel.key;
@@ -335,25 +379,17 @@ static int retained_lease(const StyxRpcManagedTarget *target)
             request, sizeof(request), reply, sizeof(reply), &result, stop_operation, NULL) ==
             STYXRPC_CANCELLED && !result.selected &&
         styxrpc_value_integer(STYXRPC_VALUE_INT, 17, encoded, sizeof(encoded), &encoded_size) == STYXRPC_OK;
-    ok = ok && fvm_port_monotonic_ms(&deadline);
     if (ok)
     {
-        deadline += CHANNEL_TEST_STOP_MS;
         send.guards[0].size = encoded_size;
-        ok = styxrpc_channel_lease_exchange_until(opened.lease, 0, &send, CHANNEL_TEST_WAIT_MS, NULL, 0,
-                request, sizeof(request), reply, sizeof(reply), &result, stop_operation, &deadline) ==
-                STYXRPC_CANCELLED_UNCERTAIN && !result.selected &&
+        ok = cancel_pending(opened.lease, &send) &&
             styxrpc_channel_lease_exchange(opened.lease, 0, &recv, CHANNEL_TEST_WAIT_MS, NULL, 0,
                 request, sizeof(request), reply, sizeof(reply), &result) == STYXRPC_OK && result.integer == 83;
     }
     result.selected = 0;
-    ok = ok && fvm_port_monotonic_ms(&deadline);
     if (ok)
     {
-        deadline += CHANNEL_TEST_STOP_MS;
-        ok = styxrpc_channel_lease_exchange_until(opened.lease, 0, &recv, CHANNEL_TEST_WAIT_MS, NULL, 0,
-            request, sizeof(request), reply, sizeof(reply), &result, stop_operation, &deadline) ==
-            STYXRPC_CANCELLED_UNCERTAIN && !result.selected &&
+        ok = cancel_pending(opened.lease, &recv) &&
             styxrpc_value_integer(STYXRPC_VALUE_INT, 29, encoded, sizeof(encoded), &encoded_size) == STYXRPC_OK;
     }
     if (ok)
@@ -363,6 +399,10 @@ static int retained_lease(const StyxRpcManagedTarget *target)
                 request, sizeof(request), reply, sizeof(reply), &result) == STYXRPC_OK &&
             styxrpc_channel_lease_exchange(opened.lease, 0, &recv, CHANNEL_TEST_WAIT_MS, NULL, 0,
                 request, sizeof(request), reply, sizeof(reply), &result) == STYXRPC_OK && result.integer == 29;
+    }
+    if (!ok)
+    {
+        fprintf(stderr, "channel retained lease failed, selected=%u\n", (unsigned)result.selected);
     }
     styxrpc_channel_lease_release(opened.lease, 0);
     return ok;

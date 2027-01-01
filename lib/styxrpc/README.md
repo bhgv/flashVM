@@ -1,5 +1,7 @@
 # libstyxrpc
 
+[90 local FlashVM and DisVM checks](../../flashVM/doc/G8_LOCAL_BRIDGE.md)
+
 Copyright (c) 2026 bhgv
 
 [Portable Table access attributes](reference/table_access.md)
