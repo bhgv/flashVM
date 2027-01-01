@@ -3,6 +3,7 @@
  * RU: Проверять пересечение целочисленных пикселей растра с поддерживаемой целью hitTest.
  */
 #include "bitmap.hpp"
+#include "bitmap_hit.hpp"
 #include "activation.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
@@ -46,13 +47,11 @@ unsigned int alpha_at(const FVM_BitmapState &image, unsigned int x, unsigned int
 {
     return image.pixels[(static_cast<size_t>(y) * image.width + x) * Channels + Alpha];
 }
+}
 
 
-/* EN: Clip box to first, then scan both sources using box's translated origin.
- * If second is null, only the first bitmap's alpha controls each hit.
- * RU: Обрезать box по first и проверить растр с учётом сдвига box. При
- * отсутствии second проверять только альфу первого изображения. */
-FVM_Result overlap(FVM_ExecutionWorkScope &work, const FVM_BitmapState &first, unsigned int threshold,
+/* [GC:] EN/RU: See bitmap_hit.hpp. / См. bitmap_hit.hpp. */
+FVM_Result bitmap_overlap(FVM_ExecutionWorkScope &work, const FVM_BitmapState &first, unsigned int threshold,
                    const double *box, const FVM_BitmapState *second, unsigned int second_threshold, FVM_Value &out)
 {
     const double left = std::max(0.0, box[0]);
@@ -85,7 +84,6 @@ FVM_Result overlap(FVM_ExecutionWorkScope &work, const FVM_BitmapState &first, u
         }
     }
     return FVM_OK;
-}
 }
 
 
@@ -155,7 +153,7 @@ FVM_Result bitmap_hit_test(Script &script, FVM_Object &target, size_t count, con
         box[3] = second->height;
         const unsigned int other = count == 5 ?
             static_cast<unsigned int>(std::min(args[4].number, static_cast<double>(AlphaMax))) : 1;
-        return overlap(script.work, *first, threshold, box, second, other, out);
+        return bitmap_overlap(script.work, *first, threshold, box, second, other, out);
     }
     else
     {
@@ -168,6 +166,6 @@ FVM_Result bitmap_hit_test(Script &script, FVM_Object &target, size_t count, con
     }
     box[0] -= origin[0];
     box[1] -= origin[1];
-    return overlap(script.work, *first, threshold, box, 0, 0, out);
+    return bitmap_overlap(script.work, *first, threshold, box, 0, 0, out);
 }
 }

@@ -1,5 +1,7 @@
 # Component limit register
 
+[BitmapData.hitTest](../flashVM/src/capi/fre_bitmap_hit.inc) truncates native signed 32-bit coordinates toward zero and clamps uint alpha thresholds to 255. The [shared scan](../flashVM/src/avm2/bitmap_hit.cpp) charges a work step per started 256 columns in each clipped row. It stops on the first hit. The [extension tests](../flashVM/tests/fre_bitmap_hit.inc) include coincident edges, zero alpha and the largest uint threshold.
+
 [AS3 project help](../ide/GLOBAL-HELP-FORMATS.md) uses the [same 2 MiB file limit](../ide/build_global_help.py) for title and full-text search parts. The packer starts a new part before an entire UTF-8 row would cross the boundary. An oversized single row stops the build. [HelpSearch](../ide/as3/HelpSearch.as3) merges results by target path and retains up to 48 per query. Refine the query to narrow the results.
 
 [Bitmap comparison](../flashVM/src/avm2/bitmap_compare.cpp) charges a work step per started 4096-byte block, including identical blocks. Identity and size mismatch need no scan. The [FRE adapter](../flashVM/src/capi/fre_bitmap_compare.inc) charges one value for a number or two values plus four bytes per pixel for an image. The scratch buffer moves into the returned object. [Tests](../flashVM/tests/fre_bitmap_compare.inc) check 1025 pixels, exact budgets, a missing byte and interruption after the first block. Failure preserves both inputs and the prior result token.

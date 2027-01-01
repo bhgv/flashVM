@@ -162,6 +162,7 @@ bool exercise(uint32_t argc, FREObject argv[])
     if (probe.action == Shadow)
     {
         FREObject result = token;
+        CHECK(FRECallObjectMethod(token,key("hitTest"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("compare"),1,&token,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("clone"),0,0,&result,0) == FRE_NO_SUCH_NAME);
         CHECK(FRECallObjectMethod(token,key("scroll"),0,0,&result,0) == FRE_NO_SUCH_NAME);
@@ -231,6 +232,7 @@ bool exercise(uint32_t argc, FREObject argv[])
 #include "fre_bitmap_bounds.inc"
 #include "fre_bitmap_compare.inc"
 #include "fre_bitmap_threshold.inc"
+#include "fre_bitmap_hit.inc"
 
 
 /* EN: Return the current bitmap token or simulate an extension exception.
@@ -241,7 +243,8 @@ FREObject edit(FREContext, void *, uint32_t argc, FREObject argv[])
     {
         FREObject copy = 0;
         probe.valid = argc && masked_bounds(argv[0]) && pixel_buffers(argv[0]) && channels(argv[0]) &&
-            comparisons(argv[0]) && thresholds(argv[0]) && transfers(argv[0]) && operations(argv[0],copy);
+            hit_tests(argv[0]) && comparisons(argv[0]) && thresholds(argv[0]) &&
+            transfers(argv[0]) && operations(argv[0],copy);
         return copy;
     }
     probe.valid = exercise(argc, argv);
@@ -350,6 +353,7 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
         CHECK(fvm_stage_get_update(owner,&requested) == FVM_OK && requested);
         CHECK(pixels(*fvm_bitmap_paint_source(args[2].object),probe.alpha,true));
         args[2].object->properties["clone"] = args[1];
+        args[2].object->properties["hitTest"] = args[1];
         args[2].object->properties["compare"] = args[1];
         args[2].object->properties["scroll"] = args[1];
         args[2].object->properties["getPixel32"] = args[1];

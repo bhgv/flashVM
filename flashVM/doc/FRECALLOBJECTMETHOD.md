@@ -30,10 +30,13 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | getPixels | Rectangle. Return an independent ByteArray positioned at the end |
 | setPixels | Rectangle and ByteArray. Read at the current position and return null |
 | threshold | BitmapData, source Rectangle, destination Point, operator string and uint threshold. Optional uint color, uint mask and Boolean copySource. Return the number of matches |
+| hitTest | Origin Point, uint alpha threshold, Point, Rectangle or BitmapData operand, optional second origin and uint threshold. Return Boolean. |
 | compare | One live BitmapData. Return 0 for equality, −3 for width mismatch, −4 for height mismatch, otherwise a transparent difference bitmap. |
 | clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
 | scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
+
+[hitTest](../src/capi/fre_bitmap_hit.inc) accepts direct Point and Rectangle fields and complete BitmapData objects. The second bitmap requires a Point origin. Its threshold defaults to one. The [AS3 scan](../src/avm2/bitmap_hit.cpp) compares both alphas inclusively. A Point needs at least one unit of alpha even for a zero threshold. No display wrapper or guest getter runs.
 
 The [native compare adapter](../src/capi/fre_bitmap_compare.inc) reads working pixels from two current callback tokens without invoking getters or a guest constructor. Width takes priority over height. [AS3 and FRE](../src/avm2/bitmap_compare.cpp) subtract the second image from the first modulo 256. Changed RGB is opaque, an alpha-only change is white with the difference in alpha and identical pixels are transparent black. The result owns its storage even after the inputs change. Passing no output pointer validates the arguments and discards the read. See the [AS3 example](../examples/actionscript/bitmap_compare/CompareMovie.as) and [FRE tests](../tests/fre_bitmap_compare.inc).
 

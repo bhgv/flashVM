@@ -7,6 +7,7 @@
 #include "fre_bitmap_members.hpp"
 #include "fre_byte_properties.hpp"
 #include "../avm2/bitmap_difference.hpp"
+#include "../avm2/bitmap_hit.hpp"
 #include "../avm2/bitmap_argb.hpp"
 #include "../avm2/byte_array_shared.hpp"
 #include "fre_collections.hpp"
@@ -281,6 +282,7 @@ enum BitmapCallback
     FillImage = 1516,    /* fillRect */
     CopyChannel = 1519,  /* copyChannel */
     MergeImage = 1544,   /* merge */
+    HitImage = 1546,     /* hitTest */
     CopyImage = 1520,    /* copyPixels */
     ScrollImage = 1517,  /* scroll */
     FloodImage = 1541,   /* floodFill */
@@ -312,6 +314,7 @@ const FVM_Object *bitmap_prototype(const FVM_Object &object, const char *name)
 #include "fre_bitmap_compare.inc"
 #include "fre_bitmap_operations.inc"
 #include "fre_bitmap_transfer.inc"
+#include "fre_bitmap_hit.inc"
 #include "fre_bitmap_threshold.inc"
 #include "fre_bitmap_argb.inc"
 }
@@ -384,6 +387,7 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
         !std::strcmp(name,"setPixel32") ? WriteARGB : !std::strcmp(name,"clone") ? CloneImage :
         !std::strcmp(name,"fillRect") ? FillImage : !std::strcmp(name,"copyPixels") ? CopyImage :
         !std::strcmp(name,"copyChannel") ? CopyChannel : !std::strcmp(name,"merge") ? MergeImage :
+        !std::strcmp(name,"hitTest") ? HitImage :
         !std::strcmp(name,"threshold") ? ThresholdImage :
         !std::strcmp(name,"getColorBoundsRect") ? BoundsImage :
         !std::strcmp(name,"scroll") ? ScrollImage : !std::strcmp(name,"floodFill") ? FloodImage : 0;
@@ -395,6 +399,10 @@ FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
     if (member == base->methods.end() || fvm_bitmap_callback_id(member->second.callback) != id)
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (id == HitImage)
+    {
+        return hit_image(frame, *bitmap, argc, argv, out);
     }
     if (id == ThresholdImage)
     {
