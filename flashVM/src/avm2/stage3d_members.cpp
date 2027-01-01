@@ -39,6 +39,44 @@ unsigned long mutable_slot(const FVM_Value &name)
 }
 
 
+/* EN: Match both per-context limits. The caller checks the declaring API.
+ * RU: Распознать оба предела контекста. Профиль проверяет вызывающий код. */
+bool maximum_side(const FVM_Value &name)
+{
+    return core_name(name, "maxBackBufferWidth") || core_name(name, "maxBackBufferHeight");
+}
+
+
+/* [GC:] EN: Convert the supplied int before borrowing the current device. Keep
+ * the existing surface until the next configure or display-scale change.
+ * RU: Привести значение к int до получения текущего устройства. Текущий буфер
+ * сохраняется до следующей настройки или смены масштаба экрана. */
+FVM_Result set_maximum(FVM_Object &handle, const FVM_Value &value, bool horizontal)
+{
+    FVM_Context *context = handle.owner;
+    FVM_ObjectRootScope retained(context, value.type == FVM_VALUE_OBJECT ? value.object : 0);
+    FVM_Value converted = value;
+    FVM_Result result = coerce(context, converted, IntType);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    if (!lease || !lease->device)
+    {
+        return context3d_result(context, FVM_NOT_FOUND);
+    }
+    const unsigned int configured = horizontal ? lease->width : lease->height;
+    if (converted.number < (configured ? configured : 32U) || converted.number > FVM_GRAPHICS_DEVICE_MAX_DIM)
+    {
+        return context3d_result(context, FVM_INVALID_ARGUMENT);
+    }
+    unsigned int &limit = horizontal ? lease->max_width : lease->max_height;
+    limit = static_cast<unsigned int>(converted.number);
+    return FVM_OK;
+}
+
+
 /* EN: Match an admitted property; methods are handled separately.
  * RU: Сопоставить допущенное свойство; методы обрабатываются отдельно. */
 bool property(GlobalNative id, const FVM_Value &name, FVM_Context *context)
@@ -47,7 +85,7 @@ bool property(GlobalNative id, const FVM_Value &name, FVM_Context *context)
         id == NativeContext3D && (core_name(name, "driverInfo") ||
             (caller_api_at_least(context, FVM_AVM2_API_FP21) && core_name(name, "totalGPUMemory")) ||
             (caller_api_at_least(context, FVM_AVM2_API_FP15) &&
-                (core_name(name, "backBufferWidth") || core_name(name, "backBufferHeight"))) ||
+                (core_name(name, "backBufferWidth") || core_name(name, "backBufferHeight") || maximum_side(name))) ||
             (caller_api_at_least(context, FVM_AVM2_API_FP12) && core_name(name, "profile")));
 }
 }
@@ -127,6 +165,16 @@ FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
     }
     if (id == NativeContext3D)
     {
+        if (maximum_side(name))
+        {
+            Stage3DDeviceLease *lease = context3d_live_lease(handle);
+            if (!lease || !lease->device)
+            {
+                return context3d_result(handle.owner, FVM_NOT_FOUND);
+            }
+            out = number(core_name(name, "maxBackBufferWidth") ? lease->max_width : lease->max_height);
+            return FVM_OK;
+        }
         if (core_name(name, "totalGPUMemory"))
         {
             /* EN: CPU Stage3D has no GPU allocation. Keep host payload accounting separate.
@@ -188,6 +236,15 @@ FVM_Result read_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &na
 /* [GC:] EN/RU: See stage3d_objects.hpp. / См. stage3d_objects.hpp. */
 FVM_Result write_stage3d(FVM_Object &handle, GlobalNative id, const FVM_Value &name, const FVM_Value &value)
 {
+    if (id == NativeContext3D && maximum_side(name))
+    {
+        if (!caller_api_at_least(handle.owner, FVM_AVM2_API_FP15))
+        {
+            return raise_error(handle.owner, NativeReferenceError, "Back buffer limit requires FP15",
+                FVM_AVM2_SEALED_WRITE_ERROR);
+        }
+        return set_maximum(handle, value, core_name(name, "maxBackBufferWidth"));
+    }
     if (!stage3d_member(id, name, handle.owner))
     {
         return FVM_NOT_FOUND;

@@ -1,5 +1,7 @@
 # Stage3D: контекст и граница владельца (FP11.0 / SWF 13)
 
+**0.3060.** [Context3D.maxBackBufferWidth / maxBackBufferHeight](AVM2_CONTEXT3D_BUFFER_LIMITS.ru.md). Пределы по осям действуют с FP15 и принадлежат конкретному контексту.
+
 [Программы AS3 (R14)](AVM2_STAGE3D_PROGRAMS.ru.md).
 
 [English](AVM2_STAGE3D.md) · [ABI графического устройства](GRAPHICS_DEVICE.ru.md) · [Учебный пример AS3](../examples/actionscript/swf13_stage3d/README.ru.md)

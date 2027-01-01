@@ -54,6 +54,8 @@ struct Stage3DDeviceLease
 {
     unsigned int width;  /* Requested logical width / Логическая ширина. */
     unsigned int height; /* Requested logical height / Логическая высота. */
+    unsigned int max_width;  /* FP15 horizontal cap / Ограничение ширины FP15. */
+    unsigned int max_height; /* FP15 vertical cap / Ограничение высоты FP15. */
     unsigned int samples; /* Backbuffer samples / Выборок на пиксель. */
     bool depth;          /* Backbuffer D24S8 / Буфер D24S8. */
     bool hidpi;          /* Track host density / Следить за плотностью. */
@@ -68,9 +70,11 @@ struct Stage3DDeviceLease
 };
 
 
-/* EN: Convert logical extents to bounded backbuffer pixels, rounding once.
- * RU: Перевести логические размеры в допустимые пиксели с одним округлением. */
-bool stage3d_pixels(unsigned int logical, double density, double zoom, unsigned int &pixels);
+/* EN: Convert one logical side at the selected density and zoom. Reject requests
+ * above maximum. A reduced maximum caps scaled growth before rounding to pixels.
+ * RU: Пересчитать сторону с учётом плотности и масштаба. Отказать при запросе
+ * выше maximum. Уменьшенный предел ограничивает рост до округления в пиксели. */
+bool stage3d_pixels(unsigned int logical, double density, double zoom, unsigned int maximum, unsigned int &pixels);
 
 
 /* EN: Drop one native lease reference; no managed-heap access.

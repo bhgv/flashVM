@@ -11,6 +11,9 @@
 #include "../src/avm2/stage3d_private.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "../src/core/execution_work_scope.hpp"
+#include "flashvm/air.h"
+#include <cstdlib>
+#include <cstring>
 #include "flashvm/exception.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/gc.h"
@@ -27,117 +30,7 @@ using avm2_test::Bytes;
 using fvm_movieclip_storage::object;
 using fvm_movieclip_storage::number;
 
-enum Method
-{
-    Basic = 1, /* Four arguments / Четыре аргумента. */
-    Density,   /* Five arguments / Пять аргументов. */
-    Browser,   /* Six arguments / Шесть аргументов. */
-    Width,     /* Physical width / Физическая ширина. */
-    Height,    /* Physical height / Физическая высота. */
-    Scale,     /* Stage pixel ratio / Плотность пикселей. */
-    Zoom,      /* Browser scale / Масштаб браузера. */
-    Write,     /* Read-only rejection / Отказ записи. */
-    Listener,  /* Trace event target zoom / Вывод масштаба цели. */
-    Constant,  /* Event spelling / Имя события. */
-    Own,       /* hasOwnProperty / Проверка свойства. */
-    In,        /* Membership / Наличие. */
-    EventOwn,  /* Static flag / Статическое свойство. */
-    EventIn,   /* Static in / Наличие константы. */
-    StageWrite, /* Read-only zoom / Запрет записи. */
-    Memory,    /* Software GPU counter / Счётчик GPU. */
-    MemoryWrite, /* Read-only counter / Запрет записи. */
-    End        /* Closure count / Число замыканий. */
-};
-const unsigned char Counts[] = {0,5,6,7,1,1,1,1,1,1,0,2,2,0,0,1,1,1}; /* Formal counts / Число параметров. */
-
-
-/* EN: Author each method in the declaring SWF. No source SDK is needed.
- * RU: Сформировать методы в объявляющем SWF без внешнего SDK. */
-Bytes film(unsigned char version)
-{
-    using namespace avm2_test;
-    const char *names[] = {"configureBackBuffer","configureBackBuffer","configureBackBuffer",
-        "backBufferWidth","backBufferHeight","contentsScaleFactor","browserZoomFactor",
-        "backBufferWidth","trace","BROWSER_ZOOM_CHANGE","hasOwnProperty","in","owns","contains","setter","totalGPUMemory","totalGPUMemory","target",
-        "basic","density","browser","widthOf","heightOf","scaleOf","zoomOf",
-        "tryWrite","listener","constant","own","member","eventOwn","eventMember","stageWrite","memory","tryMemory","flash.events","Event"};
-    const unsigned char klass = sizeof(names)/sizeof(*names);
-    const unsigned char prefix[] = {16,0,46,0,0,0,0,klass+1};
-    Bytes abc(prefix,prefix+sizeof(prefix));
-    for (unsigned int i = 0; i < klass; ++i)
-    {
-        string(abc,names[i]);
-    }
-    const unsigned char ns[] = {3,0x16,0,0x16,klass-1,0,klass+1};
-    abc.insert(abc.end(),ns,ns+sizeof(ns));
-    for (unsigned char i = 1; i <= klass; ++i)
-    {
-        abc.push_back(7);
-        abc.push_back(i == klass ? 2 : 1);
-        abc.push_back(i);
-    }
-    abc.push_back(End);
-    for (unsigned int i = 0; i < End; ++i)
-    {
-        abc.push_back(Counts[i]);
-        abc.insert(abc.end(),Counts[i]+3,0);
-    }
-    const unsigned char script[] = {0,0,1,0,End-1};
-    abc.insert(abc.end(),script,script+sizeof(script));
-    Bytes init;
-    init.push_back(0xd0);
-    init.push_back(0x30);
-    for (unsigned char i = 1; i < End; ++i)
-    {
-        const unsigned char trait[] = {static_cast<unsigned char>(End+i),0,i,0,0};
-        abc.insert(abc.end(),trait,trait+sizeof(trait));
-        const unsigned char closure[] = {0xd0,0x40,i,0x6d,i};
-        init.insert(init.end(),closure,closure+sizeof(closure));
-    }
-    init.push_back(0x47);
-    abc.push_back(End);
-    body(abc,0,2,1,0,1,&init[0],init.size());
-    for (unsigned char i = Basic; i <= Browser; ++i)
-    {
-        Bytes code;
-        for (unsigned char j = 1; j <= Counts[i]; ++j)
-        {
-            code.push_back(0x62);
-            code.push_back(j);
-        }
-        code.push_back(0x4f);
-        code.push_back(i);
-        code.push_back(Counts[i]-1);
-        code.push_back(0x47);
-        body(abc,i,Counts[i],Counts[i]+1,1,1,&code[0],code.size());
-    }
-    for (unsigned char i = Width; i <= Zoom; ++i)
-    {
-        const unsigned char read[] = {0xd1,0x66,i,0x48};
-        body(abc,i,1,2,1,1,read,sizeof(read));
-    }
-    const unsigned char write[] = {0xd1,0x24,1,0x61,Width,0x47};
-    const unsigned char listener[] = {0x5d,Listener,0xd1,0x66,End,0x66,Zoom,0x4f,Listener,1,0x47};
-    const unsigned char constant[] = {0x60,klass,0x66,Constant,0x48};
-    body(abc,Write,2,2,1,1,write,sizeof(write));
-    body(abc,Listener,2,2,1,1,listener,sizeof(listener));
-    body(abc,Constant,1,1,1,1,constant,sizeof(constant));
-    const unsigned char own[] = {0xd1,0xd2,0x46,Own,1,0x48};
-    const unsigned char in[] = {0xd2,0xd1,0xb4,0x48};
-    const unsigned char event_own[] = {0x60,klass,0x2c,Constant,0x46,Own,1,0x48};
-    const unsigned char event_in[] = {0x2c,Constant,0x60,klass,0xb4,0x48};
-    const unsigned char stage_write[] = {0xd1,0x24,1,0x61,Zoom,0x47};
-    body(abc,Own,2,3,1,1,own,sizeof(own));
-    body(abc,In,2,3,1,1,in,sizeof(in));
-    body(abc,EventOwn,2,1,1,1,event_own,sizeof(event_own));
-    body(abc,EventIn,2,1,1,1,event_in,sizeof(event_in));
-    body(abc,StageWrite,2,2,1,1,stage_write,sizeof(stage_write));
-    const unsigned char memory[] = {0xd1,0x66,Memory,0x48};
-    const unsigned char overwrite[] = {0xd1,0x24,1,0x61,MemoryWrite,0x47};
-    body(abc,Memory,1,2,1,1,memory,sizeof(memory));
-    body(abc,MemoryWrite,2,2,1,1,overwrite,sizeof(overwrite));
-    return movie(abc,0,false,version);
-}
+#include "avm2_stage3d_zoom_abc.inc"
 
 
 /* [GC:] EN: Execute the closure from the retained domain.
@@ -252,6 +145,77 @@ bool composite(FVM_Context *context)
 }
 
 
+/* [GC:] EN: Compare both maxima read by the declaring movie on a borrowed context.
+ * RU: Сравнить оба предела, прочитанные вызывающим фильмом у данного контекста. */
+bool maxima(FVM_Object *clip, FVM_Object *handle, unsigned int width, unsigned int height)
+{
+    FVM_Value arg = object(handle), out;
+    return call(clip,MaxWidth,&arg,out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == width &&
+        call(clip,MaxHeight,&arg,out) == FVM_OK && out.type == FVM_VALUE_NUMBER && out.number == height;
+}
+
+
+/* [GC:] EN: Require versioned visibility and atomic writes before configuration.
+ * RU: Проверить видимость по версии и атомарную запись до настройки устройства. */
+bool initial_limits(FVM_Object *clip, FVM_Object *handle, bool visible)
+{
+    FVM_Context *context = clip->owner;
+    FVM_Value args[] = {object(handle), number(32)};
+    FVM_Value out;
+    CHECK(has(clip,handle,"maxBackBufferWidth",visible) && has(clip,handle,"maxBackBufferHeight",visible));
+    if (!visible)
+    {
+        CHECK(fault(context,call(clip,MaxWidth,args,out)));
+        CHECK(fault(context,call(clip,MaxHeight,args,out)));
+        CHECK(fault(context,call(clip,SetMaxWidth,args,out)));
+        CHECK(fault(context,call(clip,SetMaxHeight,args,out)));
+        return true;
+    }
+    CHECK(maxima(clip,handle,4096,4096));
+    CHECK(call(clip,SetMaxWidth,args,out) == FVM_OK);
+    args[1] = number(31);
+    CHECK(fault(context,call(clip,SetMaxWidth,args,out)));
+    args[1] = number(4097);
+    CHECK(fault(context,call(clip,SetMaxHeight,args,out)) && maxima(clip,handle,32,4096));
+    args[1] = number(4096);
+    return call(clip,SetMaxWidth,args,out) == FVM_OK && maxima(clip,handle,4096,4096);
+}
+
+
+/* [GC:] EN: Exercise independent axes and plane ownership after a 64 by 64
+ * logical configuration at density 2 and zoom 2. Check both resizing paths.
+ * RU: После настройки 64 на 64 при плотности 2 и масштабе 2 проверить обе
+ * оси, независимость слоёв и оба способа изменения размера. */
+bool scaled_limits(FVM_Object *clip, FVM_Object *small, FVM_Object *large)
+{
+    FVM_Context *context = clip->owner;
+    FVM_Value args[] = {object(large), number(63), number(64), number(2), number(0), number(0), number(0)};
+    FVM_Value out;
+    for (unsigned int i = 4; i < 7; ++i)
+    {
+        fvm_value_boolean(&args[i],true);
+    }
+    CHECK(fault(context,call(clip,SetMaxWidth,args,out)) && maxima(clip,large,4096,4096));
+    args[1] = number(80);
+    CHECK(call(clip,SetMaxWidth,args,out) == FVM_OK);
+    args[1] = number(96);
+    CHECK(call(clip,SetMaxHeight,args,out) == FVM_OK && maxima(clip,large,80,96));
+    CHECK(maxima(clip,small,4096,4096) && size_is(clip,large,256,256));
+    args[1] = number(81);
+    CHECK(fault(context,call(clip,Browser,args,out)) && size_is(clip,large,256,256));
+    args[1] = number(64);
+    CHECK(call(clip,Browser,args,out) == FVM_OK && size_is(clip,large,80,96));
+    CHECK(fvm_stage_set_display_scale(context,1,1.375) == FVM_OK && size_is(clip,large,80,88));
+    CHECK(fvm_stage_set_display_scale(context,1,100) == FVM_OK && size_is(clip,large,80,96));
+    CHECK(fvm_stage_set_display_scale(context,1,1) == FVM_OK && size_is(clip,large,64,64));
+    args[0] = object(small);
+    args[1] = number(4);
+    CHECK(call(clip,SetMaxWidth,args,out) == FVM_OK);
+    args[1] = number(3);
+    return call(clip,SetMaxHeight,args,out) == FVM_OK && maxima(clip,small,4,3);
+}
+
+
 /* [GC:] EN: Exercise both profile boundaries, both root orders and an OOM
  * on the second plane after reserving the first.
  * RU: Проверить обе границы профиля, оба порядка корня и нехватку памяти
@@ -261,11 +225,13 @@ bool run(FVM_Context *context, unsigned char recent, bool modern_root, FVM_AVM2A
     const Bytes main = film(modern_root ? recent : 16);
     const Bytes other = film(modern_root ? 16 : recent);
     FVM_Object *root = 0, *child = 0, *stage = 0;
+    const FVM_AIRProfile air = recent == 44 ? FVM_AIR_33_1 : recent == 50 ? FVM_AIR_50 : FVM_AIR_51;
     CHECK(fvm_context_set_avm2_api_profile(context,profile) == FVM_OK &&
         fvm_stage_set_display_scale(context,0,1) == FVM_INVALID_ARGUMENT &&
         fvm_stage_set_display_scale(context,1,-1) == FVM_INVALID_ARGUMENT &&
         fvm_stage_set_display_scale(context,1.25,1.5) == FVM_OK &&
-        fvm_load_memory(context,&main[0],main.size()) == FVM_OK &&
+        (recent > 43 ? fvm_air_load_memory(context,air,&main[0],main.size()) :
+            fvm_load_memory(context,&main[0],main.size())) == FVM_OK &&
         fvm_standard_install(context) == FVM_OK && fvm_swf_root(context,&root) == FVM_OK &&
         fvm_movieclip_advance(context,root,1) == FVM_OK &&
         fvm_movieclip_load_swf(context,&other[0],other.size(),"scale",&child) == FVM_OK);
@@ -285,6 +251,7 @@ bool run(FVM_Context *context, unsigned char recent, bool modern_root, FVM_AVM2A
     CHECK(handle && large);
     FVM_ObjectRootScope held(context,handle);
     const bool browser = recent >= 26 && (profile == FVM_AVM2_API_AUTO || profile >= FVM_AVM2_API_FP15);
+    CHECK(initial_limits(old,handle,false) && initial_limits(modern,handle,browser));
     FVM_Value receiver = object(stage);
     args[0] = object(handle);
     args[1] = number(4);
@@ -373,8 +340,11 @@ bool run(FVM_Context *context, unsigned char recent, bool modern_root, FVM_AVM2A
     CHECK(call(old,Basic,args,out) == FVM_OK && fvm_stage_set_display_scale(context,2,2) == FVM_OK &&
         size_is(modern,handle,4,3) && size_is(modern,large,256,256) && notice.count == 3);
     CHECK(fvm_avm1_set_trace_rooted(context,0,0,0) == FVM_OK);
+    CHECK(scaled_limits(modern,handle,large));
     CHECK(fvm_stage3d_lose(context,0) == FVM_OK && fvm_stage_prepare_render(context) == FVM_OK &&
         fault(context,call(modern,Width,args,out)) && size_is(modern,load_object(first,PlaneContext),0,0));
+    CHECK(fault(context,call(modern,MaxWidth,args,out)) && fault(context,call(modern,SetMaxHeight,args,out)) &&
+        maxima(modern,load_object(first,PlaneContext),4096,4096) && maxima(modern,large,80,96));
     CHECK(fvm_stage3d_memory(context,0,&charges) == FVM_OK && charges.used == 0);
     CHECK(fvm_stage3d_memory(context,1,&charges) == FVM_OK && charges.used > 0);
     if (memory)
@@ -387,36 +357,34 @@ bool run(FVM_Context *context, unsigned char recent, bool modern_root, FVM_AVM2A
 }
 
 
-/* EN: Demand native entries without fallback when JIT is available.
- * RU: При доступном JIT требовать нативных входов без отката. */
-bool engine(FVM_Runtime *runtime, FVM_ExecutionMode mode)
+/* EN: Test each API ceiling and both domain orders for a selected Player version.
+ * AIR uses the host application as root. Require actual native entries when available.
+ * RU: Проверить каждый профиль и оба порядка доменов для версии Player.
+ * У AIR корнем служит приложение. При доступном JIT требовать нативных входов. */
+bool engine(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char version)
 {
-    const unsigned char versions[] = {17,25,26,29,31,32,33};
     const FVM_AVM2ApiProfile profiles[] = {FVM_AVM2_API_AUTO,FVM_AVM2_API_FP14,FVM_AVM2_API_FP15,
         FVM_AVM2_API_FP20,FVM_AVM2_API_FP21,FVM_AVM2_API_FP22};
-    for (size_t v = 0; v < sizeof(versions); ++v)
+    for (size_t p = 0; p < sizeof(profiles)/sizeof(profiles[0]); ++p)
     {
-        for (size_t p = 0; p < sizeof(profiles)/sizeof(profiles[0]); ++p)
+        for (unsigned int order = version > 43 ? 1U : 0U; order < 2; ++order)
         {
-            for (unsigned int order = 0; order < 2; ++order)
+            FVM_Context *context = 0;
+            FVM_ExecutionStats stats;
+            stats.struct_size = sizeof(stats);
+            bool ok = fvm_context_create(runtime,&context) == FVM_OK &&
+                fvm_execution_set_mode(context,mode,0) == FVM_OK &&
+                fvm_gc_string_mode(context,FVM_GC_STRINGS_TRACED) == FVM_OK &&
+                run(context,version,order != 0,profiles[p]) &&
+                fvm_execution_get_stats(context,&stats) == FVM_OK &&
+                (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
+                    stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
+            fvm_context_destroy(context);
+            if (!ok)
             {
-                FVM_Context *context = 0;
-                FVM_ExecutionStats stats;
-                stats.struct_size = sizeof(stats);
-                bool ok = fvm_context_create(runtime,&context) == FVM_OK &&
-                    fvm_execution_set_mode(context,mode,0) == FVM_OK &&
-                    fvm_gc_string_mode(context,FVM_GC_STRINGS_TRACED) == FVM_OK &&
-                    run(context,versions[v],order != 0,profiles[p]) &&
-                    fvm_execution_get_stats(context,&stats) == FVM_OK &&
-                    (mode == FVM_EXECUTION_JIT && fvm_jit_available() ?
-                        stats.native_entries && !stats.fallbacks : stats.interpreter_entries && !stats.native_entries);
-                fvm_context_destroy(context);
-                if (!ok)
-                {
-                    std::fprintf(stderr,"SWF%u order=%u profile=%d mode=%d\n",
-                        unsigned(versions[v]),order,profiles[p],mode);
-                    return false;
-                }
+                std::fprintf(stderr,"SWF%u order=%u profile=%d mode=%d\n",
+                    unsigned(version),order,profiles[p],mode);
+                return false;
             }
         }
     }
@@ -425,17 +393,37 @@ bool engine(FVM_Runtime *runtime, FVM_ExecutionMode mode)
 }
 
 
-/* EN: Exercise scale publication on a single runtime. / RU: Проверить масштаб в одном runtime. */
+/* EN: Run all versions by default. CTest selects a single SWF per time budget.
+ * RU: По умолчанию пройти все версии. CTest выделяет время каждой SWF отдельно. */
 int main()
 {
+    const char *selected = std::getenv("FVM_TEST_STAGE3D_SWF");
     FVM_Config config;
     FVM_Runtime *runtime = 0;
-    const bool ok = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config,&runtime) == FVM_OK &&
-        engine(runtime,FVM_EXECUTION_INTERPRETER) && engine(runtime,FVM_EXECUTION_JIT);
-    fvm_runtime_destroy(runtime);
-    if (ok)
+    bool ok = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config,&runtime) == FVM_OK;
+    unsigned int cases = 0;
+    for (unsigned char version = 17; ok && version <= 51; ++version)
     {
-        std::printf("Stage3D HiDPI, browser zoom and GPU memory, 168 mixed-domain cases PASS (JIT %d)\n",fvm_jit_available());
+        if (version > 44 && version < 50)
+        {
+            continue;
+        }
+        char label[16];
+        std::sprintf(label,"%u",unsigned(version));
+        if (selected && std::strcmp(selected,label))
+        {
+            continue;
+        }
+        ok = engine(runtime,FVM_EXECUTION_INTERPRETER,version) && engine(runtime,FVM_EXECUTION_JIT,version);
+        cases += version > 43 ? 12U : 24U;
     }
-    return ok ? 0 : 1;
+    fvm_runtime_destroy(runtime);
+    if (!ok || !cases)
+    {
+        std::fprintf(stderr,"Stage3D scale checks failed for SWF %s\n",selected ? selected : "matrix");
+        return 1;
+    }
+    std::printf("Stage3D HiDPI, limits, zoom and memory, %u mixed-domain cases PASS (JIT %d)\n",
+        cases,fvm_jit_available());
+    return 0;
 }

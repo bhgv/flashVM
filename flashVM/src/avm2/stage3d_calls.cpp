@@ -159,8 +159,8 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
     {
         return result;
     }
-    FVM_GraphicsDevice *device = context3d_live(handle);
-    if (!device)
+    Stage3DDeviceLease *lease = context3d_live_lease(handle);
+    if (!lease || !lease->device)
     {
         return context3d_result(handle.owner, FVM_NOT_FOUND);
     }
@@ -182,12 +182,11 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
     const double density = hidpi ? handle.owner->stage3d_host.density : 1;
     const double factor = zoom ? handle.owner->stage3d_host.zoom : 1;
     unsigned int width, height;
-    if (!stage3d_pixels(logical_width, density, factor, width) ||
-        !stage3d_pixels(logical_height, density, factor, height))
+    if (!stage3d_pixels(logical_width, density, factor, lease->max_width, width) ||
+        !stage3d_pixels(logical_height, density, factor, lease->max_height, height))
     {
         return context3d_result(handle.owner, FVM_INVALID_ARGUMENT);
     }
-    Stage3DDeviceLease *lease = context3d_live_lease(handle);
     if (lease->constrained)
     {
         FVM_Object *plane = load_object(&handle, ContextPlane);
@@ -202,7 +201,7 @@ FVM_Result configure(FVM_Object &handle, fvm_detail::vector<FVM_Value> &values, 
     result = charge_byte_array(work, static_cast<size_t>(width) * height * bytes_per_pixel);
     if (result == FVM_OK)
     {
-        result = fvm_graphics_device_configure_reference_multisample(device, width, height, samples, depth ? 1 : 0);
+        result = fvm_graphics_device_configure_reference_multisample(lease->device, width, height, samples, depth ? 1 : 0);
         if (result == FVM_OK)
         {
             lease->width = logical_width;

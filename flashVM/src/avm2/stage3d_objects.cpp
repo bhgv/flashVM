@@ -160,6 +160,8 @@ FVM_Result create_context(FVM_Object &plane, Stage3DRequestKind kind, int policy
     device->constrained_profile = constrained ? 1 : 0;
     device->standard_constrained = limited ? 1 : 0;
     lease->width = lease->height = 0;
+    lease->max_width = FVM_GRAPHICS_DEVICE_MAX_DIM;
+    lease->max_height = FVM_GRAPHICS_DEVICE_MAX_DIM;
     lease->samples = 1;
     lease->depth = lease->hidpi = lease->zoom = false;
     lease->constrained = constrained;

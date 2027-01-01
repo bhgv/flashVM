@@ -1,5 +1,7 @@
 # SWF26 and Flash Player 15 (R27)
 
+**0.3060.** [Context3D.maxBackBufferWidth / maxBackBufferHeight](AVM2_CONTEXT3D_BUFFER_LIMITS.md). The FP15 limits apply per axis and belong to one context.
+
 [Русский](SWF26_SUBSET.ru.md) · [Roadmap](SWF13_3D_ROADMAP.md) ·
 [SWF25](SWF25_SUBSET.md) · [API profiles](AVM2_API_PROFILE.md)
 

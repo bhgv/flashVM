@@ -21,5 +21,5 @@ remain open for hardware providers.
 
 [Context3D reference](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#totalGPUMemory)
 · [FP21 SDK delta](PLAYERGLOBAL_FP20_30.csv)
-· [168 mixed-domain probes](../tests/avm2_stage3d_zoom.cpp)
+· [684 mixed-domain probes](../tests/avm2_stage3d_zoom.cpp)
 · [128 loss cycles](../tests/graphics_memory.c)

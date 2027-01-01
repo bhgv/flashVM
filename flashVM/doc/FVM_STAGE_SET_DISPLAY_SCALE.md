@@ -1,5 +1,7 @@
 # fvm_stage_set_display_scale
 
+**0.3060.** [Context3D.maxBackBufferWidth / maxBackBufferHeight](AVM2_CONTEXT3D_BUFFER_LIMITS.md). The FP15 limits apply per axis and belong to one context.
+
 [Русский](FVM_STAGE_SET_DISPLAY_SCALE.ru.md) · [R30](SWF29_SUBSET.md#scale) · [API](API_INDEX.md)
 
 ```c

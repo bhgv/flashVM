@@ -23,5 +23,5 @@ Number доступно только для чтения и равно нулю 
 
 [Справка Context3D](https://airsdk.dev/reference/actionscript/3.0/flash/display3D/Context3D.html#totalGPUMemory)
 · [Изменения SDK FP21](PLAYERGLOBAL_FP20_30.csv)
-· [168 проверок доменов](../tests/avm2_stage3d_zoom.cpp)
+· [684 проверки доменов](../tests/avm2_stage3d_zoom.cpp)
 · [128 циклов потери](../tests/graphics_memory.c)

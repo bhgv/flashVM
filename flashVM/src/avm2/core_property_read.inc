@@ -27,7 +27,8 @@ FVM_Result Activation::read_core_property(const FVM_Value &receiver, const FVM_V
             FVM_AVM2_SEALED_READ_ERROR);
     }
     if ((library_value_id(script_.context, receiver) == NativeContext3D &&
-         (core_name(key, "backBufferWidth") || core_name(key, "backBufferHeight"))) ||
+         (core_name(key, "backBufferWidth") || core_name(key, "backBufferHeight") ||
+          core_name(key, "maxBackBufferWidth") || core_name(key, "maxBackBufferHeight"))) ||
         (builtin_class_id(script_.context, receiver) == NativeEvent && core_name(key, "BROWSER_ZOOM_CHANGE")))
     {
         return raise_error(script_.context, NativeReferenceError, "Display scale member requires FP15",

@@ -155,14 +155,24 @@ extern "C" FVM_Result fvm_stage3d_configure_standard_reference(FVM_Context *cont
 
 
 /* EN/RU: Contract/Договор — stage3d_private.hpp. */
-bool fvm_avm2::stage3d_pixels(unsigned int logical, double density, double zoom, unsigned int &pixels)
+bool fvm_avm2::stage3d_pixels(unsigned int logical, double density, double zoom,
+                              unsigned int maximum, unsigned int &pixels)
 {
     if (density > 1 && zoom > DBL_MAX / density)
     {
         return false;
     }
     const double factor = density * zoom;
-    if (!logical || !(factor > 0 && factor < (FVM_GRAPHICS_DEVICE_MAX_DIM + 0.5) / logical))
+    if (!logical || logical > maximum || !(factor > 0))
+    {
+        return false;
+    }
+    if (maximum < FVM_GRAPHICS_DEVICE_MAX_DIM && factor >= static_cast<double>(maximum) / logical)
+    {
+        pixels = maximum;
+        return true;
+    }
+    if (factor >= (FVM_GRAPHICS_DEVICE_MAX_DIM + 0.5) / logical)
     {
         return false;
     }
@@ -197,8 +207,8 @@ FVM_Result resize_planes(FVM_Object &stage, double density, double zoom)
         const double scale = lease->hidpi ? density : 1;
         const double factor = lease->zoom ? zoom : 1;
         unsigned int width, height;
-        if (!stage3d_pixels(lease->width, scale, factor, width) ||
-            !stage3d_pixels(lease->height, scale, factor, height))
+        if (!stage3d_pixels(lease->width, scale, factor, lease->max_width, width) ||
+            !stage3d_pixels(lease->height, scale, factor, lease->max_height, height))
         {
             result = FVM_INVALID_ARGUMENT;
             break;

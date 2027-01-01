@@ -11,6 +11,19 @@ elseif(target STREQUAL "flashvm_tests_avm2_container_versions")
 else()
     set_tests_properties(${target} PROPERTIES TIMEOUT 30)
 endif()
+# EN: Preserve the 30 second budget per version, including mixed-domain AIR cases.
+# RU: Сохранить лимит 30 секунд на версию, включая разные домены AIR.
+if(target STREQUAL "flashvm_tests_avm2_stage3d_zoom")
+    set_tests_properties(${target} PROPERTIES ENVIRONMENT "FVM_TEST_STAGE3D_SWF=17")
+    foreach(zoom_version RANGE 18 51)
+        if(zoom_version GREATER 44 AND zoom_version LESS 50)
+            continue()
+        endif()
+        set(zoom_case "${target}_swf${zoom_version}")
+        add_test(NAME "${zoom_case}" COMMAND ${target})
+        set_tests_properties("${zoom_case}" PROPERTIES TIMEOUT 30 ENVIRONMENT "FVM_TEST_STAGE3D_SWF=${zoom_version}")
+    endforeach()
+endif()
 # EN: The original test covers SWF9 and SWF10. Isolate later versions under the same deadline.
 # RU: Исходный тест охватывает SWF9 и SWF10. Проверять следующие версии отдельно с тем же сроком.
 if(target STREQUAL "flashvm_tests_avm2_worker_values")

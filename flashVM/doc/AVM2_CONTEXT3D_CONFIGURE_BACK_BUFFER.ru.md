@@ -1,5 +1,7 @@
 # Context3D.configureBackBuffer (FP11.0 / SWF13)
 
+**0.3060.** [Context3D.maxBackBufferWidth / maxBackBufferHeight](AVM2_CONTEXT3D_BUFFER_LIMITS.ru.md). Пределы по осям действуют с FP15 и принадлежат конкретному контексту.
+
 [English](AVM2_CONTEXT3D_CONFIGURE_BACK_BUFFER.md) · [Stage3D](AVM2_STAGE3D.ru.md) ·
 [Договор многовыборочной отрисовки](GRAPHICS_MULTISAMPLE.ru.md) ·
 [Пример из исходников](../examples/actionscript/swf13_stage3d_multisample/README.ru.md)

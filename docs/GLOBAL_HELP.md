@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3060 · R27/R30.** [Context3D back buffer limits](../flashVM/doc/AVM2_CONTEXT3D_BUFFER_LIMITS.md). SWF26 and newer callers can bound each axis independently during configuration and display scaling.
+
 **0.3059 · IDE.** [Saving frame scripts after Debug](../ide/as3/MEASURE.md). The SDL replay now selects Save in the Files menu and verifies the AS1 or AS3 edit alongside the other two scripts.
 
 **0.3058 · R17.** [Reuse direct presentation checks on repeated frames](../flashVM/doc/MODEL_TEXTURE.md). The AS3 viewer skips projection for an unchanged pose. Test automatic renderer selection and hardware-only acceptance separately.
