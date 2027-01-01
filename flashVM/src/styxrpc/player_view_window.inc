@@ -40,7 +40,14 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     if (!view->window)
     {
         ViewWake *wake = &view->wake;
-        view->window = fvm_desktop_window_open(title, view->surface.width, view->surface.height);
+        int policy = FVM_STAGE3D_CPU;
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        if (!view->capture)
+        {
+            (void)fvm_stage3d_get_renderer(context, &policy);
+        }
+#endif
+        view->window = fvm_desktop_window_open_models(title, view->surface.width, view->surface.height, policy);
         if (!view->window)
         {
             return -1;
@@ -53,6 +60,7 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         }
         wake->running = 1;
     }
+    fvm_model_texture_route(context, fvm_desktop_window_model_path(view->window));
     fvm_desktop_window_set_title(view->window, title);
     direct = update_input_owner(view, context);
     if (direct < 0 || !fvm_desktop_window_follow_size(view->window, follow ? bounds[0] : 0, follow ? bounds[1] : 0,

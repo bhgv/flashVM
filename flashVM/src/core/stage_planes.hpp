@@ -21,6 +21,7 @@ struct FVM_Stage3DHostState
     double density;     /* Host pixels per logical unit / Плотность пикселей. */
     double zoom;        /* Independent browser zoom / Масштаб браузера. */
     int renderer;       /* Future auto requests / Будущие запросы auto. */
+    int presentation;   /* EN: Host display-only path / RU: Вывод модели в окно. */
     FVM_GraphicsDevice *mesh; /* One offscreen bitmap renderer, no VM roots / Внеэкранное устройство без корней. */
     fvm_detail::vector<unsigned char> preview_rgba; /* Reusable private RGBA / Повторно используемый RGBA. */
     size_t preview_rgba_growths; /* Scratch capacity growth / Увеличения рабочей памяти. */
@@ -31,7 +32,7 @@ struct FVM_Stage3DHostState
     /* EN: One lazy automatic plane and historical opaque presentation.
      * RU: Один ленивый автоматический слой и непрозрачный исторический вывод. */
     FVM_Stage3DHostState() : count(FVM_STAGE3D_DEFAULT_PLANES), next(0), standard_bytes(0), extended_bytes(0),
-        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), mesh(0), preview_rgba_growths(0), preview_revision(0), alpha(0)
+        density(1), zoom(1), renderer(FVM_STAGE3D_AUTO), presentation(0), mesh(0), preview_rgba_growths(0), preview_revision(0), alpha(0)
     {
     }
 

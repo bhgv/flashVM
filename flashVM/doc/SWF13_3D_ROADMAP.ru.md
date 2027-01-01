@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3032 · R17.** [Прямой вывод SDL в просмотрщике AS3](MODEL_TEXTURE.ru.md). Общий контекст EGL выводит сетку между рабочим столом и перекрывающими элементами.
+
 **0.3031 · R17.** [Вывод в текстуру хоста GLES3](MODEL_TEXTURE.ru.md). Прямое рисование без чтения пикселей и копирования цветового буфера.
 
 **0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.

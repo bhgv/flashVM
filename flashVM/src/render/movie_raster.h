@@ -31,6 +31,18 @@ FVM_Result fvm_movie_raster_mesh(FVM_MovieRaster *job, const FVM_GraphicsMesh *m
 #define FVM_DESKTOP_RASTER_SHELF_CARDS 65 /* Fixed left shelf card strip. */
 #define FVM_DESKTOP_RASTER_MAX_KEY 65535 /* Largest positive pane key accepted by the host. */
 
+/* EN: Borrow one owner-side model slot during desktop capture.
+ * RU: На время записи использовать один слой модели владельца. */
+typedef struct FVM_ModelSplit
+{
+    /* [GC:] EN: Synchronous owner callback. Do not retain VM pointers.
+     * RU: Синхронный вызов владельца без сохранения указателей VM. */
+    int (*stage)(void *, FVM_Context *, FVM_Object *, const double *, int, int, int, unsigned, unsigned);
+    void *host; /* Owner window / Окно владельца. */
+    size_t cut; /* Zero or one-based position / Ноль или позиция от единицы. */
+} FVM_ModelSplit;
+
+
 /* EN: Owner-certified reuse across a capture. A supplied clean_keys list restricts
  * reuse to those panes. Without that list the owner supplies all changed panes in
  * dirty_keys. Dirty keys always win. Fixed layers are captured normally. The base
@@ -46,6 +58,7 @@ typedef struct FVM_DesktopCapture
     size_t dirty_count;          /* Number of changed keys. */
     const unsigned *clean_keys;  /* Optional whitelist supplied by a scoped owner. */
     size_t clean_count;          /* Number of keys in the supplied whitelist. */
+    FVM_ModelSplit *model;      /* Optional owner-only overlay / Слой владельца. */
 } FVM_DesktopCapture;
 
 
@@ -54,6 +67,12 @@ typedef struct FVM_DesktopCapture
 FVM_Result fvm_movie_raster_capture_desktop(FVM_Context *context, FVM_Object *root, const FVM_Affine *view,
     unsigned width, unsigned height, FVM_RasterColor background, const FVM_DesktopCapture *reuse,
     FVM_MovieRaster **out);
+
+
+/* EN: Draw the paints separated by a model to two disjoint RGBA buffers.
+ * RU: Вывести команды до и после модели в два отдельных буфера RGBA. */
+FVM_Result fvm_movie_raster_draw_split(const FVM_MovieRaster *, size_t,
+    FVM_RasterSurface *, FVM_RasterSurface *);
 
 
 /* EN: Return the number of skipped subtrees in a completed capture, or zero for NULL.

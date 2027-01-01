@@ -16,6 +16,7 @@
 #include "../standard/bitmap_preview_model.hpp"
 #include "../capi/graphics_acceleration.h"
 #include "../capi/preview_bounds.hpp"
+#include "../capi/model_texture_host.h"
 #include "flashvm/graphics_target.h"
 #include "flashvm/stage3d_renderer.h"
 #include <algorithm>
@@ -267,7 +268,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
 
 /* [GC:] EN/RU: Contract/Договор — bitmap.hpp. */
 FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &array, bool wire, FVM_Value &out,
-    bool cpu_wire)
+    bool cpu_wire, bool present)
 {
     fvm_value_number(&out, 0);
     Script &script = frame_.script_;
@@ -296,6 +297,35 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
     if (!fvm_preview::make_camera(v, camera))
     {
         return FVM_OK;
+    }
+    FVM_BitmapState *bitmap = fvm_bitmap_pixels(&target);
+    if (present && target.owner->stage3d_host.presentation && bitmap && bitmap->transparent &&
+        !bitmap->locked_picture && !bitmap->disposed && !bitmap->deferred && !bitmap->preview_vertices.empty())
+    {
+        const size_t count = bitmap->preview_vertices.size();
+        result = script.work.step(count);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FvmPreviewRect region = {0,0,0,0};
+        if (samples(camera, bitmap->preview_vertices.begin(), count, bitmap->width, bitmap->height,
+            wire, region) <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
+        {
+            result = fvm_bitmap_publish_write(target);
+            if (result == FVM_OK)
+            {
+                for (unsigned i = 0; i < 5; ++i)
+                {
+                    bitmap->preview_pose[i] = v[i];
+                }
+                bitmap->preview_layer = wire ? 2 : 1;
+                bitmap->preview_materialized = false;
+                fvm_value_number(&out, target.owner->stage3d_host.presentation & ~FVM_MODEL_DIRTY);
+                target.owner->stage3d_host.presentation |= FVM_MODEL_DIRTY;
+            }
+            return result;
+        }
     }
     return draw_preview_model(target, camera, wire, script.work, out, cpu_wire);
 }

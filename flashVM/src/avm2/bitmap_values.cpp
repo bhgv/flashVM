@@ -353,6 +353,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
     {
         return set_model(target, values.begin(), out, static_cast<unsigned int>(values.size()));
     }
+    if (type == BitmapDataType && core_name(name, "presentModel3D"))
+    {
+        return draw_model(target, values[0], values[1].boolean, out, true, true);
+    }
     if (type == BitmapDataType && core_name(name, "drawModelWire3D"))
     {
         return draw_model(target, values[0], true, out, true);

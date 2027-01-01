@@ -11,6 +11,7 @@ package desktop {
         private var points:* = null; // EN/RU: Uploaded point identity / загруженные точки.
         private var faces:* = null; // EN/RU: Uploaded face identity / загруженные грани.
 
+        public var display:Boolean = false; // EN/RU: Window surface only / только для вывода в окно.
         public var retained:* = null; // EN/RU: Host mesh / модель хоста.
         public var textual:Boolean = true; // EN/RU: Source available for copy / доступен исходник.
         public var count:Number = 0; // EN/RU: Displayed face count / число граней.
@@ -90,7 +91,8 @@ package desktop {
                 this.faces = mesh.faces;
             }
             var camera:* = [yaw, pitch, size, centerX, centerY];
-            path = wire ? bitmap.drawModelWire3D(camera) : bitmap.drawModel3D(camera);
+            path = this.display ? bitmap.presentModel3D(camera,wire) :
+                (wire ? bitmap.drawModelWire3D(camera) : bitmap.drawModel3D(camera));
             if (path == 0 && rig && mesh.points == null) { mesh.skin(null); }
             if (wire) { return path; }
             if (path == 0 && mesh !== this.retained) {

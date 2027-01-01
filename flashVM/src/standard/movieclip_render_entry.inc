@@ -207,13 +207,18 @@ extern "C" FVM_Result fvm_movie_raster_capture_desktop(FVM_Context *c, FVM_Objec
         return FVM_INVALID_ARGUMENT;
     }
     const FVM_Result result = capture_raster(c, clip, view, width, height, background, out, false, false, reuse);
-    if (result != FVM_OK || fvm_movie_raster_retained_compatible(*out))
+    if (result != FVM_OK || (fvm_movie_raster_retained_compatible(*out) &&
+        !(reuse->model && reuse->model->cut && fvm_movie_raster_reused_panes(*out))))
     {
         return result;
     }
     fvm_movie_raster_destroy(*out);
     *out = 0;
-    const FVM_DesktopCapture fresh = {0, 0, 0, 0, 0};
+    if (reuse->model)
+    {
+        reuse->model->cut = 0;
+    }
+    const FVM_DesktopCapture fresh = {0, 0, 0, 0, 0, reuse->model};
     return capture_raster(c, clip, view, width, height, background, out, false, false, &fresh);
 }
 

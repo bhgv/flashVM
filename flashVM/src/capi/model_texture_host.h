@@ -11,6 +11,19 @@ extern "C" {
 #endif
 
 
+#define FVM_MODEL_DIRTY 8 /* EN: New pose needs a complete capture / RU: Нужна полная запись позы. */
+
+
+/* EN: Test the dirty flag and optionally acknowledge a completed root capture.
+ * RU: Проверить признак новой позы и при необходимости подтвердить запись корня. */
+int fvm_model_texture_dirty(FVM_Context *context, int acknowledge);
+
+
+/* EN: Enable presentation only for an active compositor (4 hardware, 5 diagnostic).
+ * RU: Разрешить вывод лишь с активным компоновщиком (4 GPU, 5 диагностика). */
+void fvm_model_texture_route(FVM_Context *context, int path);
+
+
 /* EN: Report the actual shared producer. Null and software return zero.
  * RU: Определить тип общего рендерера. При null или программном выводе вернуть ноль. */
 int fvm_model_texture_hardware(const FVM_ModelTexture *renderer);

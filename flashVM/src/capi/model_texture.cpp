@@ -185,3 +185,29 @@ extern "C" void fvm_model_texture_close(FVM_ModelTexture *renderer)
     (void)renderer;
 #endif
 }
+
+
+/* EN/RU: Contract/Договор — model_texture_host.h. */
+extern "C" void fvm_model_texture_route(FVM_Context *context, int path)
+{
+    if (context)
+    {
+        context->stage3d_host.presentation = path == 4 || path == 5 ?
+            path | (context->stage3d_host.presentation & FVM_MODEL_DIRTY) : 0;
+    }
+}
+
+
+/* EN/RU: Contract/Договор — model_texture_host.h. */
+extern "C" int fvm_model_texture_dirty(FVM_Context *context, int acknowledge)
+{
+    if (!context || !(context->stage3d_host.presentation & FVM_MODEL_DIRTY))
+    {
+        return 0;
+    }
+    if (acknowledge)
+    {
+        context->stage3d_host.presentation &= ~FVM_MODEL_DIRTY;
+    }
+    return 1;
+}

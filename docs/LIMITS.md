@@ -1,5 +1,7 @@
 # Component limit register
 
+The [AS3 viewer](../flashVM/doc/MODEL_TEXTURE.md) can present one plain model rectangle through a shared EGL ES3 SDL renderer. The two desktop layers still use CPU rasterization and uploads. Transformed or nested paints, snapshots and thumbnails may read pixels back. Captures, other SDL drivers and unavailable sharing use the readable path.
+
 An [SMD pose](../flashVM/src/standard/bitmap_skin_constants.h) has at most 64 joints with 15 numbers each (3 × 3 matrix, bind and current pivots). A vertex takes up to four weight pairs plus a residual with total weight from 1 to 1.00001. [Tests](../ide/tests/rig3d/DesktopView.as3) cover cloning and rejecting a bad pose without changing the last good pose. The [chooser](../ide/as3/FILE_DIALOG.md) uses two read ports and one pending slot per instance.
 
 [FRE color bounds](../flashVM/src/capi/fre_bitmap_operations.inc) reserve six FVM_Value cells per Rectangle result including four fields plus token and root. The [test](../flashVM/tests/fre_bitmap_bounds.inc) checks an exact fit and a one-byte shortage.

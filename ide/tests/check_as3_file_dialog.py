@@ -57,7 +57,7 @@ def launch(args, workspace, mode, assets, kind):
     probe = subprocess.check_output([*command, "--list-renderers"], env=env, text=True)
     if not probe.startswith(("auto=cpu gles3=", "auto=gles3 gles3=hardware")):
         raise RuntimeError(f"Unexpected renderer probe {probe}")
-    use_gl = mode == "--jit" and "gles3=unavailable" not in probe
+    use_gl = args.direct or (mode == "--jit" and "gles3=unavailable" not in probe)
     backend = "gles3-software" if use_gl else "cpu"
     result = subprocess.run([*command, mode, "--local-pair", "--renderer", backend], env=env, cwd=workspace,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
@@ -68,8 +68,14 @@ def launch(args, workspace, mode, assets, kind):
             (use_gl and (count[1] == "1") != ("gles3=hardware" in probe))):
         raise RuntimeError(f"Unexpected {backend} results\n{probe}{result.stdout}")
     print(count[0], flush=True)
+    direct = re.search(r"FlashVM direct model hardware=([01]) frames=(\d+)", result.stdout)
+    if args.direct:
+        if not direct or int(direct[2]) < 3 or direct[1] != count[1] or int(count[3]):
+            raise RuntimeError(f"Missing direct model frames on open, zoom and orbit\n{result.stdout}")
+        print(direct[0], flush=True)
     if args.camera_burst:
-        if "PASS camera zoom and orbit bursts" not in result.stdout or int(count[2])+int(count[3]) != 5:
+        if ("PASS camera zoom and orbit bursts" not in result.stdout or
+                (not direct and int(count[2])+int(count[3]) != 5)):
             raise RuntimeError("Expected three initial draws and one per camera burst")
 
 
@@ -86,7 +92,12 @@ def main():
     parser.add_argument("--launcher", action="store_true", help="Run GLB, PLY and binary STL through 8.sh and check draw counters")
     parser.add_argument("--camera-burst", action="store_true", help="Check batched PLY camera redraws via 8.sh")
     parser.add_argument("--ascii-stl", action="store_true", help="Check a 392-facet ASCII STL through the IDE")
+    parser.add_argument("--direct", action="store_true", help="Require EGL texture presentation through SDL in both VMs")
     args = parser.parse_args()
+    if args.direct:
+        args.camera_burst = True
+        os.environ.setdefault("SDL_VIDEODRIVER", "offscreen")
+        os.environ.setdefault("EGL_PLATFORM", "surfaceless")
     if args.ascii_stl and args.camera_burst:
         parser.error("Choose one dedicated camera or STL scenario")
     if args.ascii_stl or args.camera_burst:

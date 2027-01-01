@@ -6,6 +6,59 @@
 #define PAIRED_PREVIEW_WORKERS 1U /* The preview borrows one displayed scene. */
 
 
+/* EN: Show ready pane work and bounded ink before timers, input dispatch and GC.
+ * The owner excludes previews that borrow the desktop. On stale geometry leave
+ * recovery to present_async. Return zero only on native presentation failure.
+ * RU: Показать готовые панели и ограниченный участок мазка до таймеров, ввода
+ * и GC. Владелец исключает другие предпросмотры. Устаревшую геометрию
+ * восстановит present_async. Ноль означает ошибку нативного показа. */
+static int present_input_damage(FVM_PairedView *view, FVM_Context *context, int *wait_ms)
+{
+    unsigned long scene, revision;
+    if (!view->damage_count || view->camera_revision || view->drag_key || view->drag_pending ||
+        fvm_model_texture_dirty(context, 0))
+    {
+        return 1;
+    }
+    scene = input_revision(context, "sceneRevision");
+    if (scene != view->displayed_scene)
+    {
+        return 1;
+    }
+    revision = input_revision(context, "frameRevision");
+    if (view->raster_pending && !take_raster(view, context, scene, revision, 0))
+    {
+        return 0;
+    }
+    if (!view->raster_pending && view->ink.count)
+    {
+        int result = submit_damage(view, context, revision, scene);
+        if (result < 0)
+        {
+            view->painted_revision = 0;
+        }
+        if (result == 2)
+        {
+            *wait_ms = 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Poll SDL before running secondary owner work after a priority tab presentation.
+ * RU: После показа приоритетной вкладки опросить SDL до второстепенной работы владельца. */
+static int yield_after_tab(FVM_PairedView *view, int *wait_ms)
+{
+    if (!view->tab_presented)
+    {
+        return 0;
+    }
+    view->tab_presented = 0;
+    *wait_ms = 0;
+    return 1;
+}
+
 /* EN: Install workers on the owner-owned queue if absent. Notify the SDL owner
  * when work completes. Return zero if allocation or thread startup failed.
  * RU: Запустить заданное число потоков, если очередь ещё не создана.
@@ -125,7 +178,10 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         }
         if (!view->raster_pending)
         {
-            damage = submit_damage(view, context, revision, scene);
+            /* EN: A pane patch cannot replace an independently composed pose.
+             * RU: Частичная перерисовка окна не заменяет отдельный слой модели. */
+            const int new_pose = fvm_model_texture_dirty(context, 0);
+            damage = new_pose ? -1 : submit_damage(view, context, revision, scene);
             if (damage == 2)
             {
                 *wait_ms = 0;
@@ -139,7 +195,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
                     /* A settled camera can already have acknowledged this revision. */
                     view->painted_revision = 0;
                 }
-                if (view->camera_revision || view->camera_failed)
+                if (new_pose || view->camera_revision || view->camera_failed)
                 {
                     FVM_Value host;
                     view->camera_revision = 0;

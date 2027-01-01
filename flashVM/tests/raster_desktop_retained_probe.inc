@@ -157,7 +157,7 @@ void retained_desktop_test(FVM_Context *context)
     number(context, third.object, "_y", 13);
     const unsigned dirty[] = {2};
     const unsigned clean[] = {1, 3, FVM_DESKTOP_RASTER_PROJECT_ROWS};
-    const FVM_DesktopCapture reuse = {base, dirty, 1, clean, 3};
+    const FVM_DesktopCapture reuse = {base, dirty, 1, clean, 3, 0};
     FVM_MovieRaster *updated = capture_desktop_test(context, root, actual, reuse);
     FVM_MovieRaster *uncached = capture_desktop_test(context, root, reference, fresh);
     expect(fvm_movie_raster_reused_panes(updated) == 3 && fvm_movie_raster_reused_project_rows(updated),
@@ -172,7 +172,7 @@ void retained_desktop_test(FVM_Context *context)
     number(context, first.object, "_x", 19.5);
     number(context, row.object, "_x", 5);
     number(context, rows.object, "_projectRowsRevision", 2);
-    const FVM_DesktopCapture fractional = {updated, 0, 0, clean, 3};
+    const FVM_DesktopCapture fractional = {updated, 0, 0, clean, 3, 0};
     FVM_MovieRaster *shifted = capture_desktop_test(context, root, actual, fractional);
     expect(fvm_movie_raster_reused_panes(shifted) == 1 && !fvm_movie_raster_reused_project_rows(shifted),
         "reject a fractional shift and stale result rows while keeping the other clean pane");

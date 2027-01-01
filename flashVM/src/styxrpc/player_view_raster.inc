@@ -31,6 +31,8 @@ typedef struct PairedRasterFrame
     FVM_DesktopRasterStats raster_stats; /* Worker-side raster and composition timings. */
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
+    FVM_RasterSurface foreground; /* Transparent paints over the model / Слой над моделью. */
+    size_t model_cut;             /* One-based paint separator / Граница команд от единицы. */
     unsigned long owner, revision, scene;
     unsigned long presented_inputs;     /* Input count sampled with the owner's capture. */
     int scoped;                         /* Capture used a revision-specific clean-pane certificate. */
@@ -70,6 +72,7 @@ static void release_raster(void *job)
     fvm_movie_camera_destroy(frame->camera);
     fvm_movie_raster_destroy(frame->camera_source);
     fvm_movie_drag_destroy(frame->prepared);
+    free(frame->foreground.pixels);
     free(frame->surface.pixels);
     free(frame);
 }
@@ -125,6 +128,10 @@ static FVM_Result execute_raster(void *job)
         }
         return result;
     }
+    if (frame->model_cut)
+    {
+        return fvm_movie_raster_draw_split(frame->recording, frame->model_cut, &frame->surface, &frame->foreground);
+    }
     return fvm_movie_raster_draw_desktop_profiled(frame->recording, &frame->surface,
         frame->capture_ms > 0 ? &frame->raster_stats : NULL);
 }
@@ -139,6 +146,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     double start = paired_frame_start(view);
     FVM_ExecutionStats before = {0}, after = {0};
     FVM_DesktopCapture capture = {0};
+    FVM_ModelSplit split = {fvm_desktop_window_model_stage, NULL, 0};
     int scoped = revision && revision == view->retained_revision && view->displayed_recording &&
         view->seen_input == view->retained_input;
     FVM_Result result;
@@ -163,7 +171,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return 0;
     }
-    if (scoped && fvm_execution_get_stats(context, &after) == FVM_OK &&
+    if (scoped && !fvm_model_texture_dirty(context, 0) && fvm_execution_get_stats(context, &after) == FVM_OK &&
         before.interpreter_entries == after.interpreter_entries && before.native_entries == after.native_entries)
     {
         capture.base = view->displayed_recording;
@@ -173,6 +181,11 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     frame->capture_ms = start;
     frame->owner = view->input_serial;
     frame->presented_inputs = view->seen_input;
+    if (fvm_desktop_window_model_path(view->window))
+    {
+        split.host = view->window;
+        capture.model = &split;
+    }
     frame->scoped = capture.base != NULL;
     frame->revision = revision;
     frame->scene = scene;
@@ -198,6 +211,17 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
             release_raster(frame);
             return 0;
         }
+        if (split.cut)
+        {
+            frame->model_cut = split.cut;
+            frame->foreground = frame->surface;
+            frame->foreground.pixels = malloc(frame->surface.stride * frame->surface.height);
+            if (!frame->foreground.pixels)
+            {
+                release_raster(frame);
+                return 0;
+            }
+        }
         if (walk > 0 && fvm_port_monotonic_ms(&done))
         {
             frame->walk_ms = done - walk;
@@ -208,6 +232,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         release_raster(frame);
         return 0;
     }
+    (void)fvm_model_texture_dirty(context, 1);
     view->raster_pending = 1;
     view->detached_scene = scene;
     view->detached_inputs = view->seen_input;
@@ -391,7 +416,9 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         success = rendered == FVM_OK &&
             (!resize_policy(context, bounds) ||
                 fvm_desktop_window_canvas(view->window, frame->surface.width, frame->surface.height)) &&
-            (view->camera_cache_from || frame->scoped
+            (frame->model_cut ?
+                fvm_desktop_window_present_model(view->window, &frame->surface, bytes, &frame->foreground) :
+                view->camera_cache_from || frame->scoped
                 ? fvm_desktop_window_present_delta(view->window, &frame->surface, bytes, 0)
                 : fvm_desktop_window_present(view->window, &frame->surface, bytes));
         if (success)
@@ -415,8 +442,12 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             view->drag_layers = NULL;
             view->drag_reuse_key = 0;
             fvm_movie_raster_destroy(view->displayed_recording);
-            view->displayed_recording = frame->recording;
-            frame->recording = NULL;
+            view->displayed_recording = NULL;
+            if (!frame->model_cut)
+            {
+                view->displayed_recording = frame->recording;
+                frame->recording = NULL;
+            }
             free(view->retained_pixels.pixels);
             view->retained_pixels = frame->surface;
             frame->surface.pixels = NULL;
@@ -426,58 +457,6 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
     return success;
 }
 
-
-/* EN: Show ready pane work and bounded ink before timers, input dispatch and GC.
- * The owner excludes previews that borrow the desktop. On stale geometry leave
- * recovery to present_async. Return zero only on native presentation failure.
- * RU: Показать готовые панели и ограниченный участок мазка до таймеров, ввода
- * и GC. Владелец исключает другие предпросмотры. Устаревшую геометрию
- * восстановит present_async. Ноль означает ошибку нативного показа. */
-static int present_input_damage(FVM_PairedView *view, FVM_Context *context, int *wait_ms)
-{
-    unsigned long scene, revision;
-    if (!view->damage_count || view->camera_revision || view->drag_key || view->drag_pending)
-    {
-        return 1;
-    }
-    scene = input_revision(context, "sceneRevision");
-    if (scene != view->displayed_scene)
-    {
-        return 1;
-    }
-    revision = input_revision(context, "frameRevision");
-    if (view->raster_pending && !take_raster(view, context, scene, revision, 0))
-    {
-        return 0;
-    }
-    if (!view->raster_pending && view->ink.count)
-    {
-        int result = submit_damage(view, context, revision, scene);
-        if (result < 0)
-        {
-            view->painted_revision = 0;
-        }
-        if (result == 2)
-        {
-            *wait_ms = 0;
-        }
-    }
-    return 1;
-}
-
-
-/* EN: Poll SDL before running secondary owner work after a priority tab presentation.
- * RU: После показа приоритетной вкладки опросить SDL до второстепенной работы владельца. */
-static int yield_after_tab(FVM_PairedView *view, int *wait_ms)
-{
-    if (!view->tab_presented)
-    {
-        return 0;
-    }
-    view->tab_presented = 0;
-    *wait_ms = 0;
-    return 1;
-}
 
 #include "player_view_raster_schedule.inc"
 

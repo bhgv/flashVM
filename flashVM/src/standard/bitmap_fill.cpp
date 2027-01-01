@@ -1,6 +1,10 @@
 /* FlashVM: retained BitmapData drawing styles with copied matrices and live pixel/color sampling.
  */
 #include "../render/movie_raster.hpp"
+#include "../render/movie_raster_model.hpp"
+#include "../avm2/bitmap_model_render.hpp"
+#include "../capi/preview_bounds.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../render/quality_internal.hpp"
 
 #include "bitmap_fill.hpp"
@@ -327,6 +331,40 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     {
         paint.multiply[i] = multiply_values[i];
         paint.add[i] = add[i];
+    }
+    if (pixels->preview_layer)
+    {
+        const bool wire = pixels->preview_layer == 2;
+        if (!stroke_width && !projection && fvm_movie_raster_model(recording, c, s->second.object,
+            path, paint, pixels->preview_pose, wire))
+        {
+            return FVM_OK;
+        }
+        if (!pixels->preview_materialized)
+        {
+            /* [GC:] EN: A transformed or nested display must still have real pixels.
+             * The record roots its source. Drawing may exchange the backing vector.
+             * RU: Для вложенного или преобразованного вывода нужны пиксели.
+             * Запись удерживает источник. Вывод может заменить массив пикселей. */
+            FvmPreviewCamera camera;
+            FVM_ExecutionWorkScope work(c);
+            FVM_Value out;
+            if (!fvm_preview::make_camera(pixels->preview_pose, camera))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            result = fvm_avm2::draw_preview_model(*s->second.object, camera, wire, work, out, true);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (out.type == FVM_VALUE_NUMBER && out.number > 0)
+            {
+                pixels->preview_layer = wire ? 2 : 1;
+                pixels->preview_materialized = true;
+            }
+        }
+        source.pixels = pixels->pixels.begin();
     }
     if (recording)
     {

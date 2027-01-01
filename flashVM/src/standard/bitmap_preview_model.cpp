@@ -49,6 +49,7 @@ void fvm_preview_commit_model(FVM_Context &owner, FVM_BitmapState &bitmap,
         first_corners.swap(empty_corners);
     }
     bitmap.skin.reset();
+    bitmap.preview_layer = 0;
     bitmap.preview_vertices.swap(vertices);
     bitmap.preview_corner_points.swap(corner_points);
     bitmap.preview_first_corners.swap(first_corners);

@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3032 · R17.** [Прямой вывод SDL в просмотрщике AS3](../flashVM/doc/MODEL_TEXTURE.ru.md). Общий контекст EGL выводит сетку между рабочим столом и перекрывающими элементами.
+
 **0.3031 · R17.** [Вывод в текстуру хоста GLES3](../flashVM/doc/MODEL_TEXTURE.ru.md). Прямое рисование без чтения пикселей и копирования цветового буфера.
 
 **0.3030.** [Аргументы Graphics в JIT x64](../flashVM/doc/REGISTER_JIT_ROADMAP.ru.md), [позы SMD](../ide/tutorials/viewer-3d-rig.ru.md) и [навигация во время поиска](../ide/as3/FILE_DIALOG.ru.md). Обновляйте FlashVM, desktop-ide.dis и desktop-view-as3.swf вместе.

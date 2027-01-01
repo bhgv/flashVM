@@ -1,6 +1,7 @@
 /* SDL2 window adapter for desktop targets. All event/render calls remain on main thread. */
 #define SDL_MAIN_HANDLED /* OS entrypoints are supplied in frontend/{linux,windows,macos}. */
 #include "window.h"
+#include "window_model.h"
 #include "flashvm/clip_actions.h"
 #include "flashvm/stage.h"
 #include "flashvm/cursor_image.h"
@@ -55,6 +56,12 @@ struct FVM_DesktopWindow
 #endif
     SDL_Window *window;     /* Native OS window, owned until close. */
     SDL_Renderer *renderer; /* SDL software/accelerated presenter selected by SDL. */
+    FVM_ModelTexture *producer; /* Shared private GLES context / Общий контекст GLES. */
+    SDL_Texture *model_shown, *model_next; /* Current and pending poses / Текущая и следующая позы. */
+    SDL_Texture *model_front; /* Overlapping desktop content / Содержимое поверх модели. */
+    SDL_Rect model_dest, model_position; /* Shown and pending bounds / Границы двух поз. */
+    int model_visible; /* Include both overlays on expose / Оба слоя при обновлении. */
+    unsigned long model_frames; /* Completed SDL model presentations / Показанные кадры модели. */
     SDL_Texture *texture;   /* Streaming byte-order-independent RGBA texture. */
     unsigned int logical_width, logical_height; /* Fixed stage extent for SDL normalized touches. */
     DesktopTouch touch;       /* Copied multi-contact state for script-polled input. */
@@ -177,8 +184,19 @@ size_t fvm_desktop_window_source_wheel(FVM_DesktopWindow *view, double *horizont
 }
 
 
+static FVM_Result present_sdl(const FVM_RasterSurface *, void *);
+#include "sdl_window_model.inc"
+
+
 /* Create a fixed logical stage and an independently resizable OS window. */
 FVM_DesktopWindow *fvm_desktop_window_open(const char *title, unsigned int width, unsigned int height)
+{
+    return fvm_desktop_window_open_models(title, width, height, FVM_STAGE3D_CPU);
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — window_model.h. */
+FVM_DesktopWindow *fvm_desktop_window_open_models(const char *title, unsigned width, unsigned height, int policy)
 {
     FVM_DesktopWindow *view;
     view = (FVM_DesktopWindow *)calloc(1, sizeof(*view));
@@ -217,15 +235,15 @@ FVM_DesktopWindow *fvm_desktop_window_open(const char *title, unsigned int width
     view->logical_width = width;
     view->logical_height = height;
     view->input.keyboard.struct_size = sizeof(view->input.keyboard);
-    view->window = SDL_CreateWindow(title,
-                                    SDL_WINDOWPOS_CENTERED,
-                                    SDL_WINDOWPOS_CENTERED,
-                                    (int)width,
-                                    (int)height,
-                                    SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
-    if (view->window)
+    open_models(view, title, policy);
+    if (!view->renderer)
     {
-        view->renderer = SDL_CreateRenderer(view->window, -1, 0);
+        view->window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+            (int)width, (int)height, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
+        if (view->window)
+        {
+            view->renderer = SDL_CreateRenderer(view->window, -1, 0);
+        }
     }
     if (view->renderer)
     {
@@ -304,6 +322,13 @@ static int draw_texture(FVM_DesktopWindow *view)
         return 0;
     }
     if ((view->classic_stage ? draw_classic_stage(view) : SDL_RenderCopy(view->renderer, view->texture, 0, 0)) != 0)
+    {
+        return 0;
+    }
+    if (view->model_visible &&
+        (SDL_RenderCopyEx(view->renderer, view->model_shown, NULL, &view->model_dest,
+             0.0, NULL, SDL_FLIP_VERTICAL) != 0 ||
+         SDL_RenderCopy(view->renderer, view->model_front, NULL, NULL) != 0))
     {
         return 0;
     }
@@ -415,6 +440,7 @@ int fvm_desktop_window_present(FVM_DesktopWindow *view, const FVM_RasterSurface 
     {
         return 0;
     }
+    view->model_visible = 0;
     if (fvm_host_present(surface, byte_count, present_sdl, view) == FVM_OK)
     {
         return 1;
@@ -545,6 +571,10 @@ int fvm_desktop_window_present_delta(FVM_DesktopWindow *view, FVM_RasterSurface 
                                      int exchange)
 {
     CameraPresentation camera;
+    if (view && view->model_visible)
+    {
+        return fvm_desktop_window_present(view, surface, byte_count);
+    }
     camera.view = view;
     camera.previous = NULL;
     camera.exchange = exchange;
@@ -1106,6 +1136,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     }
     if (event->type == SDL_RENDER_DEVICE_RESET)
     {
+        close_models(view);
         view->texture_invalid = 1;
         repaint_texture(view);
         return 1;
@@ -1851,6 +1882,7 @@ void fvm_desktop_window_close(FVM_DesktopWindow *view)
     fvm_desktop_window_host_input(view, 0);
     window_text_input(view, 0);
     reset_pending_input(view);
+    close_models(view);
     cursor_shape_close(&view->cursor_shape);
     if (view->cursor_initial != FVM_DESKTOP_CURSOR_UNSET)
     {

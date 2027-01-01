@@ -60,6 +60,10 @@ FVM_Result fvm_bitmap_lock_picture(FVM_Object &object, bool lock)
 /* EN/RU: See bitmap_state.hpp. / См. bitmap_state.hpp. */
 FVM_Result fvm_bitmap_publish_write(FVM_Object &object)
 {
-    const FVM_BitmapState *bitmap = fvm_bitmap_pixels(&object);
+    FVM_BitmapState *bitmap = fvm_bitmap_pixels(&object);
+    if (bitmap)
+    {
+        bitmap->preview_layer = 0;
+    }
     return bitmap && bitmap->locked_picture ? FVM_OK : fvm_stage_request_update(object.owner);
 }

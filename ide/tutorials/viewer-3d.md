@@ -1,5 +1,7 @@
 # 3D workshop. Inspect models and pose the skeleton
 
+**0.3032 · AS3 viewer.** Start `./8.sh` and open a model. With a hardware EGL ES3 context the window can request **GPU direct**. `--renderer gles3-software` also allows a diagnostic driver (**GLES3 SW direct**). Use `--renderer cpu` to compare. On exit, `FlashVM direct model hardware=1 frames=N` counts frames actually presented using hardware. A zero hardware flag denotes software. The ordinary mesh counters still include thumbnails.
+
 **0.3025 · IDE camera.** The desktop processes every pointer delta, wheel step and pose change in order. It draws the accumulated pose once per turn. Direction changes at a zoom limit apply within the burst. A new joint pick uses its updated projection. Standalone SWF playback still draws immediately.
 
 Run the [paired test](../tests/check_as3_file_dialog.py) with `--camera-burst` and the usual `--player`, `--movie`, `--font` and `--disvm` paths using its SDL test wrapper. It checks zoom to the lower limit, reversal and rotation to an almost edge-on view. The PLY quad fixture needed five draws instead of 23 on CPU and software GLES3, including three before motion. Counts depend on input grouping and do not measure device FPS.

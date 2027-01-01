@@ -82,7 +82,9 @@ package desktop {
             this.surface = surface;
             this.picture = picture;
             picture.visible = false;
-            viewport.addChild(picture);
+            picture.x = 12;
+            picture.y = 54;
+            this.addChild(picture);
             viewport.addChild(layer);
             this.addChild(viewport);
             this.addEventListener("mouseDown", this.beginPointer);
@@ -355,6 +357,7 @@ package desktop {
             var faces:* = mesh.faces;
             layer.x = this.panX - 12;
             layer.y = this.panY - 54;
+            nativeMesh.display = true;
             renderer = nativeMesh.draw(this.surface, mesh, this.yaw, this.pitch, this.size, this.panX, this.panY, this.wire);
             picture.visible = renderer > 0;
             if (renderer == 0 && mesh === nativeMesh.retained) {
@@ -368,7 +371,8 @@ package desktop {
             if (mesh is RigMesh3D && this.skeleton) {
                 this.boneScreen = nativeMesh.drawSkeleton(mesh,layer.graphics,this.yaw,this.pitch,this.size);
             }
-            var path:String = renderer == 3 ? "GPU GLES3" : renderer == 2 ? "GLES3 SW" :
+            var path:String = renderer == 4 ? "GPU direct" : renderer == 5 ? "GLES3 SW direct" :
+                renderer == 3 ? "GPU GLES3" : renderer == 2 ? "GLES3 SW" :
                 renderer == 1 ? (this.wire ? "CPU lines" : "CPU D24") : "Graphics";
             var name:String = this.filename;
             if (name.length > 19) {

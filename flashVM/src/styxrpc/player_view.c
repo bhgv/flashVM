@@ -23,6 +23,7 @@
 #include "../../ports/monotonic_port.h"
 #ifdef FVM_STYXRPC_WINDOW
 #include "window.h"
+#include "window_model.h"
 #include "window_dvi1.h"
 #include "flashvm/input.h"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
