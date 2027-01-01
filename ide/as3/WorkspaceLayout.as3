@@ -5,6 +5,7 @@
 package desktop {
     import flash.display.Sprite;
     import flash.geom.Point;
+    import flash.utils.Dictionary;
     import flashvm.StyxTerminal;
 
     public final class WorkspaceLayout {
@@ -15,6 +16,7 @@ package desktop {
         public var activeSlot:Number = 0; // EN/RU: Visible focused slot / видимое окно с фокусом.
         private var buttons:*; // EN/RU: Shelf targets by slot / ярлыки по номерам окон.
         private var tabs:*; // EN/RU: Tab targets by slot / вкладки по номерам окон.
+        private var targetSlots:*; // EN/RU: Document slots by control identity / номера документов по идентичности контролов.
         private var groupKeys:* = []; // EN/RU: Occupied group IDs / номера созданных групп.
         private var groups:*; // EN/RU: MDI roots by Limbo group ID / корни MDI по номерам групп Limbo.
         private var paneRoots:*; // EN/RU: Root display object for a visible slot / корневой объект видимого окна.
@@ -127,8 +129,9 @@ package desktop {
             shelf.addChild(this.atlas);
             this.shelf = shelf;
             this.panes = {};
-            this.buttons = {};
-            this.tabs = {};
+            this.buttons = [];
+            this.tabs = [];
+            this.targetSlots = new Dictionary();
             this.groups = {};
             this.paneRoots = {};
             this.taskDetails = [];
@@ -573,20 +576,25 @@ package desktop {
         }
 
 
-        // EN: Use a native shelf or tab target to recover the document slot.
-        // RU: Определить номер документа по нативной кнопке полки или вкладки.
+        // EN: Return the document slot for a shelf card or tab, or zero for another target.
+        // RU: Вернуть номер документа для карточки или вкладки либо ноль для другой цели.
         public function shelfSlot(target:*):Number {
-            var buttons:* = this.buttons;
-            var tabs:* = this.tabs;
-            if (target == null) {
-                return 0;
+            var slots:* = this.targetSlots;
+            var slot:* = slots[target];
+            return slot == null ? 0 : slot;
+        }
+
+
+        // EN: Index the control by slot and identity, retiring any previous control in that slot.
+        // RU: Записать контрол по номеру и идентичности, удалив запись прежнего контрола из слота.
+        private function bindTarget(targets:*, slot:Number, target:*):void {
+            var slots:* = this.targetSlots;
+            var previous:* = targets[slot];
+            if (previous != null) {
+                delete slots[previous];
             }
-            for (var slot:Number = 1; slot <= 8; slot = slot + 1) {
-                if (buttons[slot] == target || tabs[slot] == target) {
-                    return slot;
-                }
-            }
-            return 0;
+            targets[slot] = target;
+            slots[target] = slot;
         }
 
 
@@ -728,7 +736,7 @@ package desktop {
             } else if (parentId >= 5 && parentId <= 12 && key >= 30 && key <= 37) {
                 group = groups[parentId - 4];
                 if (group != null) {
-                    tabs[key - 29] = group.tab(left, top, wide, high, title, style % 2 == 1, key - 29);
+                    this.bindTarget(tabs, key - 29, group.tab(left, top, wide, high, title, style % 2 == 1, key - 29));
                 }
             }
         }
@@ -949,7 +957,7 @@ package desktop {
             shelf.addChild(button);
             WorkspaceLayout.boundPointer(shelf, 80, shelf.numChildren * 72, true);
             this.refreshCardInput();
-            buttons[slot] = button;
+            this.bindTarget(buttons, slot, button);
         }
 
         // EN: Describe current tasks for the dynamic Tasks submenu in stable slot order.

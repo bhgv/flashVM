@@ -2146,6 +2146,23 @@ The full-cycle median increased in all three modes. The register median increase
 
 The VM-only replay used one prebuilt SWF in both builds and retained 2304 clicks. All 2,544 images matched. Medians in table mode order were 15.255 / 15.759 / 16.012 ms before and 13.852 / 13.846 / 14.523 ms after. The previous/current register median ratio was 1.10× and p95 increased from 44.55 to 45.73 ms.
 
+## v0.3118 · Resolve document slot by event target
+
+`WorkspaceLayout` records the document slot by the identity of each tab or shelf card. Replacement retires the previous control identity. The forward tables use numeric Array cells. `shelfSlot` uses one Dictionary lookup on both mouse-down and click. [Implementation](WorkspaceLayout.as3).
+
+The same x64 FlashVM binary with the v0.3116 changes and the same DisVM ran two SWFs built from shared sources. The SWFs differ by the tab and shelf index. Four A B B A passes each switched 1,560 times between /Entry.as3 and /tools/scale.as3. All 6,240 images matched. The table retains 5,880 post-warmup clicks balanced between both directions. Times are in ms. [Replay](../tests/check_as3_source_tabs.py).
+
+| Build | Mode | Full median | Full p95 | MouseDown median | MouseDown p95 | MouseDown max | Interpreter / mode |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v0.3116 | Interpreter | 8.133 | 18.810 | 0.629 | 2.630 | 126.817 | 1.000× |
+| v0.3116 | Stack | 8.516 | 19.591 | 0.649 | 2.560 | 66.531 | 0.955× |
+| v0.3116 | Register | 8.424 | 22.322 | 0.665 | 2.914 | 61.479 | 0.965× |
+| v0.3118 | Interpreter | 8.230 | 23.205 | 0.585 | 2.800 | 179.855 | 1.000× |
+| v0.3118 | Stack | 8.466 | 22.233 | 0.593 | 2.535 | 103.743 | 0.972× |
+| v0.3118 | Register | 8.471 | 22.112 | 0.613 | 2.788 | 242.399 | 0.971× |
+
+The register-mode median number of MouseDown VM steps was 1689 before and 1564 after. Median MouseDown fell from 0.665 to 0.613 ms. The previous/current ratio for the register-mode full median was 0.994×. Listener delivery accounted for 242.338 ms of the 242.399 ms maximum register-mode MouseDown. Event preparation took 0.060 ms.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

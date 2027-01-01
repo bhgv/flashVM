@@ -1,5 +1,7 @@
 # Global project help
 
+**v0.3118 · Tab and shelf target lookup.** The layout records the document slot by control identity. [Tab replay](../ide/as3/MEASURE.md).
+
 **0.3117 · IDE.** [Open and animate successive meshes](../ide/tutorials/viewer-3d.md). Drain cancelled directory replies, release the native preview, collect old poses and reuse large DisVM snapshot buffers.
 
 **0.3116 · Numeric Array keys and MouseDown.** AVM2 reads a plain numeric index directly. x64 combines the read with comparison, and a closed tab menu skips focus lookup. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
