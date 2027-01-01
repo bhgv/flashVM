@@ -4,6 +4,7 @@
 """
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -55,6 +56,34 @@ def main():
         for name in ("run-desktop-ide.sh", "desktop-view.swf", "desktop-view.swd", "default-as3"):
             (standalone / name).symlink_to(legacy / name)
         verify(["sh", standalone / "run-desktop-ide.sh"], standalone, 8, probe)
+        # EN/RU: Exercise ./8.sh without options after a manual copy / запуск после ручного переноса.
+        root = Path(temp) / "copy Я"
+        out = root / "out"
+        copied = out / modern.name
+        copied.mkdir(parents=True)
+        shutil.copy(ROOT / "8.sh", root)
+        command = ["sh", root / "8.sh"]
+        for name in ("run-desktop-ide.sh", "desktop-view.swf", "desktop-ide.dis", "desktop-paired.dis"):
+            (copied / name).symlink_to(modern / name)
+        verify(command, copied, 9, probe)
+        if set(product_entries(out)) != {"8"} or "AS3" not in product_entries(out)["8"][1]:
+            raise RuntimeError("Incorrect AS3-only menu")
+        older = out / legacy.name
+        older.mkdir()
+        for name in ("run-desktop-ide.sh", "desktop-view.swf", "desktop-view.swd"):
+            (older / name).symlink_to(legacy / name)
+        verify(command, copied, 9, probe)
+        verify([*command, "--as3", "--as2"], older, 8, probe)
+        if "8a" not in product_entries(out):
+            raise RuntimeError("Missing opt-in AS2")
+        (older / "as2-only").touch()
+        verify(command, older, 8, probe)
+        verify([*command, "--as3"], copied, 9, probe)
+        (older / "as2-only").unlink()
+        (copied / "desktop-ide.dis").unlink()
+        verify(command, older, 8, probe)
+        if "8a" in product_entries(out) or "AS2" not in product_entries(out)["8"][1]:
+            raise RuntimeError("Incomplete package advertised as AS3")
     print("PASS default SWF 9, paired menu, explicit and standalone SWF 8")
 
 

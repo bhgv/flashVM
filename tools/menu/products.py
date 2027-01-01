@@ -16,7 +16,14 @@ ROOT = Path(__file__).resolve().parents[2]  # Checkout root for the default out/
 # RU: Обнаружить скрипты в prefix; вернуть стабильные номера и метаданные.
 def product_entries(prefix):
     primary = prefix / "desktop-ide"
-    dual = (primary / "default-as3").is_file() and (prefix / "desktop-ide-as3/desktop-view.swf").is_file()
+    modern = prefix / "desktop-ide-as3"
+    installed = (modern / "desktop-view.swf", modern / "desktop-ide.dis", modern / "desktop-paired.dis")
+    as3 = not (primary / "as2-only").is_file() and all(
+        path.is_file() and path.stat().st_size for path in installed
+    )
+    launchers = (primary / "run-desktop-ide.sh",)
+    if as3:
+        launchers += (modern / "run-desktop-ide.sh",)
     rows = (
         ("4", "console", "Программа Dis", (prefix / "disvm-runtime/run-console.sh",), False),
         (
@@ -31,8 +38,8 @@ def product_entries(prefix):
         (
             "8",
             "desktop",
-            "IDE MovieClip AS3" if dual else "IDE MovieClip AS2",
-            (prefix / "desktop-ide/run-desktop-ide.sh",),
+            "IDE MovieClip AS3" if as3 else "IDE MovieClip AS2",
+            launchers,
             True,
         ),
         (
@@ -84,7 +91,7 @@ def product_entries(prefix):
         script = next((path for path in candidates if path.is_file()), None)
         if script is not None:
             entries[key] = (name, label, script, graphical)
-    if dual and "8" in entries:
+    if as3 and "8" in entries and (primary / "desktop-view.swf").is_file():
         entries["8a"] = ("desktop-as2", "IDE MovieClip AS2", entries["8"][2], True)
     return entries
 

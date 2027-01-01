@@ -816,7 +816,8 @@ DisVM native compiler is enabled. Both launchers use the same sibling
 DisVM and FlashVM packages. Pass `--no-jit` to a launcher to select both
 interpreters.
 
-In a dual installation, menu **8** and `./8.sh` open AS3. Select **8a**
+Menu **8** and `./8.sh` default to AS3. This also works with a standalone
+`desktop-ide-as3` package containing the movie and Dis modules. Select **8a**
 or run `./8.sh --as2` for AS2. The installed `run-desktop-ide.sh` accepts
 `--as2`, `--as3` and `--assets DIRECTORY`. The last selection wins.
 Compiler-free builds and standalone AS2 packages start AS2.

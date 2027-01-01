@@ -80,7 +80,8 @@ def check_launch(args, work, assets, mode):
         environment["FLASHVM_STYX_PLAYER"] = str(args.player)
         # EN: Exercise the ordinary installed launcher and its explicit return path when both packages exist.
         # RU: В двойной установке проверить штатный загрузчик и явный возврат на AS2.
-        dual = (args.as2 / "default-as3").is_file() and args.as3 == args.as2.parent / "desktop-ide-as3"
+        dual = (args.as3 == args.as2.parent / "desktop-ide-as3"
+                and not (args.as2 / "as2-only").is_file())
         launcher = args.as2 if dual else assets
         selection = ("--as2",) if dual and assets == args.as2 else ()
         command = (launcher / "run-desktop-ide.sh", *selection, "--local-pair", mode, "--document", work / "Scene.svg")

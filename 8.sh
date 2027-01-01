@@ -12,6 +12,7 @@ if [ "${1-}" = --out ]; then
 fi
 if [ "${1-}" = --help ]; then
     printf '%s\n' 'Usage: ./8.sh [--out DIR] [--as2 | --as3] [--document PATH | --new PATH] [--jit | --no-jit] [--headless] [--capture PPM] [--socket PATH]'
+    printf '%s\n' 'AS3 by default / По умолчанию AS3. Для AS2 укажите --as2.'
     exit 0
 fi
 
@@ -20,6 +21,9 @@ case "$destination" in
     *) destination=$PWD/$destination ;;
 esac
 launcher=$destination/desktop-ide/run-desktop-ide.sh
+if [ ! -f "$launcher" ]; then
+    launcher=$destination/desktop-ide-as3/run-desktop-ide.sh
+fi
 if [ ! -f "$launcher" ]; then
     printf 'Готовый запуск пункта 8 ожидается в %s\n' "$launcher" >&2
     exit 1

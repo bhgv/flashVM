@@ -7,10 +7,12 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 mode=--jit
 document=
 assets=$SCRIPT_DIR
-# EN: Only a completed dual install opts into the sibling movie. A relocated AS2 package still runs alone.
-# RU: Соседний фильм выбирается после полной двойной установки. Перенесённый отдельно пакет AS2 самодостаточен.
-if [ -f "$SCRIPT_DIR/default-as3" ] && [ -f "$SCRIPT_DIR/../desktop-ide-as3/desktop-view.swf" ]; then
-    assets=$SCRIPT_DIR/../desktop-ide-as3
+# EN: Prefer a complete AS3 sibling even when copied without installer metadata.
+# RU: Выбирать полный пакет AS3 даже после переноса без метаданных установки.
+modern=$SCRIPT_DIR/../desktop-ide-as3
+if [ ! -f "$SCRIPT_DIR/as2-only" ] && [ -s "$modern/desktop-view.swf" ] &&
+    [ -s "$modern/desktop-ide.dis" ] && [ -s "$modern/desktop-paired.dis" ]; then
+    assets=$modern
 fi
 document_mode=--document
 capture=
@@ -31,6 +33,7 @@ while [ "$#" -gt 0 ]; do
         --headless) window=; shift ;;
         --help)
             printf '%s\n' 'Usage: run-desktop-ide.sh [--as2 | --as3] [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH | --local-pair] [--assets DIRECTORY]' \
+                'AS3 by default. Use --as2 for the legacy desktop.' \
                 'Set DISVM_EXECUTABLE and FLASHVM_STYX_PLAYER to select separate VM installations.'
             exit 0 ;;
         *) printf 'Unknown paired desktop option: %s\n' "$1" >&2; exit 2 ;;
