@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Доступ FRE к пикселям BitmapData](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md)
+
 [GLB в IDE через StyxTerminal.previewGLB](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md)
 
 [Общий файловый диалог IDE и плеера](../ide/as3/FILE_DIALOG.ru.md)

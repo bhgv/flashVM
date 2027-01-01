@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3005 · R55.** [FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). Four methods and three read-only properties. General guest and remote calls remain open.
+
 [Русский](FRE_ADAPTER.ru.md) · [AIR runtime](AIR_RUNTIME.md#fre) · [C API](API_INDEX.md) · [R55 tasks](AIR_COMPATIBILITY_ROADMAP.md)
 
 The host knows the address of a trusted extension initializer. It asks for a table of names, obtains a revocable Function and passes it to ActionScript. For example, two windows can use the same function with separate counters. Closing the first context revokes only the functions of the first window.

@@ -5,6 +5,7 @@
  * из FRE, не запуская геттер, сеттер или скриптовый watcher.
  */
 #include "fre_collections.hpp"
+#include "fre_bitmap_members.hpp"
 #include "fre_byte_properties.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/property_lookup.hpp"
@@ -45,6 +46,7 @@ using fvm_fre::Frame;
 struct Property
 {
     FVM_Object *object; /* Borrowed frame-owned object / Объект кадра. */
+    FVM_Value scalar; /* Native bitmap property / Встроенное свойство bitmap. */
     fvm_avm2::ByteArray *bytes; /* Trusted byte storage, or null / Буфер либо null. */
     fvm_detail::string key; /* Bounded UTF-8 canonical name / Ограниченное имя UTF-8. */
     unsigned long index; /* Parsed numeric key / Числовой ключ. */
@@ -84,7 +86,8 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
         return FRE_INVALID_OBJECT;
     }
     out.bytes = fvm_avm2::byte_array(frame->owner, *entry);
-    if (!out.bytes && !fvm_fre::plain_argument(frame->owner, *entry))
+    const bool bitmap = fvm_fre::bitmap_argument(frame->owner, *entry);
+    if (!out.bytes && !bitmap && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -107,6 +110,11 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     if (out.bytes)
     {
         return fvm_fre::byte_property(*out.bytes, out.key.c_str(), write);
+    }
+    if (bitmap)
+    {
+        out.value = &out.scalar;
+        return fvm_fre::bitmap_property(*entry,out.key.c_str(),write,out.scalar);
     }
     out.object = entry->object;
     FVM_Object &object = *out.object;

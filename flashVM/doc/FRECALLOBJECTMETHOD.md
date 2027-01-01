@@ -12,7 +12,20 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
     FREObject *thrownException);
 ```
 
-Link with `flashvm`. The target must be a complete native ByteArray in the current live owner, not shared, subscribed as domainMemory, or a partial URLStream buffer. The case-sensitive UTF-8 method name is NUL-terminated (1–1024 bytes excluding NUL). Alternate own descriptors, prototypes or metatables are not dispatched.
+Link with `flashvm`. A ByteArray target must be a complete native ByteArray in the current live owner, not shared, subscribed as domainMemory, or a partial URLStream buffer. The case-sensitive UTF-8 method name is NUL-terminated (1–1024 bytes excluding NUL). Alternate own descriptors, prototypes or metatables are not dispatched.
+
+## BitmapData
+
+Use a callback token for a live bitmap in the same context. The [implementation](../src/capi/fre_bitmap_data.cpp) verifies the original native callback before addressing a pixel. Shadowed names give FRE_NO_SUCH_NAME. Disposed images or an active acquisition give FRE_ILLEGAL_STATE. Read dimensions and transparency via [FREGetObjectProperty](FREGETOBJECTPROPERTY.md).
+
+| Method | Arguments and result |
+| --- | --- |
+| getPixel, getPixel32 | x, y. Return a Number with unsigned RGB24 or ARGB32 |
+| setPixel, setPixel32 | x, y, color. Return null. The first preserves alpha and the second replaces it |
+
+Coordinates are exact signed 32-bit Numbers in pixels from the top left. Color is an exact unsigned 32-bit Number. Outside the image reads return zero and writes have no effect. Opaque alpha stays 255. Reads see writes immediately. A locked image defers presentation until unlock. Single-pixel calls avoid a full bitmap allocation. The [SWF 51 test](../tests/fre_bitmap_data.cpp) makes coordinate tokens, writes a color, reads it through a second token for the same bitmap and checks restoration of the original pixel.
+
+## ByteArray
 
 | Methods | Argument / result |
 | --- | --- |

@@ -1,8 +1,10 @@
 # FREGetObjectProperty
 
+[FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). FRE_TYPE_BITMAPDATA exposes width and height in pixels and Boolean transparent. Writes return FRE_READ_ONLY. Disposed bitmaps and outstanding acquisitions give FRE_ILLEGAL_STATE.
+
 [Русский](FREGETOBJECTPROPERTY.ru.md) · [FRE adapter](FRE_ADAPTER.md#properties) · [API index](API_INDEX.md)
 
-Read an existing own public data property of an ordinary owner-local Object or a native ByteArray property.
+Read an existing own public data property of an ordinary owner-local Object or a native ByteArray or BitmapData property.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -10,7 +12,7 @@ FREResult FREGetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject *value, FREObject *thrownException);
 ```
 
-Link with flashvm. `object` is a current callback token of type FRE_TYPE_OBJECT or FRE_TYPE_BYTEARRAY.
+Link with flashvm. `object` is a current callback token of type FRE_TYPE_OBJECT, FRE_TYPE_BYTEARRAY or FRE_TYPE_BITMAPDATA.
 `propertyName` points to a NUL-terminated UTF-8 name, 0–1024 bytes excluding NUL;
 leading control characters are rejected. Numeric names use the ordinary numeric
 key rules. `value` must point to a writable token. `thrownException` is optional

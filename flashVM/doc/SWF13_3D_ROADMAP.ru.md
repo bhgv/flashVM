@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3005 · R55.** [Доступ FRE к пикселям BitmapData](FRECALLOBJECTMETHOD.ru.md). Четыре метода и три свойства только для чтения. Произвольный код гостя и удалённые вызовы остаются открыты.
+
 **0.3004 · R17.** [GLB в IDE через StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.ru.md). Общий диалог AS3, бинарный снимок VFS и пример планеты. Остались материалы, анимация и внешние ресурсы.
 
 **0.3001** · [Общий файловый диалог IDE и плеера](../../ide/as3/FILE_DIALOG.ru.md)

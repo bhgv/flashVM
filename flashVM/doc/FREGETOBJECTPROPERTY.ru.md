@@ -1,8 +1,10 @@
 # FREGetObjectProperty
 
+[Доступ FRE к пикселям BitmapData](FRECALLOBJECTMETHOD.ru.md). Для FRE_TYPE_BITMAPDATA доступны width и height в пикселях и логическое transparent. Запись возвращает FRE_READ_ONLY. Освобождённый растр и захваченное представление дают FRE_ILLEGAL_STATE.
+
 [English](FREGETOBJECTPROPERTY.md) · [Адаптер FRE](FRE_ADAPTER.ru.md#properties) · [API](API_INDEX.ru.md)
 
-Прочитать существующее собственное открытое свойство обычного Object владельца.
+Прочитать существующее собственное открытое свойство обычного Object владельца либо встроенное свойство ByteArray или BitmapData.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -10,7 +12,7 @@ FREResult FREGetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject *value, FREObject *thrownException);
 ```
 
-Линковка с flashvm. `object` — действующий токен FRE_TYPE_OBJECT.
+Линковка с flashvm. `object` — действующий токен FRE_TYPE_OBJECT, FRE_TYPE_BYTEARRAY или FRE_TYPE_BITMAPDATA.
 `propertyName` — UTF-8 с завершающим нулём, от 0 до 1024 байтов без нуля;
 ведущие управляющие символы отклоняются. Числовые имена используют обычные
 правила индексов. `value` — обязательный изменяемый выход токена.

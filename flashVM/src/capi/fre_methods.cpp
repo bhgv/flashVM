@@ -5,6 +5,7 @@
  * и транзакционным изменением размера ByteArray.
  */
 #include "fre_collections.hpp"
+#include "fre_bitmap_members.hpp"
 #include "../avm2/byte_array_integer.hpp"
 #include "../avm2/byte_array_fields.hpp"
 #include "../avm2/byte_array_ids.h"
@@ -345,11 +346,11 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         return FRE_INVALID_OBJECT;
     }
     ByteArray *bytes = fvm_avm2::byte_array(frame->owner,*entry);
-    if (!bytes)
+    if (!bytes && !fvm_fre::bitmap_argument(frame->owner,*entry))
     {
         return FRE_TYPE_MISMATCH;
     }
-    if (!eligible(*bytes))
+    if (bytes && !eligible(*bytes))
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -365,6 +366,10 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     }
     try
     {
+        if (!bytes)
+        {
+            return fvm_fre::bitmap_method(*frame,*entry,name,argc,argv,out);
+        }
         FVM_Value key;
         fvm_value_string(&key,name);
         const fields::Member *method = fields::field(key);

@@ -4,7 +4,9 @@
  * RU: Изменять удерживаемый BitmapData через отдельный массив слов и точную
  * маску правок. Адрес пикселей VM не передаётся расширению.
  */
-#include "fre_frame.hpp"
+#include "fre_bitmap_members.hpp"
+#include "../avm2/byte_array_integer.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../standard/bitmap_state.hpp"
 #include <new>
 #include <cstring>
@@ -248,4 +250,150 @@ extern "C" FREResult FREReleaseBitmapData(FREObject object)
     frame->extent = 0;
     frame->acquired = 0;
     return FRE_OK;
+}
+
+
+namespace fvm_fre
+{
+namespace
+{
+
+
+/* EN: Match the stable native bitmap callback IDs used by graph restore.
+ * RU: Сверять постоянные номера функций bitmap из восстановления графа. */
+enum BitmapCallback
+{
+    ReadRGB = 1512,      /* getPixel */
+    ReadARGB = 1513,     /* getPixel32 */
+    WriteRGB = 1514,     /* setPixel */
+    WriteARGB = 1515,    /* setPixel32 */
+    WidthGetter = 1530,  /* width */
+    HeightGetter = 1531, /* height */
+    AlphaGetter = 1532   /* transparent */
+};
+
+
+/* [GC:] EN: Require an unshadowed name on the first prototype of a rooted
+ * bitmap. The caller separately compares its exact native callback.
+ * RU: Для удерживаемого bitmap допускать только незатенённое имя первого
+ * прототипа. Вызывающий отдельно сверяет встроенную функцию. */
+const FVM_Object *bitmap_prototype(const FVM_Object &object, const char *name)
+{
+    const FVM_Object *base = object.prototype;
+    if (!base || base->owner != object.owner || object.metatable || base->metatable ||
+        object.properties.get(name) || object.watchers.get_entry(name) || object.accessors.get_entry(name) ||
+        object.methods.find(name) != object.methods.end() || base->properties.get(name) ||
+        base->watchers.get_entry(name))
+    {
+        return 0;
+    }
+    return base;
+}
+}
+
+
+/* [GC:] EN/RU: See fre_bitmap_members.hpp. / См. fre_bitmap_members.hpp. */
+FREResult bitmap_property(const FVM_Value &value, const char *name, bool write, FVM_Value &out)
+{
+    if (!live(value))
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    const FVM_Object *base = bitmap_prototype(*value.object,name);
+    const unsigned long id = !std::strcmp(name,"width") ? WidthGetter :
+        !std::strcmp(name,"height") ? HeightGetter : !std::strcmp(name,"transparent") ? AlphaGetter : 0;
+    if (!base || !id || base->methods.find(name) != base->methods.end() || !base->accessors.get_entry(name))
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    const FVM_AccessorEntry &entry = base->accessors.get_entry(name)->second;
+    if (entry.setter || !entry.getter || fvm_bitmap_callback_id(entry.getter) != id)
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    if (write)
+    {
+        return FRE_READ_ONLY;
+    }
+    FVM_ExecutionWorkScope work(value.object->owner);
+    if (work.step() != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    return entry.getter(value.object->owner,value.object,0,0,&out,0) == FVM_OK ? FRE_OK : FRE_ILLEGAL_STATE;
+}
+
+
+/* [GC:] EN/RU: See fre_bitmap_members.hpp. / См. fre_bitmap_members.hpp. */
+FREResult bitmap_method(Frame &frame, const FVM_Value &value, const char *name,
+    uint32_t argc, FREObject argv[], FREObject *out)
+{
+    const FVM_BitmapState *bitmap = live(value);
+    if (!bitmap)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    const FVM_Object *base = bitmap_prototype(*value.object,name);
+    const unsigned long id = !std::strcmp(name,"getPixel") ? ReadRGB :
+        !std::strcmp(name,"getPixel32") ? ReadARGB : !std::strcmp(name,"setPixel") ? WriteRGB :
+        !std::strcmp(name,"setPixel32") ? WriteARGB : 0;
+    if (!id || !base || base->accessors.get_entry(name))
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    const fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::const_iterator member = base->methods.find(name);
+    if (member == base->methods.end() || fvm_bitmap_callback_id(member->second.callback) != id)
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    const bool write = id >= WriteRGB;
+    if (argc != (write ? 3U : 2U))
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    FVM_Value args[3];
+    for (uint32_t i = 0; i < argc; ++i)
+    {
+        const FVM_Value *argument = frame.find(argv[i]);
+        if (!argument)
+        {
+            return FRE_INVALID_OBJECT;
+        }
+        uint32_t bits = 0;
+        if (!fvm_avm2::exact_byte_integer(*argument,i < 2U,bits))
+        {
+            return FRE_TYPE_MISMATCH;
+        }
+        args[i] = *argument;
+    }
+    FVM_ExecutionWorkScope work(frame.owner);
+    if (work.step() != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    if (write && args[0].number >= 0 && args[0].number < bitmap->width &&
+        args[1].number >= 0 && args[1].number < bitmap->height &&
+        fvm_bitmap_publish_write(*value.object) != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    FVM_Value result;
+    if (member->second.callback(frame.owner,value.object,argc,args,&result,0) != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    if (out && !write)
+    {
+        if (result.number < 0)
+        {
+            result.number += FVM_UINT32_MODULUS;
+        }
+        return frame.store(result,out);
+    }
+    if (out)
+    {
+        *out = 0;
+    }
+    return FRE_OK;
+}
 }

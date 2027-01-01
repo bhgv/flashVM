@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+[FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). FRE_TYPE_BITMAPDATA exposes width and height in pixels and Boolean transparent. Writes return FRE_READ_ONLY. Disposed bitmaps and outstanding acquisitions give FRE_ILLEGAL_STATE.
+
 [Русский](FRESETOBJECTPROPERTY.ru.md) · [FRE adapter](FRE_ADAPTER.md#properties) · [API index](API_INDEX.md)
 
 Replace an existing own public data property without executing ActionScript.
@@ -10,7 +12,7 @@ FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 ```
 
-Link with flashvm. `object` is a callback-local ordinary Object or ByteArray token.
+Link with flashvm. `object` is a callback-local Object, ByteArray or BitmapData token.
 `propertyName` is the [same bounded UTF-8 name](FREGETOBJECTPROPERTY.md).
 `value` is a current local token (NULL writes ActionScript null); no conversion.
 `thrownException` may be NULL and remains unchanged because no script runs.

@@ -241,12 +241,12 @@ FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 
 
 /* [GC:] EN: Read an existing own public data property of an admitted local
- * Object or supported native ByteArray property. propertyName is UTF-8 with NUL; value is required.
- * No getter/prototype/script dispatch. Leave thrownException (optional) and
+ * Object or supported native ByteArray or BitmapData property. propertyName is UTF-8 with NUL; value is required.
+ * No guest dispatch. Leave thrownException (optional) and
  * failure outputs unchanged. Extracted object tokens are rooted until return.
- * RU: Прочитать собственное открытое свойство Object либо встроенное свойство локального ByteArray.
- * propertyName — UTF-8 с нулём; value обязателен. Без геттера, прототипного
- * или скриптового вызова. thrownException (необязательный) и выходы при
+ * RU: Прочитать собственное открытое свойство Object либо встроенное свойство ByteArray или BitmapData.
+ * propertyName — UTF-8 с нулём, value обязателен. Без вызова кода гостя.
+ * thrownException (необязательный) и выходы при
  * отказе не менять. Извлечённые объекты удерживаются до возврата. */
 FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject *value, FREObject *thrownException);
@@ -262,13 +262,13 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
-/* [GC:] EN: Call an admitted native numeric, Boolean, UTF-8 or copy ByteArray method on a
+/* [GC:] EN: Call an admitted native ByteArray method or BitmapData pixel method on a
  * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
  * are current callback tokens. No guest code or coercion. result is
  * optional. Writes and copies return a null token. On refusal neither output nor
  * cursor/data changes; thrownException is never written by this subset.
- * RU: Вызвать встроенный числовой, логический, UTF-8 или копирующий метод локального
- * ByteArray владельца. Точное имя UTF-8 methodName с нулём, argc/argv —
+ * RU: Вызвать встроенный метод ByteArray или метод пикселя
+ * локального BitmapData. Точное имя UTF-8 methodName с нулём, argc/argv —
  * токены текущего вызова. Без кода гостя и преобразований. result
  * необязателен. Запись и копирование возвращают null. При отказе выходы, курсор и данные
  * неизменны; thrownException этот профиль не записывает. */

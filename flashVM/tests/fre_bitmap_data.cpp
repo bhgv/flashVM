@@ -31,6 +31,8 @@ const unsigned Height = 2; /* Rows / Строки. */
 enum Scenario
 {
     Edit,       /* Mark two pixels / Отметить два пикселя. */
+    Scalar,     /* Native pixel operations / Операции пикселей. */
+    Shadow,     /* Local descriptor collision / Затенённый метод. */
     ReadOnly,   /* Do not invalidate / Без отметки. */
     Abandon,    /* Return before release / Возврат без release. */
     Exception,  /* Throw before release / Исключение до release. */
@@ -78,6 +80,61 @@ FVM_Result image(FVM_Context *owner, bool alpha, FVM_Value &value)
 }
 
 
+/* EN: Borrow one NUL-terminated test name as an FRE method or field key.
+ * RU: Заимствовать имя с нулём для обращения к методу или полю FRE. */
+const uint8_t *key(const char *text)
+{
+    return reinterpret_cast<const uint8_t *>(text);
+}
+
+
+/* EN: Read a scalar and exercise the four pixel methods across aliases of
+ * one live image. Restore the original pixel before testing bulk operations.
+ * RU: Прочитать поля и вызвать четыре метода пикселей через два токена
+ * одного изображения. Восстановить пиксель до проверки массовых операций. */
+bool pixel_methods(FREObject token, FREObject alias)
+{
+    FREObject result = 0, exception = token;
+    uint32_t word = 0;
+    CHECK(FREGetObjectProperty(token,key("width"),&result,&exception) == FRE_OK);
+    CHECK(FREGetObjectAsUint32(result,&word) == FRE_OK && word == Width);
+    CHECK(FRESetObjectProperty(token,key("width"),result,&exception) == FRE_READ_ONLY);
+    CHECK(FREGetObjectProperty(token,key("height"),&result,&exception) == FRE_OK);
+    CHECK(FREGetObjectAsUint32(result,&word) == FRE_OK && word == Height);
+    CHECK(FREGetObjectProperty(token,key("transparent"),&result,&exception) == FRE_OK);
+    CHECK(FREGetObjectAsBool(result,&word) == FRE_OK && word == (probe.alpha ? 1U : 0U));
+    CHECK(FREGetObjectProperty(token,key("rectangle"),&result,&exception) == FRE_NO_SUCH_NAME);
+    FREObject args[3] = {0,0,0};
+    CHECK(FRENewObjectFromInt32(1,args) == FRE_OK);
+    CHECK(FRENewObjectFromInt32(0,args+1) == FRE_OK);
+    CHECK(FRENewObjectFromUint32(0xfe123456U,args+2) == FRE_OK);
+    CHECK(FRECallObjectMethod(token,key("setPixel"),3,args,&result,&exception) == FRE_OK && !result);
+    CHECK(FRECallObjectMethod(alias,key("getPixel32"),2,args,&result,&exception) == FRE_OK);
+    CHECK(FREGetObjectAsUint32(result,&word) == FRE_OK && word == (probe.alpha ? 0x80123456U : 0xff123456U));
+    CHECK(FRECallObjectMethod(token,key("setPixel32"),3,args,0,&exception) == FRE_OK);
+    CHECK(FRECallObjectMethod(alias,key("getPixel"),2,args,&result,0) == FRE_OK);
+    CHECK(FREGetObjectAsUint32(result,&word) == FRE_OK && word == 0x123456U);
+    CHECK(FRECallObjectMethod(token,key("getPixel32"),2,args,&result,&exception) == FRE_OK);
+    CHECK(FREGetObjectAsUint32(result,&word) == FRE_OK && word == (probe.alpha ? 0xfe123456U : 0xff123456U));
+    const FREObject before = result;
+    CHECK(FRECallObjectMethod(token,key("dispose"),0,0,&result,&exception) == FRE_NO_SUCH_NAME);
+    CHECK(FRECallObjectMethod(token,key("getPixel"),3,args,&result,&exception) == FRE_INVALID_ARGUMENT);
+    CHECK(FRENewObjectFromDouble(1.25,args) == FRE_OK);
+    CHECK(FRECallObjectMethod(token,key("setPixel32"),3,args,&result,&exception) == FRE_TYPE_MISMATCH);
+    CHECK(result == before && exception == token);
+    CHECK(FRENewObjectFromInt32(-1,args) == FRE_OK);
+    CHECK(FRECallObjectMethod(token,key("getPixel32"),2,args,&result,0) == FRE_OK);
+    CHECK(FREGetObjectAsUint32(result,&word) == FRE_OK && !word);
+    CHECK(FRECallObjectMethod(token,key("setPixel32"),3,args,0,0) == FRE_OK);
+    CHECK(FRENewObjectFromInt32(1,args) == FRE_OK);
+    CHECK(FRENewObjectFromInt32(-1,args+2) == FRE_OK);
+    CHECK(FRECallObjectMethod(token,key("setPixel32"),3,args,0,0) == FRE_TYPE_MISMATCH);
+    CHECK(FRENewObjectFromUint32(Original,args+2) == FRE_OK);
+    CHECK(FRECallObjectMethod(alias,key("setPixel32"),3,args,&result,&exception) == FRE_OK);
+    return !result && exception == token;
+}
+
+
 /* EN: Check both descriptor versions, exact dirty union, alias and stale tokens.
  * RU: Проверить две версии записи, точное объединение областей и токены. */
 bool exercise(uint32_t argc, FREObject argv[])
@@ -96,8 +153,26 @@ bool exercise(uint32_t argc, FREObject argv[])
     CHECK(FREAcquireByteArray(token, &bytes) == FRE_TYPE_MISMATCH && bytes.length == 99);
     CHECK(FREAcquireBitmapData2(token, 0) == FRE_INVALID_ARGUMENT);
     CHECK(FREReleaseBitmapData(token) == FRE_ILLEGAL_STATE);
+    if (probe.action == Scalar)
+    {
+        return pixel_methods(token,argc > 1 ? argv[1] : token);
+    }
+    if (probe.action == Shadow)
+    {
+        FREObject result = token;
+        CHECK(FRECallObjectMethod(token,key("getPixel32"),0,0,&result,0) == FRE_NO_SUCH_NAME);
+        CHECK(FREGetObjectProperty(token,key("width"),&result,0) == FRE_NO_SUCH_NAME);
+        return result == token;
+    }
     if (probe.action == TooLarge || probe.action == Disposed)
     {
+        if (probe.action == Disposed)
+        {
+            FREObject result = token;
+            CHECK(FREGetObjectProperty(token,key("width"),&result,0) == FRE_ILLEGAL_STATE);
+            CHECK(FRECallObjectMethod(token,key("getPixel32"),0,0,&result,0) == FRE_ILLEGAL_STATE);
+            CHECK(result == token);
+        }
         CHECK(FREAcquireBitmapData2(token, &view) ==
             (probe.action == TooLarge ? FRE_INSUFFICIENT_MEMORY : FRE_ILLEGAL_STATE));
         return view.width == 99 && !view.bits32;
@@ -115,6 +190,8 @@ bool exercise(uint32_t argc, FREObject argv[])
     CHECK(view.width == Width && view.height == Height && view.lineStride32 == Width &&
         view.hasAlpha == (probe.alpha ? 1U : 0U) && !view.isPremultiplied && !view.isInvertedY);
     CHECK(FREGetObjectType(token, &type) == FRE_ILLEGAL_STATE);
+    CHECK(FREGetObjectProperty(token,key("width"),0,0) == FRE_ILLEGAL_STATE);
+    CHECK(FRECallObjectMethod(token,key("getPixel"),0,0,0,0) == FRE_ILLEGAL_STATE);
     CHECK(FREAcquireByteArray(token, &bytes) == FRE_ILLEGAL_STATE);
     CHECK(FREReleaseByteArray(token) == FRE_TYPE_MISMATCH);
     CHECK(FREInvalidateBitmapDataRect(token, 2, 1, 0xffffffffU, 1) == FRE_INVALID_ARGUMENT);
@@ -222,9 +299,17 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
             probe.action = static_cast<Scenario>(a);
             CHECK(guest(root, Direct,args,out) != FVM_OK && probe.valid && pixels(*bitmap,probe.alpha,false));
         }
-        CHECK(fvm_bitmap_lock_picture(*args[2].object,true) == FVM_OK);
         int requested = 0;
         CHECK(fvm_stage_take_update(owner,&requested) == FVM_OK);
+        probe.action = Scalar;
+        CHECK(guest(root, Direct,args,out) == FVM_OK && probe.valid);
+        CHECK(fvm_stage_get_update(owner,&requested) == FVM_OK && requested);
+        CHECK(fvm_bitmap_lock_picture(*args[2].object,true) == FVM_OK);
+        CHECK(fvm_stage_take_update(owner,&requested) == FVM_OK);
+        probe.action = Scalar;
+        CHECK(fvm_fre_invoke(owner,&probe,edit,0,2,args+2,&out) == FVM_OK && probe.valid);
+        CHECK(guest(root, Direct,args,out) == FVM_OK && probe.valid && pixels(*bitmap,probe.alpha,false));
+        CHECK(fvm_stage_get_update(owner,&requested) == FVM_OK && !requested);
         probe.action = Edit;
         CHECK(guest(root, Direct,args,out) == FVM_OK && probe.valid && out.object == args[2].object);
         CHECK(pixels(*bitmap,probe.alpha,true));
@@ -233,6 +318,10 @@ bool run(FVM_Context *owner, FVM_ExecutionMode mode)
         CHECK(fvm_bitmap_lock_picture(*args[2].object,false) == FVM_OK);
         CHECK(fvm_stage_get_update(owner,&requested) == FVM_OK && requested);
         CHECK(pixels(*fvm_bitmap_paint_source(args[2].object),probe.alpha,true));
+        args[2].object->properties["getPixel32"] = args[1];
+        args[2].object->properties["width"] = args[1];
+        probe.action = Shadow;
+        CHECK(guest(root, Direct,args,out) == FVM_OK && probe.valid);
         bitmap->disposed = true;
         probe.action = Disposed;
         CHECK(guest(root, Direct,args,out) == FVM_OK && probe.valid);
