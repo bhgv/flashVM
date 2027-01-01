@@ -15,6 +15,7 @@ int main(int argc, char **argv)
     FVM_PairedAudioSource audio = {0};
     FVM_PairedCameraSource camera = {0};
     FVM_PairedInputSource input = {0};
+    unsigned input_kinds = 0;
     FVM_PairedInputRoute input_route = FVM_PAIRED_ROUTE_DEFAULT;
     FVM_PairedTerminalInput *terminal_input = NULL;
     int terminal_fd = -1;
@@ -41,6 +42,7 @@ int main(int argc, char **argv)
              "       [--jit | --legacy-jit | --no-jit] [--window] [--capture PATH]");
         puts("       [--renderer auto|cpu|gles3|gles3-software] (default auto, explicit modes report mesh draws)");
         puts("       [--input-route flashvm|disvm] (default FlashVM; bare --input selects DisVM)");
+        puts("       [--disvm-input-kinds LIST] (subset of keyboard,mouse,touch, requires --input)");
         puts("       [--terminal-input-fd FD] (separate DisVM-mounted input provider; requires --window and --input)");
         puts("       flashvm_styx_player --list-renderers");
         return 0;
@@ -121,6 +123,15 @@ int main(int argc, char **argv)
         {
             input_route = !strcmp(argv[++i], "disvm") ? FVM_PAIRED_ROUTE_DISVM : FVM_PAIRED_ROUTE_FLASHVM;
         }
+        else if (!input_kinds && !strcmp(argv[i], "--disvm-input-kinds") && i + 1 < argc)
+        {
+            input_kinds = fvm_paired_input_kinds(argv[++i]);
+            if (!input_kinds)
+            {
+                fputs("flashvm_styx_player: invalid DisVM input kinds\n", stderr);
+                return 2;
+            }
+        }
         else if (!input.data && !strcmp(argv[i], "--input") && i + 3 < argc)
         {
             if (!fvm_paired_input_parse(&input, argv + i + 1))
@@ -170,6 +181,12 @@ int main(int argc, char **argv)
         }
     }
     input.initial_route = input_route;
+    input.kinds = input_kinds;
+    if (input_kinds && !input.data)
+    {
+        fputs("flashvm_styx_player: --disvm-input-kinds requires --input DATA CTL CONTACTS\n", stderr);
+        return 2;
+    }
     if (input_route == FVM_PAIRED_ROUTE_DISVM && !input.data)
     {
         fputs("flashvm_styx_player: disvm input route requires --input DATA CTL CONTACTS\n", stderr);

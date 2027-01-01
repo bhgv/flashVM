@@ -70,6 +70,26 @@ int fvm_paired_route_snapshot(const FVM_PairedInput *input, char *bytes, size_t 
         return 1;
     }
     *used = (size_t)count;
+    /* EN: Append the static grant in canonical order if the old block fits with room to spare.
+     * RU: При наличии места после прежних полей дописать выданные виды в фиксированном порядке. */
+    {
+        unsigned mask = input->source.kinds;
+        int keyboard = input->source.data && (!mask || (mask & FVM_PAIRED_KEYBOARD));
+        int mouse = input->source.data && (!mask || (mask & FVM_PAIRED_MOUSE));
+        int touch = input->source.data && (!mask || (mask & FVM_PAIRED_TOUCH));
+        size_t left = capacity - *used;
+        count = snprintf(bytes + *used, left, "input.disvm.kinds=%s%s%s%s%s\n",
+            keyboard ? "keyboard" : "", keyboard && mouse ? "," : "", mouse ? "mouse" : "",
+            (keyboard || mouse) && touch ? "," : "", touch ? "touch" : "");
+        if (count > 0 && (size_t)count < left)
+        {
+            *used += (size_t)count;
+        }
+        else
+        {
+            bytes[*used] = 0;
+        }
+    }
     return 1;
 }
 

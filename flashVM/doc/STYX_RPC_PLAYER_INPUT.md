@@ -40,8 +40,27 @@ clears held state; a paused movie finishes handover after resume. Old
 unmatched key/button releases must not produce events. Requests for DisVM
 without a grant are rejected; failure of DisVM never implicitly selects
 local input. Files, camera, microphone and sound routes are unaffected.
-This implementation selects the three input kinds together; independent
-per-kind routes and filters remain on the roadmap.
+The three kinds still switch together. Independent routes remain open.
+
+## Filter DisVM input
+
+To admit only keys and committed text from DisVM, set a filter at launch.
+
+```sh
+flashvm_styx_player --fd "$FD" --input devices/input devices/inputctl 2 --disvm-input-kinds keyboard
+```
+
+The [launch option](../src/styxrpc/player_main_cli.inc) can appear before or after `--input`. The [parser](../src/styxrpc/player_input.c) accepts a nonempty comma list of unique names with no whitespace. Unknown names, empty fields, repeated names or options and missing `--input` terminate launch with status 2. Omitting the filter admits all three kinds.
+
+| Name | DVI1 records delivered to the movie |
+| --- | --- |
+| `keyboard` | Keys and committed text. When mouse is disabled, key records leave the pointer position unchanged. |
+| `mouse` | Pointer, buttons and wheel. |
+| `touch` | Contacts including mouse emulation according to the movie's mode. |
+
+The filter applies on the DisVM route and survives handovers. In this example provider metadata must still declare two contacts. The movie sees zero maximum touch points. The [status snapshot](../src/styxrpc/player_input_route.c) lists permitted kinds in `input.disvm.kinds` in the order `keyboard,mouse,touch`. The field is empty without a grant. The direct FlashVM route retains normal local input.
+
+The filter controls [movie delivery](../src/styxrpc/player_input_delivery.c). The terminal still sends its original stream to the provider. The reader validates all records. Skipped records count toward the eight per turn. RESET always releases held state. The [AVM2 process test](../tests/styxrpc/paired_avm2_input.py) covers all seven subsets, event order and DisVM status. The [AVM1 test](../tests/styxrpc/player-input-wire.cpp) covers reset and pointer position.
 
 ## In a SWF
 

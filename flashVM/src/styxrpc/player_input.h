@@ -15,6 +15,10 @@ extern "C" {
 #define FVM_PAIRED_INPUT_QUEUE 64U /* Ordered complete records, no dropping. */
 #define FVM_PAIRED_INPUT_TURN 8U /* Maximum event callbacks per owner poll. */
 
+#define FVM_PAIRED_KEYBOARD 1U /* Keys and committed text. */
+#define FVM_PAIRED_MOUSE 2U /* Pointer, wheel and key pointer snapshots. */
+#define FVM_PAIRED_TOUCH 4U /* Raw and emulated contacts. */
+
 typedef struct FVM_PairedInputWorker FVM_PairedInputWorker; /* Owned reader thread. */
 
 
@@ -36,6 +40,7 @@ typedef struct FVM_PairedInputSource
     const char *control; /* Distinct authorized metadata path. */
     unsigned contacts; /* Exact declared concurrent touch count. */
     FVM_PairedInputRoute initial_route; /* Launch selection, zero for implicit default. */
+    unsigned kinds; /* Enabled DisVM record classes. Zero accepts all. */
 } FVM_PairedInputSource;
 
 
@@ -60,6 +65,7 @@ typedef struct FVM_PairedInputDelivery
     unsigned contacts; /* Verified provider contact bound. */
     int primary; /* A primary down has been delivered. */
     int emulated_primary; /* A touch owns that primary press. */
+    int ignore_key_pointer; /* A key must not move a filtered pointer. */
     int middle; /* A middle down has been delivered. */
 } FVM_PairedInputDelivery;
 
@@ -84,6 +90,13 @@ typedef struct FVM_PairedInput
     int switch_reset_done; /* Cancel dispatched once at this boundary. */
     unsigned long switch_epoch; /* Generation whose input is being withdrawn. */
 } FVM_PairedInput;
+
+
+/* EN: Parse a nonempty comma list of unique keyboard, mouse and touch classes.
+ * Return zero for invalid input. No allocation or mutation.
+ * RU: Разобрать непустой список уникальных keyboard, mouse и touch через запятую.
+ * При ошибке вернуть ноль. Без выделения памяти и изменения строки. */
+unsigned fvm_paired_input_kinds(const char *text);
 
 
 /* EN: Parse DATA CTL CONTACTS as strict relative paths and 0..16.

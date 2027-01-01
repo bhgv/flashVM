@@ -30,19 +30,24 @@ def await_line(process, output, marker):
 
 # EN: Exact ordered AS3 observations, including absence of orphan callbacks.
 # RU: Точный порядок наблюдений AS3, включая отсутствие сиротских callback.
-def validate(output):
-    observed = [line for line in output.decode("utf-8").splitlines() if line.startswith("DVI1-AS3-")]
-    expected = [
-        "DVI1-AS3-READY", "DVI1-AS3-CAP|2",
+def expected_events(kinds):
+    expected = ["DVI1-AS3-READY"]
+    keyboard = [
+        "DVI1-AS3-CAP|" + ("2" if "touch" in kinds else "0"),
         "DVI1-AS3-KEY|keyDown|16|0|true", "DVI1-AS3-KEY|keyDown|65|65|true",
         "DVI1-AS3-KEY|keyUp|65|65|true", "DVI1-AS3-KEY|keyDown|66|98|false",
         "DVI1-AS3-KEY|keyUp|66|98|false", "DVI1-AS3-TEXT|Жé", "DVI1-AS3-CHANGE|Жé",
-        "DVI1-AS3-TEXT|skip", "DVI1-AS3-MOUSE|middleMouseDown|150|80|false|0",
+        "DVI1-AS3-TEXT|skip",
+    ]
+    mouse = [
+        "DVI1-AS3-MOUSE|middleMouseDown|150|80|false|0",
         "DVI1-AS3-CANCEL", "DVI1-AS3-MOUSE|middleMouseDown|150|80|false|0",
         "DVI1-AS3-MOUSE|middleMouseUp|150|80|false|0",
         "DVI1-AS3-MOUSE|mouseDown|150|80|true|0", "DVI1-AS3-CANCEL",
         "DVI1-AS3-MOUSE|mouseDown|150|80|true|0", "DVI1-AS3-MOUSE|mouseUp|150|80|false|0",
         "DVI1-AS3-MOUSE|click|150|80|false|0", "DVI1-AS3-MOUSE|mouseWheel|150|80|false|-1",
+    ]
+    touch = [
         "DVI1-AS3-TOUCH|touchBegin|11|true|150|80|4|6|0.5",
         "DVI1-AS3-TOUCH|touchBegin|22|false|150|80|4|6|0.5",
         "DVI1-AS3-TOUCH|touchMove|11|true|150|80|4|6|0.5",
@@ -51,10 +56,20 @@ def validate(output):
         "DVI1-AS3-TOUCH|touchBegin|11|true|150|80|4|6|0.5",
         "DVI1-AS3-CANCEL", "DVI1-AS3-TOUCH|touchBegin|11|true|150|80|4|6|NaN",
         "DVI1-AS3-TOUCH|touchEnd|11|true|150|80|4|6|NaN",
-        "DVI1-AS3-TOUCH|touchTap|11|true|150|80|4|6|NaN", "DVI1-AS3-DONE|Жé",
+        "DVI1-AS3-TOUCH|touchTap|11|true|150|80|4|6|NaN", "DVI1-AS3-DONE|" + ("Жé" if "keyboard" in kinds else ""),
     ]
-    if observed != expected:
-        raise RuntimeError("ordered events differ:\n" + "\n".join(observed))
+    if "keyboard" in kinds:
+        expected.extend(keyboard)
+    if "mouse" in kinds:
+        expected.extend(mouse)
+    if "touch" in kinds:
+        expected.extend(touch)
+        return expected, []
+    if "keyboard" in kinds:
+        expected.append("DVI1-AS3-KEY|keyDown|67|99|false")
+        return expected, ["keyboard"]
+    expected.append("DVI1-AS3-MOUSE|mouseWheel|150|80|false|2")
+    return expected, ["mouse"]
 
 
 # EN: Compile sources, run three independent peers and check every exit.
@@ -64,7 +79,14 @@ def main():
     for name in ("player", "runtime", "limbo", "module", "compiler", "provider"):
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--jit", action="store_true")
+    parser.add_argument("--kinds")
     args = parser.parse_args()
+    classes = ("keyboard", "mouse", "touch")
+    kinds = args.kinds.split(",") if args.kinds else classes
+    expected, marker = expected_events(kinds)
+    filters = ["--disvm-input-kinds", args.kinds] if args.kinds else []
+    grant = ["--input", "terminal-input/input", "terminal-input/inputctl", "2"]
+    options = filters + grant if "keyboard" in marker else grant + filters
     mode = "--jit" if args.jit else "--no-jit"
     source = Path(__file__).resolve().parent
     with tempfile.TemporaryDirectory(prefix="fvm-paired-avm2-") as directory:
@@ -86,13 +108,12 @@ def main():
         gate_read, gate_write = os.pipe()
         processes = []
         try:
-            terminal = subprocess.Popen([args.provider.resolve(), str(input_fd.fileno()), str(gate_read)],
+            terminal = subprocess.Popen([args.provider.resolve(), str(input_fd.fileno()), str(gate_read), *marker],
                                         pass_fds=(input_fd.fileno(), gate_read),
                                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             processes.append(terminal)
             input_fd.close()
-            player = subprocess.Popen([args.player.resolve(), "--fd", str(player_fd.fileno()), mode,
-                                       "--input", "terminal-input/input", "terminal-input/inputctl", "2"],
+            player = subprocess.Popen([args.player.resolve(), "--fd", str(player_fd.fileno()), mode, *options],
                                       pass_fds=(player_fd.fileno(),), stdout=subprocess.PIPE,
                                       stderr=subprocess.STDOUT)
             processes.append(player)
@@ -107,7 +128,7 @@ def main():
             lib_fd.close()
             output = await_line(player, b"", b"DVI1-AS3-READY")
             os.write(gate_write, b"\x01")
-            output = await_line(player, output, "DVI1-AS3-DONE|Жé".encode())
+            output = await_line(player, output, expected[-1].encode())
             (root / "complete").touch()
             dis_output = dis.communicate(timeout=6)[0]
             output += player.communicate(timeout=6)[0]
@@ -117,11 +138,15 @@ def main():
                     b"PASS DVI1 terminal retired" not in terminal_output:
                 raise RuntimeError("peer failed")
             stats = dict(line.split("=", 1) for line in dis_output.decode().splitlines() if "=" in line)
+            if stats["input.disvm.kinds"] != ",".join(k for k in classes if k in kinds):
+                raise RuntimeError("incorrect input filter in the DisVM snapshot")
             native = int(stats["native_entries"])
             interpreted = int(stats["interpreter_entries"])
             if not (native > 0 and interpreted == 0 if args.jit else interpreted > 0 and native == 0):
                 raise RuntimeError("unexpected execution counters: " + repr(stats))
-            validate(output)
+            observed = [line for line in output.decode("utf-8").splitlines() if line.startswith("DVI1-AS3-")]
+            if observed != expected:
+                raise RuntimeError("ordered events differ:\n" + "\n".join(observed))
         finally:
             os.close(gate_read)
             os.close(gate_write)

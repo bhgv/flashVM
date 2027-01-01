@@ -302,10 +302,51 @@ static void overlap()
 }
 
 
+/* EN: Reject malformed lists and keep keyboard snapshots from moving a filtered pointer after RESET.
+ * RU: Проверить неверные списки и запрет перемещения мыши клавишей после RESET. */
+static void filters()
+{
+    const char *invalid[] = {0, "", "keyboard,", ",mouse", "touch,,mouse", "touch,touch", "Mouse",
+        "touch, mouse", "mousex", "key", "keyboard,mouse,touch,keyboard"};
+    for (unsigned i = 0; i < sizeof(invalid)/sizeof(invalid[0]); ++i)
+    {
+        CHECK(!fvm_paired_input_kinds(invalid[i]));
+    }
+    CHECK(fvm_paired_input_kinds("touch,keyboard") == (FVM_PAIRED_TOUCH | FVM_PAIRED_KEYBOARD));
+    CHECK(fvm_paired_input_kinds("mouse") == FVM_PAIRED_MOUSE);
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    FVM_PairedInputDelivery state = {};
+    StyxRpcInputEvent event = {};
+    double x, y;
+    CHECK(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
+    CHECK(fvm_context_create(runtime, &context) == FVM_OK);
+    state.ignore_key_pointer = 1;
+    event.kind = STYXRPC_INPUT_RESET;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &event) == FVM_OK);
+    CHECK(fvm_input_set_pointer(context, 13, 17) == FVM_OK);
+    event.kind = STYXRPC_INPUT_KEY;
+    event.code = 65;
+    event.phase = 1;
+    event.x = 29 * 256;
+    event.y = 31 * 256;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &event) == FVM_OK && state.keyboard.down[65]);
+    CHECK(fvm_input_get_pointer(context, &x, &y) == FVM_OK && x == 13 && y == 17);
+    state.ignore_key_pointer = 0;
+    event.phase = 0;
+    CHECK(fvm_paired_input_deliver(context, 0, &state, &event) == FVM_OK && !state.keyboard.down[65]);
+    CHECK(fvm_input_get_pointer(context, &x, &y) == FVM_OK && x == 29 && y == 31);
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+}
+
+
 /* EN: Exercise both execution modes and refused contact declaration.
  * RU: Проверить оба режима исполнения и отказ при неверном числе касаний. */
 int main()
 {
+    filters();
     overlap();
     run(FVM_EXECUTION_INTERPRETER, false);
     if (fvm_jit_available())

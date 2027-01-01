@@ -14,6 +14,62 @@
 
 
 /* EN/RU: Contract in player_input.h. / Контракт в player_input.h. */
+unsigned fvm_paired_input_kinds(const char *text)
+{
+    unsigned mask = 0;
+    while (text && *text)
+    {
+        const char *end = strchr(text, ',');
+        size_t length = end ? (size_t)(end - text) : strlen(text);
+        unsigned bit = 0;
+        if (length == 8 && !memcmp(text, "keyboard", length))
+        {
+            bit = FVM_PAIRED_KEYBOARD;
+        }
+        else if (length == 5 && !memcmp(text, "mouse", length))
+        {
+            bit = FVM_PAIRED_MOUSE;
+        }
+        else if (length == 5 && !memcmp(text, "touch", length))
+        {
+            bit = FVM_PAIRED_TOUCH;
+        }
+        if (!bit || (mask & bit))
+        {
+            return 0;
+        }
+        mask |= bit;
+        if (!end)
+        {
+            return mask;
+        }
+        text = end + 1;
+    }
+    return 0;
+}
+
+
+/* EN: Only filter validated records. RESET releases all admitted state.
+ * RU: Фильтровать только проверенные записи. RESET снимает всё принятое состояние. */
+static int accepts(unsigned mask, unsigned kind)
+{
+    switch (kind)
+    {
+    case STYXRPC_INPUT_KEY:
+    case STYXRPC_INPUT_TEXT:
+        return !mask || (mask & FVM_PAIRED_KEYBOARD);
+    case STYXRPC_INPUT_POINTER:
+    case STYXRPC_INPUT_WHEEL:
+        return !mask || (mask & FVM_PAIRED_MOUSE);
+    case STYXRPC_INPUT_TOUCH:
+        return !mask || (mask & FVM_PAIRED_TOUCH);
+    default:
+        return kind == STYXRPC_INPUT_RESET;
+    }
+}
+
+
+/* EN/RU: Contract in player_input.h. / Контракт в player_input.h. */
 int fvm_paired_input_parse(FVM_PairedInputSource *source, char *const *args)
 {
     FVM_PairedInputSource parsed = {0};
@@ -48,8 +104,9 @@ static FVM_Result admit(FVM_Context *context, FVM_Object *root, void *state)
 {
     FVM_PairedInput *input = state;
     (void)root;
-    input->delivery.contacts = input->source.contacts;
-    return fvm_input_set_max_touch_points(context, input->source.contacts);
+    input->delivery.contacts = accepts(input->source.kinds, STYXRPC_INPUT_TOUCH) ? input->source.contacts : 0;
+    input->delivery.ignore_key_pointer = !accepts(input->source.kinds, STYXRPC_INPUT_POINTER);
+    return fvm_input_set_max_touch_points(context, input->delivery.contacts);
 }
 
 
@@ -177,6 +234,10 @@ FVM_Result fvm_paired_input_poll(FVM_PairedInput *input, FVM_StyxRpcPlayback *pl
             break;
         }
         *wait_ms = 0;
+        if (!accepts(input->source.kinds, delivery.event.kind))
+        {
+            continue;
+        }
         if (changed)
         {
             *changed = 1;

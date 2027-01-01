@@ -8,6 +8,7 @@
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 #define KEY(d,k,c) {.kind=STYXRPC_INPUT_KEY,.phase=d,.code=k,.value=c}
@@ -16,7 +17,7 @@
 #define TOUCH(d,k,f,p) {.kind=STYXRPC_INPUT_TOUCH,.phase=d,.code=k,.flags=f, \
     .x=150*256,.y=80*256,.size_x=4*256,.size_y=6*256,.value=p}
 
-static const StyxRpcInputEvent sequence[] = {
+static StyxRpcInputEvent sequence[] = {
     KEY(1,16,0), KEY(1,65,65), KEY(0,65,65), RESET, KEY(0,16,0),
     KEY(1,66,98), KEY(0,66,98),
     {.kind=STYXRPC_INPUT_TEXT,.length=4,.text={0xd0,0x96,0xc3,0xa9}},
@@ -110,7 +111,20 @@ int main(int argc, char **argv)
     Terminal terminal = {0};
     DvmInputTree *tree;
     StyxRpcServer *server;
-    if (argc != 3)
+    /* EN: End with a visible record even when the player filters touch.
+     * RU: Завершить видимой записью даже при запрете касаний в плеере. */
+    unsigned last = sizeof(sequence)/sizeof(sequence[0]) - 1;
+    if (argc == 4 && !strcmp(argv[3], "keyboard"))
+    {
+        const StyxRpcInputEvent key = KEY(1,67,99);
+        sequence[last] = key;
+    }
+    else if (argc == 4 && !strcmp(argv[3], "mouse"))
+    {
+        const StyxRpcInputEvent wheel = {.kind=STYXRPC_INPUT_WHEEL,.x=150*256,.y=80*256,.value=512};
+        sequence[last] = wheel;
+    }
+    else if (argc != 3)
     {
         return 2;
     }

@@ -40,7 +40,7 @@ static FVM_Result key(FVM_Context *context, FVM_Object *root, FVM_PairedInputDel
     keys->last_ascii = (unsigned)event->value;
     keys->caps_lock = (event->flags & STYXRPC_INPUT_CAPS) != 0;
     keys->num_lock = (event->flags & STYXRPC_INPUT_NUM) != 0;
-    result = fvm_input_set_pointer(context, x, y);
+    result = state->ignore_key_pointer ? FVM_OK : fvm_input_set_pointer(context, x, y);
     if (result == FVM_OK)
     {
         result = root ? fvm_input_dispatch_key_listeners(context, keys, pressed) :
@@ -253,6 +253,7 @@ static FVM_Result clear(FVM_Context *context, FVM_PairedInputDelivery *state, in
 {
     int held = cancel_local || state->primary || state->middle;
     unsigned contacts = state->contacts;
+    int ignore_key_pointer = state->ignore_key_pointer;
     unsigned i;
     FVM_Result result;
     for (i = 0; i < contacts; ++i)
@@ -264,6 +265,7 @@ static FVM_Result clear(FVM_Context *context, FVM_PairedInputDelivery *state, in
     }
     memset(state, 0, sizeof(*state));
     state->contacts = contacts;
+    state->ignore_key_pointer = ignore_key_pointer;
     result = fvm_input_reset_keyboard(context);
     if (result == FVM_OK)
     {

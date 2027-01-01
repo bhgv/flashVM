@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3028 · R54.** [Filter keyboard, mouse and touch from DisVM](STYX_RPC_PLAYER_INPUT.md#filter-disvm-input).
+
 **0.3024 · R55.** [BitmapData and ByteArray pixel exchange through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The getPixels and setPixels methods share the AVM2 ARGB conversion.
 
 **0.3023 · R55.** [BitmapData channels through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The copyChannel and merge methods share allocation-free pixel traversal with ActionScript.
@@ -100,7 +102,7 @@ When DisVM is connected, DisVM/VFS is the authority for all guest file operation
 | --- | --- |
 | File operations and resource reads | [Mounted fs and Channel](STYX_RPC_FILESYSTEM_MOUNT.md), [paired Loader streams](STYX_RPC_PLAYER.md), [DisVM I/O model](../../disVM/runtime/FLASHVM-IO-MODES.md). Test all AIR File/FileStream/FileReference and AVM1/AVM2 data/media loaders against conflicting local/provider paths, including workers, and cover remaining missing adapters. |
 | Microphone, sound, camera | Reuse the current capture/PCM/frame/mixer C boundaries. Audit existing DisVM device providers, capability and stream negotiation; bind capture and playback to the selected VFS endpoints. Verify effective permission, partial frames, flush/stop, disconnect and backpressure. Do not equate host-only camera/SDL/ALSA tests with paired device support. |
-| Keyboard, mouse and touch | Reuse existing [paired input messages](STYX_RPC_HOST_INPUT.md) and DisVM event routing. [Selectable authority](STYX_RPC_PLAYER_INPUT.md#select-the-input-route): direct FlashVM by default; DisVM VFS delivery when selected. Keep independent per-kind selection and filters as open work. Test duplicate/stale events, device removal, focus, and disconnect; autonomous window rendering remains a host responsibility. |
+| Keyboard, mouse and touch | Reuse existing [paired input messages](STYX_RPC_HOST_INPUT.md) and DisVM event routing. [Selectable authority](STYX_RPC_PLAYER_INPUT.md#select-the-input-route): direct FlashVM by default; DisVM VFS delivery when selected. [Filter DisVM records by kind](STYX_RPC_PLAYER_INPUT.md#filter-disvm-input). Independent per-kind source selection remains open. Test duplicate/stale events, device removal, focus, and disconnect; autonomous window rendering remains a host responsibility. |
 | Acceptance | For each route test standalone and paired modes independently, local and remote provider placements, absent/refused/disconnected device, cancellation, unchanged standalone behavior, and original SWF examples in interpreter and JIT. Physical device acceptance stays open until measured. |
 
 **0.2979 · R54.** Revalidated [paired input acceptance](STYX_RPC_PLAYER_INPUT.md#test-route-switching) with a source-built native terminal SDK, DisVM and Limbo compiler, Linux x64 and the headless and SDL dummy paths. All six interpreter/JIT AVM2 input, route-switching and window-route cases passed, including five successive runs each. The supervisors now report peer diagnostics on early startup failures; the native launch SDK is an explicit prerequisite. This is not physical device acceptance, per-kind routing or full IME/gesture support.

@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3028 · R54.** [Filter keyboard, mouse and touch from DisVM](../flashVM/doc/STYX_RPC_PLAYER_INPUT.md#filter-disvm-input).
+
 **0.3027 · R17.** [Text STL loading through ModelIO](../ide/tutorials/viewer-3d-stl.md). The CPU and GLES paths share retained geometry and the original source remains available to copy.
 
 **0.3025 · R17.** [3D camera in the IDE](../ide/tutorials/viewer-3d.md). One draw per input turn during orbit, pan, zoom and pose changes. Physical GPU tests and direct SDL composition remain open.

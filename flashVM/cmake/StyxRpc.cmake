@@ -163,6 +163,18 @@ if(FVM_ENABLE_STYXRPC)
                     --module "${PROJECT_SOURCE_DIR}/../disVM/upstream/module" --compiler "${input_compiler}")
                 add_test(NAME flashvm_paired_avm2_input_interpreter COMMAND "${PYTHON_EXECUTABLE}" ${input_test_args})
                 set_tests_properties(flashvm_paired_avm2_input_interpreter PROPERTIES TIMEOUT 50)
+                # EN: Check all seven nonempty sets against the same external input stream.
+                # RU: Сверить все семь непустых наборов на одном внешнем потоке ввода.
+                foreach(kinds keyboard mouse touch mouse,keyboard touch,keyboard mouse,touch touch,mouse,keyboard)
+                    string(REPLACE "," "_" label "${kinds}")
+                    set(test_base "flashvm_paired_avm2_input_${label}")
+                    add_test(NAME ${test_base}_interpreter COMMAND "${PYTHON_EXECUTABLE}" ${input_test_args} --kinds ${kinds})
+                    set_tests_properties(${test_base}_interpreter PROPERTIES TIMEOUT 50)
+                    if(FVM_ENABLE_JIT)
+                        add_test(NAME ${test_base}_jit COMMAND "${PYTHON_EXECUTABLE}" ${input_test_args} --kinds ${kinds} --jit)
+                        set_tests_properties(${test_base}_jit PROPERTIES TIMEOUT 50)
+                    endif()
+                endforeach()
                 set(route_test_args "${PROJECT_SOURCE_DIR}/tests/styxrpc/paired_input_route.py"
                     --player $<TARGET_FILE:flashvm_styx_player> --provider $<TARGET_FILE:flashvm_paired_input_route_provider>
                     --runtime "${FVM_DVM_INPUT_RUNTIME}" --limbo "${FVM_DVM_INPUT_LIMBO}"
