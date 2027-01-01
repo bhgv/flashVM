@@ -143,6 +143,20 @@ inline unsigned long samples(const FvmPreviewCamera &camera, const FvmPreviewVer
 }
 
 
+/* EN: Project the unique_count indexed positions for this camera. Retain
+ * one XYZ triple per point in scratch, without changing per-face normals.
+ * RU: Спроецировать unique_count позиций для этой камеры. Сохранить одну
+ * тройку XYZ на точку в scratch, не меняя нормали граней. */
+inline void project_indexed(const FvmPreviewCamera &camera, const FvmPreviewVertex *vertices,
+    const uint16_t *first_corners, size_t unique_count, FvmPreviewProjected *scratch)
+{
+    for (size_t i = 0; i < unique_count; ++i)
+    {
+        project(camera, vertices[first_corners[i]], scratch[i].values);
+    }
+}
+
+
 /* EN: Project each referenced input point once, then use its exact coordinates
  * for each expanded face. The immutable adapter-built map identifies the
  * first corner of every referenced point; scratch contains unique_count slots.
@@ -157,10 +171,7 @@ inline unsigned long samples_indexed(const FvmPreviewCamera &camera, const FvmPr
 {
     region.left = region.top = region.right = region.bottom = 0;
     unsigned long total = 0;
-    for (size_t i = 0; i < unique_count; ++i)
-    {
-        project(camera, vertices[first_corners[i]], scratch[i].values);
-    }
+    project_indexed(camera,vertices,first_corners,unique_count,scratch);
     for (size_t i = 0; i < count; i += 3)
     {
         if (!add_face(scratch[corner_to_point[i]].values, scratch[corner_to_point[i+1]].values,

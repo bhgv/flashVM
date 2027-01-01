@@ -123,6 +123,70 @@ const float *position(const modelio_stl_triangle *triangles, size_t index)
 }
 
 
+/* EN: Group identical finite XYZ positions without changing corner order,
+ * normals or colors. Use original order to choose a stable representative.
+ * RU: Группировать совпадающие конечные XYZ без изменения порядка углов,
+ * нормалей и цветов. Представитель выбирается в исходном порядке. */
+struct PositionOrder
+{
+    const FvmPreviewVertex *vertices; /* Borrowed array / Заимствованный массив. */
+
+
+    /* EN: Compare two checked corner IDs by position, then by ID.
+     * RU: Сравнить два проверенных угла по позиции, затем по номеру. */
+    bool operator()(uint16_t a, uint16_t b) const
+    {
+        for (size_t axis = 0; axis < 3; ++axis)
+        {
+            const float x = vertices[a].position[axis];
+            const float y = vertices[b].position[axis];
+            if (x != y)
+            {
+                return x < y;
+            }
+        }
+        return a < b;
+    }
+};
+
+
+/* EN: Index STL for projection only. Reuse first as sorting scratch and
+ * compact in place. If budget cannot cover the worst case, retain the
+ * original unindexed path. No tolerance or welding of nearby positions.
+ * RU: Индексировать STL только для проекции. Сортировать и сжимать в first.
+ * Если budget мал, оставить обычный путь без индексов. Не объединять
+ * близкие точки по допуску. */
+void index_stl(const fvm_detail::vector<FvmPreviewVertex> &vertices, size_t budget,
+    fvm_detail::vector<uint16_t> &indices, fvm_detail::vector<uint16_t> &first)
+{
+    const size_t count = vertices.size();
+    if (!take(budget,count,2U*sizeof(uint16_t)+sizeof(FvmPreviewProjected)))
+    {
+        return;
+    }
+    indices.resize(count);
+    first.resize(count);
+    for (size_t i = 0; i < count; ++i)
+    {
+        first[i] = static_cast<uint16_t>(i);
+    }
+    const PositionOrder less = {vertices.begin()};
+    std::sort(first.begin(),first.end(),less);
+    size_t unique = 0;
+    for (size_t i = 0; i < count; ++i)
+    {
+        const uint16_t corner = first[i];
+        if (!unique || !std::equal(vertices[corner].position,vertices[corner].position+3,
+            vertices[first[unique-1]].position))
+        {
+            first[unique++] = corner;
+        }
+        indices[corner] = static_cast<uint16_t>(unique-1);
+    }
+    first.resize(unique);
+}
+
+
 /* EN: Normalize referenced world positions with their bounding-box centre
  * and maximum radial distance. Use indices for GLB, direct corners for STL.
  * RU: Нормировать используемые мировые позиции по центру ограничивающего
@@ -383,6 +447,7 @@ FVM_Result fvm_preview_import_stl(FVM_Context &context, FVM_BitmapState &bitmap,
             }
         }
         fvm_detail::vector<uint16_t> indices, first;
+        index_stl(vertices,budget,indices,first);
         fvm_preview_commit_model(context,bitmap,vertices,indices,first);
         return FVM_OK;
     }

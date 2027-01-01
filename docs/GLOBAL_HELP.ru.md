@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Общие проекции вершин для CPU и GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md)
+
 Кодировки ByteArray из расширений через [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bytearray)
 
 Сжатие ByteArray из расширений через [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bytearray)

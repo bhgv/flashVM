@@ -7,6 +7,7 @@
 #include "avm2_fixture.hpp"
 #include "../src/avm2/bitmap_model_render.hpp"
 #include "../src/capi/model_preview_private.hpp"
+#include "../src/capi/preview_bounds.hpp"
 #include "../src/standard/bitmap_state.hpp"
 #include "../src/standard/bitmap_preview_model.hpp"
 #ifdef FVM_MODEL_PREVIEW_MODELIO
@@ -178,6 +179,73 @@ bool stl_limits(FVM_Context &context, FVM_BitmapState &bitmap)
 }
 
 
+/* [GC:] EN: Compare every pixel of two joined facets with and without
+ * the optional map. Rotate and change scale between draws. Corner order,
+ * face normals, charged work and the non-indexed fallback must be stable.
+ * RU: Сравнить пиксели двух смежных граней с картой и без неё. Между
+ * кадрами сменить ракурс и масштаб. Сверить порядок, нормали и работу. */
+bool compare_projections(FVM_Context &context, FVM_Object &image, int policy)
+{
+    CHECK(fvm_stage3d_set_renderer(&context,policy) == FVM_OK);
+    FVM_BitmapState *bitmap = fvm_bitmap_pixels(&image);
+    Bytes data = stl_fixture(2);
+    const float second[] = {-1,-1,0,1,1,0,-1,1,0.5f};
+    Bytes payload;
+    for (unsigned int i = 0; i < 9; ++i)
+    {
+        uint32_t bits = 0;
+        std::memcpy(&bits,second+i,sizeof(bits));
+        word(payload,bits);
+    }
+    std::memcpy(&data[84+50+12],&payload[0],payload.size());
+    const size_t base = 2*sizeof(modelio_stl_triangle)+6*(sizeof(FvmPreviewPoint)+sizeof(FvmPreviewVertex));
+    const size_t extra = 6*(2*sizeof(uint16_t)+sizeof(FvmPreviewProjected));
+    Bytes frames[4];
+    unsigned long cost[4];
+    for (unsigned int indexed = 0; indexed < 2; ++indexed)
+    {
+        CHECK(fvm_preview_import_stl(context,*bitmap,&data[0],data.size(),0x83aacc,
+            base+extra-1+indexed) == FVM_OK);
+        CHECK(bitmap->preview_projection.size() == (indexed ? 4U : 0U));
+        CHECK(bitmap->preview_vertices[0].normal[2] != bitmap->preview_vertices[3].normal[2]);
+        if (indexed)
+        {
+            CHECK(bitmap->preview_corner_points[0] == bitmap->preview_corner_points[3]);
+            CHECK(bitmap->preview_corner_points[2] == bitmap->preview_corner_points[4]);
+        }
+        for (unsigned int i = 0; i < 4; ++i)
+        {
+            FVM_ExecutionWorkScope work(&context);
+            const double values[] = {-35.0+i*22,15.0-i*7,23.0+i,32,32};
+            FvmPreviewCamera camera;
+            FVM_Value path;
+            CHECK(fvm_preview::make_camera(values,camera));
+            CHECK(fvm_avm2::draw_preview_model(image,camera,i >= 2,work,path,true) == FVM_OK);
+            CHECK(policy == FVM_STAGE3D_CPU ? path.number == 1 : path.number >= 2);
+            const unsigned char *pixels = bitmap->pixels.begin();
+            if (!indexed)
+            {
+                frames[i] = Bytes(pixels,pixels+bitmap->pixels.size());
+                cost[i] = context.avm1_steps;
+            }
+            else
+            {
+                CHECK(!std::memcmp(&frames[i][0],pixels,frames[i].size()) && cost[i] == context.avm1_steps);
+                const size_t first = bitmap->preview_first_corners[0];
+                double expected[3];
+                fvm_preview::project(camera,bitmap->preview_vertices[first],expected);
+                for (unsigned int j = 0; j < 3; ++j)
+                {
+                    CHECK(bitmap->preview_projection[0].values[j] == expected[j]);
+                }
+            }
+        }
+    }
+    CHECK(frames[0] != frames[1] && frames[2] != frames[3]);
+    return true;
+}
+
+
 /* [GC:] EN: Check complete publication, cursor-free retry at the exact
  * execution threshold, scratch reuse and an offscreen clear on the rooted
  * GLB image with CPU policy. Always restore the runtime budget after a call.
@@ -312,6 +380,11 @@ bool run(FVM_Context &context, FVM_Context &other)
     CHECK(fvm_preview_import_glb(context,*state,&glb[0],glb.size(),1,0,budget,false) == FVM_INVALID_ARGUMENT);
     CHECK(active && state->preview_revision == active && state->preview_vertices.size() == 12);
     CHECK(stl_limits(context,*state));
+    CHECK(compare_projections(context,*image.object,FVM_STAGE3D_CPU));
+    if (info.gles)
+    {
+        CHECK(compare_projections(context,*image.object,FVM_STAGE3D_ALLOW_SOFTWARE_GL));
+    }
     CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),1,0,budget) == FVM_OK);
     CHECK(state->preview_vertices.empty() && state->preview_projection.empty() && !state->preview_revision);
     return true;

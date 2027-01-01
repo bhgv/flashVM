@@ -1,5 +1,7 @@
 # Component limit register
 
+[Shared point projections for CPU and GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Binary STL indexing allows two uint16 values and one double triple per corner within the same import budget. Smaller headroom selects the expanded path. [Boundary frame comparisons](../flashVM/tests/model_preview_glb.cpp).
+
 [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#bytearray) charges each new codec result length against 64 MiB per callback or a smaller nonzero VM limit. [Exact and one-byte-short checks](../flashVM/tests/fre_method_codec.inc).
 
 [Binary STL in the IDE](../ide/tutorials/viewer-3d-stl.md) Exact length 84 + 50 × N bytes for 1–4096 facets. [VFS](../ide/dis/app/desktop-viewer-files.b) caps reads at 204884 bytes. [Import](../flashVM/src/capi/model_preview.cpp) counts facets, points and expanded vertices with the decoded file against the existing 8388608-byte player limit. [Boundary tests](../flashVM/tests/model_preview_glb.cpp).

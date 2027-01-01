@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+[Общие проекции вершин для CPU и GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md). На угол двоичного STL запрашиваются дополнительно два uint16 и одна тройка double в пределах прежнего бюджета импорта. При нехватке остатка используется развёрнутый путь. [Сравнение кадров на границе](../flashVM/tests/model_preview_glb.cpp).
+
 [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bytearray) учитывает длину каждого нового результата кодека в пределах 64 МиБ на вызов или меньшего ненулевого ограничения VM. [Проверка точного бюджета и нехватки одного байта](../flashVM/tests/fre_method_codec.inc).
 
 [Двоичный STL в IDE](../ide/tutorials/viewer-3d-stl.ru.md) Размер равен 84 + 50 × N байт при 1–4096 гранях. В [VFS](../ide/dis/app/desktop-viewer-files.b) предел 204884 байта. [Импорт](../flashVM/src/capi/model_preview.cpp) учитывает список граней, точки и углы в прежнем лимите плеера 8388608 байт вместе с декодированным файлом. [Тесты границ](../flashVM/tests/model_preview_glb.cpp).

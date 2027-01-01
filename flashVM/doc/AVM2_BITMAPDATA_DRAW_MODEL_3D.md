@@ -1,5 +1,7 @@
 # BitmapData.drawModel3D
 
+Since 0.3015 CPU fill shares the point map used for GLES admission and wireframe. CPU fallback after a rejected GLES draw reuses projections within that call. Every new frame recomputes camera coordinates. [Binary STL](../../ide/tutorials/viewer-3d-stl.md) groups exactly equal retained XYZ positions without tolerance. Face normals and colors stay independent. The map is kept when it saves at least one quarter of projections. Tight import budgets keep the expanded path. The [test](../tests/model_preview_glb.cpp) compares pixels and execution work at two solid and two wireframe angles.
+
 [GLB in the IDE with StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.md)
 
 [Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md)

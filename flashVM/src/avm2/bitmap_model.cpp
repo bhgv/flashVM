@@ -40,12 +40,21 @@ using fvm_preview::samples;
 
 
 /* EN: Pack projected native triangles for the existing reference renderer.
- * This path is used only if the fixed GLES draw is not available.
- * RU: Упаковать нативные треугольники для эталонного рендерера при отказе GLES. */
+ * With projected, admission filled this camera's scratch earlier in the
+ * same call. Keep color and lighting per face and charge the original work.
+ * RU: Упаковать треугольники для эталонного рендерера. При projected проверка
+ * уже заполнила буфер для этой камеры в том же вызове. Сохранить освещение
+ * и цвет каждой грани и исходную стоимость работы. */
 FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
-    const FvmPreviewCamera &camera, FVM_ExecutionWorkScope &work)
+    const FvmPreviewCamera &camera, FVM_ExecutionWorkScope &work, bool projected)
 {
     const size_t count = bitmap.preview_vertices.size();
+    const bool indexed = !bitmap.preview_projection.empty();
+    if (indexed && !projected)
+    {
+        fvm_preview::project_indexed(camera,bitmap.preview_vertices.begin(),
+            bitmap.preview_first_corners.begin(),bitmap.preview_projection.size(),bitmap.preview_projection.begin());
+    }
     fvm_detail::vector<unsigned char> packed(count * FVM_MESH_STRIDE);
     fvm_detail::vector<unsigned char> indices(count * 2U);
     for (size_t i = 0; i < count; i += 3)
@@ -58,7 +67,15 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
         unsigned long rgb = 0;
         for (unsigned int j = 0; j < 3; ++j)
         {
-            project(camera, bitmap.preview_vertices[i+j], row+j*3U);
+            if (indexed)
+            {
+                const double *point = bitmap.preview_projection[bitmap.preview_corner_points[i+j]].values;
+                std::copy(point,point+3,row+j*3U);
+            }
+            else
+            {
+                project(camera, bitmap.preview_vertices[i+j], row+j*3U);
+            }
             rgb = rgb*256UL + static_cast<unsigned long>(std::floor(corner.color[j]*light));
             indices[2U*(i+j)] = static_cast<unsigned char>(i+j);
             indices[2U*(i+j)+1U] = static_cast<unsigned char>((i+j) >> 8);
@@ -264,6 +281,7 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
     }
     FVM_GraphicsDevice *device = host.mesh;
     const unsigned long before = device->renderer.gles_draws;
+    bool projected = false;
     if (device->renderer.gles || (wire && cpu_wire))
     {
         FvmPreviewRect region = {0,0,0,0};
@@ -273,6 +291,7 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
                 bitmap->preview_corner_points.begin(), bitmap->preview_first_corners.begin(),
                 bitmap->preview_projection.size(), bitmap->preview_projection.begin(),
                 bitmap->width, bitmap->height, wire, region);
+        projected = !bitmap->preview_projection.empty();
         if (bound <= FVM_GRAPHICS_DRAW_MAX_SAMPLES)
         {
             /* EN: A bounded driver draw writes private scratch. Charge before
@@ -322,7 +341,7 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
     {
         return FVM_OK;
     }
-    result = reference(host, *bitmap, camera, work);
+    result = reference(host, *bitmap, camera, work, projected);
     if (result != FVM_OK)
     {
         return result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED ? FVM_OK : result;

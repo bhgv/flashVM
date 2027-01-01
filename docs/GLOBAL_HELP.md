@@ -1,5 +1,7 @@
 # Global project help
 
+[Shared point projections for CPU and GLES](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md)
+
 ByteArray character sets from extensions via [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#bytearray)
 
 ByteArray compression from extensions via [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#bytearray)

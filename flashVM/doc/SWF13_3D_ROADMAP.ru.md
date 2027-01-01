@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3015 · R17.** [Общие проекции вершин для CPU и GLES](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md). Для двоичного STL построение карты не меняет нормали и порядок граней.
+
 **0.3014 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#bytearray) поддерживает 29 методов ByteArray. Добавлены readMultiByte, writeMultiByte и toString.
 
 **0.3011 · R17.** [Двоичный STL в IDE](../../ide/tutorials/viewer-3d-stl.ru.md) Общий диалог, миниатюры, CPU и GLES. Проверка на физическом GPU открыта.
