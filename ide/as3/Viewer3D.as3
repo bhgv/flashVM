@@ -12,6 +12,7 @@ package desktop {
     // RU: Отделить просмотр от редактора. Исходный буфер остаётся без изменений.
     public final class Viewer3D extends Sprite {
         private var shownPlaying:Boolean = false; // EN/RU: Last control state / вид кнопки.
+        private var selectingMotion:Boolean = false; // EN/RU: Motion picker / выбор анимации.
         private var motion:* = new ViewerMotion3D(); // EN/RU: Clip clock / часы клипа.
         private var picker:* = null; // EN/RU: Workspace file chooser / диалог VFS.
         private var filename:String = ""; // EN/RU: Displayed model name / имя модели.
@@ -182,7 +183,7 @@ package desktop {
             }
             var name:String = path.substr(path.lastIndexOf("/") + 1);
             var ext:String = name.substr(name.length-4).toLowerCase();
-            if (ext == ".bvh" || ext == ".bhv" || ext == ".bip") {
+            if (this.selectingMotion || ext == ".bvh" || ext == ".bhv" || ext == ".bip") {
                 return this.attachMotion(name,text,ext);
             }
             return this.replaceModel(text,name,2);
@@ -287,6 +288,7 @@ package desktop {
                 if (mesh is RigMesh3D && index == 11) {
                     motion.pauseClock();
                     this.paint();
+                    this.selectingMotion = true;
                     picker.open(this.ru,0,"",true);
                 } else if (index == 12) {
                     motion.toggle(mesh);
@@ -299,6 +301,7 @@ package desktop {
                 if (index == 0) {
                     motion.pauseClock();
                     this.paint();
+                    this.selectingMotion = false;
                     picker.open(this.ru);
                 } else if (mesh is RigMesh3D) {
                     if (index == 1) { motion.pauseClock(); mesh.resetPose(); }

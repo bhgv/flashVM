@@ -1,0 +1,135 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Strict SMD vertex and independent local animation decoding.
+ * RU: Строгий разбор вершин SMD и отдельной локальной анимации.
+ */
+package desktop {
+
+
+    // EN: Stateless operations on a caller-owned candidate. No partial publication.
+    // RU: Операции над кандидатом вызывающего потока; без частичной публикации.
+    public final class SmdRig3D {
+
+
+        // EN: Decode fields for one vertex; append a position and weights only on
+        // success, validating indices against joints. The caller owns all arrays.
+        // RU: Разобрать поля вершины; добавлять позицию и веса только при успехе.
+        // Проверить индексы по joints; массивы принадлежат вызывающему.
+        public static function vertex(fields:*,joints:*,rest:*,weights:*):Boolean {
+            var links:* = [];
+            var bone:Number = Number(fields[0]);
+            var p:* = RigPose3D.xyz(fields,1);
+            var count:Number = 0;
+            var sum:Number = 0;
+            var weight:Number = 0;
+            var influence:Number = 0;
+            if (fields.length < 9 || bone < 0 || bone >= joints.length || Math.floor(bone) != bone ||
+                p == null) {
+                return false;
+            }
+            for (var k:Number = 4; k < 9; k = k + 1) {
+                if (!(Math.abs(Number(fields[k])) <= 1000000)) {
+                    return false;
+                }
+            }
+            if (fields.length == 9) {
+                links = [bone,1];
+            } else {
+                count = Number(fields[9]);
+                if (Math.floor(count) != count || count < 0 || count > 4 || fields.length != 10+2*count) {
+                    return false;
+                }
+                for (k = 0; k < count; k = k + 1) {
+                    influence = Number(fields[10+2*k]);
+                    weight = Number(fields[11+2*k]);
+                    if (Math.floor(influence) != influence || influence < 0 || influence >= joints.length ||
+                        !(weight >= 0 && weight <= 1)) { return false; }
+                    links.push(influence, weight);
+                    sum = sum + weight;
+                }
+                if (sum > 1.00001) {
+                    return false;
+                }
+                if (sum < 1) {
+                    links.push(bone,1-sum);
+                }
+            }
+            rest.push(p);
+            weights.push(links);
+            return true;
+        }
+
+
+        // EN: Read animation-only SMD version 1. Bone IDs, names and parent indices
+        // must agree with joints; normalization is the mesh's source center/radius.
+        // Return a private complete pose clip with seconds (nominal 30 Hz), or null.
+        // RU: Читать SMD 1 только с движением. ID, имена и родители должны совпадать
+        // с joints; normalization — исходные центр/радиус сетки. Вернуть полный
+        // независимый клип в секундах (условно 30 Гц), иначе null.
+        public static function motion(text:String,joints:*,normalization:*):* {
+            if (text.length > 2097152 || joints.length == 0) {
+                return null;
+            }
+            var rows:* = text.split("\n");
+            var clip:* = new RigPose3D();
+            var nodes:* = [];
+            var section:Number = 0;
+            var fields:* = null;
+            var first:String = "";
+            var index:Number = 0;
+            for (var i:Number=0;i<rows.length;i=i+1) {
+                fields = Mesh3D.words(rows[i]);
+                if (!fields.length) {
+                    continue;
+                }
+                first = fields[0];
+                if (section == 0 && fields.length == 2 && first == "version" && fields[1] == "1") {
+                    section = 1;
+                } else if (section == 1 && fields.length == 1 && first == "nodes") {
+                    section = 2;
+                } else if (section == 2 && fields.length == 1 && first == "end" && nodes.length == joints.length) {
+                    section = 3;
+                } else if (section == 2) {
+                    index = nodes.length;
+                    if (index >= joints.length || !RigPose3D.node(fields,nodes) ||
+                        nodes[index][0].toLowerCase() != joints[index][0].toLowerCase() ||
+                        nodes[index][1] != joints[index][1]) {
+                        return null;
+                    }
+                } else if (section == 3 && fields.length == 1 && first == "skeleton") {
+                    section = 4;
+                } else if ((section == 4 || section == 5) && first == "time") {
+                    if (!clip.begin(fields,joints.length)) {
+                        return null;
+                    }
+                    section = 5;
+                } else if (section == 5 && fields.length == 1 && first == "end" && clip.complete(joints.length)) {
+                    section = 6;
+                } else if (section == 5) {
+                    if (!clip.record(fields,joints.length)) {
+                        return null;
+                    }
+                } else {
+                    return null;
+                }
+            }
+            if (section != 6 || clip.frames.length < 2) {
+                return null;
+            }
+            clip.fit(normalization[0],normalization[1]);
+            var times:* = clip.times;
+            var frames:* = clip.frames;
+            var point:* = null;
+            var j:Number = 0;
+            for (i=0;i<times.length;i=i+1) {
+                for (j=0;j<joints.length;j=j+1) {
+                    point = frames[i][j][0];
+                    if (!(point[0]*point[0]+point[1]*point[1]+point[2]*point[2] <= 10000)) {
+                        return null;
+                    }
+                }
+                times[i] = times[i]/30;
+            }
+            return clip;
+        }
+    }
+}

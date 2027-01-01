@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3067 · IDE.** [SMD sequence clips](../ide/tutorials/viewer-motion.md). Attach a separate skeleton-only Valve SMD version 1 sequence with the target model’s original units and bind transforms, nominal 30Hz; the example generator emits SMD in addition to BVH.
+
 **0.3066 · x64.** [Register comparisons and direct property reads](../flashVM/doc/REGISTER_JIT_ROADMAP.md). [Pointer bounds tree, editor switching and mouse latency](../ide/as3/MEASURE.md).
 
 **0.3065 · IDE.** [Bulk VFS model replies](../ide/as3/FILE_DIALOG.md). Larger bounded reads and counted local handoff for model files; ordinary source editor records are unchanged.

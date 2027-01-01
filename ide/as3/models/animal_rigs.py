@@ -5,7 +5,7 @@
 """
 import math
 from itertools import product
-from rig_assets import weights, write_smd, write_bvh, subtract, normal
+from rig_assets import weights, write_smd, write_bvh, write_smd_motion, subtract, normal
 
 
 # EN/RU: Cube corners and a consistent six-tetrahedron partition / Углы куба и разбиение.
@@ -218,4 +218,6 @@ def generate(directory,pig,step):
     for kind in ("walk","sniff"):
         write_bvh(directory/f"{stem}-{kind}.bvh",bones,2,25,
                   lambda name,phase: animal_pose(kind,name,phase))
+        write_smd_motion(directory/f"{stem}-{kind}.smd",bones,2,
+                         lambda name,phase: animal_pose(kind,name,phase))
     print(stem,len(points),"vertices",len(faces),"triangles",len(bones),"bones",flush=True)

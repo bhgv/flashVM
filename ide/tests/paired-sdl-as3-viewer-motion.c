@@ -1,7 +1,7 @@
 /* Copyright (c) 2027 bhgv
- * EN: Live paired IDE test: load a mesh and independent BVH through the common chooser,
+ * EN: Live paired IDE test: load a mesh and independent motion through the common chooser,
  * play the clip and observe changing model pixels, then pause and close.
- * RU: Парный тест IDE: открыть сетку и отдельный BVH через общий диалог,
+ * RU: Парный тест IDE: открыть сетку и отдельное движение через общий диалог,
  * воспроизвести клип, проверить изменение пикселей модели, поставить паузу.
  */
 #include "paired-sdl-as3-input.h"
@@ -105,7 +105,7 @@ static void motion(SDL_Renderer *renderer)
         break;
     case 5:
         if (pixel(renderer,209,119) != 0xeaf0f6) { return; }
-        choose("/motion.bvh");
+        choose(getenv("FVM_TEST_ASSET_MOTION") ? getenv("FVM_TEST_ASSET_MOTION") : "/motion.bvh");
         break;
     case 6:
         if (pixel(renderer,209,119) == 0xeaf0f6 || pixel(renderer,230,141) != 0xf6f9fc) { return; }

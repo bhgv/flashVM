@@ -22,6 +22,7 @@ def main():
     parser.add_argument("--sample",choices=("woman","cow","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
+    parser.add_argument("--format",choices=("bvh","smd"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
     parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
@@ -58,13 +59,14 @@ def main():
                 shutil.copyfileobj(source,target)
         else:
             shutil.copyfile(mesh,workspace/"model.smd")
-        shutil.copyfile(samples/(args.sample+"-walk.bvh"),workspace/"motion.bvh")
+        motion = "motion."+args.format
+        shutil.copyfile(samples/(args.sample+"-walk."+args.format),workspace/motion)
         mode = "--"+args.mode
 
         # EN: Start the ordinary SDL player with its linked frame probe.
         # RU: Запустить обычный SDL-плеер со связанным тестом кадров.
         def player(connection):
-            environment = ["env"]
+            environment = ["env","FVM_TEST_ASSET_MOTION=/"+motion]
             if args.shot:
                 environment.append("FVM_TEST_ASSET_SHOT="+str(args.shot))
             if args.metrics:
@@ -80,7 +82,7 @@ def main():
         paired_exchange(workspace,player,desktop,
                         "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         ("PASS shared motion file dialog and playback",),timeout=args.timeout)
-        print("PASS",mode,args.sample,flush=True)
+        print("PASS",mode,args.sample,args.format,flush=True)
 
 
 if __name__ == "__main__":

@@ -63,7 +63,7 @@ package desktop {
             this.page = 10;
             this.recursive = false;
             this.editingMask = false;
-            this.pattern = motion ? "*.{bvh,bhv,bip}" : mode == 0 ? "*.{obj,stl,smd,glb,ply}" : mode == 18 ? "*.{png,jpg,jpeg,gif}" :
+            this.pattern = motion ? "*.{smd,bvh,bhv,bip}" : mode == 0 ? "*.{obj,stl,smd,glb,ply}" : mode == 18 ? "*.{png,jpg,jpeg,gif}" :
                 mode == 16 || mode == 17 ? "*.{as,as2}" : mode == 8 ? "*.swf" : "";
             var action:String = mode == 2 || mode == 17 ? (russian ? "Сохранить" : "Save") :
                 mode == 8 ? (russian ? "Экспорт" : "Export") : mode == 18 ? (russian ? "Импорт" : "Import") :

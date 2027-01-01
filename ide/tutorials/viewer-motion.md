@@ -1,4 +1,6 @@
-# Apply a separate BVH motion to the 3D viewer
+# Apply a separate BVH or SMD motion to the 3D viewer
+
+**SMD sequence clips (0.3067).** Choose an animation-only `.smd` through **Motion…**, not the ordinary Open Model command. The source must have version 1, nodes and skeleton sections, the same IDs, names (case-insensitive) and parents in the same order, a full time-zero pose, and at least two keys. Subsequent keys may inherit omitted joints. It uses the model’s original Z-up units, not BVH scale retargeting. The reader accepts at most 2 Mi AS3 string units, 64 joints, 256 keys, normalized local translations within radius 100 and no triangles/trailing records. Keys are interpreted as 30Hz. [Decoder](../as3/SmdRig3D.as3) · [Generated models and motion clips](../as3/models/README.md).
 
 [Русский](viewer-motion.ru.md) · [3D viewer](viewer-3d.md) · [Time interpolation](viewer-3d-time.md)
 

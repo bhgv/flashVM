@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+Since 0.3067 each generated motion is available in both BVH and animation-only SMD 1. SMD clips use nominal 30 Hz and the exact joint IDs, source scale and hierarchy of each specific model; BVH clips retain their own 25 Hz timing.
+
 [Русский](README.ru.md) · [Viewer motion tutorial](../../tutorials/viewer-motion.md)
 
 The original small `woman.smd`, boat, beacon and brilliant remain available.

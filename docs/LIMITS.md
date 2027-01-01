@@ -1,5 +1,7 @@
 # Component limit register
 
+[Independent SMD sequences](../ide/as3/SmdRig3D.as3) accept 2 Mi AS3 string units, 64 joints, 256 increasing keys from zero, at least two keys and normalized local translation radius at most 100. Require identical name/ID/parent order and no triangles, with 30 keys per second.
+
 The [BVH motion decoder](../ide/as3/BvhMotion3D.as3) bounds copied source at 2,097,152 AS3 string units, 64 joints, 2048 frames and 32,768 total joint samples. Frame Time is 0.0001–10 s, scalar magnitude ≤1,000,000, normalized local translations within radius 100. Invalid data keeps the old model and clip. [Checks](../ide/tests/rig3d/DesktopView.as3).
 
 [DisVM Filebytes](../disVM/runtime/FILEBYTES.md) accepts up to 1536 input bytes per call and exactly 4 × ceil(n / 3) bytes of Base64 output. The IDE processes larger files in successive blocks within its existing signed array and message limits.

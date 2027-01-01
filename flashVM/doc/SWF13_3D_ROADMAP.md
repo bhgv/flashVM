@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3067 · IDE.** [SMD sequence clips](../../ide/tutorials/viewer-motion.md). Attach a separate skeleton-only Valve SMD version 1 sequence with the target model’s original units and bind transforms, nominal 30Hz; the example generator emits SMD in addition to BVH.
+
 **0.3065 · IDE.** [Bulk VFS model replies](../../ide/as3/FILE_DIALOG.md). Larger bounded reads and counted local handoff for model files; ordinary source editor records are unchanged.
 
 **0.3064 · IDE.** [Source-generated continuous quadrupeds and detailed human](../../ide/as3/models/README.md). Two independent BVH clips per rig; 109728-triangle stress variant and separate textured/rigged GLB exports.

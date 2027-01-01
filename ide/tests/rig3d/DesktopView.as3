@@ -325,6 +325,17 @@ package {
                 mesh.attachMotion("HIERARCHY ROOT wrong {OFFSET 0 0 0 CHANNELS 0} MOTION "+keys) + " " +
                 mesh.frameTime);
             trace("bvh reload " + mesh.attachMotion(hierarchy+keys) + " " + mesh.frameTime);
+            var smd:String = "version 1\nnodes\n0 \"root\" -1\n1 \"tip\" 0\nend\nskeleton\n" +
+                "time 0\n0 0 0 0 0 0 0\n1 1 0 0 0 0 0\ntime 15\n0 1 0 0 0 0 0\nend\n";
+            trace("smd load " + mesh.attachMotion(smd,true) + " " + mesh.frameCount + " " + mesh.duration);
+            mesh.selectTime(0.25);
+            mid = mesh.posedJoints;
+            trace("smd mid " + this.near([mid[0][0]-zero[0][0],mid[0][1]-zero[0][1],mid[0][2]-zero[0][2]],radius*0.5,0,0));
+            trace("smd reject " + mesh.attachMotion(smd+"triangles\n",true) + " " +
+                mesh.attachMotion("version 1\nnodes\n0 \"other\" -1\nend\n",true) + " " + mesh.frameTime);
+            var unbounded:String = "version 1\nnodes\n0 \"root\" -1\n1 \"tip\" 0\nend\nskeleton\n" +
+                "time 0\n0 0 0 0 0 0 0\n1 1 0 0 0 0 0\ntime 15\n0 100000 0 0 0 0 0\nend\n";
+            trace("smd range " + mesh.attachMotion(unbounded,true) + " " + mesh.frameTime);
         }
     }
 }

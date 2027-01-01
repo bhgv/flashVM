@@ -124,6 +124,30 @@ def write_bvh(path, bones, seconds, rate, callback):
     path.write_text("\n".join(lines)+"\n", encoding="ascii")
 
 
+# EN: Write animation-only SMD 1, using the same bind offsets as the model.
+# Samples are at the viewer's nominal 30Hz. Callback angles use Y-up degrees.
+# RU: Записать SMD 1 только с движением и исходными смещениями модели.
+# Частота 30 Гц; callback возвращает углы Y вверх в градусах.
+def write_smd_motion(path, bones, seconds, callback):
+    count = int(round(30*seconds))+1
+    with path.open("w",encoding="ascii",newline="\n") as out:
+        out.write("version 1\nnodes\n")
+        for i,(name,parent,_) in enumerate(bones):
+            out.write(f'{i} "{name}" {parent}\n')
+        out.write("end\nskeleton\n")
+        for f in range(count):
+            out.write(f"time {f}\n")
+            phase = 2*math.pi*f/(count-1)
+            for i,(name,parent,_) in enumerate(bones):
+                translation,angles = callback(name,phase)
+                t = offset(bones,i)
+                if parent < 0:
+                    t = tuple(a+b for a,b in zip(t,translation))
+                rot = tuple(math.radians(a) for a in xyz(angles))
+                out.write(f"{i} "+" ".join(map(number,xyz(t)+rot))+"\n")
+        out.write("end\n")
+
+
 # EN: Human clips share the original 17 joint names. Return local rotations
 # for a walk or arm wave and a small periodic root translation.
 # RU: Человеческие клипы используют исходные 17 имён. Локальные углы ходьбы
@@ -160,3 +184,5 @@ def human_clips(directory, prefix, bones):
     for kind in ("walk","wave"):
         write_bvh(directory/f"{prefix}-{kind}.bvh", bones, 2, 25,
                   lambda name, phase: human_pose(kind,name,phase))
+        write_smd_motion(directory/f"{prefix}-{kind}.smd",bones,2,
+                         lambda name,phase: human_pose(kind,name,phase))
