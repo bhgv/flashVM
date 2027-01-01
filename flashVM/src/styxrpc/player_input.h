@@ -86,6 +86,8 @@ typedef struct FVM_PairedInput
     int admitted; /* Owner has published verified touch capability. */
     FVM_PairedInputRoute route; /* Last applied source. */
     FVM_PairedInputRoute requested; /* Latest accepted controller request. */
+    unsigned granted_kinds; /* Immutable DVI1 launch ceiling / Предел DVI1 при запуске. */
+    unsigned requested_kinds; /* Committed only after retirement / Применить после отключения. */
     int switching; /* Both guest routes blocked until reset/retirement. */
     int switch_reset_done; /* Cancel dispatched once at this boundary. */
     unsigned long switch_epoch; /* Generation whose input is being withdrawn. */

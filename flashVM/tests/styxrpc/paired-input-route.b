@@ -112,6 +112,14 @@ init()
 {
     sys = load Sys Sys->PATH;
     await("flashvm", "local");
+    filtered := has(snapshot(), "input.disvm.grant=keyboard,mouse\n");
+    if (filtered) {
+        command("input disvm touch", 0);
+        command("input disvm keyboard,keyboard", 0);
+        command("input disvm ", 0);
+        command("input disvm keyboard,mouse,touch", 0);
+        check(has(snapshot(), "input.requested=flashvm\n"), "rejected request unchanged");
+    }
     command("input invalid", 0);
     command("input flashvm", 1);
     upload();
@@ -121,6 +129,25 @@ init()
     await("disvm", "ready");
     marker("first");
     command("pause", 1);
+    if (filtered) {
+        command("input disvm keyboard", 1);
+        command("input disvm keyboard,touch", 0);
+        await("disvm", "switching");
+        paused := snapshot();
+        check(has(paused, "input.disvm.kinds=keyboard,mouse\n") &&
+              has(paused, "input.disvm.requested=keyboard\n") &&
+              has(paused, "state=paused\n"), "paused kind fence");
+        command("start", 1);
+        await("disvm", "ready");
+        check(has(snapshot(), "input.disvm.kinds=keyboard\n"), "keyboard only");
+        command("input disvm keyboard", 1);
+        marker("second");
+        command("input flashvm", 1);
+        await("flashvm", "local");
+        sys->print("PASS input route round trip with live keyboard filter\n");
+        marker("done");
+        return;
+    }
     command("input flashvm", 1);
     await("disvm", "switching");
     text := snapshot();

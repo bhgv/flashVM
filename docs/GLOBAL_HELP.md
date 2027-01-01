@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3033 · R54.** [Live DisVM input filters](../flashVM/doc/STYX_RPC_PLAYER_INPUT.md). Switch the active keyboard, mouse and touch subset within the launch grant, including across pause and resume.
+
 **0.3032 · R17.** [Direct SDL presentation in the AS3 viewer](../flashVM/doc/MODEL_TEXTURE.md). A shared EGL context can put the mesh between the desktop and overlapping controls.
 
 **0.3031 · R17.** [Host-owned GLES3 render targets](../flashVM/doc/MODEL_TEXTURE.md). Draw into a bound texture without reading pixels or copying a second color image.

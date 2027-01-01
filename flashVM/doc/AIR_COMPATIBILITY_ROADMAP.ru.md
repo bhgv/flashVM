@@ -1,5 +1,7 @@
 # AIR и SWF 44–51: дорожная карта совместимости R49–R55
 
+**0.3033 · R54.** [Смена фильтра ввода DisVM](STYX_RPC_PLAYER_INPUT.ru.md). Выбор клавиатуры, мыши и касаний в пределах разрешённых при запуске устройств с учётом паузы и возобновления.
+
 **0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.
 
 **0.3028 · R54.** [Фильтр клавиатуры, мыши и касаний DisVM](STYX_RPC_PLAYER_INPUT.ru.md#фильтр-ввода-disvm).

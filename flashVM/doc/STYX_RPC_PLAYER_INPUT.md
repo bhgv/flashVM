@@ -44,6 +44,10 @@ The three kinds still switch together. Independent routes remain open.
 
 ## Filter DisVM input
 
+**0.3033.** Write `input disvm keyboard` or `input disvm mouse,touch` to a new control fid at offset zero. The [route controller](../src/styxrpc/player_input_route.c) accepts a nonempty subset of the launch filter. Plain `input disvm` restores the complete launch selection. `input flashvm` returns to local input. Both sources stay exclusive. Local devices are the default without a delegated input stream.
+
+The state fields `input.disvm.grant`, `input.disvm.requested` and `input.disvm.kinds` show the launch ceiling, pending selection and applied DisVM filter. A refused command preserves the previous request. A changed filter retires the old stream even if authority stays with DisVM. Held pointers are cancelled before the replacement is admitted. On pause the owner waits for resume before calling the guest. The [paired test](../tests/styxrpc/paired_input_route.py) with `--refilter` checks the fence on a real provider, including a rejected attempt to add touch and a keyboard-only second stream.
+
 To admit only keys and committed text from DisVM, set a filter at launch.
 
 ```sh

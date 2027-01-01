@@ -28,6 +28,11 @@ void fvm_paired_route_init(FVM_PairedInput *input, FVM_PairedView *view)
         route = input->source.data ? FVM_PAIRED_ROUTE_DISVM : FVM_PAIRED_ROUTE_FLASHVM;
     }
     input->route = input->requested = route;
+    if (input->source.data && !input->source.kinds)
+    {
+        input->source.kinds = FVM_PAIRED_KEYBOARD | FVM_PAIRED_MOUSE | FVM_PAIRED_TOUCH;
+    }
+    input->granted_kinds = input->requested_kinds = input->source.kinds;
     fvm_paired_view_input_route(view, route == FVM_PAIRED_ROUTE_DISVM, 0);
 }
 
@@ -42,10 +47,31 @@ int fvm_paired_route_request(FVM_PairedInput *input, const char *bytes, size_t s
     if (size == sizeof("input flashvm") - 1 && !memcmp(bytes, "input flashvm", size))
     {
         input->requested = FVM_PAIRED_ROUTE_FLASHVM;
+        input->requested_kinds = input->source.kinds;
         return 1;
     }
-    if (size == sizeof("input disvm") - 1 && !memcmp(bytes, "input disvm", size) && input->source.data)
+    if (input->source.data && size >= sizeof("input disvm") - 1 &&
+        !memcmp(bytes, "input disvm", sizeof("input disvm") - 1))
     {
+        unsigned kinds = input->granted_kinds;
+        if (size != sizeof("input disvm") - 1)
+        {
+            char list[sizeof("keyboard,mouse,touch")];
+            size_t length = size - sizeof("input disvm");
+            if (bytes[sizeof("input disvm") - 1] != ' ' || !length || length >= sizeof(list) ||
+                memchr(bytes + sizeof("input disvm"), 0, length))
+            {
+                return 0;
+            }
+            memcpy(list, bytes + sizeof("input disvm"), length);
+            list[length] = 0;
+            kinds = fvm_paired_input_kinds(list);
+            if (!kinds || (kinds & ~input->granted_kinds))
+            {
+                return 0;
+            }
+        }
+        input->requested_kinds = kinds;
         input->requested = FVM_PAIRED_ROUTE_DISVM;
         return 1;
     }
@@ -53,10 +79,40 @@ int fvm_paired_route_request(FVM_PairedInput *input, const char *bytes, size_t s
 }
 
 
+/* EN: Changing the filter on the same stream also retires held input.
+ * RU: Смена фильтра в том же потоке тоже снимает удержанные кнопки. */
+static int route_pending(const FVM_PairedInput *input)
+{
+    return input->requested != input->route || input->requested_kinds != input->source.kinds;
+}
+
+
+/* EN: Append a complete optional field in canonical order if it fits.
+ * RU: При наличии места добавить целое поле в фиксированном порядке. */
+static void append_kinds(char *bytes, size_t capacity, size_t *used, const char *name, unsigned kinds)
+{
+    int keyboard = (kinds & FVM_PAIRED_KEYBOARD) != 0;
+    int mouse = (kinds & FVM_PAIRED_MOUSE) != 0;
+    int touch = (kinds & FVM_PAIRED_TOUCH) != 0;
+    size_t left = capacity - *used;
+    int count = snprintf(bytes + *used, left, "input.disvm.%s=%s%s%s%s%s\n", name,
+        keyboard ? "keyboard" : "", keyboard && mouse ? "," : "", mouse ? "mouse" : "",
+        (keyboard || mouse) && touch ? "," : "", touch ? "touch" : "");
+    if (count > 0 && (size_t)count < left)
+    {
+        *used += (size_t)count;
+    }
+    else if (left)
+    {
+        bytes[*used] = 0;
+    }
+}
+
+
 /* EN/RU: Contract in player_input_route.h. / Контракт в player_input_route.h. */
 int fvm_paired_route_snapshot(const FVM_PairedInput *input, char *bytes, size_t capacity, size_t *used)
 {
-    const char *status = input->switching || input->requested != input->route ? "switching" :
+    const char *status = input->switching || route_pending(input) ? "switching" :
         input->route == FVM_PAIRED_ROUTE_FLASHVM ? "local" :
         input->unavailable ? "unavailable" :
         input->retiring ? "retiring" : input->admitted ? "ready" : "waiting";
@@ -70,26 +126,9 @@ int fvm_paired_route_snapshot(const FVM_PairedInput *input, char *bytes, size_t 
         return 1;
     }
     *used = (size_t)count;
-    /* EN: Append the static grant in canonical order if the old block fits with room to spare.
-     * RU: При наличии места после прежних полей дописать выданные виды в фиксированном порядке. */
-    {
-        unsigned mask = input->source.kinds;
-        int keyboard = input->source.data && (!mask || (mask & FVM_PAIRED_KEYBOARD));
-        int mouse = input->source.data && (!mask || (mask & FVM_PAIRED_MOUSE));
-        int touch = input->source.data && (!mask || (mask & FVM_PAIRED_TOUCH));
-        size_t left = capacity - *used;
-        count = snprintf(bytes + *used, left, "input.disvm.kinds=%s%s%s%s%s\n",
-            keyboard ? "keyboard" : "", keyboard && mouse ? "," : "", mouse ? "mouse" : "",
-            (keyboard || mouse) && touch ? "," : "", touch ? "touch" : "");
-        if (count > 0 && (size_t)count < left)
-        {
-            *used += (size_t)count;
-        }
-        else
-        {
-            bytes[*used] = 0;
-        }
-    }
+    append_kinds(bytes, capacity, used, "kinds", input->source.kinds);
+    append_kinds(bytes, capacity, used, "requested", input->requested_kinds);
+    append_kinds(bytes, capacity, used, "grant", input->granted_kinds);
     return 1;
 }
 
@@ -112,7 +151,7 @@ static FVM_Result cancel_route(FVM_Context *context, FVM_Object *root, void *dat
 FVM_Result fvm_paired_route_poll(FVM_PairedInput *input, FVM_PairedView *view,
     FVM_StyxRpcPlayback *playback, int *wait_ms, int *changed)
 {
-    if (!input->switching && input->requested != input->route)
+    if (!input->switching && route_pending(input))
     {
         input->switching = 1;
         input->switch_reset_done = 0;
@@ -166,6 +205,7 @@ FVM_Result fvm_paired_route_poll(FVM_PairedInput *input, FVM_PairedView *view,
         input->epoch = playback->scene_epoch;
         input->admitted = input->unavailable = input->reset_pending = 0;
         input->route = input->requested;
+        input->source.kinds = input->requested_kinds;
         input->switching = 0;
         fvm_paired_view_input_route(view, input->route == FVM_PAIRED_ROUTE_DISVM, 0);
         *wait_ms = 0;

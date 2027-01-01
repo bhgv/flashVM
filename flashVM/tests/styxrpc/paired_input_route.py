@@ -35,6 +35,7 @@ def main():
         parser.add_argument("--" + name, required=True, type=Path)
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--window", action="store_true")
+    parser.add_argument("--refilter", action="store_true")
     args = parser.parse_args()
     mode = "--jit" if args.jit else "--no-jit"
     source = Path(__file__).resolve().parent
@@ -66,6 +67,8 @@ def main():
             processes.append(terminal)
             input_fd.close()
             grant = ["--input", "terminal-input/input", "terminal-input/inputctl", "0"]
+            if args.refilter:
+                grant.extend(["--disvm-input-kinds", "mouse,keyboard"])
             route = ["--input-route", "flashvm"]
             player = subprocess.Popen([player_path, "--fd", str(player_fd.fileno()), mode,
                                        *(route + grant if args.jit else grant + route),
@@ -97,7 +100,7 @@ def main():
                 output = await_count(player, output, b"PROBE SDL blocked input queued")
             (root / "first").touch()
             output = await_count(player, output, b"ROUTE-CANCEL", 2)
-            if args.window:
+            if args.window and not args.refilter:
                 (root / "inject-local2").touch()
                 output = await_count(player, output, b"ROUTE-keyUp-78")
                 output = await_count(player, output, b"ROUTE-middleMouseUp")
@@ -105,7 +108,8 @@ def main():
             (root / "localagain").touch()
             output = await_count(player, output, b"ROUTE-keyDown-68")
             (root / "second").touch()
-            output = await_count(player, output, b"ROUTE-CANCEL", 4)
+            if not args.refilter:
+                output = await_count(player, output, b"ROUTE-CANCEL", 4)
             (root / "done").touch()
             dis_output = dis.communicate(timeout=6)[0]
             output += player.communicate(timeout=6)[0]
@@ -117,8 +121,13 @@ def main():
             expected = ["READY", "CANCEL", "keyDown-65", "keyUp-65", "middleMouseDown",
                         "keyDown-66", "CANCEL", "CANCEL", "keyDown-67", "keyUp-67",
                         "mouseDown", "keyDown-68", "CANCEL"]
+            if args.refilter:
+                if b"with live keyboard filter" not in dis_output:
+                    raise RuntimeError("missing live input filter handover")
+                expected = expected[:7] + ["keyDown-67", "keyUp-67", "keyDown-68"]
             if args.window:
                 expected[1:1] = ["keyDown-76", "middleMouseDown", "mouseDown"]
+            if args.window and not args.refilter:
                 expected[10:10] = ["keyDown-78", "keyUp-78", "middleMouseDown", "middleMouseUp",
                                    "mouseDown", "mouseUp", "click"]
             observed = [line[6:] for line in output.decode().splitlines() if line.startswith("ROUTE-")]

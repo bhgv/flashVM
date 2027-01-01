@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3033 · R54.** [Live DisVM input filters](STYX_RPC_PLAYER_INPUT.md). Switch the active keyboard, mouse and touch subset within the launch grant, including across pause and resume.
+
 **0.3029 · R55.** [Masked BitmapData bounds through FRE](FRECALLOBJECTMETHOD.md#bitmapdata). The getColorBoundsRect method returns an independent Rectangle.
 
 **0.3028 · R54.** [Filter keyboard, mouse and touch from DisVM](STYX_RPC_PLAYER_INPUT.md#filter-disvm-input).
