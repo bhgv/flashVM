@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[GLB in the IDE with StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.md)
+
 [BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)
 
 [Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md)

@@ -3,7 +3,9 @@
 Проверить редактор и просмотрщик с настоящей службой каталогов DisVM.
 """
 import argparse
+import subprocess
 import os
+import sys
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -17,6 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm", "player", "movie", "font"):
         parser.add_argument("--" + name, type=lambda s: Path(s).resolve(), required=True)
+    parser.add_argument("--glb", action="store_true", help="Also test the ModelIO-enabled player")
     args = parser.parse_args()
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -29,13 +32,13 @@ def main():
         shutil.copyfile(args.movie, assets / "desktop-view.swf")
         shutil.copyfile(args.font, assets / "fonts/default.ttf")
         for mode in ("--jit", "--no-jit"):
-            for kind in ("model", "editor"):
+            for kind in (("glb", "model", "editor") if args.glb else ("model", "editor")):
                 workspace = root / (kind + mode)
                 workspace.mkdir()
                 source = workspace / "probe-Я.as3"
                 source.write_text('trace("Открыт");\n', encoding="utf-8")
                 (workspace / "second.as3").write_text('trace("Second");\n', encoding="utf-8")
-                if kind == "model":
+                if kind != "editor":
                     (workspace / ".flashvm-as3-language").write_text("1")
                     for folder in ("Авиация", "Архив", "Детали", "Персонажи", "Сцены"):
                         (workspace / folder).mkdir()
@@ -44,8 +47,14 @@ def main():
                     for name in ("Лодка.obj", "Маяк.obj", "Парус.obj"):
                         shutil.copyfile(workspace / "boat.obj", workspace / name)
 
+                    if kind == "glb":
+                        (workspace / "boat.obj").unlink()
+                        (workspace / "brilliant.stl").unlink()
+                        subprocess.run([sys.executable, ROOT / "ide/build_glb_example.py",
+                                        workspace / "planet.GLB"], check=True)
+
                 def player(connection):
-                    prefix = ("env", "FVM_TEST_MODEL_PICKER=1") if kind == "model" else ()
+                    prefix = ("env", "FVM_TEST_MODEL_PICKER=" + kind) if kind != "editor" else ()
                     return (*prefix, args.player, *connection, mode, "--window")
 
                 def desktop(connection):

@@ -11,7 +11,8 @@ package desktop {
         // RU: Передать один запрос без идентификатора редактора. Ответ владеет копией
         // страницы или текста. Блокирующий обмен и порт принадлежат этому потоку.
         public static asinc function run(reply:*, reading:Boolean, path:String, offset:Number):void {
-            var operation:String = reading ? "Q" : "D";
+            var ext:String = path.substr(path.length-4).toLowerCase();
+            var operation:String = reading ? (ext == ".glb" ? "B" : "Q") : "D";
             var header:String = operation + "0000000000000000" + SourceExchange.word(offset) + "0000000000000000";
             var response:String = SourceExchange.exchange(header, path, "/ide-source");
             reply.send(response.charAt(0) == "k" ? response.substr(41) : "!");

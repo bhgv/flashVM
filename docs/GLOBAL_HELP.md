@@ -1,5 +1,7 @@
 # Global project help
 
+[GLB in the IDE with StyxTerminal.previewGLB](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md)
+
 [Shared IDE and player file dialog](../ide/as3/FILE_DIALOG.md)
 
 [BitmapData.drawModelWire3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)

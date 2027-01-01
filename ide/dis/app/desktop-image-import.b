@@ -22,38 +22,6 @@ bindimageimport(desktop: ref DesktopState, target: string)
     desktop.modal = desktop.desk->ImageImportModal;
 }
 
-# EN: Encode the checked bytes in one allocation for the canonical library record.
-# RU: Закодировать проверенные байты в одном буфере для записи библиотеки.
-librarybase64(bytes: array of byte): string
-{
-    digits := array of byte "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    result := array[((len bytes+2)/3)*4] of byte;
-    out := 0;
-    for (i := 0; i < len bytes; i += 3) {
-        first := int bytes[i];
-        second := 0;
-        third := 0;
-        if (i+1 < len bytes) {
-            second = int bytes[i+1];
-        }
-        if (i+2 < len bytes) {
-            third = int bytes[i+2];
-        }
-        result[out++] = digits[first >> 2];
-        result[out++] = digits[((first & 3) << 4) | (second >> 4)];
-        result[out] = byte '=';
-        result[out+1] = byte '=';
-        if (i+1 < len bytes) {
-            result[out] = digits[((second & 15) << 2) | (third >> 6)];
-        }
-        if (i+2 < len bytes) {
-            result[out+1] = digits[third & 63];
-        }
-        out += 2;
-    }
-    return string result;
-}
-
 # EN: Read once through the workspace and reuse the native decoder to verify pixels and dimensions.
 # RU: Один раз прочитать файл из рабочей области и проверить пиксели и размеры штатным декодером.
 importsceneimage(desktop: ref DesktopState, path: string): string

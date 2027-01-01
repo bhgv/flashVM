@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[GLB в IDE через StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.ru.md)
+
 [BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md)
 
 [Прямой вывод 3D в общую текстуру GLES3](MODEL_TEXTURE.ru.md)

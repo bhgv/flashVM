@@ -26,6 +26,15 @@ init(nil: ref Draw->Context, nil: list of string)
     if (files == nil) {
         raise "fail: file module";
     }
+    binary := viewerbinary(sys, files, "@BASE@/limit.glb");
+    if (len binary != 1048577 || binary[:5] != "kAP+A" || binary[len binary-4:] != "AP+A" ||
+        viewerbinary(sys, files, "@BASE@/over.glb") != "!" ||
+        viewerbinary(sys, files, "@BASE@/short.glb") != "kAP8=" ||
+        viewerbinary(sys, files, "@BASE@/../short.glb") != "!" ||
+        viewerbinary(sys, files, "@MODEL_DIR@") != "!") {
+        raise "fail: binary snapshot limit or encoding";
+    }
+    sys->print("PASS binary VFS snapshot, exact limit and one byte over\n");
     for (order := 0; order < 9; order++) {
         query := "@" + string order + "\n@BASE@/ranked";
         if (order == 8) {

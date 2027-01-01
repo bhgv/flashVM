@@ -1,5 +1,7 @@
 # BitmapData.drawModel3D
 
+[GLB in the IDE with StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.md)
+
 [Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md)
 
 [Русский](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md) · [API](API_INDEX.md) · [setModel3D](AVM2_BITMAPDATA_SET_MODEL_3D.md)

@@ -62,6 +62,9 @@ def main():
     with TemporaryDirectory(prefix="viewer-files-") as tmp:
         base = Path(tmp)
         ranked_pages(base)
+        (base / "limit.glb").write_bytes(b"\x00\xff\x80" * 262144)
+        (base / "over.glb").write_bytes(b"x" * 786433)
+        (base / "short.glb").write_bytes(b"\x00\xff")
         models = base / "models"
         models.mkdir()
         for filename in ("woman.smd", "brilliant.stl", "boat.obj"):

@@ -30,6 +30,17 @@ FVM_Result fvm_styxrpc_player_terminal_event(FVM_Context *, FVM_Object *root, FV
 extern "C" {
 #endif
 
+
+/* [GC:] EN: Import a VFS snapshot from the paired root. Borrow the receiver,
+ * argc arguments (bitmap, Base64) and unused state. Return a face count in
+ * out or zero on refusal. Only the movie owner may run the synchronous call.
+ * RU: Импортировать снимок VFS из корневого фильма. Заимствовать получателя,
+ * argc аргументов (bitmap, Base64) и неиспользуемый state. В out записать
+ * число граней либо ноль при отказе. Синхронно в потоке владельца фильма. */
+FVM_Result fvm_styxrpc_player_preview_glb(FVM_Context *context, FVM_Object *receiver,
+    unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
+
+
 /* EN: Verify a borrowed function belongs to the current AVM2 owner.
  * RU: Проверить принадлежность заимствованной функции владельцу AVM2. */
 int fvm_styxrpc_player_avm2_callback(FVM_Context *, const FVM_Value *callback);

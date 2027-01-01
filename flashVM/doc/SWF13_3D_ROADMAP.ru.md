@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3004 · R17.** [GLB в IDE через StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.ru.md). Общий диалог AS3, бинарный снимок VFS и пример планеты. Остались материалы, анимация и внешние ресурсы.
+
 **0.3001** · [Общий файловый диалог IDE и плеера](../../ide/as3/FILE_DIALOG.ru.md)
 
 **0.2997 · R17.** [BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md) в SWF-просмотрщике с каркасом GLES3 или CPU и измерением поворота маяка.

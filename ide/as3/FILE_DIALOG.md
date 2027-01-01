@@ -1,5 +1,7 @@
 # Shared file dialog
 
+[GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
+
 [Русский](FILE_DIALOG.ru.md) · [IDE](README.md) · [3D viewer](../tutorials/viewer-3d.md) · [Linux player](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.md)
 
 Press **Ctrl+O** to open or **Ctrl+Shift+S** to save under a different name. In **Files → 3D viewer**, press **Open…**. Both routes use the same [FileDialog](FileDialog.as3). Image import, SWF export, frame script load and save also use this control. AVM1 and AVM2 movies using FileReference with the default Linux adapter see the same component.
@@ -14,7 +16,7 @@ Press **Ctrl+O** to open or **Ctrl+Shift+S** to save under a different name. In 
 
 | IDE example | Matches |
 | --- | --- |
-| `*.{obj,stl,smd}` | All three model formats |
+| `*.{obj,stl,smd,glb}` | All four model formats |
 | `/models/boat?.obj` | One character between boat and the dot |
 | `/art/part[1-3]/*.{png,jpg}` | Images in three directories |
 | `/src/**/*.as[23]` | Scripts in src and its descendants |

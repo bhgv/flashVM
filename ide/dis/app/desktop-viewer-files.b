@@ -5,6 +5,7 @@
 ViewerPage: con 10; # Entries visible at once / Записей на странице.
 ViewerMaxOffset: con 65536; # Directory cursor bound in entries / Предел смещения в записях.
 ViewerMaxBatches: con 1024; # Bounded directory read attempts / Число порций чтения каталога.
+ViewerBinaryLimit: con 786432; # 512 Base64 fragments / 512 порций Base64.
 ViewerMaxBytes: con 131072; # 32 Ki UTF-16 units with room for UTF-8 / Бюджет UTF-8.
 
 
@@ -102,4 +103,58 @@ viewerread(sys: Sys, files: Idefileops, path: string): string
         return "!";
     }
     return "k" + contents;
+}
+
+
+# EN: Encode the checked bytes in one allocation for the canonical library record.
+# RU: Закодировать проверенные байты в одном буфере для записи библиотеки.
+librarybase64(bytes: array of byte): string
+{
+    digits := array of byte "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    result := array[((len bytes+2)/3)*4] of byte;
+    out := 0;
+    for (i := 0; i < len bytes; i += 3) {
+        first := int bytes[i];
+        second := 0;
+        third := 0;
+        if (i+1 < len bytes) {
+            second = int bytes[i+1];
+        }
+        if (i+2 < len bytes) {
+            third = int bytes[i+2];
+        }
+        result[out++] = digits[first >> 2];
+        result[out++] = digits[((first & 3) << 4) | (second >> 4)];
+        result[out] = byte '=';
+        result[out+1] = byte '=';
+        if (i+1 < len bytes) {
+            result[out] = digits[((second & 15) << 2) | (third >> 6)];
+        }
+        if (i+2 < len bytes) {
+            result[out+1] = digits[third & 63];
+        }
+        out += 2;
+    }
+    return string result;
+}
+
+
+# EN: Read one complete ordinary VFS file. Return k and its binary-safe
+# payload through the text port or ! on refusal. The file stays unchanged.
+# RU: Прочитать обычный файл VFS целиком. Вернуть k с данными в текстовом
+# канале или ! при отказе. Содержимое файла не изменяется.
+viewerbinary(sys: Sys, files: Idefileops, path: string): string
+{
+    if (!chooserpath(path) || path == "/" || files == nil) {
+        return "!";
+    }
+    (status, info) := sys->stat(path);
+    if (status < 0 || (info.mode & Sys->DMDIR) || info.length > big ViewerBinaryLimit) {
+        return "!";
+    }
+    (result, data) := files->readbytes(sys, path, ViewerBinaryLimit);
+    if (result != Idefileops->Ok || len data == 0) {
+        return "!";
+    }
+    return "k" + librarybase64(data);
 }

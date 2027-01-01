@@ -157,7 +157,7 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
         {"repaintCameraPane", 1}, {"repaintRetainedPanes", 1}, {"stampProjectRows", 2},
         {"stampSourceGutter", 2}, {"setPointerBounds", 5},
         {"pointMoviePreview", 4}, {"moviePreviewClock", 0},
-        {"editorClipboard", 1}, {"readHelpFile", 1},
+        {"previewGLB", 2}, {"editorClipboard", 1}, {"readHelpFile", 1},
         {"readCrashReport", 0}, {"dismissCrashReport", 1}, {"readCrashSource", 2}, {"resolveCrashNativeFrame", 2},
         {"transcodeSourceHex", 2}};
     const size_t terminal_arity = extension_arity(name, terminal);

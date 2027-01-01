@@ -6,6 +6,10 @@
 #include "../avm2/bound_method.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../core/runtime.hpp"
+#include "../avm2/movie_security.hpp"
+#include "../capi/model_preview_private.hpp"
+#include "flashvm/binary_text.h"
+#include "flashvm/model_preview.h"
 #include <new>
 
 
@@ -34,4 +38,66 @@ extern "C" FVM_Result fvm_styxrpc_player_avm2_turn(FVM_Context *context, const F
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN/RU: See player_terminal.h. / См. player_terminal.h. */
+extern "C" FVM_Result fvm_styxrpc_player_preview_glb(FVM_Context *context, FVM_Object *,
+    unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
+{
+    const size_t max_input = 786432U; /* 512 source records / 512 порций источника. */
+    const size_t max_working = 8388608U; /* Combined scratch bytes / Общий буфер в байтах. */
+    fvm_value_number(out, 0);
+    if (argc != 2 || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
+        args[0].object->owner != context || args[1].type != FVM_VALUE_STRING ||
+        !context->avm2_calling_movie ||
+        context->avm2_calling_movie != fvm_avm2::display_security_movie(context->swf_root))
+    {
+        return FVM_OK;
+    }
+    const fvm_avm2::MovieSandbox origin = fvm_avm2::movie_sandbox(context);
+    if (origin != fvm_avm2::LegacyLocal && origin != fvm_avm2::LocalTrusted)
+    {
+        return FVM_OK;
+    }
+    FVM_BitmapState *bitmap = fvm_bitmap_pixels(args[0].object);
+    const size_t length = fvm_value_string_size(args+1);
+    if (!bitmap || bitmap->disposed || bitmap->deferred || !length || length > max_input/3U*4U)
+    {
+        return FVM_OK;
+    }
+    const size_t limit = context->runtime->config.memory_limit_bytes;
+    const size_t budget = limit && limit < max_working ? limit : max_working;
+    FVM_ExecutionWorkScope work(context);
+    FVM_Result charged = work.step(length);
+    if (charged != FVM_OK)
+    {
+        return charged;
+    }
+    size_t size = 0;
+    if (fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64,args[1].string,length,0,0,&size) != FVM_OK ||
+        size < 12U || size > max_input || size >= budget)
+    {
+        return FVM_OK;
+    }
+    try
+    {
+        fvm_detail::vector<unsigned char> data(size);
+        if (fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64,args[1].string,length,
+            data.begin(),data.size(),&size) != FVM_OK)
+        {
+            return FVM_OK;
+        }
+        const FVM_Result status = fvm_preview_import_glb(*context,*bitmap,data.begin(),size,
+            FVM_MODEL_PREVIEW_DEFAULT_SCENE,0x55c6cbUL,budget-size,false);
+        if (status == FVM_OK)
+        {
+            fvm_value_number(out,static_cast<double>(bitmap->preview_vertices.size()/3U));
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    return FVM_OK;
 }

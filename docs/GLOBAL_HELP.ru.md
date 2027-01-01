@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[GLB в IDE через StyxTerminal.previewGLB](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md)
+
 [Общий файловый диалог IDE и плеера](../ide/as3/FILE_DIALOG.ru.md)
 
 [BitmapData.drawModelWire3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md)

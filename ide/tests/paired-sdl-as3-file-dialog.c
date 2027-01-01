@@ -88,8 +88,35 @@ static void viewer(SDL_Renderer *renderer)
         click(740, 528);
         break;
     case 5:
+        if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "glb") == 0)
+        {
+            unsigned int center = pixel(renderer, 514, 322);
+            if ((center >> 16) < 44 || (center >> 16) > 85 ||
+                (center & 255) < 106 || (center & 255) > 203 ||
+                (center & 255) <= ((center >> 8) & 255))
+            {
+                return;
+            }
+            click(730,142);
+            break;
+        }
         if (pixel(renderer, 514, 281) != 0xd8a949) { return; }
         puts("PASS shared model file dialog");
+        close_native_window(renderer);
+        break;
+    case 6:
+        if ((pixel(renderer, 514, 322) >> 16) >= 44)
+        {
+            return;
+        }
+        click(730,142);
+        break;
+    case 7:
+        if ((pixel(renderer, 514, 322) >> 16) < 44)
+        {
+            return;
+        }
+        puts("PASS shared glb file dialog");
         close_native_window(renderer);
         break;
     default:

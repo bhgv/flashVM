@@ -3,15 +3,66 @@
  * RU: Хранить нативную модель до смены сетки или массива деформированных точек.
  */
 package desktop {
+    import flashvm.StyxTerminal;
+
+
     public final class MeshViewRenderer {
         private var points:* = null; // EN/RU: Uploaded point identity / загруженные точки.
         private var faces:* = null; // EN/RU: Uploaded face identity / загруженные грани.
+
+        public var binary:* = null; // EN/RU: Current native GLB token / объект нативной модели GLB.
+        public var count:Number = 0; // EN/RU: Displayed face count / число граней.
+        public var line:Number = 0; // EN/RU: Parse diagnostic / строка ошибки.
+
+
+        // EN: Parse a copied source or submit a GLB snapshot once to the paired
+        // host. Return the new mesh or null, retaining the old native identities
+        // on failure. Only standalone exercises accept unnamed OBJ input.
+        // RU: Разобрать копию текста либо передать снимок GLB хосту один раз.
+        // Вернуть новую сетку либо null, сохранив прежнюю модель при ошибке.
+        // Только отдельный пример принимает OBJ без расширения.
+        public function load(bitmap:*, text:String, name:String, standalone:Boolean):* {
+            var suffix:String = name.substr(name.length-4).toLowerCase();
+            var mesh:* = suffix == ".smd" ? new RigMesh3D() : new Mesh3D();
+            var valid:Boolean = false;
+            var port:* = null;
+            var total:Number = 0;
+            this.line = 0;
+            if (suffix == ".glb" && !standalone) {
+                port = StyxTerminal;
+                if (port == null || port.previewGLB == null) {
+                    return null;
+                }
+                total = port.previewGLB(bitmap,text);
+                if (!(total > 0)) {
+                    return null;
+                }
+                this.binary = mesh;
+                this.count = total;
+                this.points = null;
+                this.faces = null;
+                return mesh;
+            }
+            if (suffix == ".stl") {
+                valid = mesh.parseStl(text);
+            } else if (standalone || suffix == ".obj" || suffix == ".smd") {
+                valid = mesh.parse(text);
+            }
+            if (!valid) {
+                this.line = mesh.line;
+                return null;
+            }
+            this.binary = null;
+            this.count = mesh.faces.length;
+            return mesh;
+        }
+
 
         // EN: Render by updating five camera values only. A changed pose gets a new point array.
         // RU: Обновить лишь пять параметров камеры. Новая поза получает новый массив точек.
         public function draw(bitmap:*, mesh:*, yaw:Number, pitch:Number, size:Number, panX:Number, panY:Number, wire:Boolean):Number {
             var path:Number = 0;
-            if (this.points !== mesh.points || this.faces !== mesh.faces) {
+            if (mesh !== this.binary && (this.points !== mesh.points || this.faces !== mesh.faces)) {
                 if (!bitmap.setModel3D(mesh.points, mesh.faces)) {
                     if (wire) {
                         return 0;
@@ -27,7 +78,7 @@ package desktop {
                 return bitmap.drawModelWire3D(camera);
             }
             path = bitmap.drawModel3D(camera);
-            if (path == 0) {
+            if (path == 0 && mesh !== this.binary) {
                 return MeshProjection.raster(bitmap, mesh.faces,
                     MeshProjection.project(mesh.points, yaw, pitch, size), panX-12, panY-54);
             }
@@ -38,6 +89,8 @@ package desktop {
         // RU: Освободить нативную геометрию и ссылки AS при закрытии просмотра.
         public function clear(bitmap:*):void {
             bitmap.setModel3D([], []);
+            this.binary = null;
+            this.count = 0;
             this.points = null;
             this.faces = null;
         }

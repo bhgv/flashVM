@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3004 · R17.** [GLB in the IDE with StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.md). Shared AS3 dialog, VFS snapshot and ringed planet example. Materials, animation and external resources remain open.
+
 **0.3001** · [Shared IDE and player file dialog](../../ide/as3/FILE_DIALOG.md)
 
 **0.2997 · R17.** [BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)in the SWF viewer with GLES3 or CPU lines and a beacon orbit measurement.

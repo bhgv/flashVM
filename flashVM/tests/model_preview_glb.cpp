@@ -6,6 +6,7 @@
  */
 #include "avm2_fixture.hpp"
 #include "../src/avm2/bitmap_model_render.hpp"
+#include "../src/capi/model_preview_private.hpp"
 #include "../src/standard/bitmap_state.hpp"
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/model_preview.h"
@@ -213,6 +214,9 @@ bool run(FVM_Context &context, FVM_Context &other)
         CHECK(render(context,*image.object,FVM_STAGE3D_ALLOW_SOFTWARE_GL,info.hardware ? 3 : 2));
         std::printf("GLB rendered with %s\n",info.renderer);
     }
+    const uint64_t active = state->preview_revision;
+    CHECK(fvm_preview_import_glb(context,*state,&glb[0],glb.size(),1,0,budget,false) == FVM_INVALID_ARGUMENT);
+    CHECK(active && state->preview_revision == active && state->preview_vertices.size() == 12);
     CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),1,0,budget) == FVM_OK);
     CHECK(state->preview_vertices.empty() && state->preview_projection.empty() && !state->preview_revision);
     return true;

@@ -1,8 +1,10 @@
 # 3D workshop. Inspect models and pose the skeleton
 
+[GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
+
 [Русский](viewer-3d.ru.md) · [Course](flash-3d-start.md) · [Projection API](flash-3d-api-camera.md)
 
-In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [shared file dialog](../as3/FILE_DIALOG.md) shows OBJ, STL and SMD files. For example, enter `/models/**/*.obj` and press Enter. Click a row, check the full path and press **Open**. A damaged or oversized file leaves the previous model available.
+In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [shared file dialog](../as3/FILE_DIALOG.md) shows GLB, OBJ, STL and SMD files. For example, enter `/models/**/*.obj` and press Enter. Click a row, check the full path and press **Open**. A damaged or oversized file leaves the previous model available.
 
 ![Viewer controls and skeleton joint handles, schematic](images/viewer-3d.svg)
 
@@ -39,7 +41,7 @@ Drag with the left mouse button in the free viewport to orbit. Roll the wheel to
 
 Open `woman.smd`, an original stylized adult female character in Valve SMD version 1 (reference pose, 17 bones, 497 triangles). With Skeleton enabled, drag a gold joint endpoint to pull the hand or foot toward the pointer at its original view depth. The elbow or knee bends automatically and the limb lengths stay fixed. Other joints aim their parent bone at the target. Dragging elsewhere rotates the view. Reset pose restores the initial reference pose independently of the camera.
 
-Two-link inverse kinematics (IK) clamps the target to reachable distance. SMD hand and foot joint names must begin with hand_ or foot_. Anatomical angle limits, collision and pose export are not implemented yet. The sample uses one full-weight bone per vertex; the SMD reader also accepts up to four explicit influences. Hold Shift and turn the wheel over the figure. Nine poses show the arm waving. [Selecting a frame](viewer-3d-rig.md) clears manual changes. General glTF/GLB/STEP import is still pending in this viewer.
+Two-link inverse kinematics (IK) clamps the target to reachable distance. SMD hand and foot joint names must begin with hand_ or foot_. Anatomical angle limits, collision and pose export are not implemented yet. The sample uses one full-weight bone per vertex; the SMD reader also accepts up to four explicit influences. Hold Shift and turn the wheel over the figure. Nine poses show the arm waving. [Selecting a frame](viewer-3d-rig.md) clears manual changes. General glTF/STEP import is still pending in this viewer.
 
 
 For fractional time steps use [Ctrl+Shift+wheel](viewer-3d-time.md).

@@ -176,7 +176,7 @@ package desktop {
         public function copy(port:*):Boolean {
             var label:* = this.status;
             var picker:* = this.picker;
-            if (!this.visible || (picker != null && picker.visible) || this.mesh == null || port == null || port.editorClipboard == null) {
+            if (!this.visible || (picker != null && picker.visible) || this.mesh == null || this.current == "" || port == null || port.editorClipboard == null) {
                 return false;
             }
             if (port.editorClipboard(this.current)) {
@@ -213,24 +213,16 @@ package desktop {
         // EN: Publish only a fully parsed snapshot; refuse without disturbing camera or mesh.
         // RU: Показать только проверенный снимок; при отказе сохранить камеру и сетку.
         private function replaceModel(text:String, name:String, id:Number):Boolean {
-            var candidate:* = null;
+            var renderer:* = this.nativeMesh;
+            var candidate:* = renderer.load(this.surface,text,name,this.standalone);
             var label:* = this.status;
-            var extension:String = name.toLowerCase();
-            var suffix:String = extension.substr(extension.length-4);
-            var valid:Boolean = false;
-            candidate = suffix == ".smd" ? new RigMesh3D() : new Mesh3D();
-            if (suffix == ".stl") {
-                valid = candidate.parseStl(text);
-            } else if (this.standalone || suffix == ".obj" || suffix == ".smd") {
-                valid = candidate.parse(text);
-            }
-            if (!valid) {
+            if (candidate == null) {
                 label.textColor = 0xffb49a;
-                label.text = this.ru ? "Неподдерживаемая модель или ошибка, строка " + candidate.line :
-                    "Unsupported model or invalid record, line " + candidate.line;
+                label.text = this.ru ? "Неподдерживаемая модель или ошибка, строка " + renderer.line :
+                    "Unsupported model or invalid record, line " + renderer.line;
                 return false;
             }
-            this.current = text;
+            this.current = renderer.binary == null ? text : "";
             this.filename = name;
             this.mesh = candidate;
             this.model = id;
@@ -336,7 +328,7 @@ package desktop {
             ink.clear();
             if (mesh == null) {
                 picture.visible = false;
-                label.text = this.ru ? "Откройте OBJ, текстовый STL или SMD." : "Open an OBJ, ASCII STL or SMD model file.";
+                label.text = this.ru ? "Откройте GLB, OBJ, текстовый STL или SMD." : "Open a GLB, OBJ, ASCII STL or SMD model file.";
                 return;
             }
             var vertices:* = mesh.points;
@@ -345,6 +337,10 @@ package desktop {
             layer.y = this.panY - 54;
             renderer = nativeMesh.draw(this.surface, mesh, this.yaw, this.pitch, this.size, this.panX, this.panY, this.wire);
             picture.visible = renderer > 0;
+            if (renderer == 0 && mesh === nativeMesh.binary) {
+                label.text = this.ru ? "Не удалось вывести GLB" : "GLB rendering failed";
+                return;
+            }
             if (renderer == 0) {
                 MeshProjection.draw(ink, faces, MeshProjection.project(vertices, this.yaw, this.pitch, this.size), this.wire);
             }
@@ -358,7 +354,7 @@ package desktop {
             if (name.length > 19) {
                 name = name.substr(0,12) + "…" + name.substr(name.length-6);
             }
-            label.text = name + "   " + faces.length + (this.ru ? " граней   " : " faces   ") +
+            label.text = name + "   " + nativeMesh.count + (this.ru ? " граней   " : " faces   ") +
                 Math.round(100*this.size/135) + "%   " + path +
                 (mesh is RigMesh3D && mesh.frameCount > 1 ?
                 "   t=" + mesh.frameTime + "/" + mesh.duration + (this.ru ? " Shift+колесо" : " Shift+wheel") :

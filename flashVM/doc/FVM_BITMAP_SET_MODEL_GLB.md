@@ -1,5 +1,7 @@
 # fvm_bitmap_set_model_glb
 
+[GLB in the IDE with StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.md)
+
 [Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md)
 
 [Русский](FVM_BITMAP_SET_MODEL_GLB.ru.md) · [API index](API_INDEX.md) · [ModelIO scene geometry](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.md) · [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md)

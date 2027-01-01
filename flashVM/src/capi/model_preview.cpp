@@ -5,6 +5,7 @@
  * без кода гостя и изменения пикселей при импорте.
  */
 #include "flashvm/model_preview.h"
+#include "model_preview_private.hpp"
 #include "../standard/bitmap_preview_model.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
@@ -211,11 +212,19 @@ extern "C" FVM_Result fvm_bitmap_set_model_glb(FVM_Context *context, FVM_Object 
     {
         return FVM_INVALID_ARGUMENT;
     }
-#ifdef FVM_MODEL_PREVIEW_MODELIO
     const size_t limit = context->runtime->config.memory_limit_bytes;
     const size_t budget = limit && limit < max_bytes ? limit : max_bytes;
     FVM_NativeCallGuard guard(context);
     FVM_ObjectRootScope root(context, object);
+    return fvm_preview_import_glb(*context,*bitmap,data,size,scene,rgb,budget,true);
+}
+
+
+/* [GC:] EN/RU: See model_preview_private.hpp. / См. model_preview_private.hpp. */
+FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
+    const void *data, size_t size, size_t scene, unsigned long rgb, size_t budget, bool allow_empty)
+{
+#ifdef FVM_MODEL_PREVIEW_MODELIO
     try
     {
         SceneOwner decoded;
@@ -228,14 +237,25 @@ extern "C" FVM_Result fvm_bitmap_set_model_glb(FVM_Context *context, FVM_Object 
             }
             return status == MODELIO_GLB_UNSUPPORTED ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT;
         }
-        return convert(*context,*bitmap,*decoded.scene,rgb,budget);
+        if (!allow_empty && !decoded.scene->index_count)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        return convert(context,bitmap,*decoded.scene,rgb,budget);
     }
     catch (const std::bad_alloc &)
     {
         return FVM_OUT_OF_MEMORY;
     }
 #else
+    (void)context;
+    (void)bitmap;
+    (void)data;
+    (void)size;
     (void)scene;
+    (void)rgb;
+    (void)budget;
+    (void)allow_empty;
     return FVM_UNSUPPORTED;
 #endif
 }

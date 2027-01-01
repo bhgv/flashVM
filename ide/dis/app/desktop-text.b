@@ -24,6 +24,7 @@ SourceReadAttached: con 8; # Read one embedded source range from the mounted deb
 SourceFolder: con 10; # EN/RU: Search directory / каталог поиска.
 SourceLinked: con 9; # EN/RU: Search input / текст для поиска.
 ViewerList: con 12; # Read-only VFS directory page / Страница VFS.
+ViewerBinary: con 14; # EN/RU: Bounded VFS bytes / Бинарный снимок VFS.
 ViewerRead: con 13; # Read-only model text / Текст модели.
 SourceProject: con 11; # EN/RU: Compiler-selected paths / пути, выбранные компилятором.
 
@@ -56,7 +57,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     if (len header != 49 || (header[0] != 's' && header[0] != 'r' &&
         header[0] != 'p' && header[0] != 'e' && header[0] != 'a' && header[0] != 'm' &&
         header[0] != 'y' && header[0] != 'c' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' && header[0] != 'g' &&
-        header[0] != 'D' && header[0] != 'Q')) {
+        header[0] != 'D' && header[0] != 'Q' && header[0] != 'B')) {
         return nil;
     }
     words := array[6] of int;
@@ -79,7 +80,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     if (analysis) {
         limit = Idesyntax->MaxCharacters;
     }
-    if (header[0] == 'q' || header[0] == 'd' || header[0] == 'Q') {
+    if (header[0] == 'q' || header[0] == 'd' || header[0] == 'Q' || header[0] == 'B') {
         limit = 256;
     }
     if (header[0] == 'D') {
@@ -99,7 +100,7 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
     }
     if (!accepted || (!analysis && header[0] != 's' && header[0] != 'e' &&
         header[0] != 'm' && header[0] != 'j' && header[0] != 'q' && header[0] != 'd' &&
-        header[0] != 'D' && header[0] != 'Q' && count != 0)) {
+        header[0] != 'D' && header[0] != 'Q' && header[0] != 'B' && count != 0)) {
         return nil;
     }
     operation := SourceFetch;
@@ -129,6 +130,8 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
         operation = SourceReadAttached;
     'D' =>
         operation = ViewerList;
+    'B' =>
+        operation = ViewerBinary;
     'Q' =>
         operation = ViewerRead;
     }
@@ -172,15 +175,17 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
         # EN: The viewer has no editor slot. Its operations are read-only and
         # run here on the file service, with the same workspace namespace.
         # RU: Просмотрщик не занимает слот редактора; чтение идёт через службу.
-        if (job != nil && (job.apply == ViewerList || job.apply == ViewerRead)) {
+        if (job != nil && (job.apply == ViewerList || job.apply == ViewerRead || job.apply == ViewerBinary)) {
             if (job.slot != 0 || job.instance != 0 || job.anchor != 0 || job.caret != 0 ||
-                (job.apply == ViewerRead && job.revision != 0)) {
+                (job.apply != ViewerList && job.revision != 0)) {
                 textsend(port, "!");
                 continue;
             }
             reply := "";
             if (job.apply == ViewerList) {
                 reply = viewerlist(sys, job.source, job.revision);
+            } else if (job.apply == ViewerBinary) {
+                reply = viewerbinary(sys, files, job.source);
             } else {
                 reply = viewerread(sys, files, job.source);
             }
