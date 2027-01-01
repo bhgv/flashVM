@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3050 · x64.** [Register JIT and Graphics](../flashVM/doc/REGISTER_JIT_ROADMAP.md). How calculated coordinates reach Graphics and when shape.graphics needs the ordinary handler.
+
 **0.3049 · R17.** [One projection check per direct submission](../flashVM/doc/MODEL_TEXTURE.md). The AS3 viewer projects shared points once. A matching GLES texture draw reuses the result.
 
 **0.3048 · R55.** [Map bitmap channels in native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). Native Arrays and AS3 use the same clipped snapshot, color sums and Flash alpha rounding.

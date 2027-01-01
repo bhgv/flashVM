@@ -1808,6 +1808,30 @@ Frozen v0.3030 desktop, cached AS3 tabs, alternating builds, 128 switches per ru
 
 Other jobs overlapped the first two series. With separate CPU sets in the last series the new register path had p95 12.498 ms and maximum 25.522 ms. All modes changed together. These 12,288 switches do not establish a repeatable gain from the [JIT change](../../flashVM/doc/REGISTER_JIT_ROADMAP.md).
 
+## v0.3050 · Extended tab replay after the x64 Graphics changes
+
+From the repository root, run the [replay](../tests/check_as3_source_tabs.py) with the installed IDE and compiled [SDL input module](../tests/paired-sdl-as3-source-tabs.c). Substitute your installation directory, build directory and module path.
+
+```sh
+python3 ide/tests/check_as3_source_tabs.py out --build build --native-events build/source-tabs.so --measure-tabs --warm-tab-pairs 512 --timeout 120
+```
+
+The `--warm-tab-pairs` option sets the number of round trips between the short and long files. It defaults to 16. The first two selections warm the cache. Supply a positive value with `--measure-tabs`. The timeout is in seconds per session. Failed frame, save or shutdown checks produce a nonzero exit status.
+
+Linux x64 Release, SDL dummy with software rendering, DisVM JIT. Both players used the same v0.3044 desktop and 1-line and 151-line files. Only the AVM2 changes in this series differed. Two sessions per build and mode reversed the build order on the second pass. All 12,288 warm switches reused a cached bitmap. Some sessions overlapped VM builds and tests. Times cover click to presentation confirmation in ms. The first numeric column is the baseline. The rest describe the changed player.
+
+| FlashVM | Baseline median | Median | p95 | p99 | Maximum |
+|---|---:|---:|---:|---:|---:|
+| Interpreter | 12.920 | 10.602 | 26.272 | 68.678 | 352.054 |
+| Stack JIT | 12.315 | 14.523 | 52.455 | 198.079 | 673.003 |
+| Register JIT | 11.934 | 11.337 | 33.768 | 74.188 | 536.483 |
+
+Ratios of medians were 0.935× for interpreter versus register and 1.281× for stack versus register. Previous to current register medians in the two passes gave 0.788× / 1.300×. Results vary with host load. These measurements show no consistent tab speedup.
+
+The slowest changed register selection took 536.483 ms. [Capture](../../flashVM/src/styxrpc/player_view_damage_raster.inc) took 2.934 ms, submission 0.274 ms, the worker 1.645 ms and the interval from worker completion to presentation start 463.806 ms. The remaining 67.824 ms include input handling and presentation up to the pixel check. The full SDL interval of 60.421 ms overlaps that time. Between adjacent markers the [GC counters](../../flashVM/src/styxrpc/player_loop.c) increased by 0.000 ms for capture and 0.000 ms for acceptance. These counters measure work between dispatch samples and cannot be added to presentation time. Of 2048 intervals in the changed register runs, 21 recorded a positive delta, with a maximum combined delta of 276.572 ms.
+
+A separate diagnostic session with 512 warm switches counted entries immediately before the [numeric_graphics call](../../flashVM/src/avm2/register_jit/register_direct_runtime.inc). The entire replay recorded 15,009 entries, including 2288 with forwarded assignments. None occurred between the second and last tab selections. This JIT path has no direct effect on presenting those cached images. With `FVM_GC_OWNER_TIMING=1`, validation in three GC acceptance passes took 12.135, 9.371 and 16.219 ms on the owner thread.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

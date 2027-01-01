@@ -16,12 +16,31 @@ from check_as3_desktop_camera import MIXED_KEYS
 from check_as3_library import prepare_model
 
 
+# EN: GC counters cover dispatch intervals. Report deltas logged between two
+# selections separately because they can overlap the measured presentation.
+# RU: Счётчики GC относятся к проходам диспетчера. Отдельно вывести прирост
+# между соседними выборами вкладки, он может перекрывать этапы показа.
+def report_slowest_switch(report, mode, peak):
+    elapsed, selection, outside, capture, submit, worker, ready, sdl, hit = peak
+    interval = report.split(f"Project tab selection {selection - 1} ", 1)[1]
+    interval = interval.split(f"Project tab selection {selection} ", 1)[0]
+    counters = []
+    for phase in ("CAPTURE", "ACCEPT"):
+        prefix = f"FVM_PAIRED_GC_{phase} ms="
+        values = re.findall(rf"^{prefix}([\d.]+) ", interval, re.MULTILINE)
+        value = f"{sum(map(float, values)):.3f}" if prefix in report else "unobserved"
+        counters.append(f"gc_{phase.lower()}_ms={value}")
+    print(f"{mode} slowest_selection={selection} peak_ms={elapsed:.3f} bitmap={hit} "
+          f"outside_ms={outside:.3f} capture_ms={capture:.3f} submit_ms={submit:.3f} "
+          f"worker_ms={worker:.3f} ready_ms={ready:.3f} sdl_ms={sdl:.3f} " + " ".join(counters), flush=True)
+
+
 # EN: Validate the worker handoff and aggregate warm clicks separately for each file.
 # RU: Проверить передачу задания и собрать прогретые замеры отдельно по каждому файлу.
-def measure_switches(report, mode):
+def measure_switches(report, mode, selections):
     # EN: Count dispatch samples between presentations, including idle turns.
     # RU: Учесть и свободные проходы между показами вкладок.
-    warm = report.split("Project tab selection 2 ", 1)[1].split("Project tab selection 34 ", 1)[0]
+    warm = report.split("Project tab selection 2 ", 1)[1].split(f"Project tab selection {selections} ", 1)[0]
     for phase in ("ACCEPT", "CAPTURE"):
         line = rf"^FVM_PAIRED_GC_{phase} ms=([\d.]+) handled=([01]) busy=([01])$"
         all_turns = re.findall(line, report, re.MULTILINE)
@@ -35,6 +54,7 @@ def measure_switches(report, mode):
         else:
             print(f"{mode} warm_{label}_turns=unobserved", flush=True)
     samples = {"short": [], "long": []}
+    peak = None
     for frame in report.split("FVM_PROJECT_PRESENT\n")[1:]:
         marker = re.search(r"^Project tab selection (\d+) ([\d.]+) ms with the same file rows$", frame, re.MULTILINE)
         if not marker or int(marker[1]) <= 2:
@@ -50,10 +70,15 @@ def measure_switches(report, mode):
         # The pixel probe runs inside present. SDL duration overlaps it.
         outside = elapsed - sum(stages[:-1])
         samples["short" if int(marker[1]) % 2 else "long"].append((elapsed, outside, *stages, hits))
+        if peak is None or elapsed > peak[0]:
+            peak = (elapsed, int(marker[1]), outside, *stages, hits)
+    report_slowest_switch(report, mode, peak)
     for label, rows in samples.items():
         total, outside, capture, submit, worker, ready, sdl, hits = zip(*rows)
-        p95 = sorted(total)[math.ceil(len(total) * .95) - 1]
-        print(f"{mode} {label} n={len(rows)} hits={sum(hits)} median_ms={median(total):.3f} p95_ms={p95:.3f} "
+        ordered = sorted(total)
+        p95 = ordered[math.ceil(len(total) * .95) - 1]
+        p99 = ordered[math.ceil(len(total) * .99) - 1]
+        print(f"{mode} {label} n={len(rows)} hits={sum(hits)} median_ms={median(total):.3f} p95_ms={p95:.3f} p99_ms={p99:.3f} "
               f"outside_ms={median(outside):.3f} capture_ms={median(capture):.3f} submit_ms={median(submit):.3f} "
               f"worker_ms={median(worker):.3f} "
               f"ready_ms={median(ready):.3f} sdl_ms={median(sdl):.3f}", flush=True)
@@ -61,7 +86,7 @@ def measure_switches(report, mode):
 
 # EN: Require local selection to present just the editor over unchanged project rows.
 # RU: Проверить локальный показ редактора поверх неизменных строк проекта.
-def check_project_switch_frames(report, mode, warm, require_bitmap, require_gutter, measure=False):
+def check_project_switch_frames(report, mode, warm, require_bitmap, require_gutter, measure=False, selections=34):
     observed = {}
     for frame in report.split("FVM_PROJECT_PRESENT\n")[1:]:
         marker = re.search(r"^Project tab selection (\d+) ([0-9]+\.[0-9]+) ms with the same file rows$",
@@ -76,7 +101,7 @@ def check_project_switch_frames(report, mode, warm, require_bitmap, require_gutt
         key = editor[0].split()[-1]
         observed[direction] = (elapsed, "FVM_PAIRED_TAB_BITMAP " + key in lines,
                                "FVM_PAIRED_GUTTER_BITMAP " + key in lines)
-    expected = [str(index) for index in range(1, 35 if measure else 7 if warm else 3)]
+    expected = [str(index) for index in range(1, selections + 1 if measure else 7 if warm else 3)]
     if list(observed) != expected:
         raise RuntimeError(f"{mode} did not record the project tab selection frames in order\n{report}")
     if require_bitmap and not any(observed[direction][1] for direction in expected[2:]):
@@ -84,7 +109,7 @@ def check_project_switch_frames(report, mode, warm, require_bitmap, require_gutt
     if require_gutter and not any(observed[direction][2] for direction in expected[2:]):
         raise RuntimeError(f"{mode} warm project tabs never skipped capture of a clean gutter\n{report}")
     if measure:
-        measure_switches(report, mode)
+        measure_switches(report, mode, selections)
         return
     for direction, (elapsed, reused, gutter) in observed.items():
         detail = "cached bitmap" if reused else "retained window"
@@ -95,7 +120,7 @@ def check_project_switch_frames(report, mode, warm, require_bitmap, require_gutt
 # EN: Open, switch and close the editors through the installed SDL desktop.
 # RU: Открыть, переключить и закрыть редакторы в установленной IDE SDL.
 def replay(out, native_events, work, mode, timeout, project=False, tab_menu=False, warm_tabs=False, require_bitmap=False,
-           require_gutter=False, measure=False):
+           require_gutter=False, measure=False, warm_pairs=16):
     work.mkdir()
     original = MIXED_KEYS.encode()
     document = "/Scene.svg"
@@ -123,9 +148,12 @@ def replay(out, native_events, work, mode, timeout, project=False, tab_menu=Fals
             "--document", document, "--", "--native-spawn", "--jit" if measure else mode, assets / "desktop-paired.dis")
     env = dict(os.environ, LD_PRELOAD=str(native_events), SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                FVM_IDE_CRASH_DIR=str(work / "reports"))
+    selections = 2 + 2 * warm_pairs
+    env.pop("FVM_REPLAY_PROJECT_SELECTIONS", None)
     env.pop("FVM_REPLAY_PROJECT_LONG_ENTRY", None)
     if measure:
         env["FVM_REPLAY_PROJECT_LONG_ENTRY"] = entry
+        env["FVM_REPLAY_PROJECT_SELECTIONS"] = str(selections)
     if project:
         env["FVM_REPLAY_PROJECT_SOURCE_TABS"] = "1"
         if not tab_menu:
@@ -171,7 +199,7 @@ def replay(out, native_events, work, mode, timeout, project=False, tab_menu=Fals
         if sibling.read_bytes() != source + b"\n// edited":
             raise RuntimeError(f"{mode}: the saved file differs after discarding its later draft")
         check_project_switch_frames(report, mode, warm_tabs or require_bitmap or require_gutter,
-                                    require_bitmap, require_gutter, measure)
+                                    require_bitmap, require_gutter, measure, selections)
         print(f"PASS {mode} project files, search, closed tabs and saved edits after discard", flush=True)
     else:
         if (work / "Scene.svg").read_bytes() != original:
@@ -201,14 +229,19 @@ def main():
     parser.add_argument("--require-tab-bitmaps", action="store_true", help="repeat tab switches and require a cache hit")
     parser.add_argument("--require-gutter-bitmaps", action="store_true", help="repeat tab switches and require a clean gutter hit")
     parser.add_argument("--measure-tabs", action="store_true",
-                        help="time 34 switches between 1 and 151 lines in three player modes with DisVM JIT")
+                        help="time switches between 1 and 151 lines in three player modes with DisVM JIT")
+    parser.add_argument("--warm-tab-pairs", type=int, metavar="N",
+                        help="measure N round trips after two initial selections with --measure-tabs (default 16)")
     args = parser.parse_args()
+    if args.warm_tab_pairs is not None and (not args.measure_tabs or args.warm_tab_pairs < 1):
+        parser.error("--warm-tab-pairs requires --measure-tabs and a positive round-trip count")
     with TemporaryDirectory(prefix="movie-source-tabs-") as directory:
         out = args.out.resolve()
         if args.measure_tabs:
             for mode in ("--no-jit", "--legacy-jit", "--jit"):
                 replay(out, args.native_events.resolve(), Path(directory) / mode[2:], mode, args.timeout,
-                       project=True, require_bitmap=True, require_gutter=True, measure=True)
+                       project=True, require_bitmap=True, require_gutter=True, measure=True,
+                       warm_pairs=args.warm_tab_pairs or 16)
             return
         model(out, args.build.resolve(), Path(directory) / "model", args.timeout)
         for mode in ("--no-jit", "--jit"):

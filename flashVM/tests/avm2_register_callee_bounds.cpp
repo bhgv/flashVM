@@ -97,6 +97,60 @@ FVM_Result install_source_probe(FVM_Context *context, void *)
 #include "avm2_register_graphics.inc"
 
 
+/* EN: Inspect the frame between two dependent assignments and before the
+ * display getter. The first stop must still see the initial NaN.
+ * RU: Сверить кадр между зависимыми присваиваниями и перед получением пера.
+ * На первой остановке должно оставаться начальное значение NaN. */
+FVM_Result graphics_stop(FVM_Context *context, const FVM_DebugBreakpoint *point, void *data)
+{
+    unsigned int &stops = *static_cast<unsigned int *>(data);
+    FVM_Value half, ordinate;
+    if (point->line != 41 + stops ||
+        fvm_crash_register(context, 0, 7, &half) != FVM_OK || half.type != FVM_VALUE_NUMBER || half.number != 12 ||
+        fvm_crash_register(context, 0, 5, &ordinate) != FVM_OK || ordinate.type != FVM_VALUE_NUMBER ||
+        (stops ? ordinate.number != 8 : ordinate.number == ordinate.number))
+    {
+        return FVM_ERROR;
+    }
+    ++stops;
+    return FVM_OK;
+}
+
+
+/* EN: Arm both lines before entering the script.
+ * RU: Установить обе точки останова до входа в сценарий. */
+FVM_Result install_graphics_stops(FVM_Context *context, void *data)
+{
+    FVM_Result status = fvm_debug_set_breakpoint_handler(context, graphics_stop, data);
+    if (status == FVM_OK)
+    {
+        status = fvm_debug_set_abc_source_breakpoint(context, "Contour.as", 41, 1);
+    }
+    return status == FVM_OK ? fvm_debug_set_abc_source_breakpoint(context, "Contour.as", 42, 1) : status;
+}
+
+
+/* EN: Observing a forwarded value must preserve work and the final drawing.
+ * RU: Наблюдение промежуточного значения сохраняет объём работы и результат. */
+bool verify_graphics_stops()
+{
+    const Bytes swf = pen_movie(PenDisplay, 1, 0, true);
+    const Outcome base = play(swf, Modes[0], 0);
+    for (size_t i = 0; i < sizeof(Modes) / sizeof(*Modes); ++i)
+    {
+        unsigned int stops = 0;
+        const Outcome out = play(swf, Modes[i], 0, install_graphics_stops, &stops);
+        if (stops != 2 || out.status != FVM_OK || !general_same_outcome(base, out))
+        {
+            std::fprintf(stderr, "Graphics stops mode %d count %u status %d work %lu/%lu\n",
+                Modes[i], stops, out.status, out.work, base.work);
+            return false;
+        }
+    }
+    return true;
+}
+
+
 /* EN: Time one million visits per sample and compare the total charged work in all three modes.
  * RU: Измерить миллион проходов на замер и сверить полную учтённую работу трёх режимов. */
 bool benchmark(PlaybackSetup setup)
@@ -172,6 +226,14 @@ int main(int argc, char **argv)
         return !swf.empty() && measure(swf, calls ? "compiled-field-call-loop-returns" : "compiled-field-loop-returns",
             calls ? "10550" : "56690", calls ? "8 calls" : "16 calls") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-forward") == 0)
+    {
+        return measure(pen_movie(PenForward, 128), "graphics-forward", "24", "128 contours") ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-display") == 0)
+    {
+        return measure(pen_movie(PenDisplay, 128), "graphics-display", "24", "128 contours") ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-chains") == 0)
     {
         return measure(pen_movie(PenChains, 128), "graphics-chains", "24", "128 contours") ? 0 : 1;
@@ -223,7 +285,7 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
+    if (!verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
         !verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||

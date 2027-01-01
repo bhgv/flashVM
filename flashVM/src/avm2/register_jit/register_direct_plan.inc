@@ -29,8 +29,8 @@ size_t transfer_end(const Instruction *code, size_t first, size_t length,
 }
 
 
-/* EN: Numeric expressions cannot run getters or cross a conversion.
- * RU: Принимать числовые выражения без геттеров и явных преобразований. */
+/* EN: Leaf operands are local reads or numeric constants.
+ * RU: Листья выражений читают локальные переменные или числовые константы. */
 static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 {
     const unsigned int op = load.opcode;
@@ -85,7 +85,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
             continue;
         }
         size_t ends[FVM_GRAPHICS_NUMERIC_SLOTS];
-        const size_t first = draw_arguments(code, pc, pen, ends);
+        const size_t first = draw_arguments(movie, code, pc, pen, ends);
         if (first == pc)
         {
             continue;
@@ -110,26 +110,20 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         }
         if (site.exit < method.length)
         {
-            if (first + 1 + ins.arguments != pc)
+            const size_t cost = site.branch ? 2 : 1;
+            if (pen != fvm_pen::None && actions + cost * 2 <= FVM_JIT_MAX_ACTIONS)
             {
-                const size_t start = bytes.size();
-                if (!emit_draw_leaf(bytes, code, site, ends) || bytes.size() > FVM_JIT_MAX_CODE_BYTES)
+                RegisterDirectSite fused = site;
+                fused.first = draw_prefix(code, site, sites.empty() ? 1 : sites.back().exit);
+                if (fused.first < first && record_draw_leaf(parent, group, bytes, code, fused, first, ends))
                 {
-                    bytes.resize(start);
-                    continue;
+                    sites.push_back(fused);
+                    actions += cost;
                 }
-                if (!group)
-                {
-                    parent.blocks.push_back(FVM_JitBlock(0, first));
-                    group = new FVM_JitCode;
-                    parent.blocks.back().code = group;
-                }
-                const RegisterDrawLeaf plan = {static_cast<unsigned int>(first), static_cast<unsigned int>(pc),
-                    static_cast<unsigned int>(pen), static_cast<unsigned int>(start)};
-                const size_t offset = group->source.size();
-                group->source.resize(offset + sizeof(plan));
-                std::memcpy(group->source.begin() + offset, &plan, sizeof(plan));
-                site.leaf = FVM_DRAW_LEAF_MARK | static_cast<unsigned int>(offset);
+            }
+            if (first + 1 + ins.arguments != pc && !record_draw_leaf(parent, group, bytes, code, site, first, ends))
+            {
+                continue;
             }
             sites.push_back(site);
             ++actions;

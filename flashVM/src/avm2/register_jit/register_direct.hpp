@@ -30,10 +30,22 @@ struct RegisterDirectSite
  * RU: Описание без указателей для машинной функции данного метода. */
 struct RegisterDrawLeaf
 {
-    unsigned int first; /* Receiver and fallback PC. */
+    unsigned int first; /* First speculative instruction and fallback PC. */
     unsigned int call;  /* Original call PC for charging and diagnostics. */
     unsigned int pen;   /* Numeric Graphics operation. */
     unsigned int entry; /* Machine code offset inside the shared mapping. */
+    unsigned int receiver; /* GetLocal before the optional display property. */
+    unsigned int stores; /* Distinct locals that must be published before the call. */
+    unsigned int targets[FVM_DRAW_SAVED]; /* Ordered by first assignment. */
+};
+
+
+/* [GC:] EN: Private unboxed output. Discard the whole record on a guard miss.
+ * RU: Частный буфер чисел без упаковки. При отказе проверки отбросить целиком. */
+struct RegisterDrawOutput
+{
+    double arguments[FVM_GRAPHICS_NUMERIC_SLOTS]; /* Native parameter order. */
+    double locals[FVM_DRAW_SAVED]; /* Last value of each written local. */
 };
 
 

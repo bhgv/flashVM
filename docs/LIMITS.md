@@ -1,5 +1,9 @@
 # Component limit register
 
+The [tab benchmark](../ide/tests/check_as3_source_tabs.py) accepts a positive number of round trips, default 16. Two initial selections plus all round trips must fit the int counter of the [SDL replay](../ide/tests/paired-sdl-as3-project-switch.inc). This validation applies only to the test counter. The IDE tab count is unaffected.
+
+The [x64 Graphics emitter](../flashVM/src/avm2/register_jit/register_draw_x64.inc) assigns XMM0–7 to expressions and XMM8–15 to [eight scalar results](../flashVM/src/avm2/register_jit/register_direct_constants.h) and repeated reads. A ninth distinct write leaves the assignments to the ordinary handlers. This adds no limit to the program's local count. [PenPressure and PenSpill](../flashVM/tests/avm2_register_graphics.inc) exercise both sides of the boundary.
+
 [FRE paletteMap](../flashVM/src/capi/fre_bitmap_palette.inc) reserves four tables of 256 uint32 entries plus four bytes per clipped pixel within the remaining callback budget. A short budget returns FRE_INSUFFICIENT_MEMORY before changing pixels. The [test](../flashVM/tests/fre_bitmap_palette.inc) checks the exact 4112 bytes for a 2 × 2 overlap and failure with one byte less.
 
 [BitmapData.hitTest](../flashVM/src/capi/fre_bitmap_hit.inc) truncates native signed 32-bit coordinates toward zero and clamps uint alpha thresholds to 255. The [shared scan](../flashVM/src/avm2/bitmap_hit.cpp) charges a work step per started 256 columns in each clipped row. It stops on the first hit. The [extension tests](../flashVM/tests/fre_bitmap_hit.inc) include coincident edges, zero alpha and the largest uint threshold.

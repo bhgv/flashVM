@@ -3,6 +3,8 @@
  * RU: Проверить строки проекта при выборе вкладки и буфер обмена восстановленного исходника.
  */
 
+#include <limits.h>
+
 static SDL_Renderer *project_close_renderer; /* Owner of the window to close after the verified copy. */
 static const char *project_close_text; /* Expected clipboard bytes with static storage. */
 
@@ -66,8 +68,26 @@ static int project_switch(SDL_Renderer *renderer)
 {
     static int phase;
     static Uint64 sent;
-    const int selections = getenv("FVM_REPLAY_PROJECT_LONG_ENTRY") ? 34 :
-        getenv("FVM_REPLAY_PROJECT_SOURCE_WARM") ? 6 : 2;
+    static int selections;
+    if (!selections)
+    {
+        const int measure = getenv("FVM_REPLAY_PROJECT_LONG_ENTRY") != NULL;
+        const char *configured = measure ? getenv("FVM_REPLAY_PROJECT_SELECTIONS") : NULL;
+        selections = measure ? 34 : getenv("FVM_REPLAY_PROJECT_SOURCE_WARM") ? 6 : 2;
+        if (configured)
+        {
+            /* EN: Keep the two warm-up clicks and finish on the original tab.
+             * RU: Сохранить два прогревочных клика и закончить на исходной вкладке. */
+            char *end = NULL;
+            const long count = strtol(configured, &end, 10);
+            if (*end || count < 4 || count > INT_MAX || count % 2)
+            {
+                fprintf(stderr, "Expected an even source tab selection count in [4, %d]\n", INT_MAX);
+                exit(2);
+            }
+            selections = (int)count;
+        }
+    }
     const unsigned selected = 0xb7d9e7;
     const unsigned first = pixel(renderer, 250, 50);
     const unsigned second = pixel(renderer, 432, 50);

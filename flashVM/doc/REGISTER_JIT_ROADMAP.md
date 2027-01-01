@@ -13,10 +13,10 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3039
+## Remaining work after v0.3050
 
-1. Feed Graphics from the preceding numeric region without reloading locals.
-   Support receivers beyond local variables. Resume native execution after
+1. Pass results from separately compiled loops to Graphics. Support computed
+   receivers while preserving authored getters. Resume native execution after
    dynamic operations, including nonnumeric keys and indices with side effects.
    Verify exception handlers in the current method and source stops. Reduce
    cold compilation cost for methods with fields.
@@ -1809,6 +1809,29 @@ The [planner](../src/avm2/register_jit/register_direct_plan.inc) identifies nume
 Register pressure, rebindings, metatables, other types, debugger stops and poll boundaries retain ordinary execution. [Tests](../tests/avm2_register_graphics.inc) check pixels and outcomes at every work cutoff.
 
 Linux x64 Release ran 301 alternating pairs for each of eight workloads, 14,448 measurements across all modes. For `flashvm_tests_avm2_register_callee_bounds --benchmark-graphics-chains` (128 contours), interpreter, stack and register JIT medians were 2.4183 / 2.2920 / 1.2106 ms. The previous register version took 1.8742 ms. Median paired speedup was 1.566× with 271 wins. Direct entries rose from 369 to 775 at the same 8352 work units. Simple pairs yielded 0.995×. [Tabs](../../ide/as3/MEASURE.md) were measured separately.
+
+### v0.3050 · Forwarding coordinates and reusing a display pen
+
+The [planner](../src/avm2/register_jit/register_direct_plan.inc) joins adjacent numeric assignments to a Graphics call. For example, in `x = w / 2; y = x - 4; shape.graphics.lineTo(x, y)` the division and subtraction each run once. The [emitter](../src/avm2/register_jit/register_draw_x64.inc) passes x and y from XMM8–15 through a private double array. It preserves operand order, skips Number conversion on guarded Numbers, flips the sign bit for unary minus and reuses checked inputs. No intermediate value enters the AVM2 operand stack.
+
+The [receiver](../src/avm2/display_types.cpp) can be a local pen or the public graphics property of a native Shape, Sprite or MovieClip. First use, authored instances, type mismatches, rebinding, debugger stops and poll crossings preserve ordinary execution. The [call handler](../src/avm2/register_jit/register_direct_runtime.inc) validates all arguments before any write. After charging ABC work it publishes only the last values through the local write barrier, then calls Graphics exactly once. An independent entry remains at the receiver.
+
+[Tests](../tests/avm2_register_graphics.inc) compare pixels, results, exceptions and work at every instruction cutoff. Two [Contour.as breakpoints](../tests/avm2_register_callee_bounds.cpp) check the frame between assignments and before the getter. A [local handler](../tests/avm2_register_graphics_body.inc) covers just the call with an infinite coordinate and reads both results after the exception. In PenDeopt an early write would divide twice after a late guard failure. In a separate instrumented run, the combined entry handled 88 of 128 contours for a local pen and 84 through graphics. All other candidates crossed a VM poll.
+
+Linux x64 Release, 501 pairs per workload, 18,036 measurements. Builds alternated within each mode with a common driver and rotating mode order. Both builds used v0.3044 to isolate the change. The IDE build ran concurrently. Times are medians in ms. The final column is the median paired ratio of previous to current register JIT.
+
+| Workload | Interpreter | Stack | Register | Previous register | Paired |
+|---|---:|---:|---:|---:|---:|
+| forward | 2.2239 | 2.1706 | 1.1417 | 1.1886 | 1.039× |
+| display | 3.9402 | 3.8684 | 1.4349 | 3.5570 | 2.486× |
+| chains | 2.3060 | 2.2403 | 1.2166 | 1.2045 | 0.991× |
+| expressions | 2.2171 | 2.1606 | 1.1437 | 1.1288 | 0.983× |
+| lines | 2.1057 | 2.0702 | 1.0774 | 1.0811 | 0.994× |
+| shapes | 0.9484 | 0.9198 | 0.7949 | 0.7927 | 0.997× |
+
+From the build directory run `./flashvm_tests_avm2_register_callee_bounds --benchmark-graphics-display` for 128 contours through the property or `--benchmark-graphics-forward` for a local pen. The [test](../tests/avm2_register_callee_bounds.cpp) prints the median of seven runs per mode. Through the property, entries increased from 369 to 817 at the same 7456 work units, winning 489 of 501 pairs. The four control cases show no gain. One shapes run covers 16 sets of five primitives.
+
+A further 151 pairs per new case after integration with v0.3048 used the same SWF. Interpreter, stack and register medians were 2.2303 / 2.1711 / 1.1370 ms for forward and 3.9985 / 3.9094 / 1.4399 ms for display. Paired speedups against v0.3044 register JIT were 1.049× and 2.488× respectively.
 
 ## 2. Establish the shared porting contract
 

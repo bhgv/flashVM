@@ -176,7 +176,7 @@ static FVM_Result finish_draw(Invocation &state, int accepted)
  * позиция вызова, даже если операция заменила привязку. */
 FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor)
 {
-    typedef int (*DrawNumbers)(const FVM_Value *, double *);
+    typedef int (*DrawNumbers)(const FVM_Value *, RegisterDrawOutput *);
     DrawNumbers evaluate = 0;
     RegisterDrawLeaf plan;
     if (descriptor & FVM_DRAW_LEAF_MARK)
@@ -201,22 +201,26 @@ FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor)
         return FVM_OK;
     }
     const FVM_Value *locals = activation.locals_.begin();
-    const FVM_Value &receiver = locals[code[first].index];
+    const size_t source = evaluate ? plan.receiver : first;
+    const FVM_Value &receiver = locals[code[source].index];
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.metatable)
     {
         return FVM_OK;
     }
     if (pen != fvm_pen::None)
     {
-        FVM_Object *clip = graphics_owner(context, receiver);
+        FVM_Object *clip = evaluate && code[source + 1].opcode == GetProperty ?
+            cached_display_graphics(activation.script_, receiver) : graphics_owner(context, receiver);
         if (!clip || clip->owner != context)
         {
             return FVM_OK;
         }
-        double v[FVM_GRAPHICS_NUMERIC_SLOTS] = {};
+        RegisterDrawOutput output;
+        double (&v)[FVM_GRAPHICS_NUMERIC_SLOTS] = output.arguments;
+        std::memset(v, 0, sizeof(v));
         if (evaluate)
         {
-            if (!evaluate(locals, v))
+            if (!evaluate(locals, &output))
             {
                 return FVM_OK;
             }
@@ -240,6 +244,15 @@ FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor)
         if (started != FVM_OK)
         {
             return started;
+        }
+        if (evaluate)
+        {
+            for (unsigned int i = 0; i < plan.stores; ++i)
+            {
+                FVM_Value value;
+                fvm_value_number(&value, output.locals[i]);
+                activation.store_local(plan.targets[i], value);
+            }
         }
         const FVM_Result status = numeric_graphics(*clip, pen, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
         return status == FVM_OK && consume ? finish_draw(state, FVM_PANE_VOID) : status;

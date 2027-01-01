@@ -9,6 +9,7 @@
 #define FVM_AVM2_MOVE_MAX_PAIRS 8U /* Also the radix for encoding the pair count minus one. */
 
 #define FVM_DRAW_XMM_COUNT 8U         /* SSE2 temporaries without REX extensions. */
+#define FVM_DRAW_SAVED 8U             /* SysV volatile xmm8..15 for scalar locals. */
 #define FVM_DRAW_LEAF_MARK 0x80000000U /* Byte offset into the last child's expression records. */
 
 #endif

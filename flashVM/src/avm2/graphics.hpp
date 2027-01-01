@@ -41,6 +41,13 @@ FVM_Result create_native_display(FVM_Context *context, FVM_Object *library, Glob
 FVM_Result display_graphics(FVM_Object *clip, FVM_Value &out);
 
 
+/* [GC:] EN: Borrow a native display receiver only if its existing Graphics handle
+ * is usable without an allocation or a guest property lookup.
+ * RU: Заимствовать нативный узел только при готовом Graphics без выделения
+ * памяти и вызова пользовательского обработчика свойства. */
+FVM_Object *cached_display_graphics(Script &script, const FVM_Value &receiver);
+
+
 /* EN: Borrow the same-context pen's clip or return null.
  * RU: Заимствовать клип пера того же контекста либо вернуть ноль. */
 FVM_Object *graphics_owner(FVM_Context *context, const FVM_Value &value);

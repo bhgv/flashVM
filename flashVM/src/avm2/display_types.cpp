@@ -7,6 +7,7 @@
 #include "graphics.hpp"
 #include "host_bindings.hpp"
 #include "loader.hpp"
+#include "instance.hpp"
 #include "../avm1/display_property_ids.h"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_construction.hpp"
@@ -218,6 +219,31 @@ FVM_Result display_graphics(FVM_Object *clip, FVM_Value &out)
     }
     out = object(pen);
     return FVM_OK;
+}
+
+
+/* EN/RU: See graphics.hpp. / См. graphics.hpp. */
+FVM_Object *cached_display_graphics(Script &script, const FVM_Value &receiver)
+{
+    FVM_Object *clip = receiver.type == FVM_VALUE_OBJECT ? receiver.object : 0;
+    if (!clip || clip->owner != script.context || receiver.metatable || script.owns(receiver) ||
+        !loader_instance(script.context, DisplayObjectType, receiver) || instance_domain(script.context, receiver))
+    {
+        return 0;
+    }
+    const GlobalNative id = role(clip);
+    if (id != NativeShape && id != NativeSprite && id != NativeMovieClip)
+    {
+        return 0;
+    }
+    FVM_Object *pen = 0;
+    if (private_object(clip->resource_result.object, DisplayPen, pen) != FVM_OK || !pen ||
+        pen->owner != script.context || pen->resource_kind != FVM_RESOURCE_AVM2_GRAPHICS ||
+        !pen->resource_result_valid || pen->resource_result.object != clip)
+    {
+        return 0;
+    }
+    return clip;
 }
 
 

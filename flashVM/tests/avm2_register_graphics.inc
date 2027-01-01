@@ -12,6 +12,13 @@ enum PenCase
     PenExpressions,  /* Paired local and literal arguments in all four segments. */
     PenDynamic,      /* A string in a pair must coerce through the original handler. */
     PenChains,       /* Nested expressions and noncommutative operators. */
+    PenForward,      /* Dependent assignments, a redefinition and post-call consumers. */
+    PenDisplay,      /* The same operations through shape.graphics. */
+    PenDeopt,        /* Late string guard after speculative assignments. */
+    PenCaught,       /* Catch only the invalid lineTo and read both committed locals. */
+    PenCold,         /* First graphics access allocates the pen through the ordinary getter. */
+    PenPressure,     /* All eight saved registers, including the last disp8. */
+    PenSpill,        /* Nine writes keep the original bytecode path. */
     PenShapes,       /* All five compound operations. */
     PenStyles,       /* Both defaults, NaN and a consumed void result. */
     PenRebound,      /* A replacement line handler inside a rectangle. */
@@ -24,11 +31,14 @@ enum PenCase
 };
 
 
+#include "avm2_register_graphics_body.inc"
+
+
 /* EN: Build a public QName call on a real pen. Mix constants with live
  * local operands. A nonzero primitive isolates one shape for raster checks.
  * RU: Вызвать публичный метод настоящего пера с константами и локальными
  * аргументами. Ненулевой primitive выделяет одну фигуру для проверки растра. */
-Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
+Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0, bool debug = false)
 {
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 3};
     Bytes abc(pools, pools + sizeof(pools));
@@ -39,10 +49,14 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
         "lineStyle", "drawRect", "drawCircle", "drawEllipse", "drawRoundRect",
         "drawRoundRectComplex", "width", "24"};
     const size_t count = sizeof(names) / sizeof(*names);
-    u30(abc, count + 1);
+    u30(abc, count + 1 + debug);
     for (size_t i = 0; i < count; ++i)
     {
         string(abc, names[i]);
+    }
+    if (debug)
+    {
+        string(abc, "Contour.as");
     }
     const unsigned char spaces[] = {3, 0x16, 0, 0x16, 4, 0};
     append(abc, spaces);
@@ -55,9 +69,20 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
     }
     const unsigned char script[] = {1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1};
     append(abc, script);
-    const unsigned char setup[] = {0xd0, 0x30, 0x60, 2, 0x42, 0, 0xd5, 0xd1, 0x66, 3, 0xd6,
-        0x24, 0, 0xd7, 0x24, 24, 0x63, 4, 0x28, 0x63, 5, 0x2c, 20, 0x63, 6};
+    const unsigned char setup[] = {0xd0, 0x30, 0x60, 2, 0x42, 0, 0xd5};
     Bytes code(setup, setup + sizeof(setup));
+    if (test == PenCold)
+    {
+        const unsigned char first[] = {0xd1, 0x66, 3, 0x4f, 10, 0};
+        append(code, first);
+    }
+    const unsigned char locals[] = {0xd1, 0x66, 3, 0xd6, 0x24, 0, 0xd7, 0x24, 24, 0x63, 4, 0x28, 0x63, 5, 0x2c, 20, 0x63, 6};
+    append(code, locals);
+    if (test == PenDeopt)
+    {
+        const unsigned char initial[] = {0x62, 4, 0x63, 7};
+        append(code, initial);
+    }
     if (rounds > 2)
     {
         const unsigned char warm[] = {0xd2, 0x4f, 10, 0};
@@ -65,6 +90,7 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
     }
     const unsigned char start[] = {0x5d, 1, 0x2c, 5, 0x4f, 1, 1};
     append(code, start);
+    size_t fault = 0;
     const size_t head = code.size();
     if (test <= PenShapes || test == PenCoerce)
     {
@@ -110,6 +136,85 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
             0x62, 4, 0x24, 6, 0x24, 3, 0xa3, 0xa3, 0x46, 8, 4, 0x29,
             0xd2, 0x24, 8, 0x24, 12, 0x24, 4, 0x24, 8, 0x24, 0, 0x62, 4, 0x24, 0, 0x24, 0, 0xa0, 0xa2, 0x4f, 9, 6};
         append(code, chains);
+    }
+    else if (test == PenForward || test == PenDisplay || test == PenDeopt || test == PenCold || test == PenCaught)
+    {
+        /* EN: Assign half = 12, eighth = 8, redefine half and reuse both
+         * after lineTo. A late guard on the second argument must be atomic.
+         * RU: Получить 12 и 8, перезаписать 12 и прочитать оба результата
+         * после lineTo. Отказ на втором аргументе не должен менять кадр. */
+        const unsigned char direct[] = {0xd2};
+        const unsigned char display[] = {0xd1, 0x66, 3};
+        const unsigned char move[] = {0x24, 0, 0x24, 0, 0x4f, 6, 2};
+        unsigned char prefix[] = {0x62, 4, 0x24, 2, 0xa3, 0x75, 0x63, 7};
+        const unsigned char dependent[] = {0x62, 7, 0x24, 4, 0xa1, 0x63, 5, 0x62, 7, 0x90, 0x90, 0x63, 7};
+        unsigned char line[] = {0x62, 7, 0x62, 7, 0xa0, 0x62, 4, 0x62, 4, 0xa1, 0x4f, 7, 2};
+        const unsigned char curve[] = {0x62, 4, 0x62, 5, 0x62, 7, 0x62, 7, 0x46, 8, 4, 0x29};
+        const unsigned char cubic[] = {0x62, 5, 0x62, 7, 0x62, 5, 0x24, 2, 0xa3,
+            0x62, 5, 0x24, 0, 0x24, 0, 0x4f, 9, 6};
+        if (test == PenDeopt)
+        {
+            /* EN: A partial write would halve the first coordinate twice on fallback.
+             * RU: При частичной записи возврат дважды поделил бы первую координату пополам. */
+            prefix[1] = 7;
+            line[6] = 6;
+        }
+        if (test == PenCaught)
+        {
+            line[7] = 0x24;
+            line[8] = 0;
+            line[9] = 0xa3; /* A nonfinite coordinate forces the throwing path. */
+        }
+        Bytes receiver;
+        if (test == PenDisplay || test == PenCold)
+        {
+            append(receiver, display);
+        }
+        else
+        {
+            append(receiver, direct);
+        }
+        code.insert(code.end(), receiver.begin(), receiver.end());
+        append(code, move);
+        append(code, prefix);
+        if (debug)
+        {
+            const unsigned char inside[] = {0xf1, static_cast<unsigned char>(count + 1), 0xf0, 41};
+            append(code, inside);
+        }
+        append(code, dependent);
+        if (debug)
+        {
+            const unsigned char call[] = {0xf0, 42};
+            append(code, call);
+        }
+        code.insert(code.end(), receiver.begin(), receiver.end());
+        append(code, line);
+        fault = code.size() - 3;
+        code.insert(code.end(), receiver.begin(), receiver.end());
+        append(code, curve);
+        code.insert(code.end(), receiver.begin(), receiver.end());
+        append(code, cubic);
+    }
+    else if (test == PenPressure || test == PenSpill)
+    {
+        /* EN: Exercise each destination, ending in xmm15. Read the resulting
+         * coordinates again after the call to check publication.
+         * RU: Занять все регистры до xmm15. Повторно прочитать координаты
+         * после вызова для проверки записи в кадр. */
+        const unsigned char move[] = {0xd2, 0x24, 0, 0x24, 0, 0x4f, 6, 2};
+        append(code, move);
+        const unsigned char values[] = {0, 12, 4, 8, 0, 0, 8, 24, 1};
+        for (unsigned int i = 0; i < (test == PenPressure ? 8U : 9U); ++i)
+        {
+            const unsigned char assign[] = {0x24, values[i], 0x75, 0x63, static_cast<unsigned char>(8 + i)};
+            append(code, assign);
+        }
+        const unsigned char segments[] = {
+            0xd2, 0x62, 15, 0x62, 8, 0x4f, 7, 2,
+            0xd2, 0x62, 15, 0x62, 14, 0x62, 9, 0x62, 9, 0x46, 8, 4, 0x29,
+            0xd2, 0x62, 14, 0x62, 9, 0x62, 10, 0x62, 11, 0x62, 12, 0x62, 13, 0x4f, 9, 6};
+        append(code, segments);
     }
     else if (test == PenShapes)
     {
@@ -194,7 +299,7 @@ Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
     {
         append(code, width);
     }
-    body(abc, 0, 9, 8, 0, 1, &code[0], code.size());
+    graphics_body(abc, code, test, fault);
     Bytes swf = movie(abc, 0);
     swf[3] = test == PenVersion ? 9 : 13;
     return swf;
@@ -293,9 +398,11 @@ FVM_Result install_capture(FVM_Context *context, void *data)
 bool verify_pen_pixels(bool require)
 {
     unsigned int rounded_alpha = 0;
-    for (unsigned int primitive = 0; primitive <= 7; ++primitive)
+    for (unsigned int primitive = 0; primitive <= 13; ++primitive)
     {
-        const Bytes swf = pen_movie(primitive == 7 ? PenChains : primitive == 6 ? PenExpressions : primitive ? PenShapes : PenLines, 1, primitive);
+        const PenCase cases[] = {PenLines, PenShapes, PenShapes, PenShapes, PenShapes, PenShapes,
+            PenExpressions, PenChains, PenForward, PenDisplay, PenDeopt, PenCold, PenPressure, PenSpill};
+        const Bytes swf = pen_movie(cases[primitive], 1, primitive);
         PenSurface baseline = PenSurface();
         const Outcome ref = play(swf, Modes[0], 0, install_capture, &baseline);
         const unsigned char *center = baseline.pixels + 4 * (6 * 32 + 8);
@@ -342,7 +449,7 @@ bool verify_graphics_calls(bool require)
         return false;
     }
 #endif
-    const unsigned long entries[] = {7, 7, 6, 6, 8, 4, 0, 0, 3, 0, 1, 0, 3};
+    const unsigned long entries[] = {7, 7, 6, 6, 6, 6, 5, 4, 6, 6, 6, 8, 4, 0, 0, 3, 0, 1, 0, 3};
     for (int id = PenLines; id <= PenVersion; ++id)
     {
         const PenCase test = static_cast<PenCase>(id);
@@ -357,7 +464,7 @@ bool verify_graphics_calls(bool require)
             if (!limit)
             {
                 work = ref.work;
-                const char *answer = test == PenStyles ? "undefined" : test == PenRebound ? "37" : "24";
+                const char *answer = test == PenCaught ? "20" : test == PenStyles ? "undefined" : test == PenRebound ? "37" : "24";
                 const int error = test == PenArity ? FVM_AVM2_ARGUMENT_COUNT_ERROR :
                     test == PenVersion ? FVM_AVM2_SEALED_READ_ERROR :
                     test == PenNan || test == PenOverflow ? FVM_AVM2_GRAPHICS_COORDINATE_ERROR : 0;
