@@ -1,5 +1,7 @@
 # fvm_stage3d_mesh_renderer_info
 
+[BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md)
+
 [English](FVM_STAGE3D_MESH_RENDERER_INFO.md) · [API](API_INDEX.ru.md) · [Stage3D](STAGE3D_RUNTIME_RENDERERS.ru.md)
 
 Прочитать состояние устройства [BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) / [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md) в данной VM, в том числе в просмотрщике IDE. У этого устройства нет номера слоя Stage3D. Для обычного Context3D используйте [fvm_stage3d_renderer_info](FVM_STAGE3D_RENDERER_INFO.ru.md).

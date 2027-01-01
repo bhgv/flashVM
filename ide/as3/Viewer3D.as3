@@ -298,30 +298,32 @@ package desktop {
                 this.resetCamera();
                 return;
             }
-            this.paint();
+            this.paint(index == 3);
         }
 
 
-        // EN: Report the last completed raster pass. Keep the rig above both draw paths.
-        // RU: Показать последний выполненный проход. Вывести скелет над обоими видами сетки.
-        private function paint():void {
-            var labels:* = this.ru ?
-                ["Парусник", "Маяк", "Открыть…", "Каркас", "Влево", "Вправо", "Вверх", "Вниз", "−", "+", "Сброс"] :
-                ["Sailboat", "Beacon", "Open…", "Wireframe", "Left", "Right", "Up", "Down", "−", "+", "Reset"];
-            if (this.standalone) {
-                labels[2] = this.ru ? "Треугольник" : "Triangle";
-            } else {
-                labels[0] = this.ru ? "Открыть…" : "Open…";
-                labels[1] = this.ru ? "Сброс позы" : "Reset pose";
-                labels[2] = this.ru ? "Скелет" : "Skeleton";
-            }
+        // EN: Refresh controls only after a selection, language or model change. Always redraw the rig.
+        // RU: Обновить кнопки только при смене выбора, языка или модели. Всегда перерисовать скелет.
+        private function paint(controls:Boolean = true):void {
+            var labels:* = null;
             var buttons:* = this.buttons;
             var button:* = null;
-            for (var i:Number = 0; i < buttons.length; i = i + 1) {
-                button = buttons[i];
-                button.setCaption(labels[i]);
-                button.showSelection((this.standalone && i == this.model) || (i == 3 && this.wire) ||
-                    (!this.standalone && i == 2 && this.skeleton && this.mesh is RigMesh3D));
+            var i:Number = 0;
+            if (controls) {
+                labels = this.ru ?
+                    ["Парусник", "Маяк", "Треугольник", "Каркас", "Влево", "Вправо", "Вверх", "Вниз", "−", "+", "Сброс"] :
+                    ["Sailboat", "Beacon", "Triangle", "Wireframe", "Left", "Right", "Up", "Down", "−", "+", "Reset"];
+                if (!this.standalone) {
+                    labels[0] = this.ru ? "Открыть…" : "Open…";
+                    labels[1] = this.ru ? "Сброс позы" : "Reset pose";
+                    labels[2] = this.ru ? "Скелет" : "Skeleton";
+                }
+                for (i = 0; i < buttons.length; i = i + 1) {
+                    button = buttons[i];
+                    button.setCaption(labels[i]);
+                    button.showSelection((this.standalone && i == this.model) || (i == 3 && this.wire) ||
+                        (!this.standalone && i == 2 && this.skeleton && this.mesh is RigMesh3D));
+                }
             }
             var mesh:* = this.mesh;
             var layer:* = this.layer;
@@ -331,9 +333,9 @@ package desktop {
             var renderer:Number = 0;
             var nativeMesh:* = this.nativeMesh;
             var ink:* = layer.graphics;
-            picture.visible = false;
             ink.clear();
             if (mesh == null) {
+                picture.visible = false;
                 label.text = this.ru ? "Откройте OBJ, текстовый STL или SMD." : "Open an OBJ, ASCII STL or SMD model file.";
                 return;
             }
@@ -342,18 +344,16 @@ package desktop {
             layer.x = this.panX - 12;
             layer.y = this.panY - 54;
             renderer = nativeMesh.draw(this.surface, mesh, this.yaw, this.pitch, this.size, this.panX, this.panY, this.wire);
-            if (renderer > 0) {
-                picture.visible = true;
-            } else {
+            picture.visible = renderer > 0;
+            if (renderer == 0) {
                 MeshProjection.draw(ink, faces, MeshProjection.project(vertices, this.yaw, this.pitch, this.size), this.wire);
             }
             this.boneScreen = [];
             if (mesh is RigMesh3D && this.skeleton) {
                 this.drawSkeleton(mesh, layer.graphics);
             }
-            label.textColor = 0xbce5ed;
             var path:String = renderer == 3 ? "GPU GLES3" : renderer == 2 ? "GLES3 SW" :
-                renderer == 1 ? "CPU D24" : "Graphics";
+                renderer == 1 ? (this.wire ? "CPU lines" : "CPU D24") : "Graphics";
             var name:String = this.filename;
             if (name.length > 19) {
                 name = name.substr(0,12) + "…" + name.substr(name.length-6);
@@ -444,7 +444,7 @@ package desktop {
                 this.pitch=Math.max(-90,Math.min(90,this.pitch-dy*0.65));
             }
             drag[2]=p.x; drag[3]=p.y;
-            this.paint();
+            this.paint(false);
             this.repaintOwner();
             event.stopPropagation();
         }
@@ -482,7 +482,7 @@ package desktop {
                 this.size=Math.max(24,Math.min(500,this.size*Math.pow(1.12,event.delta)));
                 if (prior == this.size) { event.stopPropagation(); return; }
             }
-            this.paint();
+            this.paint(false);
             this.repaintOwner();
             event.stopPropagation();
         }

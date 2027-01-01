@@ -1,5 +1,7 @@
 # Выбор рендерера Stage3D при запуске
 
+[BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md)
+
 [English](STAGE3D_RUNTIME_RENDERERS.md) · [Реализация GPU](STAGE3D_GLES.ru.md) · [Указатель API](API_INDEX.ru.md)
 
 [BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.ru.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.ru.md)

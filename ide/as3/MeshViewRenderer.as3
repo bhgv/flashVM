@@ -22,8 +22,12 @@ package desktop {
                 this.points = mesh.points;
                 this.faces = mesh.faces;
             }
-            path = bitmap.drawModel3D([yaw, pitch, size, 298+panX, 159+panY], wire);
-            if (path == 0 && !wire) {
+            var camera:* = [yaw, pitch, size, 298+panX, 159+panY];
+            if (wire) {
+                return bitmap.drawModelWire3D(camera);
+            }
+            path = bitmap.drawModel3D(camera);
+            if (path == 0) {
                 return MeshProjection.raster(bitmap, mesh.faces,
                     MeshProjection.project(mesh.points, yaw, pitch, size), panX-12, panY-54);
             }

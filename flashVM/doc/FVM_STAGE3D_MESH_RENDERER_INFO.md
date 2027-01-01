@@ -1,5 +1,7 @@
 # fvm_stage3d_mesh_renderer_info
 
+[BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)
+
 [Русский](FVM_STAGE3D_MESH_RENDERER_INFO.ru.md) · [API](API_INDEX.md) · [Stage3D](STAGE3D_RUNTIME_RENDERERS.md)
 
 Read the renderer used by [BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.md) / [BitmapData.drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md) in this VM, including the IDE viewer. This device has no Stage3D plane number. For an ordinary Context3D use [fvm_stage3d_renderer_info](FVM_STAGE3D_RENDERER_INFO.md).

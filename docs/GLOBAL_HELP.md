@@ -1,5 +1,7 @@
 # Global project help
 
+[BitmapData.drawModelWire3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)
+
 [Direct 3D output into a shared GLES3 texture](../flashVM/doc/MODEL_TEXTURE.md)
 
 [FRECallObjectMethod · 20 ByteArray methods including Float, Double and UTF-8](../flashVM/doc/FRECALLOBJECTMETHOD.md)

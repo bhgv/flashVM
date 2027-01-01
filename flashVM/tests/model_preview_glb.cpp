@@ -96,6 +96,49 @@ bool render(FVM_Context &context, FVM_Object &image, int policy, double expected
 }
 
 
+/* [GC:] EN: Check complete publication, cursor-free retry at the exact
+ * execution threshold, scratch reuse and an offscreen clear on the rooted
+ * GLB image with CPU policy. Always restore the runtime budget after a call.
+ * RU: Для удерживаемой модели GLB на CPU проверить атомарность, точную
+ * границу работы, повторное использование буфера и очистку вне экрана.
+ * После вызова восстанавливать бюджет runtime. */
+bool wire_limit(FVM_Context &context, FVM_Object &image)
+{
+    FVM_BitmapState *bitmap = fvm_bitmap_pixels(&image);
+    FvmPreviewCamera camera = {{{1,0,0,0},{0,1,0,0},{0,0,1,0}},24,32,32};
+    FVM_Value path;
+    {
+        FVM_ExecutionWorkScope work(&context);
+        CHECK(fvm_avm2::draw_preview_model(image,camera,true,work,path,true) == FVM_OK && path.number == 1);
+    }
+    const unsigned long cost = context.avm1_steps;
+    const unsigned long original = context.runtime->config.instruction_limit;
+    const size_t growth = context.stage3d_host.preview_rgba_growths;
+    const unsigned char *prior = bitmap->pixels.begin();
+    const Bytes frame(prior,prior+bitmap->pixels.size());
+    CHECK(cost > 1 && frame[(24U*64U+9U)*4U] == 0x7b && frame[(24U*64U+9U)*4U+3] == 255);
+    for (unsigned int attempt = 0; attempt < 2; ++attempt)
+    {
+        FVM_ExecutionWorkScope work(&context);
+        context.runtime->config.instruction_limit = cost-1+attempt;
+        const FVM_Result result = fvm_avm2::draw_preview_model(image,camera,true,work,path,true);
+        context.runtime->config.instruction_limit = original;
+        CHECK(attempt ? (result == FVM_OK && path.number == 1 && bitmap->pixels.begin() != prior) :
+            (result == FVM_ERROR && path.number == 0 && bitmap->pixels.begin() == prior));
+        CHECK(!std::memcmp(bitmap->pixels.begin(), &frame[0], frame.size()));
+        CHECK(context.stage3d_host.preview_rgba_growths == growth);
+    }
+    camera.x = -4096;
+    FVM_ExecutionWorkScope work(&context);
+    CHECK(fvm_avm2::draw_preview_model(image,camera,true,work,path,true) == FVM_OK && path.number == 1);
+    for (size_t i = 0; i < bitmap->pixels.size(); ++i)
+    {
+        CHECK(!bitmap->pixels[i]);
+    }
+    return true;
+}
+
+
 #endif
 
 /* [GC:] EN: Import into a rooted same-context image, test failure and empty
@@ -162,6 +205,7 @@ bool run(FVM_Context &context, FVM_Context &other)
         0xff0000UL,high) == FVM_OK && state->preview_revision != before);
     std::printf("Exact GLB preview budget fixture: %lu bytes\n",static_cast<unsigned long>(high));
     CHECK(render(context,*image.object,FVM_STAGE3D_CPU,1));
+    CHECK(wire_limit(context,*image.object));
     FVM_Stage3DRendererInfo info = {};
     info.struct_size = sizeof(info);
     if (fvm_stage3d_probe_renderer(FVM_STAGE3D_ALLOW_SOFTWARE_GL,&info) == FVM_OK && info.gles)

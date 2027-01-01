@@ -1,5 +1,7 @@
 # BitmapData.setModel3D
 
+[BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md)
+
 Доверенные данные GLB хоста могут заполнять ту же модель через [fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.ru.md).
 
 [English](AVM2_BITMAPDATA_SET_MODEL_3D.md) · [API](API_INDEX.ru.md) · [drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md)

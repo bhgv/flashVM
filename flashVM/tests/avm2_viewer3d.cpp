@@ -12,6 +12,8 @@
 #include "flashvm/stage.h"
 #include "flashvm/stage3d_renderer.h"
 #include "flashvm/standard_text.h"
+#include <algorithm>
+#include <ctime>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -184,10 +186,55 @@ bool inspect(const Frame *frames)
 }
 
 
+/* EN: In CPU mode select the beacon and its edges. Time the same orbit
+ * after warmup, separating event handling from full headless composition.
+ * Accept older movies using vector outlines for side-by-side measurements.
+ * RU: На CPU выбрать маяк и каркас. После прогрева измерить поворот
+ * отдельно от полной композиции без окна. Допустить сравнение со старыми
+ * роликами, где каркас рисуется векторным способом. */
+bool measure_wire(FVM_Context *context, FVM_Object *root, FVM_ExecutionMode mode)
+{
+    const Shot buttons[] = {Lighthouse, Edges};
+    for (size_t i = 0; i < 2; ++i)
+    {
+        const Step &step = steps[buttons[i]];
+        CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, step.x, step.y) == FVM_OK);
+        CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, step.x, step.y) == FVM_OK);
+        CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, step.x, step.y) == FVM_OK);
+    }
+    const int warmup = 3;
+    const int samples = 15;
+    double event[samples];
+    double frame[samples];
+    Frame image;
+    CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_DOWN, 300, 210) == FVM_OK);
+    for (int i = -warmup; i < samples; ++i)
+    {
+        const std::clock_t begin = std::clock();
+        CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_MOVE, 306+(i+warmup)*6, 210) == FVM_OK);
+        const std::clock_t drawn = std::clock();
+        CHECK(render(context, root, image) && image.cyan > 500);
+        const std::clock_t end = std::clock();
+        CHECK(begin != static_cast<std::clock_t>(-1) && drawn >= begin && end >= drawn);
+        if (i >= 0)
+        {
+            event[i] = 1000.0*(drawn-begin)/CLOCKS_PER_SEC;
+            frame[i] = 1000.0*(end-begin)/CLOCKS_PER_SEC;
+        }
+    }
+    CHECK(fvm_input_dispatch_mouse(context, FVM_MOUSE_EVENT_UP, 408, 210) == FVM_OK);
+    std::sort(event, event+samples);
+    std::sort(frame, frame+samples);
+    std::printf("%s beacon orbit, %d samples, median process CPU ms: event %.3f, event+capture %.3f\n",
+        mode == FVM_EXECUTION_JIT ? "JIT" : "INT", samples, event[samples/2], frame[samples/2]);
+    return true;
+}
+
+
 /* EN: Exercise the same SWF and all controls in both engines, without JIT fallback.
  * RU: Проверить один SWF и все кнопки в обоих движках без отката из JIT. */
 bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const Bytes &movie,
-          avm2_test::Trace &trace, Frame *frames, const Frame *reference, bool gl)
+          avm2_test::Trace &trace, Frame *frames, const Frame *reference, bool gl, bool measure)
 {
     CHECK(fvm_execution_set_mode(context, mode, 0) == FVM_OK);
     CHECK(fvm_standard_text_register_font(context, "Mono", &font[0], font.size(), 0) == FVM_OK);
@@ -200,6 +247,10 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
     CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK);
     std::printf("Mesh: %s (%s) GL=%lu CPU=%lu\n", info.renderer, info.status, info.gles_draws, info.cpu_draws);
     CHECK(gl ? (info.gles && info.gles_draws == 1) : (!info.gles && info.cpu_draws == 1));
+    if (measure)
+    {
+        return measure_wire(context, trace.root, mode);
+    }
     for (int i = 0; i < Count; ++i)
     {
         const Step &step = steps[i];
@@ -224,7 +275,8 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
         if (wire_step)
         {
             CHECK(fvm_stage3d_mesh_renderer_info(context, &info) == FVM_OK);
-            CHECK(info.gles_draws == before + (gl ? 1UL : 0UL) && info.cpu_draws == cpu_before);
+            CHECK(info.gles_draws == before + (gl ? 1UL : 0UL));
+            CHECK(info.cpu_draws == cpu_before + (gl ? 0UL : 1UL));
         }
         if (i == Limit)
         {
@@ -289,7 +341,7 @@ bool play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &font, const
 
 /* EN: Leave the callback state alive until its VM context is destroyed.
  * RU: Сохранить состояние обратного вызова до уничтожения контекста VM. */
-bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie, bool gl)
+bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie, bool gl, bool measure)
 {
     Frame interpreted[Count];
     Frame compiled[Count];
@@ -300,7 +352,7 @@ bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie, bool gl
         avm2_test::Trace trace;
         CHECK(fvm_context_create(runtime, &context) == FVM_OK);
         const bool ok = play(context, modes[i], font, movie, trace,
-                             i ? compiled : interpreted, i ? interpreted : 0, gl);
+                             i ? compiled : interpreted, i ? interpreted : 0, gl, measure);
         fvm_context_destroy(context);
         CHECK(ok);
     }
@@ -317,9 +369,10 @@ int main(int argc, char **argv)
     {
         return 77;
     }
-    if (argc != 4 || (std::strcmp(argv[1], "--viewer") && std::strcmp(argv[1], "--viewer-gl")))
+    const bool measure = argc == 4 && !std::strcmp(argv[1], "--wire-bench");
+    if (argc != 4 || (!measure && std::strcmp(argv[1], "--viewer") && std::strcmp(argv[1], "--viewer-gl")))
     {
-        std::fprintf(stderr, "usage: %s --viewer|--viewer-gl FONT SWF\n", argv[0]);
+        std::fprintf(stderr, "usage: %s --viewer|--viewer-gl|--wire-bench FONT SWF\n", argv[0]);
         return EXIT_FAILURE;
     }
     Bytes font;
@@ -332,9 +385,9 @@ int main(int argc, char **argv)
     {
         return EXIT_FAILURE;
     }
-    const bool ok = verify(runtime, font, movie, !std::strcmp(argv[1], "--viewer-gl"));
+    const bool ok = verify(runtime, font, movie, !std::strcmp(argv[1], "--viewer-gl"), measure);
     fvm_runtime_destroy(runtime);
-    if (ok)
+    if (ok && !measure)
     {
         std::printf("PASS SWF9 viewer: %d viewport comparisons, interpreter and native JIT\n", Count);
     }

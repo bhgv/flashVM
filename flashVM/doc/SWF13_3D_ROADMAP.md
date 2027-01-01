@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.2997 · R17.** [BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)in the SWF viewer with GLES3 or CPU lines and a beacon orbit measurement.
+
 **0.2995 · R17.** [Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md). EGL GLES3 host, no frame readback. Direct SDL desktop composition and physical GPU testing remain open.
 
 **0.2988 · R17 / ModelIO (deferred).** [Merged GLB scene geometry](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.md): one parse, contiguous arrays preserving instance/material ranges and peak budget. SWF viewer bridge remains open.

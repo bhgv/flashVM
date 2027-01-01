@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md)
+
 [Прямой вывод 3D в общую текстуру GLES3](MODEL_TEXTURE.ru.md)
 
 [FRECallObjectMethod: встроенные операции ByteArray](FRECALLOBJECTMETHOD.ru.md)

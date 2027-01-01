@@ -1,5 +1,7 @@
 # Stage3D renderer selection at runtime
 
+[BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)
+
 [Русский](STAGE3D_RUNTIME_RENDERERS.ru.md) · [GPU implementation](STAGE3D_GLES.md) · [API index](API_INDEX.md)
 
 [BitmapData.drawMesh3D](AVM2_BITMAPDATA_DRAW_MESH_3D.md) · [fvm_stage3d_mesh_renderer_info](FVM_STAGE3D_MESH_RENDERER_INFO.md)

@@ -117,9 +117,10 @@ class BitmapOperation
      * RU: Заменить проверенную сетку; пустые массивы освобождают её. */
     FVM_Result set_model(FVM_Object &target, const FVM_Value *values, FVM_Value &out);
 
-    /* [GC:] EN: Render retained geometry with a checked camera and return actual path.
-     * RU: Вывести сохранённую сетку проверенной камерой и вернуть фактический путь. */
-    FVM_Result draw_model(FVM_Object &target, const FVM_Value &camera, bool wire, FVM_Value &out);
+    /* [GC:] EN: Render the camera on target, return actual path in out. cpu_wire allows native fallback.
+     * RU: Вывести модель target камерой camera, записать путь в out. cpu_wire разрешает каркас CPU. */
+    FVM_Result draw_model(FVM_Object &target, const FVM_Value &camera, bool wire, FVM_Value &out,
+        bool cpu_wire = false);
 
 
     /* [GC:] EN: Convert one rooted Array into a channel table for the given ARGB shift.

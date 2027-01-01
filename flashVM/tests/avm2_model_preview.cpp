@@ -3,6 +3,7 @@
  * RU: Тест ABC из исходников: сохранённая модель, камера, глубина и политика вывода.
  */
 #include "avm2_fixture.hpp"
+#include "../src/avm2/bitmap_model_wire.hpp"
 #include "../src/core/runtime.hpp"
 #include "flashvm/execution_mode.h"
 #include "flashvm/stage3d_renderer.h"
@@ -13,6 +14,8 @@
 namespace
 {
 using namespace avm2_test;
+
+#include "avm2_model_wire.inc"
 
 
 /* EN: Create an eager SWF 9 without ASC, with two overlapping colored triangles.
@@ -175,6 +178,11 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, int policy, const char
  * RU: Всегда проверить CPU; проверить настоящий EGL даже на программном драйвере. */
 int main()
 {
+    if (!wire_pixels())
+    {
+        std::fprintf(stderr, "CPU wire clipping or pixel mismatch\n");
+        return 1;
+    }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     if (fvm_config_init(&config) != FVM_OK || fvm_runtime_create(&config, &runtime) != FVM_OK)

@@ -10,13 +10,13 @@
 namespace fvm_avm2
 {
 /* [GC:] EN: Render target's retained geometry with a previously validated
- * camera on the owner thread; wire selects the GLES-only edge path. Charge
+ * camera on the owner thread; wire selects edges and cpu_wire allows CPU fallback. Charge
  * work, publish completed pixels and write the standard path code to out.
  * Caller holds the target root. No guest calls. RU: Вывести модель target
- * проверенной камерой в потоке владельца; wire выбирает рёбра GLES. Учесть
+ * проверенной камерой в потоке владельца; wire выбирает рёбра, cpu_wire разрешает CPU. Учесть
  * work, опубликовать готовые пиксели и код пути в out. Вызывающий удерживает
  * target; без вызова гостя. */
 FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera,
-    bool wire, FVM_ExecutionWorkScope &work, FVM_Value &out);
+    bool wire, FVM_ExecutionWorkScope &work, FVM_Value &out, bool cpu_wire = false);
 }
 #endif

@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[BitmapData.drawModelWire3D](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.ru.md)
+
 [Прямой вывод 3D в общую текстуру GLES3](../flashVM/doc/MODEL_TEXTURE.ru.md)
 
 [FRECallObjectMethod · 20 методов ByteArray, включая Float, Double и UTF-8](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md)

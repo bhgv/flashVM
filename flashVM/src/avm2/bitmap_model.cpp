@@ -6,6 +6,7 @@
  */
 #include "bitmap.hpp"
 #include "bitmap_model_render.hpp"
+#include "bitmap_model_wire.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "array_instance.hpp"
@@ -16,6 +17,7 @@
 #include "../capi/graphics_acceleration.h"
 #include "../capi/preview_bounds.hpp"
 #include "flashvm/graphics_target.h"
+#include "flashvm/stage3d_renderer.h"
 #include <algorithm>
 #include <cmath>
 #include <climits>
@@ -197,7 +199,8 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
 
 
 /* [GC:] EN/RU: Contract/Договор — bitmap.hpp. */
-FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &array, bool wire, FVM_Value &out)
+FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &array, bool wire, FVM_Value &out,
+    bool cpu_wire)
 {
     fvm_value_number(&out, 0);
     Script &script = frame_.script_;
@@ -227,13 +230,13 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
     {
         return FVM_OK;
     }
-    return draw_preview_model(target, camera, wire, script.work, out);
+    return draw_preview_model(target, camera, wire, script.work, out, cpu_wire);
 }
 
 
 /* [GC:] EN/RU: Contract/Договор — bitmap_model_render.hpp. */
 FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera,
-    bool wire, FVM_ExecutionWorkScope &work, FVM_Value &out)
+    bool wire, FVM_ExecutionWorkScope &work, FVM_Value &out, bool cpu_wire)
 {
     fvm_value_number(&out, 0);
     FVM_BitmapState *bitmap = fvm_bitmap_pixels(&target);
@@ -261,7 +264,7 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
     }
     FVM_GraphicsDevice *device = host.mesh;
     const unsigned long before = device->renderer.gles_draws;
-    if (device->renderer.gles)
+    if (device->renderer.gles || (wire && cpu_wire))
     {
         FvmPreviewRect region = {0,0,0,0};
         const unsigned long bound = bitmap->preview_projection.empty() ?
@@ -276,7 +279,7 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
              * publishing, so a stopped script cannot publish a partial picture.
              * RU: Ограниченный вызов пишет рабочую копию. Учесть работу до публикации. */
             host.prepare_preview_rgba(bitmap->pixels.size());
-            if (fvm_graphics_preview(device, bitmap->preview_vertices.begin(), count,
+            if (device->renderer.gles && fvm_graphics_preview(device, bitmap->preview_vertices.begin(), count,
                 camera, bitmap->width, bitmap->height, bitmap->transparent, host.preview_rgba.begin(), wire, &region,
                 bitmap->preview_revision))
             {
@@ -291,6 +294,22 @@ FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera
                     ++device->renderer.gles_draws;
                 }
                 fvm_value_number(&out, device->renderer.hardware ? 3 : 2);
+                return fvm_bitmap_publish_write(target);
+            }
+            if (wire && cpu_wire && host.renderer != FVM_STAGE3D_GLES3)
+            {
+                result = work.step(bound);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                preview_wire::draw(*bitmap, camera, host.preview_rgba.begin());
+                bitmap->pixels.swap(host.preview_rgba);
+                if (device->renderer.cpu_draws != ULONG_MAX)
+                {
+                    ++device->renderer.cpu_draws;
+                }
+                fvm_value_number(&out, 1);
                 return fvm_bitmap_publish_write(target);
             }
         }

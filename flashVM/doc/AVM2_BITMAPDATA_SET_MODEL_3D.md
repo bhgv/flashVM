@@ -1,5 +1,7 @@
 # BitmapData.setModel3D
 
+[BitmapData.drawModelWire3D](AVM2_BITMAPDATA_DRAW_MODEL_WIRE_3D.md)
+
 Trusted host GLB data can instead populate the same model through [fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.md).
 
 [Русский](AVM2_BITMAPDATA_SET_MODEL_3D.ru.md) · [API](API_INDEX.md) · [drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.md)

@@ -4,6 +4,7 @@
  */
 const AssetMethod Methods[] = {
     {"setModel3D", BitmapDataType, 2, 2, {ArrayType, ArrayType}, false},
+    {"drawModelWire3D", BitmapDataType, 1, 1, {ArrayType}, true},
     {"drawModel3D", BitmapDataType, 1, 2, {ArrayType, BooleanType}, true},
     {"drawMesh3D", BitmapDataType, 1, 1, {ArrayType}, true},
     {"getPixel", BitmapDataType, 2, 2, {IntType, IntType}, false},
