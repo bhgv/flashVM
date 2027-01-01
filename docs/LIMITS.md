@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3127 · FRE.** [FRENewObject](../flashVM/doc/FRENEWOBJECT.md#vector) supports eight element types and seven nested forms. Callback limits bound dense storage. Guest-defined types, implicit argument conversions and nested BitmapData are unsupported.
+
 **0.3126 · FRE.** [Matrix3D](../flashVM/doc/FRECALLOBJECTMETHOD.md#matrix3d) supports 18 AVM2 instance methods. Static methods and general guest class calls remain outside the adapter.
 
 **0.3123 · [IQE](../ide/tutorials/viewer-motion.md).** Animation only with local pq quaternions. Meshes and non-unit scale are unsupported.

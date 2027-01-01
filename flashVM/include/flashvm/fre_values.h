@@ -229,14 +229,14 @@ FVM_API FREResult FRESetArrayElementAt(FREObject arrayOrVector, uint32_t index, 
 /* [GC:] EN: Construct a trusted local Object (no args or null) or Array
  * (sparse length or own packed values), ByteArray (no args), BitmapData (width, height,
  * optional transparency and ARGB), numeric Date, Point, Rectangle, Matrix,
- * Vector3D, ColorTransform or Matrix3D (optional Vector of Number).
+ * Vector3D, ColorTransform, Matrix3D (optional Vector of Number) or typed Vector (length, fixed).
  * No guest name lookup, coercion or
  * scripted constructor; only a live owner callback. Leave outputs on failure
  * and optional thrownException unchanged in all cases.
  * RU: Создать локальный встроенный Object (без аргументов или null) или
  * Array (разреженная длина или собственные элементы), ByteArray (без аргументов),
  * BitmapData (ширина, высота, необязательные прозрачность и ARGB), Point, Rectangle, Matrix,
- * Vector3D, ColorTransform, числовой Date или Matrix3D (вектор Number). Без поиска имён,
+ * Vector3D, ColorTransform, числовой Date, Matrix3D или типизированный Vector (длина, fixed). Без поиска имён,
  * преобразования и скриптового конструктора; только вызов владельца.
  * При отказе выходы неизменны, thrownException всегда неизменен. */
 FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
@@ -244,11 +244,11 @@ FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 
 
 /* [GC:] EN: Read an existing own public data property of an admitted local
- * Object or native geometry, Date, ByteArray or BitmapData property.
+ * Object or native geometry, Vector (length, fixed), Date, ByteArray or BitmapData property.
  * Rectangle corners, size and BitmapData.rect are independent rooted objects. propertyName is UTF-8 with NUL; value is required.
  * No guest dispatch. Leave thrownException (optional) and
  * failure outputs unchanged. Extracted object tokens are rooted until return.
- * RU: Прочитать открытое поле Object или свойство геометрии, Date, ByteArray или BitmapData.
+ * RU: Прочитать открытое поле Object или свойство геометрии, Vector (length, fixed), Date, ByteArray или BitmapData.
  * Углы, размер Rectangle и BitmapData.rect выдаются как независимые объекты с корнем.
  * propertyName — UTF-8 с нулём, value обязателен. Без вызова кода гостя.
  * thrownException (необязательный) и выходы при
@@ -258,11 +258,11 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 
 
 /* [GC:] EN: Replace an existing writable own data property of object with a
- * current local value or write a supported geometry, Date or ByteArray field. No guest code.
+ * current local value or write a supported geometry, Vector (length, fixed), Date or ByteArray field. No guest code.
  * Optional thrownException is never written by this subset. Owner callback.
  * A plain Object created by FRENewObject in this callback also accepts new own fields.
  * RU: Заменить существующее собственное записываемое свойство object
- * действующим локальным value либо задать поле геометрии, Date или ByteArray.
+ * действующим локальным value либо задать поле геометрии, Vector (length, fixed), Date или ByteArray.
  * Без вызова кода гостя. Необязательный thrownException не меняется.
  * В Object, созданный через FRENewObject в этом же обработчике,
  * можно добавлять собственные поля. */

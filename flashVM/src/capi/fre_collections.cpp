@@ -184,6 +184,22 @@ bool matches(FVM_Context *owner, fvm_avm2::Type type, const FVM_Value &value)
 }
 
 
+/* EN/RU: See fre_collections.hpp. / См. fre_collections.hpp. */
+FREResult vector_length(const FVM_Value &value, uint32_t &length)
+{
+    if (value.metatable || value.type != FVM_VALUE_NUMBER)
+    {
+        return FRE_TYPE_MISMATCH;
+    }
+    if (!(value.number >= 0 && value.number <= 4294967295.0 && std::floor(value.number) == value.number))
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    length = static_cast<uint32_t>(value.number);
+    return FRE_OK;
+}
+
+
 /* [GC:] EN: Resize dense storage using the existing VM byte allocation limit
  * and the remaining per-call budget. Initialize new cells before return.
  * RU: Изменить размер плотного хранилища под лимитом памяти VM и остатком

@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3127 · R55.** [Typed vectors in native extensions](../flashVM/doc/FRENEWOBJECT.md). Allocate vertex buffers in a callback, fill them by index and pass them to Matrix3D.
+
 **0.3126 · R55.** [Matrix3D for native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). Transform points and vertex batches, exchange typed components and update the pose of a bound MovieClip.
 
 **v0.3125 · Computed x64 receivers.** Property operations share a computed receiver, and ordinary calls can include their local argument staging. [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).

@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3127 · R55.** [Typed vectors in native extensions](FRENEWOBJECT.md). Allocate vertex buffers in a callback, fill them by index and pass them to Matrix3D.
+
 **0.3126 · R55.** [Matrix3D for native extensions](FRECALLOBJECTMETHOD.md). Transform points and vertex batches, exchange typed components and update the pose of a bound MovieClip.
 
 **0.3122 · R55.** [Spatial vectors in native extensions](FRECALLOBJECTMETHOD.md). FRE and AVM2 now evaluate the same 13 numeric Vector3D methods.

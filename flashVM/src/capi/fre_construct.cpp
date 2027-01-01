@@ -129,6 +129,7 @@ FREResult store_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectan
 namespace
 {
 using fvm_fre::Frame;
+#include "fre_vector_construct.inc"
 #include "fre_class_names.inc"
 #include "fre_color_construct.inc"
 
@@ -412,7 +413,8 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
         return FRE_INVALID_ARGUMENT;
     }
     ClassKind kind = PlainObject;
-    const FREResult selected = select_class(className, kind);
+    fvm_avm2::Type elementVector = fvm_avm2::AnyType;
+    const FREResult selected = select_class(className, kind, elementVector);
     if (selected != FRE_OK)
     {
         return selected;
@@ -425,6 +427,10 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
+        if (kind == TypedVector)
+        {
+            return construct_vector(*frame,work,elementVector,argc,argv,object);
+        }
         if (kind == Matrix3D)
         {
             return fvm_fre::construct_matrix3d(*frame, work, argc, argv, object);

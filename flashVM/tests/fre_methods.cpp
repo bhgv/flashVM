@@ -102,6 +102,7 @@ bool get(FREObject bytes, const char *method, double expected)
 #include "fre_method_date.inc"
 #include "fre_method_spatial.inc"
 #include "fre_method_matrix3d.inc"
+#include "fre_method_vectors.inc"
 
 
 /* EN: Verify the byte sequence and failure atomicity on a local argument.
@@ -111,6 +112,7 @@ bool exercise(uint32_t argc, FREObject argv[])
     CHECK(transfer_fields() && codec_fields() && charset_fields() && amf_fields() && legacy_fields() && date_fields());
     CHECK(spatial_fields());
     CHECK(matrix3d_fields());
+    CHECK(vector_fields());
     CHECK(matrix3d_parts());
     FREObject fields = 0;
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && floating_fields(fields));
@@ -367,7 +369,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned int i = 0; i < 44; ++i)
+    for (unsigned int i = 0; i < 46; ++i)
     {
         if (i == 1 && !fvm_jit_available())
         {
@@ -423,6 +425,10 @@ int main()
                     config.memory_limit_bytes += sizeof(FREObject)+sizeof(FVM_Value);
                 }
             }
+            if (i >= 44)
+            {
+                config.memory_limit_bytes = sizeof(FREObject)+6U*sizeof(FVM_Value);
+            }
             config.memory_limit_bytes -= short_budget ? 1U : 0U;
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
@@ -435,7 +441,8 @@ int main()
             i < 20 ? charset_budget(owner,i < 18) :
             i < 28 ? amf_budget(owner,(i-20)%4 < 2,i >= 24) :
             i < 32 ? date_budget(owner,i < 30) :
-            i < 36 ? spatial_budget(owner,i < 34) : matrix3d_budget(owner,(i-36)/2);
+            i < 36 ? spatial_budget(owner,i < 34) :
+            i < 44 ? matrix3d_budget(owner,(i-36)/2) : vector_budget(owner);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE method scenario %u %s\n",i,ok ? "PASS" : "FAIL");

@@ -169,9 +169,10 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     const unsigned coordinates = fvm_fre::geometry_fields(frame->owner, *entry);
     const bool color = fvm_fre::color_argument(frame->owner, *entry);
     const bool matrix = fvm_fre::matrix_argument(frame->owner,*entry);
+    const bool vector = fvm_avm2::vector_value(frame->owner,*entry) != 0;
     const bool spatial = fvm_fre::spatial_argument(frame->owner,*entry);
     const bool date = fvm_fre::date_argument(frame->owner,*entry);
-    if (!spatial && !date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
+    if (!vector && !spatial && !date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -190,6 +191,22 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     if (out.key == "__proto__")
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (vector)
+    {
+        const FVM_Object &object = *entry->object;
+        if (out.key != "fixed" && out.key != "length")
+        {
+            return FRE_NO_SUCH_NAME;
+        }
+        if (entry->metatable || object.metatable || object.properties.get(out.key) ||
+            object.watchers.get_entry(out.key) || object.accessors.get_entry(out.key) ||
+            object.attributes.get_entry(out.key) || object.methods.find(out.key) != object.methods.end())
+        {
+            return FRE_ILLEGAL_STATE;
+        }
+        out.object = entry->object;
+        return FRE_OK;
     }
     if (date || spatial)
     {
@@ -313,6 +330,20 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
         {
             return FRE_INVALID_ARGUMENT;
         }
+        if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR)
+        {
+            const fvm_avm2::VectorValue &vector = *static_cast<fvm_avm2::VectorValue *>(property.object->resource);
+            FVM_Value result;
+            if (property.key == "fixed")
+            {
+                fvm_value_boolean(&result,vector.fixed);
+            }
+            else
+            {
+                fvm_value_number(&result,static_cast<double>(vector.elements.size()));
+            }
+            return fvm_fre::current->store(result,value);
+        }
         if (property.object && (property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D ||
             property.object->resource_kind == FVM_RESOURCE_AVM2_MATRIX3D))
         {
@@ -370,6 +401,21 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         if (!entry)
         {
             return FRE_INVALID_OBJECT;
+        }
+        if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR)
+        {
+            if (property.key == "fixed")
+            {
+                if (entry->metatable || entry->type != FVM_VALUE_BOOLEAN)
+                {
+                    return FRE_TYPE_MISMATCH;
+                }
+                static_cast<fvm_avm2::VectorValue *>(property.object->resource)->fixed = entry->boolean != 0;
+                return FRE_OK;
+            }
+            uint32_t length = 0;
+            const FREResult checked = fvm_fre_collections::vector_length(*entry,length);
+            return checked == FRE_OK ? FRESetArrayLength(token,length) : checked;
         }
         if (property.object && (property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D ||
             property.object->resource_kind == FVM_RESOURCE_AVM2_MATRIX3D))

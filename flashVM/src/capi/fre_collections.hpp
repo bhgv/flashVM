@@ -35,6 +35,11 @@ FREResult missing(FREObject *out);
 bool matches(FVM_Context *owner, fvm_avm2::Type type, const FVM_Value &value);
 
 
+/* EN: Require an exact uint Number and return the validated length.
+ * RU: Проверить точное значение Number в диапазоне uint и вернуть длину. */
+FREResult vector_length(const FVM_Value &value, uint32_t &length);
+
+
 /* [GC:] EN: Resize vector from frame budget, leaving reserved bytes for a pending value.
  * RU: Изменить длину vector из бюджета frame, сохранив reserved байтов для новой ячейки. */
 FREResult resize_vector(fvm_fre::Frame &frame, fvm_avm2::VectorValue &vector, uint32_t length, size_t reserved);

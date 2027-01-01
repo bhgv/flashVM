@@ -1,5 +1,31 @@
 # FRENewObject
 
+## Vector
+
+In a live callback this creates a fixed-length buffer holding (3, 0, 0). The transformVectors method of [Matrix3D](FRECALLOBJECTMETHOD.md#matrix3d) can take the same buffer as input and output. Indexed writes remain available when fixed is true.
+
+```c
+FREObject args[2], xyz;
+FREResult result = FRENewObjectFromDouble(3, &args[0]);
+if (result == FRE_OK) {
+    result = FRENewObjectFromBool(1, &args[1]);
+}
+if (result == FRE_OK) {
+    result = FRENewObject((const uint8_t *)"Vector.<Number>", 2, args, &xyz, 0);
+}
+if (result == FRE_OK) {
+    result = FRESetArrayElementAt(xyz, 0, args[0]);
+}
+```
+
+Use `Vector.<T>` with int, uint, Number, *, Object, String, Vector3D or BitmapData. One additional level of nesting is supported for all except BitmapData, for example `Vector.<Vector.<Number>>`. The adapter accepts AVM2 reflection names such as `__AS3__.vec::Vector.<flash.geom::Vector3D>` and fully qualified source names such as `Vector.<flash.display.BitmapData>`. An unknown class yields FRE_NO_SUCH_NAME without guest dispatch.
+
+The first argument is an integral Number from 0 to 4294967295. The second is a Boolean. Defaults are length zero and fixed false. Dense storage must fit the byte limit, callback budget and VM work limit. A failure leaves the output token unchanged. The result reports FRE_TYPE_VECTOR. Use FREGetObjectProperty and FRESetObjectProperty with length and fixed. A fractional length yields FRE_INVALID_ARGUMENT. Assigning length on a fixed vector yields FRE_READ_ONLY. Set fixed to false before resizing.
+
+[Implementation](../src/capi/fre_vector_construct.inc) · [Examples and budget tests](../tests/fre_method_vectors.inc)
+
+## Other constructors
+
 **0.3121 · Date.** Create the epoch inside a live FRE callback
 
 ```c
@@ -14,7 +40,7 @@ if (result == FRE_OK) {
 
 [Русский](FRENEWOBJECT.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Array access](FREGETARRAYELEMENTAT.md)
 
-Construct a new built-in Object, Array, Point, Rectangle, Matrix, ColorTransform, Vector3D, Matrix3D, Date, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
+Construct a new built-in Object, Array, Point, Rectangle, Matrix, ColorTransform, Vector3D, Matrix3D, Vector, Date, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -34,6 +60,8 @@ Link with `flashvm`. The NUL-terminated, valid UTF-8 class name is case-sensitiv
 - [`flash.geom.Matrix`](../src/capi/fre_matrix.hpp), `flash.geom::Matrix` and `Matrix` accept up to six finite Number values in a, b, c, d, tx, ty order. Omitted coefficients use the corresponding identity values (1, 0, 0, 1, 0, 0). This local AVM2 type has private slots and reports FRE_TYPE_OBJECT. Coefficients, token and root cost eight [FVM_Value](../include/flashvm/value.h#L26) cells. [Methods](FRECALLOBJECTMETHOD.md) · [Tests](../tests/fre_matrix.inc).
 
 - [`flash.geom.ColorTransform`](../src/capi/fre_color_construct.inc) also accepts `flash.geom::ColorTransform` and `ColorTransform`. Supply up to eight finite Numbers in RGBA multiplier order and then RGBA offset order. Defaults are one for multipliers and zero for offsets. Pass the private state to [BitmapData.colorTransform](FRECALLOBJECTMETHOD.md). Use [FREGetObjectProperty](FREGETOBJECTPROPERTY.md) and [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) for individual channels or packed `color`.
+
+- [Vector](#vector) accepts an optional length and fixed flag. The class name specifies the element type.
 
 - [Matrix3D](FRECALLOBJECTMETHOD.md#matrix3d) takes an optional Vector.&lt;Number&gt; of 16 coefficients in column order. No argument, null or another length yields identity. Both flash.geom.Matrix3D and flash.geom::Matrix3D are accepted.
 

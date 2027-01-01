@@ -3,6 +3,7 @@
  * RU: Сверить эталонные коэффициенты камеры и реальные вызовы SWF 10 в обоих движках.
  */
 #include "avm2_fixture.hpp"
+#include "../src/core/runtime.hpp"
 #include "flashvm/exception.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
@@ -132,7 +133,8 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const unsigned char *c
         fvm_execution_set_mode(context, mode, 0) == FVM_OK &&
         (status = first_frame(swf, output, context)) == (error ? FVM_EXCEPTION : FVM_OK) &&
         fvm_execution_get_stats(context, &stats) == FVM_OK && !stats.fallbacks &&
-        stats.native_entries == (native ? 1U : 0U) && stats.interpreter_entries == (native ? 0U : 1U) &&
+        stats.native_entries == (native ? 1U + context->execution_mode.abc_register_regions : 0U) &&
+        stats.interpreter_entries == (native ? 0U : 1U) &&
         output.lines.size() == lines;
     if (ok && error)
     {

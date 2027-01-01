@@ -1,5 +1,31 @@
 # FRENewObject
 
+## Vector
+
+Внутри обработчика этот фрагмент создаёт буфер из трёх координат (3, 0, 0) с фиксированной длиной. Вызов transformVectors у [Matrix3D](FRECALLOBJECTMETHOD.ru.md#matrix3d) принимает его и как источник, и как назначение. Можно менять значения по индексам даже при fixed=true.
+
+```c
+FREObject args[2], xyz;
+FREResult result = FRENewObjectFromDouble(3, &args[0]);
+if (result == FRE_OK) {
+    result = FRENewObjectFromBool(1, &args[1]);
+}
+if (result == FRE_OK) {
+    result = FRENewObject((const uint8_t *)"Vector.<Number>", 2, args, &xyz, 0);
+}
+if (result == FRE_OK) {
+    result = FRESetArrayElementAt(xyz, 0, args[0]);
+}
+```
+
+Укажите имя в форме `Vector.<T>`. Поддерживаются int, uint, Number, *, Object, String, Vector3D и BitmapData. Кроме BitmapData, каждый из этих типов можно вложить ещё на один уровень, например `Vector.<Vector.<Number>>`. Принимаются также имена рефлексии AVM2, например `__AS3__.vec::Vector.<flash.geom::Vector3D>`, и полные исходные имена вроде `Vector.<flash.display.BitmapData>`. Неизвестный класс даёт FRE_NO_SUCH_NAME без вызова кода гостя.
+
+Первый аргумент — целый Number от 0 до 4294967295, второй — Boolean. По умолчанию длина равна нулю, fixed выключен. Проверяются размер плотных данных в байтах, бюджет обработчика и лимит работы VM. При ошибке выходной токен не меняется. Результат имеет тип FRE_TYPE_VECTOR. Свойства length и fixed доступны через FREGetObjectProperty и FRESetObjectProperty. Дробная длина даёт FRE_INVALID_ARGUMENT. При фиксированной длине попытка её задать даёт FRE_READ_ONLY. Для смены размера сначала запишите false в fixed.
+
+[Реализация](../src/capi/fre_vector_construct.inc) · [Примеры и проверка бюджета](../tests/fre_method_vectors.inc)
+
+## Другие конструкторы
+
 **0.3121 · Date.** Пример создания даты начала эпохи внутри вызова FRE
 
 ```c
@@ -14,7 +40,7 @@ if (result == FRE_OK) {
 
 [English](FRENEWOBJECT.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Доступ к Array](FREGETARRAYELEMENTAT.ru.md)
 
-Создаёт новый встроенный Object, Array, Point, Rectangle, Matrix, ColorTransform, Vector3D, Matrix3D, Date, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
+Создаёт новый встроенный Object, Array, Point, Rectangle, Matrix, ColorTransform, Vector3D, Matrix3D, Vector, Date, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -34,6 +60,8 @@ FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 - [`flash.geom.Matrix`](../src/capi/fre_matrix.hpp), `flash.geom::Matrix` и `Matrix` принимают до шести конечных Number в порядке a, b, c, d, tx, ty. Пропущенные коэффициенты берутся из единичной матрицы (1, 0, 0, 1, 0, 0). Это локальный тип AVM2 с закрытыми слотами и FRE_TYPE_OBJECT. Коэффициенты, токен и корень занимают восемь ячеек [FVM_Value](../include/flashvm/value.h#L26). [Методы](FRECALLOBJECTMETHOD.ru.md) · [Проверки](../tests/fre_matrix.inc).
 
 - [`flash.geom.ColorTransform`](../src/capi/fre_color_construct.inc) также доступен как `flash.geom::ColorTransform` и `ColorTransform`. До восьми конечных Number задают сначала множители RGBA, затем смещения RGBA. По умолчанию множители равны 1, смещения равны 0. Закрытое состояние доступно через [BitmapData.colorTransform](FRECALLOBJECTMETHOD.ru.md). Для отдельных каналов и упакованного `color` используйте [FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) и [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md).
+
+- [Vector](#vector) принимает необязательную длину и флаг fixed. Тип элемента задаётся в имени класса.
 
 - [Matrix3D](FRECALLOBJECTMETHOD.ru.md#matrix3d) принимает необязательный Vector.&lt;Number&gt; из 16 коэффициентов по столбцам. Без аргумента, при null или другой длине получается единичная матрица. Допустимы также flash.geom.Matrix3D и flash.geom::Matrix3D.
 

@@ -3,6 +3,7 @@
  * RU: Исполнить методы последовательности Vector в реальном инициализаторе SWF 10.
  */
 #include "avm2_fixture.hpp"
+#include "../src/core/runtime.hpp"
 #include "flashvm/exception.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
@@ -47,15 +48,16 @@ Bytes image(const unsigned char *code, size_t count)
 }
 
 
-/* EN: Require exactly one native entry in supported JIT builds, or one interpreter entry.
- * RU: Требовать ровно один нативный вход при поддержке JIT либо один вход интерпретатора. */
+/* EN: Require one method entry. Count native register regions separately.
+ * RU: Требовать один вход в метод. Участки регистрового JIT учитывать отдельно. */
 bool entered(FVM_Context *context, FVM_ExecutionMode mode)
 {
     FVM_ExecutionStats stats;
     stats.struct_size = sizeof(stats);
     const bool native = mode == FVM_EXECUTION_JIT && fvm_jit_available();
     return fvm_execution_get_stats(context, &stats) == FVM_OK && !stats.fallbacks &&
-        stats.native_entries == (native ? 1U : 0U) && stats.interpreter_entries == (native ? 0U : 1U);
+        stats.native_entries == (native ? 1U + context->execution_mode.abc_register_regions : 0U) &&
+        stats.interpreter_entries == (native ? 0U : 1U);
 }
 
 
