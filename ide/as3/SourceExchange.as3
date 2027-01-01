@@ -92,9 +92,11 @@ package desktop {
 
         // EN: Return the forty-one-character reply header and any copied source.
         // A null body is a read; a string is a draft snapshot or terminal input.
+        // An optional local progress mailbox receives best-effort record percentages.
         // RU: Вернуть заголовок из 41 символа и скопированный исходник.
         // Null означает чтение, строка содержит снимок исходника или ввод терминала.
-        public static function exchange(header:String, body:*, endpoint:String):String {
+        // Необязательный локальный ящик получает долю записей без ожидания.
+        public static function exchange(header:String, body:*, endpoint:String, progress:* = null):String {
             var factory:* = Channel;
             var text:* = body;
             var parts:* = [];
@@ -126,8 +128,15 @@ package desktop {
                 count = Number("0x" + head.substr(33, 8));
                 if (count >= 0 && count <= 2147483647) {
                     parts = [head];
+                    if (progress != null) {
+                        progress.send("^"+SourceExchange.word(count == 0 ? 100 : 0),1);
+                    }
                     for (index = 0; index < count; index = index + 1) {
                         parts.push(port.recv());
+                        // EN/RU: Percentage of records, not bytes / Доля записей, не байтов.
+                        if (progress != null && (index%4 == 0 || index+1 == count)) {
+                            progress.send("^"+SourceExchange.word(Math.floor(100*(index+1)/count)),1);
+                        }
                     }
                     output = parts.join("");
                 }

@@ -26,6 +26,27 @@ init(nil: ref Draw->Context, nil: list of string)
     if (files == nil) {
         raise "fail: file module";
     }
+    # EN: Match the native and Limbo paths across Unicode, classes and stars.
+    # RU: Сверить нативный и Limbo разбор Unicode, классов и звёздочек.
+    blocks := load Filebytes Filebytes->PATH;
+    if (blocks == nil) {
+        raise "fail: Filebytes matcher unavailable";
+    }
+    patterns := array[] of {"", "*", "?", "*a*b*", "*.o[!x]j", "*[0-9]?*c", "ЁЖИК.{obj,smd}", "[^a-z]", "x[", "*[f-a]", "船?.OBJ", "**a**b"};
+    names := array[] of {"", "a", "abc", "ab3 c", "ёжик.OBJ", "Space name.OBJ", "x[", "船船.obj", "ALLAAB", "ё", "Z", "😀"};
+    for (p := 0; p < len patterns; p++) {
+        alternatives := viewermasks(patterns[p]);
+        for (m := 0; m < len names; m++) {
+            if (viewermatchfast(blocks, alternatives, names[m]) != viewermatch(alternatives, names[m])) {
+                raise "fail: native wildcard parity";
+            }
+        }
+    }
+    if (viewerdate(sys,1) != "1970-01-01 00:00" || viewerdate(sys,63072000) != "1972-01-01 00:00" ||
+        viewerdate(sys,951782400) != "2000-02-29 00:00" || viewerdate(sys,2147483647) != "2038-01-19 03:14") {
+        raise "fail: UTC cycle";
+    }
+    sys->print("PASS native wildcard parity and UTC boundaries\n");
     binary := viewerbinary(sys, files, "@BASE@/limit.glb");
     if (len binary != 1048577 || binary[:5] != "kAP+A" || binary[len binary-4:] != "AP+A" ||
         len viewerbinary(sys, files, "@BASE@/over.glb") != 1048581 ||

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3071 · IDE.** [Faster shared file dialog and model loading](../../ide/as3/FILE_DIALOG.md). Native wildcard matching, bounded UTC conversion, retained rows, 120 ms mask coalescing and observed transfer progress.
+
 **0.3069 · R17/ModelIO.** [Native SMD geometry](AVM2_BITMAPDATA_SET_SMD_SKIN_3D.md). Decode directly into retained weighted geometry before animation; avoid per-vertex AS allocations.
 
 **0.3068 · R54.** [Byte-triggered additional UniBus lanes](../../lib/styxrpc/MESSAGE_LANES.md). Encoded bytes, backlog, age and RTT select adaptive lanes. The existing [64-bit byte stream](../../lib/styxrpc/BULK_CONTROL.md) remains the data plane for logical payloads with 64-bit lengths; the ordinary IDE model and named Channel path must automatically select it. No fixed 16 MiB logical transfer ceiling; session memory, in-flight buffering, address space and destination resources are separate admission concerns.

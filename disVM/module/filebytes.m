@@ -13,4 +13,7 @@ Filebytes: module
     # EN: Encode up to Block bytes into an exact caller slice. Return its length or -1 before writing.
     # RU: Кодировать до Block байт в срез точной длины. Вернуть его размер либо -1 до записи.
     encode64: fn(src, dst: array of byte): int;
+    # EN: Match one expanded glob against a UTF-8 name; -1 selects the script fallback.
+    # RU: Сопоставить одну раскрытую маску с UTF-8-именем; -1 — разбор в Limbo.
+    matchName: fn(pattern, name: array of byte): int;
 };

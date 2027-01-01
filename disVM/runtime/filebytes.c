@@ -118,6 +118,9 @@ void Filebytes_encode64(void *frame)
 }
 
 
+#include "filebytes_match.inc"
+
+
 /* EN: Register the generated table once during single-threaded startup.
  * RU: Зарегистрировать сгенерированную таблицу один раз при запуске ВМ. */
 void dvm_filebytes_initialize(void)

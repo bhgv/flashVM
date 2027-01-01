@@ -18,6 +18,7 @@ package desktop {
     public final class FileRowView extends Sprite {
         private var preview:* = null; // EN/RU: Borrowed thumbnail view / миниатюра файла.
         private var labels:* = [];  // EN/RU: Name, type, size, date / имя, тип, размер, дата.
+        private var painted:* = null; // EN/RU: Last visual values / показанные поля.
 
 
         // EN: Create non-interactive text so all events address the row.
@@ -134,7 +135,15 @@ package desktop {
             if (folder && name.charAt(name.length - 1) == "/") {
                 name = name.substr(0,name.length-1);
             }
+            var pixels:* = view == 2 && row.length > 6 ? row[6] : null;
+            var prev:* = this.painted;
             this.visible = true;
+            if (prev != null && prev[0] == name && prev[1] == kind && prev[2] == row[2] &&
+                prev[3] == stamp && prev[4] == folder && prev[5] == marked && prev[6] === pixels &&
+                prev[7] == view && prev[8] == w && prev[9] == h && prev[10] == stripe && prev[11] == full) {
+                return;
+            }
+            this.painted = [name,kind,row[2],stamp,folder,marked,pixels,view,w,h,stripe,full];
             ink.clear();
             ink.beginFill(marked ? 0xcbe4ff : stripe && view != 2 ? 0xf3f7fa : 0xffffff);
             ink.drawRect(0,0,w,h);
@@ -149,7 +158,6 @@ package desktop {
                 field.visible = false;
             }
             var image:* = this.preview;
-            var pixels:* = view == 2 && row.length > 6 ? row[6] : null;
             if (image != null && image.bitmapData !== pixels) {
                 this.removeChild(image);
                 this.preview = null;

@@ -65,13 +65,30 @@ static void measurement(const char *label, unsigned int a, unsigned int b)
 }
 
 
+/* EN: Observe the meter in the shared dialog before the model replaces it.
+ * RU: Увидеть индикатор в общем диалоге до замены его моделью. */
+static int loading_meter(SDL_Renderer *renderer)
+{
+    int y;
+    for (y=499;y<=511;++y)
+    {
+        const unsigned int c = pixel(renderer,235,y);
+        if (c == 0xc3d3de || c == 0x2269ae)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN: Advance the scenario at actual displayed frames. Count unique pose updates
  * over an observed playback interval, not synthetic GPU completions.
  * RU: Продвигать сценарий по реальным кадрам. Считать различные позы за
  * интервал воспроизведения, не синтетические завершения GPU. */
 static void motion(SDL_Renderer *renderer)
 {
-    static int step;
+    static int step, saw_loading;
     static unsigned long prior;
     static unsigned int changes, began, load_begin;
     unsigned long now;
@@ -96,9 +113,19 @@ static void motion(SDL_Renderer *renderer)
         choose("/model.smd");
         break;
     case 4:
-        if (pixel(renderer,209,119) == 0xeaf0f6 || pixel(renderer,230,141) != 0xf6f9fc) { return; }
+        if (pixel(renderer,209,119) == 0xeaf0f6) {
+            saw_loading |= loading_meter(renderer);
+            return;
+        }
+        if (pixel(renderer,230,141) != 0xf6f9fc) { return; }
         now = viewport(renderer,getenv("FVM_TEST_ASSET_SHOT"));
         if (!now || now == prior) { return; }
+        if (!saw_loading)
+        {
+            fprintf(stderr,"FAIL no visible loading meter\n");
+            exit(1);
+        }
+        puts("PASS visible loading meter");
         printf("mesh first visible ms=%u\n", SDL_GetTicks()-load_begin);
         measurement("load_ms",SDL_GetTicks()-load_begin,0);
         click(600,142);

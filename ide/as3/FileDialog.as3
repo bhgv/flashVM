@@ -23,6 +23,7 @@ package desktop {
         private var keys:* = [];         // EN/RU: Command names / имена команд.
         private var host:*;              // EN/RU: Data provider / поставщик данных.
         private var note:*;              // EN/RU: Status or error / статус или ошибка.
+        private var meter:*;             // EN/RU: Loading phase / фаза загрузки.
         private var title:*;             // EN/RU: Operation / операция.
         private var bar:*;               // EN/RU: Scroll gestures / жесты прокрутки.
         private var large:Boolean;       // EN/RU: Standalone size / отдельное окно.
@@ -103,6 +104,13 @@ package desktop {
             scroll.y = this.start;
             this.addChild(scroll);
             this.note = this.text(this,"",12,h-77,w-24,0x324f6b,12);
+            var meter:* = new Sprite();
+            this.meter = meter;
+            meter.x = 12;
+            meter.y = h-53;
+            meter.mouseEnabled = false;
+            meter.visible = false;
+            this.addChild(meter);
             this.button("precision",russian ? "Дата и время" : "Date and time",12,h-40,126);
             this.button("unfilter",russian ? "Все файлы" : "All files",145,h-40,106);
             this.title = this.text(this,standalone ? "" : caption,258,h-36,w-490,0x38536a,11);
@@ -228,6 +236,37 @@ package desktop {
         }
 
 
+        // EN: Update the status and meter alone; do not rebuild the file table.
+        // Negative means indeterminate (no invented numerical progress).
+        // RU: Обновить лишь индикатор и статус, не всю таблицу.
+        // Отрицательное значение означает неизвестный ход, без выдуманного процента.
+        public function loading(fraction:Number,phase:String):void {
+            var meter:* = this.meter;
+            var note:* = this.note;
+            if (meter == null) {
+                return;
+            }
+            note.text = phase;
+            var w:Number = this.widthList+16;
+            var ink:* = meter.graphics;
+            meter.visible = true;
+            ink.clear();
+            ink.beginFill(0xc3d3de);
+            ink.drawRect(0,0,w,6);
+            ink.endFill();
+            ink.beginFill(0x2269ae);
+            var i:Number = 0;
+            if (fraction < 0) {
+                for (i=0;i<w;i=i+22) {
+                    ink.drawRect(i,0,Math.min(11,w-i),6);
+                }
+            } else {
+                ink.drawRect(0,0,w*Math.max(0,Math.min(1,fraction)),6);
+            }
+            ink.endFill();
+        }
+
+
         // EN: Apply a copied provider snapshot and preserve active text selection.
         // RU: Применить снимок данных и сохранить выделение в поле ввода.
         public function refresh():void {
@@ -265,7 +304,13 @@ package desktop {
                 mask.text = data[1];
             }
             this.updating = false;
-            note.text = data[7];
+            var meter:* = this.meter;
+            if (meter == null || !meter.visible || data[7] != (this.ru ? "Чтение модели…" : "Reading model…")) {
+                note.text = data[7];
+                if (meter != null) {
+                    meter.visible = false;
+                }
+            }
             mask.borderColor = data[8] ? 0x2269ae : 0xa2b9cb;
             path.borderColor = data[8] ? 0xa2b9cb : 0x2269ae;
             this.highlight(3,data[6]);

@@ -28,6 +28,10 @@ This prints `YWJj`. Use the generated interface matching the runtime. An older h
 
 Both operations run synchronously on the calling thread, retain no managed pointers, allocate no managed objects and perform no I/O. Use exclusive ownership of output. [Native code](filebytes.c) uses the VM's existing guarded byte operations. Cancellation between blocks follows ordinary Dis scheduling.
 
+## Filebytes.matchName
+
+`matchName(pattern, name: array of byte): int` compares a whole UTF-8 name with a single expanded wildcard pattern. Both inputs use the existing 1536-byte snapshot bound; -1 means fall back to Limbo on invalid UTF-8, unavailable snapshot or larger input. It folds ASCII and Russian case, supports `*`, `?`, bracket ranges and negated classes, and treats an unclosed class as literal. Brace expansion and path/recursive matching remain in Limbo. No VFS access, and no new logical filename limit.
+
 ## Checks
 
 From the repository root, set `D` to the DisVM build directory containing `disvm` and `idefileops.dis`.

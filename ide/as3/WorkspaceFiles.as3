@@ -135,8 +135,10 @@ package desktop {
         // EN: Issue a sorted query with a small backward cache for wheel reversals.
         // RU: Запросить сортировку с запасом предыдущих строк для обратной прокрутки.
         private function list(folder:String, first:Number):void {
+            var transfer:* = this.transfer;
             var mask:String = (this.recursive ? "**/" : "") + this.pattern;
             this.epoch = this.epoch + 1;
+            transfer.delay(0);
             this.queued = [false,folder,Math.max(0,first-15),"@" + this.order + mask + "\n" + folder,this.epoch,first];
             this.notice = this.ru ? "Чтение каталога…" : "Reading folder…";
         }
@@ -147,6 +149,7 @@ package desktop {
         // RU: Передать точное имя, войти в папку или выделить маску из адреса.
         // Выбранный файл сам может содержать символы маски.
         private function submit(navigate:Boolean):void {
+            var transfer:* = this.transfer;
             var dialog:* = this.view;
             var input:* = dialog.address;
             var value:String = input.text;
@@ -183,6 +186,7 @@ package desktop {
                 this.navigate(leaf == "" ? this.parentPath(value) : value);
             } else if (this.operation == 0) {
                 this.epoch = this.epoch + 1;
+                transfer.delay(0);
                 this.queued = [true,value,0,value,this.epoch,0];
                 this.notice = this.ru ? "Чтение модели…" : "Reading model…";
             } else {
@@ -216,6 +220,7 @@ package desktop {
         // EN: Receive commands from the common SWF view, never native OS widgets.
         // RU: Обработать команды общего виджета SWF в потоке интерфейса.
         public function edit(key:String, value:String):void {
+            var transfer:* = this.transfer;
             var rows:* = this.rows;
             var index:Number = this.first-this.offset+Number(value);
             var row:* = null;
@@ -246,6 +251,9 @@ package desktop {
                 this.pattern = value.substr(0,3) == "**/" ? value.substr(3) : value;
                 this.selected = "";
                 this.list(this.folder,0);
+                if (key == "pattern") {
+                    transfer.delay(120);
+                }
             } else if (key == "recursive") {
                 this.recursive = !this.recursive;
                 this.list(this.folder,0);
@@ -367,42 +375,12 @@ package desktop {
         }
 
 
-        // EN: Only visible icon cells can schedule a read. Cache success or
-        // failure on the exact listing record. User requests always take priority.
-        // RU: Читать только для видимых значков. Кэшировать результат или
-        // отказ в записи списка. Запрос пользователя имеет приоритет.
-        private function nextPreview():* {
-            var rows:* = this.rows;
-            var row:* = null;
-            var kind:String = "";
-            var path:String = "";
-            var start:Number = this.first-this.offset;
-            var size:Number = 0;
-            if (this.page != 15 || this.notice != "") {
-                return null;
-            }
-            for (var i:Number = start; i >= 0 && i < rows.length && i < start+this.page; i = i+1) {
-                row = rows[i];
-                if (!row[4] && row.length == 6) {
-                    kind = row[1].toLowerCase();
-                    size = Number(row[2]);
-                    if (size > 0 && (((kind == "png" || kind == "gif" || kind == "jpg" || kind == "jpeg") &&
-                        size <= 196608) || ((kind == "obj" || kind == "stl" || kind == "smd" ||
-                        kind == "glb" || kind == "ply") && size <= 32768))) {
-                        path = this.child(row[0]);
-                        return [true,path,0,path,this.epoch,0,row,i,kind];
-                    }
-                }
-            }
-            return null;
-        }
-
-
         // EN: Never interrupt a multi-record reply midway. Let one obsolete
         // exchange finish on its own port while the other serves current input.
         // RU: Не прерывать передачу посередине ответа. Предыдущий обмен завершается
         // на своём порту, пока другой обслуживает актуальную команду.
         private function retire():void {
+            var transfer:* = this.transfer;
             var task:* = this.task;
             var mailbox:* = this.mailbox;
             if (mailbox != null) { mailbox.close(); }
@@ -412,6 +390,7 @@ package desktop {
                 this.task = null;
                 this.mailbox = null;
                 this.active = null;
+                transfer.reset();
             }
         }
 
@@ -445,7 +424,11 @@ package desktop {
             if (task != null) {
                 data = transfer.receive(task,mailbox);
                 if (data == null) {
-                    return 35;
+                    return job[0] && job.length == 6 && job[4] == this.epoch && transfer.paint(dialog,this.ru) ? 0 : 35;
+                }
+                if (job[0] && job.length == 6 && job[4] == this.epoch && data.charAt(0) == "k" && transfer.stage(data)) {
+                    dialog.loading(-1,this.ru ? "Разбор и подготовка 3D…" : "Parsing and preparing 3D…");
+                    return 0;
                 }
                 this.task = null;
                 this.mailbox = null;
@@ -479,7 +462,11 @@ package desktop {
                 }
             }
             if (this.visible) {
-                job = this.queued == null ? this.nextPreview() : this.queued;
+                if (this.queued != null && transfer.wait() > 0) {
+                    return transfer.wait();
+                }
+                job = this.queued == null ? WorkspaceFileJob.previewJob(rows,this.first-this.offset,
+                    this.page,this.notice,this.folder,this.epoch) : this.queued;
                 if (job == null) {
                     return -1;
                 }
@@ -489,7 +476,10 @@ package desktop {
                 this.mailbox = mailbox;
                 this.active = job;
                 this.task = WorkspaceFileJob.run(mailbox,job[0],job[3],job[2],
-                    this.lane + (this.operation == 0 ? 0 : 2));
+                    this.lane + (this.operation == 0 ? 0 : 2),job[0] && job.length == 6);
+                if (job[0] && job.length == 6 && transfer.paint(dialog,this.ru)) {
+                    return 0;
+                }
                 return 35;
             }
             return -1;

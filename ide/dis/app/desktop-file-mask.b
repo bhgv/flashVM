@@ -201,3 +201,26 @@ filecomponents(mask: string): array of list of string
     }
     return patterns;
 }
+
+
+# EN: Try the native scalar matcher for each expanded alternative. The fallback
+# retains exact behavior with old hosts, long names and unsupported snapshots.
+# RU: Сопоставить раскрытые варианты нативно. Старый хост, длинные имена
+# и недоступные снимки обрабатывает прежний разбор Limbo.
+viewermatchfast(blocks: Filebytes, masks: list of string, name: string): int
+{
+    if (blocks != nil) {
+        bytes := array of byte name;
+        for (prior := masks; prior != nil; prior = tl prior) {
+            result := blocks->matchName(array of byte (hd prior), bytes);
+            if (result == 1) {
+                return 1;
+            }
+            if (result < 0) {
+                return viewermatch(masks, name);
+            }
+        }
+        return 0;
+    }
+    return viewermatch(masks, name);
+}

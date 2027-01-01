@@ -141,17 +141,20 @@ viewerdate(sys: Sys, seconds: int): string
     }
     days := seconds/86400;
     year := 1970;
-    for (;;) {
-        leap := year%4 == 0 && (year%100 != 0 || year%400 == 0);
-        span := 365;
-        if (leap) {
-            span++;
+    # Positive signed seconds reach only 2038; all cycles start on leap years.
+    # Знаковое положительное время не дальше 2038; цикл начинается високосным годом.
+    if (days < 730) {
+        year += days/365;
+        days %= 365;
+    } else {
+        days -= 730;
+        year = 1972 + (days/1461)*4;
+        days %= 1461;
+        if (days >= 366) {
+            days -= 366;
+            year += 1 + days/365;
+            days %= 365;
         }
-        if (days < span) {
-            break;
-        }
-        days -= span;
-        year++;
     }
     lengths := array[] of {31,28,31,30,31,30,31,31,30,31,30,31};
     if (year%4 == 0 && (year%100 != 0 || year%400 == 0)) {
@@ -220,6 +223,7 @@ viewerranked(sys: Sys, query: string, offset: int): string
         mask = mask[3:];
     }
     masks := filecomponents(mask);
+    blocks := load Filebytes Filebytes->PATH;
     if (masks == nil) {
         return "!";
     }
@@ -284,7 +288,7 @@ viewerranked(sys: Sys, query: string, offset: int): string
                     continue;
                 }
                 folder := name[len name-1] == '/';
-                if (below && (!folder || !viewermatch(masks[depth], name[:len name-1]))) {
+                if (below && (!folder || !viewermatchfast(blocks, masks[depth], name[:len name-1]))) {
                     continue;
                 }
                 if ((below || recursive) && folder) {
@@ -298,7 +302,7 @@ viewerranked(sys: Sys, query: string, offset: int): string
                     }
                     continue;
                 }
-                if ((!folder && !viewermatch(masks[depth], name)) ||
+                if ((!folder && !viewermatchfast(blocks, masks[depth], name)) ||
                     len chooserjoin(path, prefix + name) > 256 || (folder && len masks > 1)) {
                     continue;
                 }

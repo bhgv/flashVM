@@ -12,6 +12,11 @@ package desktop {
         private var expected:Number = -1; // EN/RU: Counted UTF-16 length / длина UTF-16.
         private var received:Number = 0; // EN/RU: Length accepted / принятая длина.
         private var invalid:Boolean = false; // EN/RU: Sticky error / признак отказа.
+        private var remote:Number = -1; // EN/RU: Received record percentage / доля записей.
+        private var painted:String = ""; // EN/RU: Last status / показанный статус.
+        private var held:* = null; // EN/RU: Deferred model / отложенная модель.
+        private var staged:Boolean = false; // EN/RU: Parse phase shown / фаза разбора показана.
+        private var expires:Number = 0; // EN/RU: Mask typing deadline / ожидание набора маски.
 
 
         // EN: Drop obsolete fragments before admitting another job.
@@ -21,6 +26,58 @@ package desktop {
             this.expected = -1;
             this.received = 0;
             this.invalid = false;
+            this.remote = -1;
+            this.painted = "";
+            this.held = null;
+            this.staged = false;
+        }
+
+
+        // EN: Coalesce successive mask edits without delaying other commands.
+        // RU: Объединить изменения маски, не задерживая остальные команды.
+        public function delay(ms:Number):void {
+            var clock:* = new Date();
+            this.expires = clock.getTime()+ms;
+        }
+
+
+        // EN: Return the remaining mask debounce delay in milliseconds.
+        // RU: Вернуть оставшееся ожидание набора маски в миллисекундах.
+        public function wait():Number {
+            var clock:* = new Date();
+            return Math.max(0,this.expires-clock.getTime());
+        }
+
+
+        // EN: Give the owner a turn to present the parse phase before parsing.
+        // RU: Дать владельцу проход для показа фазы разбора до её выполнения.
+        public function stage(data:String):Boolean {
+            if (this.staged) {
+                return false;
+            }
+            this.staged = true;
+            this.held = data;
+            return true;
+        }
+
+
+        // EN: Show only observed progress. Unknown totals have no percentage.
+        // RU: Показать фактический прогресс. Для неизвестной длины процента нет.
+        public function paint(dialog:*,ru:Boolean):Boolean {
+            var fraction:Number = this.expected > 0 ? this.received/this.expected :
+                this.remote >= 0 ? this.remote/100 : -1;
+            var phase:String = this.expected > 0 ? (ru ? "Передача просмотрщику" : "Copying to viewer") :
+                this.remote >= 0 ? (ru ? "Получение записей" : "Receiving records") :
+                (ru ? "Чтение файла (DisVM/VFS)…" : "Reading file (DisVM/VFS)…");
+            if (fraction >= 0) {
+                phase += " · "+Math.floor(fraction*100)+"%";
+            }
+            if (phase == this.painted) {
+                return false;
+            }
+            this.painted = phase;
+            dialog.loading(fraction,phase);
+            return true;
         }
 
 
@@ -31,8 +88,17 @@ package desktop {
         public function receive(task:*,mailbox:*):* {
             var blocks:* = this.blocks;
             var data:String = "";
+            if (this.held != null) {
+                data = this.held;
+                this.held = null;
+                return data;
+            }
             for (var i:Number=0;i<8 && mailbox.pending()>0;i=i+1) {
                 data = mailbox.recv(1);
+                if (this.expected < 0 && blocks.length == 0 && data.length == 9 && data.charAt(0) == "^") {
+                    this.remote = Math.max(0,Math.min(100,Number("0x"+data.substr(1))));
+                    continue;
+                }
                 if (this.expected < 0 && blocks.length == 0 && data.charAt(0) == "@") {
                     this.expected = Number("0x"+data.substr(1));
                     if (data.length != 9 || !(this.expected > 0 && this.expected <= 2147483647)) {
@@ -60,7 +126,7 @@ package desktop {
                 return "!";
             }
             data = blocks.join("");
-            this.reset();
+            this.blocks = [];
             return data;
         }
 
