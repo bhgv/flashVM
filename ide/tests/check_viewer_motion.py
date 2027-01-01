@@ -19,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm","player","movie","font"):
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
-    parser.add_argument("--sample",choices=("woman","cow","snowy-owl","flying-fox","orca","hammerhead","manta-ray","hawksbill","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
+    parser.add_argument("--sample",choices=("woman","cow","scorpion","stag-beetle","snowy-owl","flying-fox","orca","hammerhead","manta-ray","hawksbill","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--gltf",action="store_true",help="Use a self-contained glTF model in JSON form")
@@ -28,7 +28,7 @@ def main():
     parser.add_argument("--cycle-external",action="store_true",
                         help="Play both GLB, glTF or IQE motions on an SMD with one dialog and Clip+")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
-    parser.add_argument("--clip",choices=("walk","hop","sniff","wave","swim","dive","flap","bank"))
+    parser.add_argument("--clip",choices=("walk","defend","hop","sniff","wave","swim","dive","flap","bank"))
     parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","iqe","glb","gltf","amc"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
@@ -71,6 +71,8 @@ def main():
     air = args.sample in ("snowy-owl","flying-fox")
     primary = "flap" if air else "swim" if sea else "hop" if args.sample == "hare" else "walk"
     second = "bank" if air else "dive" if sea else "wave" if args.sample.startswith("woman") else "sniff"
+    if args.sample in ("scorpion","stag-beetle"):
+        second = "defend"
     args.clip = args.clip or primary
     if args.clip not in (primary,second):
         parser.error("this model has no such clip")

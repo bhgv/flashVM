@@ -1,5 +1,7 @@
 # Load motions and switch clips in the 3D viewer
 
+**0.3124.** Open [scorpion.smd](../as3/models/README.md) and attach scorpion-motions.iqe. Press Play and use Clip+ to switch between walking and defence.
+
 ## 0.3123 · Inter-Quake Export (.iqe)
 
 Open cow.smd from the [sample set](../as3/models/README.md), choose Motion, select cow-motions.iqe and press Play. Clip+ switches between walking and sniffing without a second file read. The separate cow-sniff.iqe contains just the second clip. Embedded GLB and glTF animations take priority for Clip+. Use the dialog to read the file again through DisVM.

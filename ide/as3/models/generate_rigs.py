@@ -10,6 +10,7 @@ from forest_rigs import generate_forest
 from flight_rigs import generate_flight
 from marine_rigs import generate_marine
 from reef_rigs import generate_reef
+from arthropods import generate_arthropods
 from human_rig import generate as human
 from rig_assets import human_clips
 from generate import BONES
@@ -32,6 +33,7 @@ def main():
     generate_forest(args.output)
     generate_marine(args.output)
     generate_reef(args.output)
+    generate_arthropods(args.output)
     generate_flight(args.output)
     human(args.output)
     if args.high:

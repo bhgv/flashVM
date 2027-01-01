@@ -17,6 +17,7 @@ from forest_rigs import fox, hare
 from flight_rigs import anatomy as flying, flight
 from marine_rigs import anatomy as marine, swimming
 from reef_rigs import manta, turtle, stroke
+from arthropods import build as arthropod, gait
 from human_rig import load
 from generate import BONES
 
@@ -62,6 +63,8 @@ def tracks(path,metadata,binary):
         names = ["swim","dive"]
     if path.name.startswith(("snowy-owl-","flying-fox-")):
         names = ["flap","bank"]
+    if path.name.startswith(("stag-beetle-","scorpion-")):
+        names = ["walk","defend"]
     if [clip["name"] for clip in clips] != names:
         raise ValueError(f"{path}: wrong animation table")
 
@@ -80,7 +83,7 @@ def tracks(path,metadata,binary):
     for clip in clips:
         used = set()
         moving = False
-        cubic = clip["name"] in ("dive","bank")
+        cubic = clip["name"] in ("dive","bank","defend")
         for channel in clip["channels"]:
             sampler = clip["samplers"][channel["sampler"]]
             target = channel["target"]
@@ -320,6 +323,8 @@ def main():
                ("basset-hound",hound(),.055,8446,16888,20),
                ("red-fox",fox(),.048,10548,21092,22),
                ("hare",hare(),.042,10278,20552,19),
+               ("stag-beetle",arthropod(False),.051,15142,30280,16),
+               ("scorpion",arthropod(True),.051,17886,35768,30),
                ("manta-ray",manta(),.051,17066,34128,13),
                ("hawksbill",turtle(),.051,14618,29232,12),
                ("orca",marine(False),.058,14198,28392,13),
@@ -330,7 +335,20 @@ def main():
         sea = stem in ("orca","hammerhead")
         reef = stem in ("manta-ray","hawksbill")
         air = stem in ("snowy-owl","flying-fox")
-        motions(args.generated,stem,bones,"bank" if air else "dive" if sea or reef else "sniff")
+        legs = stem in ("stag-beetle","scorpion")
+        motions(args.generated,stem,bones,"defend" if legs else "bank" if air else "dive" if sea or reef else "sniff")
+        if legs:
+            pairs = 4 if stem=="scorpion" else 3
+            for phase in (0,1.57079632679):
+                lifted = [name for name,_,_ in bones if name.startswith("hip") and
+                          abs(gait("walk",name,phase)[1][2])>1]
+                if len(lifted)!=pairs or any((f"hip{i}_L" in lifted)==(f"hip{i}_R" in lifted)
+                                             for i in range(pairs)):
+                    raise ValueError(f"{stem}: invalid stance")
+            part = "finger" if stem=="scorpion" else "jaw"
+            turn = gait("defend",part+"_L",3.14159)[1][1]
+            if turn<4 or turn!=-gait("defend",part+"_R",3.14159)[1][1]:
+                raise ValueError(f"{stem}: invalid closing angle")
         if air:
             bat = stem=="flying-fox"
             left = flight(bat,"flap","wing_L",.25)[1][2]

@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3124 · IDE.** [Stag beetle and scorpion](../ide/as3/models/README.md). Test a six-legged and an eight-legged walk. Switch to a defensive display with Clip+.
+
 **0.3123 · IDE.** [Inter-Quake Export animation](../ide/tutorials/viewer-motion.md). Play standalone IQE motions and switch between clips of the same snapshot with Clip+.
 
 **0.3122 · R55.** [Spatial vectors in native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). FRE and AVM2 now evaluate the same 13 numeric Vector3D methods.

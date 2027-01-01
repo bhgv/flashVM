@@ -1,5 +1,16 @@
 # 3D test assets and independent motion examples
 
+## 0.3124 · Arthropods
+
+The [source](arthropods.py) builds a continuous surface, a skeleton and two two-second motions per model. The beetle walks with alternating tripods, raising its head and moving its mandibles in defence. The scorpion has eight legs, two-fingered pincers and a six-link tail with an independent sting.
+
+| Name | Triangles | Joints | Keys |
+| --- | ---: | ---: | ---: |
+| stag-beetle | 30,280 | 16 | 49 |
+| scorpion | 35,768 | 30 | 49 |
+
+Run `python3 ide/as3/models/generate_rigs.py build/models` at the repository root. In the paired IDE open stag-beetle-rigged.gltf, press Play and then Clip+. For external clips open scorpion.smd and select scorpion-motions.iqe under Motion. GLB and glTF use LINEAR for walk and CUBICSPLINE for defend. The [test](../../tests/check_rig_assets.py) checks stance counts, opposed gripping angles, surface connectivity and loop seams. These keyframed examples omit ground contact physics.
+
 **0.3123 · [IQE](../../tutorials/viewer-motion.md).** The generator writes both clips into *-motions.iqe and saves each separately. The test compares every sample with MD5Anim and checks the loop seam.
 
 **0.3120 · Reef.** These [original rigs](reef_rigs.py) have closed surfaces. The manta's stroke travels to the outer fin tips with a delay, with independent head lobes and a trailing tail. The hawksbill uses its front flippers for thrust and rear paddles to steer through the dive.
