@@ -28,7 +28,7 @@ def main():
                         help="Play both GLB motions on an SMD with one dialog and Clip+")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
     parser.add_argument("--clip",choices=("walk","hop","sniff","wave","swim","dive","flap","bank"))
-    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","glb"),default="bvh")
+    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","glb","amc"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
     parser.add_argument("--wait-shot",type=lambda s:Path(s).resolve(),

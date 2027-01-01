@@ -182,11 +182,59 @@ def dense_clips(directory,stem,bones,kind):
         raise ValueError(f"{path}: invalid skeleton or loop")
 
 
+# EN: Reconstruct XYZ samples independently of the exporter and compare
+# orientations with the GLB source, including both singular orientations.
+# RU: Восстановить XYZ независимо от экспортёра и сравнить с исходными
+# ориентациями GLB, включая обе особые ориентации.
+def acclaim_axes():
+    import math
+    from itertools import product
+    from acclaim import channels
+    from human_glb import rotation
+    for angles in product(range(-90,91,15),repeat=3):
+        half = tuple(math.radians(v)/2 for v in channels(angles))
+        sx,sy,sz = map(math.sin,half)
+        cx,cy,cz = map(math.cos,half)
+        q = (sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,
+             cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz)
+        if not abs(sum(a*b for a,b in zip(q,rotation(angles)))) > 1-1e-10:
+            raise ValueError(f"AMC orientation mismatch at {angles}")
+    print("PASS AMC and GLB rotation conversion, 2197 orientations",flush=True)
+
+
+# EN: Validate every fully specified AMC row against the mesh, including
+# duplicate or missing names, the two-second clock and identical loop endpoints.
+# RU: Проверить все полные строки AMC по сетке, включая повторы и пропуски
+# имён, двухсекундный интервал и совпадение крайних поз.
+def acclaim(path,bones):
+    import math
+    lines = [line.split() for line in path.read_text(encoding="ascii").splitlines()
+             if not line.startswith("#")]
+    stride = len(bones)+1
+    if (lines[:2] != [[":FULLY-SPECIFIED"],[":DEGREES"]] or len(lines)!=2+241*stride or
+            lines[3:2+stride]!=lines[-len(bones):]):
+        raise ValueError(f"{path}: invalid AMC header or loop")
+    changed = False
+    for frame in range(241):
+        start = 2+frame*stride
+        if lines[start] != [str(frame+1)]:
+            raise ValueError(f"{path}: invalid AMC timestamp")
+        for i,(name,_,_) in enumerate(bones):
+            row = lines[start+i+1]
+            if (len(row)!=(4 if i else 7) or row[0]!=(name if i else "root") or
+                    not all(math.isfinite(float(v)) for v in row[1:])):
+                raise ValueError(f"{path}: invalid AMC frame {frame+1}, joint {name}")
+            changed = changed or row != lines[3+i]
+    if not changed:
+        raise ValueError(f"{path}: no motion")
+
+
 # EN: Verify sparse motion tracks against their model, including the loop seam.
 # RU: Проверить разреженные дорожки по модели, включая стык цикла.
 def motions(directory,stem,bones,second):
     first = "flap" if second=="bank" else "swim" if second=="dive" else "hop" if stem=="hare" else "walk"
     for kind in (first,second):
+        acclaim(directory/f"{stem}-{kind}.amc",bones)
         dense_clips(directory,stem,bones,kind)
         path = directory/f"{stem}-{kind}.md5anim"
         lines = path.read_text(encoding="ascii").splitlines()
@@ -211,7 +259,7 @@ def motions(directory,stem,bones,second):
         if (len(rows)!=49 or any(len(row)!=count for row in rows) or
                 len(set(rows))<2 or rows[0]!=rows[-1]):
             raise ValueError(f"{path}: invalid loop")
-        print("PASS",stem,kind,"BVH, SMD and MD5Anim,",count,"sparse components",flush=True)
+        print("PASS",stem,kind,"AMC, BVH, SMD and MD5Anim,",count,"sparse components",flush=True)
 
 
 # EN: Recompute synthetic surfaces and inspect authored body topology and generated exports.
@@ -221,6 +269,7 @@ def main():
     parser.add_argument("generated",type=Path)
     parser.add_argument("--high",action="store_true")
     args = parser.parse_args()
+    acclaim_axes()
     motions(args.generated,"woman",BONES,"wave")
     animals = (("vietnamese-pot-bellied-pig",anatomy(True),.078,4472,8940,18),
                ("cow",anatomy(False),.09,4608,9212,18),

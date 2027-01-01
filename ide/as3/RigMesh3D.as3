@@ -454,9 +454,9 @@ package desktop {
             this.pose();
         }
 
-        // EN: Attach an independent BVH, MD5Anim or SMD clip, preserving inverse bind data.
-        // RU: Подключить отдельный BVH, MD5Anim или SMD, сохраняя обратные bind-матрицы.
-        public function attachMotion(text:String,smd:Boolean = false,md5:Boolean = false,glb:* = null):Boolean {
+        // EN: Attach an independent AMC, BVH, MD5Anim or SMD clip, preserving inverse bind data.
+        // RU: Подключить отдельный AMC, BVH, MD5Anim или SMD, сохраняя обратные bind-матрицы.
+        public function attachMotion(text:String,smd:Boolean = false,md5:Boolean = false,glb:* = null,amc:Boolean = false):Boolean {
             if (this.reference == null) {
                 return false;
             }
@@ -464,6 +464,10 @@ package desktop {
             if (glb != null) {
                 candidate = new RigPose3D();
                 if (!candidate.motionGlb(glb,this.joints,this.normalization)) { return false; }
+            } else if (amc) {
+                var acclaim:* = new AmcMotion3D();
+                var fit:* = this.normalization;
+                candidate = acclaim.parse(text,this.joints,this.reference,fit[1]);
             } else if (md5) {
                 var md5reader:* = new Md5Motion3D();
                 candidate = md5reader.parse(text,this.joints,this.normalization);

@@ -185,8 +185,8 @@ package desktop {
             if (!(mesh is RigMesh3D)) {
                 return ru ? "Сначала откройте модель SMD или GLB со скелетом." : "Open a skeletal SMD or GLB model first.";
             }
-            if (ext != ".glb" && ext != ".smd" && ext != ".bvh" && ext != ".bhv" && ext != ".md5anim") {
-                return ru ? "Выберите анимацию GLB, SMD, BVH или MD5Anim." : "Choose GLB, SMD, BVH or MD5Anim motion.";
+            if (ext != ".glb" && ext != ".smd" && ext != ".bvh" && ext != ".bhv" && ext != ".md5anim" && ext != ".amc") {
+                return ru ? "Выберите анимацию AMC, GLB, SMD, BVH или MD5Anim." : "Choose AMC, GLB, SMD, BVH or MD5Anim motion.";
             }
             var data:* = null;
             var index:Number = this.source == path && this.name != "" ? this.nextClip : 0;
@@ -199,7 +199,7 @@ package desktop {
                     return ru ? "Нет поддерживаемой анимации GLB." : "No supported GLB animation.";
                 }
             }
-            if (!mesh.attachMotion(text,ext == ".smd",ext == ".md5anim",data)) {
+            if (!mesh.attachMotion(text,ext == ".smd",ext == ".md5anim",data,ext == ".amc")) {
                 return ru ? "Ошибка анимации или несовместимый скелет." : "Invalid motion or incompatible skeleton.";
             }
             this.pauseClock();

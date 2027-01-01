@@ -181,11 +181,14 @@ def human_pose(kind, name, phase):
 # EN: Generate two independent humanoid BVHs (25Hz, two seconds) for bones.
 # RU: Создать два отдельных BVH человека (25 Гц, две секунды) для bones.
 def human_clips(directory, prefix, bones):
+    from acclaim import write_amc
     for kind in ("walk","wave"):
         write_bvh(directory/f"{prefix}-{kind}.bvh", bones, 2, 25,
                   lambda name, phase: human_pose(kind,name,phase))
         write_smd_motion(directory/f"{prefix}-{kind}.smd",bones,2,
                          lambda name,phase: human_pose(kind,name,phase))
+        write_amc(directory/f"{prefix}-{kind}.amc",bones,2,
+                  lambda name,phase: human_pose(kind,name,phase))
         write_md5anim(directory/f"{prefix}-{kind}.md5anim",bones,2,
                          lambda name,phase: human_pose(kind,name,phase))
 

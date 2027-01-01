@@ -46,6 +46,9 @@ bvh reload true 0
 md5 load true 2 0.5
 md5 mid true true
 md5 reject false false false false 0.25
+amc load true 2 true
+amc mid true true
+amc reject false false false false false true
 smd load true 2 0.5
 smd mid true
 smd reject false false 0.25

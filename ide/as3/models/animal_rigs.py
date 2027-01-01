@@ -5,6 +5,7 @@
 """
 import math
 from itertools import product
+from acclaim import write_amc
 from human_glb import write_coat_glb
 from rig_assets import weights, write_smd, write_bvh, write_smd_motion, write_md5anim, subtract, normal
 
@@ -288,6 +289,8 @@ def export_animal(directory,stem,parts,bones,step,paint,pose=animal_pose,kinds=(
                   lambda name,phase: pose(kind,name,phase))
         write_smd_motion(directory/f"{stem}-{kind}.smd",bones,2,
                          lambda name,phase: pose(kind,name,phase))
+        write_amc(directory/f"{stem}-{kind}.amc",bones,2,
+                  lambda name,phase: pose(kind,name,phase))
         write_md5anim(directory/f"{stem}-{kind}.md5anim",bones,2,
                          lambda name,phase: pose(kind,name,phase))
     print(stem,len(points),"vertices",len(faces),"triangles",len(bones),"bones",flush=True)

@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+[Acclaim AMC clips](../../tutorials/viewer-motion.md) · [acclaim.py](acclaim.py) · 241 × 120 Hz · 2 s
+
 **0.3108 · Flight.** [Original models](flight_rigs.py) with the head along +Z and mirrored shoulders, elbows, wrists and tips. The bat folds the elbow more on recovery and turns its ears. A slow bank adds asymmetric lift and counter-rotation of the head. [Checks](../../tests/check_rig_assets.py) cover connectivity, winding, left/right signs, distal lag, clip duration and the cubic loop seam.
 
 | Prefix | Triangles | Joints | GLB clips in order |

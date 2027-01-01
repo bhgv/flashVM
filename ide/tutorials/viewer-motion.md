@@ -1,5 +1,24 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+## 0.3109 · Acclaim AMC
+
+Open a rigged SMD or GLB in the paired viewer. Select Motion, choose the matching `*-bank.amc` for the owl or flying fox and press Play. For example, `snowy-owl-rigged.glb` goes with `snowy-owl-bank.amc`. Shift and the mouse wheel step through the 241 keys. Another good starting point is `woman.smd` with `woman-wave.amc`. Generate the files with [generate_rigs.py](../as3/models/generate_rigs.py). No network or sidecar lookup takes place.
+
+The [reader](../as3/AmcMotion3D.as3) accepts one [Acclaim](https://graphics.cs.cmu.edu/nsp/course/cs229/info/ACCLAIMdef.html) channel layout. The active rig supplies the hierarchy and local rest transforms. Use Y up, zero axis offsets, fixed XYZ axes and degree angles. The root row contains TX TY TZ RX RY RZ, with translation relative to the bind pose in model units. Every other joint has RX RY RZ. Names are case sensitive. Frame numbers are consecutive from 1. Only the root uses the reserved name root. Full rows may change order. Blank lines and # comments are ignored.
+
+~~~text
+:FULLY-SPECIFIED
+:DEGREES
+1
+root 0 0 0 0 0 0
+tip 0 0 0
+2
+tip 0 0 0
+root 1 0 0 0 0 90
+~~~
+
+This two-joint example advances the root by one and turns it 90 degrees about Z. AMC has no embedded playback rate here. This viewer uses 120 samples/s. Files with another clock will play at a different speed. Separate ASF axes, partial tracks, alternate DOF orders and radians are outside this profile. A malformed clip leaves the current time and pose untouched. [Tests](../tests/rig3d/DesktopView.as3) check the halfway pose and rejection cases.
+
 Try the [snowy owl and flying fox](../as3/models/README.md). In the second clip the head partially compensates for body roll. Switch Skeleton on to watch the delayed wrist and wingtip rotation. The ears of the flying fox use two additional joints.
 
 **0.3102 · SMD with a separate GLB.** Open `orca.smd`, choose `orca-rigged.glb` with Motion, and press Play. Pause and click Clip+ beside Reset. The status shows 2/2. Press Play again for the dive. During playback Clip+ switches immediately. Motion always reopens the file from VFS. The [paired test](../tests/check_viewer_motion.py) adds `--sample orca --format glb --cycle-external` for one read or `--sample orca --format glb --next-glb` for a fresh read.

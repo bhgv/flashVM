@@ -183,7 +183,7 @@ package desktop {
             }
             var name:String = path.substr(path.lastIndexOf("/") + 1);
             var ext:String = name.substr(name.lastIndexOf(".")).toLowerCase();
-            if (this.selectingMotion || ext == ".bvh" || ext == ".bhv" || ext == ".bip" || ext == ".md5anim") {
+            if (this.selectingMotion || ext == ".bvh" || ext == ".bhv" || ext == ".bip" || ext == ".md5anim" || ext == ".amc") {
                 return this.attachMotion(path,name,text,ext);
             }
             return this.replaceModel(text,name,2);

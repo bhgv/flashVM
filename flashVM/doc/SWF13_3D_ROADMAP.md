@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3109 · IDE.** [Acclaim AMC motion for SMD and GLB](../../ide/tutorials/viewer-motion.md). Load full XYZ tracks from the shared file picker. Generate two independent AMC clips per rig.
+
 **0.3108 · IDE.** [Snowy owl and flying fox](../../ide/as3/models/README.md). Use two original wing rigs to compare delayed wingtip motion in steady flight and a banked turn.
 
 **0.3107 · R55.** [Dispatch AIR status events during playback](FVM_FRE_EXTENSION_PUBLISH.md). A successful [fvm_advance](../include/flashvm/flashvm.h#L97) delivers up to one notification, rotating among guest instances and extensions.
