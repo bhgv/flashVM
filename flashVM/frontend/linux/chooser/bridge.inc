@@ -132,6 +132,20 @@ static int edit(FVM_FileWindow *panel, const char *key, const char *value)
         panel->recursive = panel->edit_mask = 0;
         reload_search(panel);
     }
+    else if (!strcmp(key, "history"))
+    {
+        /* EN: Reopen a confirmed literal folder. Its name can contain globs.
+         * RU: Снова открыть буквальный путь. В имени возможны символы маски. */
+        char previous[PATH_CAP];
+        strcpy(previous, panel->address_mask);
+        panel->address_mask[0] = 0;
+        if (!browse(panel, value))
+        {
+            strcpy(panel->address_mask, previous);
+            return 1;
+        }
+        panel->edit_mask = 0;
+    }
     else if (!strcmp(key, "go"))
     {
         navigate(panel);
@@ -367,6 +381,10 @@ static FVM_Result bridge(FVM_Context *context, unsigned int operation, const cha
         if (!strcmp(name, "cancelLabel"))
         {
             return fvm_value_string(out, panel->russian ? "Отмена" : "Cancel");
+        }
+        if (!strcmp(name, "directory"))
+        {
+            return fvm_value_string(out, panel->directory);
         }
         if (!strcmp(name, "path"))
         {

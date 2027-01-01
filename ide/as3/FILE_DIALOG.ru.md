@@ -1,5 +1,7 @@
 # Общий файловый диалог
 
+Стрелки «Назад» и «Вперёд» работают в общем окне IDE и Linux FileReference. В IDE используйте Alt+←, Alt+→ и Alt+↑ для перехода назад, вперёд и к родительской папке. Ctrl+1, Ctrl+2 и Ctrl+3 включают таблицу, колонки и значки. IDE запоминает вид и формат даты между открытиями в том же экземпляре поставщика файлов.
+
 [Цветные модели PLY в IDE](../tutorials/viewer-3d-ply.ru.md)
 
 [GLB в IDE через StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md). Установщик собирает пример `models/planet.glb`. Для проверки плеера с ModelIO добавьте `--glb` в команду парного теста.

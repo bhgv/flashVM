@@ -1,5 +1,7 @@
 # Shared file dialog
 
+Back and Forward work in the shared IDE and Linux FileReference window. In the IDE use Alt+Left, Alt+Right and Alt+Up for back, forward and parent. Ctrl+1, Ctrl+2 and Ctrl+3 select details, columns and icons. The IDE retains the layout and date format when reopening with the same file provider.
+
 [Colored PLY models in the IDE](../tutorials/viewer-3d-ply.md)
 
 [GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.

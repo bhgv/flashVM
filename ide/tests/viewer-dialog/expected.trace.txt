@@ -13,10 +13,16 @@ child/boat.obj|obj|888|-
 recursive *.obj
 Space name.OBJ|obj|1234|2024-02-29 12:34
 mask *.obj
+back / *.obj
+forward /models/ *.obj
+Space name.OBJ|obj|1234|2024-02-29 12:34
 Space name.OBJ|obj|1234|2024-02-29 12:34
 path /models/Space name.OBJ
+metadata 1234 bytes   ·   2024-02-29 12:34 UTC   ·   Space name.OBJ
+short 1234 bytes   ·   2024-02-29 UTC   ·   Space name.OBJ
 load /models/Space name.OBJ mesh
 visible false
+remember true false
 escape false
 operation 1|
 012345670000000000000000/test.txt

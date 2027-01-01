@@ -51,7 +51,8 @@ package desktop {
                     i < images.length ? images[i] : null]);
             }
             return [ExternalInterface.call("path"),ExternalInterface.call("mask"),count,first,rows,
-                order,ExternalInterface.call("recursive"),ExternalInterface.call("note"),ExternalInterface.call("maskFocus")];
+                order,ExternalInterface.call("recursive"),ExternalInterface.call("note"),ExternalInterface.call("maskFocus"),
+                ExternalInterface.call("directory")];
         }
 
 

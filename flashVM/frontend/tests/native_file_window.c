@@ -380,6 +380,22 @@ static int scroll_case(FVM_DesktopWindow *view, FVM_Context *context, int how, c
 }
 
 
+/* EN: Visit nest, return and optionally advance to nest again.
+ * RU: Открыть nest, вернуться и при необходимости снова пройти вперёд. */
+static int history_case(FVM_DesktopWindow *view, FVM_Context *context, int forward)
+{
+    FVM_FileWindow *prompt = fvm_file_window_open(view, context, 0, 0, 0, 0, 0, 0);
+    Uint32 id = prompt ? prompt_id() : 0;
+    if (!id || !click(prompt, id, 42, 184) || !click(prompt, id, 24, 55) ||
+        (forward && !click(prompt, id, 62, 55)))
+    {
+        fvm_file_window_close(prompt);
+        return 0;
+    }
+    return selected(prompt, id, 35, forward ? 184 : 204, forward ? "/nest/target3.md" : "/a.z");
+}
+
+
 #include "native_file_image.inc"
 
 
@@ -407,7 +423,7 @@ static int rich_exercise(FVM_DesktopWindow *view, FVM_Context *context)
             sort_case(view, context, 698, 0, 0, "/b.txt") &&
             sort_case(view, context, 698, 1, 0, "/a.z") &&
             search_case(view, context, 0) && search_case(view, context, 1) &&
-            address_case(view, context);
+            history_case(view, context, 0) && history_case(view, context, 1) && address_case(view, context);
     }
     unlink("nasty-link");
     unlink("0-link.txt");

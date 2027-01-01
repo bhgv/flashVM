@@ -15,12 +15,12 @@ package desktop {
                 response = "kmesh";
             } else if (reading && path == "/sample0.obj") {
                 response = "kv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
-            } else if (path == "@0*.{obj,stl,smd,glb}\n/" && offset == 0) {
+            } else if (path == "@0*.{obj,stl,smd,glb,ply}\n/" && offset == 0) {
                 response = "12\nmodels/\t/\t-\t2024-02-29 12:34\nnext.stl\tstl\t456\t2024-03-01 10:11\n";
                 for (i = 0; i < 10; i = i+1) {
                     response = response + "sample" + i + ".obj\tobj\t1000\t2024-02-25 16:43\n";
                 }
-            } else if (path == "@4*.{obj,stl,smd,glb}\n/" || path == "@5*.{obj,stl,smd,glb}\n/") {
+            } else if (path == "@4*.{obj,stl,smd,glb,ply}\n/" || path == "@5*.{obj,stl,smd,glb,ply}\n/") {
                 response = "1\n" + path.charAt(1) + ".smd\tsmd\t17\t-\n";
             } else if (path == "@5s[ae]t?/mesh*.{obj,smd}\n/models") {
                 response = "1\nset1/mesh.smd\tsmd\t888\t-\n";
@@ -28,7 +28,7 @@ package desktop {
                 response = "1\nchild/boat.obj\tobj\t888\t-\n";
             } else if (path == "@5*.obj\n/models") {
                 response = "1\nSpace name.OBJ\tobj\t1234\t2024-02-29 12:34\n";
-            } else if (path.indexOf("@0") == 0) {
+            } else if (path == "@5*.obj\n/" || path.indexOf("@0") == 0) {
                 response = "0\n";
             }
             reply.send(response);

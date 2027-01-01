@@ -25,6 +25,8 @@ package desktop {
         private var recursive:Boolean;        // EN/RU: Descend into folders / обход дерева.
         private var editingMask:Boolean;      // EN/RU: Mask focus / фокус маски.
         private var order:Number = 0;         // EN/RU: Column and reverse bit / столбец и порядок.
+        private var layout:String = "0";       // EN/RU: Last layout / последний вид.
+        private var shortDate:Boolean = false; // EN/RU: Date preference / вид даты.
         private var page:Number = 10;         // EN/RU: Visible rows / видимые записи.
         private var rows:* = [];              // EN/RU: Sorted window / окно записей.
         private var offset:Number = 0;        // EN/RU: Cache start / начало кэша.
@@ -78,6 +80,12 @@ package desktop {
                 this.path = this.child("");
             }
             this.list(this.folder,0);
+            if (this.layout != "0") {
+                dialog.command("layout",this.layout);
+            }
+            if (this.shortDate) {
+                dialog.command("precision","");
+            }
             dialog.refresh();
             var screen:* = this.stage;
             if (screen != null) {
@@ -239,8 +247,13 @@ package desktop {
                 this.order = this.order == 2*Number(value) ? this.order+1 : 2*Number(value);
                 this.list(this.folder,0);
             } else if (key == "layout") {
+                this.layout = value;
                 this.page = value == "0" ? 10 : value == "1" ? 20 : 15;
                 this.position(this.first);
+            } else if (key == "dateFormat") {
+                this.shortDate = value == "short";
+            } else if (key == "history") {
+                this.navigate(value);
             } else if (key == "parent" || key == "root") {
                 this.navigate(key == "root" ? "/" : this.parentPath(this.folder));
             } else if (key == "scroll" || key == "position") {
@@ -272,11 +285,19 @@ package desktop {
             var rows:* = this.rows;
             var row:* = null;
             var text:String = this.notice;
+            var j:Number = 0;
             if (text == "") {
                 text = this.count == 0 ? (this.ru ? "Нет совпадений" : "No matches") :
                     (this.ru ? "Записей " : "Entries ") + this.count + "   ·   UTC";
                 if (this.selected != "") {
-                    text = text + "      " + this.selected;
+                    for (j = 0; j < rows.length; j = j+1) {
+                        row = rows[j];
+                        if (this.selected == this.child(row[0])) {
+                            text = row[2] + (this.ru ? " байт   ·   " : " bytes   ·   ") +
+                                (this.shortDate ? row[3].substr(0,10) : row[3]) + " UTC   ·   " + row[0];
+                            break;
+                        }
+                    }
                 }
             }
             for (var i:Number = this.first-this.offset; i >= 0 && i < rows.length && entries.length < this.page; i = i+1) {
@@ -284,7 +305,10 @@ package desktop {
                 row[5] = this.selected == this.child(row[0]);
                 entries.push(row);
             }
-            return [this.path,this.pattern,this.count,this.first,entries,this.order,this.recursive,text,this.editingMask];
+            var active:* = this.active;
+            var pending:Boolean = this.queued != null || (active != null && active.length == 6);
+            return [this.path,this.pattern,this.count,this.first,entries,this.order,this.recursive,text,this.editingMask,
+                pending ? "" : this.folder];
         }
 
 

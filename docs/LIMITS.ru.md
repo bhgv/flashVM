@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+История общего диалога хранит до 32 подтверждённых папок на окно. При навигации после возврата новая папка заменяет ветку вперёд. Проверки в [viewer-dialog](../ide/tests/viewer-dialog/DesktopView.as3) · [FileReference](../flashVM/frontend/tests/native_file_window.c).
+
 [Геометрия FRE](../flashVM/tests/fre_geometry.inc) · 4 или 6 записей FVM_Value на Point либо Rectangle. [Копирование с маской](../flashVM/tests/fre_bitmap_transfer.inc) · до 4 байт на видимый пиксель для снимка.
 
 [Цветные модели PLY в IDE](../ide/tutorials/viewer-3d-ply.ru.md) · 768 КиБ, 12 288 вершин, 4096 треугольников. [Тест](../flashVM/tests/model_preview_ply.inc).

@@ -50,7 +50,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.3018**. [English](README.md).
+Версия разработки **0.3019**. [English](README.md).
 [Сборка из исходников и запрет бинарей в Git](docs/SOURCE-ONLY.ru.md)
 
 На правой полке IDE откройте **Справ.** → [Свои расширения C](ide/tutorials/native-c-start.ru.md) · [AIR ANE и FRE на C](ide/tutorials/fre-c-start.ru.md) · [3D во Flash](ide/tutorials/flash-3d-start.ru.md). У каждого курса есть [отдельный справочник API](ide/as3/README.ru.md).

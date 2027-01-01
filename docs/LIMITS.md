@@ -1,5 +1,7 @@
 # Component limit register
 
+The shared dialog keeps up to 32 confirmed folder visits per window. Entering a new folder after going back discards forward visits. See [viewer-dialog](../ide/tests/viewer-dialog/DesktopView.as3) · [FileReference](../flashVM/frontend/tests/native_file_window.c).
+
 [FRE geometry](../flashVM/tests/fre_geometry.inc) · 4 or 6 FVM_Value records per Point or Rectangle. [Masked copies](../flashVM/tests/fre_bitmap_transfer.inc) · up to 4 bytes per clipped pixel for a snapshot.
 
 [Colored PLY models in the IDE](../ide/tutorials/viewer-3d-ply.md) · 768 KiB, 12,288 vertices, 4096 triangles. [Test](../flashVM/tests/model_preview_ply.inc).

@@ -30,6 +30,9 @@ package desktop {
         private var mode:Number = 0;     // EN/RU: Layout / вид.
         private var full:Boolean = true; // EN/RU: Date precision / точность даты.
         private var pan:Number = 0;      // EN/RU: Unconsumed pixels / остаток сдвига.
+        private var history:* = [];       // EN/RU: Confirmed folders / открытые папки.
+        private var cursor:Number = -1;   // EN/RU: History position / позиция в истории.
+        private var seeking:Number = -1;  // EN/RU: Pending jump / запрошенный переход.
         private var updating:Boolean;    // EN/RU: Programmatic text / установка текста из кода.
         private var widthList:Number;     // EN/RU: Table width / ширина таблицы.
         private var start:Number;         // EN/RU: First row Y / начало списка.
@@ -70,17 +73,18 @@ package desktop {
                 this.button("accept",action,w-123,h-40,111);
                 return;
             }
-            this.button("parent",russian ? "Вверх" : "Up",12,y,64);
-            this.button("root",russian ? "Корень" : "Root",80,y,68);
-            this.address = this.input(156,y,w-251,false);
+            this.button("parent",russian ? "Вверх" : "Up",82,y,56);
+            this.button("root",russian ? "Корень" : "Root",141,y,64);
+            this.address = this.input(211,y,w-306,false);
             this.button("go",russian ? "Перейти" : "Go",w-88,y,76);
+            var toolbar:Number = y;
             y = standalone ? 82 : 48;
             this.text(this,russian ? "Маска" : "Mask",11,y+4,52,0x38536a,12);
-            this.filterBox = this.input(62,y,w-470,true);
-            this.button("recursive",russian ? "Подпапки" : "Subfolders",w-400,y,113);
-            this.button("details",russian ? "Таблица" : "Details",w-277,y,87);
-            this.button("compact",russian ? "Колонки" : "Columns",w-190,y,90);
-            this.button("icons",russian ? "Значки" : "Icons",w-100,y,88);
+            this.filterBox = this.input(62,y,standalone ? w-470 : w-394,true);
+            this.button("recursive",russian ? "Подпапки" : "Subfolders",standalone ? w-400 : w-326,y,standalone ? 113 : 91);
+            this.button("details",russian ? "Таблица" : "Details",standalone ? w-277 : w-229,y,standalone ? 87 : 72);
+            this.button("compact",russian ? "Колонки" : "Columns",standalone ? w-190 : w-157,y,standalone ? 90 : 74);
+            this.button("icons",russian ? "Значки" : "Icons",standalone ? w-100 : w-83,y,standalone ? 88 : 71);
             this.button("name","",12,this.start-27,this.widthList-332);
             this.button("type","",w-360,this.start-27,79);
             this.button("size","",w-281,this.start-27,111);
@@ -104,6 +108,8 @@ package desktop {
             this.title = this.text(this,standalone ? "" : caption,258,h-36,w-490,0x38536a,11);
             this.button("cancel",russian ? "Отмена" : "Cancel",w-224,h-40,94);
             this.button("accept",action,w-123,h-40,111);
+            this.button("back","←",12,toolbar,32);
+            this.button("forward","→",46,toolbar,32);
         }
 
 
@@ -193,6 +199,35 @@ package desktop {
         }
 
 
+        // EN: Advance only after the provider confirms the folder. Failed,
+        // pending and duplicate listings do not displace a forward path.
+        // RU: Учитывать лишь подтверждённый каталог. Отказ, ожидание
+        // и повторный список не вытесняют путь вперёд.
+        private function remember(folder:String):void {
+            var trail:* = this.history;
+            var buttons:* = this.actions;
+            var back:* = buttons[15];
+            var forward:* = buttons[16];
+            if (folder != "") {
+                if (this.seeking >= 0 && trail[this.seeking] == folder) {
+                    this.cursor = this.seeking;
+                } else if (this.cursor < 0 || trail[this.cursor] != folder) {
+                    while (trail.length > this.cursor+1) {
+                        trail.pop();
+                    }
+                    trail.push(folder);
+                    if (trail.length > 32) {
+                        trail.shift();
+                    }
+                    this.cursor = trail.length-1;
+                }
+                this.seeking = -1;
+            }
+            back.alpha = this.cursor > 0 && this.seeking < 0 ? 1 : 0.45;
+            forward.alpha = this.cursor+1 < trail.length && this.seeking < 0 ? 1 : 0.45;
+        }
+
+
         // EN: Apply a copied provider snapshot and preserve active text selection.
         // RU: Применить снимок данных и сохранить выделение в поле ввода.
         public function refresh():void {
@@ -220,6 +255,7 @@ package desktop {
                 note.text = data[0] + "\n" + data[7];
                 return;
             }
+            this.remember(data.length > 9 ? data[9] : "");
             this.updating = true;
             if (path.text != data[0]) {
                 path.text = data[0];
@@ -263,6 +299,16 @@ package desktop {
             var owner:* = this.host;
             var step:Number = this.mode == 2 ? (this.large ? 75 : 80) : this.line;
             var delta:Number = 0;
+            var trail:* = this.history;
+            if (key == "back" || key == "forward") {
+                delta = this.cursor + (key == "back" ? -1 : 1);
+                if (this.seeking >= 0 || delta < 0 || delta >= trail.length) {
+                    return;
+                }
+                this.seeking = delta;
+                key = "history";
+                value = trail[delta];
+            }
             if (key == "pan") {
                 this.pan = this.pan + Number(value);
                 delta = this.pan < 0 ? Math.ceil(this.pan/step) : Math.floor(this.pan/step);
@@ -282,6 +328,9 @@ package desktop {
             }
             if (key == "precision") {
                 this.full = !this.full;
+                if (!this.large) {
+                    owner.edit("dateFormat",this.full ? "full" : "short");
+                }
             } else {
                 owner.edit(key,value);
             }
@@ -341,7 +390,15 @@ package desktop {
             var target:* = null;
             var code:Number = event.keyCode;
             var mask:Boolean = event.currentTarget == this.filterBox;
-            if (code == 9 || (event.ctrlKey && (code == 70 || code == 76))) {
+            if (event.altKey && (code == 37 || code == 39 || code == 38)) {
+                this.command(code == 38 ? "parent" : code == 37 ? "back" : "forward","");
+                event.preventDefault();
+                event.stopPropagation();
+            } else if (event.ctrlKey && code >= 49 && code <= 51) {
+                this.command("layout",String(code-49));
+                event.preventDefault();
+                event.stopPropagation();
+            } else if (code == 9 || (event.ctrlKey && (code == 70 || code == 76))) {
                 mask = code == 9 ? !mask : code == 70;
                 target = mask ? this.filterBox : this.address;
                 screen.focus = target;
