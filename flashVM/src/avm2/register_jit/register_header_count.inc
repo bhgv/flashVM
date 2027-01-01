@@ -100,34 +100,38 @@ bool header_count_input(const RegisterLoop &loop, const CountValue &value, Regis
 }
 
 
-/* EN: Check a single-entry header test, a bypass to the continuation and
- * a straight path through the body to the sole back edge.
- * RU: Проверить единственный вход в верхнюю проверку, обход к продолжению
- * и прямой путь тела до единственного обратного перехода. */
+/* EN: Verify a single entry through the preheader and a single repeating
+ * edge from the latch. Body edges may move forward to the latch or exit
+ * the cycle. The failed header test bypasses the body.
+ * RU: Проверить единственный вход через предзаголовок и одно обратное
+ * ребро из последнего блока. Рёбра тела идут вперёд либо покидают цикл.
+ * Ложная проверка в заголовке обходит тело. */
 bool header_count_edges(const RegisterLoop &loop, const RegisterCountedCycle &cycle)
 {
     const size_t head = cycle.header, tail = cycle.latch;
     const fvm_detail::vector<RegisterBlock> &blocks = loop.blocks;
-    if (tail < head + 2 || !blocks[head].work || blocks[head].next != head + 1 ||
+    if (tail < head + 2 || !blocks[head].work || !blocks[head + 1].work ||
+        blocks[head].next != head + 1 || blocks[head + 1].condition.left != NoRegisterValue ||
         blocks[head].taken != head + 2 || blocks[head + 1].taken <= tail ||
         blocks[head + 1].end != blocks[head].end ||
-        blocks[head - 1].condition.left != NoRegisterValue || blocks[head - 1].taken != head)
+        blocks[head - 1].condition.left != NoRegisterValue || blocks[head - 1].taken != head ||
+        !blocks[tail].work || blocks[tail].condition.left != NoRegisterValue || blocks[tail].taken != head)
     {
         return false;
     }
     for (size_t i = 0; i < blocks.size(); ++i)
     {
         const RegisterBlock &block = blocks[i];
-        if (i >= head + 1 && i <= tail)
+        const bool conditional = block.condition.left != NoRegisterValue;
+        if (i > head + 1 && i < tail)
         {
-            if (block.condition.left != NoRegisterValue || !block.work ||
-                (i != head + 1 && block.taken != (i == tail ? head : i + 1)))
+            if (block.taken <= i || (conditional && block.next <= i))
             {
                 return false;
             }
         }
-        else if (i + 1 != head && i != head && ((block.taken >= head && block.taken <= tail) ||
-                 (block.condition.left != NoRegisterValue && block.next >= head && block.next <= tail)))
+        else if ((i + 1 < head || i > tail) && ((block.taken >= head && block.taken <= tail) ||
+                 (conditional && block.next >= head && block.next <= tail)))
         {
             return false;
         }

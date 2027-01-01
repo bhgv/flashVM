@@ -64,7 +64,9 @@ enum RegisterWorkOp
     WorkMaximum,   /* Either path may execute. */
     WorkMultiply,  /* One expression counts repeated passages of the other. */
     WorkCount,     /* The input range supplies the number of extra trips beyond the first. */
-    WorkTrips      /* The input range supplies every trip, excluding the final failed test. */
+    WorkTrips,     /* The input range supplies every trip, excluding the final failed test. */
+    WorkBeforeExit, /* Trips before the final visit, clamped to zero. */
+    WorkIfVisited  /* Use the left cost when the right trip count is nonzero. */
 };
 
 

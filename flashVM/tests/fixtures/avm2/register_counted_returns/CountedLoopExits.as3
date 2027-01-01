@@ -1,0 +1,55 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Measure real AS3 calls that return, break or continue inside a counted loop.
+ * RU: Измерять вызовы AS3 с return, break и continue внутри счётного цикла.
+ */
+package
+{
+    import flash.display.Sprite;
+
+
+    /* EN: Exercise both early exits and full traversals of a numeric method.
+     * RU: Выполнить ранние выходы и полные проходы числового метода. */
+    public class CountedLoopExits extends Sprite
+    {
+        /* EN: Warm the method and accumulate its results over mixed paths.
+         * RU: Прогреть метод и сложить его результаты на разных путях. */
+        public function CountedLoopExits()
+        {
+            super();
+            var total:int = this.count(8, 3, 0) - 3;
+            trace("start");
+            for (var call:int = 0; call < 3000; ++call)
+            {
+                total += this.count(8 + (call & 3), 2 + (call & 7), call & 1);
+            }
+            trace(total);
+        }
+
+
+        /* EN: Visit indices below limit. When stop is reached, choose a
+         * direct return or a break using exitKind. Skip indices of residue one.
+         * RU: Посетить индексы меньше limit. На stop выполнить прямой возврат
+         * либо break в зависимости от exitKind. Индексы с остатком один пропустить. */
+        private function count(limit:int, stop:int, exitKind:int):int
+        {
+            var total:int = 0;
+            for (var index:int = 0; index < limit; ++index)
+            {
+                if (index == stop)
+                {
+                    if (exitKind == 0)
+                    {
+                        return total + 1;
+                    }
+                    break;
+                }
+                if ((index & 3) == 1)
+                {
+                    continue;
+                }
+                total += index & 3;
+            }
+            return total + 2;
+        }
+    }
+}

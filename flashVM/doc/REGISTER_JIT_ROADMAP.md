@@ -13,7 +13,7 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.2994
+## Remaining work after v0.2998
 
 1. Extend Linux x64 coverage from verified regions to full hot methods.
    Extend direct returns from verified counts to general loops, effectful
@@ -1311,6 +1311,57 @@ back edge. Across 161 pairs of fresh processes, median thread CPU for
 register-region compilation of the test method was 0.011671 → 0.132429 ms.
 
 [AS3 source tab replay](../../ide/as3/MEASURE.md#x64-counted-loops-in-the-as3-tab-replay)
+
+### v0.2998. Early exits from x64 counted loops
+
+The register compiler can emit one returning region for a scalar counted
+loop with a test before its body and forward branches for `break`,
+`continue` and `return`. It proves that the upper bound stays invariant
+and that each path to the single back edge advances the counter by one.
+The branch graph accounts for the longest path that repeats the loop and
+the longest path that leaves it separately. The entry guard sums the
+repeating visits and allows one exit. A loop with zero iterations reserves
+the failed test and its suffix.
+
+The native code charges only the ABC blocks it visits. If the bound exceeds
+the budget or the 4096-instruction quantum, dispatch can still enter
+eligible smaller regions. An armed source stop can reach the original
+activation with the counter and accumulator at that instruction. Tests
+compare all work cutoffs of a branched method, both quantum boundaries and
+the case where an expensive exit is unreachable because the trip count is
+zero.
+
+[Count proof](../src/avm2/register_jit/register_header_count.inc) · [Path work](../src/avm2/register_jit/register_counted_paths.inc) · [Budget evaluation](../src/avm2/register_jit/register_budget.cpp) · [Regression tests](../tests/avm2_register_counted_returns.inc)
+
+From the repository root, use the built AS3 compiler and regression runner.
+
+```sh
+fixture=flashVM/tests/fixtures/avm2/register_counted_returns
+mkdir -p out
+disvm_native_as3_movie out/CountedLoopExits.swf "$fixture/CountedLoopExits.as3"
+disvm_native_as3_movie out/CountedReturns.swf "$fixture/CountedReturns.as3"
+flashvm_tests_avm2_register_callee_bounds --benchmark-counted-exits-swf out/CountedLoopExits.swf
+flashvm_tests_avm2_register_callee_bounds --benchmark-counted-swf out/CountedReturns.swf
+```
+
+The Release series on Linux x86‑64 compared the JIT changes with v0.2994.
+Build order alternated within each pair. A sample is the median of seven
+warmed timings in each mode. Every timing checks the trace and the same
+guest work count for its workload.
+
+| Workload | Pairs | Interpreter, ms | Stack JIT, ms | x64 before → after, ms | x64 vs interpreter / stack | Paired x64 speedup | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `CountedLoopExits.swf`, 3,000 calls | 161 | 57.901 | 54.852 | 28.679 → 11.451 | 5.06× / 4.79× | 2.429× | 161/161 |
+| `CountedReturns.swf`, 6,000 calls | 121 | 142.543 | 120.837 | 18.615 → 18.902 | 7.54× / 6.39× | 0.992× | 58/121 |
+
+The compiler emits one entry for the `count` method in `CountedLoopExits.swf`
+through both returns. Register-region entries across that workload fell
+from 118,525 to 12,004. The control recorded 24,004 entries on both builds.
+In 161 fresh-process pairs for a smaller branched ABC method, median thread
+CPU for register-region compilation was 0.362 → 0.187 ms. The returning
+machine region of that smaller method occupied 300 bytes.
+
+[AS3 source tab replay](../../ide/as3/MEASURE.md#early-x64-loop-exits-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

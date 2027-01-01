@@ -1486,6 +1486,41 @@ captures and acceptances.
 
 [Long numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02994-counted-loops-inside-returning-x64-methods)
 
+### Early x64 loop exits in the AS3 tab replay
+
+The Release replay used the same short and long source tabs, IDE assets,
+DisVM and SDL dummy driver on Linux x86‑64. It isolated the x64 changes in
+v0.2998 against the v0.2994 register JIT on the same desktop player base.
+Each mode used six pairs of launches with alternating build order and
+128 warm switches per launch. The totals were 768 switches per build and
+mode and 4,608 switches overall. Each mode used a separate pair of CPUs.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 8.549 → 8.220 | 14.743 → 13.795 | 36.263 → 29.522 | 1.04× |
+| Legacy stack JIT | 8.747 → 8.957 | 13.956 → 16.245 | 47.223 → 22.780 | 0.98× |
+| x64 register JIT | 8.878 → 8.622 | 13.929 → 16.704 | 25.358 → 32.753 | 1.03× |
+
+The candidate interpreter and stack JIT medians divided by the x64 median
+were 0.95× and 1.04×. Warm intervals recorded zero GC captures and
+acceptances on the owner thread.
+
+The longest candidate x64 switch took 32.753 ms. At least 23.947 ms
+elapsed from event posting to pane capture after allowing for the full SDL
+presentation measurement. Pane capture took 4.265 ms and the raster
+worker took 1.527 ms. The breakdown identifies the interval before capture.
+The [input phase measurements](#input-before-pane-capture-in-the-as3-tab-replay)
+break down delivery and handlers on a separate replay.
+
+A second x64 replay used four alternating pairs on another pair of CPUs,
+with 512 warm switches per build. The median was 13.806 → 8.764 ms, p95
+36.561 → 24.487 ms, and the peak 63.798 → 36.167 ms. The candidate had
+lower p95 in three of the four pairs. The baseline recorded ten active
+owner GC captures and five acceptances in warm intervals. The candidate
+recorded zero of each.
+
+[Tab phase boundaries](../../flashVM/src/styxrpc/player_view_damage_raster.inc#L242) · [Numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v02998-early-exits-from-x64-counted-loops)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

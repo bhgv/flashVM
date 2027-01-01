@@ -38,6 +38,12 @@ bool calculate(RegisterWorkOp opcode, size_t left, size_t right, size_t &result)
             return true;
         }
         break;
+    case WorkBeforeExit:
+        result = left ? left - 1 : 0;
+        return true;
+    case WorkIfVisited:
+        result = right ? left : 0;
+        return true;
     default:
         break;
     }

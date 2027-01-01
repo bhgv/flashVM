@@ -134,6 +134,12 @@ int main(int argc, char **argv)
         return !swf.empty() && measure(swf, counted ? "compiled-counted-returns" : "compiled-forward-calls",
             counted ? "96000" : "255000", counted ? "6000 calls" : "12000 calls") ? 0 : 1;
     }
+    if (argc == 3 && std::strcmp(argv[1], "--benchmark-counted-exits-swf") == 0)
+    {
+        std::ifstream input(argv[2], std::ios::binary);
+        const Bytes swf((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        return !swf.empty() && measure(swf, "compiled-counted-loop-exits", "21000", "3000 calls") ? 0 : 1;
+    }
     if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-calls") == 0)
     {
         const bool skipped = std::strcmp(argv[2], "skipped") == 0;

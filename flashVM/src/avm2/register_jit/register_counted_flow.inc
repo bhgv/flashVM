@@ -15,29 +15,7 @@ bool block_work(RegisterLoop &loop, const RegisterBlock &block, RegisterWork &co
 }
 
 
-/* EN: Charge every body visit of cycle and the final failed header test followed by continuation.
- * RU: Учесть все проходы тела cycle, последнюю ложную проверку и продолжение. */
-bool header_count_work(RegisterLoop &loop, const RegisterCountedCycle &cycle, const RegisterWork &continuation,
-                       const RegisterWork &visits, RegisterWork &work)
-{
-    RegisterWork test = RegisterWork();
-    if (!block_work(loop, loop.blocks[cycle.header], test))
-    {
-        return false;
-    }
-    RegisterWork iteration = test;
-    for (size_t i = cycle.header + 2; i <= cycle.latch; ++i)
-    {
-        RegisterWork body = RegisterWork();
-        if (!block_work(loop, loop.blocks[i], body) || !combine_register_work(loop, WorkAdd, iteration, body))
-        {
-            return false;
-        }
-    }
-    return combine_register_work(loop, WorkMultiply, iteration, visits) &&
-        combine_register_work(loop, WorkAdd, work, iteration) && combine_register_work(loop, WorkAdd, work, test) &&
-        combine_register_work(loop, WorkAdd, work, continuation);
-}
+#include "register_counted_paths.inc"
 
 
 /* EN: Reserve a complete passage. Resolve a counted back edge at its preheader
@@ -76,8 +54,8 @@ bool maximum_work(RegisterLowering &state, fvm_detail::vector<RegisterCountedCyc
             if (cycle.test_at_head)
             {
                 work = cost;
-                if (!prove_header_count(state, cycle) || !header_count_work(loop, cycle,
-                        remaining[cycle.header + 1], reserve_counted_repeats(loop, cycle), work))
+                if (!prove_header_count(state, cycle) || !header_count_work(loop, cycle, remaining,
+                        reserve_counted_repeats(loop, cycle), work))
                 {
                     return false;
                 }
