@@ -7,7 +7,7 @@
 #include "ane_archive_private.h"
 #include "ane_binary_private.h"
 #include "ane_xml_private.h"
-#include "flashvm/fre.h"
+#include "fre_verified.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -79,7 +79,8 @@ static FVM_Result locate(const void *archive, size_t size, const FVM_ANEInfo *se
  * RU: При успехе selected заимствует дескриптор из xml. Освободить scratch
  * после работы с selected. При отказе не оставлять выделенной памяти. */
 static FVM_Result select_archive(const void *archive, size_t archive_size,
-    FVM_ANESpan extension_id, FVM_ANESpan platform, ANE_Member *xml, FVM_ANEInfo *selected)
+    FVM_ANESpan extension_id, FVM_ANESpan platform, ANE_Member *xml, FVM_ANEInfo *selected,
+    ANE_Display *fields)
 {
     FVM_Result result;
     result = fvm_ane_member(archive, archive_size, NULL, FVM_ANE_DESCRIPTOR_LIMIT, xml);
@@ -88,8 +89,8 @@ static FVM_Result select_archive(const void *archive, size_t archive_size,
         return result;
     }
     selected->struct_size = sizeof(*selected);
-    result = fvm_ane_select_platform((const char *)xml->data, xml->size,
-        platform.data, platform.size, selected);
+    result = fvm_ane_select_detail((const char *)xml->data, xml->size,
+        platform.data, platform.size, selected, fields);
     if (result == FVM_OK && (selected->id.size != extension_id.size ||
         memcmp(selected->id.data, extension_id.data, extension_id.size)))
     {
@@ -131,7 +132,7 @@ FVM_Result fvm_ane_read_library(const void *archive, size_t archive_size,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    result = select_archive(archive,archive_size,extension_id,platform,&xml,&selected);
+    result = select_archive(archive,archive_size,extension_id,platform,&xml,&selected,NULL);
     if (result != FVM_OK)
     {
         return result;
@@ -223,8 +224,10 @@ static FVM_Result verify_pair(const void *archive, size_t size, const ANE_Member
  * existing owner-thread FRE adapter. Never call a pointer from an archive.
  * RU: До вызова существующего адаптера FRE в потоке владельца проверить
  * все заимствованные байты. Не вызывать указатели из архива. */
-static FVM_Result verify_registration(const void *archive, size_t archive_size, const FVM_FREBinding *binding)
+static FVM_Result open_registration(FVM_Context *owner, const void *archive, size_t archive_size,
+    const FVM_FREBinding *binding, size_t limit, FVM_FREExtension **out)
 {
+    ANE_Display fields;
     ANE_Member xml;
     FVM_ANEInfo selected;
     FVM_Result result;
@@ -237,7 +240,7 @@ static FVM_Result verify_registration(const void *archive, size_t archive_size, 
     {
         return FVM_INVALID_ARGUMENT;
     }
-    result = select_archive(archive,archive_size,binding->id,binding->platform,&xml,&selected);
+    result = select_archive(archive,archive_size,binding->id,binding->platform,&xml,&selected,&fields);
     if (result != FVM_OK)
     {
         return result;
@@ -257,6 +260,10 @@ static FVM_Result verify_registration(const void *archive, size_t archive_size, 
     {
         result = verify_pair(archive,archive_size,&xml,&selected,binding);
     }
+    if (result == FVM_OK)
+    {
+        result = fvm_fre_open_verified(owner, binding, &fields, limit, out);
+    }
     free(xml.scratch);
     return result;
 }
@@ -266,13 +273,11 @@ static FVM_Result verify_registration(const void *archive, size_t archive_size, 
 FVM_Result fvm_fre_extension_open_ane(FVM_Context *owner, const void *archive,
     size_t archive_size, const FVM_FREBinding *binding, FVM_FREExtension **out)
 {
-    FVM_Result result;
     if (!owner || !out)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    result = verify_registration(archive, archive_size, binding);
-    return result == FVM_OK ? fvm_fre_extension_open(owner, binding->open, binding->close, out) : result;
+    return open_registration(owner, archive, archive_size, binding, 0, out);
 }
 
 
@@ -280,19 +285,10 @@ FVM_Result fvm_fre_extension_open_ane(FVM_Context *owner, const void *archive,
 FVM_Result fvm_fre_extension_defer_ane(FVM_Context *owner, const void *archive,
     size_t archive_size, const FVM_FREBinding *binding, size_t guest_limit, FVM_FREExtension **out)
 {
-    FVM_Result result;
-    char identity[FVM_FRE_NAME_LIMIT + 1];
     if (!owner || !out || !guest_limit || !binding || binding->struct_size != sizeof(*binding) ||
         binding->id.size > FVM_FRE_NAME_LIMIT)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    result = verify_registration(archive, archive_size, binding);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    memcpy(identity, binding->id.data, binding->id.size);
-    identity[binding->id.size] = 0;
-    return fvm_fre_extension_defer(owner, identity, guest_limit, binding->open, binding->close, out);
+    return open_registration(owner, archive, archive_size, binding, guest_limit, out);
 }

@@ -2,6 +2,8 @@
  * [GC:] EN: Read and update verified slots in the native Player 9 library values.
  * RU: Читать и обновлять проверенные поля нативных значений библиотеки Player 9.
  */
+#include "extension_info.hpp"
+#include "fre_status.hpp"
 #include "standard_workers.hpp"
 #include "game_input.hpp"
 #include "audio_output.hpp"
@@ -44,44 +46,9 @@ namespace
 using namespace fvm_movieclip_storage;
 const char MenuKey[] = "__avm2_context_menu"; /* Managed display edge outside the public slot set. */
 
-/* EN: Return a sample field, resolving the optional object only while it is alive.
- * RU: Вернуть поле выборки, получая объект только пока он жив. */
-FVM_Result read_sample(const FVM_Value &receiver, GlobalNative id, const FVM_Value &name, FVM_Value &out)
-{
-    FVM_Object *object_value = receiver.object;
-    if (core_name(name, "time"))
-    {
-        out = load_slot(object_value, LibraryFirst);
-    }
-    else if (core_name(name, "stack"))
-    {
-        out = load_slot(object_value, LibrarySecond);
-    }
-    else if (id != NativeSample && core_name(name, "id"))
-    {
-        out = load_slot(object_value, LibraryThird);
-    }
-    else if (id != NativeSample && core_name(name, "size"))
-    {
-        out = load_slot(object_value, LibraryFourth);
-    }
-    else if (id == NativeNewObjectSample && core_name(name, "object"))
-    {
-        const FVM_Value identity = load_slot(object_value, LibraryThird);
-        out = object(identity.type == FVM_VALUE_NUMBER && identity.number > 0 ?
-            fvm_sampler_object(*object_value->owner, static_cast<uint64_t>(identity.number)) : 0);
-    }
-    else if (id == NativeNewObjectSample && core_name(name, "type"))
-    {
-        out = load_slot(object_value, LibraryFifth);
-    }
-    else
-    {
-        return FVM_NOT_FOUND;
-    }
-    return FVM_OK;
-}
+#include "extension_info_read.inc"
 
+#include "library_sample_read.inc"
 
 /* EN: Read the field of a native name, scope, menu or stack frame.
  * RU: Прочитать поле нативного имени, домена, меню или кадра стека. */
@@ -168,6 +135,10 @@ FVM_Result read_library_member(FVM_Context *context, const FVM_Value &receiver, 
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeExtensionInfo && extension_info_admitted(context))
+    {
+        return read_extension_info(context, receiver, name, out);
+    }
     if ((audio_output_class(id) && audio_output_member(id, true, name)) ||
         (audio_output_class(klass) && audio_output_member(klass, false, name)))
     {
@@ -325,6 +296,12 @@ FVM_Result write_library_member(FVM_Context *context, const FVM_Value &receiver,
 {
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
+    if (id == NativeExtensionInfo)
+    {
+        const bool fixed = extension_info_admitted(context) && extension_info_member(name);
+        return raise_error(context, NativeReferenceError, "ExtensionInfo is sealed",
+            fixed ? FVM_AVM2_READ_ONLY_ERROR : FVM_AVM2_SEALED_WRITE_ERROR);
+    }
     if ((audio_output_class(id) && audio_output_member(id, true, name)) ||
         (audio_output_class(klass) && audio_output_member(klass, false, name)))
     {

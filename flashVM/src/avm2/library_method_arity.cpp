@@ -2,7 +2,7 @@
  * EN: Native-library method metadata, shared by direct and bound AS3 calls.
  * RU: Метаданные методов нативной библиотеки для прямых и связанных вызовов AS3.
  */
-#include "air_permissions.hpp"
+#include "extension_info.hpp"
 #include "standard_workers.hpp"
 #include "game_input.hpp"
 #include "native_library.hpp"
@@ -32,6 +32,10 @@ namespace fvm_avm2
 size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, const FVM_Value &name)
 {
     const GlobalNative id = library_value_id(context, receiver);
+    if (id == NativeExtensionInfo && core_name(name, "load") && extension_info_admitted(context))
+    {
+        return 0;
+    }
     if (id == NativeExtensionContext && core_name(name, "dispose") && air_permissions_admitted(context))
     {
         return 0;
@@ -92,6 +96,10 @@ size_t library_method_arity(FVM_Context *context, const FVM_Value &receiver, con
     if (klass == NativeExtensionContext && air_permissions_admitted(context))
     {
         const FVM_AVM2Movie *caller = fvm_avm2_domain_plan(context->avm2_calling_movie);
+        if (caller->swf_version >= fvm_air::Air50Header && core_name(name, "getExtensionInfo"))
+        {
+            return 1;
+        }
         if (core_name(name, "createExtensionContext") ||
             (caller->swf_version >= fvm_air::Air50Header && core_name(name, "loadExtension")))
         {

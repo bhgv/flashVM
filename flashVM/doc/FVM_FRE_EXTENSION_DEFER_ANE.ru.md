@@ -1,5 +1,7 @@
 # fvm_fre_extension_defer_ane
 
+**0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo и ExtensionInfo.load](AIR_EXTENSION_INFO.ru.md) позволяют проверить регистрацию, прочитать метаданные и запустить расширение. Для переводов выбирается первая непустая запись XML в порядке документа.
+
 [English](FVM_FRE_EXTENSION_DEFER_ANE.md) · [FRE](FRE_ADAPTER.ru.md) · [fvm_fre_extension_defer](FVM_FRE_EXTENSION_DEFER.ru.md) · [fre.h](../include/flashvm/fre.h) · [C](../src/capi/ane_library.c)
 
 ~~~c

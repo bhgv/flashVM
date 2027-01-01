@@ -76,7 +76,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:190](../include/flashvm/fre.h#L190) |
 | `FVM_FRE_STATUS_LIMIT` | macro / define | [include/flashvm/fre.h:165](../include/flashvm/fre.h#L165) |
 | `FVM_FRE_STATUS_TEXT_LIMIT` | macro / define | [include/flashvm/fre.h:166](../include/flashvm/fre.h#L166) |
-| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:53](../src/capi/fre_context_private.hpp#L53) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:58](../src/capi/fre_context_private.hpp#L58) |
 | `FVM_FREStatus` | struct | [include/flashvm/fre.h:171](../include/flashvm/fre.h#L171) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

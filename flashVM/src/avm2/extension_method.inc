@@ -11,27 +11,34 @@
  * отличает объект класса от экземпляра. Читать count операндов args,
  * результат передать в out в потоке владельца VM. */
 static FVM_Result extension_method(FVM_Context *context, const FVM_Value &receiver,
-    GlobalNative klass, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out)
+    GlobalNative klass, GlobalNative id, const FVM_Value &name, size_t count, const FVM_Value *args, FVM_Value &out)
 {
     if (!air_permissions_admitted(context))
     {
         return FVM_NOT_FOUND;
     }
     const bool create = klass == NativeExtensionContext;
-    const bool load = create && core_name(name, "loadExtension") &&
-        fvm_avm2_domain_plan(context->avm2_calling_movie)->swf_version >= fvm_air::Air50Header;
-    if (!load && !core_name(name, create ? "createExtensionContext" : "dispose"))
+    const bool info = id == NativeExtensionInfo;
+    const bool query = create && core_name(name, "getExtensionInfo") && extension_info_admitted(context);
+    const bool load = create && core_name(name, "loadExtension") && extension_info_admitted(context);
+    if (info ? (!core_name(name, "load") || !extension_info_admitted(context)) :
+        (!query && !load && !core_name(name, create ? "createExtensionContext" : "dispose")))
     {
         return FVM_NOT_FOUND;
     }
-    if (count != (create ? 2U : 0U))
+    if (count != (query ? 1U : create ? 2U : 0U))
     {
         return raise_error(context, NativeArgumentError, "ExtensionContext argument count",
             FVM_AVM2_ARGUMENT_COUNT_ERROR);
     }
+    if (info)
+    {
+        return fvm_fre_air_info_state(context, receiver.object, true, out);
+    }
     if (create)
     {
-        const FVM_Result result = load ? fvm_fre_air_load(context, args, out) :
+        const FVM_Result result = query ? fvm_fre_air_info(context, args[0], out) :
+            load ? fvm_fre_air_load(context, args, out) :
             fvm_fre_air_create(context, args, out);
         if (result == FVM_INVALID_ARGUMENT)
         {

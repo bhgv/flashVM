@@ -58,6 +58,12 @@ bool bound_extension(FVM_Context *owner, const Bytes &image, const char *target,
 {
     const std::string prefix = std::string("META-INF/ANE/")+target+"/";
     Bytes xml = descriptor(target,"demo.so");
+    std::string named(xml.begin(), xml.end());
+    named.insert(named.find("<platforms>"),
+        "<name>Flight</name><description><text xml:lang='de'/>"
+        "<text xml:lang='ru'>Полёт</text><text xml:lang='en'>Test</text></description>"
+        "<copyright>bhgv</copyright>");
+    xml.assign(named.begin(), named.end());
     if (cleanup)
     {
         std::string text(xml.begin(),xml.end());
@@ -142,6 +148,7 @@ bool bound_extension(FVM_Context *owner, const Bytes &image, const char *target,
     CHECK(fvm_fre_extension_defer_ane(owner, &bytes[0], bytes.size(), &binding, 1, &delayed) == FVM_OK);
     CHECK(starts == before+1);
     bytes.assign(bytes.size(),0);
+    xml.assign(xml.size(),0);
     FVM_FREContext *ctx = 0;
     FVM_Object *fn = 0;
     FVM_Value result;
@@ -166,6 +173,17 @@ bool bound_extension(FVM_Context *owner, const Bytes &image, const char *target,
     fvm_value_undefined(args+1);
     args[1].type = FVM_VALUE_NULL;
     CHECK(fvm_value_string(args, identity) == FVM_OK);
+    FVM_Value info;
+    CHECK(fvm_fre_air_info(owner, *args, info) == FVM_OK && info.type == FVM_VALUE_OBJECT);
+    CHECK(fvm_gc_collect(owner, 0) == FVM_OK);
+    const FVM_Value *version = info.object->indexed.get(fvm_avm2::LibrarySecond);
+    CHECK(version && version->type == FVM_VALUE_STRING && !std::strcmp(version->string, "1"));
+    const FVM_Value *name = info.object->indexed.get(fvm_avm2::LibraryFourth);
+    const FVM_Value *about = info.object->indexed.get(fvm_avm2::LibraryFifth);
+    const FVM_Value *credit = info.object->indexed.get(fvm_avm2::LibrarySixth);
+    CHECK(name && name->type == FVM_VALUE_STRING && !std::strcmp(name->string, "Flight"));
+    CHECK(about && about->type == FVM_VALUE_STRING && !std::strcmp(about->string, "Полёт"));
+    CHECK(credit && credit->type == FVM_VALUE_STRING && !std::strcmp(credit->string, "bhgv"));
     CHECK(fvm_fre_air_load(owner, args, result) == FVM_OK && result.boolean);
     CHECK(fvm_fre_air_load(owner, args, result) == FVM_OK && result.boolean);
     CHECK(starts == before+2);

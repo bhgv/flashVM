@@ -65,10 +65,10 @@ const LibraryClass &class_entry(GlobalNative id)
     /* EN: The old indexed ranges end before appended input classes.
      * RU: Прежние индексируемые диапазоны до новых классов ввода. */
     const size_t total = sizeof(LibraryClasses) / sizeof(*LibraryClasses);
-    const size_t count = total - 36U;
-    if (id == NativeExtensionContext)
+    const size_t count = total - 37U;
+    if (id == NativeExtensionContext || id == NativeExtensionInfo)
     {
-        return LibraryClasses[total - 1];
+        return LibraryClasses[total - (id == NativeExtensionInfo ? 1U : 2U)];
     }
     if (id == NativeAudioDeviceManager || id == NativeAudioOutputChangeReason)
     {
@@ -240,7 +240,7 @@ bool library_name(const FVM_Value &name, unsigned int packages, Name &out)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_class(GlobalNative id)
 {
-    return id == NativeExtensionContext || id == NativeAudioDeviceManager || id == NativeAudioOutputChangeReason || standard_worker_class(id) || (id >= NativeGameInput && id <= NativeGameInputControl) || (id >= NativeContext3DWrapMode && id <= NativeContext3DMipFilter) || id == NativeRectangleTexture || id == NativeContext3DBufferUsage || id == NativeContext3DProfile || id == NativeContext3DStencilAction || id == NativeContext3DBlendFactor || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DTriangleFace || id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
+    return id == NativeExtensionInfo || id == NativeExtensionContext || id == NativeAudioDeviceManager || id == NativeAudioOutputChangeReason || standard_worker_class(id) || (id >= NativeGameInput && id <= NativeGameInputControl) || (id >= NativeContext3DWrapMode && id <= NativeContext3DMipFilter) || id == NativeRectangleTexture || id == NativeContext3DBufferUsage || id == NativeContext3DProfile || id == NativeContext3DStencilAction || id == NativeContext3DBlendFactor || id == NativeContext3DCompareMode || id == NativeContext3DClearMask || id == NativeContext3DTriangleFace || id == NativeContext3DVertexBufferFormat || id == NativeContext3DProgramType || id == NativeProgram3D || (id >= NativeTextureBase && id <= NativeContext3DTextureFormat) ||
         id == NativeVertexBuffer3D || id == NativeIndexBuffer3D ||
         id == NativeStage3D || id == NativeContext3D || id == NativeContext3DRenderMode ||
         id == NativeMicrophoneEnhancedOptions || id == NativeMicrophoneEnhancedMode ||
@@ -340,7 +340,7 @@ GlobalNative library_base(GlobalNative id)
 /* EN/RU: See native_library.hpp. / См. native_library.hpp. */
 bool library_reference(Type type)
 {
-    return type == ExtensionContextType || type == PermissionStatusType || type == AudioDeviceManagerType || type == AudioOutputChangeReasonType || (type >= GameInputType && type <= GameInputControlType) || type == StandardMutexType || type == StandardConditionType || type == StandardMessageChannelType || type == StandardWorkerType || type == StandardWorkerDomainType || type == Program3DType || type == TextureBaseType || type == TextureType || type == CubeTextureType || type == RectangleTextureType ||
+    return type == ExtensionInfoType || type == ExtensionContextType || type == PermissionStatusType || type == AudioDeviceManagerType || type == AudioOutputChangeReasonType || (type >= GameInputType && type <= GameInputControlType) || type == StandardMutexType || type == StandardConditionType || type == StandardMessageChannelType || type == StandardWorkerType || type == StandardWorkerDomainType || type == Program3DType || type == TextureBaseType || type == TextureType || type == CubeTextureType || type == RectangleTextureType ||
         type == VertexBuffer3DType || type == IndexBuffer3DType ||
         type == Stage3DType || type == Context3DType || type == MicrophoneEnhancedOptionsType || type == StageVideoType || type == StageVideoAvailabilityType || type == MouseCursorDataType || type == GraphicsShaderFillType || (type >= ShaderType && type <= ShaderFilterType) || (type >= FontMetricsType && type <= TextBlockType) || (type >= FontDescriptionType && type <= GraphicElementType) || (type >= NamespaceValueType && type <= ProductManagerType) ||
         (type >= ActionScriptVersionType && type <= ObjectEncodingType) || type == IMEType ||

@@ -141,6 +141,24 @@ FVM_Result fvm_fre_air_create(FVM_Context *owner, const FVM_Value *args, FVM_Val
 }
 
 
+/* EN: Query or consume a single pending activation on the owner thread.
+ * RU: Проверить состояние или выполнить единственный запуск в потоке владельца. */
+static FVM_Result extension_state(FVM_FREExtension *extension, bool load, FVM_Value &out)
+{
+    if (load && extension->pending)
+    {
+        Operation operation(extension, 0);
+        const FVM_Result result = activate_extension(extension);
+        if (result == FVM_ERROR)
+        {
+            return result;
+        }
+    }
+    fvm_value_boolean(&out, extension->init != 0);
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Activate a previously checked registration, never a path
  * supplied by a movie. Repeated loads observe the first outcome.
  * RU: Запустить проверенную регистрацию без доступа к путям из фильма.
@@ -153,17 +171,12 @@ FVM_Result fvm_fre_air_load(FVM_Context *owner, const FVM_Value *args, FVM_Value
         return FVM_INVALID_ARGUMENT;
     }
     FVM_FREExtension *extension = published_extension(owner, args[0].string, fvm_value_string_size(args));
-    if (extension && extension->pending)
+    if (!extension)
     {
-        Operation operation(extension, 0);
-        const FVM_Result result = activate_extension(extension);
-        if (result == FVM_ERROR)
-        {
-            return result;
-        }
+        fvm_value_boolean(&out, 0);
+        return FVM_OK;
     }
-    fvm_value_boolean(&out, extension && extension->init);
-    return FVM_OK;
+    return extension_state(extension, true, out);
 }
 
 

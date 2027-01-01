@@ -26,13 +26,17 @@ using namespace avm2_test;
 
 enum Key
 {
-    Class = 1, Create, Dispose, Call, Data, MethodName, Status, Add, Code, Target, Print, Load, FirstSlot
+    Class = 1, Create, Dispose, Call, Data, MethodName, Status, Add, Code, Target, Print, Load,
+    InfoClass, QueryInfo, Loaded, DynamicInfo, AppDescriptor, Identity, VersionText, NameText, Description, Copyright, StartInfo, Own, FirstSlot
 };
 enum Slot
 {
-    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, Activate, Named, Indirect, End
+    Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, Activate, Named, Indirect,
+    Inspect, Typed, GetLoaded, GetDynamicInfo, GetAppDescriptor, GetIdentity, GetVersionText, GetNameText,
+    GetDescription, GetCopyright, LoadInfo, BoundLoad, Overwrite, HasFlag, InFlag, End
 };
-const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 2, 2, 2}; /* Arguments / Аргументы. */
+const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 2, 2, 2,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}; /* Arguments / Аргументы. */
 unsigned int starts; /* Native initializations / Инициализации. */
 unsigned int stops;  /* Finalizers / Финализаторы. */
 FREContext token;    /* Last live identity / Последний токен. */
@@ -42,12 +46,17 @@ FREContext token;    /* Last live identity / Последний токен. */
  * namespace. Each slot contains an independently invocable closure.
  * RU: Собрать проверки с flash.external и публичными именами.
  * Каждый слот содержит отдельно вызываемое замыкание. */
-Bytes film(unsigned char version)
+Bytes film(unsigned char version, bool force_info = false)
 {
     const char *names[] = {"ExtensionContext", "createExtensionContext", "dispose", "call",
         "actionScriptData", "read", "status", "addEventListener", "code", "target", "trace", "loadExtension",
+        version >= 50 || force_info ? "ExtensionInfo" : "ExtensionContext", "getExtensionInfo", "isLoaded", "isDynamic", "inAppDescriptor", "extensionID",
+        "versionNumber", "name", "description", "copyright", "load", "hasOwnProperty",
         "factory", "isContext", "use", "release", "save",
-        "extract", "bound", "watch", "note", "retire", "fail", "activate", "named", "indirect", "flash.external"};
+        "extract", "bound", "watch", "note", "retire", "fail", "activate", "named", "indirect",
+        "testInspect", "testTyped", "testGetLoaded", "testGetDynamicInfo", "testGetAppDescriptor",
+        "testGetIdentity", "testGetVersionText", "testGetNameText", "testGetDescription", "testGetCopyright",
+        "testLoadInfo", "testBoundLoad", "testOverwrite", "testHasFlag", "testInFlag", "flash.external"};
     const unsigned char package = sizeof(names) / sizeof(*names);
     const unsigned char header[] = {16,0,46,0,0,0,0,package+1};
     Bytes abc(header, header + sizeof(header));
@@ -59,7 +68,7 @@ Bytes film(unsigned char version)
     abc.insert(abc.end(), ns, ns + sizeof(ns));
     for (unsigned char i = 1; i < package; ++i)
     {
-        const unsigned char key[] = {7, static_cast<unsigned char>(i == Class ? 2 : 1), i};
+        const unsigned char key[] = {7, static_cast<unsigned char>(i == Class || i == InfoClass ? 2 : 1), i};
         abc.insert(abc.end(), key, key + sizeof(key));
     }
     abc.push_back(End);
@@ -97,10 +106,32 @@ Bytes film(unsigned char version)
     const unsigned char activate[] = {0x60,Class,0xd1,0xd2,0x46,Load,2,0x48};
     const unsigned char named[] = {0xd1,0xd2,0x46,Call,1,0x48};
     const unsigned char indirect[] = {0xd1,0x20,0xd2,0x41,1,0x48};
-    const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail,activate,named,indirect};
+    const unsigned char opInspect[] = {0x60,Class,0xd1,0x46,QueryInfo,1,0x48};
+    const unsigned char opTyped[] = {0xd1,0xb2,InfoClass,0x48};
+    const unsigned char opGetLoaded[] = {0xd1,0x66,Loaded,0x48};
+    const unsigned char opGetDynamicInfo[] = {0xd1,0x66,DynamicInfo,0x48};
+    const unsigned char opGetAppDescriptor[] = {0xd1,0x66,AppDescriptor,0x48};
+    const unsigned char opGetIdentity[] = {0xd1,0x66,Identity,0x48};
+    const unsigned char opGetVersionText[] = {0xd1,0x66,VersionText,0x48};
+    const unsigned char opGetNameText[] = {0xd1,0x66,NameText,0x48};
+    const unsigned char opGetDescription[] = {0xd1,0x66,Description,0x48};
+    const unsigned char opGetCopyright[] = {0xd1,0x66,Copyright,0x48};
+    const unsigned char opLoadInfo[] = {0xd1,0x46,StartInfo,0,0x48};
+    const unsigned char opBoundLoad[] = {0xd1,0x66,StartInfo,0x20,0x41,0,0x48};
+    const unsigned char opOverwrite[] = {0xd1,0x26,0x61,Loaded,0x47};
+    const unsigned char opHasFlag[] = {0xd1,0x2c,Loaded,0x46,Own,1,0x48};
+    const unsigned char opInFlag[] = {0x2c,Loaded,0xd1,0xb4,0x48};
+    const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail,activate,named,indirect,
+        opInspect,opTyped,opGetLoaded,opGetDynamicInfo,opGetAppDescriptor,
+        opGetIdentity,opGetVersionText,opGetNameText,opGetDescription,opGetCopyright,
+        opLoadInfo,opBoundLoad,opOverwrite,opHasFlag,opInFlag};
     const size_t sizes[] = {sizeof(make),sizeof(is),sizeof(use),sizeof(release),
         sizeof(save),sizeof(extract),sizeof(bound),sizeof(watch),sizeof(note),sizeof(retire),sizeof(fail),
-        sizeof(activate),sizeof(named),sizeof(indirect)};
+        sizeof(activate),sizeof(named),sizeof(indirect),
+        sizeof(opInspect),sizeof(opTyped),sizeof(opGetLoaded),sizeof(opGetDynamicInfo),
+        sizeof(opGetAppDescriptor),sizeof(opGetIdentity),sizeof(opGetVersionText),sizeof(opGetNameText),
+        sizeof(opGetDescription),sizeof(opGetCopyright),sizeof(opLoadInfo),sizeof(opBoundLoad),
+        sizeof(opOverwrite),sizeof(opHasFlag),sizeof(opInFlag)};
     for (unsigned char i = 1; i < End; ++i)
     {
         body(abc, i, 3, arity[i]+1, 1, 1, code[i-1], sizes[i-1]);
@@ -304,6 +335,16 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char versio
     }
     CHECK(!starts);
     fvm_context_destroy(other);
+    if (version == 44)
+    {
+        FVM_Context *older = 0;
+        CHECK(fvm_context_create(runtime, &older) == FVM_OK);
+        CHECK(fvm_execution_set_mode(older, mode, 0) == FVM_OK);
+        const Bytes newer = film(version, true);
+        Trace rejected;
+        CHECK(first_frame(newer, rejected, older, &profile) == FVM_UNSUPPORTED);
+        fvm_context_destroy(older);
+    }
     const Bytes image = film(version);
     Trace trace;
     const FVM_Result loaded = first_frame(image, trace, owner, &profile);

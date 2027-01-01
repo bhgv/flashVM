@@ -5,6 +5,8 @@
  * и, при наличии, на настоящей DSO из исходника теста нативного модуля.
  */
 #include "../src/avm2/fre_status.hpp"
+#include "../src/avm2/library_values.hpp"
+#include "../src/core/runtime.hpp"
 #include "ane/zip_fixture.hpp"
 #include "flashvm/ane.h"
 #include "flashvm/fre.h"

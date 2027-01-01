@@ -70,6 +70,9 @@ static int check(const char *label, const char *data, size_t size,
 int main(void)
 {
     static const char *const invalid[] = {
+        ROOT ID "<copyright/><copyright>again</copyright><platforms>" DEFAULT TAIL,
+        ROOT ID "<name><text xml:lang='en'>OK</text><text>bad</text></name><platforms>" DEFAULT TAIL,
+        ROOT ID "<description>X</description><description/><platforms>" DEFAULT TAIL,
         ROOT ID "<platforms>" DEFAULT DEFAULT TAIL,
         ROOT "<id>x</id>" ID "<platforms>" DEFAULT TAIL,
         ROOT ID "<platforms>" DEFAULT "<platform name='bad'><applicationDeployment>"

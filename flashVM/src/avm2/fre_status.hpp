@@ -22,6 +22,18 @@ FVM_Result fvm_fre_air_create(FVM_Context *owner, const FVM_Value *args, FVM_Val
 FVM_Result fvm_fre_air_load(FVM_Context *owner, const FVM_Value *args, FVM_Value &out);
 
 
+/* [GC:] EN: Find or create the managed metadata of a published identity.
+ * RU: Найти или создать объект метаданных опубликованного идентификатора. */
+FVM_Result fvm_fre_air_info(FVM_Context *owner, const FVM_Value &identity, FVM_Value &out);
+
+
+/* [GC:] EN: Test the exact managed identity, optionally starting it once.
+ * Stale metadata never points at a replacement with the same spelling.
+ * RU: Проверить точную привязку объекта, при запросе запустить однократно.
+ * Старый объект не обращается к новой регистрации с тем же именем. */
+FVM_Result fvm_fre_air_info_state(FVM_Context *owner, FVM_Object *info, bool load, FVM_Value &out);
+
+
 /* [GC:] EN: Dispose only the exact AS3-owned receiver. Host proxies stay private.
  * RU: Завершить только исходный объект AS3. Объекты хоста остаются частными. */
 FVM_Result fvm_fre_air_dispose(FVM_Context *owner, FVM_Object *proxy);

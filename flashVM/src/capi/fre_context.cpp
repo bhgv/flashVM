@@ -7,6 +7,8 @@
  * завершении без вызова чужих финализаторов из сборщика.
  */
 #include "fre_context_private.hpp"
+#include "fre_verified.h"
+#include "../avm2/library_values.hpp"
 #include "flashvm/gc.h"
 #include "flashvm/userdata.h"
 #include "flashvm/utf8.h"
@@ -314,6 +316,7 @@ extern "C" FVM_Result fvm_fre_context_dispose(FVM_FREContext *context)
 
 
 #include "fre_factory.inc"
+#include "fre_info.inc"
 
 
 /* [GC:] EN: Release script instances before closing, also after owner detach.

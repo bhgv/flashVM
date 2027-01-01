@@ -3,7 +3,7 @@
  * RU: Создавать имена, меню и значения диагностики Player 9 и выполнять их операции.
  */
 #include "fre_status.hpp"
-#include "air_permissions.hpp"
+#include "extension_info.hpp"
 #include "standard_workers.hpp"
 #include "game_input.hpp"
 #include "audio_output.hpp"
@@ -366,9 +366,9 @@ FVM_Result LibraryOperation::call(const FVM_Value &receiver, const FVM_Value &na
     FVM_Context *context = frame_.script_.context;
     const GlobalNative id = library_value_id(context, receiver);
     const GlobalNative klass = builtin_class_id(context, receiver);
-    if (klass == NativeExtensionContext || id == NativeExtensionContext)
+    if (klass == NativeExtensionContext || id == NativeExtensionContext || id == NativeExtensionInfo)
     {
-        return extension_method(context, receiver, klass, name, count, args, out);
+        return extension_method(context, receiver, klass, id, name, count, args, out);
     }
     if ((game_input_class(id) && game_input_member(id, true, name)) ||
         (game_input_class(klass) && game_input_member(klass, false, name)))

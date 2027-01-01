@@ -1,5 +1,7 @@
 # fvm_fre_extension_defer_ane
 
+**0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo and ExtensionInfo.load](AIR_EXTENSION_INFO.md) expose registration status, descriptor text and on-demand activation. For translations the first nonempty XML entry in document order wins.
+
 [Русский](FVM_FRE_EXTENSION_DEFER_ANE.ru.md) · [FRE](FRE_ADAPTER.md) · [fvm_fre_extension_defer](FVM_FRE_EXTENSION_DEFER.md) · [fre.h](../include/flashvm/fre.h) · [C](../src/capi/ane_library.c)
 
 ~~~c

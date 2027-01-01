@@ -1,5 +1,7 @@
 # fvm_fre_extension_open_ane
 
+**0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo и ExtensionInfo.load](AIR_EXTENSION_INFO.ru.md) позволяют проверить регистрацию, прочитать метаданные и запустить расширение. Для переводов выбирается первая непустая запись XML в порядке документа.
+
 **0.3111 · AIR 50/51.** Для активации через `ExtensionContext.loadExtension(id, null)` хост может заранее зарегистрировать [проверенный ANE](FVM_FRE_EXTENSION_DEFER_ANE.ru.md) или [обработчики FRE](FVM_FRE_EXTENSION_DEFER.ru.md). До активации createExtensionContext возвращает null, а [fvm_fre_context_create](../include/flashvm/fre.h#L101) возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49).
 
 [English](FVM_FRE_EXTENSION_OPEN_ANE.md) · [FRE](FRE_ADAPTER.ru.md) · [ANE](FVM_ANE_READ_LIBRARY.ru.md) · [fre.h](../include/flashvm/fre.h) · [ane_library.c](../src/capi/ane_library.c)

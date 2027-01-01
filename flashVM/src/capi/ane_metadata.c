@@ -5,6 +5,7 @@
  * Только проверка; нет решения об ABI, поиска или исполнения библиотек.
  */
 #include "ane_xml_private.h"
+#include "fre_verified.h"
 #include <string.h>
 
 static const char ns_prefix[] = "http://ns.adobe.com/air/extension/"; /* Adobe descriptor namespace / Пространство имён. */
@@ -23,11 +24,11 @@ static int scalar(ANE_XML *xml, const char *tag, FVM_ANESpan *value)
 }
 
 
-/* EN: Consume optional descriptive name/description, either literal or a list
- * of text xml:lang elements. Display contents are not part of selected metadata.
- * RU: Прочитать необязательное name/description как литерал или список text
- * xml:lang. Отображаемое содержимое не входит в выбранные метаданные. */
-static int display(ANE_XML *xml, const char *tag)
+/* EN: Keep the literal or first nonempty translation in document order.
+ * Validate the entire list even after choosing a value.
+ * RU: Сохранить литерал или первый непустой перевод в порядке документа.
+ * Проверить весь список даже после выбора значения. */
+static int display(ANE_XML *xml, const char *tag, FVM_ANESpan *chosen)
 {
     FVM_ANESpan text;
     FVM_ANESpan lang;
@@ -46,7 +47,7 @@ static int display(ANE_XML *xml, const char *tag)
     }
     if (!fvm_ane_xml_starts(xml, "<text"))
     {
-        return fvm_ane_xml_text(xml, &text) && fvm_ane_xml_close(xml, tag);
+        return fvm_ane_xml_text(xml, chosen) && fvm_ane_xml_close(xml, tag);
     }
     while (fvm_ane_xml_starts(xml, "<text"))
     {
@@ -58,6 +59,10 @@ static int display(ANE_XML *xml, const char *tag)
         if (!empty && (!fvm_ane_xml_text(xml, &text) || !fvm_ane_xml_close(xml, "text")))
         {
             return 0;
+        }
+        if (!empty && text.size && !chosen->size)
+        {
+            *chosen = text;
         }
         if (!fvm_ane_xml_skip(xml))
         {
@@ -238,10 +243,11 @@ static int namespace_version(FVM_ANESpan *span)
  * precedes no native work. Inputs/results obey ane.h.
  * RU: Проверить полную поддерживаемую структуру XML; поиск платформы не
  * запускает нативный код. Входы и выходы соответствуют ane.h. */
-FVM_Result fvm_ane_select_platform(const char *data, size_t size,
-    const char *platform, size_t platform_size, FVM_ANEInfo *info)
+FVM_Result fvm_ane_select_detail(const char *data, size_t size,
+    const char *platform, size_t platform_size, FVM_ANEInfo *info, ANE_Display *fields)
 {
     ANE_XML xml;
+    ANE_Display labels;
     FVM_ANEInfo selected;
     FVM_ANESpan requested;
     FVM_ANESpan ns;
@@ -251,6 +257,8 @@ FVM_Result fvm_ane_select_platform(const char *data, size_t size,
     int seen_platforms = 0;
     int seen_name = 0;
     int seen_description = 0;
+    int seen_copyright = 0;
+    memset(&labels, 0, sizeof(labels));
     if (!data || !platform || !info || info->struct_size != sizeof(*info) ||
         !platform_size || platform_size > FVM_ANE_DESCRIPTOR_LIMIT)
     {
@@ -307,7 +315,7 @@ FVM_Result fvm_ane_select_platform(const char *data, size_t size,
         }
         else if (fvm_ane_xml_starts(&xml, "<name"))
         {
-            if (seen_name || !display(&xml, "name"))
+            if (seen_name || !display(&xml, "name", &labels.name))
             {
                 return FVM_ERROR;
             }
@@ -315,11 +323,19 @@ FVM_Result fvm_ane_select_platform(const char *data, size_t size,
         }
         else if (fvm_ane_xml_starts(&xml, "<description"))
         {
-            if (seen_description || !display(&xml, "description"))
+            if (seen_description || !display(&xml, "description", &labels.description))
             {
                 return FVM_ERROR;
             }
             seen_description = 1;
+        }
+        else if (fvm_ane_xml_starts(&xml, "<copyright"))
+        {
+            if (seen_copyright || !display(&xml, "copyright", &labels.copyright))
+            {
+                return FVM_ERROR;
+            }
+            seen_copyright = 1;
         }
         else
         {
@@ -340,6 +356,18 @@ FVM_Result fvm_ane_select_platform(const char *data, size_t size,
     selected.namespace_version = ns;
     selected.id = id;
     selected.version = version;
+    if (fields)
+    {
+        *fields = labels;
+    }
     *info = selected;
     return FVM_OK;
+}
+
+
+/* EN/RU: Public selection contract in ane.h / Открытый контракт в ane.h. */
+FVM_Result fvm_ane_select_platform(const char *data, size_t size,
+    const char *platform, size_t platform_size, FVM_ANEInfo *info)
+{
+    return fvm_ane_select_detail(data, size, platform, platform_size, info, NULL);
 }

@@ -1,5 +1,7 @@
 # fvm_ane_select_platform
 
+**0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo and ExtensionInfo.load](AIR_EXTENSION_INFO.md) expose registration status, descriptor text and on-demand activation. For translations the first nonempty XML entry in document order wins.
+
 [Русский](FVM_ANE_SELECT_PLATFORM.ru.md) · [Read ANE descriptor](FVM_ANE_READ_DESCRIPTOR.md) · [AIR runtime](AIR_RUNTIME.md#ane-metadata)
 
 [R55 · Read the selected ANE libraries](FVM_ANE_READ_LIBRARY.md).
@@ -44,7 +46,7 @@ unchanged while using the spans. The API does not allocate or retain it.
   The namespace version is reported as text, not accepted as a runtime ABI.
 - Exactly one nonempty id, one versionNumber with decimal version components,
   and one nonempty platforms list. Up to 128 distinct exact platform names.
-  Optional name and description, with literal text or text xml:lang entries.
+  Optional name, description and copyright, with literal text or text xml:lang entries.
 - Each platform has exactly one applicationDeployment or empty deviceDeployment.
   Application deployment admits unique optional nativeLibrary, initializer and
   finalizer. Default is AS-only and must not declare these native fields.

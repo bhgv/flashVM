@@ -57,12 +57,17 @@ static FVM_Result prepare_extension(FVM_Context *owner, FREInitializer initializ
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_FREExtension *extension = new (std::nothrow) FVM_FREExtension();
-    if (!extension)
+    FVM_FREExtension *extension;
+    try
+    {
+        extension = new FVM_FREExtension();
+    }
+    catch (...)
     {
         return FVM_OUT_OF_MEMORY;
     }
     extension->owner = owner;
+    extension->delayed = delayed;
     extension->close = finalizer;
     extension->pending = initializer;
     FVM_Result status;

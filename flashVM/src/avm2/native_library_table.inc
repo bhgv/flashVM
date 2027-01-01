@@ -134,7 +134,8 @@ const LibraryClass LibraryClasses[] = {
     {NativeGameInputControl, GameInputControlType, UiPackage, "flash.ui::GameInputControl"},
     {NativeAudioDeviceManager, AudioDeviceManagerType, MediaPackage, "flash.media::AudioDeviceManager"},
     {NativeAudioOutputChangeReason, AudioOutputChangeReasonType, MediaPackage, "flash.media::AudioOutputChangeReason"},
-    {NativeExtensionContext, ExtensionContextType, ExternalPackage, "flash.external::ExtensionContext"}
+    {NativeExtensionContext, ExtensionContextType, ExternalPackage, "flash.external::ExtensionContext"},
+    {NativeExtensionInfo, ExtensionInfoType, ExternalPackage, "flash.external::ExtensionInfo"}
 };
 const LibraryFunction LibraryFunctions[] = {
     {NativeClearSamples, SamplerPackage, "clearSamples", 0, 0},

@@ -3,6 +3,7 @@
  * RU: Разрешать публичные динамические ключи без доступа к фиксированному хранилищу.
  */
 #include "air51_sequences.hpp"
+#include "extension_info.hpp"
 #include "standard_workers.hpp"
 #include "game_input.hpp"
 #include "audio_output.hpp"
@@ -239,6 +240,11 @@ FVM_Result Activation::has_public_member(const FVM_Value &receiver, const FVM_Va
     {
         present = socket_member(*receiver.object, name) || object_property_arity(name) != FVM_AVM2_NO_METHOD ||
             core_name(name, "constructor");
+        return FVM_OK;
+    }
+    if (library == NativeExtensionInfo && extension_info_member(name))
+    {
+        present = extension_info_admitted(context);
         return FVM_OK;
     }
     if ((audio_output_class(library) && audio_output_member(library, true, name)) ||

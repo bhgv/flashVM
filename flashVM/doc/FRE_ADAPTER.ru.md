@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo и ExtensionInfo.load](AIR_EXTENSION_INFO.ru.md) позволяют проверить регистрацию, прочитать метаданные и запустить расширение. Для переводов выбирается первая непустая запись XML в порядке документа.
+
 **0.3112 · ExtensionContext.call.** Для экземпляра из AS3 неизвестная функция или неправильное имя, включая встроенный ноль, дают ArgumentError. После dispose и при недействительном токене результата возникает Error. У этих исключений errorID равен 0. Закрытая метка принадлежит функции, поэтому правило сохраняется после сборки мусора и при вызове сохранённой ссылки с другим получателем. Указатель на уничтоженный контекст не нужен. [Адаптер AVM2](../src/avm2/native_lease_call.cpp) сохраняет ошибки памяти, неподдерживаемых данных и лимитов выполнения. Для объектов, созданных хостом, и прямых вызовов через [fvm_function_invoke](../include/flashvm/function.h#L79) действуют коды C API. [Тест](../tests/fre_air.cpp) проверяет SWF 44, 50 и 51 в обоих режимах.
 
 **0.3111 · AIR 50/51.** Для активации через `ExtensionContext.loadExtension(id, null)` хост может заранее зарегистрировать [проверенный ANE](FVM_FRE_EXTENSION_DEFER_ANE.ru.md) или [обработчики FRE](FVM_FRE_EXTENSION_DEFER.ru.md). До активации createExtensionContext возвращает null, а [fvm_fre_context_create](../include/flashvm/fre.h#L101) возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49).

@@ -28,6 +28,11 @@ struct FVM_FREExtension
     size_t guest_limit;               /* Simultaneous guest instances / Лимит экземпляров AS3. */
     size_t guest_count;               /* Live guest instances / Живые экземпляры AS3. */
     char identity[FVM_FRE_NAME_LIMIT + 1]; /* Host-approved ID / Допущенное хостом имя. */
+    fvm_detail::string version;   /* Owned verified versionNumber / Копия версии ANE. */
+    fvm_detail::string name;      /* Descriptor name / Имя из XML. */
+    fvm_detail::string about;     /* Descriptor description / Описание из XML. */
+    fvm_detail::string copyright; /* Descriptor attribution / Авторские права. */
+    bool delayed;                 /* Original load mode / Исходный режим загрузки. */
     bool busy;                     /* Lifecycle or call in progress / Идёт операция. */
 };
 

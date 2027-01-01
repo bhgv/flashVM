@@ -1,5 +1,7 @@
 # fvm_ane_select_platform
 
+**0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo и ExtensionInfo.load](AIR_EXTENSION_INFO.ru.md) позволяют проверить регистрацию, прочитать метаданные и запустить расширение. Для переводов выбирается первая непустая запись XML в порядке документа.
+
 [English](FVM_ANE_SELECT_PLATFORM.md) · [Чтение дескриптора ANE](FVM_ANE_READ_DESCRIPTOR.ru.md) · [Среда AIR](AIR_RUNTIME.ru.md#ane-metadata)
 
 [R55 · Библиотеки ANE для выбранной платформы](FVM_ANE_READ_LIBRARY.ru.md).
@@ -44,8 +46,8 @@ API не выделяет память и не удерживает буфер.
   `http://ns.adobe.com/air/extension/` и десятичными компонентами версии.
   Версия возвращается текстом, не принимается за ABI среды.
 - Ровно по одному непустому id, versionNumber с десятичными компонентами
-  и непустому списку platforms. До 128 разных точных имён. Необязательные name
-  и description как литерал или записи text xml:lang.
+  и непустому списку platforms. До 128 разных точных имён. Необязательные name,
+  description и copyright как литерал или записи text xml:lang.
 - Одна запись applicationDeployment или пустая deviceDeployment на платформу.
   В applicationDeployment поддержаны уникальные необязательные nativeLibrary,
   initializer и finalizer. У default только ActionScript, нативные поля запрещены.

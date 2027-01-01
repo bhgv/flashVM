@@ -415,5 +415,6 @@ enum GlobalNative
     NativeAudioOutputChangeEvent, /* FP27 audio output / Аудиовыход FP27. */
     NativePermissionStatus, /* AIR status constants / Константы состояния AIR. */
     NativePermissionEvent, /* AIR permission event / Событие разрешений AIR. */
-    NativeExtensionContext /* AIR native extension / Нативное расширение AIR. */
+    NativeExtensionContext, /* AIR native extension / Нативное расширение AIR. */
+    NativeExtensionInfo /* AIR 50 extension metadata / Данные расширения AIR 50. */
 };

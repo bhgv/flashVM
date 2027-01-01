@@ -1,5 +1,7 @@
 # fvm_fre_extension_open_ane
 
+**0.3113 · AIR 50/51.** [ExtensionContext.getExtensionInfo and ExtensionInfo.load](AIR_EXTENSION_INFO.md) expose registration status, descriptor text and on-demand activation. For translations the first nonempty XML entry in document order wins.
+
 **0.3111 · AIR 50/51.** For activation via `ExtensionContext.loadExtension(id, null)` the host can register a [verified ANE](FVM_FRE_EXTENSION_DEFER_ANE.md) or [FRE callbacks](FVM_FRE_EXTENSION_DEFER.md) ahead of time. Before activation createExtensionContext returns null and [fvm_fre_context_create](../include/flashvm/fre.h#L101) returns [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49).
 
 [Русский](FVM_FRE_EXTENSION_OPEN_ANE.ru.md) · [FRE](FRE_ADAPTER.md) · [ANE](FVM_ANE_READ_LIBRARY.md) · [fre.h](../include/flashvm/fre.h) · [ane_library.c](../src/capi/ane_library.c)

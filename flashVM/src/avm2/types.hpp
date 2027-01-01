@@ -282,7 +282,8 @@ enum Type
     AudioOutputChangeEventType, /* FP27 audio output / Аудиовыход FP27. */
     PermissionStatusType, /* AIR permission status / Состояние разрешения AIR. */
     PermissionEventType, /* AIR permission event / Событие разрешений AIR. */
-    ExtensionContextType /* AIR native extension / Нативное расширение AIR. */
+    ExtensionContextType, /* AIR native extension / Нативное расширение AIR. */
+    ExtensionInfoType /* AIR 50 extension metadata / Данные расширения AIR 50. */
 };
 
 

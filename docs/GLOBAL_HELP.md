@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3113 · R55.** [Inspect and activate an AIR extension by ID](../flashVM/doc/AIR_EXTENSION_INFO.md). Read eight sealed fields from ExtensionInfo and call load() without aliasing a new registration after close.
+
 **0.3112 · R55.** [Report ExtensionContext.call errors to AS3](../flashVM/doc/FVM_FRE_EXTENSION_PUBLISH.md). Direct and saved calls raise ArgumentError for missing exports and Error for disposed instances and invalid return tokens. C callers keep their original result codes.
 
 **0.3111 · R55.** [Load registered ANE on demand](../flashVM/doc/FVM_FRE_EXTENSION_DEFER_ANE.md). In AIR 50 and 51, loadExtension(id, null) starts a trusted registration at most once.
