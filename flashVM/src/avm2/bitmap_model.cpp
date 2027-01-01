@@ -27,6 +27,8 @@
 #include <cmath>
 #include <cfloat>
 #include <climits>
+#include <sstream>
+#include <locale>
 
 namespace fvm_avm2
 {
@@ -127,6 +129,7 @@ FVM_Result reference(FVM_Stage3DHostState &host, FVM_BitmapState &bitmap,
 #include "bitmap_skin_bounds.inc"
 #include "bitmap_skin.inc"
 #include "bitmap_rig.inc"
+#include "bitmap_smd.inc"
 
 
 /* [GC:] EN/RU: Contract/Договор — bitmap.hpp. */

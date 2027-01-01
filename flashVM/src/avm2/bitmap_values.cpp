@@ -348,6 +348,10 @@ FVM_Result BitmapOperation::method(FVM_Object &target, Type type, const FVM_Valu
         }
         return raise_error(context, NativeArgumentError, "Invalid BitmapData", BitmapError);
     }
+    if (type == BitmapDataType && core_name(name, "setSmdSkin3D"))
+    {
+        return set_smd(target,values.begin(),out);
+    }
     if (type == BitmapDataType && core_name(name, "solveRig3D"))
     {
         return solve_rig(target,values.begin(),count,out);

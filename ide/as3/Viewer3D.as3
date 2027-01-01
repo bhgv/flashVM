@@ -361,7 +361,7 @@ package desktop {
             nativeMesh.display = true;
             renderer = nativeMesh.draw(this.surface, mesh, this.yaw, this.pitch, this.size, this.panX, this.panY, this.wire);
             picture.visible = renderer > 0;
-            if (renderer == 0 && mesh === nativeMesh.retained) {
+            if (renderer == 0 && (mesh === nativeMesh.retained || (mesh is RigMesh3D && mesh.nativeFaceCount > 0))) {
                 label.text = this.ru ? "Не удалось вывести модель" : "Model rendering failed";
                 return;
             }

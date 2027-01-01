@@ -4,6 +4,7 @@
  */
 package desktop {
     public final class RigMesh3D {
+        public var nativeFaceCount:Number = 0; // EN/RU: Native source faces / грани нативной сетки.
         public var points:* = [];    // EN/RU: Skinned vertices / вершины после деформации.
         public var faces:* = [];     // EN/RU: Vertex indices and material / индексы и материал.
         public var joints:* = [];   // EN/RU: [name,parent,bind position,angle Z,angle Y,IK matrix,inverse bind].
@@ -27,7 +28,7 @@ package desktop {
 
         // EN: Strict section order and triangle groups. Do not retain partial candidates.
         // RU: Строгий порядок секций и группы треугольников; не показывать частичный результат.
-        public function parse(text:String):Boolean {
+        public function parse(text:String,bitmap:* = null):Boolean {
             var fields:* = null;
             var first:Number = 0;
             var section:Number = 0;
@@ -41,7 +42,12 @@ package desktop {
                 return false;
             }
             this.clip = clip;
-            var rows:* = text.split("\n");
+            // EN: Split only the small skeleton header for canonical LF/CRLF SMD.
+            // RU: Разделить лишь заголовок скелета для обычного SMD LF/CRLF.
+            var marker:Number = bitmap == null ? -1 : text.indexOf("\ntriangles\n");
+            if (bitmap != null && marker < 0) { marker = text.indexOf("\ntriangles\r\n"); }
+            var tail:Number = marker < 0 ? -1 : text.indexOf("\n",marker+1)+1;
+            var rows:* = (tail < 0 ? text : text.substring(0,tail)).split("\n");
             for (var i:Number = 0; i < rows.length; i = i + 1) {
                 this.line = i+1;
                 fields = Mesh3D.words(rows[i]);
@@ -70,6 +76,16 @@ package desktop {
                         return false;
                     }
                 } else if (section == 6 && fields[0] == "triangles" && fields.length == 1) {
+                    if (tail >= 0) {
+                        var fit:* = bitmap.setSmdSkin3D(text.substring(tail),joints.length);
+                        if (!fit) { return false; }
+                        this.nativeFaceCount = fit[4];
+                        this.deferred = true;
+                        this.surface = bitmap;
+                        this.fitPose([fit[0],fit[1],fit[2]],fit[3]);
+                        this.matrices = null;
+                        return true;
+                    }
                     section = 7;
                 } else if (section == 7 && corner == 0 && fields[0] == "end" && fields.length == 1) {
                     section = 8;
@@ -93,7 +109,6 @@ package desktop {
         // RU: Нормировать вершины и кости в одной системе координат.
         private function fit():Boolean {
             var rest:* = this.rest;
-            var joints:* = this.joints;
             var low:* = [1000000,1000000,1000000];
             var high:* = [-1000000,-1000000,-1000000];
             var c:* = [0,0,0];
@@ -118,6 +133,13 @@ package desktop {
                 p=rest[i];
                 for (k=0;k<3;k=k+1) { p[k]=p[k]/radius; }
             }
+            return this.fitPose(c,radius);
+        }
+
+        // EN: Fit the skeleton to either the native or script source bounds.
+        // RU: Нормировать скелет по исходным границам нативной или AS-сетки.
+        private function fitPose(c:*,radius:Number):Boolean {
+            var joints:* = this.joints;
             var clip:* = this.clip;
             var frames:* = clip.frames;
             this.normalization = [c,radius];
@@ -132,7 +154,7 @@ package desktop {
             var matrices:* = this.matrices;
             var m:* = null;
             var joint:* = null;
-            for (i = 0; i < joints.length; i = i + 1) {
+            for (var i:Number = 0; i < joints.length; i = i + 1) {
                 joint = joints[i];
                 joint[2] = origins[i];
                 m = matrices[i];
@@ -226,7 +248,7 @@ package desktop {
         // RU: Передать по матрице на кость. Создавать точки AS лишь для запасного пути.
         public function skin(bitmap:*,update:Boolean = false):Boolean {
             if (this.matrices == null) {
-                if (update && bitmap != null && this.surface === bitmap) { return true; }
+                if ((update || this.nativeFaceCount > 0) && bitmap != null && this.surface === bitmap) { return true; }
                 this.kinematics();
             }
             var joints:* = this.joints;
@@ -244,6 +266,9 @@ package desktop {
                     m.push(b[0],b[1],b[2],q[0],q[1],q[2]);
                 }
                 palette.push(m);
+            }
+            if (this.nativeFaceCount > 0) {
+                return bitmap != null && this.surface === bitmap && bitmap.poseModel3D(palette);
             }
             if (bitmap != null && ((update && bitmap.poseModel3D(palette)) ||
                 bitmap.setSkinnedModel3D(this.rest,this.faces,this.weights,palette))) {

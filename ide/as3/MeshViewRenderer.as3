@@ -57,7 +57,7 @@ package desktop {
                 valid = mesh.parseStl(text);
             } else if (standalone || suffix == ".obj" || suffix == ".smd") {
                 if (suffix == ".smd") { mesh.deferred = true; }
-                valid = mesh.parse(text);
+                valid = suffix == ".smd" && !standalone ? mesh.parse(text,bitmap) : mesh.parse(text);
             }
             if (!valid) {
                 this.line = mesh.line;
@@ -65,7 +65,7 @@ package desktop {
             }
             this.retained = null;
             this.textual = true;
-            this.count = mesh.faces.length;
+            this.count = suffix == ".smd" && mesh.nativeFaceCount > 0 ? mesh.nativeFaceCount : mesh.faces.length;
             return mesh;
         }
 
@@ -80,7 +80,9 @@ package desktop {
             if (rig) { mesh.resolveDrag(); }
             var identity:* = rig ? mesh.posedJoints : mesh.points;
             if (mesh !== this.retained && (this.points !== identity || this.faces !== mesh.faces)) {
-                if (!(rig && mesh.skin(bitmap,this.faces === mesh.faces)) && !bitmap.setModel3D(mesh.points, mesh.faces)) {
+                if (rig && mesh.nativeFaceCount > 0) {
+                    if (!mesh.skin(bitmap,true)) { return 0; }
+                } else if (!(rig && mesh.skin(bitmap,this.faces === mesh.faces)) && !bitmap.setModel3D(mesh.points, mesh.faces)) {
                     if (wire) {
                         return 0;
                     }
@@ -93,6 +95,7 @@ package desktop {
             var camera:* = [yaw, pitch, size, centerX, centerY];
             path = this.display ? bitmap.presentModel3D(camera,wire) :
                 (wire ? bitmap.drawModelWire3D(camera) : bitmap.drawModel3D(camera));
+            if (rig && mesh.nativeFaceCount > 0) { return path; }
             if (path == 0 && rig && mesh.points == null) { mesh.skin(null); }
             if (wire) { return path; }
             if (path == 0 && mesh !== this.retained) {

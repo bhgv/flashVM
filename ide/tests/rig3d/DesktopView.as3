@@ -19,6 +19,7 @@ package {
         public function DesktopView() {
             super();
             this.palette();
+            this.nativeSmd();
             this.nativeRig();
             this.rotated();
             this.boundaries();
@@ -28,6 +29,39 @@ package {
             this.motion();
         }
 
+
+        // EN: Native SMD accepts CRLF, comments and residual weights, retains
+        // a real skin, rejects bad records atomically, and matches AS pivots.
+        // RU: Нативный SMD принимает CRLF, комментарии и остаточные веса,
+        // хранит сетку, отклоняет записи атомарно и совпадает с центрами AS.
+        private function nativeSmd():void {
+            var image:* = new BitmapData(32,32,true,0);
+            var vertices:String = "rgb_16711680\r\n" +
+                "0 -1 0 0 0 1 0 0 0\r\n" +
+                "1 1 0 0 0 1 0 0 0 1 0 0.5 # residual\r\n" +
+                "0 0 0 1 0 1 0 0 0\r\n";
+            var tail:String = vertices+"end\r\n";
+            var fit:* = image.setSmdSkin3D(tail,2);
+            var camera:* = [0,0,8,16,16];
+            trace("smd native " + (fit[4] == 1) + " " + this.near(fit,0,0.5,0) +
+                " " + (image.drawModel3D(camera) > 0) + " " + (image.getPixel32(16,16) != 0));
+            trace("smd native reject " + image.setSmdSkin3D(vertices,2) + " " +
+                image.setSmdSkin3D(tail+"ink",2) + " " + image.setSmdSkin3D(tail,1) + " " +
+                image.setSmdSkin3D("ink\n0 0 0 0 0 0 0 0 0 1 0 2\nend",2) + " " +
+                image.setSmdSkin3D("ink\n0 0 0 0 0 0 0 0 0 1-0 1\nend",2) + " " +
+                (image.drawModel3D(camera) > 0));
+            var header:String = "version 1\r\nnodes\r\n0 \"root\" -1\r\n1 \"tip\" 0\r\nend\r\nskeleton\r\n" +
+                "time 0\r\n0 0 0 0 0 0 0\r\n1 1 0 0 0 0 0\r\ntime 1\r\n0 0.2 0 0 0 0 0\r\nend\r\ntriangles\r\n";
+            var mesh:* = new RigMesh3D();
+            var plain:* = new RigMesh3D();
+            trace("smd native viewer " + mesh.parse(header+tail,image) + " " +
+                plain.parse(header+tail) + " " + (mesh.nativeFaceCount == 1) + " " +
+                (mesh.faces.length == 0) + " " + mesh.skin(image));
+            mesh.selectFrame(1);
+            plain.selectFrame(1);
+            trace("smd native pose " + this.same(mesh.posedJoints,plain.posedJoints) + " " +
+                (image.drawModel3D(camera) > 0));
+        }
 
         // EN: The bitmap owns a snapshot. Mutation, bad poses, failed replacements
         // and clearing the original must not damage the clone or its bind coordinates.
