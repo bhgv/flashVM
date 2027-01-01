@@ -4,7 +4,7 @@
 
 [Direct 3D output into a shared GLES3 texture](../flashVM/doc/MODEL_TEXTURE.md)
 
-[FRECallObjectMethod · 20 ByteArray methods including Float, Double and UTF-8](../flashVM/doc/FRECALLOBJECTMETHOD.md)
+[FRECallObjectMethod · 22 ByteArray methods including UTF-8, numeric fields and range transfers](../flashVM/doc/FRECALLOBJECTMETHOD.md)
 
 [Native GLB model import](../flashVM/doc/FVM_BITMAP_SET_MODEL_GLB.md)
 

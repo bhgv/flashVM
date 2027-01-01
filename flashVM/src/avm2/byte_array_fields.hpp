@@ -42,8 +42,8 @@ struct Member
 };
 
 
-/* EN: Find a direct numeric, Boolean or UTF-8 field method, else null.
- * RU: Найти прямой числовой, логический либо UTF-8 метод, иначе null. */
+/* EN: Find a direct numeric, Boolean, UTF-8 or copy method, else null.
+ * RU: Найти прямой числовой, логический, копирующий или UTF-8 метод, иначе null. */
 const Member *field(const FVM_Value &key);
 
 

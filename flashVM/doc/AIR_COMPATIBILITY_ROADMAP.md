@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.2999 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports 22 ByteArray methods. The readBytes and writeBytes transfers share AVM2 range checks and overlap-aware copies.
+
 **0.2996 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports 20 ByteArray methods including Float, Double, UTF and UTFBytes with checks before modifying data or position.
 
 [Русский](AIR_COMPATIBILITY_ROADMAP.ru.md) · [Full roadmap](SWF13_3D_ROADMAP.md) · [Global help](../../docs/GLOBAL_HELP.md) · [Historical SWF/Player reference](SWF_HISTORY.md) · [Limitations ledger](SWF_HOST_LIMITS.md)

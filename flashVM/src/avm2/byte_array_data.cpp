@@ -6,6 +6,7 @@
 #include "abc_ids.h"
 #include "byte_array.hpp"
 #include "byte_array_fields.hpp"
+#include "byte_array_transfer.hpp"
 #include "byte_array_shared.hpp"
 #include "flashvm/acceleration.h"
 #include "byte_array_ids.h"
@@ -201,50 +202,28 @@ FVM_Result ByteArrayOperation::copy(ByteArray &bytes, bool read, size_t count, c
     }
     ByteArrayBackingScope local_source(bytes);
     ByteArrayBackingScope local_other(*other);
-    ByteArray &source = read ? bytes : *other;
-    ByteArray &target = read ? *other : bytes;
-    const size_t offset = values[0];
-    const size_t start = read ? bytes.position : std::min(offset, source.data.size());
-    const size_t destination = read ? offset : bytes.position;
-    const size_t available = read ? bytes.available() : source.data.size() - start;
-    const size_t amount = values[1] ? values[1] : available;
-    if (amount > available)
+    const ByteTransfer transfer(bytes, *other, read, values[0], values[1]);
+    if (transfer.amount > transfer.available)
     {
         return read ? raise_error(script.context, NativeEOFError, "End of ByteArray", FVM_AVM2_BYTES_EOF) :
             raise_error(script.context, NativeRangeError, "ByteArray source range is invalid", FVM_AVM2_BYTES_RANGE_ERROR);
     }
-    if (!read && !amount)
+    if (!read && !transfer.amount)
     {
         return FVM_OK;
     }
-    if (amount > FVM_UINT32_MASK - destination)
+    if (!transfer.valid())
     {
         return raise_error(script.context, NativeRangeError, "ByteArray destination range is invalid", FVM_AVM2_BYTES_RANGE_ERROR);
     }
-    FVM_Result status = charge_byte_array(script, amount);
-    const size_t end = destination + amount;
-    if (status == FVM_OK && end > target.data.size())
+    FVM_Result status = charge_byte_array(script, transfer.amount);
+    const size_t end = transfer.destination+transfer.amount;
+    const bool grow = end > transfer.target.data.size();
+    if (status == FVM_OK && grow)
     {
-        status = resize_byte_array(script, target.data, end);
-        if (status == FVM_OK && read && &source != &target)
-        {
-            target.position = std::min(target.position, end);
-        }
+        status = resize_byte_array(script, transfer.target.data, end);
     }
-    if (status == FVM_OK)
-    {
-        if (amount)
-        {
-            status = fvm_runtime_copy_bytes(script.context->runtime, target.data.begin() + destination,
-                source.data.begin() + start, amount);
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-        }
-        bytes.position += amount;
-    }
-    return status;
+    return status == FVM_OK ? transfer.commit(script.context->runtime, grow) : status;
 }
 
 

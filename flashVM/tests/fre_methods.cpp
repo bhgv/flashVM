@@ -90,12 +90,14 @@ bool get(FREObject bytes, const char *method, double expected)
 
 
 #include "fre_method_fields.inc"
+#include "fre_method_transfer.inc"
 
 
 /* EN: Verify the byte sequence and failure atomicity on a local argument.
  * RU: Проверить последовательность байтов и атомарность ошибок локального аргумента. */
 bool exercise(uint32_t argc, FREObject argv[])
 {
+    CHECK(transfer_fields());
     FREObject fields = 0;
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && floating_fields(fields));
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && string_fields(fields));
@@ -186,6 +188,14 @@ FREObject protected_buffer(FREContext, void *expected, uint32_t argc, FREObject 
         FRECallObjectMethod(argv[0],name("readByte"),0,0,&out,&exception) == status &&
         FRECallObjectMethod(argv[0],name("writeByte"),1,argv+1,&out,&exception) == status &&
         out == sentinel() && exception == sentinel();
+    if (passed && status == FRE_ILLEGAL_STATE)
+    {
+        FREObject local = 0;
+        passed = FRENewObject(name("ByteArray"),0,0,&local,0) == FRE_OK &&
+            FRECallObjectMethod(local,name("readBytes"),1,argv,&out,&exception) == status &&
+            FRECallObjectMethod(local,name("writeBytes"),1,argv,&out,&exception) == status &&
+            out == sentinel() && exception == sentinel();
+    }
     return 0;
 }
 
@@ -339,7 +349,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned int i = 0; i < 10; ++i)
+    for (unsigned int i = 0; i < 14; ++i)
     {
         if (i == 1 && !fvm_jit_available())
         {
@@ -355,9 +365,9 @@ int main()
         short_budget = (i&1U) != 0;
         if (i >= 2)
         {
-            config.memory_limit_bytes = i < 4 ? 2U*(sizeof(FREObject)+sizeof(FVM_Value))+4U :
+            config.memory_limit_bytes = (i < 4 || i >= 10) ? 2U*(sizeof(FREObject)+sizeof(FVM_Value))+4U :
                 sizeof(FREObject)+2U*sizeof(FVM_Value);
-            if (i >= 6)
+            if (i >= 6 && i < 10)
             {
                 config.memory_limit_bytes = (i < 8 ? 1U : 2U)*sizeof(FREObject) +
                     2U*sizeof(FVM_Value) + 3U + (i < 8 ? 0U : 4U);
@@ -369,7 +379,7 @@ int main()
             return 1;
         }
         const bool ok = i < 2 ? run_guest(owner,i ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER) :
-            i < 6 ? budget(owner,i < 4) : utf_budget(owner,i >= 8);
+            i < 6 ? budget(owner,i < 4) : i < 10 ? utf_budget(owner,i >= 8) : transfer_budget(owner,i < 12);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE method scenario %u %s\n",i,ok ? "PASS" : "FAIL");

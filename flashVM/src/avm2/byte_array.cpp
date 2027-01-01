@@ -115,7 +115,8 @@ uint64_t encode_number(Codec codec, double number)
 const Member *field(const FVM_Value &key)
 {
     const Member *member = find_method(key);
-    return member && (member->width || member->codec == UTF || member->codec == UTFBytes) ? member : 0;
+    return member && (member->width || member->codec == UTF || member->codec == UTFBytes ||
+        member->codec == Copy) ? member : 0;
 }
 }
 

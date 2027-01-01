@@ -1,5 +1,7 @@
 # Роадмап FlashVM: журнал ограничений, доступа и доказательств
 
+**0.2999 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) поддерживает 22 метода ByteArray. Перенос readBytes и writeBytes использует общую с AVM2 проверку границ и копирование с учётом перекрытия.
+
 **0.2996 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) поддерживает 20 методов ByteArray. Добавлены Float, Double, UTF и UTFBytes с проверкой границ до изменения массива и позиции.
 
 **0.2995 · R17.** [Прямой вывод 3D в общую текстуру GLES3](MODEL_TEXTURE.ru.md). Для хоста EGL GLES3 без чтения кадра в CPU. Прямая композиция рабочего стола SDL и испытания на физическом GPU открыты.

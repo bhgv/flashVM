@@ -9,6 +9,7 @@
 #include "../avm2/byte_array_fields.hpp"
 #include "../avm2/byte_array_ids.h"
 #include "../avm2/byte_array_shared.hpp"
+#include "../avm2/byte_array_transfer.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "flashvm/fre.h"
 #include <cstring>
@@ -221,6 +222,92 @@ FREResult write(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes,
 }
 
 
+/* [GC:] EN: Both operands must be complete, private and unsubscribed.
+ * RU: Оба массива должны быть полными, локальными и без подписок. */
+bool eligible(ByteArray &bytes)
+{
+    return !bytes.shared() && bytes.read_end == static_cast<size_t>(-1) && !bytes.domain_subscribed();
+}
+
+
+/* [GC:] EN: Transfer between the receiver and the first argument with
+ * optional exact uint32 offset and length in argv. Borrow both facade
+ * backings in this owner frame. Debit growth and publish null in out
+ * only after checked work, atomic resize and overlap-safe copy.
+ * RU: Перенести данные между получателем и первым аргументом. В argv
+ * допустимы точные смещение и длина uint32. Удерживать оба буфера в кадре
+ * владельца. Списать рост и выдать null в out только после учёта работы,
+ * атомарного изменения длины и переноса с учётом перекрытия. */
+FREResult transfer_bytes(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes,
+    const FVM_Value &operand, bool read, uint32_t argc, FREObject argv[], FREObject *out)
+{
+    ByteArray *other = fvm_avm2::byte_array(frame.owner, operand);
+    if (!other)
+    {
+        return FRE_TYPE_MISMATCH;
+    }
+    if (!eligible(*other))
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    uint32_t values[2] = {0, 0};
+    for (uint32_t i = 1; i < argc; ++i)
+    {
+        const FVM_Value *value = frame.find(argv[i]);
+        if (!value)
+        {
+            return FRE_INVALID_OBJECT;
+        }
+        if (!fvm_avm2::exact_byte_integer(*value, false, values[i-1]))
+        {
+            return FRE_TYPE_MISMATCH;
+        }
+    }
+    fvm_avm2::ByteArrayBackingScope receiver(bytes);
+    fvm_avm2::ByteArrayBackingScope argument(*other);
+    const fvm_avm2::ByteTransfer transfer(bytes, *other, read, values[0], values[1]);
+    if (transfer.amount > transfer.available)
+    {
+        return read ? FRE_ILLEGAL_STATE : FRE_INVALID_ARGUMENT;
+    }
+    if (!transfer.valid())
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    const size_t end = transfer.destination+transfer.amount;
+    const size_t prior = transfer.target.data.size();
+    const size_t growth = (read || transfer.amount) && end > prior ? end-prior : 0;
+    if (growth > frame.available || (growth && end > fvm_avm2::byte_array_limit(frame.owner)))
+    {
+        return FRE_INSUFFICIENT_MEMORY;
+    }
+    if (fvm_avm2::charge_byte_array(work, transfer.amount) != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    if (growth)
+    {
+        fvm_avm2::ByteArrayWriteAccess access(transfer.target);
+        const FVM_Result status = access.resize(frame.owner, work, end);
+        if (status != FVM_OK)
+        {
+            return fvm_fre_collections::result(status);
+        }
+    }
+    const FVM_Result status = transfer.commit(frame.owner->runtime, growth != 0);
+    if (status != FVM_OK)
+    {
+        return fvm_fre_collections::result(status);
+    }
+    frame.available -= growth;
+    if (out)
+    {
+        *out = 0;
+    }
+    return FRE_OK;
+}
+
+
 /* EN: Recognize a native method without dispatching own alternate descriptors
  * or a prototype chain. Complete ByteArray instances normally have no prototype.
  * RU: Распознать встроенный метод без вызова альтернативных дескрипторов или
@@ -262,7 +349,7 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     {
         return FRE_TYPE_MISMATCH;
     }
-    if (bytes->shared() || bytes->read_end != static_cast<size_t>(-1) || bytes->domain_subscribed())
+    if (!eligible(*bytes))
     {
         return FRE_ILLEGAL_STATE;
     }
@@ -285,7 +372,8 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         {
             return FRE_NO_SUCH_NAME;
         }
-        if (argc != method->arity)
+        const bool copy = method->codec == fields::Copy;
+        if (argc > method->arity || argc < (copy ? 1U : method->arity))
         {
             return FRE_INVALID_ARGUMENT;
         }
@@ -298,6 +386,10 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         if (work.step() != FVM_OK)
         {
             return FRE_ILLEGAL_STATE;
+        }
+        if (copy)
+        {
+            return transfer_bytes(*frame, work, *bytes, *value, method->input, argc, argv, out);
         }
         return method->input ? read(*frame,work,*bytes,*method,value,out) :
             write(*frame,work,*bytes,*method,*value,out);
