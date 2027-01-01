@@ -36,4 +36,4 @@ var box = clip.getRect(clip);
 trace(box.xMax);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.moveTo](MovieClip.moveTo.md) · [MovieClip.cubicCurveTo](MovieClip.cubicCurveTo.md) · [MovieClip.lineTo](MovieClip.lineTo.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L2213) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#curveTo%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.moveTo](MovieClip.moveTo.md) · [MovieClip.cubicCurveTo](MovieClip.cubicCurveTo.md) · [MovieClip.lineTo](MovieClip.lineTo.md) · [Реализация](../../../flashVM/src/standard/movieclip_pen_commands.inc#L225) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#curveTo%28%29)

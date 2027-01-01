@@ -28,4 +28,4 @@ clip.prevFrame();
 trace(clip._currentframe);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.gotoAndPlay](MovieClip.gotoAndPlay.md) · [MovieClip.gotoAndStop](MovieClip.gotoAndStop.md) · [MovieClip._currentframe](MovieClip._currentframe.md) · [MovieClip._totalframes](MovieClip._totalframes.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_TICKS.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L1756) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#prevFrame%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.gotoAndPlay](MovieClip.gotoAndPlay.md) · [MovieClip.gotoAndStop](MovieClip.gotoAndStop.md) · [MovieClip._currentframe](MovieClip._currentframe.md) · [MovieClip._totalframes](MovieClip._totalframes.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_TICKS.md) · [Реализация](../../../flashVM/src/standard/movieclip_playhead.inc#L209) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#prevFrame%28%29)

@@ -87,6 +87,6 @@ if (badge) {
 }
 ```
 
-`attachMovie` takes the definition's linkage ID, the new instance name and a depth on the parent. It returns the instance when the ID resolves. The exported linkage table includes MovieClips with no placed instances. See the [depth rules](../flashVM/doc/MOVIECLIP_DEPTHS.md) and [runtime method](../flashVM/src/standard/movieclip.cpp#L801).
+`attachMovie` takes the definition's linkage ID, the new instance name and a depth on the parent. It returns the instance when the ID resolves. The exported linkage table includes MovieClips with no placed instances. See the [depth rules](../flashVM/doc/MOVIECLIP_DEPTHS.md) and [runtime method](../flashVM/src/standard/movieclip_attachment.inc#L158).
 
 Use **Scene → Timeline** or **Scene → Library** on the right shelf of an SVG or clip editor to open the corresponding **Scene** tab. For plain SVG, **Create timeline** is available on the Timeline tab.

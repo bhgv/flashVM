@@ -33,4 +33,4 @@ clip.swapDepths(upper);
 trace(clip.getDepth());
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.getDepth](MovieClip.getDepth.md) · [MovieClip.getInstanceAtDepth](MovieClip.getInstanceAtDepth.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L1273) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#swapDepths%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.getDepth](MovieClip.getDepth.md) · [MovieClip.getInstanceAtDepth](MovieClip.getInstanceAtDepth.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip_sibling_depth.inc#L306) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#swapDepths%28%29)

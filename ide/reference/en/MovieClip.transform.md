@@ -31,4 +31,4 @@ tr.matrix = matrix;
 trace(clip._x);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._x](MovieClip._x.md) · [MovieClip._rotation](MovieClip._rotation.md) · [MovieClip.globalToLocal](MovieClip.globalToLocal.md) · [Provider guide](../../../flashVM/doc/CLIP_COPY_TRANSFORM.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L5645) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#transform)
+[MovieClip](MovieClip.md) · [MovieClip._x](MovieClip._x.md) · [MovieClip._rotation](MovieClip._rotation.md) · [MovieClip.globalToLocal](MovieClip.globalToLocal.md) · [Provider guide](../../../flashVM/doc/CLIP_COPY_TRANSFORM.md) · [Implementation](../../../flashVM/src/standard/movieclip_transform_entry.inc#L153) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#transform)

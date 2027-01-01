@@ -27,4 +27,4 @@ var clip = _root.createEmptyMovieClip("panel", 10);
 trace(clip.getDepth());
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.getInstanceAtDepth](MovieClip.getInstanceAtDepth.md) · [MovieClip.swapDepths](MovieClip.swapDepths.md) · [MovieClip._parent](MovieClip._parent.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L1164) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#getDepth%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.getInstanceAtDepth](MovieClip.getInstanceAtDepth.md) · [MovieClip.swapDepths](MovieClip.swapDepths.md) · [MovieClip._parent](MovieClip._parent.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip_sibling_depth.inc#L197) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#getDepth%28%29)

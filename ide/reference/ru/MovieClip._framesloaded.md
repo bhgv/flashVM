@@ -27,4 +27,4 @@ var clip = _root.createEmptyMovieClip("panel", 10);
 trace(clip._framesloaded);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._totalframes](MovieClip._totalframes.md) · [MovieClip.getBytesLoaded](MovieClip.getBytesLoaded.md) · [MovieClipLoader](../../../flashVM/doc/AVM1_MOVIE_LOADER.ru.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_CONTENT_INFO.ru.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L6295) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_framesloaded)
+[MovieClip](MovieClip.md) · [MovieClip._totalframes](MovieClip._totalframes.md) · [MovieClip.getBytesLoaded](MovieClip.getBytesLoaded.md) · [MovieClipLoader](../../../flashVM/doc/AVM1_MOVIE_LOADER.ru.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_CONTENT_INFO.ru.md) · [Реализация](../../../flashVM/src/standard/movieclip_prototype_entry.inc#L131) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_framesloaded)

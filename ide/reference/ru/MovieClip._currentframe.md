@@ -28,4 +28,4 @@ clip.gotoAndStop(1);
 trace(clip._currentframe);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.gotoAndStop](MovieClip.gotoAndStop.md) · [MovieClip._totalframes](MovieClip._totalframes.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L477) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_currentframe)
+[MovieClip](MovieClip.md) · [MovieClip.gotoAndStop](MovieClip.gotoAndStop.md) · [MovieClip._totalframes](MovieClip._totalframes.md) · [Реализация](../../../flashVM/src/standard/movieclip_display_names.inc#L66) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_currentframe)

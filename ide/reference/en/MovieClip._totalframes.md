@@ -27,4 +27,4 @@ var clip = _root.createEmptyMovieClip("panel", 10);
 trace(clip._totalframes);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._currentframe](MovieClip._currentframe.md) · [MovieClip._framesloaded](MovieClip._framesloaded.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L488) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_totalframes)
+[MovieClip](MovieClip.md) · [MovieClip._currentframe](MovieClip._currentframe.md) · [MovieClip._framesloaded](MovieClip._framesloaded.md) · [Implementation](../../../flashVM/src/standard/movieclip_display_names.inc#L77) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_totalframes)

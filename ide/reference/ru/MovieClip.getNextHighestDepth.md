@@ -28,4 +28,4 @@ clip.createEmptyMovieClip("layer", 7);
 trace(clip.getNextHighestDepth());
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.getDepth](MovieClip.getDepth.md) · [MovieClip.createEmptyMovieClip](MovieClip.createEmptyMovieClip.md) · [MovieClip.attachBitmap](MovieClip.attachBitmap.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L1175) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#getNextHighestDepth%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.getDepth](MovieClip.getDepth.md) · [MovieClip.createEmptyMovieClip](MovieClip.createEmptyMovieClip.md) · [MovieClip.attachBitmap](MovieClip.attachBitmap.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip_sibling_depth.inc#L208) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#getNextHighestDepth%28%29)

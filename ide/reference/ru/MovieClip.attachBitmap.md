@@ -44,4 +44,4 @@ clip.attachBitmap(pixels, 1, "never", true);
 trace(clip._width);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.beginBitmapFill](MovieClip.beginBitmapFill.md) · [MovieClip.snapshotBitmap](MovieClip.snapshotBitmap.md) · [MovieClip.getInstanceAtDepth](MovieClip.getInstanceAtDepth.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_ATTACH_BITMAP.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L4231) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#attachBitmap%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.beginBitmapFill](MovieClip.beginBitmapFill.md) · [MovieClip.snapshotBitmap](MovieClip.snapshotBitmap.md) · [MovieClip.getInstanceAtDepth](MovieClip.getInstanceAtDepth.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_ATTACH_BITMAP.md) · [Реализация](../../../flashVM/src/standard/movieclip_method_bindings.inc#L34) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#attachBitmap%28%29)

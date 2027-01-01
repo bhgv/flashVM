@@ -34,4 +34,4 @@ clip.clear();
 trace(clip._width);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.beginFill](MovieClip.beginFill.md) · [MovieClip.lineStyle](MovieClip.lineStyle.md) · [MovieClip.removeMovieClip](MovieClip.removeMovieClip.md) · [MovieClip.attachBitmap](MovieClip.attachBitmap.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L2228) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#clear%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.beginFill](MovieClip.beginFill.md) · [MovieClip.lineStyle](MovieClip.lineStyle.md) · [MovieClip.removeMovieClip](MovieClip.removeMovieClip.md) · [MovieClip.attachBitmap](MovieClip.attachBitmap.md) · [Implementation](../../../flashVM/src/standard/movieclip_pen_commands.inc#L272) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#clear%28%29)

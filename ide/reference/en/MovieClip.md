@@ -47,4 +47,4 @@ trace(point.x + ", " + point.y);
 
 MovieClip is available in classic Flash and FlashVM AVM1. Individual articles give the versions and requirements for each operation. The methods run in standalone and DisVM-paired FlashVM.
 
-[Authoring symbols](../../MOVIECLIP-AUTHORING.md) · [Flash method list](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html) · [Native registration](../../../flashVM/src/standard/movieclip.cpp#L4339)
+[Authoring symbols](../../MOVIECLIP-AUTHORING.md) · [Flash method list](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html) · [Native registration](../../../flashVM/src/standard/movieclip_method_bindings.inc#L143)

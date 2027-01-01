@@ -27,4 +27,4 @@ var clip = _root.createEmptyMovieClip("panel", 10);
 trace(clip._xmouse);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._ymouse](MovieClip._ymouse.md) · [MovieClip.globalToLocal](MovieClip.globalToLocal.md) · [MovieClip.hitTest](MovieClip.hitTest.md) · [Руководство по реализации](../../../flashVM/doc/CLIP_POINTER.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L5015) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_xmouse)
+[MovieClip](MovieClip.md) · [MovieClip._ymouse](MovieClip._ymouse.md) · [MovieClip.globalToLocal](MovieClip.globalToLocal.md) · [MovieClip.hitTest](MovieClip.hitTest.md) · [Руководство по реализации](../../../flashVM/doc/CLIP_POINTER.md) · [Реализация](../../../flashVM/src/standard/movieclip_prototype_entry.inc#L88) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_xmouse)

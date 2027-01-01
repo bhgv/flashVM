@@ -28,4 +28,4 @@ clip._x = 32;
 trace(clip._x);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._y](MovieClip._y.md) · [MovieClip.localToGlobal](MovieClip.localToGlobal.md) · [MovieClip._width](MovieClip._width.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L1432) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_x)
+[MovieClip](MovieClip.md) · [MovieClip._y](MovieClip._y.md) · [MovieClip.localToGlobal](MovieClip.localToGlobal.md) · [MovieClip._width](MovieClip._width.md) · [Implementation](../../../flashVM/src/standard/movieclip_local_transform.inc#L36) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_x)

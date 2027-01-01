@@ -28,4 +28,4 @@ clip._visible = false;
 trace(clip._visible);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._alpha](MovieClip._alpha.md) · [MovieClip.setMask](MovieClip.setMask.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L370) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_visible)
+[MovieClip](MovieClip.md) · [MovieClip._alpha](MovieClip._alpha.md) · [MovieClip.setMask](MovieClip.setMask.md) · [Implementation](../../../flashVM/src/standard/movieclip_factory.inc#L275) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_visible)

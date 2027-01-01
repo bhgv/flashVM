@@ -42,4 +42,4 @@ trace(clip.hitTest(55, 10, true));
 trace(clip.hitTest(25, 10, true));
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [MovieClip.localToGlobal](MovieClip.localToGlobal.md) · [MovieClip.setMask](MovieClip.setMask.md) · [MovieClip.getChildDepthAtPoint](MovieClip.getChildDepthAtPoint.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_HIT_ROOT_COORDINATES.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L3021) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#hitTest%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [MovieClip.localToGlobal](MovieClip.localToGlobal.md) · [MovieClip.setMask](MovieClip.setMask.md) · [MovieClip.getChildDepthAtPoint](MovieClip.getChildDepthAtPoint.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_HIT_ROOT_COORDINATES.md) · [Реализация](../../../flashVM/src/standard/movieclip_shape_query.inc#L15) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#hitTest%28%29)

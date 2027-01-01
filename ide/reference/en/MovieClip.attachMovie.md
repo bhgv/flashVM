@@ -36,4 +36,4 @@ if (badge) {
 }
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.duplicateMovieClip](MovieClip.duplicateMovieClip.md) · [MovieClip.createEmptyMovieClip](MovieClip.createEmptyMovieClip.md) · [Authoring a symbol](../../MOVIECLIP-AUTHORING.md) · [Provider guide](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L862) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#attachMovie%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.duplicateMovieClip](MovieClip.duplicateMovieClip.md) · [MovieClip.createEmptyMovieClip](MovieClip.createEmptyMovieClip.md) · [Authoring a symbol](../../MOVIECLIP-AUTHORING.md) · [Provider guide](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Implementation](../../../flashVM/src/standard/movieclip_attachment.inc#L158) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#attachMovie%28%29)

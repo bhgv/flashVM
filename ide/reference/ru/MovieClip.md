@@ -47,4 +47,4 @@ trace(point.x + ", " + point.y);
 
 MovieClip доступен в классическом Flash и в AVM1 FlashVM. Версии и особенности каждой операции указаны в её статье. Методы работают в автономном FlashVM и в связке FlashVM с DisVM.
 
-[Редактирование символов](../../MOVIECLIP-AUTHORING.ru.md) · [Список методов Flash](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html) · [Регистрация методов](../../../flashVM/src/standard/movieclip.cpp#L4339)
+[Редактирование символов](../../MOVIECLIP-AUTHORING.ru.md) · [Список методов Flash](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html) · [Регистрация методов](../../../flashVM/src/standard/movieclip_method_bindings.inc#L143)

@@ -28,4 +28,4 @@ clip._xscale = 50;
 trace(clip._xscale);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._yscale](MovieClip._yscale.md) · [MovieClip._width](MovieClip._width.md) · [MovieClip.transform](MovieClip.transform.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L1432) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_xscale)
+[MovieClip](MovieClip.md) · [MovieClip._yscale](MovieClip._yscale.md) · [MovieClip._width](MovieClip._width.md) · [MovieClip.transform](MovieClip.transform.md) · [Implementation](../../../flashVM/src/standard/movieclip_local_transform.inc#L36) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_xscale)

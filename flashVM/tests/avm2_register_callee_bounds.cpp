@@ -11,6 +11,7 @@
 #include "../src/avm2/register_jit/register_checkpoint.hpp"
 #include "../src/jit/mode_internal.hpp"
 #include "flashvm/source_debug.h"
+#include "flashvm/raster.h"
 #include <fstream>
 #include <iterator>
 #include <limits>
@@ -93,6 +94,7 @@ FVM_Result install_source_probe(FVM_Context *context, void *)
 
 
 #include "avm2_register_draw.inc"
+#include "avm2_register_graphics.inc"
 
 
 /* EN: Time one million visits per sample and compare the total charged work in all three modes.
@@ -170,6 +172,14 @@ int main(int argc, char **argv)
         return !swf.empty() && measure(swf, calls ? "compiled-field-call-loop-returns" : "compiled-field-loop-returns",
             calls ? "10550" : "56690", calls ? "8 calls" : "16 calls") ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-lines") == 0)
+    {
+        return measure(pen_movie(PenLines, 128), "graphics-lines", "24", "128 contours") ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-graphics-shapes") == 0)
+    {
+        return measure(pen_movie(PenShapes, 16), "graphics-shapes", "24", "16 sets of 5 shapes") ? 0 : 1;
+    }
     if (argc == 2 && (std::strcmp(argv[1], "--benchmark-pane-local") == 0 ||
                       std::strcmp(argv[1], "--benchmark-pane-branch") == 0))
     {
@@ -205,7 +215,7 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
+    if (!verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
         !verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||

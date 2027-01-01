@@ -27,4 +27,4 @@ var clip = _root.createEmptyMovieClip("panel", 10);
 trace(clip.toString());
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._target](MovieClip._target.md) · [MovieClip._root](MovieClip._root.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_PATHS.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L596)
+[MovieClip](MovieClip.md) · [MovieClip._target](MovieClip._target.md) · [MovieClip._root](MovieClip._root.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_PATHS.md) · [Реализация](../../../flashVM/src/standard/movieclip_display_names.inc#L185)

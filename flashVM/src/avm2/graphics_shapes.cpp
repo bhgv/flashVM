@@ -3,6 +3,10 @@
  * RU: Добавлять прямоугольные и скруглённые фигуры в сохраняемый контур MovieClip.
  */
 #include "graphics.hpp"
+#include "graphics_numeric.hpp"
+#include "host_bindings.hpp"
+#include "abc_ids.h"
+#include <new>
 #include "core_members.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -121,10 +125,11 @@ class Plan
      * start and end at the diagonal of the bottom-right corner as Player 9 does.
      * RU: Построить четыре независимых скругления. Ограничить радиус по каждой
      * оси и замкнуть контур на диагонали правого нижнего угла, как Player 9. */
-    void complex_round_rect(double left, double top, double width, double height, const FVM_Value *radii)
+    void complex_round_rect(double left, double top, double width, double height,
+                            double top_left, double top_right, double bottom_left, double bottom_right)
     {
         const double right = left + width, bottom = top + height;
-        const double radius[] = {radii[3].number, radii[2].number, radii[0].number, radii[1].number};
+        const double radius[] = {bottom_right, bottom_left, top_left, top_right};
         double x[4], y[4], rx[4], ry[4];
         for (size_t corner = 0; corner < 4; ++corner)
         {
@@ -176,18 +181,29 @@ class Plan
 
     /* EN: Send the verified plan to the shared native Move, Line and Curve operations.
      * RU: Передать проверенный план общим нативным операциям перемещения, прямой и кривой. */
-    FVM_Result apply(FVM_Object &clip, FVM_Value &out) const
+    FVM_Result apply(FVM_Object &clip, FVM_Object &data, FVM_Object &paths, FVM_Value *out) const
     {
         for (size_t i = 0; i < count_; ++i)
         {
             const Command &c = commands_[i];
+            if (!out)
+            {
+                const fvm_pen::Operation verb = c.quadratic ? fvm_pen::Quadratic : c.move ? fvm_pen::Move : fvm_pen::Line;
+                const FVM_Result status = fvm_pen::append(data, paths, verb,
+                    c.quadratic ? c.cx : c.x, c.quadratic ? c.cy : c.y, c.x, c.y, 0, 0);
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+                continue;
+            }
             const unsigned int at = c.quadratic ? 2 : 0;
             FVM_Value values[4];
             fvm_value_number(values, c.cx);
             fvm_value_number(values + 1, c.cy);
             fvm_value_number(values + at, c.x);
             fvm_value_number(values + at + 1, c.y);
-            const FVM_Result status = call_native_pen(clip, c.quadratic ? "curveTo" : c.move ? "moveTo" : "lineTo", at + 2, values, out);
+            const FVM_Result status = call_native_pen(clip, c.quadratic ? "curveTo" : c.move ? "moveTo" : "lineTo", at + 2, values, *out);
             if (status != FVM_OK)
             {
                 return status;
@@ -200,7 +216,7 @@ class Plan
 
 /* [GC:] EN: Restore the previous cursor and remove appended commands on failure.
  * RU: Восстановить прежний курсор и убрать добавленные команды при ошибке. */
-FVM_Result append_plan(FVM_Object &clip, const Plan &plan, FVM_Value &out)
+FVM_Result append_plan(FVM_Object &clip, const Plan &plan, FVM_Value *out)
 {
     FVM_NativeCallGuard guard(clip.owner);
     FVM_Object *data = 0, *paths = 0;
@@ -225,7 +241,15 @@ FVM_Result append_plan(FVM_Object &clip, const Plan &plan, FVM_Value &out)
     const size_t command_count = commands ? commands->indexed.size() : 0;
     const fvm_movieclip_path::Hull *saved = commands ? fvm_movieclip_path::retained_hull(*commands) : 0;
     const fvm_movieclip_path::Hull old_hull = saved ? *saved : fvm_movieclip_path::Hull();
-    const FVM_Result status = plan.apply(clip, out);
+    FVM_Result status;
+    try
+    {
+        status = plan.apply(clip, *data, *paths, out);
+    }
+    catch (const std::bad_alloc &)
+    {
+        status = FVM_OUT_OF_MEMORY;
+    }
     if (status != FVM_OK)
     {
         while (commands && commands->indexed.size() > command_count)
@@ -246,40 +270,67 @@ FVM_Result append_plan(FVM_Object &clip, const Plan &plan, FVM_Value &out)
     }
     return status;
 }
+
+
+/* [GC:] EN: Plan once using raw geometry. A non-null out selects the ordinary
+ * callback route for replaced prototype methods. No change precedes valid().
+ * RU: Один раз собрать план из чисел. Ненулевой out выбирает обычный вызов
+ * для заменённых методов прототипа. До valid() изменений нет. */
+FVM_Result apply_shape(FVM_Object &clip, fvm_pen::Operation op, double x, double y, double width,
+                       double height, double rx, double ry, double r2, double r3, FVM_Value *out)
+{
+    Plan plan;
+    switch (op)
+    {
+    case fvm_pen::Circle:
+        plan.ellipse(x, y, std::fabs(width), std::fabs(width));
+        break;
+    case fvm_pen::Ellipse:
+        plan.ellipse(x + width / 2, y + height / 2, std::fabs(width) / 2, std::fabs(height) / 2);
+        break;
+    case fvm_pen::Corners:
+        plan.complex_round_rect(x, y, width, height, rx, ry, r2, r3);
+        break;
+    case fvm_pen::Rounded:
+        plan.rounded(std::min(x, x + width), std::min(y, y + height),
+            std::max(x, x + width), std::max(y, y + height), std::fabs(rx) / 2, std::fabs(ry) / 2);
+        break;
+    case fvm_pen::Rectangle:
+        plan.rect(x, y, x + width, y + height);
+        break;
+    default:
+        return FVM_INVALID_ARGUMENT;
+    }
+    return plan.valid() ? append_plan(clip, plan, out) : FVM_INVALID_ARGUMENT;
+}
 }
 
 
-/* EN/RU: See graphics.hpp. / См. graphics.hpp. */
+/* [GC:] EN/RU: See graphics.hpp. / См. graphics.hpp. */
 FVM_Result draw_graphics_shape(FVM_Object &clip, const FVM_Value &key, const FVM_Value *args, FVM_Value &out)
 {
-    const double x = args[0].number, y = args[1].number, width = args[2].number;
-    Plan plan;
-    if (core_name(key, "drawCircle"))
+    const fvm_pen::Operation op = core_name(key, "drawCircle") ? fvm_pen::Circle :
+        core_name(key, "drawEllipse") ? fvm_pen::Ellipse :
+        core_name(key, "drawRoundRectComplex") ? fvm_pen::Corners :
+        core_name(key, "drawRoundRect") ? fvm_pen::Rounded : fvm_pen::Rectangle;
+    const bool rounded = op == fvm_pen::Rounded || op == fvm_pen::Corners;
+    return apply_shape(clip, op, args[0].number, args[1].number, args[2].number,
+        op == fvm_pen::Circle ? 0 : args[3].number, rounded ? args[4].number : 0, rounded ? args[5].number : 0,
+        op == fvm_pen::Corners ? args[6].number : 0, op == fvm_pen::Corners ? args[7].number : 0, &out);
+}
+
+
+/* [GC:] EN/RU: See graphics_numeric.hpp. / См. graphics_numeric.hpp. */
+FVM_Result numeric_graphics(FVM_Object &clip, fvm_pen::Operation op, double a, double b,
+                            double c, double d, double e, double f, double g, double h)
+{
+    if (op < fvm_pen::Rectangle)
     {
-        plan.ellipse(x, y, std::fabs(width), std::fabs(width));
+        FVM_NativeCallGuard guard(clip.owner);
+        return fvm_pen::simple(clip, op, a, b, c, d, e, f);
     }
-    else
-    {
-        const double height = args[3].number;
-        if (core_name(key, "drawEllipse"))
-        {
-            plan.ellipse(x + width / 2, y + height / 2, std::fabs(width) / 2, std::fabs(height) / 2);
-        }
-        else if (core_name(key, "drawRoundRectComplex"))
-        {
-            plan.complex_round_rect(x, y, width, height, args + 4);
-        }
-        else if (core_name(key, "drawRoundRect"))
-        {
-            plan.rounded(std::min(x, x + width), std::min(y, y + height),
-                std::max(x, x + width), std::max(y, y + height),
-                std::fabs(args[4].number) / 2, std::fabs(args[5].number) / 2);
-        }
-        else
-        {
-            plan.rect(x, y, x + width, y + height);
-        }
-    }
-    return plan.valid() ? append_plan(clip, plan, out) : FVM_INVALID_ARGUMENT;
+    const FVM_Result status = apply_shape(clip, op, a, b, c, d, e, f, g, h, 0);
+    return status == FVM_INVALID_ARGUMENT ?
+        raise_error(clip.owner, NativeArgumentError, "Invalid Graphics shape", FVM_AVM2_GRAPHICS_COORDINATE_ERROR) : status;
 }
 }

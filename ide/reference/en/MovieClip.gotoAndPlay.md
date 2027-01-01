@@ -32,4 +32,4 @@ clip.gotoAndPlay(1);
 trace(clip._currentframe);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.gotoAndStop](MovieClip.gotoAndStop.md) · [MovieClip._currentframe](MovieClip._currentframe.md) · [MovieClip.play](MovieClip.play.md) · [MovieClip.stop](MovieClip.stop.md) · [Provider guide](../../../flashVM/doc/MOVIECLIP_TICKS.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L1650) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#gotoAndPlay%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.gotoAndStop](MovieClip.gotoAndStop.md) · [MovieClip._currentframe](MovieClip._currentframe.md) · [MovieClip.play](MovieClip.play.md) · [MovieClip.stop](MovieClip.stop.md) · [Provider guide](../../../flashVM/doc/MOVIECLIP_TICKS.md) · [Implementation](../../../flashVM/src/standard/movieclip_playhead.inc#L166) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#gotoAndPlay%28%29)

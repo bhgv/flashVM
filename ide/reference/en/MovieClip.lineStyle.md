@@ -43,4 +43,4 @@ var box = clip.getRect(clip);
 trace(box.xMax);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.lineGradientStyle](MovieClip.lineGradientStyle.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [MovieClip.getRect](MovieClip.getRect.md) · [MovieClip.lineTo](MovieClip.lineTo.md) · [Provider guide](../../../flashVM/doc/SCRIPT_STROKE_STYLES.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L1968) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#lineStyle%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.lineGradientStyle](MovieClip.lineGradientStyle.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [MovieClip.getRect](MovieClip.getRect.md) · [MovieClip.lineTo](MovieClip.lineTo.md) · [Provider guide](../../../flashVM/doc/SCRIPT_STROKE_STYLES.md) · [Implementation](../../../flashVM/src/standard/movieclip_pen_styles.inc#L121) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#lineStyle%28%29)

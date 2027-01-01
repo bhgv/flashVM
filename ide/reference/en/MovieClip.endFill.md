@@ -33,4 +33,4 @@ clip.endFill();
 trace(clip.hitTest(10, 10, true));
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.beginFill](MovieClip.beginFill.md) · [MovieClip.beginGradientFill](MovieClip.beginGradientFill.md) · [MovieClip.lineStyle](MovieClip.lineStyle.md) · [MovieClip.clear](MovieClip.clear.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L1828) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#endFill%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.beginFill](MovieClip.beginFill.md) · [MovieClip.beginGradientFill](MovieClip.beginGradientFill.md) · [MovieClip.lineStyle](MovieClip.lineStyle.md) · [MovieClip.clear](MovieClip.clear.md) · [Implementation](../../../flashVM/src/standard/movieclip_pen_styles.inc#L38) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#endFill%28%29)

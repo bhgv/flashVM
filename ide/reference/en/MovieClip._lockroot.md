@@ -28,4 +28,4 @@ clip._lockroot = true;
 trace(clip._lockroot);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._root](MovieClip._root.md) · [MovieClip.globalToLocal](MovieClip.globalToLocal.md) · [Provider guide](../../../flashVM/doc/MOVIECLIP_LOCKROOT.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L440) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_lockroot)
+[MovieClip](MovieClip.md) · [MovieClip._root](MovieClip._root.md) · [MovieClip.globalToLocal](MovieClip.globalToLocal.md) · [Provider guide](../../../flashVM/doc/MOVIECLIP_LOCKROOT.md) · [Implementation](../../../flashVM/src/standard/movieclip_prototype_entry.inc#L83) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_lockroot)

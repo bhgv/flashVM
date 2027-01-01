@@ -7,6 +7,9 @@
 #include "bitmap.hpp"
 #include "core_members.hpp"
 #include "graphics.hpp"
+#include "graphics_numeric.hpp"
+#include <cfloat>
+#include <cstring>
 #include "matrix.hpp"
 #include "../standard/bitmap_fill.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -26,26 +29,7 @@ namespace
 {
 
 
-/* EN: Describe a pen method's argument range and dispatch.
- * RU: Описать диапазон параметров и вызов метода пера. */
-struct PenMethod
-{
-    const char *name;        /* Public AS3 and legacy name. */
-    unsigned int minimum;  /* Required argument count. */
-    unsigned int maximum;  /* Formal argument count. */
-    bool composite;        /* Emits a native path with several commands. */
-    unsigned int swf_version; /* EN: Minimum container. / RU: Минимальная версия. */
-};
-
-const PenMethod Methods[] = {
-    {"clear", 0, 0, false, 9}, {"beginFill", 1, 2, false, 9}, {"endFill", 0, 0, false, 9},
-    {"lineStyle", 0, 8, false, 9}, {"moveTo", 2, 2, false, 9}, {"lineTo", 2, 2, false, 9},
-    {"curveTo", 4, 4, false, 9}, {"drawRect", 4, 4, true, 9}, {"drawCircle", 3, 3, true, 9},
-    {"drawEllipse", 4, 4, true, 9}, {"drawRoundRect", 5, 6, true, 9}, {"drawRoundRectComplex", 8, 8, true, 9},
-    {"beginGradientFill", 4, 8, false, 9}, {"lineGradientStyle", 4, 8, false, 9}, {"beginBitmapFill", 1, 4, false, 9},
-    {"beginShaderFill", 1, 2, false, 10}, {"lineShaderStyle", 1, 2, false, 10},
-    {"lineBitmapStyle", 1, 4, false, 10}, {"drawPath", 2, 3, false, 10}, {"drawTriangles", 1, 4, false, 10}, {"drawGraphicsData", 1, 1, false, 10}, {"cubicCurveTo", 6, 6, false, 13}
-}; /* EN: Version-gated pen methods. / RU: Методы пера с версионным допуском. */
+#include "graphics_methods.inc"
 
 
 /* EN: Find an exact method by its counted key.
@@ -70,6 +54,9 @@ bool coordinate(double value)
     return std::fabs(value) <= FVM_MOVIECLIP_MAX_DRAW_COORDINATE;
 }
 }
+
+
+#include "graphics_numeric.inc"
 
 
 /* [GC:] EN/RU: See graphics.hpp. / См. graphics.hpp. */
@@ -123,6 +110,11 @@ FVM_Result GraphicsOperation::method(FVM_Object &clip, const FVM_Value &key,
     if (count < method->minimum || count > method->maximum)
     {
         return raise_error(context, NativeArgumentError, "Wrong number of Graphics arguments", FVM_AVM2_ARGUMENT_COUNT_ERROR);
+    }
+    FVM_Result numeric_status;
+    if (boxed_graphics(clip, numeric_method(*method, count), count, args, out, numeric_status))
+    {
+        return numeric_status;
     }
     if (core_name(key, "drawPath"))
     {

@@ -28,4 +28,4 @@ clip._alpha = 50;
 trace(clip._alpha);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._visible](MovieClip._visible.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L3165) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_alpha)
+[MovieClip](MovieClip.md) · [MovieClip._visible](MovieClip._visible.md) · [Реализация](../../../flashVM/src/standard/movieclip_inherited_paint.inc#L31) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_alpha)

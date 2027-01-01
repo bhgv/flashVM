@@ -41,4 +41,4 @@ var center = clip.scale9Grid;
 trace(center.width);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._xscale](MovieClip._xscale.md) · [MovieClip._yscale](MovieClip._yscale.md) · [MovieClip.transform](MovieClip.transform.md) · [Руководство по реализации](../../../flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L6246) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#scale9Grid)
+[MovieClip](MovieClip.md) · [MovieClip._xscale](MovieClip._xscale.md) · [MovieClip._yscale](MovieClip._yscale.md) · [MovieClip.transform](MovieClip.transform.md) · [Руководство по реализации](../../../flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Реализация](../../../flashVM/src/standard/movieclip_prototype_entry.inc#L77) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#scale9Grid)

@@ -13,13 +13,13 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3020
+## Remaining work after v0.3026
 
-1. Extend typed x64 calls beyond the four pane operations to Graphics
-   drawing and resume native code after dynamic operations. Support more receiver
-   shapes, nonnumeric keys and index expressions with side effects. Verify
-   exception handlers in the current method and source stops. Reduce cold
-   compilation cost for methods with fields.
+1. Pass numeric expression results directly from x64 registers to Graphics.
+   Support receivers beyond local variables. Resume native execution after
+   dynamic operations, including nonnumeric keys and indices with side effects.
+   Verify exception handlers in the current method and source stops. Reduce
+   cold compilation cost for methods with fields.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -933,7 +933,7 @@ at 1,752,267 guest instructions. The capture contained 13 distinct
 machine regions totaling 2,232 bytes on the base and nine totaling
 2,393 bytes in the candidate.
 
-[Explicit joins](../src/avm2/register_jit/register_materialized_branch.inc#L58) · [Path-local reads and writes](../src/avm2/register_jit/register_flow.cpp#L202) · [Writeback](../src/avm2/register_jit/register_loop_runtime.cpp#L267) · [ABC fixture](../tests/avm2_register_regions.cpp#L201)
+[Explicit joins](../src/avm2/register_jit/register_materialized_branch.inc#L58) · [Path-local reads and writes](../src/avm2/register_jit/register_flow.cpp#L202) · [Writeback](../src/avm2/register_jit/register_loop_execute.inc#L194) · [ABC fixture](../tests/avm2_register_regions.cpp#L201)
 
 #### Long Release series on Linux x86‑64
 
@@ -985,7 +985,7 @@ The targeted machine code went from two distinct regions totaling 258
 bytes to one of 239 bytes. The full SWF went from nine distinct regions
 totaling 2,393 bytes to seven totaling 2,497 bytes.
 
-[Scanner](../src/avm2/register_jit/register_materialized_branch.inc#L169) · [Local definitions](../src/avm2/register_jit/register_flow.cpp#L202) · [Writeback](../src/avm2/register_jit/register_loop_runtime.cpp#L267) · [Path tests](../tests/avm2_explicit_branch_chain.inc)
+[Scanner](../src/avm2/register_jit/register_materialized_branch.inc#L169) · [Local definitions](../src/avm2/register_jit/register_flow.cpp#L202) · [Writeback](../src/avm2/register_jit/register_loop_execute.inc#L194) · [Path tests](../tests/avm2_explicit_branch_chain.inc)
 
 #### Long Release series on Linux x86‑64
 
@@ -1036,7 +1036,7 @@ compiler-generated SWF went from 108,013 to 84,009 entries at 2,142,332
 guest instructions. Three different 595-byte regions became one of
 1,930 bytes. The full capture went from 3,100 to 3,245 bytes.
 
-[Guard lowering](../src/avm2/register_jit/register_flow.cpp#L202) · [Flag emission](../src/avm2/register_jit/register_flow_x64.cpp#L111) · [Frame writeback](../src/avm2/register_jit/register_loop_runtime.cpp#L267) · [ABC fixture](../tests/avm2_explicit_branch_chain.inc)
+[Guard lowering](../src/avm2/register_jit/register_flow.cpp#L202) · [Flag emission](../src/avm2/register_jit/register_flow_x64.cpp#L111) · [Frame writeback](../src/avm2/register_jit/register_loop_execute.inc#L194) · [ABC fixture](../tests/avm2_explicit_branch_chain.inc)
 
 #### Long Release series on Linux x86‑64
 
@@ -1103,7 +1103,7 @@ went from 13 distinct regions totaling 2,883 bytes to nine totaling
 2,859 bytes. Sharing flags reduced the merged leaf from 78 to 48
 transfer cells. The inline transfer buffer holds 64 cells.
 
-[Entry checks](../src/avm2/register_jit/register_materialized_branch.inc#L92) · [Register definitions](../src/avm2/register_jit/register_nested_flow.inc#L38) · [Conditional Boolean writeback](../src/avm2/register_jit/register_loop_runtime.cpp#L286) · [Transfer buffer](../src/avm2/register_jit/register_loop_runtime.cpp#L26) · [ABC fixture](../tests/avm2_nested_branch.inc)
+[Entry checks](../src/avm2/register_jit/register_materialized_branch.inc#L92) · [Register definitions](../src/avm2/register_jit/register_nested_flow.inc#L38) · [Conditional Boolean writeback](../src/avm2/register_jit/register_loop_execute.inc#L239) · [Transfer buffer](../src/avm2/register_jit/register_loop_runtime.cpp#L34) · [ABC fixture](../tests/avm2_nested_branch.inc)
 
 In 101 alternating pairs of fresh processes, the sum of thread CPU
 time spent in the two calls to the forward region compiler was
@@ -1721,6 +1721,81 @@ of 0.5304 → 0.5358 ms across 201 pairs. The median paired ratio was
 0.993×. All runs preserved 724,904 work units, 224 register entries
 and the checksum. The small slowdown persisted. Its cause is still open.
 
+### v0.3026. Numeric Graphics calls on x64
+
+The [planner](../src/avm2/register_jit/register_direct_plan.inc) groups
+a local receiver, numeric locals or literals and a public call. `callpropvoid`
+continues immediately. A `callproperty` result may be discarded, stored in a
+local or consumed by a forward conditional.
+The [x64 entry](../src/avm2/register_jit/register_direct_runtime.inc#L177)
+borrows the existing frame values without copying operands through the AVM2
+stack or building an [`FVM_Value`](../include/flashvm/value.h#L26) array. On Linux x86‑64 System V the
+[shared function](../src/avm2/graphics_shapes.cpp#L324) receives up to eight
+`double` arguments in XMM0–XMM7. Validation still uses a temporary array of
+numbers on the CPU stack. These operations return `void`, so only a visible
+local store needs an `undefined` value.
+
+The [ordinary adapter](../src/avm2/graphics_numeric.inc) uses the same
+implementation for exact numbers. The [table](../src/avm2/graphics_methods.inc)
+covers 13 names. They are `clear`, `beginFill`, `endFill`, `lineStyle` with
+0–3 arguments, `moveTo`, `lineTo`, `curveTo`, `cubicCurveTo` from SWF 13,
+`drawRect`, `drawCircle`, `drawEllipse`, `drawRoundRect` and `drawRoundRectComplex`.
+The [binding guard](../src/standard/movieclip_pen_entry.inc#L23) covers all
+methods required by the shape. A primitive validates the complete plan before
+mutation and sends its points to the [MovieClip pen](../src/standard/movieclip_pen_commands.inc#L11)
+without boxing each command. Failure restores the cursor, path lengths and
+bounds. A call that has already started is never retried.
+
+Conversions, version and argument mismatches, prototype changes, debugging
+and crossing a VM poll retain ordinary dispatch. The
+[test](../tests/avm2_register_graphics.inc) checks ten scenarios at every
+instruction cutoff, errors 1063, 1069 and 2004, entry counts and replacement
+callbacks. With AGG it compares pixels for a mixed contour and each of five
+primitives separately. A separate check of eight scenes produced the same
+RGBA bytes across both builds and all three modes.
+
+All 24 JIT and FRE checks passed. Of 222 additional tests, 210 passed and
+ten skipped without external SWF fixtures. Both failures also reproduced
+on v0.3020. After [rendering a snapshot](../tests/movieclip_render_snapshot.cpp#L193)
+the work counter was 0 instead of 71. The [hairline test](../tests/movieclip_round_bounds_hairline.cpp#L23)
+observed a left bound of 2 instead of 1.5.
+
+#### Measurements
+
+Linux x86‑64 Release against v0.3020. Each of seven workloads alternated
+builds over 201 pairs with seven warm measurements per build and mode,
+59,094 measurements with GC suspended. Times are medians of the groups
+of seven followed by the median across pairs. Paired x64 is the median
+of the within-pair old/new time ratios. Work counts matched. Drawing
+includes retained path allocation and excludes rasterization. Other checks
+ran on separate cores of the same host.
+
+| Workload | Interpreter, ms | Stack JIT, ms | Register x64 before → after, ms | Over interpreter / stack | Paired x64 | Pairs won |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 contours | 2.1802 | 2.1181 | 2.4447 → 1.0343 | 2.11× / 2.05× | 2.404× | 201/201 |
+| 16 sets of 5 shapes | 0.9839 | 0.9171 | 1.1085 → 0.7552 | 1.30× / 1.21× | 1.450× | 181/201 |
+| Pane local | 7.5115 | 7.3129 | 1.6882 → 1.7393 | 4.32× / 4.20× | 0.981× | 92/201 |
+| Pane branch | 7.4104 | 7.0760 | 1.6202 → 1.6351 | 4.53× / 4.33× | 0.997× | 97/201 |
+| Vector | 17.1978 | 15.7879 | 0.1408 → 0.1407 | 122.23× / 112.21× | 1.002× | 112/201 |
+| Array | 22.8920 | 19.5716 | 0.5606 → 0.5535 | 41.36× / 35.36× | 0.993× | 92/201 |
+| General loops | 63.0303 | 55.6065 | 0.8022 → 0.8179 | 77.06× / 67.99× | 0.991× | 99/201 |
+
+Contours entered 835 direct regions for 4,512 work units. Shapes entered
+119 for 768 units. The five control workloads retained their entry counts.
+Storing a pane reply in a local was slightly slower. A separate run disabled
+only Graphics site selection in the same binary while retaining the new pen.
+Another 16,884 measurements with the same protocol gave
+1.9127 → 0.9104 ms for contours (paired 2.091×)
+and 0.8291 → 0.6720 ms for shapes (1.232×).
+[Warm tabs](../../ide/as3/MEASURE.md#numeric-graphics-calls-in-the-as3-tab-replay)
+reuse the retained image.
+
+```sh
+flashvm_tests_avm2_register_callee_bounds --benchmark-graphics-lines
+flashvm_tests_avm2_register_callee_bounds --benchmark-graphics-shapes
+flashvm_tests_avm2_register_callee_bounds --require-register-callee-bounds
+```
+
 ## 2. Establish the shared porting contract
 
 - Separate verified ABC lowering, control flow, value types and exit descriptions
@@ -1826,4 +1901,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS` | build define | [CMakeLists.txt:90](../CMakeLists.txt#L90) |
+| `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 <!-- source-links:end -->

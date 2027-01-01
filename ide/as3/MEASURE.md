@@ -1731,6 +1731,60 @@ impact on presentation time.
 
 [Direct entry and numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03020-direct-pane-calls-and-local-transfers-on-x64)
 
+### Numeric Graphics calls in the AS3 tab replay
+
+Linux x86‑64 Release with the SDL dummy driver. Only the player changed
+relative to the v0.3020 drawing and JIT baseline. Both builds used the
+same AS3 editor, DisVM, files and content checks. Each replay verified
+64 warm switches to the short source and 64 to the long one, bitmap reuse
+and clean gutter reuse. Builds alternated order on successive pairs.
+Extra call counters were off.
+
+The main series ran all three modes on separate CPU pairs, eight pairs
+of runs per mode. The repeat ran one mode at a time on the same two CPUs
+for four pairs of runs per mode. That gives 6,144 + 3,072 switches.
+Other cores on the same host ran tests concurrently. The paired ratio
+is the median of the before/after median time ratios within each pair.
+
+| Series and mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Paired ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Main, interpreter | 8.0905 → 8.8475 | 14.192 → 15.930 | 32.377 → 26.686 | 0.881× |
+| Main, stack JIT | 8.5225 → 8.9960 | 13.978 → 17.320 | 24.746 → 35.985 | 1.005× |
+| Main, register x64 | 8.1085 → 8.4750 | 13.143 → 13.390 | 61.767 → 23.523 | 1.009× |
+| Repeat, interpreter | 7.8745 → 9.3035 | 15.668 → 22.063 | 27.726 → 49.877 | 1.049× |
+| Repeat, stack JIT | 8.2780 → 9.4890 | 21.649 → 15.158 | 32.658 → 24.614 | 1.088× |
+| Repeat, register x64 | 7.1525 → 8.4435 | 11.081 → 14.653 | 23.994 → 22.046 | 0.884× |
+
+
+Using the new medians, x64 over interpreter and stack JIT was
+1.04× / 1.06× in the main series and 1.10× / 1.12× on repeat.
+Compared with the old x64 player, p95 improved in four of eight main
+pairs. The repeat recorded slower medians in all four pairs. The pixel probe
+runs inside SDL presentation. Subtracting capture, queue, worker and ready
+intervals leaves the time before capture and part of presentation. Its
+median rose from 4.307 to 4.965 ms. Subtracting the full presentation
+duration gives a lower bound for time before capture, up from 3.32 to
+3.75 ms. The gap between completed raster and SDL presentation rose from
+0.30 to 0.57 ms. Raster worker CPU time
+rose from 0.85 to 0.94 ms. These phase medians are not additive.
+
+In the main x64 series, 45.893 ms of the 61.767 ms baseline peak elapsed
+between raster completion and presentation. The new peak of 23.523 ms
+occurred on long tab 44 in pair eight. The interval between completed
+capture and raster worker start consumed 10.941 ms of it. Neither x64
+series recorded active owner GC capture or acceptance phases in its warm
+windows. In main pair six the new interpreter spent up to 9.605 ms in
+one GC acceptance phase.
+
+A separate instrumented run counted 6,297 direct x64 entries out of
+7,100 Graphics calls through the second presentation marker. The remaining
+803 used the numeric adapter. Neither count changed during the warm switches,
+while pane calls continued. A second run showed no Graphics entry attempts
+or new operation selection in the warm interval. The editor reused the
+retained bitmap, so the speedup in contour construction did not carry over
+to presentation. These counters do not isolate the cause of the slower repeat.
+[Implementation and numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03026-numeric-graphics-calls-on-x64)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

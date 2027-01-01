@@ -34,4 +34,4 @@ clip._width = 60;
 trace(clip._width);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._height](MovieClip._height.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [MovieClip._xscale](MovieClip._xscale.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_NAMED_PROPERTIES.ru.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L2708) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_width)
+[MovieClip](MovieClip.md) · [MovieClip._height](MovieClip._height.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [MovieClip._xscale](MovieClip._xscale.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_NAMED_PROPERTIES.ru.md) · [Реализация](../../../flashVM/src/standard/movieclip_sizing.inc#L15) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_width)

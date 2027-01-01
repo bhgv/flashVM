@@ -1,0 +1,354 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Check stack-free numeric Graphics calls on the real retained Shape pen.
+ * RU: Проверить числовые вызовы Graphics без стека на настоящем пере объекта Shape.
+ */
+
+
+/* EN: Select real contours, typed defaults, dynamic rebinding or admission failures.
+ * RU: Выбрать контуры, значения по умолчанию, подмену методов или отказ при входе. */
+enum PenCase
+{
+    PenLines,        /* Move, line, quadratic and cubic segments. */
+    PenShapes,       /* All five compound operations. */
+    PenStyles,       /* Both defaults, NaN and a consumed void result. */
+    PenRebound,      /* A replacement line handler inside a rectangle. */
+    PenFailure,      /* The second replacement line fails. */
+    PenCoerce,       /* A string coordinate still needs the ordinary call. */
+    PenNan,          /* Reject a non-finite local. */
+    PenOverflow,     /* Valid coordinates exceed the limit when added. */
+    PenArity,        /* Too few arguments for lineTo. */
+    PenVersion       /* A SWF 9 file cannot call cubicCurveTo. */
+};
+
+
+/* EN: Build a public QName call on a real pen. Mix constants with live
+ * local operands. A nonzero primitive isolates one shape for raster checks.
+ * RU: Вызвать публичный метод настоящего пера с константами и локальными
+ * аргументами. Ненулевой primitive выделяет одну фигуру для проверки растра. */
+Bytes pen_movie(PenCase test, unsigned long rounds, unsigned int primitive = 0)
+{
+    const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 3};
+    Bytes abc(pools, pools + sizeof(pools));
+    number(abc, 0.5);
+    number(abc, 999999);
+    const char *names[] = {"trace", "Shape", "graphics", "flash.display", "start",
+        "moveTo", "lineTo", "curveTo", "cubicCurveTo", "clear", "beginFill", "endFill",
+        "lineStyle", "drawRect", "drawCircle", "drawEllipse", "drawRoundRect",
+        "drawRoundRectComplex", "width", "24"};
+    const size_t count = sizeof(names) / sizeof(*names);
+    u30(abc, count + 1);
+    for (size_t i = 0; i < count; ++i)
+    {
+        string(abc, names[i]);
+    }
+    const unsigned char spaces[] = {3, 0x16, 0, 0x16, 4, 0};
+    append(abc, spaces);
+    u30(abc, count + 1);
+    for (size_t i = 1; i <= count; ++i)
+    {
+        abc.push_back(7);
+        abc.push_back(i == 2 ? 2 : 1);
+        u30(abc, i);
+    }
+    const unsigned char script[] = {1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1};
+    append(abc, script);
+    const unsigned char setup[] = {0xd0, 0x30, 0x60, 2, 0x42, 0, 0xd5, 0xd1, 0x66, 3, 0xd6,
+        0x24, 0, 0xd7, 0x24, 24, 0x63, 4, 0x28, 0x63, 5, 0x2c, 20, 0x63, 6};
+    Bytes code(setup, setup + sizeof(setup));
+    if (rounds > 2)
+    {
+        const unsigned char warm[] = {0xd2, 0x4f, 10, 0};
+        append(code, warm);
+    }
+    const unsigned char start[] = {0x5d, 1, 0x2c, 5, 0x4f, 1, 1};
+    append(code, start);
+    const size_t head = code.size();
+    if (test == PenLines || test == PenShapes || test == PenCoerce)
+    {
+        const unsigned char fill[] = {0xd2, 0x4f, 10, 0, 0xd2, 0x24, 42, 0x2f, 1, 0x4f, 11, 2};
+        append(code, fill);
+    }
+    if (test == PenLines || test == PenVersion)
+    {
+        const unsigned char lines[] = {
+            0xd2, 0x24, 0, 0x24, 0, 0x4f, 6, 2,
+            0xd2, 0x62, 4, 0x24, 0, 0x4f, 7, 2,
+            0xd2, 0x62, 4, 0x24, 8, 0x24, 12, 0x24, 12, 0x46, 8, 4, 0x29,
+            0xd2, 0x24, 8, 0x24, 12, 0x24, 4, 0x24, 8, 0x24, 0, 0x24, 0, 0x4f, 9, 6};
+        append(code, lines);
+    }
+    else if (test == PenShapes)
+    {
+        if (!primitive || primitive == 1)
+        {
+            const unsigned char rect[] = {
+                0xd2, 0x24, 0, 0x24, 0, 0x62, 4, 0x24, 16, 0x4f, 14, 4};
+            append(code, rect);
+        }
+        if (!primitive || primitive == 2)
+        {
+            const unsigned char circle[] = {
+                0xd2, 0x24, 8, 0x24, 8, 0x24, 4, 0x4f, 15, 3};
+            append(code, circle);
+        }
+        if (!primitive || primitive == 3)
+        {
+            const unsigned char ellipse[] = {
+                0xd2, 0x24, 4, 0x24, 2, 0x24, 8, 0x24, 12, 0x4f, 16, 4};
+            append(code, ellipse);
+        }
+        if (!primitive || primitive == 4)
+        {
+            const unsigned char rounded[] = {
+                0xd2, 0x24, 2, 0x24, 2, 0x24, 16, 0x24, 12, 0x24, 4, 0x4f, 17, 5};
+            append(code, rounded);
+        }
+        if (!primitive || primitive == 5)
+        {
+            const unsigned char complex_rect[] = {
+                0xd2, 0x24, 2, 0x24, 2, 0x24, 16, 0x24, 12, 0x24, 1, 0x24, 2, 0x24, 3, 0x24, 4, 0x4f, 18, 8};
+            append(code, complex_rect);
+        }
+    }
+    else if (test == PenStyles)
+    {
+        const unsigned char styles[] = {
+            0xd2, 0x24, 2, 0x25, 42, 0x2f, 1, 0x4f, 13, 3, 0xd2, 0x4f, 13, 0,
+            0xd2, 0x24, 7, 0x4f, 11, 1,
+            0xd2, 0x24, 0, 0x24, 0, 0x62, 4, 0x24, 8, 0x24, 4, 0x62, 5, 0x46, 17, 6, 0x63, 7};
+        append(code, styles);
+    }
+    else if (test == PenRebound || test == PenFailure || test == PenOverflow)
+    {
+        const unsigned char rect[] = {0xd2, 0x24, 0, 0x24, 0, 0x62, 4, 0x24, 8, 0x46, 14, 4, 0x63, 7};
+        append(code, rect);
+        if (test == PenOverflow)
+        {
+            code[head + 1] = 0x2f;
+            code[head + 2] = 2;
+        }
+    }
+    else if (test == PenArity)
+    {
+        const unsigned char missing[] = {0xd2, 0x24, 1, 0x4f, 7, 1};
+        append(code, missing);
+    }
+    else
+    {
+        const unsigned char dynamic[] = {0xd2, 0x62, 5, 0x24, 8, 0x4f, 7, 2};
+        append(code, dynamic);
+        if (test == PenCoerce)
+        {
+            code[code.size() - 6] = 6;
+        }
+    }
+    if (test == PenLines || test == PenShapes || test == PenCoerce)
+    {
+        const unsigned char end[] = {0xd2, 0x4f, 12, 0};
+        append(code, end);
+    }
+    const unsigned char next[] = {0xc2, 3, 0xd3};
+    append(code, next);
+    repeat(code, head, rounds);
+    const unsigned char width[] = {0x5d, 1, 0xd1, 0x66, 19, 0x4f, 1, 1, 0x47};
+    const unsigned char stored[] = {0x5d, 1, 0x62, 7, 0x4f, 1, 1, 0x47};
+    if (test == PenStyles || test == PenRebound || test == PenFailure)
+    {
+        append(code, stored);
+    }
+    else
+    {
+        append(code, width);
+    }
+    body(abc, 0, 9, 8, 0, 1, &code[0], code.size());
+    Bytes swf = movie(abc, 0);
+    swf[3] = test == PenVersion ? 9 : 13;
+    return swf;
+}
+
+
+/* EN: Count the replacement calls and optionally fail after a partial shape.
+ * RU: Подсчитать вызовы замены и при необходимости отказать посреди фигуры. */
+struct PenProbe
+{
+    unsigned int lines; /* Number of calls seen by the replacement. */
+    bool fail;          /* Fail on the second line. */
+};
+
+
+/* [GC:] EN: Verify the ordered endpoints, callback barrier and late return value.
+ * RU: Проверить порядок концов отрезков, барьер вызова и возвращаемое значение. */
+FVM_Result replaced_line(FVM_Context *context, FVM_Object *, unsigned int count, const FVM_Value *args,
+                         FVM_Value *out, void *data)
+{
+    PenProbe &probe = *static_cast<PenProbe *>(data);
+    const double x[] = {24, 24, 0, 0};
+    const double y[] = {0, 8, 8, 0};
+    if (!context->gc_native_depth || count != 2 || probe.lines >= 4 ||
+        args[0].number != x[probe.lines] || args[1].number != y[probe.lines])
+    {
+        return FVM_ERROR;
+    }
+    ++probe.lines;
+    fvm_value_number(out, 37);
+    return probe.fail && probe.lines == 2 ? FVM_ERROR : FVM_OK;
+}
+
+
+/* [GC:] EN: Replace just the line method on the actual native prototype.
+ * RU: Заменить только метод прямой на настоящем нативном прототипе. */
+FVM_Result replace_line(FVM_Context *context, void *data)
+{
+    FVM_Value klass, prototype;
+    if (fvm_get_global(context, "MovieClip", &klass) != FVM_OK ||
+        fvm_object_get(context, klass.object, "prototype", &prototype) != FVM_OK)
+    {
+        return FVM_ERROR;
+    }
+    return fvm_object_define_method_rooted(context, prototype.object, "lineTo", replaced_line, data, 0);
+}
+
+
+#ifdef FVM_HAS_AGG
+/* EN: Collect the retained contour before the pen is closed. The callback
+ * observes a complete native path while the caller still owns the clip.
+ * RU: Снять готовый контур перед закрытием заливки. Функция видит весь
+ * нативный путь, пока вызывающий код удерживает клип. */
+struct PenSurface
+{
+    unsigned char pixels[32 * 24 * 4]; /* RGBA at one pixel per local unit. */
+    unsigned int captures;             /* Exactly one endFill callback. */
+};
+
+
+/* [GC:] EN: Render the borrowed clip and supply the original void result.
+ * RU: Отрисовать заимствованный клип и вернуть исходное значение void. */
+FVM_Result capture_pen(FVM_Context *context, FVM_Object *clip, unsigned int count, const FVM_Value *,
+                       FVM_Value *out, void *data)
+{
+    PenSurface &image = *static_cast<PenSurface *>(data);
+    if (count || !context->gc_native_depth || image.captures)
+    {
+        return FVM_ERROR;
+    }
+    ++image.captures;
+    FVM_RasterSurface target = {image.pixels, 32, 24, 32 * 4};
+    fvm_value_undefined(out);
+    return fvm_movieclip_render(context, clip, &target);
+}
+
+
+/* [GC:] EN: Only intercept endFill. Every drawing operation remains eligible.
+ * RU: Перехватить только endFill. Все операции построения доступны для JIT. */
+FVM_Result install_capture(FVM_Context *context, void *data)
+{
+    FVM_Value klass, prototype;
+    if (fvm_get_global(context, "MovieClip", &klass) != FVM_OK ||
+        fvm_object_get(context, klass.object, "prototype", &prototype) != FVM_OK)
+    {
+        return FVM_ERROR;
+    }
+    return fvm_object_define_method_rooted(context, prototype.object, "endFill", capture_pen, data, 0);
+}
+
+
+/* EN: Compare each shape separately. A rectangle can cover every other
+ * contour in the combined loop. Check the center and the two corner radii.
+ * RU: Проверить фигуры по отдельности. В общем цикле прямоугольник может
+ * закрывать остальные контуры. Проверить центр и два варианта скругления. */
+bool verify_pen_pixels(bool require)
+{
+    unsigned int rounded_alpha = 0;
+    for (unsigned int primitive = 0; primitive <= 5; ++primitive)
+    {
+        const Bytes swf = pen_movie(primitive ? PenShapes : PenLines, 1, primitive);
+        PenSurface baseline = PenSurface();
+        const Outcome ref = play(swf, Modes[0], 0, install_capture, &baseline);
+        const unsigned char *center = baseline.pixels + 4 * (6 * 32 + 8);
+        const unsigned int corner = baseline.pixels[4 * (2 * 32 + 2) + 3];
+        if (ref.status != FVM_OK || baseline.captures != 1 || center[0] || center[1] ||
+            center[2] < 41 || center[2] > 43 || center[3] < 127 || center[3] > 128 ||
+            (primitive == 5 && (corner <= rounded_alpha || corner >= center[3])))
+        {
+            std::fprintf(stderr, "Graphics pixels %u status %d captures %u corner %u\n",
+                primitive, ref.status, baseline.captures, corner);
+            return false;
+        }
+        if (primitive == 4)
+        {
+            rounded_alpha = corner;
+        }
+        for (size_t i = 1; i < sizeof(Modes) / sizeof(*Modes); ++i)
+        {
+            PenSurface image = PenSurface();
+            const Outcome out = play(swf, Modes[i], 0, install_capture, &image);
+            if (!general_same_outcome(ref, out) || image.captures != 1 ||
+                std::memcmp(image.pixels, baseline.pixels, sizeof(image.pixels)) ||
+                (require && !out.regions && i == 2))
+            {
+                std::fprintf(stderr, "Graphics pixel mismatch %u mode %d\n", primitive, Modes[i]);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+#endif
+
+
+/* EN: Check the result, native entry count, error ID and side effects at
+ * every instruction limit including failure inside a compound shape.
+ * RU: Сверить ответ, число входов, код исключения и эффекты при каждом
+ * лимите команд, включая отказ внутри составной фигуры. */
+bool verify_graphics_calls(bool require)
+{
+#ifdef FVM_HAS_AGG
+    if (!verify_pen_pixels(require))
+    {
+        return false;
+    }
+#endif
+    const unsigned long entries[] = {7, 8, 4, 0, 0, 3, 0, 1, 0, 3};
+    for (int id = PenLines; id <= PenVersion; ++id)
+    {
+        const PenCase test = static_cast<PenCase>(id);
+        const Bytes swf = pen_movie(test, 1);
+        const bool rebound = test == PenRebound || test == PenFailure;
+        const PlaybackSetup setup = rebound ? replace_line : 0;
+        unsigned long work = 0;
+        for (unsigned long limit = 0; limit <= work; ++limit)
+        {
+            PenProbe baseline = {0, test == PenFailure};
+            const Outcome ref = play(swf, Modes[0], limit, setup, &baseline);
+            if (!limit)
+            {
+                work = ref.work;
+                const char *answer = test == PenStyles ? "undefined" : test == PenRebound ? "37" : "24";
+                const int error = test == PenArity ? FVM_AVM2_ARGUMENT_COUNT_ERROR :
+                    test == PenVersion ? FVM_AVM2_SEALED_READ_ERROR :
+                    test == PenNan || test == PenOverflow ? FVM_AVM2_GRAPHICS_COORDINATE_ERROR : 0;
+                if (!work || ref.status != (error ? FVM_EXCEPTION : test == PenFailure ? FVM_ERROR : FVM_OK) ||
+                    ref.error != error || baseline.lines != (test == PenRebound ? 4U : test == PenFailure ? 2U : 0U) ||
+                    (ref.status == FVM_OK && (ref.lines.size() != 2 || ref.lines.back() != answer)))
+                {
+                    std::fprintf(stderr, "Graphics oracle %d status %d error %.0f work %lu lines %u\n",
+                        id, ref.status, ref.error, work, baseline.lines);
+                    return false;
+                }
+            }
+            for (size_t i = 1; i < sizeof(Modes) / sizeof(*Modes); ++i)
+            {
+                PenProbe probe = {0, test == PenFailure};
+                const Outcome out = play(swf, Modes[i], limit, setup, &probe);
+                if (!general_same_outcome(ref, out) || baseline.lines != probe.lines ||
+                    (require && !limit && out.regions != (i == 2 ? entries[id] : 0)))
+                {
+                    std::fprintf(stderr, "Graphics case %d limit %lu mode %d work %lu/%lu regions %lu lines %u\n",
+                        id, limit, Modes[i], ref.work, out.work, out.regions, probe.lines);
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}

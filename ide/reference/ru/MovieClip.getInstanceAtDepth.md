@@ -32,4 +32,4 @@ var found = _root.getInstanceAtDepth(10);
 trace(found._name);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.getDepth](MovieClip.getDepth.md) · [MovieClip.getNextHighestDepth](MovieClip.getNextHighestDepth.md) · [MovieClip.createTextField](MovieClip.createTextField.md) · [MovieClip.getChildDepthAtPoint](MovieClip.getChildDepthAtPoint.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L1213) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#getInstanceAtDepth%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.getDepth](MovieClip.getDepth.md) · [MovieClip.getNextHighestDepth](MovieClip.getNextHighestDepth.md) · [MovieClip.createTextField](MovieClip.createTextField.md) · [MovieClip.getChildDepthAtPoint](MovieClip.getChildDepthAtPoint.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip_sibling_depth.inc#L246) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#getInstanceAtDepth%28%29)

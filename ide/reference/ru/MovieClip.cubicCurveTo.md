@@ -37,4 +37,4 @@ var box = clip.getRect(clip);
 trace(box.xMax);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.curveTo](MovieClip.curveTo.md) · [MovieClip.lineTo](MovieClip.lineTo.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [Руководство по реализации](../../../flashVM/doc/ROUND_CURVE_BOUNDS.ru.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L2221)
+[MovieClip](MovieClip.md) · [MovieClip.curveTo](MovieClip.curveTo.md) · [MovieClip.lineTo](MovieClip.lineTo.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [Руководство по реализации](../../../flashVM/doc/ROUND_CURVE_BOUNDS.ru.md) · [Реализация](../../../flashVM/src/standard/movieclip_pen_commands.inc#L233)

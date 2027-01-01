@@ -27,4 +27,4 @@ var clip = _root.createEmptyMovieClip("panel", 10);
 trace(clip._target);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip._name](MovieClip._name.md) · [MovieClip.toString](MovieClip.toString.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L499) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_target)
+[MovieClip](MovieClip.md) · [MovieClip._name](MovieClip._name.md) · [MovieClip.toString](MovieClip.toString.md) · [Реализация](../../../flashVM/src/standard/movieclip_display_names.inc#L178) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_target)

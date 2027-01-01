@@ -29,9 +29,9 @@ size_t transfer_end(const Instruction *code, size_t first, size_t length,
 }
 
 
-/* EN: Select only local operands and a consumer we can deliver to directly.
+/* EN: Select local operands or numeric constants and a consumer we can deliver to directly.
  * A branch into the middle still has all the ordinary instruction labels.
- * RU: Выбирать локальные операнды и прямого потребителя. При переходе
+ * RU: Выбирать локальные операнды или числовые константы и прямого потребителя. При переходе
  * внутрь последовательности доступны все обычные метки команд. */
 void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const Instruction *code,
                        const fvm_detail::vector<RegisterLoopGate> &gates,
@@ -42,7 +42,7 @@ void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         const size_t end = transfer_end(code, pc, method.length, gates);
         if (end - pc >= 2 * FVM_AVM2_MOVE_MIN_PAIRS)
         {
-            const RegisterDirectSite run = {pc, 0, end, 0};
+            const RegisterDirectSite run = {pc, 0, end, 0, fvm_pen::None};
             sites.push_back(run);
             ++actions;
             pc = end - 1;
@@ -59,21 +59,29 @@ void plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
             (core_name(name, "repaintCameraPane") || core_name(name, "repaintRetainedPanes"));
         const bool stamp = ins.arguments == FVM_PANE_REVISION_ARGS &&
             (core_name(name, "stampProjectRows") || core_name(name, "stampSourceGutter"));
-        if ((!request && !stamp) || !register_public_binding(movie, binding))
+        const fvm_pen::Operation pen = request || stamp ? fvm_pen::None :
+            graphics_operation(name, ins.arguments, movie.swf_version);
+        if ((!request && !stamp && pen == fvm_pen::None) || !register_public_binding(movie, binding))
         {
             continue;
         }
         const size_t first = pc - ins.arguments - 1;
         size_t local = first;
-        while (local < pc && code[local].opcode == GetLocal)
+        while (local < pc)
         {
+            const unsigned int op = code[local].opcode;
+            if (op != GetLocal && (local == first || pen == fvm_pen::None ||
+                (op != PushByte && op != PushShort && op != PushInt && op != PushUInt && op != PushDouble)))
+            {
+                break;
+            }
             ++local;
         }
         if (local != pc)
         {
             continue;
         }
-        RegisterDirectSite site = {first, pc, pc + 1, 0};
+        RegisterDirectSite site = {first, pc, pc + 1, 0, pen};
         if (ins.opcode == CallProperty)
         {
             const Instruction &sink = code[pc + 1];
@@ -115,7 +123,8 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
     entry.offset = index++;
     if (site.call)
     {
-        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_draw>, static_cast<unsigned int>(site.call)));
+        const size_t descriptor = site.call * fvm_pen::OperationCount + site.pen;
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_draw>, static_cast<unsigned int>(descriptor)));
     }
     else
     {

@@ -38,4 +38,4 @@ clip.endFill();
 trace(clip._width);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.createTextField](MovieClip.createTextField.md) · [MovieClip.getNextHighestDepth](MovieClip.getNextHighestDepth.md) · [MovieClip.beginFill](MovieClip.beginFill.md) · [MovieClip.attachMovie](MovieClip.attachMovie.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L724) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#createEmptyMovieClip%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.createTextField](MovieClip.createTextField.md) · [MovieClip.getNextHighestDepth](MovieClip.getNextHighestDepth.md) · [MovieClip.beginFill](MovieClip.beginFill.md) · [MovieClip.attachMovie](MovieClip.attachMovie.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DEPTHS.md) · [Реализация](../../../flashVM/src/standard/movieclip_attachment.inc#L20) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#createEmptyMovieClip%28%29)

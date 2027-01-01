@@ -174,8 +174,10 @@ static FVM_Result finish_draw(Invocation &state, int accepted)
  * RU: Удерживать аргументы до возврата функции. После начала операции
  * нельзя повторять поиск и вызов. Для исключений сохраняется исходная
  * позиция вызова, даже если операция заменила привязку. */
-FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t pc)
+FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t descriptor)
 {
+    const size_t pc = descriptor / fvm_pen::OperationCount;
+    const fvm_pen::Operation pen = static_cast<fvm_pen::Operation>(descriptor % fvm_pen::OperationCount);
     Activation &activation = state.activation;
     FVM_Context *context = state.context;
     const Instruction *code = state.operations;
@@ -192,6 +194,34 @@ FVM_Result RegisterLoopFrame::draw(Invocation &state, size_t pc)
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.metatable)
     {
         return FVM_OK;
+    }
+    if (pen != fvm_pen::None)
+    {
+        FVM_Object *clip = graphics_owner(context, receiver);
+        if (!clip || clip->owner != context)
+        {
+            return FVM_OK;
+        }
+        double v[FVM_GRAPHICS_NUMERIC_SLOTS] = {};
+        for (size_t i = 0; i < call.arguments; ++i)
+        {
+            const Instruction &load = code[first + i + 1];
+            if (!capture_number(load.opcode == GetLocal ? locals[load.index] : load.literal, v[i]))
+            {
+                return FVM_OK;
+            }
+        }
+        if (!prepare_graphics(*clip, pen, call.arguments, v))
+        {
+            return FVM_OK;
+        }
+        const FVM_Result started = begin_draw(state, pc, activation.script_.work);
+        if (started != FVM_OK)
+        {
+            return started;
+        }
+        const FVM_Result status = numeric_graphics(*clip, pen, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]);
+        return status == FVM_OK && consume ? finish_draw(state, FVM_PANE_VOID) : status;
     }
     const FVM_Value &name = activation.script_.movie.properties[call.index].member;
     const FVM_Value &request = locals[code[first + 1].index];

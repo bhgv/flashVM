@@ -42,4 +42,4 @@ clip.clear();
 trace(copy._width);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.attachMovie](MovieClip.attachMovie.md) · [MovieClip.clear](MovieClip.clear.md) · [MovieClip.removeMovieClip](MovieClip.removeMovieClip.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DUPLICATE.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L1130) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#duplicateMovieClip%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.attachMovie](MovieClip.attachMovie.md) · [MovieClip.clear](MovieClip.clear.md) · [MovieClip.removeMovieClip](MovieClip.removeMovieClip.md) · [Руководство по реализации](../../../flashVM/doc/MOVIECLIP_DUPLICATE.md) · [Реализация](../../../flashVM/src/standard/movieclip_sibling_depth.inc#L163) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#duplicateMovieClip%28%29)

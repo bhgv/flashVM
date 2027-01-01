@@ -38,4 +38,4 @@ var box = clip.getRect(clip);
 trace(box.xMax - box.xMin);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [MovieClip._width](MovieClip._width.md) · [MovieClip.localToGlobal](MovieClip.localToGlobal.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L2834) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#getRect%28%29)
+[MovieClip](MovieClip.md) · [MovieClip.getBounds](MovieClip.getBounds.md) · [MovieClip._width](MovieClip._width.md) · [MovieClip.localToGlobal](MovieClip.localToGlobal.md) · [Реализация](../../../flashVM/src/standard/movieclip_sizing.inc#L141) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#getRect%28%29)

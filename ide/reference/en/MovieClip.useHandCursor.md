@@ -28,4 +28,4 @@ clip.useHandCursor = false;
 trace(clip.useHandCursor);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.enabled](MovieClip.enabled.md) · [Implementation](../../../flashVM/src/standard/movieclip.cpp#L370) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#useHandCursor)
+[MovieClip](MovieClip.md) · [MovieClip.enabled](MovieClip.enabled.md) · [Implementation](../../../flashVM/src/standard/movieclip_factory.inc#L277) · [Official reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#useHandCursor)

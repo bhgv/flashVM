@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_REGISTER_DIRECT_HPP
 #define FVM_AVM2_REGISTER_DIRECT_HPP
 #include "register_loop.hpp"
+#include "../graphics_numeric.hpp"
 #include "register_direct_constants.h"
 
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
@@ -20,6 +21,7 @@ struct RegisterDirectSite
     size_t call;    /* Verified property call or zero for local transfers. */
     size_t exit;    /* Fallthrough after consuming the result. */
     size_t branch;  /* Optional second continuation, zero when absent. */
+    fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
 };
 
 
@@ -28,9 +30,9 @@ struct RegisterDirectSite
 FVM_Result enter_register_moves(FVM_JitInvocation *frame, unsigned int span);
 
 
-/* [GC:] EN: At call, read borrowed locals from frame and enter a verified
+/* [GC:] EN: Decode call as PC and pen operation. Borrow inputs from frame for a
  * typed callback. A miss leaves all arguments in place for ordinary handlers.
- * RU: В позиции call прочитать локальные из frame и вызвать проверенную
+ * RU: Из call получить позицию и код пера. По данным frame вызвать проверенную
  * функцию. При отказе аргументы остаются на месте для обычных обработчиков. */
 FVM_Result enter_register_draw(FVM_JitInvocation *frame, unsigned int call);
 }

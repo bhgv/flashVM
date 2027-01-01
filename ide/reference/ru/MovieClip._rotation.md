@@ -28,4 +28,4 @@ clip._rotation = 90;
 trace(clip._rotation);
 ```
 
-[MovieClip](MovieClip.md) · [MovieClip.transform](MovieClip.transform.md) · [MovieClip._width](MovieClip._width.md) · [Реализация](../../../flashVM/src/standard/movieclip.cpp#L1432) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_rotation)
+[MovieClip](MovieClip.md) · [MovieClip.transform](MovieClip.transform.md) · [MovieClip._width](MovieClip._width.md) · [Реализация](../../../flashVM/src/standard/movieclip_local_transform.inc#L36) · [Официальный справочник](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#_rotation)
