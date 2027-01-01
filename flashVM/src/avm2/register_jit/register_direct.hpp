@@ -9,6 +9,7 @@
 #include "register_direct_constants.h"
 
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "register_invoke_bounded.hpp"
 namespace fvm_avm2
 {
 
@@ -68,6 +69,7 @@ struct RegisterInvokeDraw
     bool receiver; /* The producer supplies the Graphics object itself. */
     bool span; /* Consecutive arguments in the rooted frame. */
     bool scalar; /* Exact callstatic body starts this machine entry. */
+    unsigned int numeric; /* One-based metadata offset for a bounded method body, or zero. */
 };
 
 

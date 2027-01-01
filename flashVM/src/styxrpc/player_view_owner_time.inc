@@ -49,3 +49,20 @@ static void owner_time(OwnerStamp begin, OwnerStamp pumped, OwnerStamp dispatche
             end.wall - dispatched.wall, owner_cpu(dispatched, end));
     }
 }
+
+/* EN: Time the phases of an owner turn that admits window input. Each stamp
+ * marks the end of one phase. Mouse dispatch includes callbacks and picking.
+ * RU: Замерить этапы прохода владельца с вводом окна. Каждая отметка задаёт
+ * конец этапа. Доставка мыши включает обработчики и поиск цели. */
+static void owner_window_time(OwnerStamp begin, OwnerStamp geometry, OwnerStamp window,
+                              OwnerStamp stage, OwnerStamp events, OwnerStamp end)
+{
+    if (begin.wall > 0 && geometry.wall >= begin.wall && window.wall >= geometry.wall &&
+        stage.wall >= window.wall && events.wall >= stage.wall && end.wall >= events.wall)
+    {
+        fprintf(stderr, "FVM_PAIRED_WINDOW_INPUT start=%.3f geometry=%.3f window=%.3f stage=%.3f "
+            "events=%.3f events_cpu=%.3f terminal=%.3f\n", begin.wall, geometry.wall - begin.wall,
+            window.wall - geometry.wall, stage.wall - window.wall, events.wall - stage.wall,
+            owner_cpu(stage, events), end.wall - events.wall);
+    }
+}

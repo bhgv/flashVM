@@ -13,16 +13,31 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     unsigned int bounds[4] = {0, 0, 0, 0};
     unsigned long input;
     FVM_Value input_object, desktop;
-    const char *title = fvm_get_global(context, "hostInput", &input_object) == FVM_OK &&
+    const char *title;
+    int follow, direct;
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    const int measure = view->trace_frames && view->seen_input != fvm_desktop_window_input_serial(view->window);
+    OwnerStamp begin, geometry, window, stage, events;
+    if (measure)
+    {
+        begin = owner_stamp(view);
+    }
+#endif
+    title = fvm_get_global(context, "hostInput", &input_object) == FVM_OK &&
         input_object.type == FVM_VALUE_OBJECT &&
         fvm_object_get(context, input_object.object, "desktopIdeWindow", &desktop) == FVM_OK &&
         desktop.type == FVM_VALUE_BOOLEAN && desktop.boolean ? "Dis IDE" : "FlashVM Styx";
-    int follow = resize_policy(context, bounds) != NULL;
-    int direct;
+    follow = resize_policy(context, bounds) != NULL;
     if (!stage_surface(view, context, viewport))
     {
         return -1;
     }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (measure)
+    {
+        geometry = owner_stamp(view);
+    }
+#endif
     if (previous_width != view->surface.width || previous_height != view->surface.height)
     {
 #ifdef FVM_STYXRPC_ASYNC_RASTER
@@ -80,12 +95,34 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         ++view->activity;
     }
     view->seen_input = input;
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (measure)
+    {
+        window = owner_stamp(view);
+    }
+#endif
     if (fvm_desktop_window_status(view->window) != FVM_OK ||
-        fvm_desktop_window_sync_stage(view->window, context) != FVM_OK ||
-        (!view->remote_input && !direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK))
+        fvm_desktop_window_sync_stage(view->window, context) != FVM_OK)
     {
         return -1;
     }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (measure)
+    {
+        stage = owner_stamp(view);
+    }
+#endif
+    if (!view->remote_input && !direct &&
+        fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK)
+    {
+        return -1;
+    }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (measure)
+    {
+        events = owner_stamp(view);
+    }
+#endif
     if (view->terminal_input && view->remote_input && !view->input_suspended)
     {
         int editable = 0;
@@ -96,5 +133,11 @@ static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object 
         }
         fvm_desktop_window_dvi1_text(view->window, editable);
     }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (measure)
+    {
+        owner_window_time(begin, geometry, window, stage, events, owner_stamp(view));
+    }
+#endif
     return 1;
 }

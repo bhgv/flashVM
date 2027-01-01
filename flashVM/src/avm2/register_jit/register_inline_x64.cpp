@@ -11,6 +11,18 @@ namespace register_x64
 
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+InlineFlow::InlineFlow(Bytes &bytes, size_t labels, bool bounded)
+    : bytes_(bytes), labels_(labels), bounded_(bounded)
+{
+    if (bounded_)
+    {
+        const unsigned char save[] = {0x55, 0x31, 0xed}; /* push rbp; xor ebp,ebp */
+        append(bytes_, save);
+    }
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 bool InlineFlow::emit(const RegisterInstruction &ins)
 {
     switch (ins.opcode)
@@ -26,6 +38,12 @@ bool InlineFlow::emit(const RegisterInstruction &ins)
     }
     case RegisterInlineDebit:
         work_immediate(bytes_, 0xc5, static_cast<uint32_t>(ins.home)); /* add rbp,imm */
+        if (bounded_)
+        {
+            const unsigned char compare[] = {0x48, 0x39, 0xf5}; /* cmp rbp,rsi */
+            append(bytes_, compare);
+            failures_.push_back(conditional(bytes_, 0x87)); /* ja bailout */
+        }
         return true;
     default:
         return false;
@@ -59,6 +77,23 @@ void InlineFlow::finish()
     for (size_t i = 0; i < links_.size(); ++i)
     {
         relocate(bytes_, links_[i].at, labels_[links_[i].label]);
+    }
+}
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void InlineFlow::finish_bounded()
+{
+    const unsigned char work[] = {0x48, 0x89, 0xe8}; /* mov rax,rbp */
+    const unsigned char miss[] = {0x31, 0xc0};       /* xor eax,eax */
+    append(bytes_, work);
+    const size_t done = jump(bytes_);
+    const size_t bailout = bytes_.size();
+    append(bytes_, miss);
+    relocate(bytes_, done, bytes_.size());
+    bytes_.push_back(0x5d); /* pop rbp */
+    for (size_t i = 0; i < failures_.size(); ++i)
+    {
+        relocate(bytes_, failures_[i], bailout);
     }
 }
 }

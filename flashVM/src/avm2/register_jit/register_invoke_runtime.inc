@@ -98,6 +98,9 @@ static FVM_Result invoke_draw(Invocation &state, FVM_ExecutionWorkScope &work, c
 }
 
 
+#include "register_invoke_capture.inc"
+
+
 /* EN: Evaluate a pure same-script method with its caller's original loads.
  * Failed guards leave all work and effects at the first instruction. The GC
  * and debugger must allow skipping the otherwise separate callee entry poll.
@@ -122,7 +125,7 @@ FVM_Result RegisterLoopFrame::scalar(Invocation &state, const RegisterInvokeDraw
         movie.state_bytes > available || sizeof(Activation) > available - movie.state_bytes ||
         slots > (available - movie.state_bytes - sizeof(Activation)) / sizeof(FVM_Value) ||
         context->avm2_trace_level || fvm_sampler_active(*context) || !fvm_gc_background_slice_allowed(context) ||
-        !direct_interval(state, count + consume) || register_work_left(*context) < count + callee.length + consume)
+        !direct_interval(state, count + consume))
     {
         return FVM_OK;
     }
@@ -139,12 +142,43 @@ FVM_Result RegisterLoopFrame::scalar(Invocation &state, const RegisterInvokeDraw
     }
     const FVM_JitCode &group = *state.code->blocks.back().code;
     const unsigned char *entry = static_cast<const unsigned char *>(group.memory) + plan.entry;
-    typedef int (*Calculate)(const FVM_Value *, RegisterDrawOutput *, double);
-    Calculate evaluate = 0;
-    std::memcpy(&evaluate, &entry, sizeof(evaluate));
-    const fvm_pen::Operation pen = static_cast<fvm_pen::Operation>(plan.pen);
+    double result = 0;
+    unsigned long work = callee.length;
+    const unsigned long caller_work = static_cast<unsigned long>(count + consume);
+    const unsigned long remaining = register_work_left(*context) - caller_work;
     double (&v)[FVM_GRAPHICS_NUMERIC_SLOTS] = output.arguments;
-    if (!evaluate(locals, &output, 0) || (clip && !prepare_graphics(*clip, pen, code[last].arguments, v)))
+    if (plan.numeric)
+    {
+        const unsigned long room = FVM_AVM2_REGISTER_POLL_WORK - caller_work;
+        const RegisterInvokeResult checked = call_bounded_result(group, plan.numeric - 1, locals,
+            available - movie.state_bytes, activation.depth_, std::min(room, remaining));
+        if (!checked.work)
+        {
+            return FVM_OK;
+        }
+        work = checked.work;
+        result = checked.value;
+    }
+    else if (work > remaining)
+    {
+        return FVM_OK;
+    }
+    if (clip || !plan.numeric)
+    {
+        typedef int (*Calculate)(const FVM_Value *, RegisterDrawOutput *, double);
+        Calculate evaluate;
+        std::memcpy(&evaluate, &entry, sizeof(evaluate));
+        if (!evaluate(locals, &output, result))
+        {
+            return FVM_OK;
+        }
+    }
+    else
+    {
+        v[0] = result;
+    }
+    const fvm_pen::Operation pen = static_cast<fvm_pen::Operation>(plan.pen);
+    if (clip && !prepare_graphics(*clip, pen, code[last].arguments, v))
     {
         return FVM_OK;
     }
@@ -154,7 +188,7 @@ FVM_Result RegisterLoopFrame::scalar(Invocation &state, const RegisterInvokeDraw
     }
     state.next = last + 1;
     state.steps += count;
-    const FVM_Result charged = activation.script_.work.step(count + callee.length);
+    const FVM_Result charged = activation.script_.work.step(count + work);
     if (charged != FVM_OK)
     {
         return charged;

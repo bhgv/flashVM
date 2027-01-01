@@ -52,15 +52,26 @@ static bool invoke_sources(const Instruction *code, size_t pc, size_t floor, siz
  * the remaining arguments in order. Never call back during speculative work.
  * RU: Принять возвращённый Number в XMM0. По порядку вычислить выражение
  * с ним и остальные аргументы. До завершения проверок не вызывать скрипт. */
-static bool emit_invoke_draw(const FVM_AVM2Movie &movie, register_x64::Bytes &bytes, const Instruction *code,
-                             RegisterInvokeDraw &plan, const size_t *ends, size_t arg)
+static bool emit_invoke_draw(const FVM_AVM2Movie &movie, const Method &method, register_x64::Bytes &bytes,
+                             const Instruction *code, RegisterInvokeDraw &plan, const size_t *ends, size_t arg,
+                             size_t &scan_left, RegisterInvokeNumeric &numeric, fvm_detail::vector<RegisterHome> &homes)
 {
     using namespace register_x64;
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3};
     const unsigned char store[] = {0xf2, 0x0f, 0x11, 0x46}; /* movsd [rsi+disp8],xmm0 */
     const unsigned char done[] = {0xb8, 1, 0, 0, 0, FVM_JIT_RET}; /* mov eax,1, ret */
     append(bytes, entry);
-    plan.scalar = !plan.receiver && try_inline_result(movie, code, plan.producer, bytes);
+    if (!plan.receiver)
+    {
+        plan.scalar = try_inline_result(movie, code, plan.producer, bytes);
+        if (!plan.scalar && code[plan.producer].opcode == CallStatic)
+        {
+            bytes.resize(plan.entry);
+            plan.scalar = try_bounded_call(movie, method, code, plan.producer, bytes, scan_left, numeric, homes);
+            plan.entry = static_cast<unsigned int>(bytes.size());
+            append(bytes, entry);
+        }
+    }
     RegisterDrawLeaf values = {};
     values.pen = plan.pen;
     DrawRegisters regs = {};
@@ -85,9 +96,9 @@ static bool emit_invoke_draw(const FVM_AVM2Movie &movie, register_x64::Bytes &by
  * The alternate continuation begins immediately after the effectful producer.
  * RU: Связать вычисленного получателя либо аргумент открытого вызова Graphics.
  * Запасной выход начинается сразу за вызовом с побочными эффектами. */
-static bool plan_invoke_draw(const FVM_AVM2Movie &movie, FVM_JitCode &parent, FVM_JitCode *&group,
-                             register_x64::Bytes &bytes, const Instruction *code, size_t pc, size_t end,
-                             size_t floor, bool span, RegisterDirectSite &site)
+static bool plan_invoke_draw(const FVM_AVM2Movie &movie, const Method &method, FVM_JitCode &parent,
+                             FVM_JitCode *&group, register_x64::Bytes &bytes, const Instruction *code,
+                             size_t pc, size_t end, size_t floor, bool span, RegisterDirectSite &site, size_t &scan_left)
 {
     size_t call = pc + 1;
     while (call < end && call - pc < FVM_JIT_POLL_MASK)
@@ -157,18 +168,22 @@ static bool plan_invoke_draw(const FVM_AVM2Movie &movie, FVM_JitCode &parent, FV
     {
         return false;
     }
+    const size_t start = bytes.size();
     RegisterInvokeDraw plan = {static_cast<unsigned int>(first), static_cast<unsigned int>(pc),
-        static_cast<unsigned int>(call), static_cast<unsigned int>(bytes.size()),
-        static_cast<unsigned int>(pen), receiver, span, false};
-    if (!emit_invoke_draw(movie, bytes, code, plan, ends, arg) || bytes.size() > FVM_JIT_MAX_CODE_BYTES)
+        static_cast<unsigned int>(call), static_cast<unsigned int>(start),
+        static_cast<unsigned int>(pen), receiver, span, false, 0};
+    RegisterInvokeNumeric numeric = {};
+    fvm_detail::vector<RegisterHome> homes;
+    if (!emit_invoke_draw(movie, method, bytes, code, plan, ends, arg, scan_left, numeric, homes) ||
+        bytes.size() > FVM_JIT_MAX_CODE_BYTES)
     {
-        bytes.resize(plan.entry);
+        bytes.resize(start);
         return false;
     }
     site.first = first;
     site.exit = exit;
     site.branch = plan.scalar ? 0 : pc + 1;
-    record_invoke(parent, group, plan, site);
+    record_invoke(parent, group, plan, site, numeric, homes);
     return true;
 }
 
@@ -177,12 +192,14 @@ static bool plan_invoke_draw(const FVM_AVM2Movie &movie, FVM_JitCode &parent, FV
  * An ordinary entry remains available for jumps into every optimized span.
  * RU: Заполнить промежутки без вытеснения типизированных вызовов, продолжений
  * циклов и меток. Сохранить вход в каждую исходную инструкцию участка. */
-static void fill_invoke_gaps(const FVM_AVM2Movie &movie, FVM_JitCode &parent, FVM_JitCode *&group,
-                             register_x64::Bytes &bytes, const Instruction *code, size_t length,
+static void fill_invoke_gaps(const FVM_AVM2Movie &movie, const Method &method, FVM_JitCode &parent,
+                             FVM_JitCode *&group, register_x64::Bytes &bytes, const Instruction *code,
                              fvm_detail::vector<RegisterDirectSite> &sites, size_t &actions)
 {
     fvm_detail::vector<RegisterDirectSite> result;
     size_t floor = 1;
+    const size_t length = method.length;
+    size_t scan_left = FVM_JIT_MAX_ACTIONS;
     for (size_t i = 0; i <= sites.size(); ++i)
     {
         const size_t end = i < sites.size() ? sites[i].first : length - 1;
@@ -222,10 +239,10 @@ static void fill_invoke_gaps(const FVM_AVM2Movie &movie, FVM_JitCode &parent, FV
                     }
                     if (op == CallStatic)
                     {
-                        plan_inline_result(movie, parent, group, bytes, code, site);
+                        plan_inline_result(movie, method, parent, group, bytes, code, site, scan_left);
                     }
                 }
-                else if (!plan_invoke_draw(movie, parent, group, bytes, code, pc, end, floor, span, site))
+                else if (!plan_invoke_draw(movie, method, parent, group, bytes, code, pc, end, floor, span, site, scan_left))
                 {
                     continue;
                 }

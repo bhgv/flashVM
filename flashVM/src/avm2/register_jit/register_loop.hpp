@@ -266,6 +266,7 @@ struct RegisterLoop
     bool once;           /* A forward fragment without an internal back edge. */
     bool returns;        /* Every reachable exit returns from the current method. */
     bool sliced;         /* Back edges check work and may resume at an ABC target. */
+    bool bounded_calls;  /* Pure inlined frames abort if the native debit exceeds the reservation. */
     fvm_detail::vector<RegisterSlice> slices; /* One optional checkpoint per block. */
     size_t return_cell;  /* One-based result cell, or zero for an undefined return. */
     MathUnary unary;     /* Optional pure C ABI Number kernel taking one argument. */

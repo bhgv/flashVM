@@ -1971,6 +1971,27 @@ A diagnostic player switched modes with fvm_execution_set_mode for each pair wit
 
 In the repeat the register JIT reached 1.003× vs interpreter and 0.994× vs stack. Both controls logged 86 cache hits per click for either JIT, with zero new compiled bodies and zero VM fallbacks. The slowest register click in the repeat took 369.785 ms. Input accounted for 312.647 ms, including 305.952 ms of thread CPU, and capture took 12.955 ms. Input includes event delivery and scripts. These measurements do not separate the costs of individual functions within input. Faster [individual calls](../../flashVM/doc/REGISTER_JIT_ROADMAP.md) did not yield a consistent speedup for a complete tab change.
 
+## v0.3078 · Numeric x64 calls and mouse dispatch
+
+The [replay](../tests/check_as3_source_tabs.py) alternated /Entry.as3 (151 lines) and /tools/scale.as3 (one line). Linux x64 Release, software SDL, NO_MEDIA. DisVM, the v0.3066 AS3 workspace and the player environment were held fixed to measure the JIT changes. A diagnostic player rotated modes by pairs within each process. The first 42 clicks of each run warmed up caches. Each mode received equal numbers of short and long tabs. All 12,096 retained clicks matched the expected image. Times in ms from injected click to image check.
+
+| Build | Mode | Clicks | Median | p95 | p99 | Maximum | Interpreter / mode |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v0.3072 | Interpreter | 2016 | 19.832 | 61.148 | 125.797 | 622.105 | 1.000× |
+| v0.3072 | Stack | 2016 | 20.327 | 58.817 | 138.529 | 589.888 | 0.976× |
+| v0.3072 | Register | 2016 | 20.235 | 60.817 | 129.806 | 478.326 | 0.980× |
+| v0.3078 | Interpreter | 2016 | 14.077 | 42.364 | 78.245 | 559.250 | 1.000× |
+| v0.3078 | Stack | 2016 | 14.677 | 46.089 | 92.494 | 930.944 | 0.959× |
+| v0.3078 | Register | 2016 | 14.490 | 42.999 | 110.109 | 726.423 | 0.971× |
+
+The stack-to-register median ratio in the final series was 1.013×. The two builds were measured in separate processes, so the comparison also reflects host load. [Numeric call benchmarks](../../flashVM/doc/REGISTER_JIT_ROADMAP.md) isolate the changed paths. Both JITs recorded 86 cache hits per click, zero compilations and zero fallbacks during input.
+
+The longest input interval on the previous build took 429.653 ms. Event delivery took 429.392 ms including 428.762 ms of thread CPU. The final build's longest input interval was 584.398 ms, with 584.224 ms in event delivery including 579.774 ms of thread CPU there. Delivery combines picking, event propagation and listener scripts. The aggregate timing covers all of those operations.
+
+With `FVM_PAIRED_FRAME_TIMING=1` the [player](../../flashVM/src/styxrpc/player_view_owner_time.inc) writes `FVM_PAIRED_WINDOW_INPUT` when an owner turn takes new input. The fields cover surface setup, window updates, Stage sync, event delivery and terminal input. Delivery reports elapsed and thread CPU times. The tab replay reports the median and phase breakdown for the slowest event batch.
+
+A follow-up with 2,112 register-mode clicks timed the [mouse event path](../../flashVM/src/avm2/input_events.cpp). Event delivery took 301.952 ms in its longest input batch and the full click took 391.980 ms. Within the batch, MouseDown delivery took 175.039 ms, MouseUp picking took 67.184 ms and release completion including click delivery took 41.450 ms. These timings came from a separate run with additional instrumentation.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

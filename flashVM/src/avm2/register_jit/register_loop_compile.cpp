@@ -86,6 +86,10 @@ bool prepare_register_predicate(Opcode opcode, Opcode previous, RegisterConditio
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_register_operation(RegisterLowering &state, const Instruction &ins)
 {
+    if (state.loop.bounded_calls)
+    {
+        return ins.opcode == CallStatic ? lower_register_call(state, ins) : lower_register_scalar(state, ins);
+    }
     if ((ins.opcode == GetProperty || ins.opcode == CallProperty) && lower_borrowed_text(state, ins))
     {
         return true;

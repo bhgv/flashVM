@@ -341,11 +341,15 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
     fvm_detail::vector<RegisterCountedCycle> cycles;
     if (!prove_counted_cycles(state, code, starts, labels, cycles))
     {
-        return false;
+        if (!loop.bounded_calls)
+        {
+            return false;
+        }
+        cycles.clear();
     }
     loop.binary64 = true;
     fvm_detail::vector<InlineLocalUse> uses(state.frame->locals.size());
-    seed_homes(state, code, start, !cycles.empty(), uses);
+    seed_homes(state, code, start, loop.bounded_calls || !cycles.empty(), uses);
     const size_t count = starts.size() - 1;
     fvm_detail::vector<InlineBlock> blocks(count);
     const size_t exit = loop.inline_labels++;
@@ -400,7 +404,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         {
             const Instruction *ins = code + pc;
             Instruction step;
-            if (cycle && pc == cycle->step)
+            if (cycle && !loop.bounded_calls && pc == cycle->step)
             {
                 step = *ins;
                 step.opcode = register_counted_step(step.opcode);
@@ -418,6 +422,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         }
         block.taken = returning ? count : (branching ? labels[terminal.index - start] : i + 1);
         block.next = conditional ? i + 1 : count;
+        const bool repeat = block.taken <= i;
         if (returning)
         {
             if (!join_return(state, terminal.opcode, discard, returned, result, returned_home,
@@ -429,7 +434,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         }
         else if (block.taken >= count || (conditional && (block.next >= count || !take_register_branch(state, condition))) ||
                  !state.stack.empty() ||
-                 !(latch ? repeat_locals(state, blocks[block.taken]) : merge(state, blocks[block.taken])) ||
+                 !(repeat ? repeat_locals(state, blocks[block.taken]) : merge(state, blocks[block.taken])) ||
                  (cycle && cycle->range.top_tested && i + 1 == cycle->header && !merge(state, blocks[cycle->header])) ||
                  (conditional && block.taken != block.next && !merge(state, blocks[block.next])))
         {
@@ -440,18 +445,18 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
             const RegisterInlineEdge edge = {condition, blocks[block.taken].label};
             register_inline_control(loop, RegisterInlineBranch, loop.inline_edges.size(), condition.left, condition.right);
             loop.inline_edges.push_back(edge);
-            if (latch)
-            {
-                const RegisterInlineCycle range = {blocks[cycle->header].first_ir, loop.instructions.size() - 1};
-                loop.inline_cycles.push_back(range);
-            }
         }
         else if (branching)
         {
             register_inline_control(loop, RegisterInlineJump, blocks[block.taken].label);
         }
+        if (repeat)
+        {
+            const RegisterInlineCycle range = {blocks[block.taken].first_ir, loop.instructions.size() - 1};
+            loop.inline_cycles.push_back(range);
+        }
     }
-    if (!returned || !inline_work(loop, blocks, cycles, prior_work))
+    if (!returned || (!loop.bounded_calls && !inline_work(loop, blocks, cycles, prior_work)))
     {
         return false;
     }

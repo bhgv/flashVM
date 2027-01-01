@@ -96,16 +96,29 @@ static bool try_inline_result(const FVM_AVM2Movie &movie, const Instruction *cod
 }
 
 
+#include "register_invoke_bounded.inc"
+
+
 /* [GC:] EN: Store a pointer-free record in the method's existing group.
  * RU: Записать описание без указателей в общую группу текущего метода. */
-static void record_invoke(FVM_JitCode &parent, FVM_JitCode *&group, const RegisterInvokeDraw &plan,
-                          RegisterDirectSite &site)
+static void record_invoke(FVM_JitCode &parent, FVM_JitCode *&group, RegisterInvokeDraw plan, RegisterDirectSite &site,
+                          const RegisterInvokeNumeric &numeric, const fvm_detail::vector<RegisterHome> &homes)
 {
     if (!group)
     {
         parent.blocks.push_back(FVM_JitBlock(0, plan.first));
         group = new FVM_JitCode;
         parent.blocks.back().code = group;
+    }
+    if (numeric.words)
+    {
+        const size_t at = group->source.size();
+        const size_t length = homes.size() * sizeof(RegisterHome);
+        group->source.resize(at + sizeof(numeric) + length);
+        unsigned char *const record = group->source.begin() + at;
+        std::memcpy(record, &numeric, sizeof(numeric));
+        std::memcpy(record + sizeof(numeric), homes.begin(), length);
+        plan.numeric = static_cast<unsigned int>(at + 1);
     }
     const size_t offset = group->source.size();
     group->source.resize(offset + sizeof(plan));
@@ -116,22 +129,31 @@ static void record_invoke(FVM_JitCode &parent, FVM_JitCode *&group, const Regist
 
 /* EN: Keep a numeric method result unboxed until it reaches its store or test.
  * RU: Сохранить результат метода числом до записи либо проверки условия. */
-static void plan_inline_result(const FVM_AVM2Movie &movie, FVM_JitCode &parent, FVM_JitCode *&group,
-                               register_x64::Bytes &bytes, const Instruction *code, RegisterDirectSite &site)
+static void plan_inline_result(const FVM_AVM2Movie &movie, const Method &method, FVM_JitCode &parent,
+                               FVM_JitCode *&group, register_x64::Bytes &bytes, const Instruction *code,
+                               RegisterDirectSite &site, size_t &scan_left)
 {
     using namespace register_x64;
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3};
     const unsigned char done[] = {0xf2, 0x0f, 0x11, 0x06, 0xb8, 1, 0, 0, 0, FVM_JIT_RET}; /* movsd [rsi],xmm0 */
     const size_t start = bytes.size();
     append(bytes, entry);
-    if (!try_inline_result(movie, code, site.call, bytes) || bytes.size() + sizeof(done) > FVM_JIT_MAX_CODE_BYTES)
+    RegisterInvokeNumeric numeric = {};
+    fvm_detail::vector<RegisterHome> homes;
+    if (try_inline_result(movie, code, site.call, bytes) && bytes.size() + sizeof(done) <= FVM_JIT_MAX_CODE_BYTES)
+    {
+        append(bytes, done);
+    }
+    else
     {
         bytes.resize(start);
-        return;
+        if (!try_bounded_call(movie, method, code, site.call, bytes, scan_left, numeric, homes))
+        {
+            return;
+        }
     }
-    append(bytes, done);
     const RegisterInvokeDraw plan = {static_cast<unsigned int>(site.first), static_cast<unsigned int>(site.call),
-        0, static_cast<unsigned int>(start), 0, false, false, true};
+        0, static_cast<unsigned int>(start), 0, false, false, true, 0};
     site.branch = site.leaf & FVM_INVOKE_TEST ? code[site.call + 1].index : 0;
-    record_invoke(parent, group, plan, site);
+    record_invoke(parent, group, plan, site, numeric, homes);
 }

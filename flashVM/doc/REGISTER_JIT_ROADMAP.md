@@ -13,13 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3072
+## Remaining work after v0.3078
 
-1. Pass a number from a loop with multiple method exits to Graphics.
-   Extend machine code across dependent calls. Cover effectful getters,
-   stops inside callees and indices with user conversions. Reduce cold
-   compilation cost for methods with fields. Time input handling separately
-   from ABC execution.
+1. Combine dependent calls in the caller, including typed property calls.
+   Forward results across expressions with multiple independent call sites.
+   Resume long pure loops after a checkpoint while retaining their state.
+   Cover effectful getters, user conversions and cold compilation cost.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -1926,6 +1925,26 @@ Run `./flashvm_tests_avm2_register_callee_bounds --benchmark-register-invoke` in
 | Runtime name | 0.6650 | 0.6464 | 0.4695 | 1.42× | 1.38× | 1.30× |
 
 The fixed-name case already executed as a whole native loop in v0.3070 and shows no further speedup. [Tab measurements](../../ide/as3/MEASURE.md) also include input, drawing and image checks.
+
+### v0.3078 · Loops and multiple returns inside numeric calls
+
+The [planner](../src/avm2/register_jit/register_invoke_bounded.inc) inlines exact same-script `callstatic` targets whose scalar operations and nested calls can return a number. Inputs come from rooted locals and literals. [Control flow lowering](../src/avm2/register_jit/register_inline_flow.cpp) joins early and ordinary returns and checks the local state at back edges. Runtime instruction accounting bounds work on those edges.
+
+The [machine leaf](../src/avm2/register_jit/register_number_emit.inc) returns a Number in XMM0 and exact callee work in RAX. The result feeds Graphics arithmetic, a store, a discard or a conditional. A nested call can consume a result inside that same machine leaf. Depth, memory, type and budget guards precede publishing results. A debit at each basic block enforces the available budget. On exhaustion only temporary scalars have changed, so execution resumes at the original call. Longer loops still use the ordinary entries with checkpoints.
+
+[Tests](../tests/avm2_register_invoke_verify.inc) cover both exits, NaN, nested calls, budget exhaustion and a source breakpoint with the original locals. Short cases compare output, errors and work at every cutoff. The strict `./flashvm_tests_avm2_register_callee_bounds --require-register-callee-bounds` run checks that the machine path elides the callee activation.
+
+The `--benchmark-register-invoke` command repeats the short cases in the table. The Linux x64 comparison alternated two builds with matching flags on one CPU and rotated all three modes. Five warmups and 601 samples per combination gave 25,242 measurements. Each sample has 128 calls, except the budget miss with one call. Times are medians in ms. The last column is the median paired ratio of previous and current register JIT times.
+
+| Case | Interpreter | Stack | Register | I / R | S / R | Previous R / current R |
+|---|---:|---:|---:|---:|---:|---:|
+| Loop return to Graphics | 3.1758 | 3.0424 | 1.7464 | 1.82× | 1.74× | 1.02× |
+| Loop return to local | 0.4554 | 0.4315 | 0.1474 | 3.09× | 2.93× | 1.45× |
+| Loop and nested call | 3.3745 | 3.1138 | 1.7034 | 1.98× | 1.83× | 1.21× |
+| Loop with NaN | 3.2047 | 2.9426 | 1.5847 | 2.02× | 1.86× | 1.04× |
+| Short method to Graphics | 2.4320 | 2.2956 | 1.6021 | 1.52× | 1.43× | 0.97× |
+| Short method to local | 0.1273 | 0.1360 | 0.0975 | 1.31× | 1.40× | 1.03× |
+| Budget exhaustion | 0.3073 | 0.2850 | 0.1099 | 2.80× | 2.59× | 1.09× |
 
 ## 2. Establish the shared porting contract
 

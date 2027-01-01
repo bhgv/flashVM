@@ -14,6 +14,7 @@
 #include "register_jit/register_direct.hpp"
 #include "register_jit/register_x64.hpp"
 #include "register_jit/register_lowering.hpp"
+#include <algorithm>
 #endif
 
 #include "pane_call.inc"

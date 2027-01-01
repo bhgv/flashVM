@@ -80,6 +80,21 @@ def measure_owner(report, mode, selections, peak_selection=None):
                 break
 
 
+# EN: Time window dispatch during measured tab selections. Keep the CPU of
+# the longest event batch separate from its elapsed time and other phases.
+# RU: Замерить доставку событий окна при выборе вкладок. Разделить время ЦП
+# самого длинного пакета, его полное время и остальные этапы.
+def measure_window_input(warm, mode):
+    pattern = (r"^FVM_PAIRED_WINDOW_INPUT start=[\d.]+ geometry=([\d.]+) window=([\d.]+) "
+               r"stage=([\d.]+) events=([\d.]+) events_cpu=([-\d.]+) terminal=([\d.]+)$")
+    samples = [tuple(map(float, row)) for row in re.findall(pattern, warm, re.MULTILINE)]
+    if samples:
+        geometry, window, stage, elapsed, cpu, terminal = max(samples, key=lambda row: row[3])
+        print(f"{mode} window_samples={len(samples)} median_events_ms={median(row[3] for row in samples):.3f} "
+              f"max_events_ms={elapsed:.3f} event_cpu_ms={cpu:.3f} geometry_ms={geometry:.3f} "
+              f"window_ms={window:.3f} stage_ms={stage:.3f} terminal_ms={terminal:.3f}", flush=True)
+
+
 # EN: Validate the worker handoff and aggregate warm clicks separately for each file.
 # RU: Проверить передачу задания и собрать прогретые замеры отдельно по каждому файлу.
 def measure_switches(report, mode, selections):
@@ -119,6 +134,7 @@ def measure_switches(report, mode, selections):
             peak = (elapsed, int(marker[1]), outside, *stages, hits)
     report_slowest_switch(report, mode, peak)
     measure_owner(report, mode, selections, peak[1])
+    measure_window_input(warm, mode)
     for label, rows in samples.items():
         total, outside, capture, submit, worker, ready, sdl, hits = zip(*rows)
         ordered = sorted(total)

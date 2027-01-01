@@ -18,15 +18,23 @@ enum InvokeCase
     InvokeLate,        /* Method with a runtime string key. */
     InvokeFalse,       /* Consume the return on the other edge. */
     InvokeThrow,       /* Catch only the throwing callstatic instruction. */
+    InvokeLoopDraw,    /* Unproved loop with an early numeric return used as width. */
+    InvokeLoopLocal,   /* Ordinary loop exit with a local as the consumer. */
+    InvokeLoopChain,   /* Loop and nested numerical helper share one entry. */
+    InvokeLoopBudget,  /* A pure loop exhausts its slice and replays unchanged. */
+    InvokeLoopNaN,     /* The NaN comparison takes the unordered branch. */
     InvokeCount        /* Number of generated cases. */
 };
+
+
+#include "avm2_register_invoke_loop.inc"
 
 
 /* EN: Use the same caller in timing and differential checks. When observe_call
  * is set the helper prints 77, allowing the test to detect duplicate calls.
  * RU: Общий вызывающий код для проверки и замеров. При observe_call помощник
  * выводит 77, чтобы тест заметил повторный вызов после выхода из участка. */
-Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call)
+Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, bool mapped = false)
 {
     const unsigned char version[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(version, version + sizeof(version));
@@ -47,8 +55,21 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call)
         abc.push_back(i == 2 ? 2 : 1);
         u30(abc, i);
     }
-    const unsigned char methods[] = {0x1b, 1, 2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2};
+    const bool chain = test == InvokeLoopChain;
+    const bool drawing = invoke_drawing(test);
+    const unsigned char runtime_name[] = {0x1b, 1};
+    const unsigned char methods[] = {0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0};
+    const unsigned char nested[] = {1, 0, 0, 0, 0};
+    const unsigned char script[] = {0, 0, 1, 0, 0};
+    append(abc, runtime_name);
+    u30(abc, chain ? 3 : 2);
     append(abc, methods);
+    if (chain)
+    {
+        append(abc, nested);
+    }
+    append(abc, script);
+    u30(abc, chain ? 3 : 2);
     const unsigned char setup[] = {
         0xd0, 0x30, 0x60, 2, 0x42, 0, 0xd5, 0xd1, 0x66, 3, 0xd6,
         0x24, 0, 0xd7, 0x24, 12, 0x63, 4, 0x24, 8, 0x63, 5, 0x24, 4, 0x63, 6,
@@ -60,9 +81,13 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call)
         const unsigned char change[] = {0x2c, 8, 0x63, 8};
         append(code, change);
     }
+    if (test >= InvokeLoopDraw)
+    {
+        invoke_loop_inputs(code, test);
+    }
     size_t fault = 0;
     const size_t head = code.size();
-    if (test < InvokeStatic)
+    if (drawing)
     {
         const unsigned char fill[] = {0xd2, 0x4f, 10, 0, 0xd2, 0x24, 42, 0x4f, 11, 1};
         append(code, fill);
@@ -89,7 +114,7 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call)
         }
         const unsigned char origin[] = {0x24, 0, 0x24, 0};
         append(code, origin);
-        if (test <= InvokeLateMiss)
+        if (test <= InvokeLateMiss || test >= InvokeLoopDraw)
         {
             unsigned char width[] = {0xd0, 0x62, 4, 0x62, 5, 0x62, 6, 0x44, 1, 3};
             if (test == InvokeString)
@@ -145,7 +170,7 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call)
         }
         append(code, call);
         fault = code.size() - 3;
-        if (test == InvokeStatic || test == InvokeThrow)
+        if (test == InvokeStatic || test == InvokeThrow || test == InvokeLoopLocal || test == InvokeLoopBudget)
         {
             const unsigned char store[] = {0x63, 7};
             append(code, store);
@@ -167,7 +192,7 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call)
     repeat(code, head, rounds);
     const unsigned char result[] = {0x5d, 1, 0x62, 7, 0x4f, 1, 1, 0x47};
     const unsigned char size[] = {0x5d, 1, 0xd1, 0x66, 7, 0x4f, 1, 1, 0x47};
-    if (test < InvokeStatic)
+    if (drawing)
     {
         append(code, size);
     }
@@ -202,16 +227,28 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call)
         const unsigned char trace[] = {0x5d, 1, 0x24, 77, 0x4f, 1, 1};
         append(helper, trace);
     }
-    helper.push_back(0xd1);
-    if (!observe_call && (test == InvokeWidth || test == InvokeStatic || test == InvokeBranch || test == InvokeFalse))
+    if (test >= InvokeLoopDraw)
     {
-        /* EN: (a * b / c) / 2. All three inputs come from the caller.
-         * RU: (a * b / c) / 2. Все три числа взяты из вызывающего кадра. */
-        const unsigned char math[] = {0xd2, 0xa2, 0xd3, 0xa3, 0x24, 2, 0xa3};
-        append(helper, math);
+        invoke_loop_body(helper, chain, mapped);
+        body(abc, 1, 2, 5, 0, 1, &helper[0], helper.size());
+        if (chain)
+        {
+            body(abc, 2, 2, 2, 0, 1, nested_invoke_body, sizeof(nested_invoke_body));
+        }
     }
-    helper.push_back(test == InvokeThrow ? 0x03 : 0x48);
-    body(abc, 1, 2, 4, 0, 1, &helper[0], helper.size());
+    else
+    {
+        helper.push_back(0xd1);
+        if (!observe_call && (test == InvokeWidth || test == InvokeStatic || test == InvokeBranch || test == InvokeFalse))
+        {
+            /* EN: (a * b / c) / 2. All three inputs come from the caller.
+             * RU: (a * b / c) / 2. Все три числа взяты из вызывающего кадра. */
+            const unsigned char math[] = {0xd2, 0xa2, 0xd3, 0xa3, 0x24, 2, 0xa3};
+            append(helper, math);
+        }
+        helper.push_back(test == InvokeThrow ? 0x03 : 0x48);
+        body(abc, 1, 2, 4, 0, 1, &helper[0], helper.size());
+    }
     Bytes swf = movie(abc, 0);
     swf[3] = 13;
     return swf;
@@ -225,7 +262,7 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call)
 bool verify_invoke(bool require, bool observe_call)
 {
     const char *answers[] = {"24", "24", "24", "24", "24", "24", "12", "9", "88", "88", "5", "12"};
-    for (int i = 0; i < InvokeCount; ++i)
+    for (int i = 0; i < InvokeLoopDraw; ++i)
     {
         const InvokeCase test = static_cast<InvokeCase>(i);
         const Bytes swf = invoke_movie(test, 1, observe_call);
@@ -271,11 +308,13 @@ bool verify_invoke(bool require, bool observe_call)
 bool benchmark_invoke()
 {
     const InvokeCase cases[] = {InvokeWidth, InvokeReceiver, InvokeField, InvokeKey,
-                                InvokeStatic, InvokeBranch, InvokeNamed, InvokeLate};
-    const char *names[] = {"width", "receiver", "field", "key", "static", "branch", "named", "late"};
+                                InvokeStatic, InvokeBranch, InvokeNamed, InvokeLate,
+                                InvokeLoopDraw, InvokeLoopLocal, InvokeLoopChain, InvokeLoopNaN};
+    const char *names[] = {"width", "receiver", "field", "key", "static", "branch", "named", "late",
+                           "loop draw", "loop local", "loop chain", "loop NaN"};
     for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i)
     {
-        const unsigned long rounds = cases[i] < InvokeStatic ? 128 : 1001;
+        const unsigned long rounds = invoke_drawing(cases[i]) || cases[i] >= InvokeLoopDraw ? 128 : 1001;
         const Bytes swf = invoke_movie(cases[i], rounds, false);
         const Outcome ref = play(swf, Modes[0], 0);
         std::vector<double> samples[3];

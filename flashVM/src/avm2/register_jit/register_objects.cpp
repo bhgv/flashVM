@@ -3,6 +3,7 @@
  * RU: Разрешать типизированные поля текущего домена и простые виртуальные вызовы до генерации цикла.
  */
 #include "register_lowering.hpp"
+#include "register_checkpoint.hpp"
 #include "register_budget.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "../class_layout.hpp"
@@ -260,19 +261,41 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     }
     const size_t base = state.stack.size() - ins.arguments - 1;
     const size_t receiver = state.stack[base].receiver;
-    const size_t klass = register_receiver_class(state.movie, state.method, receiver);
-    if (klass == FVM_AVM2_NO_CLASS || state.movie.classes[klass].base != NativeObject)
+    const bool exact = ins.opcode == CallStatic;
+    size_t klass = FVM_AVM2_NO_CLASS, lexical = FVM_AVM2_NO_CLASS, target = ins.index;
+    if (exact)
     {
-        return false;
+        /* EN: A pure nested call can reuse the checked receiver of its caller.
+         * RU: Чистый вложенный вызов может использовать проверенный this вызывающего. */
+        const Method &callee = state.movie.methods[target];
+        if (!state.loop.bounded_calls || receiver == NoRegisterValue ||
+            (state.frame && receiver != state.frame->locals[0].receiver) ||
+            callee.klass != FVM_AVM2_NO_CLASS || callee.entry != state.method.entry ||
+            callee.outer || callee.outer_required || callee.handler_count || callee.rest ||
+            callee.arguments_object || callee.sets_dxns || ins.arguments != callee.parameter_count ||
+            (!numeric(callee.result) && callee.result != AnyType))
+        {
+            return false;
+        }
     }
-    const size_t lexical = state.frame ? state.frame->method.lexical_class : state.method.lexical_class;
-    const ClassMember *member = register_public_member(state.movie, klass, lexical, ins.index, false);
-    if (!member || member->binding != MethodBinding)
+    else
     {
-        return false;
+        klass = register_receiver_class(state.movie, state.method, receiver);
+        if (klass == FVM_AVM2_NO_CLASS || state.movie.classes[klass].base != NativeObject)
+        {
+            return false;
+        }
+        lexical = state.frame ? state.frame->method.lexical_class : state.method.lexical_class;
+        const ClassMember *member = register_public_member(state.movie, klass, lexical, ins.index, false);
+        if (!member || member->binding != MethodBinding ||
+            !leaf(state.movie.methods[member->target], state.method, ins.arguments, discard))
+        {
+            return false;
+        }
+        target = member->target;
     }
-    const Method &callee = state.movie.methods[member->target];
-    if (callee.length > state.scan_left || !leaf(callee, state.method, ins.arguments, discard))
+    const Method &callee = state.movie.methods[target];
+    if (!callee.length || callee.length > state.scan_left || (exact && callee.length > FVM_AVM2_REGISTER_POLL_WORK))
     {
         return false;
     }
@@ -301,7 +324,7 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     {
         return false;
     }
-    RegisterInlineFrame frame(callee, state.frame, branching);
+    RegisterInlineFrame frame(callee, state.frame, exact || branching);
     frame.locals[0] = state.stack[base];
     for (size_t i = 0; i < ins.arguments; ++i)
     {
@@ -323,6 +346,10 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     }
     RegisterOperand result;
     bool accepted = true;
+    if (exact && !branching)
+    {
+        register_inline_control(state.loop, RegisterInlineDebit, callee.length);
+    }
     if (branching)
     {
         accepted = lower_inline_graph(state, code, start, discard, result);
@@ -345,9 +372,12 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     outer.swap(state.stack);
     if (accepted)
     {
-        const RegisterCall call = {receiver, klass, member->target, ins.index, lexical};
-        state.loop.calls.push_back(call);
-        if (!branching)
+        if (!exact)
+        {
+            const RegisterCall call = {receiver, klass, target, ins.index, lexical};
+            state.loop.calls.push_back(call);
+        }
+        if (!branching && !exact)
         {
             if (frame.routed)
             {

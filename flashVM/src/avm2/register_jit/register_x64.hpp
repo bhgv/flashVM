@@ -176,9 +176,7 @@ public:
 
     /* EN: Prepare native destinations for this loop's inline labels.
      * RU: Подготовить машинные адреса для внутренних меток цикла. */
-    InlineFlow(Bytes &bytes, size_t labels) : bytes_(bytes), labels_(labels)
-    {
-    }
+    InlineFlow(Bytes &bytes, size_t labels, bool bounded = false);
 
 
     /* EN: Emit a label, unconditional edge or work debit. Return false for other ops.
@@ -195,6 +193,11 @@ public:
      * RU: Разрешить адреса после генерации всего тела. */
     void finish();
 
+
+    /* EN: Return charged work in RAX. On debit failure return zero through the same epilogue.
+     * RU: Вернуть объём работы в RAX. При исчерпании бюджета вернуть ноль через тот же эпилог. */
+    void finish_bounded();
+
 private:
 
     /* EN: Pending jump location and destination. / RU: Место перехода и его назначение. */
@@ -206,8 +209,17 @@ private:
 
     Bytes &bytes_;                    /* Current mixed leaf emission. */
     fvm_detail::vector<size_t> labels_; /* Native target offsets. */
+    bool bounded_;                    /* Check the cumulative debit against RSI. */
+    fvm_detail::vector<size_t> failures_; /* Exhausted budget branches. */
     fvm_detail::vector<Link> links_;    /* Pending relocations. */
 };
+
+
+/* EN: Append a pure mixed scalar body. Input is a double cell buffer and a
+ * work allowance. SysV returns zero work on a miss, or RAX work and XMM0 Number.
+ * RU: Дописать чистое скалярное тело. Входы — ячейки double и объём работы.
+ * SysV возвращает ноль при отказе либо работу в RAX и число в XMM0. */
+bool emit_bounded_call(const RegisterLoop &loop, Bytes &bytes, size_t &words, size_t available_bytes);
 
 
 /* EN: Append a fixed sequence of AMD64 instruction bytes.
