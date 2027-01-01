@@ -303,6 +303,11 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     const FVM_JitCode &child = *block.code;
     RegisterLoopHeader header;
     std::memcpy(&header, child.source.begin(), sizeof(header));
+    if (header.forward_calls && (!direct_interval(state, header.exit - block.offset) ||
+        context->avm2_trace_level || fvm_sampler_active(*context) || !fvm_gc_background_slice_allowed(context)))
+    {
+        return FVM_OK;
+    }
     const void *const gc_frame = register_gc_frame(state, header);
     if (!gc_frame)
     {

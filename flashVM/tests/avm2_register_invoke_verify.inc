@@ -126,3 +126,48 @@ bool verify_dependent_invokes(bool require)
     }
     return true;
 }
+
+/* EN: Compare both caller arms and the guard miss at every cutoff. A traced
+ * callee makes accidental replay of a call visible even when the value agrees.
+ * RU: Сверить обе ветви и отказ проверки на каждом лимите. Трасса метода
+ * обнаруживает повтор вызова даже при совпадающем результате. */
+bool verify_forward_paths(bool require)
+{
+    const InvokeCase cases[] = {InvokeForwardZero, InvokeForwardOne, InvokeForwardNaN, InvokeForwardMiss};
+    const char *state[] = {"99", "charCodeAt", "charCodeAt", "24"};
+    const char *value[] = {"12", "6", "6", "24"};
+    for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i)
+    {
+        for (size_t trace = 0; trace < 2; ++trace)
+        {
+            const Bytes swf = invoke_movie(cases[i], 1, trace != 0);
+            const Outcome ref = play(swf, Modes[0], 0);
+            const size_t lines = trace ? 5 : 3;
+            if (ref.status != FVM_OK || ref.lines.size() != lines ||
+                ref.lines[lines - 2] != state[i] || ref.lines.back() != value[i])
+            {
+                std::fprintf(stderr, "forward path %lu trace %lu returned wrong state\n",
+                    static_cast<unsigned long>(i), static_cast<unsigned long>(trace));
+                return false;
+            }
+            for (unsigned long limit = 0; limit <= ref.work; ++limit)
+            {
+                const Outcome base = limit ? play(swf, Modes[0], limit) : ref;
+                for (size_t mode = 1; mode < 3; ++mode)
+                {
+                    const Outcome out = play(swf, Modes[mode], limit);
+                    const bool native = require && mode == 2 && !limit && !trace && cases[i] != InvokeForwardMiss;
+                    const bool fused = out.regions == 1 && out.native == 2;
+                    if (!general_same_outcome(base, out) || (native && !fused))
+                    {
+                        std::fprintf(stderr, "forward path %lu trace %lu mode %lu limit %lu work %lu/%lu regions %lu\n",
+                            static_cast<unsigned long>(i), static_cast<unsigned long>(trace),
+                            static_cast<unsigned long>(mode), limit, out.work, base.work, out.regions);
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    return true;
+}

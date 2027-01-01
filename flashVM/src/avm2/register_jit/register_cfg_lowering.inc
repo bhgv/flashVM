@@ -87,8 +87,9 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const size_t before_calls = loop.inline_work;
         const size_t before_exits = loop.index_exits.size();
         loop.routed_work = RegisterWork();
+        const bool raw_conditions = loop.returns || state.forward_receivers;
         const bool materialized = stored_predicate && (explicit_arms ? conditional &&
-            (!loop.returns || stored_predicate_at(operations, leaders[i], end)) : i == 0);
+            (!raw_conditions || stored_predicate_at(operations, leaders[i], end)) : i == 0);
         if (materialized && explicit_arms &&
             (end - leaders[i] < 5 || last.index != end + 2 ||
              !lower_register_block(state, operations, leaders[i], end - 5, false, block.condition, Nop, step)))
@@ -153,7 +154,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         {
             return false;
         }
-        if (loop.returns || !serial_explicit_blocks(loop))
+        if (loop.returns || state.forward_receivers || !serial_explicit_blocks(loop))
         {
             return classify_nested_arms(loop, top_entries);
         }

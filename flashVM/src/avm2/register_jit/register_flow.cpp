@@ -331,7 +331,13 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
                 counted.opcode = register_counted_step(counted.opcode);
                 operation = &counted;
             }
-            if (!lower_register_operation(state, *operation))
+            if (state.forward_receivers && state.forward_receivers[pc - state.forward_first])
+            {
+                RegisterOperand receiver;
+                receiver.receiver = operation->index;
+                state.stack.push_back(receiver);
+            }
+            else if (!lower_register_operation(state, *operation))
             {
                 return false;
             }

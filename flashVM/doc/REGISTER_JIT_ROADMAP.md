@@ -13,12 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3093
+## Remaining work after v0.3103
 
-1. Continue machine execution past a conditional branch in the caller and
-   preserve locals at its join. Support computed receivers and account for
-   getters and user conversions. Resume long pure loops after a checkpoint
-   and measure cold compilation of methods with fields.
+1. Carry live locals and the exact bytecode position across checkpoints in
+   longer caller graphs. Support computed receivers and account for getters
+   and user conversions. Resume long pure loops and measure cold compilation
+   of methods with fields.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -1979,6 +1979,30 @@ Two Linux x64 Release builds and three modes alternated on one CPU. There were 5
 | NaN branch | 0.4042 | 0.3942 | 0.1506 | 2.68× | 2.62× | 1.54× |
 | Type guard miss | 0.4426 | 0.4319 | 0.3183 | 1.39× | 1.36× | 0.99× |
 | Nested control | 0.2562 | 0.2544 | 0.1305 | 1.96× | 1.95× | 0.99× |
+
+### v0.3103 · Numeric calls after a branch join
+
+The [forward selector](../src/avm2/register_jit/register_forward_calls.inc) finds closed regions with a conditional branch and multiple scalar calls. It uses the existing [register graph](../src/avm2/register_jit/register_cfg_lowering.inc), so the executed path determines both local values and work charged. A call after the join reads the numeric value from the shared home. A local written on only one arm retains its previous value when that arm is skipped.
+
+The region admits exact script calls and guarded virtual calls. The region must fit the current ABC poll interval. If a guard fails, the ordinary dispatcher receives the original frame and work budget. [Tests](../tests/avm2_register_invoke_verify.inc) require one register entry across the numeric diamond and its continuation. They compare traces at every work cutoff, on both arms, with NaN, and on a type guard miss.
+
+Two Linux x64 Release builds and three modes alternated on one CPU. There were 1,001 samples per combination and 128 repetitions per sample, for 30,030 measurements. Times in ms. The last column is the median paired previous/current register JIT ratio.
+
+| Case | Interpreter | Stack | Register | I / R | S / R | Previous R / current R |
+|---|---:|---:|---:|---:|---:|---:|
+| Fallthrough arm | 0.2803 | 0.2775 | 0.1284 | 2.18× | 2.16× | 1.08× |
+| Taken arm | 0.2779 | 0.2758 | 0.1280 | 2.17× | 2.15× | 1.09× |
+| NaN arm | 0.2676 | 0.2733 | 0.1163 | 2.30× | 2.35× | 1.02× |
+| Type guard miss | 0.3069 | 0.3134 | 0.3040 | 1.01× | 1.03× | 1.01× |
+| Control without an internal branch | 0.4029 | 0.3826 | 0.1516 | 2.66× | 2.52× | 1.02× |
+
+A separate series ran 8,192 iterations per sample. There were 121 pairs per scenario and mode, for 2,178 measurements.
+
+| Case | Interpreter, ms | Stack, ms | Register, ms | Previous R / current R |
+|---|---:|---:|---:|---:|
+| Fallthrough arm | 24.049 | 24.567 | 6.407 | 1.19× |
+| NaN arm | 24.845 | 27.651 | 5.887 | 0.88× |
+| Control without an internal branch | 33.988 | 31.519 | 8.207 | 1.00× |
 
 ## 2. Establish the shared porting contract
 

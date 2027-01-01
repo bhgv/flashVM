@@ -315,6 +315,7 @@ struct RegisterLoopHeader
     unsigned int write_guards; /* Byte offset of per-home Boolean guards before resume targets, or zero. */
     bool sliced;               /* A partial return restores locals before dispatch resumes. */
     unsigned int draw;         /* Optional numeric successor on a complete unobserved exit. */
+    bool forward_calls;        /* Caller graph must fit the current ABC interval before admission. */
 };
 
 /* EN: Fold AVM2 literal word operands before assigning machine locations in loop.

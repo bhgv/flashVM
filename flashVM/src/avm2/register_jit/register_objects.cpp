@@ -268,7 +268,7 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
         /* EN: A pure nested call can reuse the checked receiver of its caller.
          * RU: Чистый вложенный вызов может использовать проверенный this вызывающего. */
         const Method &callee = state.movie.methods[target];
-        if (!state.loop.bounded_calls || receiver == NoRegisterValue ||
+        if ((!state.loop.bounded_calls && !state.forward_receivers) || receiver == NoRegisterValue ||
             (state.frame && receiver != state.frame->locals[0].receiver) ||
             callee.klass != FVM_AVM2_NO_CLASS || callee.entry != state.method.entry ||
             callee.outer || callee.outer_required || callee.handler_count || callee.rest ||
@@ -373,7 +373,7 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     outer.swap(state.stack);
     if (accepted)
     {
-        if (!exact || state.loop.result_count)
+        if (!exact || state.loop.result_count || state.forward_receivers)
         {
             const RegisterCall call = {receiver, klass, target, ins.index, lexical};
             state.loop.calls.push_back(call);

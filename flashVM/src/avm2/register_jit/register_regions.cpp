@@ -284,6 +284,7 @@ bool emit_staged_update(const FVM_AVM2Movie &movie, const Method &method, const 
 
 #include "register_materialized_branch.inc"
 #include "register_return_body.inc"
+#include "register_forward_calls.inc"
 }
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
@@ -300,6 +301,7 @@ void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, 
     {
         return;
     }
+    compile_forward_calls(movie, method, operations, parent, gates, by_local, available_actions, code_left);
     size_t first = 0;
     while (first + 1 < method.length && available_actions && scan_left && code_left)
     {

@@ -297,7 +297,7 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_dependent_invokes(require) || !verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
+    if (!verify_forward_paths(require) || !verify_dependent_invokes(require) || !verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
         !verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||

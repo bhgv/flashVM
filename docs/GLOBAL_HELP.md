@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3103 · x64 calls across branches.** Numeric calls on both sides of a branch join run in one register region. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
+
 **0.3102 · IDE.** [One GLB with multiple clips for an SMD](../ide/tutorials/viewer-motion.md). Open Motion once and use Clip+ to cycle the attached file without another VFS transfer.
 
 **0.3101 · R55.** [Native and DisVM exports follow the lease](../flashVM/doc/NATIVE_API.md). One batch removes dead broker targets, including private DisVM methods. Failed batches keep their entries. A saved revoked Function cannot be republished.

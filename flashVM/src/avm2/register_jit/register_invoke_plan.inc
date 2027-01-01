@@ -46,6 +46,7 @@ static bool invoke_sources(const Instruction *code, size_t pc, size_t floor, siz
 
 
 #include "register_invoke_scalar.inc"
+#include "register_call_expression.inc"
 #include "register_invoke_chain.inc"
 
 

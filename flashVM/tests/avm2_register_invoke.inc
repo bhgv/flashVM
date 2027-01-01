@@ -31,12 +31,17 @@ enum InvokeCase
     InvokeStoredBranch, /* Ordered comparison after scalar assignments and another call. */
     InvokeStoredNaN,    /* Unordered branch verifies numeric condition flags. */
     InvokeStoredGuard,  /* A failing late type check leaves early assignments uncommitted. */
-    InvokeCount         /* Number of generated cases. */
+    InvokeCount,        /* End of the earlier dependent expression cases. */
+    InvokeForwardZero = InvokeCount, /* First round takes the fallthrough arm. */
+    InvokeForwardOne,   /* First round keeps the previous value of slot 9. */
+    InvokeForwardNaN,   /* Unordered branch joins the same numeric local. */
+    InvokeForwardMiss   /* The post-join call uses a rooted string numerically. */
 };
 
 
 #include "avm2_register_invoke_loop.inc"
 #include "avm2_register_invoke_chain.inc"
+#include "avm2_register_invoke_paths.inc"
 
 
 /* EN: Use the same caller in timing and differential checks. When observe_call
@@ -93,6 +98,11 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
     if (test >= InvokeLoopDraw && test <= InvokeLoopNaN)
     {
         invoke_loop_inputs(code, test);
+    }
+    if (test == InvokeForwardMiss)
+    {
+        const unsigned char string[] = {0x2c, 8, 0x63, 9};
+        append(code, string);
     }
     size_t fault = 0;
     const size_t head = code.size();
@@ -187,6 +197,10 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
                                       1, 0x63, 7};
         append(code, call);
     }
+    else if (test >= InvokeForwardZero)
+    {
+        invoke_forward_path(code, test);
+    }
     else if (test >= InvokeStoredLocal)
     {
         invoke_stored_prefix(code, test);
@@ -231,6 +245,11 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
     const unsigned char next[] = {0xc2, 3, 0xd3};
     append(code, next);
     repeat(code, head, rounds);
+    if (test >= InvokeForwardZero)
+    {
+        const unsigned char state[] = {0x5d, 1, 0x62, 9, 0x4f, 1, 1};
+        append(code, state);
+    }
     const unsigned char result[] = {0x5d, 1, 0x62, 7, 0x4f, 1, 1, 0x47};
     const unsigned char size[] = {0x5d, 1, 0xd1, 0x66, 7, 0x4f, 1, 1, 0x47};
     if (drawing)

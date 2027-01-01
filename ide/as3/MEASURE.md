@@ -2068,6 +2068,28 @@ The two per-build rounds are listed in execution order. Each cell has 1,008 clic
 | v0.3093 | 13.651 | 13.764 | 12.660 |
 | v0.3086 | 18.895 | 18.684 | 19.969 |
 
+## v0.3103 · Forward x64 regions with calls
+
+The [tab replay](../tests/check_as3_source_tabs.py) alternated the 151-line /Entry.as3 and the one-line /tools/scale.as3. Linux x64 Release, software SDL, NO_MEDIA. DisVM, the v0.3066 AS3 workspace and the rest of the application were identical. The comparison used the v0.3093 and v0.3103 register code generators. Modes changed before each file pair. The run order was A B B A. All 12,096 retained clicks matched the expected image. Times in ms from injected click to image check.
+
+| Build | Mode | Clicks | Median | p95 | p99 | Maximum | Interpreter / mode |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v0.3093 | Interpreter | 2016 | 17.517 | 54.663 | 210.095 | 711.227 | 1.000× |
+| v0.3093 | Stack | 2016 | 17.273 | 52.622 | 159.712 | 1000.850 | 1.014× |
+| v0.3093 | Register | 2016 | 17.577 | 57.678 | 156.712 | 1039.254 | 0.997× |
+| v0.3103 | Interpreter | 2016 | 15.317 | 59.954 | 298.195 | 1412.187 | 1.000× |
+| v0.3103 | Stack | 2016 | 15.645 | 57.222 | 193.173 | 1268.776 | 0.979× |
+| v0.3103 | Register | 2016 | 15.439 | 58.222 | 210.181 | 956.860 | 0.992× |
+
+Per-run medians in execution order. Each cell has 1,008 clicks.
+
+| Build | Interpreter, ms | Stack, ms | Register, ms |
+|---|---:|---:|---:|
+| v0.3093 | 17.887 | 17.907 | 19.056 |
+| v0.3103 | 16.105 | 16.727 | 17.109 |
+| v0.3103 | 14.347 | 14.463 | 13.938 |
+| v0.3093 | 17.136 | 16.502 | 16.614 |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with
