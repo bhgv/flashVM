@@ -92,13 +92,14 @@ bool get(FREObject bytes, const char *method, double expected)
 #include "fre_method_fields.inc"
 #include "fre_method_transfer.inc"
 #include "fre_method_codec.inc"
+#include "fre_method_charset.inc"
 
 
 /* EN: Verify the byte sequence and failure atomicity on a local argument.
  * RU: Проверить последовательность байтов и атомарность ошибок локального аргумента. */
 bool exercise(uint32_t argc, FREObject argv[])
 {
-    CHECK(transfer_fields() && codec_fields());
+    CHECK(transfer_fields() && codec_fields() && charset_fields());
     FREObject fields = 0;
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && floating_fields(fields));
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && string_fields(fields));
@@ -353,7 +354,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned int i = 0; i < 16; ++i)
+    for (unsigned int i = 0; i < 20; ++i)
     {
         if (i == 1 && !fvm_jit_available())
         {
@@ -380,6 +381,11 @@ int main()
             {
                 config.memory_limit_bytes = sizeof(FREObject)+sizeof(FVM_Value)+4U;
             }
+            if (i >= 16)
+            {
+                config.memory_limit_bytes = 3U*(sizeof(FREObject)+sizeof(FVM_Value))+
+                    7U+3U+(i < 18 ? 1U : sizeof(FVM_Value));
+            }
             config.memory_limit_bytes -= short_budget ? 1U : 0U;
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
@@ -388,7 +394,7 @@ int main()
         }
         const bool ok = i < 2 ? run_guest(owner,i ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER) :
             i < 6 ? budget(owner,i < 4) : i < 10 ? utf_budget(owner,i >= 8) :
-            i < 14 ? transfer_budget(owner,i < 12) : codec_budget(owner);
+            i < 14 ? transfer_budget(owner,i < 12) : i < 16 ? codec_budget(owner) : charset_budget(owner,i < 18);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE method scenario %u %s\n",i,ok ? "PASS" : "FAIL");

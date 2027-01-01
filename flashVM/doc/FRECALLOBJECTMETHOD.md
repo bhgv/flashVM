@@ -51,6 +51,11 @@ Coordinates are exact signed 32-bit Numbers in pixels from the top left. Color i
 | writeBytes | source ByteArray, optional offset and length, null result |
 | compress, uncompress | no arguments for zlib. FP11.4 and later also accept a String naming zlib, deflate or lzma |
 | deflate, inflate | FP10 and later, no arguments, raw DEFLATE |
+| readMultiByte | exact uint32 byte count and charset name, returns String |
+| writeMultiByte | text and charset name, returns null |
+| toString | no arguments, returns the full array as text without moving position |
+
+MultiByte uses the [AVM2 charset tables](../src/avm2/charset_tables.inc). For example, `Windows_1251` and `cp1251` select the same encoding. Unknown names select UTF-8. UTF-16BE and UTF-16LE select byte order independently of endian. Embedded NUL is preserved. `toString` detects UTF-8 and UTF-16 BOMs. A returned FRE token must contain valid UTF-8. A failed token allocation or destination growth leaves the cursor and data intact. [Test examples](../tests/fre_method_charset.inc).
 
 Codecs operate on the whole array and return null. Compression sets position to the end and decompression resets it to zero. Empty input preserves position. LZMA uses known-length LZMA-alone framing. Names are case sensitive. An invalid stream or selector gives FRE_INVALID_ARGUMENT. Work or memory failure preserves the input and cursor. The entire candidate buffer must fit the remaining callback budget. Its length is charged on success. [Codec tests](../tests/fre_method_codec.inc).
 

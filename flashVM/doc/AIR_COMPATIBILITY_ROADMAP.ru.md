@@ -1,5 +1,7 @@
 # AIR и SWF 44–51: дорожная карта совместимости R49–R55
 
+**0.3014 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#bytearray) поддерживает 29 методов ByteArray. Добавлены readMultiByte, writeMultiByte и toString.
+
 **0.3012 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#bytearray) поддерживает 26 методов ByteArray, включая сжатие и распаковку zlib, DEFLATE и LZMA.
 
 **0.3009 · R55.** [Операции с BitmapData из расширения FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Добавлены clone, scroll и floodFill. Произвольные методы гостя пока не поддерживаются.

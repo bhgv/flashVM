@@ -60,58 +60,7 @@ bool exact_bits(const fields::Member &method, const FVM_Value &value, uint64_t &
 }
 
 
-/* [GC:] EN: Peek a complete string including any length prefix. Use the
- * AVM2 BOM/NUL convention and require valid UTF-8 for the FRE result.
- * The current frame copies the borrowed bytes before the cursor advances.
- * RU: Проверить всю строку вместе с длиной. Применить правила BOM/NUL AVM2
- * и требовать корректный UTF-8 для FRE. Скопировать строку в текущий кадр
- * до изменения позиции. */
-FREResult read_text(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes,
-    const fields::Member &method, const FVM_Value *argument, FREObject *out)
-{
-    fvm_avm2::ByteArrayReadAccess access(bytes);
-    const size_t prefix = method.codec == fields::UTF ? FVM_AVM2_UTF_PREFIX_WIDTH : 0;
-    uint32_t count = 0;
-    if (prefix)
-    {
-        if (access.available() < prefix)
-        {
-            return FRE_ILLEGAL_STATE;
-        }
-        count = static_cast<uint32_t>(fvm_avm2::read_byte_word(
-            access.data().begin()+bytes.position, prefix, bytes.little));
-    }
-    else if (!argument || !fvm_avm2::exact_byte_integer(*argument, false, count))
-    {
-        return FRE_TYPE_MISMATCH;
-    }
-    if (count > access.available()-prefix || fvm_avm2::charge_byte_array(work, count) != FVM_OK)
-    {
-        return FRE_ILLEGAL_STATE;
-    }
-    size_t size = count;
-    const char *text = count ? reinterpret_cast<const char *>(access.data().begin()+bytes.position+prefix) : "";
-    fields::utf8_span(text, size);
-    if (fvm_utf8_validate(text, size, 0) != FVM_UTF8_OK)
-    {
-        return FRE_INVALID_ARGUMENT;
-    }
-    if (out)
-    {
-        FVM_Value value;
-        if (fvm_value_string_bytes(&value, text, size) != FVM_OK)
-        {
-            return FRE_INVALID_ARGUMENT;
-        }
-        const FREResult status = frame.store(value, out);
-        if (status != FRE_OK)
-        {
-            return status;
-        }
-    }
-    bytes.position += prefix+count;
-    return FRE_OK;
-}
+#include "fre_method_text.inc"
 
 
 /* [GC:] EN: Peek the complete field, prepare any result token before moving
@@ -480,6 +429,14 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         if (work.step() != FVM_OK)
         {
             return FRE_ILLEGAL_STATE;
+        }
+        if (method->codec == fields::Text)
+        {
+            return decode_field(*frame,work,*bytes,0,0,out);
+        }
+        if (method->codec == fields::MultiByte)
+        {
+            return multibyte(*frame,work,*bytes,method->input,*value,argv[1],out);
         }
         if (copy)
         {

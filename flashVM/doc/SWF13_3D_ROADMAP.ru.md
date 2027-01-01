@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3014 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#bytearray) поддерживает 29 методов ByteArray. Добавлены readMultiByte, writeMultiByte и toString.
+
 **0.3011 · R17.** [Двоичный STL в IDE](../../ide/tutorials/viewer-3d-stl.ru.md) Общий диалог, миниатюры, CPU и GLES. Проверка на физическом GPU открыта.
 
 **0.3010 · R17.** [Цвета GLB в просмотрщике и миниатюрах](STYX_TERMINAL_PREVIEW_GLB.ru.md)

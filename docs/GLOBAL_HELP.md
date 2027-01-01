@@ -1,5 +1,7 @@
 # Global project help
 
+ByteArray character sets from extensions via [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#bytearray)
+
 ByteArray compression from extensions via [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#bytearray)
 
 [Binary STL in the IDE](../ide/tutorials/viewer-3d-stl.md)

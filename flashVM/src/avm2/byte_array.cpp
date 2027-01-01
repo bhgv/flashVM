@@ -116,7 +116,7 @@ const Member *field(const FVM_Value &key)
 {
     const Member *member = find_method(key);
     return member && (member->width || member->codec == UTF || member->codec == UTFBytes ||
-        member->codec == Copy) ? member : 0;
+        member->codec == Copy || member->codec == MultiByte || member->codec == Text) ? member : 0;
 }
 }
 

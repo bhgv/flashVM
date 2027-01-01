@@ -4,6 +4,7 @@
  */
 #include "activation.hpp"
 #include "byte_array.hpp"
+#include "byte_array_fields.hpp"
 #include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "host_bindings.hpp"
@@ -105,10 +106,10 @@ unsigned short byte_unit(const Charset &charset, unsigned int byte)
 
 /* [GC:] EN: Decode a borrowed byte span. Return an owned VM string in out on success.
  * RU: Декодировать заимствованные байты и передать строку VM через out при успехе. */
-FVM_Result decode_text(Script &script, const Charset &charset, const unsigned char *data,
+FVM_Result decode_text(FVM_Context *context, const Charset &charset, const unsigned char *data,
                        size_t size, FVM_Value &out)
 {
-    const size_t limit = byte_array_limit(script);
+    const size_t limit = byte_array_limit(context);
     if (charset.codec >= Utf16 && charset.codec <= Utf16BE)
     {
         bool little = charset.codec != Utf16BE;
@@ -131,7 +132,7 @@ FVM_Result decode_text(Script &script, const Charset &charset, const unsigned ch
         {
             units.push_back(Unmapped);
         }
-        return fvm_value_string_utf16(script.context, units.begin(), units.size(), &out);
+        return fvm_value_string_utf16(context, units.begin(), units.size(), &out);
     }
     fvm_detail::vector<char> decoded;
     size_t at = 0;
@@ -171,7 +172,7 @@ FVM_Result decode_text(Script &script, const Charset &charset, const unsigned ch
         }
     }
     const FVM_Result result = fvm_value_string_bytes(&out, decoded.begin(), decoded.size());
-    return fvm_native_result(script.context, result, &out);
+    return fvm_native_result(context, result, &out);
 }
 
 
@@ -291,6 +292,22 @@ FVM_Result encode_text(const Charset &charset, const FVM_Value &text, size_t lim
 }
 
 
+/* [GC:] EN/RU: Contract/Договор — byte_array_fields.hpp. */
+FVM_Result byte_fields::decode_multibyte(FVM_Context *context, const FVM_Value &encoding,
+    const unsigned char *data, size_t size, FVM_Value &out)
+{
+    return decode_text(context,find_charset(encoding),data,size,out);
+}
+
+
+/* EN/RU: Contract/Договор — byte_array_fields.hpp. */
+FVM_Result byte_fields::encode_multibyte(const FVM_Value &encoding, const FVM_Value &text,
+    size_t limit, Bytes &encoded)
+{
+    return encode_text(find_charset(encoding),text,limit,encoded);
+}
+
+
 /* [GC:] EN/RU: See byte_array.hpp. / См. byte_array.hpp. */
 FVM_Result ByteArrayOperation::multibyte(ByteArray &bytes, bool read, const FVM_Value *args, FVM_Value &out)
 {
@@ -307,7 +324,6 @@ FVM_Result ByteArrayOperation::multibyte(ByteArray &bytes, bool read, const FVM_
     {
         return result;
     }
-    const Charset &charset = find_charset(values[1]);
     if (read)
     {
         const size_t size = static_cast<size_t>(amount);
@@ -341,7 +357,7 @@ FVM_Result ByteArrayOperation::multibyte(ByteArray &bytes, bool read, const FVM_
         }
         if (result == FVM_OK)
         {
-            result = decode_text(script, charset, data, size, out);
+            result = byte_fields::decode_multibyte(script.context, values[1], data, size, out);
         }
         if (result == FVM_OK)
         {
@@ -358,7 +374,7 @@ FVM_Result ByteArrayOperation::multibyte(ByteArray &bytes, bool read, const FVM_
     Bytes encoded;
     if (result == FVM_OK)
     {
-        result = encode_text(charset, values[0], limit - bytes.position, encoded);
+        result = byte_fields::encode_multibyte(values[1], values[0], limit - bytes.position, encoded);
     }
     if (result != FVM_OK || !encoded.size())
     {

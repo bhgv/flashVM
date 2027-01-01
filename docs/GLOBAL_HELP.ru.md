@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+Кодировки ByteArray из расширений через [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bytearray)
+
 Сжатие ByteArray из расширений через [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bytearray)
 
 [Двоичный STL в IDE](../ide/tutorials/viewer-3d-stl.ru.md)

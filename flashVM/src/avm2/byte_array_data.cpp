@@ -36,7 +36,7 @@ bool starts_with(const char *data, size_t size, const unsigned char *mark, size_
 
 /* [GC:] EN: Decode UTF-16 selected by a mark at the start of toString's input.
  * RU: Декодировать UTF-16, определённый меткой в начале входных данных toString. */
-FVM_Result byte_array_utf16(Script &script, const char *data, size_t size, bool little, FVM_Value &out)
+FVM_Result byte_array_utf16(FVM_Context *context, const char *data, size_t size, bool little, FVM_Value &out)
 {
     const size_t width = sizeof(UTF16BigBom);
     const size_t count = (size - width) / width;
@@ -46,17 +46,17 @@ FVM_Result byte_array_utf16(Script &script, const char *data, size_t size, bool 
     {
         units[i] = static_cast<unsigned short>(read_byte_word(input + i * width, width, little));
     }
-    return fvm_value_string_utf16(script.context, units.begin(), units.size(), &out);
+    return fvm_value_string_utf16(context, units.begin(), units.size(), &out);
 }
 
 
 /* [GC:] EN: Decode UTF-8, treating each malformed byte as a single legacy unit.
  * RU: Декодировать UTF-8, сохраняя каждый ошибочный байт как отдельную единицу. */
-FVM_Result byte_array_utf8(Script &script, const char *data, size_t size, FVM_Value &out)
+FVM_Result byte_array_utf8(FVM_Context *context, const char *data, size_t size, FVM_Value &out)
 {
     size_t start = 0;
     size_t output_size = size;
-    const size_t limit = byte_array_limit(script);
+    const size_t limit = byte_array_limit(context);
     fvm_detail::vector<char> repaired;
     for (size_t at = 0; at < size;)
     {
@@ -91,7 +91,7 @@ FVM_Result byte_array_utf8(Script &script, const char *data, size_t size, FVM_Va
         data = repaired.begin();
         size = repaired.size();
     }
-    return fvm_native_result(script.context, fvm_value_string_bytes(&out, data, size), &out);
+    return fvm_native_result(context, fvm_value_string_bytes(&out, data, size), &out);
 }
 
 
@@ -138,15 +138,11 @@ void byte_fields::utf8_span(const char *&data, size_t &size)
 }
 
 
-namespace
+/* [GC:] EN/RU: Contract/Договор — byte_array_fields.hpp. */
+FVM_Result byte_fields::decode_bytes(FVM_Context *context, FVM_ExecutionWorkScope &work,
+    const char *data, size_t size, bool whole, FVM_Value &out)
 {
-
-
-/* [GC:] EN: Consume a text range with Flash 9 BOM and NUL behavior.
- * RU: Прочитать диапазон текста по правилам Flash 9 для BOM и NUL. */
-FVM_Result decode_bytes(Script &script, const char *data, size_t size, bool whole, FVM_Value &out)
-{
-    const FVM_Result status = charge_byte_array(script, size);
+    const FVM_Result status = charge_byte_array(work, size);
     if (status != FVM_OK)
     {
         return status;
@@ -154,7 +150,7 @@ FVM_Result decode_bytes(Script &script, const char *data, size_t size, bool whol
     if (!whole)
     {
         byte_fields::utf8_span(data, size);
-        return byte_array_utf8(script, data, size, out);
+        return byte_array_utf8(context, data, size, out);
     }
     if (starts_with(data, size, UTF8Bom, sizeof(UTF8Bom)))
     {
@@ -166,11 +162,10 @@ FVM_Result decode_bytes(Script &script, const char *data, size_t size, bool whol
         const bool little = starts_with(data, size, UTF16LittleBom, sizeof(UTF16LittleBom));
         if (little || starts_with(data, size, UTF16BigBom, sizeof(UTF16BigBom)))
         {
-            return byte_array_utf16(script, data, size, little, out);
+            return byte_array_utf16(context, data, size, little, out);
         }
     }
-    return byte_array_utf8(script, data, size, out);
-}
+    return byte_array_utf8(context, data, size, out);
 }
 
 
@@ -288,7 +283,7 @@ FVM_Result ByteArrayOperation::read_text(ByteArray &bytes, bool whole, bool pref
     {
         return status;
     }
-    status = decode_bytes(script, input, amount, whole, out);
+    status = byte_fields::decode_bytes(script.context, script.work, input, amount, whole, out);
     if (status == FVM_OK && !whole)
     {
         bytes.position += amount;
