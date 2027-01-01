@@ -1,6 +1,6 @@
 /* Copyright (c) 2027 bhgv
- * EN: Assemble large copied file replies without a single oversized channel record.
- * RU: Собирать большие копии файлов без одной чрезмерно большой записи канала.
+ * EN: Assemble copied file records once in the display owner.
+ * RU: Один раз собирать записи файла у владельца интерфейса.
  */
 package desktop {
 
@@ -9,10 +9,11 @@ package desktop {
     // RU: Передача файла одного поколения, которую читает только владелец интерфейса.
     public final class WorkspaceFileReply {
         private var blocks:* = []; // EN/RU: Held copied parts / принятые копии.
-        private var expected:Number = -1; // EN/RU: Counted UTF-16 length / длина UTF-16.
-        private var received:Number = 0; // EN/RU: Length accepted / принятая длина.
+        private var expected:Number = -1; // EN/RU: Expected record count / число записей.
+        private var received:Number = 0; // EN/RU: Accepted records / принятые записи.
         private var invalid:Boolean = false; // EN/RU: Sticky error / признак отказа.
-        private var remote:Number = -1; // EN/RU: Received record percentage / доля записей.
+        private var modelValid:Boolean = false; // EN/RU: First record success prefix / признак успеха.
+        private var ready:Boolean = false; // EN/RU: Complete counted stream / полный поток.
         private var painted:String = ""; // EN/RU: Last status / показанный статус.
         private var held:* = null; // EN/RU: Deferred model / отложенная модель.
         private var staged:Boolean = false; // EN/RU: Parse phase shown / фаза разбора показана.
@@ -26,7 +27,8 @@ package desktop {
             this.expected = -1;
             this.received = 0;
             this.invalid = false;
-            this.remote = -1;
+            this.ready = false;
+            this.modelValid = false;
             this.painted = "";
             this.held = null;
             this.staged = false;
@@ -64,10 +66,9 @@ package desktop {
         // EN: Show only observed progress. Unknown totals have no percentage.
         // RU: Показать фактический прогресс. Для неизвестной длины процента нет.
         public function paint(dialog:*,ru:Boolean):Boolean {
-            var fraction:Number = this.expected > 0 ? this.received/this.expected :
-                this.remote >= 0 ? this.remote/100 : -1;
-            var phase:String = this.expected > 0 ? (ru ? "Передача просмотрщику" : "Copying to viewer") :
-                this.remote >= 0 ? (ru ? "Получение записей" : "Receiving records") :
+            var fraction:Number = this.expected > 0 && !this.ready ? this.received/this.expected : -1;
+            var phase:String = this.ready ? (ru ? "Сборка снимка…" : "Assembling snapshot…") :
+                this.expected > 0 ? (ru ? "Получение записей просмотрщиком" : "Receiving records in viewer") :
                 (ru ? "Чтение файла (DisVM/VFS)…" : "Reading file (DisVM/VFS)…");
             if (fraction >= 0) {
                 phase += " · "+Math.floor(fraction*100)+"%";
@@ -81,11 +82,18 @@ package desktop {
         }
 
 
+        // EN: Check the prefix of the first record, not the assembled source.
+        // RU: Проверить признак первого сообщения, а не всего исходника.
+        public function modelOk():Boolean {
+            return this.modelValid;
+        }
+
+
         // EN: Poll at most eight local records per display turn. Return null while
         // waiting, "!" on missing/inconsistent data, or one complete snapshot.
         // RU: Опросить до восьми локальных записей за проход. Вернуть null во время
         // ожидания, "!" при ошибке либо один полный снимок.
-        public function receive(task:*,mailbox:*):* {
+        public function receive(task:*,mailbox:*,model:Boolean):* {
             var blocks:* = this.blocks;
             var data:String = "";
             if (this.held != null) {
@@ -95,22 +103,25 @@ package desktop {
             }
             for (var i:Number=0;i<8 && mailbox.pending()>0;i=i+1) {
                 data = mailbox.recv(1);
-                if (this.expected < 0 && blocks.length == 0 && data.length == 9 && data.charAt(0) == "^") {
-                    this.remote = Math.max(0,Math.min(100,Number("0x"+data.substr(1))));
-                    continue;
-                }
-                if (this.expected < 0 && blocks.length == 0 && data.charAt(0) == "@") {
-                    this.expected = Number("0x"+data.substr(1));
-                    if (data.length != 9 || !(this.expected > 0 && this.expected <= 2147483647)) {
+                if (this.expected < 0 && blocks.length == 0 && !this.invalid) {
+                    if (data.length == 9 && data.charAt(0) == "#") {
+                        this.expected = Number("0x"+data.substr(1));
+                    }
+                    if (!(this.expected > 0 && this.expected <= 2147483647)) {
                         this.invalid = true;
                     }
                 } else {
-                    if (this.expected < 0) {
-                        this.expected = data.length;
-                    }
-                    this.received = this.received+data.length;
+                    this.received = this.received+1;
                     if (this.received > this.expected) {
                         this.invalid = true;
+                    }
+                    if (model && this.received == 1) {
+                        this.modelValid = data.charAt(0) == "k";
+                        if (this.modelValid) {
+                            data = data.substr(1);
+                        } else {
+                            this.invalid = true;
+                        }
                     }
                     if (!this.invalid) {
                         blocks.push(data);
@@ -125,38 +136,13 @@ package desktop {
                 this.reset();
                 return "!";
             }
+            if (this.expected > 1 && !this.ready) {
+                this.ready = true;
+                return null;
+            }
             data = blocks.join("");
             this.blocks = [];
             return data;
-        }
-
-
-        // EN: Worker side; use one record for small replies, a counted block stream
-        // for large files. Closing the mailbox cancels a blocked obsolete transfer.
-        // RU: Сторона потока: одна запись для малых ответов, поток порций с длиной
-        // для больших файлов. Закрытие ящика отменяет устаревшую передачу.
-        public static function send(reply:*,data:String):void {
-            if (data.length <= 262144) {
-                reply.send(data);
-                return;
-            }
-            if (!reply.send("@"+SourceExchange.word(data.length))) {
-                return;
-            }
-            var end:Number = 0;
-            var code:Number = 0;
-            for (var i:Number=0;i<data.length;i=end) {
-                end = Math.min(i+262144,data.length);
-                if (end < data.length) {
-                    code = data.charCodeAt(end-1);
-                    if (code >= 55296 && code <= 56319) {
-                        end = end-1;
-                    }
-                }
-                if (!reply.send(data.substring(i,end))) {
-                    return;
-                }
-            }
         }
     }
 }

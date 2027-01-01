@@ -1,5 +1,7 @@
 # Большие Array.join / Large Array.join — v0.115
 
+**0.3073.** Counted string parts now append by bulk copy with geometric growth, retaining the exact per-byte work charge. The large-join test also checks 432 records of 65,536 bytes (27 MiB), including embedded NUL. / Строки с явной длиной теперь добавляются блочным копированием с геометрическим ростом и прежним учётом работы. Тест проверяет также 432 записи по 65 536 байт (27 МиБ), включая NUL.
+
 Сняты ограничения 65 536 элементов у собственного и заимствованного `join`.
 Размер фиксируется до преобразования разделителя; последующие чтения учитывают
 изменения прототипа из этого преобразования и наследуемые getter. Отверстия,

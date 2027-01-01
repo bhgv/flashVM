@@ -5,6 +5,7 @@
 #include "../capi/table_index_binding.hpp"
 #include "array_generic.hpp"
 #include "array_work.hpp"
+#include "array_join_bytes.hpp"
 #include "array_length.hpp"
 #include "array_splice_constants.h"
 #include "array_signed_constants.h"
@@ -1644,14 +1645,10 @@ FVM_Result run(FVM_Context *c,
             }
             if (i)
             {
-                for (size_t j = 0; j < fvm_string_size(separator); ++j)
+                r = fvm_array_join_append(work,bytes,separator);
+                if (r != FVM_OK)
                 {
-                    r = work.step();
-                    if (r != FVM_OK)
-                    {
-                        return r;
-                    }
-                    bytes.push_back(separator.string[j]);
+                    return r;
                 }
             }
             FVM_Value value;
@@ -1680,14 +1677,10 @@ FVM_Result run(FVM_Context *c,
                 {
                     return r;
                 }
-                for (size_t j = 0; j < fvm_string_size(text); ++j)
+                r = fvm_array_join_append(work,bytes,text);
+                if (r != FVM_OK)
                 {
-                    r = work.step();
-                    if (r != FVM_OK)
-                    {
-                        return r;
-                    }
-                    bytes.push_back(text.string[j]);
+                    return r;
                 }
             }
         }

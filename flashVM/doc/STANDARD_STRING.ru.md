@@ -1,5 +1,7 @@
 > Historical checkpoint. Актуальные изменения v0.13: [EN](STANDARD_OBJECTS.md), [RU](STANDARD_OBJECTS.ru.md).
 
+**0.3073.** Большие неизменяемые ASCII-операнды индексных операций String с примитивными аргументами используют байты WTF-8 с явной длиной и кэшированную длину UTF-16. Для charAt/charCodeAt, substring/substr/slice и indexOf/lastIndexOf не создаётся полный декодированный буфер единиц. Не-ASCII и аргументы с вызовом скрипта используют прежний путь. Семантика индексов ActionScript сохраняется. См. [буферы ресурсов с кодировкой и ленивую индексацию](STRING_ENCODING_STORAGE.ru.md).
+
 # Проверенный этап нативного String — v0.12
 
 Актуальные методы Unicode описаны на страницах [String.scalarCount](STRING_SCALAR_COUNT.ru.md)

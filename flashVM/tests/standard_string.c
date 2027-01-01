@@ -40,6 +40,59 @@ number(FVM_Context *c, FVM_Object *s, const char *method, unsigned int count, FV
 }
 
 
+/* EN: Exercise the original model-size ASCII buffer through public String
+ * methods, including embedded NUL, indices near the end and a long slice.
+ * RU: Проверить ASCII-строку размера модели через String: нулевой байт,
+ * индексы около конца, поиск и большой срез. */
+static void large_ascii(FVM_Context *c)
+{
+    size_t size = 27U * 1024U * 1024U + 17U;
+    char *bytes = (char *)malloc(size);
+    FVM_Value source, args[2], out;
+    FVM_Object *box = 0;
+    if (!bytes)
+    {
+        fprintf(stderr,"large ASCII test allocation failed\n");
+        exit(EXIT_FAILURE);
+    }
+    memset(bytes,'a',size);
+    bytes[0] = 'k';
+    bytes[size-5] = 0;
+    memcpy(bytes+size-4,"tail",4);
+    if (!(fvm_value_string_bytes(&source,bytes,size) == FVM_OK &&
+          fvm_construct(c,"String",1,&source,&box) == FVM_OK &&
+          fvm_gc_pin(c,box) == FVM_OK))
+    {
+        fprintf(stderr,"large ASCII String construction failed\n");
+        exit(EXIT_FAILURE);
+    }
+    free(bytes);
+    fvm_value_number(args,0);
+    text(c,box,"charAt",1,args,"k");
+    fvm_value_number(args,(double)(size-5));
+    number(c,box,"charCodeAt",1,args,0);
+    fvm_value_number(args,(double)(size-1));
+    text(c,box,"charAt",1,args,"l");
+    fvm_value_string(args,"tail");
+    fvm_value_number(args+1,(double)(size-10));
+    number(c,box,"indexOf",2,args,(double)(size-4));
+    number(c,box,"lastIndexOf",1,args,(double)(size-4));
+    fvm_value_number(args,(double)(size-4));
+    text(c,box,"substring",1,args,"tail");
+    fvm_value_number(args,1);
+    fvm_value_number(args+1,(double)size);
+    if (!(fvm_object_call(c,box,"substring",2,args,&out) == FVM_OK &&
+          out.type == FVM_VALUE_STRING && fvm_value_string_size(&out) == size-1 &&
+          out.string[0] == 'a' && out.string[size-6] == 0 &&
+          !memcmp(out.string+size-5,"tail",4)))
+    {
+        fprintf(stderr,"large ASCII substring changed counted bytes\n");
+        exit(EXIT_FAILURE);
+    }
+    fvm_gc_unpin(c,box);
+}
+
+
 int main(void)
 {
     FVM_Config cfg;
@@ -320,6 +373,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
+    large_ascii(c);
     fvm_value_undefined(&input);
     if (!(fvm_set_global(c, "String", &input) == FVM_OK))
     {

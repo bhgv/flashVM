@@ -422,11 +422,11 @@ package desktop {
             var dialog:* = this.view;
             var previousNotice:* = null;
             if (task != null) {
-                data = transfer.receive(task,mailbox);
+                data = transfer.receive(task,mailbox,job[0] && job.length == 6);
                 if (data == null) {
                     return job[0] && job.length == 6 && job[4] == this.epoch && transfer.paint(dialog,this.ru) ? 0 : 35;
                 }
-                if (job[0] && job.length == 6 && job[4] == this.epoch && data.charAt(0) == "k" && transfer.stage(data)) {
+                if (job[0] && job.length == 6 && job[4] == this.epoch && transfer.modelOk() && transfer.stage(data)) {
                     dialog.loading(-1,this.ru ? "Разбор и подготовка 3D…" : "Parsing and preparing 3D…");
                     return 0;
                 }
@@ -443,9 +443,9 @@ package desktop {
                         }
                         return 0;
                     }
-                    if (job[0] && data.charAt(0) == "k") {
+                    if (job[0] && transfer.modelOk()) {
                         previousNotice = this.notice;
-                        if (callback(job[1],data.substr(1))) {
+                        if (callback(job[1],data)) {
                             this.folder = this.parentPath(job[1]);
                             this.close();
                             this.closed = false;
@@ -472,11 +472,11 @@ package desktop {
                 }
                 this.queued = null;
                 transfer.reset();
-                mailbox = new Channel("local",1);
+                mailbox = new Channel("local",8);
                 this.mailbox = mailbox;
                 this.active = job;
                 this.task = WorkspaceFileJob.run(mailbox,job[0],job[3],job[2],
-                    this.lane + (this.operation == 0 ? 0 : 2),job[0] && job.length == 6);
+                    this.lane + (this.operation == 0 ? 0 : 2));
                 if (job[0] && job.length == 6 && transfer.paint(dialog,this.ru)) {
                     return 0;
                 }

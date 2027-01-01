@@ -81,6 +81,9 @@ FVM_Result indexed_receiver(FVM_Context *context, FVM_Object *self, unsigned cou
 }
 
 
+#include "string_large_index.inc"
+
+
 /* EN: Report the UTF-16 length of boxed self on c, ignoring the argument list.
  * RU: Вернуть длину UTF-16 строки self в c. Список аргументов не используется. */
 FVM_Result length(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
@@ -115,13 +118,12 @@ character(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value 
     /* Initialization / Инициализация локального состояния. */
     FVM_ExecutionWorkScope work(c, c->swf_loaded);
     Units storage;
-    const Units *view = &storage;
-    FVM_Result result = indexed_receiver(c, self, count, args, 1, storage, view);
+    IndexedText units;
+    FVM_Result result = units.read(c,self,count,args,1,storage);
     if (result != FVM_OK)
     {
         return result;
     }
-    const Units &units = *view;
     double index = 0;
     result = argument(c, count, args, 0, 0, index);
     if (result != FVM_OK)
@@ -154,7 +156,7 @@ character(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value 
         fvm_value_number(out, units[i]);
         return FVM_OK;
     }
-    return encode(c, units, i, i + 1, out, &work);
+    return units.slice(c,i,i+1,out,work);
 }
 
 
@@ -191,13 +193,12 @@ portion(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value *a
     /* Keep receiver and argument callbacks inside the same loaded execution budget. */
     FVM_ExecutionWorkScope work(c, c->swf_loaded);
     Units storage;
-    const Units *view = &storage;
-    FVM_Result result = indexed_receiver(c, self, count, args, 2, storage, view);
+    IndexedText units;
+    FVM_Result result = units.read(c,self,count,args,2,storage);
     if (result != FVM_OK)
     {
         return result;
     }
-    const Units &units = *view;
     double first = 0, last = 0;
     result = argument(c, count, args, 0, 0, first);
     if (result != FVM_OK)
@@ -230,7 +231,7 @@ portion(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value *a
     {
         end = start;
     }
-    return encode(c, units, start, end, out, &work);
+    return units.slice(c,start,end,out,work);
 }
 
 
@@ -270,13 +271,12 @@ search(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value *ar
     /* Initialization / Инициализация локального состояния. */
     FVM_ExecutionWorkScope work(c, c->swf_loaded);
     Units storage, needle;
-    const Units *view = &storage;
-    FVM_Result result = indexed_receiver(c, self, count, args, 2, storage, view);
+    IndexedText haystack;
+    FVM_Result result = haystack.read(c,self,count,args,2,storage);
     if (result != FVM_OK)
     {
         return result;
     }
-    const Units &haystack = *view;
     /* Unlike portions, missing search arguments are checked after receiver coercion. */
     if (c->swf_loaded && !count)
     {

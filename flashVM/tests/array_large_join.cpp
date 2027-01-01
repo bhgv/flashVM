@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "flashvm/standard.h"
 #include "flashvm/function.h"
+#include "flashvm/gc.h"
 #include "flashvm/property.h"
 #include "flashvm/table.h"
 #include "flashvm/transfer.h"
@@ -256,6 +257,47 @@ int main()
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
+    }
+    /* EN: Exercise 27 MiB snapshots assembled from 64 KiB counted records.
+     * RU: Сборка снимка 27 МиБ из записей по 64 КиБ с явной длиной. */
+    {
+        const unsigned int count = 432, chunk = 65536;
+        char *data = new char[chunk];
+        std::memset(data,'a',chunk);
+        data[0] = 'k';
+        data[chunk-1] = 0;
+        FVM_Object *records = 0;
+        fvm_value_number(&v,count);
+        if (fvm_construct(c,"Array",1,&v,&records) != FVM_OK ||
+            fvm_gc_pin(c,records) != FVM_OK ||
+            fvm_value_string_bytes(&v,data,chunk) != FVM_OK)
+        {
+            return 1;
+        }
+        for (unsigned int j=0;j<count;++j)
+        {
+            if (fvm_table_set_index(c,records,j,&v) != FVM_OK)
+            {
+                return 1;
+            }
+        }
+        fvm_value_string(&v,"");
+        if (fvm_object_call(c,records,"join",1,&v,&out) != FVM_OK ||
+            fvm_string_size(out) != static_cast<size_t>(count)*chunk)
+        {
+            fprintf(stderr,"large counted record join failed\n");
+            return 1;
+        }
+        for (unsigned int j=0;j<count;++j)
+        {
+            if (std::memcmp(data,out.string+static_cast<size_t>(j)*chunk,chunk))
+            {
+                fprintf(stderr,"large counted record join changed bytes\n");
+                return 1;
+            }
+        }
+        fvm_gc_unpin(c,records);
+        delete[] data;
     }
     fvm_context_destroy(c);
     fvm_runtime_destroy(rt);

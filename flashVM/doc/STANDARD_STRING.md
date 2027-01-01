@@ -1,5 +1,7 @@
 > Historical checkpoint. Актуальные изменения v0.13: [EN](STANDARD_OBJECTS.md), [RU](STANDARD_OBJECTS.ru.md).
 
+**0.3073.** Large immutable ASCII operands of indexed String operations with primitive arguments reuse their counted WTF-8 bytes with the cached UTF-16 length metadata. No whole decoded unit buffer is needed for charAt/charCodeAt, substring/substr/slice or indexOf/lastIndexOf. Non-ASCII and script-coercing arguments retain the previous semantic path. This is a storage optimization, not a change to ActionScript UTF-16 indexing. See [encoded resource buffers and lazy indexing](STRING_ENCODING_STORAGE.md).
+
 # Native String checkpoint — v0.12
 
 Current Unicode helpers are documented under [String.scalarCount](STRING_SCALAR_COUNT.md)

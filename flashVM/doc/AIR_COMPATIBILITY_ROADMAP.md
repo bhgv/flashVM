@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3073 · R53–R55 follow-up.** [Encoded resource buffers and lazy String indexing](STRING_ENCODING_STORAGE.md): retain raw input bytes, encoding metadata and lazy access; keep AS index semantics and reuse existing ByteArray/VFS/UniBus. This gate remains open.
+
 **0.3068 · R54.** [Byte-triggered additional UniBus lanes](../../lib/styxrpc/MESSAGE_LANES.md). Encoded bytes, backlog, age and RTT select adaptive lanes. The existing [64-bit byte stream](../../lib/styxrpc/BULK_CONTROL.md) remains the data plane for logical payloads with 64-bit lengths; the ordinary IDE model and named Channel path must automatically select it. No fixed 16 MiB logical transfer ceiling; session memory, in-flight buffering, address space and destination resources are separate admission concerns.
 
 **0.3055 · R55.** [Generate Perlin textures in FRE](FRECALLOBJECTMETHOD.md). AS3 and native callers share octave offsets and reuse the grayscale gradient for all three color channels.
