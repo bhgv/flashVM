@@ -142,7 +142,10 @@ package desktop {
         // EN: Return the ordered full-text search shards, or an empty list for older packages.
         // RU: Вернуть список частей полнотекстового индекса либо пустой список старой поставки.
         public function globalIndexes(port:*, locale:Number):* {
-            var text:String = this.readText(port, locale == 0 ? "search/global-en.tsv" : "search/global-ru.tsv");
+            var text:String = this.readText(port, locale == 0 ? "search/quick-en.tsv" : "search/quick-ru.tsv");
+            if (text == "") {
+                text = this.readText(port, locale == 0 ? "search/global-en.tsv" : "search/global-ru.tsv");
+            }
             var list:* = text.split("\n");
             if (list.length > 0 && list[list.length - 1] == "") {
                 list.pop();

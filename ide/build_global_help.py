@@ -265,6 +265,34 @@ def write_component(write, group, items, locale):
         write(address(directory), article, "global-" + group.lower())
 
 
+# EN: Pack complete UTF-8 rows into bounded files and preserve catalog order.
+# RU: Уложить целые строки UTF-8 в файлы ограниченного размера в порядке каталога.
+def write_search_parts(write, prefix, rows):
+    names = []
+    current = []
+    size = 0
+
+    # EN: Publish one nonempty part through the original help volume owner.
+    # RU: Передать непустую часть штатному владельцу тома справки.
+    def emit():
+        name = f"search/{prefix}-{len(names):03d}.tsv"
+        write(name, "".join(current), "global-search")
+        names.append(name)
+
+    for line in rows:
+        length = len(line.encode("utf-8"))
+        if length > MAX_SHARD:
+            raise ValueError("global search row exceeds VFS shard bound")
+        if current and size + length > MAX_SHARD:
+            emit()
+            current, size = [], 0
+        current.append(line)
+        size += length
+    if current:
+        emit()
+    return names
+
+
 # EN: Build offline pages, bilingual TOCs and byte-bounded full-text search shards.
 # RU: Собрать автономные статьи, двуязычные оглавления и ограниченные по размеру индексы.
 def write_global(write, write_figure, known=(), root=ROOT, editable=None):
@@ -342,25 +370,12 @@ def write_global(write, write_figure, known=(), root=ROOT, editable=None):
             index += f"- [{names[lang]} ({len(items)})](global/{locale}/index-{group}.md)\n"
             write_component(write, group, items, locale)
         write(f"global/{locale}/index.md", index, "global-reference")
-        chunks = []
-        current = []
-        size = 0
-        for line in searches[locale]:
-            length = len(line.encode("utf-8"))
-            if current and size + length > MAX_SHARD:
-                chunks.append("".join(current))
-                current, size = [], 0
-            if length > MAX_SHARD:
-                raise ValueError("global search row exceeds VFS shard bound")
-            current.append(line)
-            size += length
-        if current:
-            chunks.append("".join(current))
-        names = []
-        for number, content in enumerate(chunks):
-            name = f"search/global-{locale}-{number:03d}.tsv"
-            write(name, content, "global-search")
-            names.append(name)
+        names = write_search_parts(write, "global-" + locale, searches[locale])
+        # EN: The AS3 reader can show title hits before scanning the full texts.
+        # RU: Ридер AS3 может показать заголовки до обхода полных текстов.
+        titles = (row(*line.split("\t", 2)[:2], "", "") for line in searches[locale])
+        early = write_search_parts(write, "titles-" + locale, titles)
+        write(f"search/quick-{locale}.tsv", "\n".join(early + names) + "\n")
         write(f"search/global-{locale}.tsv", "\n".join(names) + "\n")
         write(f"index/global-{locale}.tsv", "".join(compact[locale]))
     write("global/sources.tsv", "".join(records), "global-reference")

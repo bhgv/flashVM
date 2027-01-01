@@ -155,7 +155,7 @@ static void lesson(SDL_Renderer *renderer)
     else if (phase == 1 && pixel(renderer, 950, 378) == 0xffd488)
     {
         ++phase;
-        click(870, 378);
+        click_tutorials();
     }
     else if (phase == 2 && pixel(renderer, 183, 125) == 0xffffff)
     {

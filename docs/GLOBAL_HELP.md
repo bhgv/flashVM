@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3044 · IDE.** [Open project help from the tutorial index](../ide/GLOBAL-HELP-FORMATS.md). The AS3 reader looks up the installed contents by key. Title hits appear while the full-text search continues.
+
 **0.3043 · R55.** [Compare bitmaps inside a native extension](../flashVM/doc/FRECALLOBJECTMETHOD.md). AS3 and FRE share the difference scan. Equal blocks skip pixel arithmetic and only changed images need an output raster.
 
 **0.3042 · R23 / R47.** [Portable signed 32-bit bounds](../flashVM/doc/AVM2_BYTE_ARRAY_ATOMIC_LENGTH.md). ByteArray CAS, AMD64 immediate selection and the StyxRPC adapters use the shared integer bounds even when strict C++98 headers omit C99 limit macros.

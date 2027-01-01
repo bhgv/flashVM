@@ -131,77 +131,69 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
             exit(2);
         }
     }
-    if (phase == 0 && (pixel(renderer, 251, 112) == 0xf6f8fc || pixel(renderer, 251, 112) == 0xf2f3f1))
+    if (phase == 0 && source_visible(renderer, 300, 23))
     {
         click(970, 378);
     }
     else if (phase == 1 && pixel(renderer, 950, 378) == 0xffd488)
     {
-        click(870, 410);
+        click_tutorials();
     }
     else if (phase == 2 && pixel(renderer, 183, 125) == 0xffffff)
     {
-        click(747, 505);
+        click(500, 152); /* Global help / Глобальная справка. */
     }
     else if (phase == 3 && pixel(renderer, 183, 125) == 0xffffff)
     {
-        click(265, 230);
-    }
-    else if (phase == 4 && pixel(renderer, 183, 125) == 0xffffff)
-    {
-        click(265, 194);
-    }
-    else if (phase == 5 && pixel(renderer, 183, 125) == 0xffffff)
-    {
         click(310, 152);
     }
-    else if (phase == 6 && pixel(renderer, 690, 183) == 0xf6f9fc)
+    else if (phase == 4 && pixel(renderer, 690, 183) == 0xf6f9fc)
     {
         click(253, 189);
         type_text("Help project import acceptance");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
     }
-    else if (phase == 7 && pixel(renderer, 713, 220) == 0xf6f9fc)
+    else if (phase == 5 && pixel(renderer, 713, 220) == 0xf6f9fc)
     {
         click(232, 224);
+    }
+    else if (phase == 6 && pixel(renderer, 183, 125) == 0xffffff)
+    {
+        copy_reader();
+    }
+    else if (phase == 7 && copied("Help project import acceptance"))
+    {
+        click(236, 350); /* ProgressDemo.as3. */
     }
     else if (phase == 8 && pixel(renderer, 183, 125) == 0xffffff)
     {
         copy_reader();
     }
-    else if (phase == 9 && copied("Help project import acceptance"))
+    else if (phase == 9 && copied("Open complete project") && copied("model/nextStep.as3"))
     {
-        click(236, 350); /* ProgressDemo.as3. */
+        resize_reader(785, 522, 80, 48);
     }
-    else if (phase == 10 && pixel(renderer, 183, 125) == 0xffffff)
+    else if (phase == 10 && pixel(renderer, 843, 533) == 0xffffff)
     {
         copy_reader();
     }
     else if (phase == 11 && copied("Open complete project") && copied("model/nextStep.as3"))
     {
-        resize_reader(785, 522, 80, 48);
-    }
-    else if (phase == 12 && pixel(renderer, 843, 533) == 0xffffff)
-    {
-        copy_reader();
-    }
-    else if (phase == 13 && copied("Open complete project") && copied("model/nextStep.as3"))
-    {
         puts("PASS AS3 help reader resized without losing the article");
         resize_reader(865, 570, -80, -48);
     }
-    else if (phase == 14 && pixel(renderer, 843, 533) != 0xffffff &&
+    else if (phase == 12 && pixel(renderer, 843, 533) != 0xffffff &&
         link_row(renderer, 2, &x, &y))
     {
         click(x, y);
     }
-    else if (phase == 15 && getenv("FVM_HELP_ENTRY") != NULL && !access(getenv("FVM_HELP_ENTRY"), F_OK))
+    else if (phase == 13 && getenv("FVM_HELP_ENTRY") != NULL && !access(getenv("FVM_HELP_ENTRY"), F_OK))
     {
         /* The article's left header remains available even when the editor covers its body. */
         click(184, 77);
         copy_reader();
     }
-    else if (phase == 16 && copied("Open complete project") && copied("model/nextStep.as3"))
+    else if (phase == 14 && copied("Open complete project") && copied("model/nextStep.as3"))
     {
         puts("PASS AS3 help reader remains open after example import");
         puts("PASS AS3 help project import");

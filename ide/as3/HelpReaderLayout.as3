@@ -6,6 +6,16 @@ package desktop {
     public final class HelpReaderLayout {
 
 
+        // EN: Mark the active language while searching without changing desktop preferences.
+        // RU: Отметить активный язык поиска без изменения настроек рабочего стола.
+        public static function selectLanguages(bar:*, locale:Number):void {
+            var english:* = bar[1];
+            var russian:* = bar[2];
+            english.showSelection(locale == 0);
+            russian.showSelection(locale != 0);
+        }
+
+
         // EN: Borrow the reader and its controls; resize without recreating a document or search.
         // Width and height are logical body pixels, clamped by the auxiliary window owner.
         // RU: Заимствовать ридер и контролы; изменить размер без переоткрытия статьи и поиска.

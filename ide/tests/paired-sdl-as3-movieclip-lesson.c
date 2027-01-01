@@ -85,44 +85,49 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     else if (phase == 1 && pixel(renderer, 950, 378) == 0xffd488)
     {
         ++phase;
-        click(870, 410);
+        click_tutorials();
     }
     else if (phase == 2 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
-        click(265, 443);
+        click(747, 505); /* Second section page / Вторая страница разделов. */
     }
     else if (phase == 3 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
-        click(265, 410);
+        click(265, 410); /* Library / Библиотека. */
     }
     else if (phase == 4 && pixel(renderer, 183, 125) == 0xffffff)
     {
         ++phase;
+        click(265, 410);
+    }
+    else if (phase == 5 && pixel(renderer, 183, 125) == 0xffffff)
+    {
+        ++phase;
         copy_page();
     }
-    else if (phase == 5 && copied("this._rotation = 30;", "this.rotation = 30;") &&
+    else if (phase == 6 && copied("this._rotation = 30;", "this.rotation = 30;") &&
              copied("1.", "2.") && copied("trace(\"MovieClip AS2: 30\");", "trace(\"MovieClip AS3: 30\");"))
     {
         ++phase;
         click(747, 505);
         copy_page();
     }
-    else if (phase == 6 && copied("3.", "4.") && copied("Movie Preview", "Output") && first_link(renderer, &x, &y))
+    else if (phase == 7 && copied("3.", "4.") && copied("Movie Preview", "Output") && first_link(renderer, &x, &y))
     {
         ++phase;
         click(x, y);
         copy_page();
     }
-    else if (phase == 6 && turns < 3 &&
+    else if (phase == 7 && turns < 3 &&
              (copied("1.", "2.") || copied("3.", "4.")))
     {
         ++turns;
         click(747, 505);
         copy_page();
     }
-    else if (phase == 7 && (copied("Рисунок, код и ID MovieClip", "MovieClip1") ||
+    else if (phase == 8 && (copied("Рисунок, код и ID MovieClip", "MovieClip1") ||
                             copied("MovieClip artwork, code and linkage", "MovieClip1")))
     {
         ++phase;

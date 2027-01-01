@@ -249,7 +249,9 @@ package desktop {
                     }
                     this.task = HelpSearch.find(text, this.searched);
                     status.text = this.locale == 0 ? "Searching all project documents…" : "Поиск по всем документам проекта…";
-                    return 45;
+                    // EN: Paint new matches now. The next turn polls the remaining text.
+                    // RU: Сразу показать совпадения. Следующий такт опросит поиск по остальному тексту.
+                    return result.value.length > 0 ? 0 : 45;
                 }
                 this.rows = this.accumulated;
                 this.paint();

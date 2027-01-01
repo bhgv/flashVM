@@ -114,67 +114,71 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     else if (phase == 1 && pixel(renderer, 950, 378) == 0xffd488)
     {
-        click(870, 410);
+        click_tutorials();
     }
     else if (phase == 2 && pixel(renderer, 183, 125) == 0xffffff)
     {
-        click(747, 505);
+        click(500, 152); /* Global help / Глобальная справка. */
     }
     else if (phase == 3 && pixel(renderer, 183, 125) == 0xffffff)
     {
-        click(265, 230);
+        copy_reader();
     }
-    else if (phase == 4 && pixel(renderer, 183, 125) == 0xffffff)
+    else if (phase == 4 && copied("FlashVM global help"))
     {
-        click(265, 194);
+        click(210, 152); /* Back to the section / Назад к разделу. */
     }
     else if (phase == 5 && pixel(renderer, 183, 125) == 0xffffff)
     {
+        click(265, 194);
+    }
+    else if (phase == 6 && pixel(renderer, 183, 125) == 0xffffff)
+    {
         copy_reader();
     }
-    else if (phase == 6 && copied("FlashVM global help") && link_row(renderer, 1, &x, &y))
+    else if (phase == 7 && copied("FlashVM global help") && link_row(renderer, 1, &x, &y))
     {
         click(x, y);
     }
-    else if (phase == 7 && pixel(renderer, 183, 125) == 0xffffff)
+    else if (phase == 8 && pixel(renderer, 183, 125) == 0xffffff)
     {
         copy_reader();
     }
-    else if (phase == 8 && copied("Глобальная справка FlashVM"))
+    else if (phase == 9 && copied("Глобальная справка FlashVM"))
     {
         click(680, 150);
     }
-    else if (phase == 9 && pixel(renderer, 183, 125) == 0xffffff)
+    else if (phase == 10 && pixel(renderer, 183, 125) == 0xffffff)
     {
         copy_reader();
     }
-    else if (phase == 10 && copied("FlashVM global help") && link_row(renderer, 2, &x, &y))
+    else if (phase == 11 && copied("FlashVM global help") && link_row(renderer, 2, &x, &y))
     {
         click(x, y);
     }
-    else if (phase == 11 && pixel(renderer, 183, 125) == 0xffffff)
+    else if (phase == 12 && pixel(renderer, 183, 125) == 0xffffff)
     {
         copy_reader();
     }
-    else if (phase == 12 && copied("Workspace and installation"))
+    else if (phase == 13 && copied("Workspace and installation"))
     {
         click(310, 152);
     }
-    else if (phase == 13 && pixel(renderer, 690, 183) == 0xf6f9fc)
+    else if (phase == 14 && pixel(renderer, 690, 183) == 0xf6f9fc)
     {
         click(253, 189);
         type_text("Machine-level FIR for NC64 Dis");
         chord(SDLK_RETURN, SDL_SCANCODE_RETURN, KMOD_NONE);
     }
-    else if (phase == 14 && pixel(renderer, 713, 220) == 0xf6f9fc)
+    else if (phase == 15 && pixel(renderer, 713, 220) == 0xf6f9fc)
     {
         click(232, 224);
     }
-    else if (phase == 15 && pixel(renderer, 183, 125) == 0xffffff)
+    else if (phase == 16 && pixel(renderer, 183, 125) == 0xffffff)
     {
         copy_reader();
     }
-    else if (phase == 16 && copied("Machine-level FIR for NC64 Dis"))
+    else if (phase == 17 && copied("Machine-level FIR for NC64 Dis"))
     {
         puts("PASS AS3 global help: contents, local links, Russian/English and FIR search");
         fflush(stdout);

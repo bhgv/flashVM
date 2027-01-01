@@ -4,6 +4,8 @@
 
 ## Reading and searching
 
+- In the AS3 desktop, choose **Help → Tutorials → Global help**. The reader opens the installed table of contents in the selected language. **Back** returns to the global reference section. The shortcut is available when the catalog contains the `global-index` entry. It uses the same window and leaves article space available for running and editing examples.
+- **Search help** looks through the language reference and lessons, then project titles and complete articles. Open a match while the search is running or wait for the remaining results. The list can change order as better matches arrive. The reader keeps at most 48 distinct targets and gives exact titles precedence. The AS3 queue in `search/quick-{en,ru}.tsv` lists title parts followed by the original full-text parts. Older packages use `search/global-{en,ru}.tsv` directly.
 - The localized global table of contents includes Markdown/RST, HTML documentation,
   plain text manuals and licenses, documentation CSV/JSONL inventories, man source,
   PDF text projections and recoverable CHM topics.

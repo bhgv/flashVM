@@ -123,6 +123,8 @@ def check(directory, require_translations=False):
                archive.read("catalog/as3.tsv").decode().splitlines())}
         shards = {locale: archive.read(f"search/global-{locale}.tsv").decode().splitlines()
                   for locale in ("en", "ru")}
+        quick = {locale: archive.read(f"search/quick-{locale}.tsv").decode().splitlines()
+                 for locale in ("en", "ru")}
     volumes = {name: ZipFile(directory / (name + ".zip")) for name in set(locations.values())}
 
     # EN: Read a checked location without trusting a filename from the document itself.
@@ -239,6 +241,18 @@ def check(directory, require_translations=False):
         if expected_pages - visited:
             raise RuntimeError(f"unreachable documentation pages: {len(expected_pages - visited)}")
         for locale, names in shards.items():
+            # EN: The optional AS3 pass must not omit, reorder or replace full-text parts.
+            # RU: Первый проход AS3 не должен пропускать, переставлять или заменять полные тексты.
+            order = quick[locale]
+            if not names or len(order) <= len(names) or order[-len(names):] != names:
+                raise RuntimeError(f"incomplete {locale} search queue")
+            titles = []
+            for name in order[:-len(names)]:
+                text = read(name)
+                if not text or len(text.encode()) > MAX_SHARD:
+                    raise RuntimeError(f"invalid title index: {name}")
+                titles.extend(text.splitlines())
+            expected_titles = []
             covered = set()
             for name in names:
                 text = read(name)
@@ -246,9 +260,12 @@ def check(directory, require_translations=False):
                     raise RuntimeError(f"oversized full-text search index: {name}")
                 for line in text.splitlines():
                     title, path, source, body = line.split("\t")
+                    expected_titles.append(f"{title}\t{path}\t\t")
                     if path not in locations:
                         raise RuntimeError(f"unresolvable search result: {path}")
                     covered.add(source.split(" ", 1)[0])
+            if titles != expected_titles:
+                raise RuntimeError(f"incorrect {locale} titles or result targets")
             expected_sources = {row[0] for row in rows if row[2] == locale}
             if covered != expected_sources:
                 raise RuntimeError(f"incomplete {locale} project search")

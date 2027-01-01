@@ -1,5 +1,7 @@
 # Component limit register
 
+[AS3 project help](../ide/GLOBAL-HELP-FORMATS.md) uses the [same 2 MiB file limit](../ide/build_global_help.py) for title and full-text search parts. The packer starts a new part before an entire UTF-8 row would cross the boundary. An oversized single row stops the build. [HelpSearch](../ide/as3/HelpSearch.as3) merges results by target path and retains up to 48 per query. Refine the query to narrow the results.
+
 [Bitmap comparison](../flashVM/src/avm2/bitmap_compare.cpp) charges a work step per started 4096-byte block, including identical blocks. Identity and size mismatch need no scan. The [FRE adapter](../flashVM/src/capi/fre_bitmap_compare.inc) charges one value for a number or two values plus four bytes per pixel for an image. The scratch buffer moves into the returned object. [Tests](../flashVM/tests/fre_bitmap_compare.inc) check 1025 pixels, exact budgets, a missing byte and interruption after the first block. Failure preserves both inputs and the prior result token.
 
 The [CTest time budget](../flashVM/cmake/tests/ProgramProperties.cmake) for the AVM2 register tests `borrows`, `objects` and `checkpoints` is 180 seconds per process. These tests run full work cutoffs or a 512 × 512 loop under debugger observation in unoptimized builds. A timeout fails that test. VM instruction budgets and debugger stop counts are unchanged.

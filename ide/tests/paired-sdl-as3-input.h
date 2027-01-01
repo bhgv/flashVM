@@ -51,6 +51,14 @@ static void click(int x, int y)
 }
 
 
+/* EN: Select Tutorials from the open Help shelf at the default desktop size.
+ * RU: Выбрать уроки из раскрытого меню справки при штатном размере рабочего стола. */
+static void click_tutorials(void)
+{
+    click(870, 378);
+}
+
+
 /* EN: Open a context menu through the native secondary button.
  * RU: Открыть контекстное меню штатной правой кнопкой мыши. */
 static void context_click(int x, int y)
