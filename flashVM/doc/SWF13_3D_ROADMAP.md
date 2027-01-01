@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3059 · IDE.** [Saving frame scripts after Debug](../../ide/as3/MEASURE.md). The SDL replay now selects Save in the Files menu and verifies the AS1 or AS3 edit alongside the other two scripts.
+
 **0.3058 · R17.** [Reuse direct presentation checks on repeated frames](MODEL_TEXTURE.md). The AS3 viewer skips projection for an unchanged pose. Test automatic renderer selection and hardware-only acceptance separately.
 
 **0.3056 · R04–R05.** [Projective raster tests from SWF 10 through 43](AVM2_SPATIAL_RENDER.md). The native compiler builds three camera scenes for every Player version in the range. SWF 9 must reject GraphicsPathCommand before trace.

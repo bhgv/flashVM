@@ -1,5 +1,7 @@
 # Compare installed DesktopIDE packages
 
+**0.3059.** Run [check_as3_bound_debug.py](../tests/check_as3_bound_debug.py) with `--timeline` to edit and debug frame 2 of Scene.svg in AS1 and AS3. The [SDL replay](../tests/paired-sdl-as3-bound-debug.c) selects Save between SVG and Save As. The test reads the saved file and checks the exact source on frames 2, 3 and 4 in both VM modes. Selecting SVG here creates a blank document and leaves Scene.svg unchanged.
+
 **0.3052.** Run the [SDL scenarios](../tests/check_as3_desktop_camera.py) `text-scroll` and `text-scroll-mdi` against the same installed AS3 desktop. The [wheel and drag test](../tests/paired-sdl-as3-text-scroll.c) uses the rails inside the source viewport, above Run and Debug. Keep Dis paused while checking both axes. The [source-gutter replay](../tests/paired-sdl-as3-source-gutter.c) checks the copied text and visible number ink in the same frame before selecting a line. An idle editor can stop presenting immediately after Copy.
 
 [Русский](MEASURE.ru.md) · [Roadmap](ROADMAP.md)

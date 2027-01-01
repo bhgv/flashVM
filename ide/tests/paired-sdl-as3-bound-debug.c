@@ -236,7 +236,9 @@ static void advance(SDL_Renderer *renderer)
     }
     else if (phase == 41 && pixel(renderer, 765, 257) == 0x252b2e)
     {
-        click(792, 85);
+        /* EN: Save is the middle button between SVG and Save As.
+         * RU: Сохранение находится между SVG и «Сохранить как». */
+        click(847, 85);
     }
     else if (phase == 42 && timeline_saved(as1))
     {

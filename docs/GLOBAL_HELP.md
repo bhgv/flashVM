@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3059 · IDE.** [Saving frame scripts after Debug](../ide/as3/MEASURE.md). The SDL replay now selects Save in the Files menu and verifies the AS1 or AS3 edit alongside the other two scripts.
+
 **0.3058 · R17.** [Reuse direct presentation checks on repeated frames](../flashVM/doc/MODEL_TEXTURE.md). The AS3 viewer skips projection for an unchanged pose. Test automatic renderer selection and hardware-only acceptance separately.
 
 **0.3057 · x64.** [Loop exits into Graphics](../flashVM/doc/REGISTER_JIT_ROADMAP.md) and [tab timings](../ide/as3/MEASURE.md). In [Steps.as3](../ide/DEBUGGER.md) a step at line 26 goes straight to 29 when total = 3.
