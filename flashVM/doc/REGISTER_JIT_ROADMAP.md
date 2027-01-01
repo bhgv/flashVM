@@ -13,10 +13,9 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3000
+## Remaining work after v0.3003
 
 1. Extend Linux x64 coverage from verified regions to full hot methods.
-   Extend scalar general loops with native re-entry after a budget checkpoint.
    Extend full-method regions to effectful operations and dynamic fallbacks.
    Extend guarded numeric calls
    to more receiver shapes and effectful callees. Track live values and
@@ -1418,6 +1417,61 @@ Across 121 pairs of fresh processes, median thread CPU for compiling
 register regions of `fold` rose from 0.211 to 0.310 ms.
 
 [AS3 source tab replay](../../ide/as3/MEASURE.md#general-x64-loops-in-the-as3-tab-replay)
+
+### v0.3003. Native re-entry after x64 loop checkpoints
+
+The register compiler adds an entry route from the native prologue to
+each backward destination. One invocation keeps its scalar transfer
+cells across all native passages. The first entry validates its inputs.
+Subsequent entries reload the live local homes and enter the block
+identified by the previous passage. Each block charges the original ABC
+work. The passage remains bounded by 4096 guest instructions.
+
+On suspension the leaf synchronizes executed writes to the original
+activation before polling the worker, collector and debugger. When the
+next passage fails admission or an observer requests ordinary execution,
+dispatch resumes before the saved ABC instruction. A failed admission
+charges no guest work. The original source-debug path can inspect the
+real activation.
+
+The strict tests cover two different backward destinations, a retained
+Boolean, exact cutoff after a full passage, cancellation at the second
+native checkpoint, and a pause followed by an ABC step. The longer
+compiler test checks a trace result of 154525 and 2,028,104 guest
+instructions. A gate probe saw all 33 calls including warmup return
+through their initial native gate, with up to 62,510 guest instructions
+executed during one gate call.
+
+[Entry routes](../src/avm2/register_jit/register_flow_x64.cpp) · [Passage runtime](../src/avm2/register_jit/register_loop_resume.inc) · [Continuation tests](../tests/avm2_register_general_returns.inc)
+
+The AS3 workload repeatedly calls a scalar method long enough to execute
+several native passages per call. Build and run it from the repository root.
+
+```sh
+mkdir -p out
+disvm_native_as3_movie out/LongGeneralLoopReturns.swf flashVM/tests/fixtures/avm2/register_general_loops/LongGeneralLoopReturns.as3
+disvm_native_as3_movie out/GeneralLoopReturns.swf flashVM/tests/fixtures/avm2/register_general_loops/GeneralLoopReturns.as3
+flashvm_tests_avm2_register_callee_bounds --benchmark-long-general-loops-swf out/LongGeneralLoopReturns.swf
+flashvm_tests_avm2_register_callee_bounds --benchmark-general-loops-swf out/GeneralLoopReturns.swf
+```
+
+The Release series on Linux x86‑64 compared against v0.3000. The order
+of the two builds alternated. Each build and mode provided a median of
+seven warm runs checked for trace and guest work.
+
+| Workload | Pairs | Interpreter, ms | Stack JIT, ms | x64 before → after, ms | x64 vs interpreter / stack | Paired x64 ratio | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `LongGeneralLoopReturns.swf`, 32 calls | 181 | 74.294 | 66.283 | 21.727 → 2.100 | 35.39× / 31.57× | 9.662× | 181/181 |
+| `GeneralLoopReturns.swf`, 3000 calls | 141 | 92.383 | 88.054 | 12.238 → 11.979 | 7.71× / 7.35× | 1.003× | 71/141 |
+
+Register-region entries including warmup fell from 72,393 to 614 in
+the long workload and from 13,001 to 12,011 in the control.
+
+Across 121 pairs of fresh processes, median thread CPU for building
+the long workload's `fold` regions was 0.506 → 0.503 ms. The median
+of the paired before/after ratios was 0.973×.
+
+[AS3 source tab replay](../../ide/as3/MEASURE.md#native-loop-re-entry-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

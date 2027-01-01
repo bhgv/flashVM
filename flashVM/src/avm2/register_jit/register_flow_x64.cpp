@@ -93,6 +93,27 @@ Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
         const unsigned char save[] = {0x55, 0x31, 0xed}; /* push rbp; xor ebp,ebp */
         append(bytes_, save);
     }
+    if (loop.sliced)
+    {
+        /* EN: RCX is the native continuation marker. Its zero value starts
+         * the method at the original entry after loading the transfer cells.
+         * RU: RCX хранит машинную метку продолжения. Ноль запускает метод
+         * с исходного входа после загрузки ячеек переноса. */
+        const unsigned char initial[] = {0x85, 0xc9}; /* test ecx,ecx */
+        append(bytes_, initial);
+        connect(conditional(bytes_, 0x84), 0);
+        for (size_t i = 0; i < loop.slices.size(); ++i)
+        {
+            if (loop.slices[i].work)
+            {
+                const unsigned char compare[] = {0x81, 0xf9}; /* cmp ecx,imm32 */
+                append(bytes_, compare);
+                word(bytes_, loop.slices[i].pc + 2);
+                connect(conditional(bytes_, 0x84), i);
+            }
+        }
+        connect(jump(bytes_), loop.blocks.size() + 2);
+    }
 }
 
 /* EN: Write one Boolean byte to the transfer cell at offset from rdi.

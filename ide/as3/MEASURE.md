@@ -1555,6 +1555,41 @@ captures and acceptances on both builds.
 
 [Tab phase boundaries](../../flashVM/src/styxrpc/player_view_damage_raster.inc#L242) · [Numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03000-general-scalar-loops-in-returning-x64-methods)
 
+### Native loop re-entry in the AS3 tab replay
+
+The Release replay isolated the v0.3003 JIT change against v0.3000 on
+the same desktop player base. The players shared the IDE and DisVM
+assets, the short and long AS3 tabs, and SDL dummy on Linux x86‑64.
+Each mode used six alternating pairs of launches on its own CPU pair.
+Each launch repeated 128 warm switches, for 768 per build and mode and
+4,608 overall.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 8.793 → 8.786 | 15.585 → 14.251 | 23.841 → 46.841 | 1.001× |
+| Legacy stack JIT | 8.926 → 9.110 | 15.257 → 14.346 | 31.250 → 37.219 | 0.980× |
+| Register x64 | 9.135 → 9.370 | 16.365 → 14.569 | 31.417 → 38.115 | 0.975× |
+
+The candidate interpreter and stack JIT medians divided by the x64
+median were 0.94× and 0.97×. In the 38.115 ms candidate x64 peak,
+at least 32.662 ms elapsed from posting the event to pane capture.
+Capture took 1.852 ms and raster work took 1.120 ms.
+
+The same candidate x64 launch recorded four warm owner GC captures
+totaling 19.792 ms and three acceptances totaling 31.646 ms. The longest
+acceptance was 16.618 ms. GC timings cover the warm interval of that
+launch. The other launches recorded zero warm owner captures and
+acceptances.
+
+In the x64 recheck of 1,024 switches on another CPU pair, the median
+was 9.511 → 11.231 ms, p95 14.871 → 27.499 ms, and the peak
+25.933 → 62.966 ms. The candidate had lower p95 in two of four pairs.
+At least 33.832 ms of its longest switch preceded pane capture. Capture
+took 7.162 ms and the full SDL presentation measurement was 13.342 ms.
+Both builds recorded zero warm owner GC captures and acceptances.
+
+[Tab phase boundaries](../../flashVM/src/styxrpc/player_view_damage_raster.inc#L242) · [Numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03003-native-re-entry-after-x64-loop-checkpoints)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

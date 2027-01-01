@@ -77,12 +77,20 @@ struct RegisterLoopFrame
     static void run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                     unsigned long remaining, bool observed);
 
-    /* [GC:] EN: Execute complete iterations using a prepared cell buffer.
-     * RU: Выполнить целые итерации с подготовленным буфером ячеек. */
+    /* [GC:] EN: Initialize transfer cells and check the inputs needed on first entry.
+     * RU: Инициализировать ячейки переноса и проверить входы первого прохода. */
+    template <class Cell>
+    static bool capture(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                        Cell *words, const RegisterBoundField *fields);
+
+    /* [GC:] EN: Execute with a prepared cell buffer. The last native argument is
+     * a reservation for ordinary loops or a resume marker for sliced returns.
+     * RU: Исполнить код с готовыми ячейками. Последний машинный аргумент хранит
+     * резерв обычного цикла либо метку продолжения метода с порциями. */
     template <class Cell>
     static void execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                         Cell *words, const RegisterBoundField *fields, const RegisterTextView *texts,
-                        unsigned long budget, unsigned long text_work, size_t required);
+                        unsigned long budget, unsigned long text_work, size_t admission);
 };
 
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
@@ -171,17 +179,22 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
             return;
         }
         const unsigned long iteration = header.branching ? required : header.maximum_work.fixed + text_work;
-        const unsigned long slice = (observed || header.sliced) ?
-            std::min(remaining, std::max(quantum, iteration)) : remaining;
+        const unsigned long slice = observed ? std::min(remaining, std::max(quantum, iteration)) : remaining;
         const unsigned long budget = header.branching ? slice : header.once ? 1 : slice / iteration;
         if (header.words <= sizeof(words) / sizeof(*words))
         {
-            execute(state, child, header, words, fields, texts, budget, text_work, required);
+            if (capture(state, child, header, words, fields))
+            {
+                execute(state, child, header, words, fields, texts, budget, text_work, required);
+            }
         }
         else
         {
             fvm_detail::vector<Cell> expanded(header.words);
-            execute(state, child, header, expanded.begin(), fields, texts, budget, text_work, required);
+            if (capture(state, child, header, expanded.begin(), fields))
+            {
+                execute(state, child, header, expanded.begin(), fields, texts, budget, text_work, required);
+            }
         }
     }
     catch (const std::bad_alloc &)
@@ -190,6 +203,20 @@ void RegisterLoopFrame::run(Invocation &state, const FVM_JitCode &child, const R
          * RU: При нехватке памяти для буфера остаются доступны штатные обработчики. */
     }
 }
+
+
+/* EN: Compute the current distance to the guest instruction ceiling.
+ * RU: Вычислить текущий остаток до предела гостевых команд. */
+static unsigned long register_work_left(const FVM_Context &context)
+{
+    const unsigned long limit = context.runtime->config.instruction_limit;
+    const unsigned long ceiling = limit ? limit : std::numeric_limits<unsigned long>::max();
+    return context.avm1_steps < ceiling ? ceiling - context.avm1_steps : 0;
+}
+
+
+#include "register_loop_resume.inc"
+
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
 FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_index)
@@ -214,13 +241,21 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     {
         status = register_slice_checkpoint(state, block.offset, gc_frame);
     }
+    if (header.sliced)
+    {
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        return header.binary64 ?
+            run_sliced_return<double>(state, child, header, block.offset, gc_frame) :
+            run_sliced_return<int32_t>(state, child, header, block.offset, gc_frame);
+    }
     while (status == FVM_OK && register_slice_allowed(state, header, block.offset))
     {
         const bool observed = external_poll || !fvm_gc_background_slice_allowed(context);
-        const unsigned long limit = context->runtime->config.instruction_limit;
-        const unsigned long ceiling = limit ? limit : std::numeric_limits<unsigned long>::max();
         const unsigned long previous = context->avm1_steps;
-        const unsigned long remaining = previous < ceiling ? ceiling - previous : 0;
+        const unsigned long remaining = register_work_left(*context);
         if (!remaining || remaining < header.maximum_work.fixed)
         {
             break;
@@ -237,7 +272,7 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
         {
             return context->worker ? register_slice_checkpoint(state, state.next, gc_frame) : FVM_OK;
         }
-        if ((!observed && !header.sliced) || previous == context->avm1_steps)
+        if (!observed || previous == context->avm1_steps)
         {
             break;
         }

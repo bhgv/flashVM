@@ -141,11 +141,14 @@ int main(int argc, char **argv)
         const Bytes swf((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
         return !swf.empty() && measure(swf, "compiled-counted-loop-exits", "21000", "3000 calls") ? 0 : 1;
     }
-    if (argc == 3 && std::strcmp(argv[1], "--benchmark-general-loops-swf") == 0)
+    if (argc == 3 && (std::strcmp(argv[1], "--benchmark-general-loops-swf") == 0 ||
+                      std::strcmp(argv[1], "--benchmark-long-general-loops-swf") == 0))
     {
         std::ifstream input(argv[2], std::ios::binary);
         const Bytes swf((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-        return !swf.empty() && measure(swf, "compiled-general-loop-returns", "164301", "3000 calls") ? 0 : 1;
+        const bool long_calls = std::strcmp(argv[1], "--benchmark-long-general-loops-swf") == 0;
+        return !swf.empty() && measure(swf, long_calls ? "compiled-long-general-loop-returns" : "compiled-general-loop-returns",
+            long_calls ? "154525" : "164301", long_calls ? "32 calls" : "3000 calls") ? 0 : 1;
     }
     if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-calls") == 0)
     {

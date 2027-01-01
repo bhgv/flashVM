@@ -1,0 +1,50 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Measure returning AS3 loops that span many VM work quanta per call.
+ * RU: Измерять возвращающие циклы AS3, каждый вызов которых проходит много квантов VM.
+ */
+package
+{
+    import flash.display.Sprite;
+
+
+    /* EN: Exercise long calls with the same loop body as GeneralLoopReturns.
+     * RU: Выполнить длинные вызовы с тем же телом цикла, что в GeneralLoopReturns. */
+    public class LongGeneralLoopReturns extends Sprite
+    {
+        /* EN: Warm the loop, then measure calls that each run hundreds of visits.
+         * RU: Прогреть цикл, затем измерить вызовы с сотнями проходов в каждом. */
+        public function LongGeneralLoopReturns()
+        {
+            super();
+            var total:int = this.fold(1536, 3);
+            trace("start");
+            for (var call:int = 0; call < 32; ++call)
+            {
+                total += this.fold(1536 + (call & 7) * 8, call & 3);
+            }
+            trace(total);
+        }
+
+
+        /* EN: Accumulate from positive remainders. Choose a step of one or three
+         * from the updated accumulator and return the final accumulator.
+         * RU: Накапливать сумму из положительных остатков. Выбирать шаг один
+         * или три по обновлённому аккумулятору и вернуть его конечное значение. */
+        private function fold(remaining:int, total:int):int
+        {
+            while (remaining > 0)
+            {
+                total += (remaining ^ total) & 7;
+                if ((total & 2) == 0)
+                {
+                    remaining -= 1;
+                }
+                else
+                {
+                    remaining -= 3;
+                }
+            }
+            return total;
+        }
+    }
+}

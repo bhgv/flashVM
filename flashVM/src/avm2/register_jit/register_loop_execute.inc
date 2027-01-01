@@ -4,9 +4,8 @@
  */
 
 template <class Cell>
-void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                               Cell *words, const RegisterBoundField *fields, const RegisterTextView *texts,
-                               unsigned long budget, unsigned long text_work, size_t required)
+bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                               Cell *words, const RegisterBoundField *fields)
 {
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
     FVM_GCValueBuffer &stack = state.activation.stack_;
@@ -14,7 +13,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     if (header.math && (stack.empty() || !intrinsic_receiver(state.context, stack.back()) ||
         builtin_class_id(state.context, stack.back()) != NativeMath))
     {
-        return;
+        return false;
     }
     for (size_t i = 0; i < header.homes; ++i)
     {
@@ -26,7 +25,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             FVM_Value *const field = fields[home.slot].value;
             if (sizeof(Cell) != sizeof(field))
             {
-                return;
+                return false;
             }
             std::memcpy(words + i + 1, &field, sizeof(field));
             continue;
@@ -42,7 +41,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             if (!vector || vector->type != VectorNumberType || receiver.metatable || receiver.object->metatable ||
                 sizeof(Cell) != sizeof(FVM_Value *) || sizeof(Cell) != sizeof(size_t))
             {
-                return;
+                return false;
             }
             const FVM_Value *base = vector->elements.begin();
             const size_t count = vector->elements.size();
@@ -59,7 +58,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                  (home.source == StoreKeySource || !dictionary_value(state.context, receiver) ||
                   receiver.metatable || receiver.object->metatable || !DictionaryIndex::get(*receiver.object, true))))
             {
-                return;
+                return false;
             }
             std::memcpy(words + i + 1, &receiver.object, sizeof(receiver.object));
             continue;
@@ -74,7 +73,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                 const double *number = sequence_read(receiver.object, key.number);
                 if (!number || sizeof(Cell) != sizeof(*number))
                 {
-                    return;
+                    return false;
                 }
                 std::memcpy(words + i + 1, number, sizeof(*number));
             }
@@ -86,7 +85,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                     dictionary_read(*receiver.object, key, result, present) != FVM_OK || !present ||
                     !capture_number(result, words[i + 1]))
                 {
-                    return;
+                    return false;
                 }
             }
             continue;
@@ -97,7 +96,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             size_t bytes, units;
             if (!capture_text(state.context, value, bytes, units))
             {
-                return;
+                return false;
             }
             words[i + 1] = static_cast<Cell>(units);
         }
@@ -106,21 +105,33 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             int32_t input;
             if (!register_word(value, input))
             {
-                return;
+                return false;
             }
             std::memcpy(words + i + 1, &input, sizeof(input));
         }
         else if (!capture_number(value, words[i + 1]))
         {
-            return;
+            return false;
         }
     }
 
+    return true;
+}
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+template <class Cell>
+void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                                Cell *words, const RegisterBoundField *fields, const RegisterTextView *texts,
+                                unsigned long budget, unsigned long text_work, size_t admission)
+{
+    fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
+    FVM_GCValueBuffer &stack = state.activation.stack_;
+    const unsigned char *const homes = child.source.begin() + sizeof(header);
     typedef unsigned long (*LoopLeaf)(Cell *, unsigned long, const RegisterTextView *, size_t);
     LoopLeaf leaf;
     std::memcpy(&leaf, &child.memory, sizeof(leaf));
     words[0] = 0;
-    const unsigned long left = leaf(words, budget, texts, required);
+    const unsigned long left = leaf(words, budget, texts, admission);
     if (left == budget)
     {
         /* EN: First-key rejection leaves every local and work counter untouched.
