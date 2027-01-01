@@ -30,12 +30,15 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | getPixels | Rectangle. Return an independent ByteArray positioned at the end |
 | setPixels | Rectangle and ByteArray. Read at the current position and return null |
 | threshold | BitmapData, source Rectangle, destination Point, operator string and uint threshold. Optional uint color, uint mask and Boolean copySource. Return the number of matches |
+| noise | Signed int seed, optional uint low, high, channel mask and Boolean grayscale. Return null. |
 | paletteMap | Source BitmapData, Rectangle, destination Point and up to four optional Arrays in RGBA order. Return null. |
 | hitTest | Origin Point, uint alpha threshold, Point, Rectangle or BitmapData operand, optional second origin and uint threshold. Return Boolean. |
 | compare | One live BitmapData. Return 0 for equality, −3 for width mismatch, −4 for height mismatch, otherwise a transparent difference bitmap. |
 | clone | No arguments. Return an independent BitmapData with its own pixels and retained geometry |
 | scroll | dx, dy. Move the overlapping region, leaving uncovered pixels unchanged. Return null |
 | floodFill | x, y, color. Replace the four-connected region of the original color. Return null |
+
+The [native noise adapter](../src/capi/fre_bitmap_noise.inc) uses the [same generator as AS3](../src/standard/bitmap_ops.cpp). Defaults are 0, 255, RGB (7) and false. Only the low byte of each bound participates. High values below low become low. Grayscale repeats the same sample in RGB. Alpha uses mask bit 8 on a transparent surface. Opaque surfaces skip alpha samples so that the following pixel starts at the same seed position as in script. [Tests](../tests/fre_bitmap_noise.inc) check both sequences, locked pictures and rejection at the last pixel.
 
 [paletteMap](../src/capi/fre_bitmap_palette.inc) reads owned Array cells containing exact unsigned 32-bit numbers. A missing or null table keeps the channel. Holes, undefined and null cells contribute zero. Only the first 256 indices are used. Indexed interceptors are rejected. The [AS3 mapping code](../src/avm2/bitmap_palette.cpp) snapshots the clipped source before writes, adds the four contributions modulo 2³² and respects the alpha policy of the destination.
 

@@ -41,6 +41,17 @@ FVM_Result fvm_bitmap_palette_map(FVM_Context *, FVM_Object *, unsigned, const F
 FVM_Result fvm_bitmap_hit_test(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 
 
+class FVM_ExecutionWorkScope;
+
+
+/* [GC:] EN: Fill a temporary image from validated scalar options. Swap it
+ * only after the final work check. The caller publishes the dirty picture.
+ * RU: Заполнять временное изображение по проверенным параметрам. Подменить
+ * пиксели после последней проверки работы. Публикация остаётся вызывающему. */
+FVM_Result fvm_bitmap_noise_pixels(FVM_BitmapState &target, FVM_ExecutionWorkScope &work, size_t budget,
+    unsigned long seed, unsigned long low, unsigned long high, unsigned long channels, bool gray);
+
+
 /* [GC:] Stage deterministic channel noise before replacing the receiver's complete pixel buffer. */
 FVM_Result fvm_bitmap_noise(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 #endif

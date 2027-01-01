@@ -1,5 +1,7 @@
 # Component limit register
 
+A native [BitmapData.noise](../flashVM/src/capi/fre_bitmap_noise.inc) call needs four temporary bytes and one work step per pixel. The exact boundary is sufficient. A short budget leaves both working and visible pixels unchanged.
+
 The [tab benchmark](../ide/tests/check_as3_source_tabs.py) accepts a positive number of round trips, default 16. Two initial selections plus all round trips must fit the int counter of the [SDL replay](../ide/tests/paired-sdl-as3-project-switch.inc). This validation applies only to the test counter. The IDE tab count is unaffected.
 
 The [x64 Graphics emitter](../flashVM/src/avm2/register_jit/register_draw_x64.inc) assigns XMM0–7 to expressions and XMM8–15 to [eight scalar results](../flashVM/src/avm2/register_jit/register_direct_constants.h) and repeated reads. A ninth distinct write leaves the assignments to the ordinary handlers. This adds no limit to the program's local count. [PenPressure and PenSpill](../flashVM/tests/avm2_register_graphics.inc) exercise both sides of the boundary.

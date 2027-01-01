@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3053 · R55.** [Generate bitmap noise from FRE](FRECALLOBJECTMETHOD.md). The native callback shares the script pixel generator and publishes only a complete image.
+
 **0.3052 · IDE.** [Check both editor scrollbars and source marks](../../ide/as3/MEASURE.md). The SDL replay follows the source area above Run and Debug and can continue after Copy without an idle repaint.
 
 **0.3051 · R04–R05.** [Native compilation of bitmap and filter movies](AVM2_BITMAP_TIMER.md). Implicit instance access, native package functions and scoped objects run through the source compiler and both VM modes.

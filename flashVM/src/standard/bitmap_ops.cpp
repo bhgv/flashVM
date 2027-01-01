@@ -1,6 +1,7 @@
 /* FlashVM: bounded bitmap fills, masked bounds/tests, channel merging and palette remapping and
  * deterministic noise. */
 #include "bitmap_ops.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "bitmap_state.hpp"
 #include "bitmap_region.hpp"
 #include "bitmap_threshold.hpp"
@@ -935,6 +936,18 @@ FVM_Result fvm_bitmap_noise(FVM_Context *c, FVM_Object *self, unsigned n, const 
         fvm_value_number(out, -1);
         return FVM_OK;
     }
+    FVM_ExecutionWorkScope work(c, false);
+    const unsigned long limit = c->runtime->config.memory_limit_bytes;
+    return fvm_bitmap_noise_pixels(*target, work, limit ? limit : std::numeric_limits<size_t>::max(),
+        seed, low_word, high_word, channels, gray);
+}
+
+
+/* [GC:] EN: Share the pixel stream across script and FRE without calling user code.
+ * RU: Общий поток пикселей для скрипта и FRE без вызовов пользовательского кода. */
+FVM_Result fvm_bitmap_noise_pixels(FVM_BitmapState &image, FVM_ExecutionWorkScope &work, size_t budget,
+    unsigned long seed, unsigned long low_word, unsigned long high_word, unsigned long channels, bool gray)
+{
     unsigned low = (unsigned)(low_word & 255), high = (unsigned)(high_word & 255);
     if (high < low)
     {
@@ -944,16 +957,19 @@ FVM_Result fvm_bitmap_noise(FVM_Context *c, FVM_Object *self, unsigned n, const 
     double signed_seed = seed >= 0x80000000UL ? (double)seed - 4294967296.0 : (double)seed;
     unsigned long state = (unsigned long)(signed_seed <= 0 ? 1 - signed_seed : signed_seed);
     state %= 2147483647UL;
-    unsigned long limit = c->runtime->config.memory_limit_bytes;
-    if (limit && target->pixels.size() > limit)
+    if (image.pixels.size() > budget)
     {
         return FVM_OUT_OF_MEMORY;
     }
     /* [GC:] Hold the replacement buffer locally while the native barrier retains its owning bitmap.
      */
-    fvm_detail::vector<unsigned char> pixels(target->pixels.size());
+    fvm_detail::vector<unsigned char> pixels(image.pixels.size());
     for (size_t i = 0; i < pixels.size(); i += 4)
     {
+        if (work.step() != FVM_OK)
+        {
+            return FVM_ERROR;
+        }
         if (gray)
         {
             unsigned char value = noise_sample(state, low, range);
@@ -968,7 +984,7 @@ FVM_Result fvm_bitmap_noise(FVM_Context *c, FVM_Object *self, unsigned n, const 
         }
         /* Opaque storage skips alpha samples entirely so they cannot shift subsequent RGB values.
          */
-        pixels[i + 3] = target->transparent && (channels & 8) ? noise_sample(state, low, range) : 255;
+        pixels[i + 3] = image.transparent && (channels & 8) ? noise_sample(state, low, range) : 255;
         if (!pixels[i + 3])
         {
             pixels[i] = pixels[i + 1] = pixels[i + 2] = 0;
@@ -976,6 +992,6 @@ FVM_Result fvm_bitmap_noise(FVM_Context *c, FVM_Object *self, unsigned n, const 
     }
     /* [GC:] Preserve the managed bitmap identity while atomically replacing its owned pixel buffer.
      */
-    target->pixels.swap(pixels);
+    image.pixels.swap(pixels);
     return FVM_OK;
 }

@@ -18,6 +18,7 @@ enum BitmapCallback
     MergeImage = 1544,   /* merge */
     PaletteImage = 1545, /* paletteMap */
     HitImage = 1546,     /* hitTest */
+    NoiseImage = 1549,   /* noise */
     CopyImage = 1520,    /* copyPixels */
     ScrollImage = 1517,  /* scroll */
     FloodImage = 1541,   /* floodFill */
