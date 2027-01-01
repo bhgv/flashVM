@@ -49,6 +49,14 @@ FVM_Result fvm_styxrpc_player_preview_model_glb(FVM_Context *context, FVM_Object
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
 
 
+/* [GC:] EN: Require the same trusted owner, bitmap and payload as preview_model_glb.
+ * Read the zero-based animation index in args[2]. No bitmap writes.
+ * RU: Владелец, bitmap и данные как у preview_model_glb. Номер движения
+ * с нуля в args[2]. Без записи в bitmap. */
+FVM_Result fvm_styxrpc_player_preview_motion_glb(FVM_Context *context, FVM_Object *receiver,
+    unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
+
+
 /* [GC:] EN: Same ownership and result as preview_glb. Pass binary STL
  * in Base64 or an ASCII solid prefixed with !ASCII! as argument two.
  * RU: Владение и результат как у preview_glb. Второй аргумент содержит

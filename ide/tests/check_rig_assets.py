@@ -48,8 +48,52 @@ def topology(points,faces,expected):
         raise ValueError("disconnected surface")
 
 
-# EN: Validate binary container header and embedded PNG and skin accessor counts.
-# RU: Проверить заголовок контейнера, встроенный PNG и числа в аксессорах скелета.
+# EN: Check both embedded clips, including timestamps and joint rotations.
+# RU: Проверить оба встроенных клипа, включая метки времени и повороты костей.
+def tracks(path,metadata,binary):
+    clips = metadata["animations"]
+    names = ["walk","wave"] if path.name.startswith("woman") else [
+        "hop" if path.name.startswith("hare-") else "walk","sniff"]
+    if [clip["name"] for clip in clips] != names:
+        raise ValueError(f"{path}: wrong animation table")
+
+    # EN: Read the generator's exact packed float32 accessor subset.
+    # RU: Прочитать плотные массивы float32 в формате генератора.
+    def rows(index,width):
+        item = metadata["accessors"][index]
+        view = metadata["bufferViews"][item["bufferView"]]
+        if (item["count"]!=49 or item["componentType"]!=5126 or
+                item["type"]!=("SCALAR" if width==1 else f"VEC{width}") or
+                view["byteLength"]!=49*width*4):
+            raise ValueError(f"{path}: invalid track accessor")
+        return [struct.unpack_from("<"+str(width)+"f",binary,view["byteOffset"]+i*width*4)
+                for i in range(49)]
+
+    for clip in clips:
+        used = set()
+        moving = False
+        for channel in clip["channels"]:
+            sampler = clip["samplers"][channel["sampler"]]
+            target = channel["target"]
+            key = (target["node"],target["path"])
+            if (key in used or key[0] not in metadata["skins"][0]["joints"] or
+                    key[1] not in ("translation","rotation") or sampler["interpolation"]!="LINEAR"):
+                raise ValueError(f"{path}: invalid target or interpolation")
+            used.add(key)
+            clock = rows(sampler["input"],1)
+            if any(not abs(t[0]-i/24)<1e-6 for i,t in enumerate(clock)):
+                raise ValueError(f"{path}: wrong animation clock")
+            values = rows(sampler["output"],4 if key[1]=="rotation" else 3)
+            if (values[0]!=values[-1] or (key[1]=="rotation" and
+                    any(not abs(sum(v*v for v in q)-1)<1e-5 for q in values))):
+                raise ValueError(f"{path}: invalid loop or quaternion")
+            moving |= len(set(values))>1
+        if not moving:
+            raise ValueError(f"{path}: no moving joints")
+
+
+# EN: Check both static and animated GLB outputs against their source skeleton.
+# RU: Сверить статические и анимированные GLB с исходным скелетом.
 def glb(path,faces,bones):
     data = path.read_bytes()
     magic,version,total,length,tag = struct.unpack_from("<4sIII4s",data)
@@ -70,6 +114,7 @@ def glb(path,faces,bones):
         raise ValueError("invalid texture PNG")
     if bones:
         skin = metadata["skins"][0]
+        tracks(path,metadata,binary)
         if (skin["joints"] != list(range(1,len(bones)+1)) or
                 accessors[skin["inverseBindMatrices"]]["count"] != len(bones)):
             raise ValueError("invalid skin")
@@ -88,7 +133,7 @@ def glb(path,faces,bones):
             if (max(ids)>=len(bones) or not abs(sum(row)-1)<1e-6 or
                     any(not 0<=value<=1 for value in row)):
                 raise ValueError(f"{path}: invalid skin at {i}")
-    elif "skins" in metadata or "JOINTS_0" in attrs:
+    elif "skins" in metadata or "JOINTS_0" in attrs or "animations" in metadata:
         raise ValueError("static preview includes a skin")
 
 

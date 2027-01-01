@@ -33,5 +33,13 @@ FVM_Result publish_skin(FVM_Context &owner, FVM_BitmapState &bitmap, FvmBitmapSk
  * Без чтения файлов и вызовов гостя. */
 FVM_Result import_glb_skin(FVM_Context &owner, FVM_BitmapState &bitmap, const void *data,
     size_t size, size_t budget, FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
+/* [GC:] EN: Read animation index from size trusted GLB bytes in data.
+ * Return a copied array in out within budget, preserving the current mesh.
+ * RU: Прочитать анимацию index из size байт доверенного GLB data.
+ * Выдать копию массива в out в пределах budget, сохраняя текущую сетку. */
+FVM_Result import_glb_motion(FVM_Context &owner, const void *data, size_t size, size_t index,
+    size_t budget, FVM_ExecutionWorkScope &work, FVM_Value &out);
 }
 #endif

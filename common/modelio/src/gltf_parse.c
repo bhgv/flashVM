@@ -186,7 +186,7 @@ static modelio_glb_status preflight(const char *json, const jsmntok_t *tokens, i
         "buffer", "bufferView", "byteOffset", "byteLength", "byteStride",
         "count", "componentType", "mode", "indices", "material",
         "POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0",
-        "inverseBindMatrices", "skeleton"
+        "inverseBindMatrices", "skeleton", "input", "output", "node", "sampler"
     };
     int i;
     size_t k;
@@ -263,6 +263,10 @@ static int skin_indices(const char *json, const jsmntok_t *tokens, int count)
                 return 0;
             }
             i = next-1;
+        } else if (key_is(json, tokens+i, "interpolation") &&
+                   (!key_is(json, tokens+i+1, "LINEAR") && !key_is(json, tokens+i+1, "STEP") &&
+                    !key_is(json, tokens+i+1, "CUBICSPLINE"))) {
+            return 0;
         } else if (key_is(json, tokens+i, "joints") && !index_array(json, tokens+i+1)) {
             return 0;
         }

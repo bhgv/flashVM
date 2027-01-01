@@ -12,6 +12,7 @@
 #include "flashvm/binary_text.h"
 #include "flashvm/model_preview.h"
 #include <new>
+#include <cmath>
 #include <cstring>
 
 
@@ -43,7 +44,7 @@ extern "C" FVM_Result fvm_styxrpc_player_avm2_turn(FVM_Context *context, const F
 }
 
 
-enum PreviewFormat { PreviewGlb, PreviewStl, PreviewPly, PreviewModelGlb };
+enum PreviewFormat { PreviewGlb, PreviewStl, PreviewPly, PreviewModelGlb, PreviewMotionGlb };
 
 
 /* [GC:] EN: Validate the paired root and decode two arguments into out on
@@ -54,7 +55,10 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
     FVM_Value *out, PreviewFormat format)
 {
     fvm_value_number(out, 0);
-    if (argc != 2 || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
+    if (argc != (format == PreviewMotionGlb ? 3U : 2U) ||
+        (format == PreviewMotionGlb && (args[2].type != FVM_VALUE_NUMBER ||
+         !(args[2].number >= 0 && args[2].number <= 2147483647.0) ||
+         args[2].number != std::floor(args[2].number))) || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
         args[0].object->owner != context || args[1].type != FVM_VALUE_STRING ||
         !context->avm2_calling_movie ||
         context->avm2_calling_movie != fvm_avm2::display_security_movie(context->swf_root))
@@ -110,6 +114,11 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
         {
             return FVM_OK;
         }
+        if (format == PreviewMotionGlb)
+        {
+            return fvm_avm2::import_glb_motion(*context,data.begin(),size,
+                static_cast<size_t>(args[2].number),budget-size,work,*out);
+        }
         const FVM_Result status = format == PreviewStl ?
             fvm_preview_import_stl(*context,*bitmap,data.begin(),size,0x55c6cbUL,budget-size) :
             format == PreviewPly ?
@@ -163,4 +172,12 @@ extern "C" FVM_Result fvm_styxrpc_player_preview_model_glb(FVM_Context *context,
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
 {
     return preview(context, argc, args, out, PreviewModelGlb);
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — player_terminal.h. */
+extern "C" FVM_Result fvm_styxrpc_player_preview_motion_glb(FVM_Context *context, FVM_Object *,
+    unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
+{
+    return preview(context, argc, args, out, PreviewMotionGlb);
 }

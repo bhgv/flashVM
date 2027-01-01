@@ -281,7 +281,8 @@ def export_animal(directory,stem,parts,bones,step,paint,pose=animal_pose,kinds=(
         color = paint(center)
         faces.append((ids,uv,"rgb_"+str(color)))
     write_smd(directory/(stem+".smd"),bones,points,links,faces)
-    write_coat_glb(directory/(stem+"-rigged.glb"),bones,points,links,faces)
+    write_coat_glb(directory/(stem+"-rigged.glb"),bones,points,links,faces,
+                   [(kind,pose) for kind in kinds])
     for kind in kinds:
         write_bvh(directory/f"{stem}-{kind}.bvh",bones,2,25,
                   lambda name,phase: pose(kind,name,phase))

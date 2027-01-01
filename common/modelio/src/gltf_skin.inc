@@ -68,12 +68,12 @@ static int skin_inverse(const cgltf_node *node, const unsigned char *source)
 }
 
 
-/* EN: Copy local rigid transforms from doc to result in palette order.
+/* EN: Copy local rigid transforms from doc to joints in palette order.
  * Validate the borrowed BIN matrices before publishing any joint.
- * RU: Перенести жёсткие преобразования из doc в result по порядку палитры.
+ * RU: Перенести жёсткие преобразования из doc в joints по порядку палитры.
  * До публикации проверить заимствованные матрицы BIN. */
 static modelio_glb_status skin_joints(const cgltf_data *doc, const unsigned char *bin,
-    modelio_gltf_skin *result)
+    modelio_gltf_joint *joints)
 {
     const cgltf_skin *skin = doc->skins;
     const cgltf_accessor *a = skin->inverse_bind_matrices;
@@ -90,7 +90,7 @@ static modelio_glb_status skin_joints(const cgltf_data *doc, const unsigned char
     }
     for (i = 0; i < skin->joints_count; ++i) {
         const cgltf_node *node = skin->joints[i];
-        modelio_gltf_joint *joint = result->joints + i;
+        modelio_gltf_joint *joint = joints + i;
         double norm = 0;
         if (!node || !node->name || !*node->name || strchr(node->name, '\\') ||
             node->mesh || node->skin || node->has_matrix || node->has_scale) {
@@ -101,7 +101,7 @@ static modelio_glb_status skin_joints(const cgltf_data *doc, const unsigned char
         }
         joint->parent = -1;
         for (j = 0; j < i; ++j) {
-            if (node == skin->joints[j] || !strcmp(node->name, result->joints[j].name)) {
+            if (node == skin->joints[j] || !strcmp(node->name, joints[j].name)) {
                 return MODELIO_GLB_MALFORMED;
             }
             if (node->parent == skin->joints[j]) {
@@ -122,7 +122,6 @@ static modelio_glb_status skin_joints(const cgltf_data *doc, const unsigned char
         memcpy(joint->translation, node->translation, sizeof(joint->translation));
         memcpy(joint->rotation, node->rotation, sizeof(joint->rotation));
     }
-    result->joint_count = skin->joints_count;
     return MODELIO_GLB_OK;
 }
 
@@ -198,7 +197,8 @@ static modelio_glb_status skin_build(const cgltf_data *doc, const unsigned char 
     if (!result) {
         return MODELIO_GLB_MEMORY;
     }
-    status = skin_joints(doc, bin, result);
+    result->joint_count = doc->skins->joints_count;
+    status = skin_joints(doc, bin, result->joints);
     if (status == MODELIO_GLB_OK) {
         result->links = (modelio_gltf_influence *)malloc(attrs[0].count*sizeof(*result->links));
         if (!result->links) {
@@ -239,6 +239,35 @@ static modelio_glb_status skin_build(const cgltf_data *doc, const unsigned char 
 }
 
 
+/* EN: Share the descriptor, host representation and budget checks of
+ * both rig readers. Always initialize budget so the caller can clear it.
+ * RU: Общие проверки описания, числового формата и бюджета обоих декодеров.
+ * Всегда подготовить budget для очистки вызывающей стороной. */
+static modelio_glb_status skin_document(const unsigned char *bytes, size_t size,
+    size_t max_bytes, modelio_glb_info *info, GltfBudget *budget, cgltf_data **doc)
+{
+    modelio_glb_status status;
+    const float one = 1.0f;
+    uint32_t one_bits;
+    memset(budget, 0, sizeof(*budget));
+    budget->limit = max_bytes;
+    status = modelio_glb_probe(bytes, size, info);
+    if (status != MODELIO_GLB_OK) {
+        return status;
+    }
+    if (!info->has_bin || sizeof(float) != 4 || FLT_RADIX != 2 ||
+        FLT_MANT_DIG != 24 || FLT_MAX_EXP != 128) {
+        return MODELIO_GLB_UNSUPPORTED;
+    }
+    memcpy(&one_bits, &one, sizeof(one_bits));
+    if (one_bits != UINT32_C(0x3f800000)) {
+        return MODELIO_GLB_UNSUPPORTED;
+    }
+    return modelio_gltf_parse(budget, (const char *)bytes + info->json_offset,
+        info->json_size, MODELIO_GLTF_CHECK_SKIN, doc);
+}
+
+
 /* EN/RU: See the ownership and budget contract in gltf_skin.h.
  * RU: Владение и бюджет описаны в gltf_skin.h. */
 modelio_glb_status modelio_gltf_decode_skin(const void *data, size_t size,
@@ -249,27 +278,10 @@ modelio_glb_status modelio_gltf_decode_skin(const void *data, size_t size,
     GltfBudget budget;
     cgltf_data *doc = NULL;
     modelio_glb_status status;
-    const float one = 1.0f;
-    uint32_t one_bits;
     if (!out) {
         return MODELIO_GLB_ARGUMENT;
     }
-    status = modelio_glb_probe(data, size, &info);
-    if (status != MODELIO_GLB_OK) {
-        return status;
-    }
-    if (!info.has_bin || sizeof(float) != 4 || FLT_RADIX != 2 ||
-        FLT_MANT_DIG != 24 || FLT_MAX_EXP != 128) {
-        return MODELIO_GLB_UNSUPPORTED;
-    }
-    memcpy(&one_bits, &one, sizeof(one_bits));
-    if (one_bits != UINT32_C(0x3f800000)) {
-        return MODELIO_GLB_UNSUPPORTED;
-    }
-    memset(&budget, 0, sizeof(budget));
-    budget.limit = max_bytes;
-    status = modelio_gltf_parse(&budget, (const char *)bytes + info.json_offset,
-        info.json_size, MODELIO_GLTF_CHECK_SKIN, &doc);
+    status = skin_document(bytes,size,max_bytes,&info,&budget,&doc);
     if (status == MODELIO_GLB_OK) {
         status = skin_build(doc, bytes+info.bin_offset, info.bin_size, max_bytes-budget.used, out);
     }

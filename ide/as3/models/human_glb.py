@@ -44,11 +44,45 @@ def bake_texture(triangles,colors):
             chunk(b"IDAT",zlib.compress(scan,9))+chunk(b"IEND",b""))
 
 
+# EN: Convert local Y-up rotations in BVH channel order Z, X, Y to XYZW.
+# RU: Преобразовать локальные повороты Y вверх в порядке BVH Z, X, Y в XYZW.
+def rotation(angles):
+    half = [math.radians(v)*.5 for v in angles]
+    cx,cy,cz = map(math.cos,half)
+    sx,sy,sz = map(math.sin,half)
+    return (cz*sx*cy-sz*cx*sy,cz*cx*sy+sz*sx*cy,
+            sz*cx*cy+cz*sx*sy,cz*cx*cy-sz*sx*sy)
+
+
+# EN: Emit only animated paths, preserving a nonidentity constant track.
+# Time is in seconds with the first sample repeated at the loop seam.
+# RU: Записать изменяемые дорожки и постоянные отличия от исходной позы.
+# Время в секундах с повтором начальной позы в конце цикла.
+def animation(bones,accessor,kind,pose):
+    times = accessor([(i/24,) for i in range(49)],"f",5126,"SCALAR",bounds=True)
+    samplers,channels = [],[]
+    for i,(name,_,_) in enumerate(bones):
+        samples = [pose(kind,name,2*math.pi*(j%48)/48) for j in range(49)]
+        origin = offset(bones,i)
+        paths = [("rotation",[rotation(angles) for _,angles in samples],(0,0,0,1))]
+        if i==0:
+            positions = [tuple(a+b for a,b in zip(origin,p)) for p,_ in samples]
+            paths.append(("translation",positions,tuple(origin)))
+        for path,rows,default in paths:
+            if all(row==default for row in rows):
+                continue
+            n = len(default)
+            values = accessor(rows,str(n)+"f",5126,"VEC"+str(n))
+            channels.append({"sampler":len(samplers),"target":{"node":i+1,"path":path}})
+            samplers.append({"input":times,"output":values,"interpolation":"LINEAR"})
+    return {"name":kind,"channels":channels,"samplers":samplers}
+
+
 # EN: Serialize a GLB with indexed positions, normals, texture coordinates and embedded
 # PNG. When rigged, include normalized weights, joint nodes and inverse bind matrices.
 # RU: Записать GLB с индексами, координатами, нормалями, UV и встроенным PNG.
 # В варианте rigged включить нормированные веса, узлы костей и обратные bind-матрицы.
-def write_glb(path,bones,points,links,triangles,texture,rigged):
+def write_glb(path,bones,points,links,triangles,texture,rigged,clips=()):
     # EN/RU: Smooth normals share underlying vertex indices / гладкие нормали общие для вершин.
     normals = [[0.,0.,0.] for _ in points]
     for ids,_,_ in triangles:
@@ -126,6 +160,8 @@ def write_glb(path,bones,points,links,triangles,texture,rigged):
                            "inverseBindMatrices":accessor(inv,"16f",5126,"MAT4")}]
         nodes[0]["skin"] = 0
         scene["scenes"][0]["nodes"].append(1)
+        if clips:
+            scene["animations"] = [animation(bones,accessor,kind,pose) for kind,pose in clips]
     data.extend(b"\0"*(-len(data)%4))
     scene["buffers"] = [{"byteLength":len(data)}]
     text = json.dumps(scene,separators=(",",":")).encode("ascii")
@@ -138,7 +174,7 @@ def write_glb(path,bones,points,links,triangles,texture,rigged):
 # per color so only material seams duplicate weighted vertices.
 # RU: Цвет шерсти хранится в центре текселя PNG. Одна UV на цвет позволяет
 # разделять взвешенные вершины только на границах материалов.
-def write_coat_glb(path,bones,points,links,faces):
+def write_coat_glb(path,bones,points,links,faces,clips):
     palette = sorted({material for _,_,material in faces})
     width = len(palette)
     colors = b"".join(int(material[4:]).to_bytes(3,"big") for material in palette)
@@ -146,4 +182,4 @@ def write_coat_glb(path,bones,points,links,faces):
                chunk(b"IDAT",zlib.compress(b"\0"+colors,9))+chunk(b"IEND",b""))
     uv = {name:[((i+.5)/width,.5)]*3 for i,name in enumerate(palette)}
     triangles = [(ids,uv[material],material) for ids,_,material in faces]
-    write_glb(path,bones,points,links,triangles,texture,True)
+    write_glb(path,bones,points,links,triangles,texture,True,clips)

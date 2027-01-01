@@ -184,7 +184,7 @@ package desktop {
             var name:String = path.substr(path.lastIndexOf("/") + 1);
             var ext:String = name.substr(name.lastIndexOf(".")).toLowerCase();
             if (this.selectingMotion || ext == ".bvh" || ext == ".bhv" || ext == ".bip" || ext == ".md5anim") {
-                return this.attachMotion(name,text,ext);
+                return this.attachMotion(path,name,text,ext);
             }
             return this.replaceModel(text,name,2);
         }
@@ -192,11 +192,11 @@ package desktop {
 
         // EN: Install an independent clip only after validation; report errors in the same chooser.
         // RU: Подключить отдельный клип лишь после проверки; сообщить ошибку в том же диалоге.
-        private function attachMotion(name:String,text:String,ext:String):Boolean {
+        private function attachMotion(path:String,name:String,text:String,ext:String):Boolean {
             var mesh:* = this.mesh;
             var motion:* = this.motion;
             var picker:* = this.picker;
-            var error:String = motion.attach(mesh,name,text,ext,this.ru);
+            var error:String = motion.attach(mesh,name,text,ext,this.ru,this.surface,path);
             if (error != "") {
                 if (picker != null) { picker.problem(error); }
                 return false;

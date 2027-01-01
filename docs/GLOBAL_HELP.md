@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3088 · R17.** [Embedded GLB animation](../flashVM/doc/STYX_TERMINAL_PREVIEW_MOTION_GLB.md). Choose the same GLB again in Motion to advance to the next clip. Seven rigged examples each include two clips.
+
 **0.3087 · R55.** [Point and Rectangle methods in FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md). Six Point and fourteen Rectangle calls share typed bounds and normalization with AVM2.
 
 **0.3086 · x64 and input.** Numeric call chains and fewer allocations during input delivery. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).

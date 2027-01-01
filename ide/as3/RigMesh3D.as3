@@ -456,12 +456,15 @@ package desktop {
 
         // EN: Attach an independent BVH, MD5Anim or SMD clip, preserving inverse bind data.
         // RU: Подключить отдельный BVH, MD5Anim или SMD, сохраняя обратные bind-матрицы.
-        public function attachMotion(text:String,smd:Boolean = false,md5:Boolean = false):Boolean {
+        public function attachMotion(text:String,smd:Boolean = false,md5:Boolean = false,glb:* = null):Boolean {
             if (this.reference == null) {
                 return false;
             }
             var candidate:* = null;
-            if (md5) {
+            if (glb != null) {
+                candidate = new RigPose3D();
+                if (!candidate.motionGlb(glb,this.joints,this.normalization)) { return false; }
+            } else if (md5) {
                 var md5reader:* = new Md5Motion3D();
                 candidate = md5reader.parse(text,this.joints,this.normalization);
             } else if (smd) {

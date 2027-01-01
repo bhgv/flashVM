@@ -1,5 +1,7 @@
 # Component limit register
 
+[GLB animation](../common/modelio/doc/modelio_gltf_decode_motion.md) allows up to 64 joints and 2–256 shared LINEAR keys. The [player](../flashVM/src/capi/model_preview_motion.inc) limits local translation components to ±10⁶. The viewer caps normalized translation length at 100.
+
 [FRE geometry calls](../flashVM/tests/fre_geometry_methods.inc) reserve four FVM_Value slots per returned Point or six per Rectangle, including token and root. Predicates need one token. All coordinates must be finite.
 
 [GLB skin import](../flashVM/src/capi/model_preview_skin.inc) reuses the SMD palette, ±10⁶ coordinates and local translations, the current memory budget and up to 4 MiB of decoded RGBA for an atlas. [Atomic refusal check](../flashVM/tests/model_preview_skin.inc).

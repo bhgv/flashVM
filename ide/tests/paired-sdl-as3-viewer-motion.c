@@ -88,7 +88,7 @@ static int loading_meter(SDL_Renderer *renderer)
  * интервал воспроизведения, не синтетические завершения GPU. */
 static void motion(SDL_Renderer *renderer)
 {
-    static int step, saw_loading;
+    static int step, saw_loading, repeated;
     static unsigned long prior;
     static unsigned int changes, began, load_begin;
     unsigned long now;
@@ -153,6 +153,20 @@ static void motion(SDL_Renderer *renderer)
         click(780,142);
         break;
     case 8:
+        /* EN: A repeated GLB selection advances to its next animation.
+         * RU: При повторном выборе GLB включается следующее движение. */
+        if (!repeated && getenv("FVM_TEST_ASSET_NEXT"))
+        {
+            repeated = 1;
+            changes = 0;
+            step = 5;
+            click(600,142);
+            return;
+        }
+        if (repeated)
+        {
+            puts("PASS repeated GLB motion selection and playback");
+        }
         puts("PASS shared motion file dialog and playback");
         close_native_window(renderer);
         break;

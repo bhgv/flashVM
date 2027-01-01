@@ -1,5 +1,7 @@
 # ModelIO — общий обмен 3D-моделями
 
+[Встроенные движения GLB](doc/modelio_gltf_decode_motion.ru.md)
+
 [Скелетная сетка GLB](doc/modelio_gltf_decode_skin.ru.md)
 
 [Объединение статической сцены GLB](doc/modelio_gltf_decode_scene_geometry.ru.md): единые массивы вершин и индексов с диапазонами материалов, без повторного разбора JSON.

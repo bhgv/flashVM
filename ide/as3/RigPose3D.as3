@@ -269,6 +269,52 @@ package desktop {
         }
 
 
+        // EN: Accept a complete motion table in palette order. Normalize
+        // translations in the target mesh space before the first publication.
+        // RU: Принять полную таблицу по порядку костей. Нормировать переносы
+        // в системе сетки назначения до публикации первой позы.
+        public function motionGlb(data:*,joints:*,fit:*):Boolean {
+            if (!(data is Array) || data.length < 3 || data[0] < 1 ||
+                data[1] != joints.length || data[2] < 2 || data[2] > 256 ||
+                data.length != 3+2*joints.length+data[2]*(1+7*joints.length)) { return false; }
+            var cursor:Number = 3;
+            var count:Number = data[2];
+            var j:Number = 0;
+            for (j=0; j<joints.length; j=j+1) {
+                if (data[cursor] != joints[j][0] || data[cursor+1] != joints[j][1]) { return false; }
+                cursor = cursor+2;
+            }
+            var center:* = fit[0];
+            var radius:Number = fit[1];
+            var rows:* = null;
+            var p:* = null;
+            var q:* = null;
+            var k:Number = 0;
+            var previous:Number = -1;
+            var frames:* = this.frames;
+            var times:* = this.times;
+            for (var t:Number=0; t<count; t=t+1) {
+                if (!(data[cursor] > previous) || (t == 0 && data[cursor] != 0)) { return false; }
+                previous = data[cursor];
+                times.push(previous);
+                cursor = cursor+1;
+                rows = [];
+                for (j=0; j<joints.length; j=j+1) {
+                    p = [];
+                    for (k=0;k<3;k=k+1) {
+                        p.push((data[cursor+k]-(j==0 ? center[k] : 0))/radius);
+                    }
+                    if (!(p[0]*p[0]+p[1]*p[1]+p[2]*p[2] <= 10000)) { return false; }
+                    q = [data[cursor+3],data[cursor+4],data[cursor+5],data[cursor+6]];
+                    rows.push([p,this.blendRotation(q,q,0),q]);
+                    cursor = cursor+7;
+                }
+                frames.push(rows);
+            }
+            return true;
+        }
+
+
         // EN: Apply the mesh radius to every translation. Center only the root once per frame.
         // RU: Разделить переносы на радиус модели. Сместить на центр только корень каждого кадра.
         public function fit(center:*,radius:Number):void {

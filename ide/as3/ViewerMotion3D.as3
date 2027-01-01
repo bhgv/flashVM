@@ -3,11 +3,14 @@
  * RU: Часы воспроизведения и компактные кнопки общего 3D-просмотрщика IDE.
  */
 package desktop {
+    import flashvm.StyxTerminal;
 
 
     // EN: This state belongs to one viewer, not to the underlying model or VFS worker.
     // RU: Состояние принадлежит одному просмотрщику, а не модели или потоку VFS.
     public final class ViewerMotion3D {
+        private var source:String = ""; // EN/RU: Last GLB path / Путь последнего GLB.
+        private var nextClip:Number = 0; // EN/RU: Next animation index / Номер следующего клипа.
         public var name:String = ""; // EN/RU: Independent motion file / отдельный файл движения.
         public var playing:Boolean = false; // EN/RU: Loop active / активен цикл.
         private var stamp:Number = 0; // EN/RU: Last wall clock / последние часы.
@@ -110,21 +113,34 @@ package desktop {
 
         // EN: Validate a motion against an already loaded rig and publish its name on success.
         // RU: Проверить движение для загруженного рига; при успехе сохранить имя.
-        public function attach(mesh:*,name:String,text:String,ext:String,ru:Boolean):String {
+        public function attach(mesh:*,name:String,text:String,ext:String,ru:Boolean,surface:* = null,path:String = ""):String {
             if (ext == ".bip") {
                 return ru ? "BIP: экспортируйте движение в BVH." : "BIP: export motion as BVH first.";
             }
             if (!(mesh is RigMesh3D)) {
                 return ru ? "Сначала откройте модель SMD или GLB со скелетом." : "Open a skeletal SMD or GLB model first.";
             }
-            if (ext != ".smd" && ext != ".bvh" && ext != ".bhv" && ext != ".md5anim") {
-                return ru ? "Выберите анимацию SMD, BVH или MD5Anim." : "Choose SMD, BVH or MD5Anim motion.";
+            if (ext != ".glb" && ext != ".smd" && ext != ".bvh" && ext != ".bhv" && ext != ".md5anim") {
+                return ru ? "Выберите анимацию GLB, SMD, BVH или MD5Anim." : "Choose GLB, SMD, BVH or MD5Anim motion.";
             }
-            if (!mesh.attachMotion(text,ext == ".smd",ext == ".md5anim")) {
+            var data:* = null;
+            var index:Number = this.source == path && this.name != "" ? this.nextClip : 0;
+            if (ext == ".glb") {
+                var port:* = StyxTerminal;
+                if (port != null && port.previewMotionGLB != null && surface != null) {
+                    data = port.previewMotionGLB(surface,text,index);
+                }
+                if (!(data is Array)) {
+                    return ru ? "Нет поддерживаемой анимации GLB." : "No supported GLB animation.";
+                }
+            }
+            if (!mesh.attachMotion(text,ext == ".smd",ext == ".md5anim",data)) {
                 return ru ? "Ошибка анимации или несовместимый скелет." : "Invalid motion or incompatible skeleton.";
             }
             this.pauseClock();
-            this.name = name;
+            this.source = data == null ? "" : path;
+            this.nextClip = data == null ? 0 : (index+1)%data[0];
+            this.name = data == null ? name : (index+1)+"/"+data[0]+" "+name;
             return "";
         }
 

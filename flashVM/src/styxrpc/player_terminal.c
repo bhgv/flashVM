@@ -260,6 +260,11 @@ FVM_Result fvm_styxrpc_player_terminal(FVM_Context *context, StyxRpcTerminal *te
     }
     if (status == FVM_OK)
     {
+        status = fvm_object_define_method_rooted(context, object.object, "previewMotionGLB",
+            fvm_styxrpc_player_preview_motion_glb, NULL, NULL);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_object_define_method_rooted(context, object.object, "previewSTL",
             fvm_styxrpc_player_preview_stl, NULL, NULL);
     }

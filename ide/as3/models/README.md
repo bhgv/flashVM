@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+[Embedded GLB animation](../../tutorials/viewer-motion.md) · `PREFIX-rigged.glb` · 2 × 49 @ 24 Hz
+
 **0.3085.** All five animals have a weighted `PREFIX.smd` and `PREFIX-rigged.glb` with the same joint layout. GLB embeds a small PNG palette. Each triangle samples a single coat color. For the hare, choose `hare-hop.bvh` to see two jumps with coordinated ear, foot and root movement. The [asset test](../../tests/check_rig_assets.py) checks all three motion encodings, skin weights and the loop seam.
 
 The generator also writes two standalone MD5Anim 10 clips per model. Each has 49 samples at 24 Hz, including the repeated endpoint of a two-second loop. Choose a matching `.md5anim` in **Motion…**. To verify all generated clips, closed surfaces and GLB metadata after the command below, run `python3 ide/tests/check_rig_assets.py /tmp/flashvm-models --high`.
@@ -42,7 +44,7 @@ triangle throughput without claiming four times the original anatomical detail.
 The detailed human comes with three additional generated files:
 `PREFIX-atlas.png`, `PREFIX-textured.glb` (static texture preview)
 and `PREFIX-rigged.glb` (standard glTF skin, weights, inverse bind matrices,
-texture, no embedded animation). Since 0.3083 the viewer accepts both SMD and rigged GLB for animation. It samples one atlas color per GLB triangle. Open the model and attach a separate clip with the same prefix.
+texture and two embedded clips). Since 0.3083 the viewer accepts both SMD and rigged GLB for animation. It samples one atlas color per GLB triangle. Open the model and attach a separate clip with the same prefix.
 The costume is painted onto the mesh, not a fully modeled garment.
 The PNG texture is derived from these authored colors and preserved UVs,
 not a photographic skin scan. Actual physical-GPU speed depends on the

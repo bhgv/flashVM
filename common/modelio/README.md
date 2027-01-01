@@ -1,5 +1,7 @@
 # ModelIO — shared model exchange
 
+[Embedded GLB animation](doc/modelio_gltf_decode_motion.md)
+
 [GLB skin and bind pose](doc/modelio_gltf_decode_skin.md)
 
 [Static GLB scene geometry](doc/modelio_gltf_decode_scene_geometry.md): merged vertex and index arrays with material ranges, parsed once.

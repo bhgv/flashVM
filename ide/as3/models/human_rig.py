@@ -7,7 +7,7 @@ import json
 import math
 from pathlib import Path
 
-from rig_assets import weights, write_smd, human_clips
+from rig_assets import weights, write_smd, human_clips, human_pose
 
 HERE = Path(__file__).resolve().parent
 
@@ -122,6 +122,7 @@ def generate(directory,high=False):
     texture = bake_texture(triangles,colors)
     (directory/(stem+"-atlas.png")).write_bytes(texture)
     write_glb(directory/(stem+"-textured.glb"),bones,points,links,triangles,texture,False)
-    write_glb(directory/(stem+"-rigged.glb"),bones,points,links,triangles,texture,True)
+    write_glb(directory/(stem+"-rigged.glb"),bones,points,links,triangles,texture,True,
+              [("walk",human_pose),("wave",human_pose)])
     human_clips(directory,stem,bones)
     print(stem,len(points),"vertices",len(triangles),"triangles",len(bones),"bones",flush=True)

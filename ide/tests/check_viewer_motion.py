@@ -22,9 +22,10 @@ def main():
     parser.add_argument("--sample",choices=("woman","cow","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
+    parser.add_argument("--next-glb",action="store_true",help="Reopen the same GLB to play its second clip")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
     parser.add_argument("--clip",choices=("walk","hop","sniff","wave"))
-    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim"),default="bvh")
+    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","glb"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
     parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
@@ -32,6 +33,8 @@ def main():
                         help="Prefix the input with one hash comment of this many bytes")
     parser.add_argument("--timeout",type=int,default=300)
     args = parser.parse_args()
+    if args.next_glb and args.format != "glb":
+        parser.error("--next-glb requires --format glb")
     primary = "hop" if args.sample == "hare" else "walk"
     args.clip = args.clip or primary
     if args.clip not in (primary,"wave" if args.sample.startswith("woman") else "sniff"):
@@ -72,13 +75,20 @@ def main():
             shutil.copyfile(mesh,workspace/model)
         motion = "motion."+args.format
         suffix = "bvh" if args.format == "bhv" else args.format
-        shutil.copyfile(samples/(args.sample+"-"+args.clip+"."+suffix),workspace/motion)
+        if args.format == "glb":
+            if args.sample == "woman" or args.clip != primary:
+                parser.error("GLB playback starts with the first generated motion")
+            shutil.copyfile(samples/(args.sample+"-rigged.glb"),workspace/motion)
+        else:
+            shutil.copyfile(samples/(args.sample+"-"+args.clip+"."+suffix),workspace/motion)
         mode = "--"+args.mode
 
         # EN: Start the ordinary SDL player with its linked frame probe.
         # RU: Запустить обычный SDL-плеер со связанным тестом кадров.
         def player(connection):
             environment = ["env","FVM_TEST_ASSET_MOTION=/"+motion,"FVM_TEST_ASSET_MODEL=/"+model]
+            if args.next_glb:
+                environment.append("FVM_TEST_ASSET_NEXT=1")
             if args.shot:
                 environment.append("FVM_TEST_ASSET_SHOT="+str(args.shot))
             if args.metrics:
@@ -91,9 +101,12 @@ def main():
             return (args.disvm,*connection,"--at","/rpc","--assets",assets,"--",
                     "--native-spawn",mode,assets/"desktop-paired.dis")
 
+        markers = ("PASS shared motion file dialog and playback",)
+        if args.next_glb:
+            markers += ("PASS repeated GLB motion selection and playback",)
         paired_exchange(workspace,player,desktop,
                         "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                        ("PASS shared motion file dialog and playback",),timeout=args.timeout)
+                        markers,timeout=args.timeout)
         print("PASS",mode,args.sample,model,args.clip,args.format,flush=True)
 
 

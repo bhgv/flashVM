@@ -402,3 +402,4 @@ modelio_glb_status modelio_gltf_decode_surface(const void *data, size_t size,
 }
 
 #include "gltf_skin.inc"
+#include "gltf_motion.inc"

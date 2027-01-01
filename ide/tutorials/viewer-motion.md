@@ -1,5 +1,7 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+**0.3088.** Open `hare-rigged.glb`. In **Motion…** choose the same file and press **Play** to see two jumps. Choose the file again through **Motion…** to see the sniffing clip. The next selection wraps to the first clip. The status shows the clip number. You can also open `red-fox.smd` and select motions from `red-fox-rigged.glb`. A failed import keeps the active motion. [Data format](../../flashVM/doc/STYX_TERMINAL_PREVIEW_MOTION_GLB.md).
+
 **0.3085.** Open `red-fox-rigged.glb`, select **Motion… → red-fox-sniff.md5anim → Play** and observe the three tail segments. Try `hare.smd` with `hare-hop.smd`. The latter file contains only the movement. Generate the [examples](../as3/models/README.md) locally.
 
 Open `woman-high-rigged.glb`, then choose **Motion… → woman-high-wave.md5anim → Play**. [GLB skin import](../../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.md).

@@ -66,6 +66,9 @@ static modelio_glb_status attempt(const char *json, const unsigned char *bin, si
 }
 
 
+#include "gltf_motion_test.inc"
+
+
 /* EN: Locate the exact allocation threshold and perturb each independent stream.
  * RU: Найти точную границу памяти и проверить ошибки каждого потока. */
 int main(void)
@@ -84,6 +87,7 @@ int main(void)
         unit(bin+160+20*i, 0);
     }
     unit(bin+208, 1);
+    motion_cases(bin+96);
     CHECK(attempt(layout, bin, high) == MODELIO_GLB_OK);
     while (high-low > 1) {
         size_t mid = low+(high-low)/2;

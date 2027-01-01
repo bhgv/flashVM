@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3088 · R17.** [Embedded GLB animation](STYX_TERMINAL_PREVIEW_MOTION_GLB.md). Choose the same GLB again in Motion to advance to the next clip. Seven rigged examples each include two clips.
+
 **0.3087 · R55.** [Point and Rectangle methods in FRE](FRECALLOBJECTMETHOD.md). Six Point and fourteen Rectangle calls share typed bounds and normalization with AVM2.
 
 **0.3085 · IDE.** [Red fox and jumping hare](../../ide/as3/models/README.md). Generate five quadrupeds as SMD or rigged GLB, each with two independent motions in BVH, SMD and MD5Anim.

@@ -1,5 +1,7 @@
 # glTF 2.0: извлечение встроенных треугольников
 
+[Встроенные движения GLB](modelio_gltf_decode_motion.ru.md)
+
 [English](GLTF.md) · [Архитектура](ARCHITECTURE.ru.md) · [Контейнер GLB](GLB.ru.md) · [Учебный пример](../examples/gltf_primitive/README.ru.md)
 
 ModelIO умеет независимо от графики извлекать один выбранный локальный треугольный примитив сетки из полного GLB 2.0 на хосте. Это слой геометрии, а не загрузчик сцены. [Закреплённый считыватель cgltf](../vendor/cgltf/README.ru.md) разрешает индексы метаданных, ModelIO проверяет GLB и сам считывает ограниченные диапазоны BIN в порядке LE. См. [спецификацию glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).

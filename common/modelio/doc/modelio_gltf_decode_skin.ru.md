@@ -1,5 +1,7 @@
 # modelio_gltf_decode_skin
 
+[Встроенные движения GLB](modelio_gltf_decode_motion.ru.md)
+
 [English](modelio_gltf_decode_skin.md) · [ModelIO](../README.ru.md) · [modelio_gltf_skin_free](modelio_gltf_skin_free.ru.md)
 
 ```c

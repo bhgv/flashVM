@@ -50,3 +50,6 @@ smd load true 2 0.5
 smd mid true
 smd reject false false 0.25
 smd range false 0.25
+glb load true 2 0.5
+glb mid true true
+glb reject false false 0.25

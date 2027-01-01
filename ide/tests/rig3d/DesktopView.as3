@@ -398,6 +398,20 @@ package {
             var unbounded:String = "version 1\nnodes\n0 \"root\" -1\n1 \"tip\" 0\nend\nskeleton\n" +
                 "time 0\n0 0 0 0 0 0 0\n1 1 0 0 0 0 0\ntime 15\n0 100000 0 0 0 0 0\nend\n";
             trace("smd range " + mesh.attachMotion(unbounded,true) + " " + mesh.frameTime);
+            var glb:* = [2,2,2,"root",-1,"tip",0,
+                0,0,0,0,0,0,0,1,1,0,0,0,0,0,1,
+                0.5,1,0,0,0,0,Math.sqrt(0.5),Math.sqrt(0.5),1,0,0,0,0,0,1];
+            trace("glb load " + mesh.attachMotion("",false,false,glb) + " " + mesh.frameCount + " " + mesh.duration);
+            mesh.selectTime(0.25);
+            mid = mesh.posedJoints;
+            trace("glb mid " + this.near([mid[0][0]-zero[0][0],mid[0][1]-zero[0][1],mid[0][2]-zero[0][2]],radius*0.5,0,0)
+                + " " + this.near([mid[1][0]-mid[0][0],mid[1][1]-mid[0][1],mid[1][2]-mid[0][2]],
+                    radius*Math.sqrt(0.5),radius*Math.sqrt(0.5),0));
+            glb[5] = "unknown";
+            var accepted:Boolean = mesh.attachMotion("",false,false,glb);
+            glb[5] = "tip";
+            glb[22] = 0;
+            trace("glb reject " + accepted + " " + mesh.attachMotion("",false,false,glb) + " " + mesh.frameTime);
         }
     }
 }

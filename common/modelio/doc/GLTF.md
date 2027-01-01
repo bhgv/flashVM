@@ -1,5 +1,7 @@
 # glTF 2.0 embedded triangle extraction
 
+[Embedded GLB animation](modelio_gltf_decode_motion.md)
+
 [Русский](GLTF.ru.md) · [Architecture](ARCHITECTURE.md) · [GLB container](GLB.md) · [Tutorial](../examples/gltf_primitive/README.md)
 
 ModelIO has a graphics-independent host reader for one selected mesh-local triangle primitive in a complete GLB 2.0 asset. This is a geometry layer, not a scene loader. It uses the [pinned cgltf reader](../vendor/cgltf/README.md) to resolve metadata indexes, while ModelIO validates the GLB and reads bounded little-endian BIN ranges itself. See the [glTF 2.0 specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
