@@ -129,9 +129,23 @@ FVM_Result native_geometry(FVM_Object &matrix, const char *name, size_t count, c
 }
 
 
+/* EN: Build a box using scale and rotation radians, or map the full gradient span to its size.
+ * RU: Построить матрицу по масштабу и повороту либо отобразить диапазон градиента на размеры. */
+FVM_Affine box(const double *args, bool gradient)
+{
+    const double factor = gradient ? FVM_MOVIECLIP_GRADIENT_DIAMETER : 1;
+    const double x = args[0] / factor, y = args[1] / factor;
+    const double cosine = std::cos(args[2]), sine = std::sin(args[2]);
+    const FVM_Affine result = {cosine * x, sine * y, -sine * x, cosine * y,
+        args[3] + (gradient ? args[0] / 2 : 0), args[4] + (gradient ? args[1] / 2 : 0)};
+    return result;
+}
+}
+
+
 /* EN: Apply second after first, including its effect on translation.
  * RU: Применить вторую матрицу после первой с учётом переноса. */
-FVM_Affine concatenate(const FVM_Affine &first, const FVM_Affine &second)
+FVM_Affine matrix_concatenate(const FVM_Affine &first, const FVM_Affine &second)
 {
     FVM_Affine result = {first.xx * second.xx, 0, 0, first.yy * second.yy,
         first.x0 * second.xx + second.x0, first.y0 * second.yy + second.y0};
@@ -148,17 +162,10 @@ FVM_Affine concatenate(const FVM_Affine &first, const FVM_Affine &second)
 }
 
 
-/* EN: Build a box using scale and rotation radians, or map the full gradient span to its size.
- * RU: Построить матрицу по масштабу и повороту либо отобразить диапазон градиента на размеры. */
-FVM_Affine box(const double *args, bool gradient)
+/* EN/RU: Contract/Договор — matrix.hpp. */
+const char *matrix_field_name(size_t slot)
 {
-    const double factor = gradient ? FVM_MOVIECLIP_GRADIENT_DIAMETER : 1;
-    const double x = args[0] / factor, y = args[1] / factor;
-    const double cosine = std::cos(args[2]), sine = std::sin(args[2]);
-    const FVM_Affine result = {cosine * x, sine * y, -sine * x, cosine * y,
-        args[3] + (gradient ? args[0] / 2 : 0), args[4] + (gradient ? args[1] / 2 : 0)};
-    return result;
-}
+    return slot < FieldCount ? Fields[slot].name : 0;
 }
 
 
@@ -298,7 +305,7 @@ FVM_Result MatrixOperation::method(FVM_Object &matrix, const FVM_Value &key, siz
         {
             return raise_error(matrix.owner, NativeTypeError, "Matrix.concat requires a Matrix", FVM_AVM2_COERCION_ERROR);
         }
-        assign(matrix, concatenate(matrix_snapshot(matrix), matrix_snapshot(*other)));
+        assign(matrix, matrix_concatenate(matrix_snapshot(matrix), matrix_snapshot(*other)));
         return FVM_OK;
     }
     const bool invert = core_name(key, "invert");
@@ -317,32 +324,37 @@ FVM_Result MatrixOperation::method(FVM_Object &matrix, const FVM_Value &key, siz
         }
         values[i] = arg.number;
     }
+    assign(matrix, matrix_numeric(matrix_snapshot(matrix),key,values));
+    return FVM_OK;
+}
+
+
+/* EN/RU: Contract/Договор — matrix.hpp. */
+FVM_Affine matrix_numeric(FVM_Affine current, const FVM_Value &key, const double *values)
+{
     FVM_Affine transform = Identity;
     if (core_name(key, "identity") || core_name(key, "createBox") || core_name(key, "createGradientBox"))
     {
-        assign(matrix, count ? box(values, core_name(key, "createGradientBox")) : transform);
-        return FVM_OK;
+        return core_name(key, "identity") ? transform : box(values, core_name(key, "createGradientBox"));
     }
-    FVM_Affine current = matrix_snapshot(matrix);
     if (core_name(key, "rotate"))
     {
         transform.xx = transform.yy = std::cos(values[0]);
         transform.yx = std::sin(values[0]);
         transform.xy = -transform.yx;
-        current = concatenate(current, transform);
+        current = matrix_concatenate(current, transform);
     }
     else if (core_name(key, "scale"))
     {
         transform.xx = values[0];
         transform.yy = values[1];
-        current = concatenate(current, transform);
+        current = matrix_concatenate(current, transform);
     }
     else
     {
         current.x0 += values[0];
         current.y0 += values[1];
     }
-    assign(matrix, current);
-    return FVM_OK;
+    return current;
 }
 }

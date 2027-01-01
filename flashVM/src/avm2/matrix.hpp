@@ -22,6 +22,23 @@ FVM_Object *matrix_value(FVM_Context *context, const FVM_Value &value);
 FVM_Affine matrix_snapshot(const FVM_Object &matrix);
 
 
+/* EN: Compose second after first with pixel-space translations.
+ * RU: Применить вторую матрицу после первой с переносами в пикселях. */
+FVM_Affine matrix_concatenate(const FVM_Affine &first, const FVM_Affine &second);
+
+
+/* EN: Evaluate a validated numeric instance operation on a private copy.
+ * values has five cells with omitted optional arguments set to zero.
+ * RU: Вычислить проверенную числовую операцию на локальной копии.
+ * В values пять ячеек, пропущенные аргументы заполнены нулём. */
+FVM_Affine matrix_numeric(FVM_Affine current, const FVM_Value &key, const double *values);
+
+
+/* EN: Get a coefficient name in AS3 slot order or null beyond the table.
+ * RU: Получить имя коэффициента по слоту AS3 либо ноль за границей таблицы. */
+const char *matrix_field_name(size_t slot);
+
+
 /* [GC:] EN: Allocate a typed AS3 Matrix in context from copied pixel-space coefficients.
  * RU: Создать типизированную матрицу AS3 в context из копии коэффициентов в пикселях. */
 FVM_Result new_matrix_value(FVM_Context *context, const FVM_Affine &values, FVM_Value &out);

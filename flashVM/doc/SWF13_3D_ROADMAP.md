@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3091 · R55.** [Typed Matrix in the FRE adapter](FRECALLOBJECTMETHOD.md). Create, inspect and update six affine coefficients. Eleven local methods share AVM2 composition and box calculations and the native affine projection.
+
 **0.3090 · R17.** [Independent GLB animation clocks](STYX_TERMINAL_PREVIEW_MOTION_GLB.md). Merge up to 256 distinct times, keep initial holds and mix STEP with LINEAR per joint and path.
 
 **0.3089 · R55.** [Geometry properties in FRE](FREGETOBJECTPROPERTY.md). Read Point.length and BitmapData.rect. Read or set rectangle edges, corners and size with atomic coordinate updates.

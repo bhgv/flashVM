@@ -187,6 +187,7 @@ bool exercise_bitmap(bool guest, FREObject &bitmap)
 
 #include "fre_geometry.inc"
 #include "fre_geometry_methods.inc"
+#include "fre_matrix.inc"
 
 
 /* [GC:] EN: Check error outputs, sparse length and packed values, restoring
@@ -237,6 +238,7 @@ bool exercise(uint32_t argc, FREObject argv[], FREObject &out)
     CHECK(exercise_bitmap(argc != 0,bitmap));
     CHECK(exercise_geometry(argc != 0));
     CHECK(geometry_calls(argc != 0));
+    CHECK(matrix_calls(argc != 0));
     CHECK(derived_calls(argc != 0));
     FREObject items[] = {text,0,obj,sparse,byte,bitmap};
     CHECK(FRENewObject(name("Array"),6,items,&out,&exception) == FRE_OK && exception == sentinel);
@@ -396,8 +398,8 @@ bool direct(FVM_Context *owner, unsigned scenario)
 {
     CHECK(fvm_standard_install(owner) == FVM_OK);
     FVM_Value result;
-    probe.short_budget = scenario == 2 || scenario == 6 || scenario == 8 || scenario == 10 || scenario == 12;
-    CHECK(fvm_fre_invoke(owner,&probe,scenario >= 11 ? derived_budget : scenario >= 9 ? geometry_call_budget :
+    probe.short_budget = scenario == 2 || (scenario >= 6 && !(scenario%2));
+    CHECK(fvm_fre_invoke(owner,&probe,scenario >= 13 ? matrix_budget : scenario >= 11 ? derived_budget : scenario >= 9 ? geometry_call_budget :
         scenario >= 7 ? geometry_budget : scenario >= 5 ? bitmap_budget : scenario ? budget : create,0,0,0,&result) == FVM_OK && probe.valid);
     if (!scenario)
     {
@@ -406,6 +408,10 @@ bool direct(FVM_Context *owner, unsigned scenario)
     else if (probe.short_budget)
     {
         CHECK(result.type == FVM_VALUE_NULL);
+    }
+    else if (scenario == 13)
+    {
+        CHECK(result.type == FVM_VALUE_OBJECT && result.object->resource_kind == FVM_RESOURCE_AVM2_MATRIX);
     }
     else if (scenario == 11)
     {
@@ -442,7 +448,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned i = 0; i < 13; ++i)
+    for (unsigned i = 0; i < 15; ++i)
     {
         if (i == 4 && !fvm_jit_available())
         {
@@ -467,13 +473,10 @@ int main()
         {
             config.memory_limit_bytes = 6*sizeof(FVM_Value)-(i == 8 ? 1U : 0U);
         }
-        if (i == 9 || i == 10)
+        if (i >= 9)
         {
-            config.memory_limit_bytes = 12*sizeof(FVM_Value)-(i == 10 ? 1U : 0U);
-        }
-        if (i == 11 || i == 12)
-        {
-            config.memory_limit_bytes = 10*sizeof(FVM_Value)-(i == 12 ? 1U : 0U);
+            const unsigned cells = i < 11 ? 12 : i < 13 ? 10 : 16;
+            config.memory_limit_bytes = cells*sizeof(FVM_Value)-(i%2 ? 0U : 1U);
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
         {

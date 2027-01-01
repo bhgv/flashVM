@@ -2,7 +2,7 @@
 
 [English](FRENEWOBJECT.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Доступ к Array](FREGETARRAYELEMENTAT.ru.md)
 
-Создаёт новый встроенный Object, Array, Point, Rectangle, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
+Создаёт новый встроенный Object, Array, Point, Rectangle, Matrix, ColorTransform, ByteArray или BitmapData в действующем обработчике владельца исходного адаптера FRE FlashVM.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -18,6 +18,8 @@ FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 - `Array`: без аргументов — пустой. Один Number задаёт точную целую разреженную длину (0..4294967295) без выделения пропусков. Остальные списки аргументов копируют допустимые текущие локальные токены в собственные элементы, включая AS null. Строки копируются в VM с точной длиной, включая внутренний ноль. Ссылки на объекты сохраняют идентичность.
 
 - `flash.geom.Point` и `flash.geom.Rectangle` принимают до двух и четырёх конечных Number соответственно. Поля x, y, width и height следуют в этом порядке, пропущенные значения равны нулю. Допустимы короткие имена и разделитель `::`. Объекты имеют встроенные прототипы и тип FRE_TYPE_OBJECT. Разрешены прямые [чтение](FREGETOBJECTPROPERTY.ru.md) и [запись](FRESETOBJECTPROPERTY.ru.md) числовых полей, а также краёв, углов и размера Rectangle. Point.length доступна только для чтения. На поля, токен и корень отводится четыре либо шесть записей [FVM_Value](../include/flashvm/value.h#L26). [Проверка лимитов и сборки мусора](../tests/fre_geometry.inc).
+
+- [`flash.geom.Matrix`](../src/capi/fre_matrix.hpp), `flash.geom::Matrix` и `Matrix` принимают до шести конечных Number в порядке a, b, c, d, tx, ty. Пропущенные коэффициенты берутся из единичной матрицы (1, 0, 0, 1, 0, 0). Это локальный тип AVM2 с закрытыми слотами и FRE_TYPE_OBJECT. Коэффициенты, токен и корень занимают восемь ячеек [FVM_Value](../include/flashvm/value.h#L26). [Методы](FRECALLOBJECTMETHOD.ru.md) · [Проверки](../tests/fre_matrix.inc).
 
 - [`flash.geom.ColorTransform`](../src/capi/fre_color_construct.inc) также доступен как `flash.geom::ColorTransform` и `ColorTransform`. До восьми конечных Number задают сначала множители RGBA, затем смещения RGBA. По умолчанию множители равны 1, смещения равны 0. Закрытое состояние доступно через [BitmapData.colorTransform](FRECALLOBJECTMETHOD.ru.md). Для отдельных каналов и упакованного `color` используйте [FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) и [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md).
 

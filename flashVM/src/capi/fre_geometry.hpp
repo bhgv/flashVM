@@ -57,6 +57,24 @@ inline unsigned geometry_fields(FVM_Context *owner, const FVM_Value &value)
 }
 
 
+/* [GC:] EN: Admit only an owner-local typed AVM2 Matrix. Coefficient
+ * access validates its six numeric slots separately on each operation.
+ * RU: Принимать только локальную типизированную матрицу AVM2. При каждом
+ * обращении отдельно проверять шесть числовых слотов. */
+inline bool matrix_argument(FVM_Context *owner, const FVM_Value &value)
+{
+    if (!owner || value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != owner || value.metatable)
+    {
+        return false;
+    }
+    const FVM_Object &object = *value.object;
+    return object.resource_kind == FVM_RESOURCE_AVM2_MATRIX && !object.metatable && !object.prototype &&
+        !object.resource && !object.release_resource && !object.callable.callback && !object.callable.cfunction &&
+        !object.invocable.callback && !object.constructable.callback && !object.script_body.callback &&
+        object.metamethods.empty();
+}
+
+
 /* [GC:] EN: Accept only an owner-local color instance with intact private
  * numeric state. Never treat its private channels as coordinate properties.
  * RU: Принимать только локальный объект с целым закрытым состоянием цвета.

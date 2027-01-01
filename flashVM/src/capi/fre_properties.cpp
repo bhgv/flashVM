@@ -5,6 +5,7 @@
  * из FRE, не запуская геттер, сеттер или скриптовый watcher.
  */
 #include "fre_collections.hpp"
+#include "fre_matrix.hpp"
 #include "fre_bitmap_members.hpp"
 #include "fre_geometry_access.hpp"
 #include "../standard/geometry_state.hpp"
@@ -165,7 +166,8 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     const bool bitmap = fvm_fre::bitmap_argument(frame->owner, *entry);
     const unsigned coordinates = fvm_fre::geometry_fields(frame->owner, *entry);
     const bool color = fvm_fre::color_argument(frame->owner, *entry);
-    if (!out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
+    const bool matrix = fvm_fre::matrix_argument(frame->owner,*entry);
+    if (!matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -184,6 +186,21 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     if (out.key == "__proto__")
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (matrix)
+    {
+        while (out.index < fvm_fre::MatrixSlots && out.key != fvm_avm2::matrix_field_name(out.index))
+        {
+            ++out.index;
+        }
+        if (out.index == fvm_fre::MatrixSlots)
+        {
+            return FRE_NO_SUCH_NAME;
+        }
+        out.object = entry->object;
+        out.indexed = true;
+        out.value = out.object->indexed.get(out.index);
+        return fvm_fre::matrix_fields(*out.object,write ? 1U << out.index : 0U);
     }
     if (out.bytes)
     {
@@ -330,7 +347,9 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
             return access_color(frame, property, entry);
         }
         if ((property.object->resource_kind == FVM_RESOURCE_POINT ||
-             property.object->resource_kind == FVM_RESOURCE_RECTANGLE) && !fvm_fre::coordinate_value(*entry))
+             property.object->resource_kind == FVM_RESOURCE_RECTANGLE ||
+             property.object->resource_kind == FVM_RESOURCE_AVM2_MATRIX) &&
+            (entry->metatable || !fvm_fre::coordinate_value(*entry)))
         {
             return FRE_TYPE_MISMATCH;
         }

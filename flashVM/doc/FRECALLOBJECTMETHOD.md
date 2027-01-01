@@ -1,6 +1,10 @@
 # FRECallObjectMethod
 
-**Local geometry (0.3086).** Create a [Point or Rectangle](FRENEWOBJECT.md) and pass a method name exactly as listed. The adapter verifies its native prototype and captured class. Numbers must be finite. It snapshots both operands before mutation. A watcher, accessor, read-only destination or nonfinite coordinate result prevents the whole write.
+**Local Matrix (0.3091).** Construct a [Matrix](FRENEWOBJECT.md) and pass its token as the receiver. clone() creates an independent matrix. transformPoint(p) and deltaTransformPoint(p) return fresh Point instances. The latter ignores translation. Supply p as a local Point.
+
+identity(), invert(), concat(m), rotate(angle), scale(sx,sy), translate(dx,dy), createBox(sx,sy[,angle,tx,ty]) and createGradientBox(width,height[,angle,tx,ty]) modify the receiver and return a null token. Angles use radians and omitted arguments default to zero. concat applies m after the current matrix, including self-composition. A singular non-diagonal matrix inverts to identity. Inverting a diagonal zero scale or producing a nonfinite result returns FRE_INVALID_ARGUMENT. Failures preserve the receiver. All six receiver fields must allow writes for mutation. toString and arbitrary dispatch remain unavailable. [Code](../src/capi/fre_matrix_methods.inc) · [Tests](../tests/fre_matrix.inc).
+
+**Local geometry (0.3087).** Create a [Point or Rectangle](FRENEWOBJECT.md) and pass a method name exactly as listed. The adapter verifies its native prototype and captured class. Numbers must be finite. It snapshots both operands before mutation. A watcher, accessor, read-only destination or nonfinite coordinate result prevents the whole write.
 
 | Receiver | Independent object | Boolean | In-place, null result |
 |---|---|---|---|

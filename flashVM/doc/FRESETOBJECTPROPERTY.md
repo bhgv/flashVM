@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+[Matrix](FRENEWOBJECT.md) exposes six finite numbers a, b, c, d, tx and ty by exact name. Private slot indices are inaccessible. The adapter rejects shadow descriptors and respects read-only flags on writes. [Tests](../tests/fre_matrix.inc).
+
 [ColorTransform](FRENEWOBJECT.md) exposes the four `redMultiplier`, `greenMultiplier`, `blueMultiplier`, `alphaMultiplier` values and `redOffset`, `greenOffset`, `blueOffset`, `alphaOffset`. The AS3 field `color` reads packed RGB. Writing it takes the low 24 bits, zeroes the RGB multipliers and sets the three RGB offsets. Both alpha fields survive. Use finite Number tokens. The adapter checks the native getter and setter identities, rejects shadowed names and hides the internal alias `rgb`. See [composition and bitmap example](FRECALLOBJECTMETHOD.md) and [tests](../tests/fre_bitmap_color.inc).
 
 [Point and Rectangle](FRENEWOBJECT.md) report FRE_TYPE_OBJECT. Direct coordinates are x and y, plus width and height on Rectangle. Point.length is read-only. Rectangle exposes left, top, right, bottom, topLeft, bottomRight and size. Reading a corner or size produces an independent Point. Assign a Point to update both axes. Moving a leading edge preserves the opposite edge. Setting right or bottom can give a negative extent. A failed component cancels the entire update. The adapter verifies the native descriptor, bypasses guest dispatch and accepts only finite coordinate values. [Geometry tests](../tests/fre_geometry.inc) · [Methods](FRECALLOBJECTMETHOD.md).

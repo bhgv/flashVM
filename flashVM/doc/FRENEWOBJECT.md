@@ -2,7 +2,7 @@
 
 [Русский](FRENEWOBJECT.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Array access](FREGETARRAYELEMENTAT.md)
 
-Construct a new built-in Object, Array, Point, Rectangle, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
+Construct a new built-in Object, Array, Point, Rectangle, Matrix, ColorTransform, ByteArray or BitmapData in the current live owner callback of the FlashVM FRE source adapter.
 
 ```c
 #include "flashvm/fre_values.h"
@@ -18,6 +18,8 @@ Link with `flashvm`. The NUL-terminated, valid UTF-8 class name is case-sensitiv
 - `Array`: zero arguments makes an empty Array. One Number makes a sparse array of that exact integral length (0..4294967295), without allocating holes. Other argument lists copy each supported current local handle into an own element, including AS null. Strings are copied into VM storage with their counted length, including embedded NUL. Objects remain identity-preserving references.
 
 - `flash.geom.Point` and `flash.geom.Rectangle` take up to two and four finite Numbers respectively. Supply x, y, width and height in that order. Missing coordinates default to zero. Short names and the `::` separator also work. Both have native prototypes and report FRE_TYPE_OBJECT. [Read](FREGETOBJECTPROPERTY.md) and [write](FRESETOBJECTPROPERTY.md) direct numeric coordinates and derived Rectangle edges, corners and size. Point.length is read-only. Fields, token and root cost four or six [FVM_Value](../include/flashvm/value.h#L26) records. [Budget and GC tests](../tests/fre_geometry.inc).
+
+- [`flash.geom.Matrix`](../src/capi/fre_matrix.hpp), `flash.geom::Matrix` and `Matrix` accept up to six finite Number values in a, b, c, d, tx, ty order. Omitted coefficients use the corresponding identity values (1, 0, 0, 1, 0, 0). This local AVM2 type has private slots and reports FRE_TYPE_OBJECT. Coefficients, token and root cost eight [FVM_Value](../include/flashvm/value.h#L26) cells. [Methods](FRECALLOBJECTMETHOD.md) · [Tests](../tests/fre_matrix.inc).
 
 - [`flash.geom.ColorTransform`](../src/capi/fre_color_construct.inc) also accepts `flash.geom::ColorTransform` and `ColorTransform`. Supply up to eight finite Numbers in RGBA multiplier order and then RGBA offset order. Defaults are one for multipliers and zero for offsets. Pass the private state to [BitmapData.colorTransform](FRECALLOBJECTMETHOD.md). Use [FREGetObjectProperty](FREGETOBJECTPROPERTY.md) and [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) for individual channels or packed `color`.
 

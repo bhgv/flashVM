@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+[Matrix в FRE](../flashVM/src/capi/fre_matrix.hpp) занимает восемь ячеек FVM_Value вместе с токеном и корнем. Для клона нужны ещё восемь. [Проверка](../flashVM/tests/fre_matrix.inc) сравнивает точный бюджет и нехватку одного байта.
+
 [Вычисляемые поля FRE](../flashVM/src/capi/fre_geometry_properties.inc) используют четыре ячейки FVM_Value на результат Point и шесть на BitmapData.rect. [Тест бюджета](../flashVM/tests/fre_geometry.inc) проверяет Rectangle и его size при десяти ячейках и нехватке байта. При отказе токен выхода сохраняется.
 
 [Движения GLB](../common/modelio/doc/modelio_gltf_decode_motion.ru.md) допускают до 64 костей и 2–256 разных меток времени с учётом нуля по всем независимым каналам LINEAR и STEP. [Плеер](../flashVM/src/capi/model_preview_motion.inc) ограничивает компоненты переноса по модулю 10⁶, просмотрщик ограничивает длину после нормировки значением 100.

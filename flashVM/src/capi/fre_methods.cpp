@@ -5,6 +5,7 @@
  * и транзакционным изменением размера ByteArray.
  */
 #include "fre_collections.hpp"
+#include "fre_matrix.hpp"
 #include "fre_bitmap_members.hpp"
 #include "../avm2/geometry_queries.hpp"
 #include "../standard/geometry_state.hpp"
@@ -356,6 +357,7 @@ bool direct_method(const FVM_Object &object, const char *name)
 
 #include "fre_color_method.inc"
 #include "fre_geometry_methods.inc"
+#include "fre_matrix_methods.inc"
 }
 
 
@@ -386,7 +388,8 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     const bool color = entry->type == FVM_VALUE_OBJECT && entry->object &&
         entry->object->resource_kind == FVM_RESOURCE_COLOR_TRANSFORM;
     const unsigned fields_count = fvm_fre::geometry_fields(frame->owner,*entry);
-    if (!bytes && !color && !fields_count && !fvm_fre::bitmap_argument(frame->owner,*entry))
+    const bool matrix = fvm_fre::matrix_argument(frame->owner,*entry);
+    if (!matrix && !bytes && !color && !fields_count && !fvm_fre::bitmap_argument(frame->owner,*entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -406,6 +409,10 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     }
     try
     {
+        if (matrix)
+        {
+            return matrix_method(*frame,*entry->object,name,argc,argv,out);
+        }
         if (fields_count)
         {
             return geometry_method(*frame,*entry->object,fields_count,name,argc,argv,out);

@@ -1,10 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Construct trusted native Object, Array, ByteArray and BitmapData instances in a live
+ * [GC:] EN: Construct trusted built-in instances in a live
  * FRE callback, without resolving guest globals or executing constructors.
- * RU: Создавать встроенные Object, Array, ByteArray и BitmapData в действующем вызове FRE,
+ * RU: Создавать встроенные объекты в действующем вызове FRE,
  * не разрешая глобальные имена гостя и не выполняя его конструкторы.
  */
 #include "fre_collections.hpp"
+#include "fre_matrix.hpp"
 #include "fre_byte_properties.hpp"
 #include "../avm2/amf3.hpp"
 #include "../avm2/amf3_ids.h"
@@ -125,64 +126,7 @@ FREResult store_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectan
 namespace
 {
 using fvm_fre::Frame;
-enum ClassKind { PlainObject, Array, ByteArray, BitmapData, Point, Rectangle, ColorTransform }; /* Trusted builtin identities / Встроенные типы. */
-
-
-/* EN: Match an exact bounded UTF-8 class name; never resolve guest classes.
- * RU: Сопоставить точное ограниченное имя UTF-8 без поиска классов гостя. */
-FREResult select_class(const uint8_t *name, ClassKind &kind)
-{
-    size_t length = 0;
-    while (length <= FVM_FRE_NAME_LIMIT && name[length])
-    {
-        ++length;
-    }
-    const char *bytes = reinterpret_cast<const char *>(name);
-    if (!length || length > FVM_FRE_NAME_LIMIT || fvm_utf8_validate(bytes, length, 0) != FVM_UTF8_OK)
-    {
-        return FRE_INVALID_ARGUMENT;
-    }
-    if (!std::strcmp(bytes, "Array"))
-    {
-        kind = Array;
-    }
-    else if (!std::strcmp(bytes, "Object"))
-    {
-        kind = PlainObject;
-    }
-    else if (!std::strcmp(bytes,"Point") || !std::strcmp(bytes,"flash.geom.Point") ||
-        !std::strcmp(bytes,"flash.geom::Point"))
-    {
-        kind = Point;
-    }
-    else if (!std::strcmp(bytes,"ColorTransform") || !std::strcmp(bytes,"flash.geom.ColorTransform") ||
-        !std::strcmp(bytes,"flash.geom::ColorTransform"))
-    {
-        kind = ColorTransform;
-    }
-    else if (!std::strcmp(bytes,"Rectangle") || !std::strcmp(bytes,"flash.geom.Rectangle") ||
-        !std::strcmp(bytes,"flash.geom::Rectangle"))
-    {
-        kind = Rectangle;
-    }
-    else if (!std::strcmp(bytes, "flash.utils.ByteArray") || !std::strcmp(bytes, "flash.utils::ByteArray") ||
-        !std::strcmp(bytes, "ByteArray"))
-    {
-        kind = ByteArray;
-    }
-    else if (!std::strcmp(bytes, "flash.display.BitmapData") ||
-        !std::strcmp(bytes, "flash.display::BitmapData") || !std::strcmp(bytes, "BitmapData"))
-    {
-        kind = BitmapData;
-    }
-    else
-    {
-        return FRE_NO_SUCH_NAME;
-    }
-    return FRE_OK;
-}
-
-
+#include "fre_class_names.inc"
 #include "fre_color_construct.inc"
 
 
@@ -465,6 +409,21 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
+        if (kind == Matrix)
+        {
+            double values[] = {1,0,0,1,0,0};
+            if (argc > fvm_fre::MatrixSlots)
+            {
+                return FRE_INVALID_ARGUMENT;
+            }
+            const FREResult status = fvm_fre::matrix_numbers(*frame,argc,argv,values);
+            if (status != FRE_OK)
+            {
+                return status;
+            }
+            const FVM_Affine affine = {values[0],values[1],values[2],values[3],values[4],values[5]};
+            return fvm_fre::store_matrix(*frame,work,affine,object);
+        }
         if (kind == ColorTransform)
         {
             return construct_color(*frame, work, argc, argv, object);
