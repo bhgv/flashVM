@@ -8,14 +8,16 @@
  * frame bytes, logical depth and budget. A miss returns zero work and no effects.
  * RU: Прочитать запись group по offset. Проверить числа, память гостевых
  * кадров, логическую глубину и бюджет. При отказе нет работы и эффектов. */
-static RegisterInvokeResult call_bounded_result(const FVM_JitCode &group, size_t offset, const FVM_Value *locals,
-                                                 size_t available, size_t depth, unsigned long budget)
+static RegisterInvokeResult call_bounded_result(Script &script, const FVM_JitCode &group, size_t offset,
+                                                 const FVM_Value *locals, size_t available, size_t depth,
+                                                 unsigned long budget, RegisterDrawOutput *output = 0)
 {
     const RegisterInvokeResult miss = {0, 0};
     const unsigned char *const source = group.source.begin() + offset;
     RegisterInvokeNumeric record;
     std::memcpy(&record, source, sizeof(record));
-    if (!budget || record.bytes > available || record.depth >= FVM_AVM1_MAX_SCRIPT_DEPTH - depth)
+    if (!budget || record.bytes > available || record.depth >= FVM_AVM1_MAX_SCRIPT_DEPTH - depth ||
+        !bind_register_calls(script, locals, source + sizeof(record) + record.homes * sizeof(RegisterHome), record.calls))
     {
         return miss;
     }
@@ -47,5 +49,10 @@ static RegisterInvokeResult call_bounded_result(const FVM_JitCode &group, size_t
     CallLeaf leaf;
     const unsigned char *const entry = static_cast<const unsigned char *>(group.memory) + record.entry;
     std::memcpy(&leaf, &entry, sizeof(leaf));
-    return leaf(cells, budget);
+    const RegisterInvokeResult result = leaf(cells, budget);
+    if (result.work && record.outputs && output)
+    {
+        std::memcpy(output->arguments, cells + record.output_cell, record.outputs * sizeof(double));
+    }
+    return result;
 }

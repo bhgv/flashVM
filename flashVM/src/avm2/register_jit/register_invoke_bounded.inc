@@ -50,7 +50,7 @@ static bool try_bounded_call(const FVM_AVM2Movie &movie, const Method &method, c
         bytes.resize(start);
         return false;
     }
-    const RegisterInvokeNumeric record = {start, words, loop.homes.size(), loop.inline_depth, loop.inline_bytes};
+    const RegisterInvokeNumeric record = {start, words, loop.homes.size(), loop.inline_depth, loop.inline_bytes, 0, 0, 0};
     homes.swap(loop.homes);
     numeric = record;
     return true;

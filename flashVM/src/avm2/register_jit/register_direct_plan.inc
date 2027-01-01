@@ -174,6 +174,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     {
         link_draw_successors(movie, method, code, gates, sites, actions, parent, group, bytes);
     }
+    fill_invoke_chains(movie, method, parent, group, bytes, code, sites, actions);
     fill_invoke_gaps(movie, method, parent, group, bytes, code, sites, actions);
     fill_assignment_gaps(parent, group, bytes, code, method.length, gates, sites, actions);
     if (group)

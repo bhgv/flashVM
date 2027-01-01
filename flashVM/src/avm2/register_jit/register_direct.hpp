@@ -70,6 +70,7 @@ struct RegisterInvokeDraw
     bool span; /* Consecutive arguments in the rooted frame. */
     bool scalar; /* Exact callstatic body starts this machine entry. */
     unsigned int numeric; /* One-based metadata offset for a bounded method body, or zero. */
+    bool chain; /* A complete expression including multiple calls, with no suffix entry. */
 };
 
 

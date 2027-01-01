@@ -150,7 +150,7 @@ FVM_Result RegisterLoopFrame::scalar(Invocation &state, const RegisterInvokeDraw
     if (plan.numeric)
     {
         const unsigned long room = FVM_AVM2_REGISTER_POLL_WORK - caller_work;
-        const RegisterInvokeResult checked = call_bounded_result(group, plan.numeric - 1, locals,
+        const RegisterInvokeResult checked = call_bounded_result(activation.script_, group, plan.numeric - 1, locals,
             available - movie.state_bytes, activation.depth_, std::min(room, remaining));
         if (!checked.work)
         {
@@ -182,6 +182,22 @@ FVM_Result RegisterLoopFrame::scalar(Invocation &state, const RegisterInvokeDraw
     {
         return FVM_OK;
     }
+    return commit_scalar(state, plan, output, clip, work);
+}
+
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+FVM_Result RegisterLoopFrame::commit_scalar(Invocation &state, const RegisterInvokeDraw &plan,
+                                            RegisterDrawOutput &output, FVM_Object *clip, unsigned long work)
+{
+    const Instruction *code = state.operations;
+    const size_t last = plan.call ? plan.call : plan.producer + 1;
+    const size_t count = last + 1 - plan.first;
+    const bool consume = plan.call && code[plan.call].opcode == CallProperty;
+    Activation &activation = state.activation;
+    FVM_Context *context = state.context;
+    const fvm_pen::Operation pen = static_cast<fvm_pen::Operation>(plan.pen);
+    const double (&v)[FVM_GRAPHICS_NUMERIC_SLOTS] = output.arguments;
     if (state.diagnostic)
     {
         state.diagnostic->locate(code[last]);
@@ -221,6 +237,49 @@ FVM_Result RegisterLoopFrame::scalar(Invocation &state, const RegisterInvokeDraw
 }
 
 
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+FVM_Result RegisterLoopFrame::chain(Invocation &state, const RegisterInvokeDraw &plan)
+{
+    state.next = plan.first;
+    Activation &activation = state.activation;
+    FVM_Context *context = state.context;
+    Script &script = activation.script_;
+    const Instruction *code = state.operations;
+    const size_t last = plan.call ? plan.call : plan.producer + 1;
+    const bool consume = plan.call && code[plan.call].opcode == CallProperty;
+    const unsigned long count = static_cast<unsigned long>(last + 1 - plan.first + consume);
+    if (!direct_interval(state, count) || script.index != activation.method_.entry ||
+        script.movie.state_bytes > activation.available_ || context->avm2_trace_level ||
+        fvm_sampler_active(*context) || !fvm_gc_background_slice_allowed(context))
+    {
+        return FVM_OK;
+    }
+    const FVM_Value *locals = activation.locals_.begin();
+    FVM_Object *clip = 0;
+    if (plan.call)
+    {
+        const FVM_Value &target = locals[code[plan.first].index];
+        if (target.type != FVM_VALUE_OBJECT || !target.object || target.metatable ||
+            !(clip = graphics_owner(context, target)) || clip->owner != context)
+        {
+            return FVM_OK;
+        }
+    }
+    const FVM_JitCode &group = *state.code->blocks.back().code;
+    const unsigned long budget = std::min(FVM_AVM2_REGISTER_POLL_WORK, register_work_left(*context)) - count;
+    RegisterDrawOutput output = {};
+    const RegisterInvokeResult checked = call_bounded_result(script, group, plan.numeric - 1, locals,
+        activation.available_ - script.movie.state_bytes, activation.depth_, budget, &output);
+    const fvm_pen::Operation pen = static_cast<fvm_pen::Operation>(plan.pen);
+    if (!checked.work || (clip && !prepare_graphics(*clip, pen, code[last].arguments, output.arguments)))
+    {
+        return FVM_OK;
+    }
+    return commit_scalar(state, plan, output, clip, checked.work);
+}
+
+
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
 {
@@ -231,6 +290,10 @@ FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
         const FVM_JitCode &group = *state.code->blocks.back().code;
         const size_t offset = plan & ~(FVM_INVOKE_LOCAL | FVM_INVOKE_PLAN);
         std::memcpy(&suffix, group.source.begin() + offset, sizeof(suffix));
+        if (suffix.chain)
+        {
+            return chain(state, suffix);
+        }
     }
     const size_t pc = draw ? suffix.producer : plan % FVM_READ_PCS;
     const Instruction *code = state.operations;

@@ -37,7 +37,7 @@ FVM_Result install_invoke_loop_stop(FVM_Context *context, void *data)
 bool verify_bounded_invokes(bool require)
 {
     const char *answers[] = {"64", "24", "38", "720", "64"};
-    for (int i = InvokeLoopDraw; i < InvokeCount; ++i)
+    for (int i = InvokeLoopDraw; i <= InvokeLoopNaN; ++i)
     {
         const InvokeCase test = static_cast<InvokeCase>(i);
         const Bytes swf = invoke_movie(test, 1, false);
@@ -77,6 +77,47 @@ bool verify_bounded_invokes(bool require)
             std::fprintf(stderr, "Invoke loop breakpoint mode %d count %u status %d work %lu/%lu\n",
                 Modes[mode], stops, out.status, out.work, base.work);
             return false;
+        }
+    }
+    return true;
+}
+
+/* EN: Check direct dependencies, multiple drawing arguments and the full
+ * interpreter fallback at each original work limit. A traced helper checks
+ * that eligible sites cannot replay an effect.
+ * RU: Сверить зависимости, несколько аргументов рисования и запасной путь
+ * при каждом лимите. Трасса помощника выявляет повтор побочного эффекта. */
+bool verify_dependent_invokes(bool require)
+{
+    for (int i = InvokeDependentDraw; i < InvokeCount + 1; ++i)
+    {
+        const bool observed = i == InvokeCount;
+        const InvokeCase test = observed ? InvokeDependentDraw : static_cast<InvokeCase>(i);
+        const Bytes swf = invoke_movie(test, 1, observed);
+        const Outcome base = play(swf, Modes[0], 0);
+        const size_t lines = observed ? 5 : 2;
+        if (base.status != FVM_OK || base.lines.size() != lines ||
+            base.lines.back() != (test == InvokeDependentGuard ? "38" : "14"))
+        {
+            std::fprintf(stderr, "dependent case %d status %d lines %lu last %s\n",
+                i, base.status, static_cast<unsigned long>(base.lines.size()),
+                base.lines.empty() ? "" : base.lines.back().c_str());
+            return false;
+        }
+        for (unsigned long limit = 0; limit <= base.work; ++limit)
+        {
+            const Outcome ref = limit ? play(swf, Modes[0], limit) : base;
+            for (size_t mode = 1; mode < 3; ++mode)
+            {
+                const Outcome out = play(swf, Modes[mode], limit);
+                const bool strict = require && mode == 2 && !limit && !observed && test != InvokeDependentGuard;
+                if (!general_same_outcome(ref, out) || (strict && (!out.regions || out.native - out.regions != 1)))
+                {
+                    std::fprintf(stderr, "dependent %d mode %d limit %lu work %lu/%lu native %lu regions %lu\n",
+                        test, Modes[mode], limit, out.work, ref.work, out.native, out.regions);
+                    return false;
+                }
+            }
         }
     }
     return true;

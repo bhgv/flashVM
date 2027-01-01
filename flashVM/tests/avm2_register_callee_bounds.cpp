@@ -297,10 +297,12 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
+    if (!verify_dependent_invokes(require) || !verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
         !verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
+        !verify_forward_calls(DependentPens, 7, false, "2", require) ||
+        !verify_forward_calls(DependentPens, 7, true, 0, false) ||
         !verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||
         !verify_forward_calls(NestedCalls, 12, false, "4294967296", require) ||
         !verify_forward_calls(NestedCalls, 14.75, false, "10", require) ||

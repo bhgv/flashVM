@@ -10,7 +10,8 @@ const unsigned char nested_invoke_body[] = {0xd0, 0x30, 0xd1, 0x24, 3, 0xa0, 0x4
  * RU: Указать потребителей, измеряющих ширину Graphics, включая неупорядоченный вход. */
 bool invoke_drawing(InvokeCase test)
 {
-    return test < InvokeStatic || test == InvokeLoopDraw || test == InvokeLoopChain || test == InvokeLoopNaN;
+    return test < InvokeStatic || test == InvokeLoopDraw || test == InvokeLoopChain || test == InvokeLoopNaN ||
+        test == InvokeDependentDraw;
 }
 
 

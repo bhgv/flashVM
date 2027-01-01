@@ -88,7 +88,8 @@ bool lower_register_operation(RegisterLowering &state, const Instruction &ins)
 {
     if (state.loop.bounded_calls)
     {
-        return ins.opcode == CallStatic ? lower_register_call(state, ins) : lower_register_scalar(state, ins);
+        const bool call = ins.opcode == CallStatic || (state.loop.result_count && ins.opcode == CallProperty);
+        return call ? lower_register_call(state, ins) : lower_register_scalar(state, ins);
     }
     if ((ins.opcode == GetProperty || ins.opcode == CallProperty) && lower_borrowed_text(state, ins))
     {

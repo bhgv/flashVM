@@ -7,7 +7,8 @@ enum ForwardShape
 {
     NestedCalls,     /* Two caller branches and an embedded multi-exit callee. */
     SerialCalls,     /* A single explicit diamond containing the callee. */
-    ReplaceReceiver /* ABC reuses the typed receiver's local for a Boolean. */
+    ReplaceReceiver, /* ABC reuses the typed receiver's local for a Boolean. */
+    DependentPens    /* A second guarded property call consumes the first result before Graphics. */
 };
 
 
@@ -29,6 +30,17 @@ size_t forward_condition(Bytes &code, unsigned char bound, unsigned char compare
 Bytes forward_caller(ForwardShape shape)
 {
     Bytes code;
+    if (shape == DependentPens)
+    {
+        const unsigned char draw[] = {
+            0x60, 10, 0x42, 0, 0x63, 5, 0x62, 5, 0x66, 11, 0x63, 4,
+            0x62, 4, 0x24, 42, 0x4f, 12, 1, 0x62, 4, 0x24, 0, 0x24, 0,
+            0xd1, 0xd1, 0xd2, 0x46, 7, 1, 0x46, 8, 1, 0x24, 5, 0x4f, 13, 4,
+            0x62, 5, 0x66, 14, 0x48
+        };
+        append(code, draw);
+        return code;
+    }
     const size_t skip = forward_condition(code, 10, 0xaf, shape == ReplaceReceiver ? 1 : 3);
     const bool nested = shape != SerialCalls;
     const size_t other = nested ? forward_condition(code, 12, 0xae, 4) : 0;
@@ -68,7 +80,8 @@ Bytes forward_movie(ForwardShape shape, double value, bool null_receiver, unsign
     Bytes abc(pools, pools + sizeof(pools));
     number(abc, value);
     const char *names[] = {"Object", "Counter", "trace", "Number", "int", "uint", "straight", "pick", "run", "start"};
-    u30(abc, sizeof(names) / sizeof(*names) + 1 + mapped);
+    const bool pen = shape == DependentPens;
+    u30(abc, sizeof(names) / sizeof(*names) + 1 + mapped + (pen ? 6 : 0));
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         string(abc, names[i]);
@@ -77,12 +90,30 @@ Bytes forward_movie(ForwardShape shape, double value, bool null_receiver, unsign
     {
         string(abc, "Counter.as");
     }
-    const unsigned char spaces[] = {2, 0x16, 0, 1, 10};
-    append(abc, spaces);
+    if (pen)
+    {
+        const char *draw_names[] = {"Shape", "flash.display", "graphics", "beginFill", "drawRect", "width"};
+        for (size_t i = 0; i < sizeof(draw_names) / sizeof(*draw_names); ++i)
+        {
+            string(abc, draw_names[i]);
+        }
+        const unsigned char spaces[] = {3, 0x16, 0, 0x16, 12, 1, 15};
+        append(abc, spaces);
+    }
+    else
+    {
+        const unsigned char spaces[] = {2, 0x16, 0, 1, 10};
+        append(abc, spaces);
+    }
     for (unsigned char i = 1; i < 10; ++i)
     {
         const unsigned char qname[] = {7, 1, i};
         append(abc, qname);
+    }
+    if (pen)
+    {
+        const unsigned char draw_members[] = {7, 2, 11, 7, 1, 13, 7, 1, 14, 7, 1, 15, 7, 1, 16};
+        append(abc, draw_members);
     }
     const unsigned char tables[] = {
         6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -137,7 +168,7 @@ Bytes forward_movie(ForwardShape shape, double value, bool null_receiver, unsign
     body(abc, 3, 2, 2, 3, 3, straight, sizeof(straight));
     body(abc, 4, 2, 3, 3, 3, &routed[0], routed.size());
     const Bytes code = forward_caller(shape);
-    body(abc, 5, 2, 6, 3, 3, &code[0], code.size());
+    body(abc, 5, pen ? 6 : 2, 6, 3, 3, &code[0], code.size());
     return movie(abc, 0, false, 10);
 }
 
@@ -162,7 +193,8 @@ bool verify_forward_calls(ForwardShape shape, double value, bool null_receiver, 
         {
             const Outcome out = play(swf, Modes[mode], cutoff);
             /* The script, class initializer, constructor, and caller enter normally. */
-            const bool inlined = out.regions == 1 && out.native - out.regions == 4;
+            const bool inlined = out.regions >= 1 && out.native - out.regions == 4 &&
+                (shape == DependentPens || out.regions == 1);
             if (out.status != ref.status || out.work != ref.work || out.lines != ref.lines || out.error != ref.error ||
                 (require && !cutoff && mode == 2 && !inlined))
             {

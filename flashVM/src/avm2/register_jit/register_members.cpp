@@ -92,6 +92,11 @@ bool check_field_use(Script &script, const RegisterField &field, const RegisterF
 bool check_call(Script &script, const RegisterCall &call, const FVM_Value &receiver)
 {
     const FVM_AVM2Movie &movie = script.movie;
+    if (call.klass == FVM_AVM2_NO_CLASS)
+    {
+        return !receiver.metatable && receiver.type != FVM_VALUE_NULL && receiver.type != FVM_VALUE_UNDEFINED &&
+            movie.methods[call.callee].entry == script.index;
+    }
     const Instance target = register_instance(movie, receiver, call.klass);
     if (!target.storage || script.owns(receiver))
     {
@@ -111,6 +116,22 @@ bool check_call(Script &script, const RegisterCall &call, const FVM_Value &recei
     return token && !declaring.scope.empty() && token == declaring.scope.back().object &&
         call.callee != declaring.static_init && call.callee != declaring.instance_init;
 }
+}
+
+
+/* [GC:] EN/RU: See register_members.hpp. / См. register_members.hpp. */
+bool bind_register_calls(Script &script, const FVM_Value *locals, const unsigned char *records, size_t count)
+{
+    for (size_t i = 0; i < count; ++i)
+    {
+        RegisterCall call;
+        std::memcpy(&call, records + i * sizeof(call), sizeof(call));
+        if (!check_call(script, call, locals[call.receiver]))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 
@@ -149,16 +170,11 @@ bool bind_register_members(Script &script, const FVM_Value *locals, const unsign
             return false;
         }
     }
-    for (size_t i = 0; i < header.calls; ++i)
+    if (!bind_register_calls(script, locals, cursor, header.calls))
     {
-        RegisterCall call;
-        std::memcpy(&call, cursor, sizeof(call));
-        cursor += sizeof(call);
-        if (!check_call(script, call, locals[call.receiver]))
-        {
-            return false;
-        }
+        return false;
     }
+    cursor += header.calls * sizeof(RegisterCall);
     for (size_t i = 0; i < header.borrows; ++i)
     {
         RegisterBorrow borrow;

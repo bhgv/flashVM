@@ -1992,6 +1992,45 @@ With `FVM_PAIRED_FRAME_TIMING=1` the [player](../../flashVM/src/styxrpc/player_v
 
 A follow-up with 2,112 register-mode clicks timed the [mouse event path](../../flashVM/src/avm2/input_events.cpp). Event delivery took 301.952 ms in its longest input batch and the full click took 391.980 ms. Within the batch, MouseDown delivery took 175.039 ms, MouseUp picking took 67.184 ms and release completion including click delivery took 41.450 ms. These timings came from a separate run with additional instrumentation.
 
+## v0.3086 · Native call chains and MouseDown latency
+
+The [replay](../tests/check_as3_source_tabs.py) alternated the 151-line /Entry.as3 and the one-line /tools/scale.as3. Linux x64 Release, software SDL, NO_MEDIA. Both builds used the same DisVM and v0.3066 AS3 workspace. Each process rotated modes by file pairs. The first 42 clicks warmed caches. Each row has equal short and long tabs. All 12,096 retained clicks matched the expected image. Times in ms from injected click to image check.
+
+| Build | Mode | Clicks | Median | p95 | p99 | Maximum | Interpreter / mode |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v0.3078 JIT | Interpreter | 2016 | 12.794 | 32.304 | 53.490 | 324.494 | 1.000× |
+| v0.3078 JIT | Stack | 2016 | 13.071 | 32.333 | 55.143 | 227.027 | 0.979× |
+| v0.3078 JIT | Register | 2016 | 13.332 | 31.830 | 56.455 | 497.643 | 0.960× |
+| v0.3086 | Interpreter | 2016 | 22.959 | 92.536 | 182.000 | 611.010 | 1.000× |
+| v0.3086 | Stack | 2016 | 22.387 | 95.737 | 197.712 | 908.199 | 1.026× |
+| v0.3086 | Register | 2016 | 23.239 | 110.979 | 301.756 | 1114.253 | 0.988× |
+
+The table below gives MouseDown delivery time and VM-thread work inside it. The GC counters bracket that delivery.
+
+| Build | Mode | MouseDown p95, ms | Max MouseDown, ms | GC captures | GC acceptances | Max acceptance, ms |
+|---|---|---:|---:|---:|---:|---:|
+| v0.3078 JIT | Interpreter | 4.252 | 29.172 | 8 | 6 | 24.030 |
+| v0.3078 JIT | Stack | 3.988 | 33.988 | 3 | 0 | 0.000 |
+| v0.3078 JIT | Register | 4.355 | 69.724 | 6 | 4 | 23.708 |
+| v0.3086 | Interpreter | 11.570 | 125.289 | 7 | 3 | 31.834 |
+| v0.3086 | Stack | 12.556 | 268.439 | 8 | 4 | 69.575 |
+| v0.3086 | Register | 12.949 | 809.286 | 5 | 1 | 14.085 |
+
+A diagnostic MouseDown took 161.430 ms with zero deltas on both GC counters. Of 36 instruction-address samples, 23 landed in libc, including 21 in allocator paths. Other samples landed in dynamic property lookup, callback dispatch and child ordering. On a separate input, samples landed in edge traversal during GC acceptance. The original long replay recorded acceptance inside 10 of 6,048 MouseDown events, with a maximum of 24.030 ms. In the final long replay the longest MouseDown took 809.286 ms with zero GC counter deltas. Of 96 samples, 57 landed in libc. The initial 175.039 ms observation measured the event delivery boundary.
+
+[Single-listener delivery](../../flashVM/src/avm2/loader_events.cpp) uses rooted values without the two temporary vectors. [Small child permutations](../../flashVM/src/standard/movieclip_order.cpp) keep temporary keys in a local array. The paths preserve ordering checks, snapshots for multiple listeners and exact guest work. The GC acceptance deferral experiment raised full-click p95 in every mode. The scheduling change was dropped from the release.
+
+In the final replay the longest input interval took 1057.965 ms, with 1057.893 ms in the event batch. That batch can include MouseUp, picking and click scripts. The median stack-to-register ratio was 0.963×. Host load varied between the series. [Isolated call measurements](../../flashVM/doc/REGISTER_JIT_ROADMAP.md) alternated both builds on one CPU.
+
+The control replay reversed build order. Each row has 240 clicks per mode, with all images matching. Cells give full-click median and p95 in ms. Run-to-run variation within a build is comparable to the gap between builds.
+
+| Build | Interpreter | Stack | Register |
+|---|---:|---:|---:|
+| v0.3078 JIT | 16.753 / 52.027 | 14.543 / 52.431 | 14.522 / 47.904 |
+| v0.3086 | 16.223 / 62.853 | 16.305 / 57.786 | 15.699 / 55.955 |
+| v0.3086 | 10.786 / 24.335 | 11.051 / 25.952 | 10.991 / 28.028 |
+| v0.3078 JIT | 13.983 / 42.888 | 13.323 / 45.256 | 13.696 / 32.533 |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

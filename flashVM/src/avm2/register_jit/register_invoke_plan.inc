@@ -46,6 +46,7 @@ static bool invoke_sources(const Instruction *code, size_t pc, size_t floor, siz
 
 
 #include "register_invoke_scalar.inc"
+#include "register_invoke_chain.inc"
 
 
 /* EN: Enter with the returned Number in XMM0. Evaluate its expression and
@@ -171,7 +172,7 @@ static bool plan_invoke_draw(const FVM_AVM2Movie &movie, const Method &method, F
     const size_t start = bytes.size();
     RegisterInvokeDraw plan = {static_cast<unsigned int>(first), static_cast<unsigned int>(pc),
         static_cast<unsigned int>(call), static_cast<unsigned int>(start),
-        static_cast<unsigned int>(pen), receiver, span, false, 0};
+        static_cast<unsigned int>(pen), receiver, span, false, 0, false};
     RegisterInvokeNumeric numeric = {};
     fvm_detail::vector<RegisterHome> homes;
     if (!emit_invoke_draw(movie, method, bytes, code, plan, ends, arg, scan_left, numeric, homes) ||

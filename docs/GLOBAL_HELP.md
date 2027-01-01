@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3086 · x64 and input.** Numeric call chains and fewer allocations during input delivery. [Register JIT](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
+
 **0.3085 · IDE.** [Red fox and jumping hare](../ide/as3/models/README.md). Generate five quadrupeds as SMD or rigged GLB, each with two independent motions in BVH, SMD and MD5Anim.
 
 **0.3084 · R17.** [CPU preview drawing](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Packed triangles now use the same clipping, pixel and work rules as indexed drawing.

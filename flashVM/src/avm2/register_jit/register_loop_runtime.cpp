@@ -105,6 +105,16 @@ struct RegisterLoopFrame
     static FVM_Result scalar(Invocation &state, const RegisterInvokeDraw &plan,
                              RegisterDrawOutput &output, const FVM_Value &receiver);
 
+    /* EN: Check and run a complete numerical expression before any guest effect.
+     * RU: Проверить и выполнить целое числовое выражение до гостевых эффектов. */
+    static FVM_Result chain(Invocation &state, const RegisterInvokeDraw &plan);
+
+    /* [GC:] EN: Publish the result after admitting all scalar work and inputs.
+     * RU: Опубликовать результат после проверки всей числовой работы и входов. */
+    static FVM_Result commit_scalar(Invocation &state, const RegisterInvokeDraw &plan,
+                                    RegisterDrawOutput &output, FVM_Object *clip, unsigned long work);
+
+
 
     /* [GC:] EN: Resolve the typed call descriptor over the rooted activation in state.
      * RU: Разрешить типизированный вызов по descriptor на удерживаемом кадре state. */

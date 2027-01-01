@@ -18,6 +18,9 @@ struct RegisterInvokeNumeric
     size_t homes;      /* Explicit local and temporary cell descriptors. */
     size_t depth;      /* Deepest call elided inside the body. */
     size_t bytes;      /* Sum of the live guest frame sizes at that depth. */
+    size_t calls;      /* Receiver and binding guards serialized after homes. */
+    size_t outputs;    /* Scalars to copy to the consumer, zero for an XMM0-only result. */
+    size_t output_cell; /* First scalar result cell when outputs is nonzero. */
 };
 
 

@@ -102,7 +102,8 @@ static bool try_inline_result(const FVM_AVM2Movie &movie, const Instruction *cod
 /* [GC:] EN: Store a pointer-free record in the method's existing group.
  * RU: Записать описание без указателей в общую группу текущего метода. */
 static void record_invoke(FVM_JitCode &parent, FVM_JitCode *&group, RegisterInvokeDraw plan, RegisterDirectSite &site,
-                          const RegisterInvokeNumeric &numeric, const fvm_detail::vector<RegisterHome> &homes)
+                          const RegisterInvokeNumeric &numeric, const fvm_detail::vector<RegisterHome> &homes,
+                          const RegisterCall *calls = 0)
 {
     if (!group)
     {
@@ -114,10 +115,14 @@ static void record_invoke(FVM_JitCode &parent, FVM_JitCode *&group, RegisterInvo
     {
         const size_t at = group->source.size();
         const size_t length = homes.size() * sizeof(RegisterHome);
-        group->source.resize(at + sizeof(numeric) + length);
+        group->source.resize(at + sizeof(numeric) + length + numeric.calls * sizeof(RegisterCall));
         unsigned char *const record = group->source.begin() + at;
         std::memcpy(record, &numeric, sizeof(numeric));
         std::memcpy(record + sizeof(numeric), homes.begin(), length);
+        if (numeric.calls)
+        {
+            std::memcpy(record + sizeof(numeric) + length, calls, numeric.calls * sizeof(RegisterCall));
+        }
         plan.numeric = static_cast<unsigned int>(at + 1);
     }
     const size_t offset = group->source.size();
@@ -153,7 +158,7 @@ static void plan_inline_result(const FVM_AVM2Movie &movie, const Method &method,
         }
     }
     const RegisterInvokeDraw plan = {static_cast<unsigned int>(site.first), static_cast<unsigned int>(site.call),
-        0, static_cast<unsigned int>(start), 0, false, false, true, 0};
+        0, static_cast<unsigned int>(start), 0, false, false, true, 0, false};
     site.branch = site.leaf & FVM_INVOKE_TEST ? code[site.call + 1].index : 0;
     record_invoke(parent, group, plan, site, numeric, homes);
 }

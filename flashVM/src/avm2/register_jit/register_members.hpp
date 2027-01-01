@@ -19,6 +19,11 @@ struct RegisterBoundField
 };
 
 
+/* [GC:] EN: Verify count serialized call bindings against live rooted locals.
+ * RU: Сверить count сохранённых привязок вызовов по живым локальным корням. */
+bool bind_register_calls(Script &script, const FVM_Value *locals, const unsigned char *records, size_t count);
+
+
 /* [GC:] EN: Bind fields and verify virtual callees against rooted frame locals.
  * The caller has already checked budgets, tracing and collector state.
  * RU: Связать поля и проверить виртуальные методы по удерживаемым локальным слотам.

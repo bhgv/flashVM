@@ -353,6 +353,40 @@ FVM_Result loader_listeners(FVM_Object &receiver, FVM_Object *info, const FVM_Va
 }
 
 
+namespace
+{
+
+
+/* [GC:] EN: Resolve one retained registration at the snapshot boundary.
+ * RU: Разрешить удерживаемую регистрацию при подготовке списка слушателей. */
+FVM_Result phase_callback(FVM_Object &item, FVM_ExecutionWorkScope &work, FVM_Value &callback)
+{
+    callback = load_slot(&item, ListenerFunction);
+    FVM_Object *weak = load_object(&item, ListenerWeakClosure);
+    return weak ? weak_listener_function(*weak, work, callback) : FVM_OK;
+}
+
+
+/* [GC:] EN: Invoke a rooted callback and charge its dispatch. The caller
+ * supplies the inherited guest budget for an event raised from another method.
+ * RU: Вызвать удерживаемый обработчик и учесть доставку. Если событие возникло
+ * внутри метода, использовать переданный бюджет этого вызова. */
+FVM_Result invoke_phase_callback(FVM_Context *context, FVM_Object *callback, const FVM_Value &argument,
+                                 FVM_ExecutionWorkScope &work, size_t available, unsigned int depth)
+{
+    const FVM_Result charged = work.step();
+    if (charged != FVM_OK)
+    {
+        return charged;
+    }
+    FVM_Value ignored;
+    return depth ? invoke_function(context, callback, object(0), 1, &argument, available, depth, work, ignored) :
+        deliver_method(callback, argument, work);
+}
+
+}
+
+
 /* [GC:] EN/RU: See loader_state.hpp. / См. loader_state.hpp. */
 FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase, FVM_ExecutionWorkScope &work,
                        size_t available, unsigned int depth)
@@ -366,35 +400,58 @@ FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase
     FVM_Context *context = target.owner;
     const bool capture = phase == FVM_AVM2_EVENT_CAPTURE;
     const FVM_Value name = load_slot(&event, EventName);
+    FVM_Object *first = 0;
     fvm_detail::vector<FVM_Value> listeners;
-    FVM_ValueVectorRootScope retained(context, listeners);
     const Slots &entries = load_object(info, InfoListeners)->indexed;
     for (Slots::const_iterator i = entries.begin(); i != entries.end(); ++i)
     {
-        if (load_slot(i->second.object, ListenerCapture).boolean == capture &&
-            event_name_equal(load_slot(i->second.object, ListenerType), name))
+        FVM_Object *item = i->second.object;
+        if (load_slot(item, ListenerCapture).boolean == capture && event_name_equal(load_slot(item, ListenerType), name))
         {
-            listeners.push_back(i->second);
+            if (!first)
+            {
+                first = item;
+            }
+            else
+            {
+                if (listeners.empty())
+                {
+                    listeners.push_back(object(first));
+                }
+                listeners.push_back(i->second);
+            }
         }
     }
-    if (listeners.empty())
+    if (!first)
     {
         return FVM_OK;
     }
+    if (listeners.empty())
+    {
+        FVM_ObjectRootScope registration(context, first);
+        FVM_Value callback;
+        result = phase_callback(*first, work, callback);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_ObjectRootScope root(context, callback.type == FVM_VALUE_OBJECT ? callback.object : 0);
+        event.indexed[EventCurrent] = object(&event_dispatch_target(target));
+        event.indexed[EventPhase] = number(phase);
+        return callback.type == FVM_VALUE_OBJECT && callback.object ?
+            invoke_phase_callback(context, callback.object, object(&event), work, available, depth) : FVM_OK;
+    }
+    FVM_ValueVectorRootScope retained(context, listeners);
     std::sort(listeners.begin(), listeners.end(), dispatch_before);
     fvm_detail::vector<FVM_Value> callbacks;
     FVM_ValueVectorRootScope rooted_callbacks(context, callbacks);
     for (size_t i = 0; i < listeners.size(); ++i)
     {
-        FVM_Object *item = listeners[i].object;
-        FVM_Value callback = load_slot(item, ListenerFunction);
-        if (FVM_Object *weak = load_object(item, ListenerWeakClosure))
+        FVM_Value callback;
+        result = phase_callback(*listeners[i].object, work, callback);
+        if (result != FVM_OK)
         {
-            result = weak_listener_function(*weak, work, callback);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
+            return result;
         }
         if (callback.type == FVM_VALUE_OBJECT && callback.object)
         {
@@ -406,14 +463,7 @@ FVM_Result event_phase(FVM_Object &target, FVM_Object &event, unsigned int phase
     const FVM_Value argument = object(&event);
     for (size_t i = 0; i < callbacks.size(); ++i)
     {
-        result = work.step();
-        if (result == FVM_OK)
-        {
-            FVM_Object *callback = callbacks[i].object;
-            FVM_Value ignored;
-            result = depth ? invoke_function(context, callback, object(0), 1, &argument, available, depth, work, ignored) :
-                deliver_method(callback, argument, work);
-        }
+        result = invoke_phase_callback(context, callbacks[i].object, argument, work, available, depth);
         if (result != FVM_OK || (event_flags(event) & FVM_AVM2_EVENT_STOPPED_NOW))
         {
             return result;

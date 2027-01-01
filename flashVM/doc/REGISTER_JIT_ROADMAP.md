@@ -13,12 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3078
+## Remaining work after v0.3086
 
-1. Combine dependent calls in the caller, including typed property calls.
-   Forward results across expressions with multiple independent call sites.
+1. Extend machine code across calls joined by stores and branches in the caller.
+   Support computed receivers and account for getters and user conversions.
    Resume long pure loops after a checkpoint while retaining their state.
-   Cover effectful getters, user conversions and cold compilation cost.
+   Reduce cold compilation cost for methods with fields.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -1945,6 +1945,23 @@ The `--benchmark-register-invoke` command repeats the short cases in the table. 
 | Short method to Graphics | 2.4320 | 2.2956 | 1.6021 | 1.52× | 1.43× | 0.97× |
 | Short method to local | 0.1273 | 0.1360 | 0.0975 | 1.31× | 1.40× | 1.03× |
 | Budget exhaustion | 0.3073 | 0.2850 | 0.1099 | 2.80× | 2.59× | 1.09× |
+
+### v0.3086 · Dependent calls and Graphics arguments
+
+The [planner](../src/avm2/register_jit/register_invoke_chain.inc) selects numeric expressions with multiple calls at a store, branch, discard or Graphics consumer. The x64 block evaluates operands in guest order. The first call's result becomes a numeric operand of the next. Graphics receives the prepared numbers together.
+
+The pass handles exact script methods and [guarded virtual methods](../src/avm2/register_jit/register_members.cpp) on ordinary classes. Eligible bodies use scalar operations and checked calls. The activation roots the original receivers. Type, dispatch and budget guards precede observable effects. A miss resumes at the first instruction with the original operands. [Chain tests](../tests/avm2_register_invoke_verify.inc) cover observable calls, a string in a later argument and precise instruction limits. [Virtual-call tests](../tests/avm2_register_forward_calls.inc) cover drawing and null-receiver fallback.
+
+The Linux x64 comparison alternated matching Release builds and rotated modes on one CPU. It retained 601 samples per combination after five warmups. There were 21,636 samples with 128 passes each. Times in ms. The last column is the median paired previous/current register JIT ratio.
+
+| Case | Interpreter | Stack | Register | I / R | S / R | Previous R / current R |
+|---|---:|---:|---:|---:|---:|---:|
+| Chain to Graphics | 2.5639 | 2.3693 | 1.7137 | 1.50× | 1.38× | 1.13× |
+| Chain to local | 0.2710 | 0.2742 | 0.1364 | 1.99× | 2.01× | 1.98× |
+| Type guard miss | 0.2956 | 0.3018 | 0.3518 | 0.84× | 0.86× | 1.00× |
+| Virtual calls to Graphics | 7.1246 | 6.1239 | 5.2426 | 1.36× | 1.17× | 1.13× |
+| Single loop method to Graphics | 2.8023 | 2.8286 | 1.4788 | 1.90× | 1.91× | 1.07× |
+| Single loop method to local | 0.4727 | 0.4408 | 0.1522 | 3.11× | 2.90× | 1.04× |
 
 ## 2. Establish the shared porting contract
 

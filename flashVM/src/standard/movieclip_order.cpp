@@ -6,6 +6,7 @@
 #include "movieclip_order.hpp"
 #include "../core/depth_order.hpp"
 #include "../core/native_call_guard.hpp"
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -16,6 +17,7 @@ namespace
 using namespace fvm_movieclip_storage;
 const char OrderKey[] = "avm2_order"; /* Optional private order on the child-slot table. */
 const unsigned long MaxSlot = FVM_MOVIECLIP_MAX_PUBLIC_DEPTH + FVM_MOVIECLIP_CHILD_SLOT_BIAS; /* Valid key bound. */
+const size_t InlineOrderSlots = 16; /* Larger permutations use the existing heap-backed lookup. */
 
 
 /* EN: Find optional order metadata without allocating on the renderer's ordinary path.
@@ -48,6 +50,9 @@ FVM_Result apply_order(const FVM_Object &table, const Slots &slots, Order &order
     {
         return FVM_INVALID_ARGUMENT;
     }
+    const bool small = record->indexed.size() <= InlineOrderSlots;
+    unsigned long retained[InlineOrderSlots];
+    size_t kept = 0;
     Order survivors;
     fvm_detail::map<unsigned long, bool> present;
     FVM_Result status = FVM_OK;
@@ -68,12 +73,23 @@ FVM_Result apply_order(const FVM_Object &table, const Slots &slots, Order &order
         const unsigned long slot = static_cast<unsigned long>(item->second.number);
         if (slots.find(slot) != slots.end())
         {
-            if (present.find(slot) != present.end())
+            if (small)
             {
-                return FVM_INVALID_ARGUMENT;
+                if (std::find(retained, retained + kept, slot) != retained + kept)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                retained[kept++] = slot;
             }
-            present[slot] = true;
-            survivors.push_back(slot);
+            else
+            {
+                if (present.find(slot) != present.end())
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                present[slot] = true;
+                survivors.push_back(slot);
+            }
         }
     }
     /* Timeline insertions retain their natural positions among the explicit positions. */
@@ -85,13 +101,16 @@ FVM_Result apply_order(const FVM_Object &table, const Slots &slots, Order &order
         {
             return status;
         }
-        if (present.find(order[i]) != present.end())
+        const bool positioned = small ? std::find(retained, retained + kept, order[i]) != retained + kept :
+            present.find(order[i]) != present.end();
+        if (positioned)
         {
-            if (changed && order[i] != survivors[next])
+            const unsigned long slot = small ? retained[next++] : survivors[next++];
+            if (changed && order[i] != slot)
             {
                 *changed = true;
             }
-            order[i] = survivors[next++];
+            order[i] = slot;
         }
     }
     return FVM_OK;

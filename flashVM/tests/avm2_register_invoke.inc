@@ -23,11 +23,15 @@ enum InvokeCase
     InvokeLoopChain,   /* Loop and nested numerical helper share one entry. */
     InvokeLoopBudget,  /* A pure loop exhausts its slice and replays unchanged. */
     InvokeLoopNaN,     /* The NaN comparison takes the unordered branch. */
-    InvokeCount        /* Number of generated cases. */
+    InvokeDependentDraw,  /* Two dependent calls in width and an independent call in height. */
+    InvokeDependentLocal, /* Numeric expression of several calls saved directly to a local. */
+    InvokeDependentGuard, /* A string in a later argument forces original coercion. */
+    InvokeCount           /* Number of generated cases. */
 };
 
 
 #include "avm2_register_invoke_loop.inc"
+#include "avm2_register_invoke_chain.inc"
 
 
 /* EN: Use the same caller in timing and differential checks. When observe_call
@@ -81,7 +85,7 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
         const unsigned char change[] = {0x2c, 8, 0x63, 8};
         append(code, change);
     }
-    if (test >= InvokeLoopDraw)
+    if (test >= InvokeLoopDraw && test <= InvokeLoopNaN)
     {
         invoke_loop_inputs(code, test);
     }
@@ -114,7 +118,11 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
         }
         const unsigned char origin[] = {0x24, 0, 0x24, 0};
         append(code, origin);
-        if (test <= InvokeLateMiss || test >= InvokeLoopDraw)
+        if (test == InvokeDependentDraw)
+        {
+            invoke_dependent_value(code, false);
+        }
+        else if (test <= InvokeLateMiss || test >= InvokeLoopDraw)
         {
             unsigned char width[] = {0xd0, 0x62, 4, 0x62, 5, 0x62, 6, 0x44, 1, 3};
             if (test == InvokeString)
@@ -134,7 +142,12 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
             const unsigned char width[] = {0x62, 4, 0x24, 2, 0xa2};
             append(code, width);
         }
-        if (test == InvokeLateMiss)
+        if (test == InvokeDependentDraw)
+        {
+            const unsigned char height[] = {0xd0, 0x62, 5, 0x62, 5, 0x62, 6, 0x44, 1, 3};
+            append(code, height);
+        }
+        else if (test == InvokeLateMiss)
         {
             const unsigned char height[] = {0x62, 8};
             append(code, height);
@@ -159,6 +172,12 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
         const unsigned char call[] = {0x24, 0, 0x46, static_cast<unsigned char>(test == InvokeLate ? 15 : 13),
                                       1, 0x63, 7};
         append(code, call);
+    }
+    else if (test >= InvokeDependentLocal)
+    {
+        invoke_dependent_value(code, test == InvokeDependentGuard);
+        const unsigned char store[] = {0x63, 7};
+        append(code, store);
     }
     else
     {
@@ -227,7 +246,7 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
         const unsigned char trace[] = {0x5d, 1, 0x24, 77, 0x4f, 1, 1};
         append(helper, trace);
     }
-    if (test >= InvokeLoopDraw)
+    if (test >= InvokeLoopDraw && test <= InvokeLoopNaN)
     {
         invoke_loop_body(helper, chain, mapped);
         body(abc, 1, 2, 5, 0, 1, &helper[0], helper.size());
@@ -239,7 +258,8 @@ Bytes invoke_movie(InvokeCase test, unsigned long rounds, bool observe_call, boo
     else
     {
         helper.push_back(0xd1);
-        if (!observe_call && (test == InvokeWidth || test == InvokeStatic || test == InvokeBranch || test == InvokeFalse))
+        if ((!observe_call && (test == InvokeWidth || test == InvokeStatic || test == InvokeBranch ||
+                              test == InvokeFalse)) || test >= InvokeDependentDraw)
         {
             /* EN: (a * b / c) / 2. All three inputs come from the caller.
              * RU: (a * b / c) / 2. Все три числа взяты из вызывающего кадра. */
@@ -309,9 +329,11 @@ bool benchmark_invoke()
 {
     const InvokeCase cases[] = {InvokeWidth, InvokeReceiver, InvokeField, InvokeKey,
                                 InvokeStatic, InvokeBranch, InvokeNamed, InvokeLate,
-                                InvokeLoopDraw, InvokeLoopLocal, InvokeLoopChain, InvokeLoopNaN};
+                                InvokeLoopDraw, InvokeLoopLocal, InvokeLoopChain, InvokeLoopNaN,
+                                InvokeDependentDraw, InvokeDependentLocal, InvokeDependentGuard};
     const char *names[] = {"width", "receiver", "field", "key", "static", "branch", "named", "late",
-                           "loop draw", "loop local", "loop chain", "loop NaN"};
+                           "loop draw", "loop local", "loop chain", "loop NaN",
+                           "dependent draw", "dependent local", "dependent guard"};
     for (size_t i = 0; i < sizeof(cases) / sizeof(*cases); ++i)
     {
         const unsigned long rounds = invoke_drawing(cases[i]) || cases[i] >= InvokeLoopDraw ? 128 : 1001;

@@ -269,6 +269,7 @@ struct RegisterLoop
     bool bounded_calls;  /* Pure inlined frames abort if the native debit exceeds the reservation. */
     fvm_detail::vector<RegisterSlice> slices; /* One optional checkpoint per block. */
     size_t return_cell;  /* One-based result cell, or zero for an undefined return. */
+    size_t result_count; /* Number of consecutive scalar outputs of a bounded call chain. */
     MathUnary unary;     /* Optional pure C ABI Number kernel taking one argument. */
     MathBinary binary;   /* Optional pure C ABI Number kernel taking two arguments. */
 };

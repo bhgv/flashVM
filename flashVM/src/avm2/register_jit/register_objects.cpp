@@ -324,7 +324,8 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     {
         return false;
     }
-    RegisterInlineFrame frame(callee, state.frame, exact || branching);
+    const bool bounded = state.loop.bounded_calls;
+    RegisterInlineFrame frame(callee, state.frame, bounded || branching);
     frame.locals[0] = state.stack[base];
     for (size_t i = 0; i < ins.arguments; ++i)
     {
@@ -346,7 +347,7 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     }
     RegisterOperand result;
     bool accepted = true;
-    if (exact && !branching)
+    if (bounded && !branching)
     {
         register_inline_control(state.loop, RegisterInlineDebit, callee.length);
     }
@@ -372,12 +373,12 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     outer.swap(state.stack);
     if (accepted)
     {
-        if (!exact)
+        if (!exact || state.loop.result_count)
         {
             const RegisterCall call = {receiver, klass, target, ins.index, lexical};
             state.loop.calls.push_back(call);
         }
-        if (!branching && !exact)
+        if (!branching && !bounded)
         {
             if (frame.routed)
             {
