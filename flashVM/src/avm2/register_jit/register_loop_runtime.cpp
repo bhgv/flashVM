@@ -6,6 +6,13 @@
 #include "register_members.hpp"
 #include "register_checkpoint.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "register_direct.hpp"
+#include "../debug_frame.hpp"
+#include "../pane_call.h"
+#include "../../jit/mode_internal.hpp"
+#include "../../core/exception_internal.hpp"
+#include "../../core/native_call_guard.hpp"
+#include "../../core/property_lookup.hpp"
 #include "../core_members.hpp"
 #include "../loader.hpp"
 #include "../dictionary_index.hpp"
@@ -61,6 +68,16 @@ bool capture_number(const FVM_Value &value, int32_t &word)
  * RU: Переносить локальные значения, пока текущим кадром владеет блок без обратных вызовов. */
 struct RegisterLoopFrame
 {
+    /* [GC:] EN: Transfer count verified instructions from first through rooted stores in state.
+     * RU: Выполнить count проверенных команд от first с записью корней в state. */
+    static FVM_Result moves(Invocation &state, size_t first, size_t count);
+
+
+    /* [GC:] EN: Resolve the typed call at pc over the rooted activation in state.
+     * RU: Разрешить типизированный вызов в pc на удерживаемом кадре state. */
+    static FVM_Result draw(Invocation &state, size_t pc);
+
+
     /* [GC:] EN: Verify receivers and borrow live fields for this native entry.
      * RU: Проверить получателей и заимствовать живые поля для текущего входа. */
     static bool admit(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
@@ -218,6 +235,7 @@ static unsigned long register_work_left(const FVM_Context &context)
 
 
 #include "register_loop_resume.inc"
+#include "register_direct_runtime.inc"
 
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */

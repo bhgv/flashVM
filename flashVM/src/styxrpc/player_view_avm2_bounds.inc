@@ -81,22 +81,6 @@ static FVM_Result mark_cached_stage_pane(FVM_Context *c, FVM_Object *receiver, u
 }
 
 
-/* EN: Read only complete gutter revisions during capture. Zero withdraws certification.
- * RU: При записи читать только завершённые ревизии колонки. Ноль отзывает подтверждение. */
-static FVM_Result stamp_source_gutter(FVM_Context *c, FVM_Object *receiver, unsigned count,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    (void)receiver;
-    (void)state;
-    fvm_value_undefined(out);
-    if (count != 2 || args[0].type != FVM_VALUE_OBJECT || !valid_frame_revision(args + 1))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    return fvm_movieclip_stamp_source_gutter(c, args[0].object, (unsigned long)args[1].number);
-}
-
-
 /* EN: Cache the authored pane's local pointer bounds independently of its raster tile.
  * RU: Сохранить локальные границы ввода окна независимо от его плитки. */
 static FVM_Result set_stage_pointer_bounds(FVM_Context *c, FVM_Object *receiver, unsigned count,

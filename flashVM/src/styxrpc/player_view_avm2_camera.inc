@@ -110,157 +110,7 @@ static FVM_Result grow_stage_ink(FVM_Context *c, FVM_Object *receiver, unsigned 
 }
 
 
-/* EN: Queue the latest pixels for a pane already in the displayed scene.
- * A pending full frame can finish first. Its updated tile bounds will be
- * checked when the queue is drained. Layout changes supersede the refresh.
- * RU: Поставить в очередь новое содержимое окна из показанной сцены.
- * Начатый полный кадр может завершиться первым. Границы его плиток
- * будут проверены при чтении очереди. Смена раскладки заменяет обновление. */
-static FVM_Result queue_stage_pane(FVM_Context *c, const FVM_Value *clip,
-    FVM_Value *out, FVM_PairedView *view, enum PairedPaneUpdate mode, const int *edges)
-{
-    const int settled = mode != PAIRED_PANE_PREVIEW;
-    const int priority = mode == PAIRED_PANE_TAB || mode == PAIRED_PANE_VIEWPORT;
-    enum PairedPaneUpdate editor_input = priority ? mode : PAIRED_PANE_PREVIEW;
-    FVM_Value host, revision, key;
-    int same_editor;
-    fvm_value_boolean(out, 0);
-    if (!view->stage_bound || !view->painted || view->stage_rebound || view->drag_key || view->camera_revision ||
-        view->stage_revision == PAIRED_FRAME_REVISION_MAX ||
-        (!priority && input_revision(c, "sceneRevision") != view->displayed_scene) ||
-        fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
-        fvm_object_get(c, clip->object, "_dragRasterKey", &key) != FVM_OK ||
-        !valid_frame_revision(&key) || key.number < 1 || key.number > PAIRED_FRAME_PANE_MAX)
-    {
-        return FVM_OK;
-    }
-    same_editor = view->damage_count == 1 && view->damage[0].settled_editor &&
-        view->damage[0].key == (unsigned)key.number;
-    if (!priority && same_editor)
-    {
-        editor_input = view->damage[0].editor_input;
-    }
-    if (settled && (view->stage_movie_preview || view->drag_pending || view->camera_failed ||
-        (editor_input == PAIRED_PANE_PREVIEW && view->seen_input != view->presented_inputs) ||
-        (!same_editor && (view->damage_count || (view->raster_pending && (!priority || !view->detached_scene)) ||
-            (!priority && input_revision(c, "frameRevision") != view->painted_revision)))))
-    {
-        return FVM_OK;
-    }
-    stage_revision(view, &revision);
-    if (!queue_damage(view, c, host.object, (unsigned long)revision.number, (unsigned)key.number, clip, !settled, edges))
-    {
-        return FVM_OK;
-    }
-    view->stage_motion = 1;
-    if (settled)
-    {
-        view->damage[0].settled_editor = 1;
-        view->damage[0].editor_input = editor_input;
-    }
-    fvm_value_boolean(out, 1);
-    return input_number(c, host.object, "frameRevision", revision.number);
-}
-
-
-/* EN: A bare pane uses the progressive preview path. A settled editor request
- * also requires the current desktop outside that pane to be on screen.
- * RU: Сам клип обновляется по правилам предпросмотра. Запрос от редактора
- * дополнительно требует, чтобы остальная часть рабочего стола уже была показана. */
-static FVM_Result repaint_stage_pane(FVM_Context *c, FVM_Object *receiver, unsigned count,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    FVM_Value editor;
-    (void)receiver;
-    if (count != 1 || args[0].type != FVM_VALUE_OBJECT)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (fvm_object_get(c, args[0].object, "settledEditor", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
-    {
-        return queue_stage_pane(c, &editor, out, state, PAIRED_PANE_EDITOR, NULL);
-    }
-    if (fvm_object_get(c, args[0].object, "tabEditor", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
-    {
-        return queue_stage_pane(c, &editor, out, state, PAIRED_PANE_TAB, NULL);
-    }
-    if (fvm_object_get(c, args[0].object, "shelfCards", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
-    {
-        fvm_value_boolean(out, submit_shelf_cards(state, c, editor.object));
-        return FVM_OK;
-    }
-    if (fvm_object_get(c, args[0].object, "tabPending", &editor) == FVM_OK && editor.type == FVM_VALUE_BOOLEAN &&
-        editor.boolean)
-    {
-        FVM_PairedView *view = state;
-        fvm_value_boolean(out, priority_editor_pending(view) && view->damage[0].editor_input == PAIRED_PANE_TAB &&
-            view->painted_revision < view->damage[0].serial);
-        return FVM_OK;
-    }
-    /* EN: Acknowledge a bounded scroll before secondary editor changes can
-     * widen its damage. A clipped patch may remain queued after presentation.
-     * RU: Показать прокрутку до расширения области вторичными изменениями.
-     * Частично видимая область может оставаться в очереди после показа. */
-    if (fvm_object_get(c, args[0].object, "viewportPending", &editor) == FVM_OK &&
-        editor.type == FVM_VALUE_BOOLEAN && editor.boolean)
-    {
-        FVM_PairedView *view = state;
-        fvm_value_boolean(out, priority_editor_pending(view) && view->damage[0].bounded &&
-            view->damage[0].editor_input == PAIRED_PANE_VIEWPORT &&
-            view->painted_revision < view->damage[0].serial && view->damage[0].painted != view->damage[0].serial);
-        return FVM_OK;
-    }
-    if (fvm_object_get(c, args[0].object, "tabPointer", &editor) == FVM_OK && editor.type == FVM_VALUE_BOOLEAN &&
-        editor.boolean)
-    {
-        FVM_PairedView *view = state;
-        const int quiet = view->stage_bound && view->painted && !view->stage_movie_preview && !view->stage_rebound;
-        if (quiet)
-        {
-            view->stage_motion = 1;
-        }
-        fvm_value_boolean(out, quiet);
-        return FVM_OK;
-    }
-    if (fvm_object_get(c, args[0].object, "sourceViewport", &editor) == FVM_OK && editor.type == FVM_VALUE_OBJECT)
-    {
-        int edges[4];
-        FVM_Value bounds;
-        if (fvm_object_get(c, args[0].object, "bounds", &bounds) != FVM_OK || bounds.type != FVM_VALUE_OBJECT ||
-            !frame_edges(c, bounds.object, edges))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        return queue_stage_pane(c, &editor, out, state, PAIRED_PANE_VIEWPORT, edges);
-    }
-    if (fvm_object_get(c, args[0].object, "sourceWheel", &editor) == FVM_OK && editor.type == FVM_VALUE_BOOLEAN &&
-        editor.boolean)
-    {
-        FVM_PairedView *view = state;
-        double horizontal, vertical;
-        FVM_Result result = FVM_OK;
-        const size_t samples = fvm_desktop_window_source_wheel(view->window, &horizontal, &vertical);
-        fvm_value_boolean(out, samples != 0);
-        if (samples)
-        {
-            result = input_number(c, args[0].object, "horizontal", horizontal);
-            if (result == FVM_OK)
-            {
-                result = input_number(c, args[0].object, "vertical", vertical);
-            }
-            /* EN/RU: A quiet burst covers only its own inputs / тихая серия покрывает только свой ввод. */
-            if (result == FVM_OK && view->seen_input - view->presented_inputs == samples &&
-                input_revision(c, "frameRevision") == view->painted_revision &&
-                input_revision(c, "sceneRevision") == view->displayed_scene)
-            {
-                view->stage_motion = 1;
-                view->presented_inputs = view->seen_input;
-            }
-        }
-        return result;
-    }
-    return queue_stage_pane(c, args, out, state, PAIRED_PANE_PREVIEW, NULL);
-}
+#include "player_view_avm2_panes.inc"
 
 
 /* EN: Apply a translation or size change to the pane's retained raster layers.
@@ -383,100 +233,6 @@ static FVM_Result invalidate_desktop_overlay(FVM_Context *c, FVM_Object *receive
 }
 
 
-/* EN: Publish a full frame whose listed pane roots remained unchanged on the AS owner.
- * Any unlisted subtree follows ordinary capture, including all fixed chrome.
- * RU: Опубликовать полный кадр с неизменившимися в AS указанными корнями.
- * Остальные поддеревья и неподвижные слои записываются штатно. */
-static FVM_Result repaint_retained_panes(FVM_Context *c, FVM_Object *receiver, unsigned count,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    FVM_PairedView *view = state;
-    FVM_Value host, size, fields[2], accepted;
-    unsigned keys[PAIRED_DAMAGE_LIMIT], i, key_count = 0;
-    int displayed_inputs;
-    FVM_Result status;
-    (void)receiver;
-    fvm_value_boolean(out, 0);
-    if (count != 1 || args[0].type != FVM_VALUE_OBJECT)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!view->stage_bound || view->stage_movie_preview ||
-        view->drag_key || view->drag_pending || view->damage_count || view->camera_revision ||
-        !view->displayed_recording || !view->painted_revision ||
-        fvm_get_global(c, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
-        fvm_object_get(c, args[0].object, "length", &size) != FVM_OK || !valid_frame_revision(&size) ||
-        size.number < 1 || size.number > PAIRED_DAMAGE_LIMIT)
-    {
-        return FVM_OK;
-    }
-    displayed_inputs = view->painted && !view->stage_rebound && !view->raster_pending &&
-        view->seen_input == view->presented_inputs &&
-        input_revision(c, "frameRevision") == view->painted_revision &&
-        input_revision(c, "sceneRevision") == view->displayed_scene;
-    for (i = 0; i < (unsigned)size.number; ++i)
-    {
-        char name[16];
-        FVM_Value clip, key;
-        snprintf(name, sizeof(name), "%u", i);
-        if (fvm_object_get(c, args[0].object, name, &clip) != FVM_OK || clip.type != FVM_VALUE_OBJECT ||
-            fvm_object_get(c, clip.object, "_dragRasterKey", &key) != FVM_OK || !valid_frame_revision(&key) ||
-            key.number < 1 || key.number > PAIRED_FRAME_PANE_MAX)
-        {
-            return FVM_OK;
-        }
-        /* EN: The fixed list has its own visual revision. Other panes depend on the displayed input state.
-         * RU: У списка собственная ревизия отрисовки. Остальные окна зависят от показанного состояния ввода. */
-        if (displayed_inputs || key.number == FVM_DESKTOP_RASTER_PROJECT_ROWS)
-        {
-            keys[key_count++] = (unsigned)key.number;
-        }
-    }
-    if (!key_count)
-    {
-        return FVM_OK;
-    }
-    stage_revision(view, fields);
-    fvm_value_boolean(fields + 1, 0);
-    status = publish_frame(c, host.object, 2, fields, &accepted, view);
-    if (status == FVM_OK)
-    {
-        memcpy(view->retained_keys, keys, key_count * sizeof(*keys));
-        view->retained_count = key_count;
-        view->retained_revision = (unsigned long)fields[0].number;
-        view->retained_input = view->seen_input;
-        view->painted = 1;
-        view->stage_rebound = 0;
-        view->stage_motion = 1;
-        fvm_value_boolean(out, 1);
-    }
-    return status;
-}
-
-
-/* EN: Stamp the marked project result list with the current owner-side visual revision.
- * RU: Записать текущую ревизию отрисовки отмеченного списка результатов проекта. */
-static FVM_Result stamp_project_rows(FVM_Context *c, FVM_Object *receiver, unsigned count,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    FVM_Value key;
-    FVM_Result status;
-    (void)receiver;
-    (void)state;
-    fvm_value_boolean(out, 0);
-    if (count != 2 || args[0].type != FVM_VALUE_OBJECT || !valid_frame_revision(args + 1) ||
-        args[1].number < 1 ||
-        fvm_object_get(c, args[0].object, "_dragRasterKey", &key) != FVM_OK ||
-        key.type != FVM_VALUE_NUMBER || key.number != FVM_DESKTOP_RASTER_PROJECT_ROWS)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    status = fvm_object_set(c, args[0].object, "_projectRowsRevision", args + 1);
-    fvm_value_boolean(out, status == FVM_OK);
-    return status;
-}
-
-
 /* EN: Expose the paired camera only with the detached raster worker.
  * RU: Открыть парную камеру только при наличии отдельного потока растеризации. */
 static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_PairedView *view)
@@ -489,10 +245,14 @@ static FVM_Result install_stage_camera(FVM_Context *c, FVM_Object *port, FVM_Pai
         fvm_object_define_method_rooted(c, port, "setMoviePreviewFrames", set_stage_movie_preview, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "growInk", grow_stage_ink, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "invalidateDesktopOverlay", invalidate_desktop_overlay, view, NULL) != FVM_OK ||
-        fvm_object_define_method_rooted(c, port, "repaintCameraPane", repaint_stage_pane, view, NULL) != FVM_OK ||
-        fvm_object_define_method_rooted(c, port, "repaintRetainedPanes", repaint_retained_panes, view, NULL) != FVM_OK ||
-        fvm_object_define_method_rooted(c, port, "stampProjectRows", stamp_project_rows, view, NULL) != FVM_OK ||
-        fvm_object_define_method_rooted(c, port, "stampSourceGutter", stamp_source_gutter, view, NULL) != FVM_OK ||
+        install_pane_method(c, port, "repaintCameraPane", &view->repaint, view,
+                            repaint_stage_pane, FVM_PANE_OBJECT_ARGS) != FVM_OK ||
+        install_pane_method(c, port, "repaintRetainedPanes", &view->retained, view,
+                            repaint_retained_panes, FVM_PANE_OBJECT_ARGS) != FVM_OK ||
+        install_pane_method(c, port, "stampProjectRows", &view->project_stamp, view,
+                            stamp_project_rows, FVM_PANE_REVISION_ARGS) != FVM_OK ||
+        install_pane_method(c, port, "stampSourceGutter", &view->gutter_stamp, view,
+                            stamp_source_gutter, FVM_PANE_REVISION_ARGS) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneDrag", preview_stage_drag, view, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(c, port, "previewPaneResize", preview_stage_resize, view, NULL) != FVM_OK)
     {

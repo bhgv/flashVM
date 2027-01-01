@@ -11,10 +11,17 @@
 
 /* EN: Decode a whole revision; zero selects continuous rendering.
  * RU: Декодировать целую ревизию. Ноль выбирает непрерывную отрисовку. */
+static int valid_revision_number(double number)
+{
+    return number >= 0 && number <= PAIRED_FRAME_REVISION_MAX && number == (unsigned long)number;
+}
+
+
+/* EN: Check the script tag before using the common revision range.
+ * RU: Проверить тип значения скрипта перед общей проверкой диапазона. */
 static int valid_frame_revision(const FVM_Value *value)
 {
-    return value->type == FVM_VALUE_NUMBER && value->number >= 0 &&
-        value->number <= PAIRED_FRAME_REVISION_MAX && value->number == (unsigned long)value->number;
+    return value->type == FVM_VALUE_NUMBER && valid_revision_number(value->number);
 }
 
 

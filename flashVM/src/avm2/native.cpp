@@ -8,6 +8,14 @@
 #include "../jit/mode_internal.hpp"
 #include <cstring>
 #include <new>
+#include "pane_call.h"
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "core_members.hpp"
+#include "register_jit/register_direct.hpp"
+#include "register_jit/register_lowering.hpp"
+#endif
+
+#include "pane_call.inc"
 
 
 /* EN/RU: See initializer.hpp. / См. initializer.hpp. */
@@ -36,6 +44,11 @@ extern "C" FVM_Result fvm_abc_resume(FVM_JitInvocation *frame, unsigned int targ
     frame->condition = static_cast<Invocation *>(frame)->next == target;
     return FVM_OK;
 }
+
+
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "register_jit/register_direct_plan.inc"
+#endif
 
 
 /* EN: Lower a verified method and its resume entries through the shared call-plan backend.
@@ -95,6 +108,12 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     {
         actions += gates[i].resumes;
     }
+    fvm_detail::vector<RegisterDirectSite> sites;
+    if (registers)
+    {
+        plan_direct_sites(movie, method, operations, gates, sites, actions);
+    }
+    size_t direct = 0;
 #else
     (void)registers;
 #endif
@@ -109,8 +128,16 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
         {
             body += 1 + gates[i].resumes;
         }
+        if (direct < sites.size() && sites[direct].first == i)
+        {
+            body += sites[direct].branch ? 2 : 1;
+            ++direct;
+        }
 #endif
     }
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+    direct = 0;
+#endif
     size_t next = 0;
     for (size_t i = 1; i < resume.size(); ++i)
     {
@@ -152,6 +179,10 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
                     route.register_pc = target;
                 }
             }
+        }
+        if (direct < sites.size() && sites[direct].first == i)
+        {
+            emit_direct_site(sites[direct++], code, labels, index);
         }
 #endif
         FVM_JitAction &action = code.actions[index];

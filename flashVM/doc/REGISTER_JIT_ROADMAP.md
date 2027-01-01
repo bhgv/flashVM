@@ -13,9 +13,10 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3013
+## Remaining work after v0.3020
 
-1. Resume x64 machine code after dynamic operations. Support more receiver
+1. Extend typed x64 calls beyond the four pane operations to Graphics
+   drawing and resume native code after dynamic operations. Support more receiver
    shapes, nonnumeric keys and index expressions with side effects. Verify
    exception handlers in the current method and source stops. Reduce cold
    compilation cost for methods with fields.
@@ -1643,6 +1644,82 @@ Array, 0.419 → 0.412 for the scalar loop, 0.483 → 0.495 for the direct
 field and 0.517 → 0.534 for the inlined call.
 
 [AS3 tab replay](../../ide/as3/MEASURE.md#indexed-methods-in-the-as3-tab-replay)
+
+### v0.3020. Direct pane calls and local transfers on x64
+
+The [method plan](../src/avm2/register_jit/register_direct_plan.inc) recognizes a
+public call whose receiver and arguments come from locals. [Four pane
+operations](../src/styxrpc/player_view_avm2_panes.inc) share a
+[typed entry](../src/avm2/pane_call.h). The `repaintCameraPane` and
+`repaintRetainedPanes` methods take an object pointer. The `stampProjectRows`
+and `stampSourceGutter` methods also take a numeric revision. The interpreter
+and stack JIT supply tagged values through the [adapter](../src/avm2/pane_call.inc).
+
+The [register JIT helper](../src/avm2/register_jit/register_direct_runtime.inc#L177)
+borrows the rooted locals. On Linux x86‑64 the request travels in RDX,
+the revision in XMM0 and the status and decision return together in RAX.
+This avoids ABC argument pushes, the argument vector snapshot and a stack
+result. A forward branch or discard consumes the raw reply. A visible
+local receives a tagged value through the write barrier. The AS3 request
+itself remains a managed object. Arbitrary AS3 methods and Graphics
+primitives are outside this calling convention.
+
+Every entry checks the terminal, visible method, adapter identity, types
+and budget. A replacement, an attached debugger, a VM poll or a different
+call shape keeps the original labels available. Crash diagnostics see
+the call position. An error after entry never retries the drawing operation.
+The consumer pays its own work charge after the native operation.
+[Local transfers](../src/avm2/register_jit/register_direct_runtime.inc#L30)
+combine two to eight load/store pairs even in methods without drawing.
+They preserve dependent writes and never cross a 64-instruction VM poll.
+
+#### Reproduce the series
+
+Run these commands in a Release build with the register JIT enabled.
+The [fixture](../tests/avm2_register_draw.inc) builds the SWF in memory.
+After warmup it times 2048 request/stamp pairs without scene capture or
+rasterization. The first variant stores the reply and the second branches
+on it. The third command requires actual x64 entries. It checks rebinding,
+late failure, nested work charges, a source stop with local inspection and
+every short instruction cutoff.
+
+```sh
+flashvm_tests_avm2_register_callee_bounds --benchmark-pane-local
+flashvm_tests_avm2_register_callee_bounds --benchmark-pane-branch
+flashvm_tests_avm2_register_callee_bounds --require-register-callee-bounds
+```
+
+The numeric baseline is v0.3016 with the same adapter linked into the
+test terminal for the older VM. Each workload alternated builds across 201
+pairs with seven warm measurements per mode and build, totaling 59,094
+measurements with GC suspended. The table uses the median of each group of
+seven, then the median across pairs. Paired x64 is the median of the
+within-pair before/after ratios. Other checks shared the host during part
+of the run. Compare variants within each row.
+
+| Workload | Interpreter, ms | Stack JIT, ms | Register x64 before → after, ms | Over interpreter / stack | Paired x64 | Pairs won |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pane local | 15.8380 | 15.7102 | 15.7466 → 2.0281 | 7.81× / 7.75× | 6.039× | 201 |
+| Pane branch | 23.9871 | 23.6827 | 23.9512 → 2.2450 | 10.68× / 10.55× | 4.630× | 201 |
+| General loop | 66.8990 | 59.6002 | 0.8496 → 0.8349 | 80.13× / 71.39× | 0.992× | 92 |
+| Fields | 45.3476 | 42.7235 | 0.5370 → 0.5204 | 87.14× / 82.10× | 1.024× | 143 |
+| Fields with call | 42.5433 | 43.0742 | 0.3814 → 0.3799 | 111.99× / 113.38× | 1.022× | 117 |
+| Array | 50.6627 | 45.4092 | 0.6152 → 0.6513 | 77.79× / 69.72× | 0.953× | 81 |
+| Vector | 27.6380 | 25.0052 | 0.1776 → 0.1765 | 156.59× / 141.67× | 0.999× | 94 |
+
+The pane variants charged 40,984 and 45,080 work units. Each executed
+3,841 direct calls including warmup. Poll boundaries kept 256 calls on the
+ordinary path. A separate single-core control for the local result rotated
+all six orders of three builds 34 times each. The x64 medians for baseline,
+transfers only and both changes were 6.7332, 6.4885 and 1.4299 ms. Adding the direct
+call to transfers gave a paired speedup of 4.4608×.
+[Tab timings](../../ide/as3/MEASURE.md#direct-pane-calls-in-the-as3-tab-replay)
+include the UI and raster work.
+
+A single-core repeat of Array in register JIT mode alone gave medians
+of 0.5304 → 0.5358 ms across 201 pairs. The median paired ratio was
+0.993×. All runs preserved 724,904 work units, 224 register entries
+and the checksum. The small slowdown persisted. Its cause is still open.
 
 ## 2. Establish the shared porting contract
 

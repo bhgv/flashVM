@@ -5,6 +5,7 @@
 #include "avm2_register_callee_fixture.hpp"
 #include "../src/avm2/domain_resource.hpp"
 #include "../src/avm2/instance.hpp"
+#include "../src/avm2/pane_call.h"
 #include "../src/avm2/abc_ids.h"
 #include "../src/avm2/vector_value.hpp"
 #include "../src/avm2/register_jit/register_checkpoint.hpp"
@@ -91,6 +92,9 @@ FVM_Result install_source_probe(FVM_Context *context, void *)
 }
 
 
+#include "avm2_register_draw.inc"
+
+
 /* EN: Time one million visits per sample and compare the total charged work in all three modes.
  * RU: Измерить миллион проходов на замер и сверить полную учтённую работу трёх режимов. */
 bool benchmark(PlaybackSetup setup)
@@ -166,6 +170,11 @@ int main(int argc, char **argv)
         return !swf.empty() && measure(swf, calls ? "compiled-field-call-loop-returns" : "compiled-field-loop-returns",
             calls ? "10550" : "56690", calls ? "8 calls" : "16 calls") ? 0 : 1;
     }
+    if (argc == 2 && (std::strcmp(argv[1], "--benchmark-pane-local") == 0 ||
+                      std::strcmp(argv[1], "--benchmark-pane-branch") == 0))
+    {
+        return measure_draw(std::strcmp(argv[1], "--benchmark-pane-branch") == 0) ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-indexed-vector") == 0)
     {
         return measure(indexed_vector_movie(1536, 12), "indexed-vector-returns", "39936", "12 calls") ? 0 : 1;
@@ -196,8 +205,8 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_method_returns(require) || !verify_method_return_limit(require) || !verify_counted_returns(require) ||
-        !verify_general_returns(require) || !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
+    if (!verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
+        !verify_counted_returns(require) || !verify_general_returns(require) || !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
         !verify_forward_calls(NestedCalls, 11.75, false, "36", require) ||
         !verify_forward_calls(NestedCalls, 12, false, "4294967296", require) ||

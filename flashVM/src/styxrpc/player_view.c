@@ -27,6 +27,7 @@
 #include "flashvm/input.h"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include "../avm2/pointer_bounds.h"
+#include "../avm2/pane_call.h"
 #include "../render/movie_raster.h"
 #include "../render/render_queue_internal.h"
 
@@ -91,6 +92,10 @@ struct FVM_PairedView
     unsigned clipboard_writes[PAIRED_CLIPBOARD_WRITES]; /* Unused copy permissions by serial. */
     FVM_HelpHistory help_history; /* Owner-local persisted documentation history. */
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+    FVM_PaneBinding repaint;       /* Object request to immediate Boolean decision. */
+    FVM_PaneBinding retained;      /* List of retained pane roots. */
+    FVM_PaneBinding project_stamp; /* Project revision publisher. */
+    FVM_PaneBinding gutter_stamp;  /* Source gutter revision publisher. */
     unsigned long gesture_activity; /* Input serial already offered ahead of other work. */
     void (*notify)(void *);    /* Wake a host waiting on the transport. */
     void *notify_state;        /* Borrowed until the session detaches. */

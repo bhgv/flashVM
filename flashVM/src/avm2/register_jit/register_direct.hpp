@@ -1,0 +1,38 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Stack-free local transfers and typed drawing calls in AVM2 x64 call plans.
+ * RU: Локальные пересылки и типизированное рисование без стека операндов в плане AVM2 x64.
+ */
+#ifndef FVM_AVM2_REGISTER_DIRECT_HPP
+#define FVM_AVM2_REGISTER_DIRECT_HPP
+#include "register_loop.hpp"
+#include "register_direct_constants.h"
+
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+namespace fvm_avm2
+{
+
+
+/* EN: One straight run of local transfers or one call with its optional consumer.
+ * RU: Линейная цепочка локальных пересылок либо вызов с возможным потребителем. */
+struct RegisterDirectSite
+{
+    size_t first;   /* First load and ordinary fallback PC. */
+    size_t call;    /* Verified property call or zero for local transfers. */
+    size_t exit;    /* Fallthrough after consuming the result. */
+    size_t branch;  /* Optional second continuation, zero when absent. */
+};
+
+
+/* [GC:] EN: Execute the transfer run encoded in span on the calling frame.
+ * RU: Выполнить серию пересылок из span на текущем кадре frame. */
+FVM_Result enter_register_moves(FVM_JitInvocation *frame, unsigned int span);
+
+
+/* [GC:] EN: At call, read borrowed locals from frame and enter a verified
+ * typed callback. A miss leaves all arguments in place for ordinary handlers.
+ * RU: В позиции call прочитать локальные из frame и вызвать проверенную
+ * функцию. При отказе аргументы остаются на месте для обычных обработчиков. */
+FVM_Result enter_register_draw(FVM_JitInvocation *frame, unsigned int call);
+}
+#endif
+#endif

@@ -1669,6 +1669,68 @@ The two series show no consistent tab speedup.
 
 [Phase boundaries](../../flashVM/src/styxrpc/player_view_damage_raster.inc#L242) · [Numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03013-indexed-returns-and-integer-copies-on-x64)
 
+### Direct pane calls in the AS3 tab replay
+
+After [selecting a tab](DesktopView.as3#L446) the editor
+[reuses the pane](WorkspaceLayout.as3#L772) and passes a request object
+with a `tabEditor` field to the [paint operation](WorkspaceLayout.as3#L815).
+The ordinary [AVM2 path](../../flashVM/src/avm2/execute.cpp#L445) reads
+the receiver and arguments from the operand stack. The [native dispatcher](../../flashVM/src/capi/value_c.cpp#L1471)
+copies the tagged arguments and roots the snapshot during the call.
+The [x64 entry](../../flashVM/src/avm2/register_jit/register_direct_runtime.inc#L177)
+borrows the current frame's locals. Both reach the same
+[pane operation](../../flashVM/src/styxrpc/player_view_avm2_panes.inc#L73).
+The owner handles the request. A worker rasterizes the detached input.
+
+Two Linux x86‑64 Release players isolated the pane and local transfer
+changes against the build with v0.3013 JIT code. The IDE and DisVM assets,
+short and long tabs, SDL dummy driver and content checks stayed fixed.
+Each mode alternated builds across eight pairs of 128 warm switches per
+run for 6144 switches in total. Modes ran on separate CPU pairs on a
+shared host with some concurrent numeric checks. Extra counters were off.
+
+| Mode | Median before → after, ms | p95 before → after, ms | Peak before → after, ms | Median ratio | Median paired ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Interpreter | 8.9410 → 9.2240 | 15.642 → 16.254 | 27.355 → 38.848 | 0.969× | 1.044× |
+| Stack JIT | 9.3500 → 9.8215 | 15.760 → 16.157 | 46.253 → 27.643 | 0.952× | 0.955× |
+| Register x64 | 9.4390 → 9.3745 | 15.943 → 16.309 | 28.655 → 28.173 | 1.007× | 0.973× |
+
+The new interpreter and stack JIT median times divided by the new
+x64 median were 0.984× and 1.048×. Register x64 improved p95 in four
+of eight pairs. The replay shows no consistent overall speedup.
+At the new x64 peak of 28.173 ms on the long tab, at least 22.766 ms
+elapsed before capture. Capture took 1.663 ms, rasterization 1.302 ms
+and SDL 1.228 ms. No active owner GC phases appeared in the candidate
+warm windows. Baseline x64 pair six recorded 1.803 ms in GC capture
+and 8.151 ms in acceptance. These runs cannot establish pause-free GC.
+
+#### Where the time goes
+
+Separate diagnostic runs enabled instrumentation. Across one replay
+with 128 warm switches, including startup and related actions, 1197
+of 1328 pane calls took the direct path. These included all 74 revision
+updates. Scheduled VM polls kept 131 calls on the ordinary path.
+The VM handled 2,374,034 transfer pairs in 841,642 runs.
+
+Three more runs with 384 switches gave an end-to-end median of 8.729 ms.
+[Input delivery](../../flashVM/src/styxrpc/player_view_window.inc#L77)
+took 3.787 ms. The [click handler](DesktopView.as3#L193) took 2.256 ms,
+including activation (1.954 ms), local tab selection (1.484 ms), retained
+source selection (0.866 ms) and [pane selection](WorkspaceGroup.as3#L72)
+(0.744 ms), each nested in its predecessor. Pane selection spent 0.253 ms
+outside nested AS3 methods, including calls to the native scene tree.
+Do not add nested medians or attribute them to the individual peak above.
+
+Another 384 switches measured each request type separately. Inside
+`repaintCameraPane` the median for `tabEditor` was 0.0063 ms over 384 calls,
+`tabPointer` took 0.0037 ms over 384 calls and `tabPending` took 0.0027 ms
+over 334 calls. The `shelfCards` median was 0.6596 ms over 316 calls.
+These times cover the function body, excluding dispatch and subsequent
+rasterization. The small share of dispatch in each switch limits its
+impact on presentation time.
+
+[Direct entry and numeric series](../../flashVM/doc/REGISTER_JIT_ROADMAP.md#v03020-direct-pane-calls-and-local-transfers-on-x64)
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with
