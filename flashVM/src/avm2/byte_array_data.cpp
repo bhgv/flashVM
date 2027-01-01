@@ -5,6 +5,7 @@
 #include "activation.hpp"
 #include "abc_ids.h"
 #include "byte_array.hpp"
+#include "byte_array_fields.hpp"
 #include "byte_array_shared.hpp"
 #include "flashvm/acceleration.h"
 #include "byte_array_ids.h"
@@ -21,7 +22,7 @@ const unsigned char UTF8Bom[] = {0xef, 0xbb, 0xbf}; /* Leading UTF-8 byte order 
 const unsigned char UTF16BigBom[] = {0xfe, 0xff};   /* Leading big-endian UTF-16 mark. */
 const unsigned char UTF16LittleBom[] = {0xff, 0xfe}; /* Leading little-endian UTF-16 mark. */
 const unsigned char UTF8Replacement[] = {0xef, 0xbf, 0xbd}; /* Encoded replacement for a lone surrogate. */
-const size_t PrefixWidth = 2; /* Width of the writeUTF length field. */
+const size_t PrefixWidth = FVM_AVM2_UTF_PREFIX_WIDTH; /* Width of the writeUTF length field. */
 
 
 /* EN: Test whether a counted range starts with the specified byte order mark.
@@ -120,6 +121,22 @@ void store_byte_utf8(unsigned char *output, const char *input, size_t size)
 }
 
 
+/* EN/RU: Contract/Договор — byte_array_fields.hpp. */
+void byte_fields::utf8_span(const char *&data, size_t &size)
+{
+    if (starts_with(data, size, UTF8Bom, sizeof(UTF8Bom)))
+    {
+        data += sizeof(UTF8Bom);
+        size -= sizeof(UTF8Bom);
+    }
+    const void *nul = std::memchr(data, 0, size);
+    if (nul)
+    {
+        size = static_cast<const char *>(nul) - data;
+    }
+}
+
+
 namespace
 {
 
@@ -133,26 +150,22 @@ FVM_Result decode_bytes(Script &script, const char *data, size_t size, bool whol
     {
         return status;
     }
-    const bool utf8_bom = starts_with(data, size, UTF8Bom, sizeof(UTF8Bom));
-    if (utf8_bom)
+    if (!whole)
+    {
+        byte_fields::utf8_span(data, size);
+        return byte_array_utf8(script, data, size, out);
+    }
+    if (starts_with(data, size, UTF8Bom, sizeof(UTF8Bom)))
     {
         data += sizeof(UTF8Bom);
         size -= sizeof(UTF8Bom);
     }
-    else if (whole)
+    else
     {
         const bool little = starts_with(data, size, UTF16LittleBom, sizeof(UTF16LittleBom));
         if (little || starts_with(data, size, UTF16BigBom, sizeof(UTF16BigBom)))
         {
             return byte_array_utf16(script, data, size, little, out);
-        }
-    }
-    if (!whole)
-    {
-        const void *nul = std::memchr(data, 0, size);
-        if (nul)
-        {
-            size = static_cast<const char *>(nul) - data;
         }
     }
     return byte_array_utf8(script, data, size, out);

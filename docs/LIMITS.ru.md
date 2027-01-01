@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+[FRE writeUTF](../flashVM/src/capi/fre_methods.cpp) допускает 65 535 байт UTF-8 по размеру поля uint16. При 65 536 возвращается FRE_INVALID_ARGUMENT без изменения массива. У writeUTFBytes остаются обычные бюджеты массива и кадра FRE. [Тесты](../flashVM/tests/fre_method_fields.inc).
+
 [English](LIMITS.md)
 
 Запись о новом или изменённом лимите должна указывать место проверки,

@@ -7,7 +7,7 @@
 #include "amf3.hpp"
 #include "amf_contracts.hpp"
 #include "byte_array.hpp"
-#include "byte_array_integer.hpp"
+#include "byte_array_fields.hpp"
 #include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "core_members.hpp"
@@ -23,19 +23,8 @@
 
 namespace fvm_avm2
 {
-namespace
+namespace byte_fields
 {
-enum Codec { Boolean, Signed, Unsigned, Float, Double, UTF, UTFBytes, MultiByte, Copy, Text, AMF };
-
-struct Member
-{
-    const char *name; /* Exact public method name. */
-    Codec codec;      /* Shared reader/writer primitive. */
-    unsigned int arity; /* Declared argument count. */
-    unsigned int width; /* Fixed-size operand width, or zero. */
-    bool input;       /* True for reads, uncompress, and toString. */
-};
-
 const Member Methods[] = {
     {"readBoolean", Boolean, 0, 1, true}, {"writeBoolean", Boolean, 1, 1, false},
     {"readByte", Signed, 0, 1, true}, {"readUnsignedByte", Unsigned, 0, 1, true},
@@ -57,7 +46,7 @@ const Member Methods[] = {
 
 /* EN: Find the fixed method descriptor for key.
  * RU: Найти описание встроенного метода key. */
-const Member *find_method(const FVM_Value &key)
+static const Member *find_method(const FVM_Value &key)
 {
     for (size_t i = 0; i < sizeof(Methods) / sizeof(*Methods); ++i)
     {
@@ -120,31 +109,17 @@ uint64_t encode_number(Codec codec, double number)
     }
     return static_cast<unsigned long>(number);
 }
-}
 
-/* EN/RU: Contract/Договор — byte_array_integer.hpp. */
-bool byte_array_integer_method(const FVM_Value &key, ByteArrayIntegerMethod &out)
+
+/* EN/RU: Contract/Договор — byte_array_fields.hpp. */
+const Member *field(const FVM_Value &key)
 {
     const Member *member = find_method(key);
-    if (!member || (member->codec != Boolean && member->codec != Signed && member->codec != Unsigned))
-    {
-        return false;
-    }
-    out.width = member->width;
-    out.input = member->input;
-    out.boolean = member->codec == Boolean;
-    out.signed_word = member->codec == Signed;
-    return true;
+    return member && (member->width || member->codec == UTF || member->codec == UTFBytes) ? member : 0;
+}
 }
 
-
-/* EN/RU: Contract/Договор — byte_array_integer.hpp. */
-void decode_byte_integer(const ByteArrayIntegerMethod &method, uint64_t bits, FVM_Value &out)
-{
-    const Member member = {0, method.boolean ? Boolean : method.signed_word ? Signed : Unsigned,
-        0, static_cast<unsigned int>(method.width), true};
-    decode_number(member,bits,out);
-}
+using namespace byte_fields;
 
 
 /* EN/RU: See byte_array.hpp. / См. byte_array.hpp. */

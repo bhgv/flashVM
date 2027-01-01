@@ -16,6 +16,7 @@
 #include "flashvm/execution_mode.h"
 #include <cstdio>
 #include <cstring>
+#include <limits>
 
 #define CHECK(test) do { if (!(test)) { std::fprintf(stderr,"FRE methods:%d: %s\n",__LINE__,#test); return false; } } while (0)
 
@@ -88,10 +89,16 @@ bool get(FREObject bytes, const char *method, double expected)
 }
 
 
+#include "fre_method_fields.inc"
+
+
 /* EN: Verify the byte sequence and failure atomicity on a local argument.
  * RU: Проверить последовательность байтов и атомарность ошибок локального аргумента. */
 bool exercise(uint32_t argc, FREObject argv[])
 {
+    FREObject fields = 0;
+    CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && floating_fields(fields));
+    CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && string_fields(fields));
     CHECK(argc == 1 && seek(argv[0],0));
     const FREObject bytes = argv[0];
     FREObject value = 0, out = sentinel(), exception = sentinel();
@@ -117,7 +124,7 @@ bool exercise(uint32_t argc, FREObject argv[])
         FREGetObjectAsBool(out,&boolean) == FRE_OK && boolean == 1);
     out = sentinel();
     CHECK(FRECallObjectMethod(bytes,name("readInt"),0,0,&out,&exception) == FRE_ILLEGAL_STATE && at(bytes,12));
-    CHECK(FRECallObjectMethod(bytes,name("readFloat"),0,0,&out,&exception) == FRE_NO_SUCH_NAME);
+    CHECK(FRECallObjectMethod(bytes,name("readObject"),0,0,&out,&exception) == FRE_NO_SUCH_NAME);
     CHECK(FRECallObjectMethod(bytes,name("writeByte"),1,0,&out,&exception) == FRE_INVALID_ARGUMENT);
     CHECK(FRECallObjectMethod(bytes,name("writeByte"),1,&value,&out,&exception) == FRE_TYPE_MISMATCH);
     CHECK(FRENewObjectFromDouble(1.5,&value) == FRE_OK);
@@ -323,8 +330,8 @@ bool budget(FVM_Context *owner, bool writing)
 }
 
 
-/* EN: Test the actual caller modes plus both one-byte budget boundaries.
- * RU: Проверить режимы настоящих вызовов и две границы бюджета в один байт. */
+/* EN: Test the actual caller modes plus numeric and text budget boundaries.
+ * RU: Проверить режимы настоящих вызовов и границы бюджета чисел и строк. */
 int main()
 {
     FREObject out = sentinel();
@@ -332,7 +339,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned int i = 0; i < 6; ++i)
+    for (unsigned int i = 0; i < 10; ++i)
     {
         if (i == 1 && !fvm_jit_available())
         {
@@ -350,13 +357,19 @@ int main()
         {
             config.memory_limit_bytes = i < 4 ? 2U*(sizeof(FREObject)+sizeof(FVM_Value))+4U :
                 sizeof(FREObject)+2U*sizeof(FVM_Value);
+            if (i >= 6)
+            {
+                config.memory_limit_bytes = (i < 8 ? 1U : 2U)*sizeof(FREObject) +
+                    2U*sizeof(FVM_Value) + 3U + (i < 8 ? 0U : 4U);
+            }
             config.memory_limit_bytes -= short_budget ? 1U : 0U;
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
         {
             return 1;
         }
-        const bool ok = i < 2 ? run_guest(owner,i ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER) : budget(owner,i < 4);
+        const bool ok = i < 2 ? run_guest(owner,i ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER) :
+            i < 6 ? budget(owner,i < 4) : utf_budget(owner,i >= 8);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE method scenario %u %s\n",i,ok ? "PASS" : "FAIL");

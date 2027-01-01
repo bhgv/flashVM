@@ -1,31 +1,32 @@
 /* Copyright (c) 2027 bhgv
- * [GC:] EN: Dispatch the first exact native FRE method subset, sharing the
- * AVM2 integer method table, endian codec and transactional ByteArray resize.
- * RU: Первый точный набор методов FRE с общей таблицей AVM2, кодеком endian
+ * [GC:] EN: Dispatch the native FRE field methods, sharing the
+ * AVM2 ByteArray method table, endian codec and transactional ByteArray resize.
+ * RU: Встроенные методы полей FRE с общей таблицей AVM2, кодеком endian
  * и транзакционным изменением размера ByteArray.
  */
 #include "fre_collections.hpp"
 #include "../avm2/byte_array_integer.hpp"
+#include "../avm2/byte_array_fields.hpp"
+#include "../avm2/byte_array_ids.h"
 #include "../avm2/byte_array_shared.hpp"
 #include "../core/execution_work_scope.hpp"
-#include "../core/numeric_constants.h"
 #include "flashvm/fre.h"
-#include <cmath>
+#include <cstring>
 
 namespace
 {
 using fvm_fre::Frame;
 using fvm_avm2::ByteArray;
-using fvm_avm2::ByteArrayIntegerMethod;
+namespace fields = fvm_avm2::byte_fields;
 
 
-/* EN: Convert only exact Boolean or signed/unsigned 32-bit Number to bits.
- * No object conversion. The byte codec truncates to the declared field width.
- * RU: Преобразовать только точное Boolean или 32-битное знаковое/беззнаковое
- * Number в биты. Без приведения объекта; кодек берёт младшие байты поля. */
-bool exact_bits(const ByteArrayIntegerMethod &method, const FVM_Value &value, uint64_t &bits)
+/* EN: Accept only a matching primitive. Floating fields use the same
+ * binary32 narrowing and binary64 storage as ordinary AVM2 methods.
+ * RU: Принимать только подходящий примитив. Округление binary32 и запись
+ * binary64 совпадают со штатными методами AVM2. */
+bool exact_bits(const fields::Member &method, const FVM_Value &value, uint64_t &bits)
 {
-    if (method.boolean)
+    if (method.codec == fields::Boolean)
     {
         if (value.type != FVM_VALUE_BOOLEAN)
         {
@@ -34,18 +35,76 @@ bool exact_bits(const ByteArrayIntegerMethod &method, const FVM_Value &value, ui
         bits = value.boolean ? 1U : 0U;
         return true;
     }
-    if (value.type != FVM_VALUE_NUMBER)
+    if (method.codec == fields::Float || method.codec == fields::Double)
+    {
+        if (value.type != FVM_VALUE_NUMBER)
+        {
+            return false;
+        }
+        bits = fields::encode_number(method.codec, value.number);
+        return true;
+    }
+    uint32_t word = 0;
+    if (!fvm_avm2::exact_byte_integer(value, method.codec == fields::Signed, word))
     {
         return false;
     }
-    const double n = value.number;
-    if (!(n >= (method.signed_word ? FVM_INT32_MIN_NUMBER : 0.0) &&
-        n <= (method.signed_word ? FVM_INT32_MAX_NUMBER : FVM_UINT32_MAX_NUMBER) && std::floor(n) == n))
-    {
-        return false;
-    }
-    bits = static_cast<uint32_t>(n < 0 ? n+FVM_UINT32_MODULUS : n);
+    bits = word;
     return true;
+}
+
+
+/* [GC:] EN: Peek a complete string including any length prefix. Use the
+ * AVM2 BOM/NUL convention and require valid UTF-8 for the FRE result.
+ * The current frame copies the borrowed bytes before the cursor advances.
+ * RU: Проверить всю строку вместе с длиной. Применить правила BOM/NUL AVM2
+ * и требовать корректный UTF-8 для FRE. Скопировать строку в текущий кадр
+ * до изменения позиции. */
+FREResult read_text(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes,
+    const fields::Member &method, const FVM_Value *argument, FREObject *out)
+{
+    fvm_avm2::ByteArrayReadAccess access(bytes);
+    const size_t prefix = method.codec == fields::UTF ? FVM_AVM2_UTF_PREFIX_WIDTH : 0;
+    uint32_t count = 0;
+    if (prefix)
+    {
+        if (access.available() < prefix)
+        {
+            return FRE_ILLEGAL_STATE;
+        }
+        count = static_cast<uint32_t>(fvm_avm2::read_byte_word(
+            access.data().begin()+bytes.position, prefix, bytes.little));
+    }
+    else if (!argument || !fvm_avm2::exact_byte_integer(*argument, false, count))
+    {
+        return FRE_TYPE_MISMATCH;
+    }
+    if (count > access.available()-prefix || fvm_avm2::charge_byte_array(work, count) != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    size_t size = count;
+    const char *text = count ? reinterpret_cast<const char *>(access.data().begin()+bytes.position+prefix) : "";
+    fields::utf8_span(text, size);
+    if (fvm_utf8_validate(text, size, 0) != FVM_UTF8_OK)
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    if (out)
+    {
+        FVM_Value value;
+        if (fvm_value_string_bytes(&value, text, size) != FVM_OK)
+        {
+            return FRE_INVALID_ARGUMENT;
+        }
+        const FREResult status = frame.store(value, out);
+        if (status != FRE_OK)
+        {
+            return status;
+        }
+    }
+    bytes.position += prefix+count;
+    return FRE_OK;
 }
 
 
@@ -53,9 +112,13 @@ bool exact_bits(const ByteArrayIntegerMethod &method, const FVM_Value &value, ui
  * the cursor. A short read or exhausted token budget publishes nothing.
  * RU: Прочитать целое поле без сдвига, подготовить токен результата, затем
  * сдвинуть курсор. При коротком чтении или исчерпании бюджета — без записи. */
-FREResult read(Frame &frame, ByteArray &bytes, const ByteArrayIntegerMethod &method,
-    FREObject *out)
+FREResult read(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes,
+    const fields::Member &method, const FVM_Value *value, FREObject *out)
 {
+    if (!method.width)
+    {
+        return read_text(frame, work, bytes, method, value, out);
+    }
     uint64_t bits = 0;
     {
         fvm_avm2::ByteArrayReadAccess access(bytes);
@@ -63,16 +126,16 @@ FREResult read(Frame &frame, ByteArray &bytes, const ByteArrayIntegerMethod &met
         {
             return FRE_ILLEGAL_STATE;
         }
-        bits = fvm_avm2::read_byte_word(access.data().begin()+bytes.position,method.width,bytes.little);
+        bits = fvm_avm2::read_byte_word(access.data().begin()+bytes.position, method.width, bytes.little);
     }
     if (out)
     {
-        FVM_Value value;
-        fvm_avm2::decode_byte_integer(method,bits,value);
-        const FREResult result = frame.store(value,out);
-        if (result != FRE_OK)
+        FVM_Value result;
+        fields::decode_number(method, bits, result);
+        const FREResult status = frame.store(result, out);
+        if (status != FRE_OK)
         {
-            return result;
+            return status;
         }
     }
     bytes.position += method.width;
@@ -80,26 +143,44 @@ FREResult read(Frame &frame, ByteArray &bytes, const ByteArrayIntegerMethod &met
 }
 
 
-/* [GC:] EN: Check complete destination and remaining callback growth budget.
- * Use the shared native size/work limit, then write one field. An allocation
- * failure leaves data and position; no output token needed for a void method.
- * RU: Проверить всю цель и остаток бюджета роста. Использовать общий нативный
- * лимит размера/работы, затем записать поле. Отказ выделения не меняет данные
- * и курсор; для void токен результата не нужен. */
+/* [GC:] EN: Preflight the entire destination, execution work and growth
+ * budget before a single transactional resize. String tokens already own
+ * valid UTF-8. No throwing operation is needed after a successful resize.
+ * RU: Предварительно проверить весь диапазон и бюджеты работы и роста.
+ * Токены уже владеют корректным UTF-8. После единственного изменения
+ * размера нет операций, способных вызвать исключение. */
 FREResult write(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes,
-    const ByteArrayIntegerMethod &method, const FVM_Value &value, FREObject *out)
+    const fields::Member &method, const FVM_Value &value, FREObject *out)
 {
     uint64_t bits = 0;
-    if (!exact_bits(method,value,bits))
+    const size_t prefix = method.codec == fields::UTF ? FVM_AVM2_UTF_PREFIX_WIDTH : 0;
+    size_t width = method.width;
+    if (!method.width)
+    {
+        if (value.type != FVM_VALUE_STRING)
+        {
+            return FRE_TYPE_MISMATCH;
+        }
+        width = fvm_value_string_size(&value);
+        if (prefix && width > FVM_AVM2_UTF_LENGTH_MAX)
+        {
+            return FRE_INVALID_ARGUMENT;
+        }
+        if (fvm_avm2::charge_byte_array(work, width) != FVM_OK)
+        {
+            return FRE_ILLEGAL_STATE;
+        }
+    }
+    else if (!exact_bits(method, value, bits))
     {
         return FRE_TYPE_MISMATCH;
     }
     const size_t limit = fvm_avm2::byte_array_limit(frame.owner);
-    if (method.width > limit || bytes.position > limit-method.width)
+    if (width > limit || prefix > limit-width || bytes.position > limit-width-prefix)
     {
         return FRE_INSUFFICIENT_MEMORY;
     }
-    const size_t end = bytes.position+method.width;
+    const size_t end = bytes.position+width+prefix;
     const size_t prior = bytes.data.size();
     const size_t growth = end > prior ? end-prior : 0;
     if (growth > frame.available)
@@ -109,13 +190,27 @@ FREResult write(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &bytes,
     fvm_avm2::ByteArrayWriteAccess access(bytes);
     if (growth)
     {
-        const FVM_Result status = access.resize(frame.owner,work,end);
+        const FVM_Result status = access.resize(frame.owner, work, end);
         if (status != FVM_OK)
         {
             return fvm_fre_collections::result(status);
         }
     }
-    fvm_avm2::write_byte_word(access.data().begin()+bytes.position,method.width,bytes.little,bits);
+    if (method.width)
+    {
+        fvm_avm2::write_byte_word(access.data().begin()+bytes.position, width, bytes.little, bits);
+    }
+    else
+    {
+        if (prefix)
+        {
+            fvm_avm2::write_byte_word(access.data().begin()+bytes.position, prefix, bytes.little, width);
+        }
+        if (width)
+        {
+            std::memcpy(access.data().begin()+bytes.position+prefix, value.string, width);
+        }
+    }
     bytes.position = end;
     frame.available -= growth;
     if (out)
@@ -185,12 +280,12 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     {
         FVM_Value key;
         fvm_value_string(&key,name);
-        ByteArrayIntegerMethod method;
-        if (!fvm_avm2::byte_array_integer_method(key,method) || !direct_method(*entry->object,name))
+        const fields::Member *method = fields::field(key);
+        if (!method || !direct_method(*entry->object,name))
         {
             return FRE_NO_SUCH_NAME;
         }
-        if (argc != (method.input ? 0U : 1U))
+        if (argc != method->arity)
         {
             return FRE_INVALID_ARGUMENT;
         }
@@ -204,7 +299,8 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         {
             return FRE_ILLEGAL_STATE;
         }
-        return method.input ? read(*frame,*bytes,method,out) : write(*frame,work,*bytes,method,*value,out);
+        return method->input ? read(*frame,work,*bytes,*method,value,out) :
+            write(*frame,work,*bytes,*method,*value,out);
     }
     catch (const std::bad_alloc &)
     {

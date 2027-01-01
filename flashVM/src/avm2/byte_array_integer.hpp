@@ -1,33 +1,36 @@
 /* Copyright (c) 2027 bhgv
- * EN: Shared descriptors and decoding of native fixed integer ByteArray methods.
- * RU: Общие описания и декодирование встроенных целочисленных методов ByteArray.
+ * EN: Strict integral Number checks for native ByteArray calls without coercion.
+ * RU: Строгая проверка целых Number без приведения для нативных вызовов ByteArray.
  */
 #ifndef FVM_AVM2_BYTE_ARRAY_INTEGER_HPP
 #define FVM_AVM2_BYTE_ARRAY_INTEGER_HPP
-#include "byte_array.hpp"
+#include "flashvm/value.h"
+#include "../core/numeric_constants.h"
+#include <cmath>
+#include <stdint.h>
 
 namespace fvm_avm2
 {
-/* EN: One admitted fixed integer/Boolean method; no guest dispatch.
- * RU: Один допущенный фиксированный числовой/логический метод без гостя. */
-struct ByteArrayIntegerMethod
+
+
+/* EN: Convert an exact Number to its 32-bit pattern for an integral
+ * field or byte count. Reject non-finite, out-of-range and fractional inputs.
+ * RU: Преобразовать точный Number в 32 бита поля или длины. Отклонить
+ * неконечные, выходящие из диапазона и дробные значения. */
+inline bool exact_byte_integer(const FVM_Value &value, bool signed_word, uint32_t &bits)
 {
-    size_t width;     /* Field width in bytes / Размер поля в байтах. */
-    bool input;       /* True for read / Чтение. */
-    bool boolean;     /* Boolean rather than integer / Логический тип. */
-    bool signed_word; /* Signed integer rather than unsigned / Знаковое целое. */
-};
-
-
-/* EN: Find an exact supported native method key using the ordinary dispatch
- * table. Leave out unchanged for all remaining methods.
- * RU: Найти точный встроенный метод key в обычной таблице. Для остальных
- * методов out неизменен. */
-bool byte_array_integer_method(const FVM_Value &key, ByteArrayIntegerMethod &out);
-
-
-/* EN: Convert a checked fixed field to the same value as native AS3.
- * RU: Преобразовать проверенное поле в то же значение, что и встроенный AS3. */
-void decode_byte_integer(const ByteArrayIntegerMethod &method, uint64_t bits, FVM_Value &out);
+    if (value.type != FVM_VALUE_NUMBER)
+    {
+        return false;
+    }
+    const double n = value.number;
+    if (!(n >= (signed_word ? FVM_INT32_MIN_NUMBER : 0.0) &&
+        n <= (signed_word ? FVM_INT32_MAX_NUMBER : FVM_UINT32_MAX_NUMBER) && std::floor(n) == n))
+    {
+        return false;
+    }
+    bits = static_cast<uint32_t>(n < 0 ? n+FVM_UINT32_MODULUS : n);
+    return true;
+}
 }
 #endif

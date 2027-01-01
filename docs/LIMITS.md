@@ -1,5 +1,7 @@
 # Component limit register
 
+[FRE writeUTF](../flashVM/src/capi/fre_methods.cpp) accepts 65,535 UTF-8 bytes per uint16 prefix. At 65,536 it returns FRE_INVALID_ARGUMENT without modifying the array. Ordinary array and FRE frame budgets apply to writeUTFBytes. [Boundary tests](../flashVM/tests/fre_method_fields.inc).
+
 [Русский](LIMITS.ru.md)
 
 Record a new or changed limit at its enforcement site and in this register.

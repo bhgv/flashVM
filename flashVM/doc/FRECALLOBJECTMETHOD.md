@@ -22,6 +22,15 @@ Link with `flashvm`. The target must be a complete native ByteArray in the curre
 | writeByte, writeShort, writeInt | one exact signed 32-bit integral Number; low 8, 16, 32 bits |
 | writeUnsignedInt | one exact unsigned 32-bit integral Number |
 | writeBoolean | one exact Boolean |
+| readFloat, readDouble | no arguments, Number from IEEE 754 binary32 or binary64 |
+| writeFloat, writeDouble | one Number rounded to binary32 or stored as binary64 |
+| readUTF | no arguments, String with a uint16 byte count on the wire |
+| readUTFBytes | one exact uint32 Number giving the byte count, returns String |
+| writeUTF, writeUTFBytes | one String, only writeUTF prefixes a uint16 byte count |
+
+The array byte order applies to numbers and the prefix. Text is UTF-8. Writes include embedded zeros and exclude the FRE terminator. Reads skip an initial UTF-8 BOM, end the visible string at the first zero byte and consume the entire field. Validation runs even when the caller discards the result. A truncated prefix or body gives `FRE_ILLEGAL_STATE`. Malformed visible UTF-8 or a `writeUTF` payload above 65,535 bytes gives `FRE_INVALID_ARGUMENT`. Use `writeUTFBytes` and supply a separate count for longer strings.
+
+[Working examples and byte, cursor and budget checks](../tests/fre_method_fields.inc) run in `flashvm_tests_fre_methods`.
 
 Both endian settings use the existing AVM2 field codec. Writes grow the array within the existing native size/work and callback growth budgets; gaps are zero-filled. Reads check the complete field before advancing the cursor and issue a result token before committing the new position. No coercion takes place. For a non-null result pointer, writes return a null token; a null result pointer is also permitted for reads. The optional exception output is never written. Refused calls leave result, bytes and cursor unchanged.
 
@@ -29,12 +38,12 @@ Both endian settings use the existing AVM2 field codec. Writes grow the array wi
 | --- | --- |
 | FRE_WRONG_THREAD | No current FRE callback |
 | FRE_ILLEGAL_STATE | No live owner, acquired view, shared/subscribed/partial buffer, short read, execution work limit |
-| FRE_INVALID_ARGUMENT | Null/invalid name or argument vector, wrong argument count |
+| FRE_INVALID_ARGUMENT | Null/invalid name or argument vector, wrong argument count, invalid UTF-8 or oversized writeUTF |
 | FRE_INVALID_OBJECT | Unknown current-call token |
-| FRE_TYPE_MISMATCH | Wrong target or argument type, non-integral or out-of-range value |
+| FRE_TYPE_MISMATCH | Wrong target or argument type, invalid integer or byte count |
 | FRE_NO_SUCH_NAME | Unsupported or shadowed method |
 | FRE_INSUFFICIENT_MEMORY | Size, callback growth/result budget or allocation failure |
 
-A returned token is valid only for the current callback. No new memory limit is introduced. Floating-point/UTF/AMF/copy methods, arbitrary script and inherited dispatch, exception propagation and foreign SDK ABI compatibility are not part of this subset.
+A returned token is valid only for the current callback. No new memory limit is introduced. AMF and copy methods, arbitrary script and inherited dispatch, exception propagation and foreign SDK ABI compatibility are not part of this subset.
 
 [Declaration](../include/flashvm/fre_values.h) · [Implementation](../src/capi/fre_methods.cpp) · [Native descriptor/codec](../src/avm2/byte_array.cpp) · [SWF51 interpreter/JIT and budget tests](../tests/fre_methods.cpp).

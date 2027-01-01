@@ -133,7 +133,7 @@ cmake --build . --target flashvm_tests_fre_byte_array
 
 [FRENewObject](FRENEWOBJECT.ru.md) создаёт локальный ByteArray; [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) меняет length, position, objectEncoding и endian; [FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md) также читает bytesAvailable. После задания длины используется прежний FREAcquireByteArray/FREReleaseByteArray. Без доступа к общей памяти, исполнения гостя или произвольного расширения класса.
 
-[FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) выполняет 12 штатных целочисленных и логических методов локального ByteArray без исполнения кода гостя. Общий вызов методов, исключения гостя и удалённые токены не реализованы.
+[FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) выполняет 20 штатных методов обработки чисел, логических значений и текста UTF-8 у локального ByteArray без исполнения кода гостя. Общий вызов методов, исключения гостя и удалённые токены не реализованы.
 
 ## v0.2989 — Создание BitmapData
 

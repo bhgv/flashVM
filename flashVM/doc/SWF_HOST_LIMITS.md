@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.2996 · R55.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports 20 ByteArray methods including Float, Double, UTF and UTFBytes with checks before modifying data or position.
+
 **0.2995 · R17.** [Direct 3D output into a shared GLES3 texture](MODEL_TEXTURE.md). EGL GLES3 host, no frame readback. Direct SDL desktop composition and physical GPU testing remain open.
 
 **0.2993 · R55.** [FRECallObjectMethod: native ByteArray operations](FRECALLOBJECTMETHOD.md): 12 exact integer/Boolean methods, endian, atomic growth and result-token boundaries; guest execution and full AIR compatibility remain open.
