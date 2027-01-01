@@ -1,5 +1,13 @@
 # Mesh3D.parseStl
 
+## Binary STL in the IDE
+
+In the paired AS3 desktop with ModelIO choose Files → 3D viewer → Open. Select an STL from the table or by thumbnail. Thumbnails retain their 32 KiB limit. Orbit the model and switch on wireframe. ASCII models retain source copying.
+
+The [DisVM service](../dis/app/desktop-viewer-files.b) reads one snapshot. An exact match between byte length and facet count identifies binary STL even with a `solid` header. Operation Q returns `k!STL!` and Base64. After removing the prefix the [viewer](../as3/MeshViewRenderer.as3) calls `StyxTerminal.previewSTL(bitmap, payload)` on the trusted root movie. It returns the face count or zero on refusal. Publication is atomic. The viewer accepts 1–4096 triangles without vendor attributes. Normals follow vertex winding. Degenerate faces, infinity and NaN are rejected. The [test](../tests/check_as3_file_dialog.py) with `--stl` builds a temporary file.
+
+## ASCII STL
+
 [Русский](viewer-3d-stl.ru.md) · [3D viewer](viewer-3d.md) · [ASCII STL model](../as3/models/brilliant.stl)
 
 Use this helper to inspect one text STL solid in the AS3 desktop. Supply the entire model as a string already copied from the file service. The helper works in the viewer package in SWF 9. Include [Mesh3D](../as3/Mesh3D.as3), [AsciiStl3D](../as3/AsciiStl3D.as3) and [Polygon3D](../as3/Polygon3D.as3) in the project.

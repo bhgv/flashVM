@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+[Двоичный STL в IDE](../ide/tutorials/viewer-3d-stl.ru.md) Размер равен 84 + 50 × N байт при 1–4096 гранях. В [VFS](../ide/dis/app/desktop-viewer-files.b) предел 204884 байта. [Импорт](../flashVM/src/capi/model_preview.cpp) учитывает список граней, точки и углы в прежнем лимите плеера 8388608 байт вместе с декодированным файлом. [Тесты границ](../flashVM/tests/model_preview_glb.cpp).
+
 **0.3010 · R17.** [Цвета GLB в просмотрщике и миниатюрах](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md) На каждый диапазон отводится четыре float в прежнем бюджете декодера и импорта. Проверка границы и сохранности старой сцены в [тесте ModelIO](../common/modelio/tests/gltf_bake_test.c).
 
 [Операции с BitmapData из расширения FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bitmapdata). Бюджет копии включает рабочие пиксели и массивы 3D. Сдвиг и заливка проверяют временную память до изменения растра.

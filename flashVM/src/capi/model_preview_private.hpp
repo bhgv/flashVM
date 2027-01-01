@@ -6,6 +6,10 @@
 #define FVM_MODEL_PREVIEW_PRIVATE_HPP
 #include "../standard/bitmap_state.hpp"
 
+#define FVM_PREVIEW_STL_HEADER 84U /* Header and count / Заголовок и счётчик. */
+#define FVM_PREVIEW_STL_RECORD 50U /* One binary facet / Одна двоичная грань. */
+#define FVM_PREVIEW_STL_LIMIT (FVM_PREVIEW_STL_HEADER + FVM_PREVIEW_STL_RECORD*FVM_PREVIEW_FACES) /* Bytes / Байты. */
+
 
 /* [GC:] EN: The caller holds a live writable bitmap in context and stable GLB
  * data of size bytes. With colors use material RGB where present and rgb
@@ -20,4 +24,14 @@
 FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
     const void *data, size_t size, size_t scene, unsigned long rgb, size_t budget, bool allow_empty,
     bool colors = false);
+
+
+/* [GC:] EN: Borrow binary STL data of size bytes for a live bitmap owned by
+ * context. Normalize once and publish opaque rgb under budget bytes. Return
+ * a status without replacing the old mesh on any failure. Owner thread only.
+ * RU: Заимствовать size байт двоичного STL для живого bitmap контекста context.
+ * Нормировать и опубликовать с цветом rgb в пределах budget. При отказе
+ * сохранить старую сетку. Только в потоке владельца. */
+FVM_Result fvm_preview_import_stl(FVM_Context &context, FVM_BitmapState &bitmap,
+    const void *data, size_t size, unsigned long rgb, size_t budget);
 #endif

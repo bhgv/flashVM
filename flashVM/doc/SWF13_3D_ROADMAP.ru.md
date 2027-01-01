@@ -1,5 +1,7 @@
 # FlashVM — дорожная карта SWF 10–51, Stage3D, Flash Player 32 и AIR
 
+**0.3011 · R17.** [Двоичный STL в IDE](../../ide/tutorials/viewer-3d-stl.ru.md) Общий диалог, миниатюры, CPU и GLES. Проверка на физическом GPU открыта.
+
 **0.3010 · R17.** [Цвета GLB в просмотрщике и миниатюрах](STYX_TERMINAL_PREVIEW_GLB.ru.md)
 
 **0.3009 · R55.** [Операции с BitmapData из расширения FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Добавлены clone, scroll и floodFill. Произвольные методы гостя пока не поддерживаются.

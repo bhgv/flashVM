@@ -8,6 +8,10 @@
 #include "../src/avm2/bitmap_model_render.hpp"
 #include "../src/capi/model_preview_private.hpp"
 #include "../src/standard/bitmap_state.hpp"
+#include "../src/standard/bitmap_preview_model.hpp"
+#ifdef FVM_MODEL_PREVIEW_MODELIO
+#include "modelio/stl.h"
+#endif
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/model_preview.h"
 #include "flashvm/stage3d_renderer.h"
@@ -116,6 +120,60 @@ bool render(FVM_Context &context, FVM_Object &image, int policy, double expected
     {
         CHECK(!std::memcmp(left,right,4));
     }
+    return true;
+}
+
+
+/* EN: Create count binary facets, including a misleading ASCII prefix.
+ * RU: Сформировать count двоичных граней с обманчивым текстовым началом. */
+Bytes stl_fixture(size_t count)
+{
+    Bytes result(80,0);
+    std::memcpy(&result[0],"solid",5);
+    word(result,static_cast<uint32_t>(count));
+    const float face[] = {0,0,1,-1,-1,0,1,-1,0,1,1,0};
+    for (size_t n = 0; n < count; ++n)
+    {
+        for (size_t i = 0; i < 12; ++i)
+        {
+            uint32_t bits = 0;
+            std::memcpy(&bits,face+i,sizeof(bits));
+            word(result,bits);
+        }
+        result.push_back(0);
+        result.push_back(0);
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Check exact scratch and face boundaries on a rooted bitmap.
+ * Rejected input must preserve its prior revision and native arrays.
+ * RU: Проверить точные пределы памяти и граней на удерживаемом bitmap.
+ * При отказе сохранить версию и нативные массивы. */
+bool stl_limits(FVM_Context &context, FVM_BitmapState &bitmap)
+{
+    const size_t unit = sizeof(modelio_stl_triangle)+3*(sizeof(FvmPreviewPoint)+sizeof(FvmPreviewVertex));
+    Bytes data = stl_fixture(FVM_PREVIEW_FACES);
+    const size_t budget = unit*FVM_PREVIEW_FACES;
+    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0x123456UL,budget) == FVM_OK);
+    CHECK(bitmap.preview_vertices.size() == FVM_PREVIEW_FACES*3U && bitmap.preview_projection.empty());
+    const FvmPreviewVertex *prior = bitmap.preview_vertices.begin();
+    const uint64_t revision = bitmap.preview_revision;
+    CHECK(prior[2].normal[2] == 1 && prior[0].color[2] == 0x56);
+    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget-1) == FVM_OUT_OF_MEMORY);
+    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size()-1,0,budget) == FVM_INVALID_ARGUMENT);
+    data = stl_fixture(FVM_PREVIEW_FACES+1);
+    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget+unit) == FVM_UNSUPPORTED);
+    data = stl_fixture(1);
+    data[80] = 2;
+    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget) == FVM_INVALID_ARGUMENT);
+    data[80] = 1;
+    data[99] = 0x7f;
+    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget) == FVM_INVALID_ARGUMENT);
+    std::memset(&data[96],0,36);
+    CHECK(fvm_preview_import_stl(context,bitmap,&data[0],data.size(),0,budget) == FVM_INVALID_ARGUMENT);
+    CHECK(bitmap.preview_revision == revision && bitmap.preview_vertices.begin() == prior);
     return true;
 }
 
@@ -253,6 +311,7 @@ bool run(FVM_Context &context, FVM_Context &other)
     }
     CHECK(fvm_preview_import_glb(context,*state,&glb[0],glb.size(),1,0,budget,false) == FVM_INVALID_ARGUMENT);
     CHECK(active && state->preview_revision == active && state->preview_vertices.size() == 12);
+    CHECK(stl_limits(context,*state));
     CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),1,0,budget) == FVM_OK);
     CHECK(state->preview_vertices.empty() && state->preview_projection.empty() && !state->preview_revision);
     return true;

@@ -384,7 +384,9 @@ package desktop {
                 return FileRowView.raster(data.substr(1));
             }
             // EN/RU: Recheck the reply if the file changed / повторная проверка изменившегося файла.
-            if (data.length-1 > (kind == "glb" ? Math.ceil(32768/3)*4 : 32768)) {
+            var binaryStl:Boolean = kind == "stl" && data.substr(1,5) == "!STL!";
+            if (data.length-1 > (binaryStl ? 5+Math.ceil(32768/3)*4 :
+                kind == "glb" ? Math.ceil(32768/3)*4 : 32768)) {
                 return null;
             }
             target = new BitmapData(88,48,true,0);

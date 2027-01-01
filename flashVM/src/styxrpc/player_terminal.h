@@ -41,6 +41,12 @@ FVM_Result fvm_styxrpc_player_preview_glb(FVM_Context *context, FVM_Object *rece
     unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
 
 
+/* [GC:] EN: Same arguments, ownership and result as preview_glb for binary STL.
+ * RU: Те же параметры, владение и результат, что у preview_glb, для двоичного STL. */
+FVM_Result fvm_styxrpc_player_preview_stl(FVM_Context *context, FVM_Object *receiver,
+    unsigned argc, const FVM_Value *args, FVM_Value *out, void *state);
+
+
 /* EN: Verify a borrowed function belongs to the current AVM2 owner.
  * RU: Проверить принадлежность заимствованной функции владельцу AVM2. */
 int fvm_styxrpc_player_avm2_callback(FVM_Context *, const FVM_Value *callback);

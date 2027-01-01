@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3011 · R17.** [Binary STL in the IDE](../../ide/tutorials/viewer-3d-stl.md) Shared dialog, thumbnails, CPU and GLES. Physical GPU testing remains open.
+
 **0.3010 · R17.** [GLB colors in the viewer and thumbnails](STYX_TERMINAL_PREVIEW_GLB.md)
 
 **0.3009 · R55.** [BitmapData operations from FRE extensions](FRECALLOBJECTMETHOD.md#bitmapdata). Added clone, scroll and floodFill. Arbitrary guest methods remain open.

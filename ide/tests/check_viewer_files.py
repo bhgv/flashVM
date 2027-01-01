@@ -65,6 +65,12 @@ def main():
         (base / "limit.glb").write_bytes(b"\x00\xff\x80" * 262144)
         (base / "over.glb").write_bytes(b"x" * 786433)
         (base / "short.glb").write_bytes(b"\x00\xff")
+        for count in (4096, 4097):
+            header = b"solid".ljust(80, b"\0") + count.to_bytes(4, "little")
+            (base / (str(count) + ".StL")).write_bytes(header + bytes(50 * count))
+        (base / "short.stl").write_bytes(header + bytes(49))
+        (base / "bad.stl").write_bytes(b"solid\xff")
+        (base / "marker.stl").write_bytes(b"!STL!AAAA")
         models = base / "models"
         models.mkdir()
         for filename in ("woman.smd", "brilliant.stl", "boat.obj"):

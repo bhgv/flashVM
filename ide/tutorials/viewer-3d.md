@@ -14,7 +14,7 @@ In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [sh
 
 The original source models are in `ide/as3/models/` in a checkout, and `models/` in an installed AS3 desktop. They are separate, ordinary model files, never embedded in the IDE SWF. Choose `boat.obj` (97 vertices, 149 triangles) or `beacon.obj` (164 vertices, 290 triangles). Their material library is `palette.mtl`; the viewer currently recognizes its named palette, not arbitrary external textures. The separately built standalone diagnostic movie still contains its two demo meshes for offline regression.
 
-Open [brilliant.stl](../as3/models/brilliant.stl), a faceted gemstone with 158 triangles. Switch on Wireframe to see the rings of facets and their diagonals. When exporting from CAD, choose one solid in text STL. The [ASCII STL reader](viewer-3d-stl.md) accepts up to 384 facets. Re-export a binary STL as text before using it in the viewer.
+Open [brilliant.stl](../as3/models/brilliant.stl), a faceted gemstone with 158 triangles. Switch on Wireframe to see the rings of facets and their diagonals. When exporting from CAD, choose one solid in text STL. The [ASCII STL reader](viewer-3d-stl.md) accepts up to 384 facets. With ModelIO, the same dialog opens binary STL up to 4096 facets.
 
 ### Make your own OBJ
 

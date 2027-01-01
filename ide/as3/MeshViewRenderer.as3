@@ -10,30 +10,31 @@ package desktop {
         private var points:* = null; // EN/RU: Uploaded point identity / загруженные точки.
         private var faces:* = null; // EN/RU: Uploaded face identity / загруженные грани.
 
-        public var binary:* = null; // EN/RU: Current native GLB token / объект нативной модели GLB.
+        public var binary:* = null; // EN/RU: Current binary mesh / текущая двоичная модель.
         public var count:Number = 0; // EN/RU: Displayed face count / число граней.
         public var line:Number = 0; // EN/RU: Parse diagnostic / строка ошибки.
 
 
-        // EN: Parse a copied source or submit a GLB snapshot once to the paired
+        // EN: Parse a copied source or submit a binary snapshot once to the paired
         // host. Return the new mesh or null, retaining the old native identities
         // on failure. Only standalone exercises accept unnamed OBJ input.
-        // RU: Разобрать копию текста либо передать снимок GLB хосту один раз.
+        // RU: Разобрать копию текста либо передать двоичный снимок хосту один раз.
         // Вернуть новую сетку либо null, сохранив прежнюю модель при ошибке.
         // Только отдельный пример принимает OBJ без расширения.
         public function load(bitmap:*, text:String, name:String, standalone:Boolean):* {
             var suffix:String = name.substr(name.length-4).toLowerCase();
             var mesh:* = suffix == ".smd" ? new RigMesh3D() : new Mesh3D();
+            var stl:Boolean = suffix == ".stl" && text.substr(0,5) == "!STL!";
             var valid:Boolean = false;
             var port:* = null;
             var total:Number = 0;
             this.line = 0;
-            if (suffix == ".glb" && !standalone) {
+            if ((suffix == ".glb" || stl) && !standalone) {
                 port = StyxTerminal;
-                if (port == null || port.previewGLB == null) {
+                if (port == null || (stl ? port.previewSTL == null : port.previewGLB == null)) {
                     return null;
                 }
-                total = port.previewGLB(bitmap,text);
+                total = stl ? port.previewSTL(bitmap,text.substr(5)) : port.previewGLB(bitmap,text);
                 if (!(total > 0)) {
                     return null;
                 }

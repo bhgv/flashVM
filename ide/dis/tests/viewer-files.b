@@ -35,6 +35,15 @@ init(nil: ref Draw->Context, nil: list of string)
         raise "fail: binary snapshot limit or encoding";
     }
     sys->print("PASS binary VFS snapshot, exact limit and one byte over\n");
+    stl := viewerread(sys, files, "@BASE@/4096.StL");
+    if (len stl != 6+4*((204884+2)/3) || stl[:10] != "k!STL!c29s" ||
+        viewerread(sys, files, "@BASE@/4097.StL") != "!" ||
+        viewerread(sys, files, "@BASE@/short.stl") != "!" ||
+        viewerread(sys, files, "@BASE@/bad.stl") != "!" ||
+        viewerread(sys, files, "@BASE@/marker.stl") != "!") {
+        raise "fail: STL format detection";
+    }
+    sys->print("PASS binary STL solid header, exact size, overflow and bad text\n");
     for (order := 0; order < 9; order++) {
         query := "@" + string order + "\n@BASE@/ranked";
         if (order == 8) {

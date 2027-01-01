@@ -126,7 +126,8 @@ static void viewer(SDL_Renderer *renderer)
         break;
     case 3:
         if (pixel(renderer, 209, 119) != 0xeaf0f6 || pixel(renderer, 228, 384) != 0x147d84) { return; }
-        if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "glb") == 0)
+        if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "glb") == 0 ||
+            strcmp(getenv("FVM_TEST_MODEL_PICKER"), "stl") == 0)
         {
             click(757, 179);
             step = 9;
@@ -157,13 +158,27 @@ static void viewer(SDL_Renderer *renderer)
             click(730,142);
             break;
         }
+        if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "stl") == 0)
+        {
+            unsigned int center = pixel(renderer, 514, 322);
+            if ((center >> 16) < 44 || (center >> 16) > 85 ||
+                (center & 255) <= ((center >> 8) & 255) || (center & 255) < 106 ||
+                pixel(renderer, 490, 319) != center || pixel(renderer, 541, 323) != center)
+            {
+                return;
+            }
+            puts("PASS shared stl file dialog");
+            close_native_window(renderer);
+            break;
+        }
         if (pixel(renderer, 514, 281) != 0xd8a949) { return; }
         puts("PASS shared model file dialog");
         close_native_window(renderer);
         break;
     case 9:
         /* EN/RU: Lit sphere in the second icon row / шар во втором ряду. */
-        if ((pixel(renderer, 370, 338) >> 16) < 190 || (pixel(renderer, 370, 338) & 255) > 80 ||
+        if ((strcmp(getenv("FVM_TEST_MODEL_PICKER"), "glb") == 0 &&
+            ((pixel(renderer, 370, 338) >> 16) < 190 || (pixel(renderer, 370, 338) & 255) > 80)) ||
             (pixel(renderer, 390, 338) >> 16) < 44 || (pixel(renderer, 390, 338) >> 16) > 85)
         {
             return;

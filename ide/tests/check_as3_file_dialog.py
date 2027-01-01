@@ -31,9 +31,9 @@ def two_pixels():
 
 # EN: Check 8.sh with a local pair, the AS3 default and actual model draws.
 # RU: Проверить 8.sh с локальной парой, AS3 по умолчанию и отрисовкой модели.
-def launch(args, workspace, mode, assets):
+def launch(args, workspace, mode, assets, kind):
     env = dict(os.environ, DISVM_EXECUTABLE=str(args.disvm), FLASHVM_STYX_PLAYER=str(args.player),
-               FVM_TEST_MODEL_PICKER="glb", FVM_IDE_CRASH_DIR=str(assets.parent / "reports"),
+               FVM_TEST_MODEL_PICKER=kind, FVM_IDE_CRASH_DIR=str(assets.parent / "reports"),
                XDG_RUNTIME_DIR=str(assets.parent))
     command = [ROOT / "8.sh", "--out", assets.parent]
     probe = subprocess.check_output([*command, "--list-renderers"], env=env, text=True)
@@ -44,7 +44,7 @@ def launch(args, workspace, mode, assets):
     result = subprocess.run([*command, mode, "--local-pair", "--renderer", backend], env=env, cwd=workspace,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
     count = re.search(r"FlashVM mesh hardware=([01]) gles_draws=(\d+) cpu_draws=(\d+)", result.stdout)
-    if (result.returncode or not count or "PASS shared glb file dialog" not in result.stdout or
+    if (result.returncode or not count or f"PASS shared {kind} file dialog" not in result.stdout or
             int(count[2 if use_gl else 3]) == 0 or
             (not use_gl and int(count[2]) != 0) or
             (use_gl and (count[1] == "1") != ("gles3=hardware" in probe))):
@@ -59,12 +59,15 @@ def main():
     for name in ("disvm", "player", "movie", "font"):
         parser.add_argument("--" + name, type=lambda s: Path(s).resolve(), required=True)
     parser.add_argument("--glb", action="store_true", help="Also test the ModelIO-enabled player")
+    parser.add_argument("--stl", action="store_true", help="Check binary STL through the shared viewer")
     parser.add_argument("--images", action="store_true", help="Also test an image-codec player")
-    parser.add_argument("--launcher", action="store_true", help="Run the GLB case through 8.sh and check draw counters")
+    parser.add_argument("--launcher", action="store_true", help="Run GLB and binary STL through 8.sh and check draw counters")
     args = parser.parse_args()
     if args.launcher:
         args.glb = True
-    cases = (["image"] if args.images else []) + (["glb"] if args.glb else []) + ["model", "editor"]
+        args.stl = True
+    cases = (["image"] if args.images else []) + (["glb"] if args.glb else [])
+    cases += (["stl"] if args.stl else []) + ["model", "editor"]
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-dialog-") as directory:
@@ -101,8 +104,16 @@ def main():
                         subprocess.run([sys.executable, ROOT / "ide/build_glb_example.py",
                                         workspace / "planet.GLB"], check=True)
 
-                if args.launcher and kind == "glb":
-                    launch(args, workspace, mode, assets)
+                    if kind == "stl":
+                        (workspace / "boat.obj").unlink()
+                        # EN/RU: Exact binary shape overrides solid / Размер важнее префикса solid.
+                        header = b"solid example".ljust(80, b"\0") + struct.pack("<I", 2)
+                        first = struct.pack("<12fH", 0, 0, 1, -1, -1, 0, 1, -1, 0, 1, 1, 0, 0)
+                        last = struct.pack("<12fH", 0, 0, 1, -1, -1, 0, 1, 1, 0, -1, 1, 0, 0)
+                        (workspace / "boat.STL").write_bytes(header + first + last)
+
+                if args.launcher and kind in ("glb", "stl"):
+                    launch(args, workspace, mode, assets, kind)
                     print("PASS", mode, "8.sh", kind, flush=True)
                     continue
 

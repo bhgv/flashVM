@@ -12,6 +12,7 @@
 #include <new>
 #ifdef FVM_MODEL_PREVIEW_MODELIO
 #include "modelio/gltf.h"
+#include "modelio/stl.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -41,6 +42,31 @@ struct SceneOwner
   private:
     SceneOwner(const SceneOwner &); /* Unique ownership / Единственное владение. */
     SceneOwner &operator=(const SceneOwner &); /* No assignment / Без присваивания. */
+};
+
+
+/* EN: Keep the ModelIO triangle list alive through the final upload.
+ * RU: Удерживать список треугольников ModelIO при передаче в модель. */
+struct TriangleOwner
+{
+    modelio_stl_triangle *data; /* Unique array / Единственный владелец. */
+
+
+    /* EN/RU: Empty until decoded / До загрузки пусто. */
+    TriangleOwner() : data(0)
+    {
+    }
+
+
+    /* EN/RU: Free even after an exception / Освободить и при исключении. */
+    ~TriangleOwner()
+    {
+        modelio_stl_free(data);
+    }
+
+  private:
+    TriangleOwner(const TriangleOwner &);
+    TriangleOwner &operator=(const TriangleOwner &);
 };
 
 
@@ -81,35 +107,53 @@ bool fits(const modelio_gltf_scene_geometry &scene, size_t budget, bool colors)
 }
 
 
-/* EN: Normalize referenced world positions with their bounding-box centre
- * and maximum radial distance. Empty input has no points to normalize.
- * RU: Нормировать используемые мировые позиции по центру ограничивающего
- * параллелепипеда и максимальному радиусу. У пустого входа точек нет. */
-bool normalize(const modelio_gltf_scene_geometry &scene, FvmPreviewPoint *points)
+/* EN: Return a checked GLB vertex position by index.
+ * RU: Получить позицию вершины GLB по проверенному индексу. */
+const float *position(const modelio_gltf_vertex *vertices, size_t index)
 {
-    if (!scene.index_count)
+    return vertices[index].position;
+}
+
+
+/* EN: Borrow corner index from a triangle list without building an identity map.
+ * RU: Заимствовать угол index из списка треугольников без массива индексов. */
+const float *position(const modelio_stl_triangle *triangles, size_t index)
+{
+    return triangles[index/3].position[index%3];
+}
+
+
+/* EN: Normalize referenced world positions with their bounding-box centre
+ * and maximum radial distance. Use indices for GLB, direct corners for STL.
+ * RU: Нормировать используемые мировые позиции по центру ограничивающего
+ * параллелепипеда и максимальному радиусу. Индексы для GLB, углы для STL. */
+template<class Vertex>
+bool normalize(const Vertex *vertices, size_t count, const size_t *indices, size_t corners,
+    FvmPreviewPoint *points)
+{
+    if (!corners)
     {
         return true;
     }
-    if (scene.indices[0] >= scene.vertex_count)
+    if (!count || (indices && indices[0] >= count))
     {
         return false;
     }
     double lo[3], hi[3], centre[3];
     for (unsigned int j = 0; j < 3; ++j)
     {
-        lo[j] = hi[j] = scene.vertices[scene.indices[0]].position[j];
+        lo[j] = hi[j] = position(vertices,indices ? indices[0] : 0)[j];
     }
-    for (size_t i = 0; i < scene.index_count; ++i)
+    for (size_t i = 0; i < corners; ++i)
     {
-        const size_t index = scene.indices[i];
-        if (index >= scene.vertex_count)
+        const size_t index = indices ? indices[i] : i;
+        if (index >= count)
         {
             return false;
         }
         for (unsigned int j = 0; j < 3; ++j)
         {
-            const double n = scene.vertices[index].position[j];
+            const double n = position(vertices,index)[j];
             if (!(n >= -FLT_MAX && n <= FLT_MAX))
             {
                 return false;
@@ -123,24 +167,24 @@ bool normalize(const modelio_gltf_scene_geometry &scene, FvmPreviewPoint *points
         centre[j] = (lo[j]+hi[j])*0.5;
     }
     double maximum = 0;
-    for (size_t i = 0; i < scene.index_count; ++i)
+    for (size_t i = 0; i < corners; ++i)
     {
-        const size_t index = scene.indices[i];
+        const size_t index = indices ? indices[i] : i;
         double squared = 0;
         for (unsigned int j = 0; j < 3; ++j)
         {
-            const double n = scene.vertices[index].position[j]-centre[j];
+            const double n = position(vertices,index)[j]-centre[j];
             squared += n*n;
         }
         maximum = std::max(maximum,squared);
     }
     const double scale = maximum > 0 ? 1.0/std::sqrt(maximum) : 1.0;
-    for (size_t i = 0; i < scene.index_count; ++i)
+    for (size_t i = 0; i < corners; ++i)
     {
-        const size_t index = scene.indices[i];
+        const size_t index = indices ? indices[i] : i;
         for (unsigned int j = 0; j < 3; ++j)
         {
-            points[index].values[j] = (scene.vertices[index].position[j]-centre[j])*scale;
+            points[index].values[j] = (position(vertices,index)[j]-centre[j])*scale;
         }
     }
     return true;
@@ -181,7 +225,7 @@ FVM_Result convert(FVM_Context &context, FVM_BitmapState &bitmap,
         return FVM_OUT_OF_MEMORY;
     }
     fvm_detail::vector<FvmPreviewPoint> normalized(points);
-    if (!normalize(scene,normalized.begin()))
+    if (!normalize(scene.vertices,points,scene.indices,corners,normalized.begin()))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -282,6 +326,77 @@ FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
     (void)budget;
     (void)allow_empty;
     (void)colors;
+    return FVM_UNSUPPORTED;
+#endif
+}
+
+
+/* [GC:] EN/RU: See model_preview_private.hpp. / См. model_preview_private.hpp. */
+FVM_Result fvm_preview_import_stl(FVM_Context &context, FVM_BitmapState &bitmap,
+    const void *data, size_t size, unsigned long rgb, size_t budget)
+{
+#ifdef FVM_MODEL_PREVIEW_MODELIO
+    if (!data || size <= FVM_PREVIEW_STL_HEADER || (size-FVM_PREVIEW_STL_HEADER)%FVM_PREVIEW_STL_RECORD)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t count = (size-FVM_PREVIEW_STL_HEADER)/FVM_PREVIEW_STL_RECORD;
+    if (count > FVM_PREVIEW_FACES)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    const size_t corners = 3U*count;
+    if (!take(budget,count,sizeof(modelio_stl_triangle)) ||
+        !take(budget,corners,sizeof(FvmPreviewPoint)) ||
+        !take(budget,corners,sizeof(FvmPreviewVertex)))
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    try
+    {
+        TriangleOwner decoded;
+        size_t actual = 0;
+        const modelio_stl_status status = modelio_stl_decode(data,size,MODELIO_STL_BINARY,
+            count,&decoded.data,&actual);
+        if (status != MODELIO_STL_OK || actual != count)
+        {
+            if (status == MODELIO_STL_MEMORY)
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            return status == MODELIO_STL_UNSUPPORTED ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT;
+        }
+        fvm_detail::vector<FvmPreviewPoint> normalized(corners);
+        if (!normalize(decoded.data,corners,0,corners,normalized.begin()))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        fvm_detail::vector<FvmPreviewVertex> vertices(corners);
+        for (size_t i = 0; i < corners; i += 3U)
+        {
+            const size_t face[3] = {i,i+1,i+2};
+            fvm_preview_face(normalized.begin(),face,rgb,vertices.begin()+i);
+            const float *normal = vertices[i].normal;
+            if (!normal[0] && !normal[1] && !normal[2])
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        fvm_detail::vector<uint16_t> indices, first;
+        fvm_preview_commit_model(context,bitmap,vertices,indices,first);
+        return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+#else
+    (void)context;
+    (void)bitmap;
+    (void)data;
+    (void)size;
+    (void)rgb;
+    (void)budget;
     return FVM_UNSUPPORTED;
 #endif
 }

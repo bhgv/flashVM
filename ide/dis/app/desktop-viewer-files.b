@@ -6,6 +6,7 @@ ViewerPage: con 10; # Entries visible at once / Записей на страни
 ViewerMaxOffset: con 65536; # Directory cursor bound in entries / Предел смещения в записях.
 ViewerMaxBatches: con 1024; # Bounded directory read attempts / Число порций чтения каталога.
 ViewerBinaryLimit: con 786432; # 512 Base64 fragments / 512 порций Base64.
+ViewerStlBytes: con 204884; # 84 + 50 * 4096 binary STL / 4096 двоичных граней.
 ViewerMaxBytes: con 131072; # 32 Ki UTF-16 units with room for UTF-8 / Бюджет UTF-8.
 
 
@@ -98,6 +99,9 @@ viewerread(sys: Sys, files: Idefileops, path: string): string
     if (status < 0 || (info.mode & Sys->DMDIR)) {
         return "!";
     }
+    if (len path >= 4 && viewerfold(path[len path-4:]) == ".stl") {
+        return viewerstl(sys, files, path);
+    }
     (result, contents) := files->read(sys, path, ViewerMaxBytes);
     if (result != Idefileops->Ok) {
         return "!";
@@ -157,4 +161,40 @@ viewerbinary(sys: Sys, files: Idefileops, path: string): string
         return "!";
     }
     return "k" + librarybase64(data);
+}
+
+
+# EN: Read path once through files. An exact little-endian record count
+# identifies binary STL even with a solid header. Keep the UTF-8 source
+# contract for text and reject NULs, truncated binary and oversized inputs.
+# RU: Один раз прочитать path через files. Точное число записей little-endian
+# отличает двоичный STL даже с заголовком solid. Для текста сохранить UTF-8,
+# отклонить нули, усечённый двоичный файл и превышение размера.
+viewerstl(sys: Sys, files: Idefileops, path: string): string
+{
+    (result, data) := files->readbytes(sys, path, ViewerStlBytes);
+    if (result != Idefileops->Ok || len data == 0) {
+        return "!";
+    }
+    if (len data >= 134 && (len data-84)%50 == 0 && data[82] == byte 0 && data[83] == byte 0 &&
+        (int data[80] | (int data[81] << 8)) == (len data-84)/50) {
+        return "k!STL!" + librarybase64(data);
+    }
+    if (len data > ViewerMaxBytes) {
+        return "!";
+    }
+    text := string data;
+    encoded := array of byte text;
+    if (len encoded != len data) {
+        return "!";
+    }
+    for (i := 0; i < len data; i++) {
+        if (data[i] == byte 0 || data[i] != encoded[i]) {
+            return "!";
+        }
+    }
+    if (len text >= 5 && text[:5] == "!STL!") {
+        return "!";
+    }
+    return "k" + text;
 }
