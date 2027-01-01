@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3082 · R17.** [GLB skeletons in ModelIO](../../common/modelio/doc/modelio_gltf_decode_skin.md). Decode a rigid bind hierarchy, weighted triangles and a borrowed base color map in one call. The original static importer stays strict.
+
 **0.3081 · R55.** [Native ColorTransform properties](FREGETOBJECTPROPERTY.md). Read or set eight RGBA fields and packed color from a local extension, then compose with concat and apply the result to BitmapData.
 
 **0.3080 · IDE.** [MD5Anim clips for SMD rigs](../../ide/tutorials/viewer-motion.md). Load sparse version 10 tracks with the shared Motion dialog. The offline generator adds a basset hound and two MD5Anim clips for each of six skeletons.

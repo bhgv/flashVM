@@ -3,6 +3,7 @@
  * RU: Проверенное извлечение локальных треугольников из встроенного GLB.
  */
 #include "gltf_private.h"
+#include "modelio/gltf_skin.h"
 #include <float.h>
 #include <stdint.h>
 #include <math.h>
@@ -81,9 +82,10 @@ static int read_floats(const unsigned char *src, float *dest, size_t n)
 /* EN/RU: Admit exactly supported local attribute semantics / Допустить только
  * поддерживаемые локальные атрибуты. doc,bin: metadata/data / метаданные/данные;
  * p: selected primitive / примитив; attrs: three spans / три диапазона.
+ * links: optional joint and weight spans / необязательные кости и веса.
  */
 static modelio_glb_status attributes(const cgltf_data *doc, const unsigned char *bin,
-    const cgltf_primitive *p, GltfSpan attrs[3])
+    const cgltf_primitive *p, GltfSpan attrs[3], GltfSpan *links)
 {
     static const char *const names[3] = { "POSITION", "NORMAL", "TEXCOORD_0" };
     size_t i, k;
@@ -95,6 +97,22 @@ static modelio_glb_status attributes(const cgltf_data *doc, const unsigned char 
             if (attr->name && !strcmp(attr->name, names[k])) {
                 break;
             }
+        }
+        if (links && k == 3 && attr->name &&
+            (!strcmp(attr->name, "JOINTS_0") || !strcmp(attr->name, "WEIGHTS_0"))) {
+            int weights = !strcmp(attr->name, "WEIGHTS_0");
+            size_t width = cgltf_component_size(a->component_type);
+            if (links[weights].bytes || a->type != cgltf_type_vec4 ||
+                (weights ? a->component_type != cgltf_component_type_r_32f :
+                 (a->component_type != cgltf_component_type_r_8u &&
+                  a->component_type != cgltf_component_type_r_16u))) {
+                return MODELIO_GLB_UNSUPPORTED;
+            }
+            status = span(doc, bin, a, MODELIO_SKIN_LINKS * width, width, 0, links + weights);
+            if (status != MODELIO_GLB_OK) {
+                return status;
+            }
+            continue;
         }
         if (k == 3 || a->component_type != cgltf_component_type_r_32f ||
             a->type != (k == 2 ? cgltf_type_vec2 : cgltf_type_vec3)) {
@@ -208,11 +226,11 @@ static modelio_glb_status build_mesh(const GltfSpan attrs[3], const GltfSpan *in
 /* EN/RU: Select exact mesh/primitive and checked spans / Выбрать точный
  * примитив и проверенные диапазоны. doc: metadata / метаданные;
  * bin,bin_size: chunk / чанк; mesh_index,primitive_index: selectors / индексы;
- * attrs,ind: spans; primitive: borrowed metadata / диапазоны, метаданные.
+ * attrs,ind,links: geometry and optional skin spans / геометрия и веса; primitive: borrowed metadata / диапазоны, метаданные.
  */
 static modelio_glb_status primitive_spans(const cgltf_data *doc, const unsigned char *bin,
     size_t bin_size, size_t mesh_index, size_t primitive_index,
-    GltfSpan attrs[3], GltfSpan *ind, const cgltf_primitive **primitive)
+    GltfSpan attrs[3], GltfSpan *ind, const cgltf_primitive **primitive, GltfSpan *links)
 {
     const cgltf_primitive *p;
     const cgltf_mesh *source;
@@ -235,7 +253,7 @@ static modelio_glb_status primitive_spans(const cgltf_data *doc, const unsigned 
     }
     memset(attrs, 0, 3*sizeof(*attrs));
     memset(ind, 0, sizeof(*ind));
-    status = attributes(doc, bin, p, attrs);
+    status = attributes(doc, bin, p, attrs, links);
     if (status != MODELIO_GLB_OK) {
         return status;
     }
@@ -273,7 +291,7 @@ modelio_glb_status modelio_gltf_primitive_layout(const cgltf_data *doc, const un
 {
     GltfSpan attrs[3], ind;
     const cgltf_primitive *p = NULL;
-    modelio_glb_status status = primitive_spans(doc,bin,bin_size,mesh_index,primitive_index,attrs,&ind,&p);
+    modelio_glb_status status = primitive_spans(doc,bin,bin_size,mesh_index,primitive_index,attrs,&ind,&p,NULL);
     if (status == MODELIO_GLB_OK) {
         size_t ni = ind.bytes ? ind.count : attrs[0].count;
         if (!ni || ni % 3) {
@@ -293,7 +311,7 @@ modelio_glb_status modelio_gltf_extract_primitive(const cgltf_data *doc, const u
 {
     GltfSpan attrs[3], ind;
     const cgltf_primitive *p = NULL;
-    modelio_glb_status status = primitive_spans(doc,bin,bin_size,mesh_index,primitive_index,attrs,&ind,&p);
+    modelio_glb_status status = primitive_spans(doc,bin,bin_size,mesh_index,primitive_index,attrs,&ind,&p,NULL);
     if (status == MODELIO_GLB_OK) {
         status = build_mesh(attrs, &ind, remaining, out);
     }
@@ -382,3 +400,5 @@ modelio_glb_status modelio_gltf_decode_surface(const void *data, size_t size,
 {
     return decode(data, size, mesh_index, primitive_index, max_bytes, NULL, out);
 }
+
+#include "gltf_skin.inc"

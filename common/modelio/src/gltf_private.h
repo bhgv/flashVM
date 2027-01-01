@@ -56,6 +56,7 @@ typedef struct GltfBudget {
 } GltfBudget;
 
 /* EN/RU: Additional metadata preflight / Проверка метаданных. */
+#define MODELIO_GLTF_CHECK_SKIN 8 /* Joint and scene fields / Поля костей и сцены. */
 #define MODELIO_GLTF_CHECK_COLORS 7 /* Scene and material metadata / Сцена и материалы. */
 #define MODELIO_GLTF_CHECK_SCENE 1
 #define MODELIO_GLTF_CHECK_CAMERA 2

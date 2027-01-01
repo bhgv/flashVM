@@ -1,5 +1,7 @@
 # Component limit register
 
+[GLB skins](../common/modelio/src/gltf_skin.inc) use 1–64 joints to match the FlashVM palette, up to 127 UTF-8 bytes per name plus NUL and four influence lanes per vertex. Weight sums, squared quaternion length and each world × inverse identity element allow 0.0001 absolute error. [Boundary test](../common/modelio/tests/gltf_skin_test.c) checks atomic refusal and a one-byte budget deficit.
+
 [Native color fields](../flashVM/doc/FREGETOBJECTPROPERTY.md) accept finite Number tokens only. Each read consumes one local token. The packed color setter leaves alpha unchanged. The [concat method](../flashVM/src/capi/fre_color_method.inc) accepts one local transform and charges eight work units before mutation.
 
 [ColorTransform in FRE](../flashVM/src/capi/fre_color_construct.inc) takes up to eight finite Numbers. The 11 FVM_Value budget covers eight channels, the private state edge, token and root. [Exact and one-byte-short checks](../flashVM/tests/fre_bitmap_color.inc).

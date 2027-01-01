@@ -185,7 +185,8 @@ static modelio_glb_status preflight(const char *json, const jsmntok_t *tokens, i
     static const char *const fields[] = {
         "buffer", "bufferView", "byteOffset", "byteLength", "byteStride",
         "count", "componentType", "mode", "indices", "material",
-        "POSITION", "NORMAL", "TEXCOORD_0"
+        "POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0",
+        "inverseBindMatrices", "skeleton"
     };
     int i;
     size_t k;
@@ -240,6 +241,29 @@ static int index_array(const char *json, const jsmntok_t *tok)
     }
     for (i = 1; i <= tok->size; ++i) {
         if (!integer_token(json, tok + i, INT_MAX - 1u)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Limit strict palette index checks to skin documents. Skip extras.
+ * RU: Проверить индексы палитры только у моделей со скелетом. Пропустить extras. */
+static int skin_indices(const char *json, const jsmntok_t *tokens, int count)
+{
+    int i;
+    for (i = 0; i + 1 < count; ++i) {
+        if (tokens[i].type != JSMN_STRING || !tokens[i].size) {
+            continue;
+        }
+        if (key_is(json, tokens+i, "extras")) {
+            int next = cgltf_skip_json(tokens, i+1);
+            if (next < 0 || next > count) {
+                return 0;
+            }
+            i = next-1;
+        } else if (key_is(json, tokens+i, "joints") && !index_array(json, tokens+i+1)) {
             return 0;
         }
     }
@@ -427,6 +451,13 @@ modelio_glb_status modelio_gltf_parse(GltfBudget *budget, const char *json,
         if (status == MODELIO_GLB_OK && scene_checks == MODELIO_GLTF_CHECK_COLORS) {
             status = material_preflight(json,tokens,0);
         }
+    }
+    if (status == MODELIO_GLB_OK && scene_checks == MODELIO_GLTF_CHECK_SKIN &&
+        !skin_indices(json, tokens, count)) {
+        status = MODELIO_GLB_MALFORMED;
+    }
+    if (status == MODELIO_GLB_OK && scene_checks == MODELIO_GLTF_CHECK_SKIN) {
+        status = surface_preflight(json, tokens);
     }
     budget_free(budget, tokens);
     if (status != MODELIO_GLB_OK) {
