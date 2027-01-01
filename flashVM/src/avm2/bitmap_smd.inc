@@ -120,7 +120,8 @@ unsigned long smd_color(const std::string &name)
 FVM_Result smd_triangles(const char *text, size_t length, FVM_ExecutionWorkScope &work, FvmBitmapSkin &skin)
 {
     unsigned int corner = 0;
-    unsigned long color = 0;
+    SmdPointIndex index(length);
+    FvmSkinFace face = {};
     bool ended = false;
     for (size_t at = 0; at < length;)
     {
@@ -180,7 +181,7 @@ FVM_Result smd_triangles(const char *text, size_t length, FVM_ExecutionWorkScope
                     {
                         return FVM_INVALID_ARGUMENT;
                     }
-                    color = smd_color(row);
+                    face.rgb = smd_color(row);
                     corner = 1;
                 }
             }
@@ -191,11 +192,9 @@ FVM_Result smd_triangles(const char *text, size_t length, FVM_ExecutionWorkScope
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
-                skin.points.push_back(p);
+                face.indices[corner-1] = index.add(skin,p);
                 if (++corner == 4)
                 {
-                    const size_t first = skin.points.size()-3;
-                    const FvmSkinFace face = {{first,first+1,first+2},color};
                     skin.faces.push_back(face);
                     corner = 0;
                 }
@@ -340,8 +339,23 @@ FVM_Result BitmapOperation::set_smd(FVM_Object &target, const FVM_Value *values,
         return status;
     }
     fvm_detail::vector<uint32_t> corners, first;
-    /* EN: Unique input corners do not benefit from indexed projection.
-     * RU: У уникальных углов нет выигрыша от индексированной проекции. */
+    /* EN: Point IDs are assigned on first use, in face order. Reuse the
+     * existing projected-point map when at least a quarter of corners repeat.
+     * RU: Номера точек следуют порядку обхода граней. Применить штатную
+     * карту проекций при повторении не менее четверти углов. */
+    if (skin.points.size()*4U <= vertices.size()*3U)
+    {
+        corners.resize(vertices.size());
+        for (size_t i = 0; i < corners.size(); ++i)
+        {
+            const size_t id = skin.faces[i/3].indices[i%3];
+            corners[i] = static_cast<uint32_t>(id);
+            if (id == first.size())
+            {
+                first.push_back(static_cast<uint32_t>(i));
+            }
+        }
+    }
     skin.revision = target.owner->stage3d_host.next_preview_revision();
     fvm_preview_commit_model(*target.owner,*bitmap,vertices,corners,first);
     bitmap->skin.swap(skin);

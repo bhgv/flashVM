@@ -3,6 +3,7 @@
  * RU: Проверить переходы между позами SMD, ИК и камеру через события FlashVM.
  */
 #include "avm2_fixture.hpp"
+#include "../src/avm2/bitmap_smd_index.hpp"
 #include "../src/core/runtime.hpp"
 #include "../src/capi/graphics_acceleration.h"
 #include "../ports/monotonic_port.h"
@@ -32,6 +33,34 @@
 
 namespace
 {
+/* EN: Force one bucket. Distinct joints and weights at coincident positions
+ * must remain independent even when their hashes collide.
+ * RU: Оставить одну ячейку. Совпадающие координаты при разных костях или
+ * весах должны оставаться независимыми даже в случае коллизии. */
+bool checked_smd_index()
+{
+    fvm_avm2::SmdPointIndex index(0);
+    FvmBitmapSkin skin;
+    FvmSkinPoint p = {};
+    p.length = 2;
+    p.links[1] = 1;
+    CHECK(index.add(skin, p) == 0);
+    CHECK(index.add(skin, p) == 0);
+    p.links[0] = 1;
+    CHECK(index.add(skin, p) == 1);
+    p.length = 4;
+    p.links[1] = p.links[3] = 0.5;
+    CHECK(index.add(skin, p) == 2);
+    p.links[1] = 0.75;
+    p.links[3] = 0.25;
+    CHECK(index.add(skin, p) == 3);
+    p.rest[1] = 0.5;
+    CHECK(index.add(skin, p) == 4);
+    CHECK(index.add(skin, p) == 4 && skin.points.size() == 5);
+    return true;
+}
+
+
 using avm2_test::Bytes;
 const unsigned int Width = 620;   /* Window width in pixels / Ширина окна в пикселях. */
 const unsigned int Height = 438;  /* Window height / Высота окна. */
@@ -315,6 +344,10 @@ bool verify(FVM_Runtime *runtime, const Bytes &font, const Bytes &movie, bool gl
  * RU: Шрифт и SWF передаются отдельно от стандартного запуска CTest. */
 int main(int argc, char **argv)
 {
+    if (!checked_smd_index())
+    {
+        return EXIT_FAILURE;
+    }
     if (argc == 1)
     {
         return 77;

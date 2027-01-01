@@ -1,5 +1,7 @@
 # Component limit register
 
+The [SMD point index](../flashVM/src/avm2/bitmap_smd_index.hpp) uses up to 65536 temporary four-byte slots during import. A collision replaces the candidate and preserves the original points. Slot count does not limit mesh size. [Single-slot test](../flashVM/tests/avm2_viewer_rig.cpp).
+
 [Native ranking](../disVM/runtime/filebytes_order.inc) uses byte indices for 0–256 rows and at most 262144 bytes of keys. Refusal or row 257 selects the existing heap without rereading. [Index bounds](../ide/dis/tests/viewer-bytes.b) · [257 files](../ide/dis/tests/viewer-files.b).
 
 [UTF-8 model delivery](../ide/dis/app/desktop-viewer-files.b) uses records up to 524288 bytes for large text models. Up to three bytes move to the next record at a scalar boundary. Files at or below 524288 bytes retain normal fragmentation. [Tests](../ide/dis/tests/viewer-bytes.b) cover all split positions of a four-byte scalar.

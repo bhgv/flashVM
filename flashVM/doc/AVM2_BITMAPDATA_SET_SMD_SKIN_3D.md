@@ -1,5 +1,7 @@
 # BitmapData.setSmdSkin3D
 
+**0.3077.** The [importer](../src/avm2/bitmap_smd_index.hpp) compares bind positions and all active bone/weight pairs in their original order. Hash collisions only reduce reuse. Software rendering keeps an index map when it saves at least a quarter of projections. GPU input still has separate corners with flat normals and colors. On Linux x64, `woman-high` retained 57,031 points for posing 329,184 corners. Both initial viewports matched 0.3076 byte for byte.
+
 [Русский](AVM2_BITMAPDATA_SET_SMD_SKIN_3D.ru.md) · [API](API_INDEX.md) · [setModel3D](AVM2_BITMAPDATA_SET_MODEL_3D.md)
 
 The FlashVM extension for SWF 9+ installs the triangle section of a Valve SMD version 1 reference model directly into the same retained skin used by the skeletal viewer. It avoids per-vertex ActionScript arrays and keeps render meshes in native storage. It does not import an animation-only SMD or create a skeleton.
