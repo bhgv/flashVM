@@ -5,6 +5,7 @@
 #ifndef FVM_FRE_GEOMETRY_HPP
 #define FVM_FRE_GEOMETRY_HPP
 #include "../core/runtime.hpp"
+#include "../standard/color_transform_state.hpp"
 #include "flashvm/fre_values.h"
 #include <cfloat>
 #include <cstring>
@@ -45,6 +46,19 @@ inline unsigned geometry_fields(FVM_Context *owner, const FVM_Value &value)
     }
     return object.resource_kind == FVM_RESOURCE_POINT ? 2U :
         object.resource_kind == FVM_RESOURCE_RECTANGLE ? 4U : 0U;
+}
+
+
+/* [GC:] EN: Accept only an owner-local color instance with intact private
+ * numeric state. Never treat its private channels as coordinate properties.
+ * RU: Принимать только локальный объект с целым закрытым состоянием цвета.
+ * Не выдавать его внутренние каналы за обычные поля координат. */
+inline bool color_argument(FVM_Context *owner, const FVM_Value &value)
+{
+    double channels[8];
+    return owner && value.type == FVM_VALUE_OBJECT && value.object && !value.object->metatable &&
+        value.object->resource_kind == FVM_RESOURCE_COLOR_TRANSFORM &&
+        fvm_color_transform_values(owner, value.object, channels);
 }
 
 

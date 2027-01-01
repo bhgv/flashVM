@@ -14,6 +14,7 @@ enum BitmapCallback
     WriteRGB = 1514,     /* setPixel */
     WriteARGB = 1515,    /* setPixel32 */
     FillImage = 1516,    /* fillRect */
+    TransformImage = 1518, /* colorTransform */
     CopyChannel = 1519,  /* copyChannel */
     MergeImage = 1544,   /* merge */
     PaletteImage = 1545, /* paletteMap */

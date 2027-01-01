@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3079 · R55.** [BitmapData.colorTransform from FRE](FRECALLOBJECTMETHOD.md). Construct a local ColorTransform and apply it through the shared AVM2 pixel operation.
+
 **0.3074 · R55.** [AVM2 indexed text and large meshes](STRING_ENCODING_STORAGE.md). Search and slice encoded receivers directly. The shared IDE dialog now loads the 109,728-triangle SMD and plays independent BVH and SMD clips.
 
 **0.3073 · R53–R55 follow-up.** [Encoded resource buffers and lazy String indexing](STRING_ENCODING_STORAGE.md): retain raw input bytes, encoding metadata and lazy access; keep AS index semantics and reuse existing ByteArray/VFS/UniBus. This gate remains open.

@@ -5,6 +5,7 @@
  * округление ARGB Flash в методах побайтовой передачи.
  */
 #include "bitmap.hpp"
+#include "bitmap_color.hpp"
 #include "activation.hpp"
 #include "bitmap_color_constants.h"
 #include "../standard/bitmap_state.hpp"
@@ -100,6 +101,14 @@ FVM_Result transform_bitmap_colors(Script &script, FVM_Object &bitmap, FVM_Objec
     {
         return read;
     }
+    return transform_color_region(script.work, bitmap, geometry, transform);
+}
+
+
+/* [GC:] EN/RU: Contract in bitmap_color.hpp. / Договор в bitmap_color.hpp. */
+FVM_Result transform_color_region(FVM_ExecutionWorkScope &work, FVM_Object &bitmap,
+                                  const double *geometry, FVM_Object &transform)
+{
     FVM_BitmapState *pixels = fvm_bitmap_pixels(&bitmap);
     if (!pixels || pixels->disposed)
     {
@@ -114,7 +123,7 @@ FVM_Result transform_bitmap_colors(Script &script, FVM_Object &bitmap, FVM_Objec
         return FVM_OK;
     }
     double parameters[FVM_TRANSFORM_COLOR_COMPONENT_COUNT];
-    if (!fvm_color_transform_values(script.context, &transform, parameters))
+    if (!fvm_color_transform_values(bitmap.owner, &transform, parameters))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -138,7 +147,7 @@ FVM_Result transform_bitmap_colors(Script &script, FVM_Object &bitmap, FVM_Objec
     const size_t area = static_cast<size_t>(right - left) * (bottom - top);
     for (size_t i = 0; i < area; i += FVM_AVM2_BITMAP_COLOR_WORK_PIXELS)
     {
-        const FVM_Result budget = script.work.step();
+        const FVM_Result budget = work.step();
         if (budget != FVM_OK)
         {
             return budget;

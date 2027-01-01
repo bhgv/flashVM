@@ -49,22 +49,22 @@ FVM_Result new_private_bytes(Frame &frame, FVM_ExecutionWorkScope &work, FVM_Val
 }
 
 
-/* [GC:] EN/RU: Contract in fre_geometry.hpp. / Договор в fre_geometry.hpp. */
-FREResult store_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectangle,
-    const FVM_Value *numbers, FREObject *out)
+/* [GC:] EN: Check both directions of the installed class link and the
+ * native callback ID before allocation. No authored field lookup.
+ * RU: До выделения памяти проверить обе связи класса и номер встроенной
+ * функции. Не обращаться к пользовательским свойствам. */
+static FVM_Object *geometry_class(Frame &frame, const char *name, int kind, unsigned long callback)
 {
-    const unsigned count = rectangle ? 4U : 2U;
-    const fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::const_iterator found = frame.owner->constructors.find(
-        rectangle ? "flash.geom.Rectangle" : "flash.geom.Point");
+    const fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::const_iterator found = frame.owner->constructors.find(name);
     const FVM_NativeEntry *entry = found == frame.owner->constructors.end() ? 0 : &found->second;
     FVM_Object *klass = entry ? entry->root : 0;
     if (!klass || klass->owner != frame.owner || klass->metatable || entry->userdata != klass ||
-        klass->resource_kind != (rectangle ? FVM_RESOURCE_RECTANGLE_CLASS : FVM_RESOURCE_POINT_CLASS) ||
-        fvm_geometry_callback_id(entry->callback) != (rectangle ? 1200U : 1100U) ||
+        klass->resource_kind != kind ||
+        fvm_geometry_callback_id(entry->callback) != callback ||
         klass->constructable.callback != entry->callback || klass->accessors.get_entry("prototype") ||
         klass->watchers.get_entry("prototype"))
     {
-        return FRE_ILLEGAL_STATE;
+        return 0;
     }
     const FVM_Value *link = klass->properties.get("prototype");
     FVM_Object *base = link && link->type == FVM_VALUE_OBJECT ? link->object : 0;
@@ -73,8 +73,24 @@ FREResult store_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectan
         back->type != FVM_VALUE_OBJECT || back->object != klass || base->accessors.get_entry("constructor") ||
         base->watchers.get_entry("constructor"))
     {
+        return 0;
+    }
+    return klass;
+}
+
+
+/* [GC:] EN/RU: Contract in fre_geometry.hpp. / Договор в fre_geometry.hpp. */
+FREResult store_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectangle,
+    const FVM_Value *numbers, FREObject *out)
+{
+    const unsigned count = rectangle ? 4U : 2U;
+    FVM_Object *klass = geometry_class(frame, rectangle ? "flash.geom.Rectangle" : "flash.geom.Point",
+        rectangle ? FVM_RESOURCE_RECTANGLE_CLASS : FVM_RESOURCE_POINT_CLASS, rectangle ? 1200U : 1100U);
+    if (!klass)
+    {
         return FRE_ILLEGAL_STATE;
     }
+    FVM_Object *base = klass->properties.get("prototype")->object;
     if (frame.available < (count+2U)*sizeof(FVM_Value))
     {
         return FRE_INSUFFICIENT_MEMORY;
@@ -109,7 +125,7 @@ FREResult store_geometry(Frame &frame, FVM_ExecutionWorkScope &work, bool rectan
 namespace
 {
 using fvm_fre::Frame;
-enum ClassKind { PlainObject, Array, ByteArray, BitmapData, Point, Rectangle }; /* Trusted builtin identities / Встроенные типы. */
+enum ClassKind { PlainObject, Array, ByteArray, BitmapData, Point, Rectangle, ColorTransform }; /* Trusted builtin identities / Встроенные типы. */
 
 
 /* EN: Match an exact bounded UTF-8 class name; never resolve guest classes.
@@ -139,6 +155,11 @@ FREResult select_class(const uint8_t *name, ClassKind &kind)
     {
         kind = Point;
     }
+    else if (!std::strcmp(bytes,"ColorTransform") || !std::strcmp(bytes,"flash.geom.ColorTransform") ||
+        !std::strcmp(bytes,"flash.geom::ColorTransform"))
+    {
+        kind = ColorTransform;
+    }
     else if (!std::strcmp(bytes,"Rectangle") || !std::strcmp(bytes,"flash.geom.Rectangle") ||
         !std::strcmp(bytes,"flash.geom::Rectangle"))
     {
@@ -160,6 +181,9 @@ FREResult select_class(const uint8_t *name, ClassKind &kind)
     }
     return FRE_OK;
 }
+
+
+#include "fre_color_construct.inc"
 
 
 /* [GC:] EN: Check both directions of the installed class/prototype link.
@@ -441,6 +465,10 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
+        if (kind == ColorTransform)
+        {
+            return construct_color(*frame, work, argc, argv, object);
+        }
         if (kind == Point || kind == Rectangle)
         {
             return construct_geometry(*frame, work, kind == Rectangle, argc, argv, object);

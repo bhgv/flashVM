@@ -23,6 +23,7 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
 | getPixel, getPixel32 | x, y. Вернуть Number с RGB24 или ARGB32 без знака |
 | setPixel, setPixel32 | x, y, цвет. Вернуть null. Первый сохраняет альфа-канал, второй заменяет его |
 | fillRect | Rectangle, цвет ARGB32. Границы округляются к ближайшему целому, при равенстве к чётному. Вернуть null |
+| [colorTransform](../src/capi/fre_bitmap_color.inc) | Rectangle и встроенный ColorTransform. Возвращает null. Общий код AVM2 ограничивает область, округляет границы к чётному и учитывает альфу. Работа оплачивается до первой записи |
 | copyPixels | BitmapData, исходный Rectangle и точка Point назначения. Далее необязательны BitmapData альфа-маски, начало маски Point и Boolean mergeAlpha. Вернуть null |
 | copyChannel | BitmapData, исходный Rectangle, Point назначения, две маски uint для исходного и целевого каналов. Вернуть null |
 | merge | BitmapData, исходный Rectangle, Point назначения и четыре веса uint в порядке RGBA. Вернуть null |

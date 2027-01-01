@@ -1,5 +1,7 @@
 # Component limit register
 
+[ColorTransform in FRE](../flashVM/src/capi/fre_color_construct.inc) takes up to eight finite Numbers. The 11 FVM_Value budget covers eight channels, the private state edge, token and root. [Exact and one-byte-short checks](../flashVM/tests/fre_bitmap_color.inc).
+
 The [SMD point index](../flashVM/src/avm2/bitmap_smd_index.hpp) uses up to 65536 temporary four-byte slots during import. A collision replaces the candidate and preserves the original points. Slot count does not limit mesh size. [Single-slot test](../flashVM/tests/avm2_viewer_rig.cpp).
 
 [Native ranking](../disVM/runtime/filebytes_order.inc) uses byte indices for 0–256 rows and at most 262144 bytes of keys. Refusal or row 257 selects the existing heap without rereading. [Index bounds](../ide/dis/tests/viewer-bytes.b) · [257 files](../ide/dis/tests/viewer-files.b).

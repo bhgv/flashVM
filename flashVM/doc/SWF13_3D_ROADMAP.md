@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3079 · R55.** [BitmapData.colorTransform from FRE](FRECALLOBJECTMETHOD.md). Construct a local ColorTransform and apply it through the shared AVM2 pixel operation.
+
 **0.3077 · 3D.** [Reuse SMD points across triangles](AVM2_BITMAPDATA_SET_SMD_SKIN_3D.md). Coincident bind points with identical influences share pose and software projection work. Colors and face normals remain independent.
 
 **0.3076 · IDE.** [Rank directory results in one native call](../../ide/as3/FILE_DIALOG.md). The shared file dialog sorts small result sets by any column and keeps its selection heap for larger scans.

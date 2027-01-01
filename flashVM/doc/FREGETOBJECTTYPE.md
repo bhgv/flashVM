@@ -1,5 +1,7 @@
 # FREGetObjectType
 
+[ColorTransform](FRENEWOBJECT.md) reports FRE_TYPE_OBJECT. Private channel state is checked without getters.
+
 [Point and Rectangle](FRENEWOBJECT.md) report FRE_TYPE_OBJECT. Only finite own coordinates x and y, plus width and height on Rectangle, are accessible. No getters, setters or watchers run.
 
 [Русский](FREGETOBJECTTYPE.ru.md) · [FRE adapter](FRE_ADAPTER.md)

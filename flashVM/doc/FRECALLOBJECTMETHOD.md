@@ -23,6 +23,7 @@ Use a callback token for a live bitmap in the same context. The [implementation]
 | getPixel, getPixel32 | x, y. Return a Number with unsigned RGB24 or ARGB32 |
 | setPixel, setPixel32 | x, y, color. Return null. The first preserves alpha and the second replaces it |
 | fillRect | Rectangle and ARGB32. Round each edge to the nearest pixel with ties to even. Return null |
+| [colorTransform](../src/capi/fre_bitmap_color.inc) | Rectangle and native ColorTransform. Returns null. AVM2 clips the region, rounds ties to even and handles alpha. Pixel work is charged before the first write |
 | copyPixels | Source BitmapData, source Rectangle and destination Point. Optional alpha BitmapData, mask origin Point and Boolean mergeAlpha follow. Return null |
 | copyChannel | Source BitmapData, source Rectangle, destination Point and two uint selectors for source and destination. Return null |
 | merge | Source BitmapData, source Rectangle, destination Point and four uint weights in RGBA order. Return null |

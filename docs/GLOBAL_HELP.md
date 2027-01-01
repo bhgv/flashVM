@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3079 · R55.** [BitmapData.colorTransform from FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md). Construct a local ColorTransform and apply it through the shared AVM2 pixel operation.
+
 **0.3078 · x64.** Inline numeric methods with loops and early returns into their caller. [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab timings](../ide/as3/MEASURE.md).
 
 **0.3077 · 3D.** [Reuse SMD points across triangles](../flashVM/doc/AVM2_BITMAPDATA_SET_SMD_SKIN_3D.md). Coincident bind points with identical influences share pose and software projection work. Colors and face normals remain independent.
