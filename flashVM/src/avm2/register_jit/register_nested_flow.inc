@@ -27,6 +27,42 @@ void join_register_definitions(size_t target, const size_t *defined, size_t widt
 }
 
 
+/* EN: Track a unique writing block, using one-based ordinals. Keep a
+ * separate guard if another block can also write the same local.
+ * RU: Запомнить единственный пишущий блок, считая с единицы. Если
+ * локальную меняют разные блоки, оставить ей собственный флаг. */
+void record_register_writer(size_t &writer, size_t block)
+{
+    writer = !writer || writer == block + 1 ? block + 1 : NoRegisterValue;
+}
+
+
+/* EN: Locals defined exclusively by the same block can share one flag.
+ * Other homes receive independent flags in the transfer buffer.
+ * RU: Локальные, определённые только в одном общем блоке, делят один
+ * флаг. Для остальных выделить независимые флаги в буфере переноса. */
+void guard_register_local(RegisterLoop &loop, size_t home, size_t writer,
+                          fvm_detail::vector<unsigned int> &block_flags)
+{
+    loop.homes[home].source = TrueLocalSource;
+    if (!writer || writer == NoRegisterValue)
+    {
+        append_register_write_flag(loop, home);
+        return;
+    }
+    unsigned int &flag = block_flags[writer - 1];
+    if (!flag)
+    {
+        append_register_write_flag(loop, home);
+        flag = loop.write_predicates[home];
+    }
+    else
+    {
+        loop.write_predicates[home] = flag;
+    }
+}
+
+
 /* EN: Check definitions across forward predecessors. An entry through a
  * counted top test supplies the same initial definitions to the body.
  * The proved repetition only adds definitions. Guard each output
@@ -72,8 +108,7 @@ bool classify_nested_arms(RegisterLoop &loop, const fvm_detail::vector<unsigned 
                     defined[word] |= bit;
                     if (!writers.empty())
                     {
-                        size_t &writer = writers[ins.home];
-                        writer = !writer || writer == i + 1 ? i + 1 : NoRegisterValue;
+                        record_register_writer(writers[ins.home], i);
                     }
                 }
                 else if (!(defined[word] & bit))
@@ -106,23 +141,7 @@ bool classify_nested_arms(RegisterLoop &loop, const fvm_detail::vector<unsigned 
         {
             continue;
         }
-        home.source = TrueLocalSource;
-        const size_t writer = writers[i];
-        if (!writer || writer == NoRegisterValue)
-        {
-            append_register_write_flag(loop, i);
-            continue;
-        }
-        unsigned int &flag = block_flags[writer - 1];
-        if (!flag)
-        {
-            append_register_write_flag(loop, i);
-            flag = loop.write_predicates[i];
-        }
-        else
-        {
-            loop.write_predicates[i] = flag;
-        }
+        guard_register_local(loop, i, writers[i], block_flags);
     }
     loop.write_predicates.resize(loop.homes.size());
     return true;

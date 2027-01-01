@@ -309,7 +309,10 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     {
         return;
     }
-    prepare_register_fields(loop);
+    if (!loop.sliced)
+    {
+        prepare_register_fields(loop);
+    }
     if (loop.binary64)
     {
         assign_word_homes(loop);
@@ -319,7 +322,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     parent.blocks.push_back(FVM_JitBlock(0, first));
     FVM_JitCode *child = new FVM_JitCode;
     parent.blocks.back().code = child;
-    const bool deferred_calls = loop.once && !loop.calls.empty() && resumes == 0 && !loop.indexed &&
+    const bool deferred_calls = loop.once && !loop.sliced && !loop.calls.empty() && resumes == 0 && !loop.indexed &&
         loop.fields.empty() && loop.borrows.empty() && loop.texts.empty() && !loop.unary && !loop.binary;
     RegisterLoopHeader header = {exit, loop.maximum_work, 0, loop.homes.size(), loop.binary64,
                                  loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_labels ? 1 : loop.inline_work,

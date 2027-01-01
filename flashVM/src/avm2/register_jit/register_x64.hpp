@@ -97,6 +97,12 @@ public:
      * RU: Привязать метку блока и списать число его исходных команд. */
     void begin(size_t index);
 
+
+    /* EN: Mark a promoted field at op's actual store, including nested branches.
+     * RU: Отметить запись поля по команде op, включая вложенные ветви. */
+    void field_write(const RegisterInstruction &op);
+
+
     /* EN: Link one conditional pair or an unconditional destination.
      * RU: Связать пару условных переходов либо безусловное назначение. */
     void edge(size_t index, const PredicateJumps &jumps);

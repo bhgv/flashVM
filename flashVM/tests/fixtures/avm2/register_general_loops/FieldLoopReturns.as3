@@ -1,0 +1,32 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Measure returning general loops that read and update an instance field.
+ * RU: Измерять возвращающие общие циклы, читающие и изменяющие поле экземпляра.
+ */
+package
+{
+    import flash.display.Sprite;
+    import fieldloops.FieldLoopWorker;
+
+
+    /* EN: Exercise the field effect across several quanta per call.
+     * RU: Выполнить изменение поля за несколько квантов в каждом вызове. */
+    public class FieldLoopReturns extends Sprite
+    {
+        /* EN: Materialize the slot before a call and check the final published field.
+         * RU: Материализовать слот перед вызовом и проверить итоговое опубликованное поле. */
+        public function FieldLoopReturns()
+        {
+            super();
+            var worker:FieldLoopWorker = new FieldLoopWorker();
+            worker.value = 3;
+            var total:int = worker.fold(1024);
+            trace("start");
+            for (var call:int = 0; call < 16; ++call)
+            {
+                worker.value = call & 3;
+                total += worker.fold(1024 + (call & 7) * 8);
+            }
+            trace(total + worker.value);
+        }
+    }
+}

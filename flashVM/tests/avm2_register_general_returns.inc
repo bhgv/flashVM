@@ -378,6 +378,9 @@ bool verify_general_pause()
 }
 
 
+#include "avm2_register_sliced_fields.inc"
+
+
 /* EN: Check both ordinary and observed exits from the general loop graph.
  * RU: Проверить обычные и наблюдаемые выходы из графа общего цикла. */
 bool verify_general_returns(bool require)
@@ -386,5 +389,6 @@ bool verify_general_returns(bool require)
         verify_long_general_return(1998, "2998", require) &&
         verify_long_general_return(1, "1090", require) &&
         verify_long_general_return(1998, "3998", require, true) &&
-        verify_general_resume_limits(require) && verify_general_resume_cancel(require) && verify_general_pause();
+        verify_general_resume_limits(require) && verify_general_resume_cancel(require) && verify_general_pause() &&
+        verify_sliced_fields(require);
 }

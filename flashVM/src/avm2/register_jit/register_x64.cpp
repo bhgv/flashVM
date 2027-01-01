@@ -318,7 +318,8 @@ static bool result_home(const RegisterLoop &loop, size_t index, const RegisterUs
         return false;
     }
     const RegisterHome &home = loop.homes[write.home];
-    if (lanes && (!register_local_home(home.source) || home.word != (lanes[op.output] != 0)))
+    const bool promoted = loop.sliced && home.source == FieldSource;
+    if (lanes && ((!register_local_home(home.source) && !promoted) || home.word != (lanes[op.output] != 0)))
     {
         return false;
     }

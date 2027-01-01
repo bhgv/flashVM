@@ -67,7 +67,7 @@ void queue_sliced_definitions(size_t target, const size_t *defined, size_t width
  * definitions. A later predecessor can remove a definition and reopen a block.
  * RU: Найти входные проверки по пересечению определений. Поздний предшественник
  * может убрать определение и потребовать повторного просмотра блока. */
-bool sliced_inputs(RegisterLowering &state)
+bool sliced_inputs(RegisterLowering &state, fvm_detail::vector<size_t> &writers)
 {
     RegisterLoop &loop = state.loop;
     const size_t count = loop.blocks.size(), homes = loop.homes.size();
@@ -113,6 +113,7 @@ bool sliced_inputs(RegisterLowering &state)
                 if (op.opcode == RegisterWrite)
                 {
                     bits |= bit;
+                    record_register_writer(writers[op.home], index);
                 }
                 else if (!(bits & bit))
                 {
@@ -135,7 +136,7 @@ bool sliced_inputs(RegisterLowering &state)
 
 /* EN: Retain the last executed Boolean store and guard each numeric writeback.
  * RU: Сохранять последнюю исполненную запись Boolean и охранять перенос чисел. */
-void sliced_writes(RegisterLowering &state)
+void sliced_writes(RegisterLowering &state, const fvm_detail::vector<size_t> &writers)
 {
     RegisterLoop &loop = state.loop;
     fvm_detail::vector<size_t> booleans(state.by_local.size());
@@ -157,15 +158,28 @@ void sliced_writes(RegisterLowering &state)
             }
         }
     }
+    /* EN: Aliasing slots use load/store in execution order. Only promoted
+     * fields need a publication flag and an entry value on a skipped path.
+     * RU: При возможном совпадении слотов обращаться к ним в порядке команд.
+     * Только полям в регистрах нужны флаг записи и значение для обходного пути. */
+    prepare_register_fields(loop);
+    fvm_detail::vector<unsigned int> block_flags(loop.blocks.size());
     const size_t homes = loop.homes.size();
     loop.write_predicates.resize(homes);
     for (size_t i = 0; i < homes; ++i)
     {
         RegisterHome &home = loop.homes[i];
-        if (home.source == LocalSource && home.slot != NoRegisterValue && home.written)
+        if (home.source == FieldSource)
         {
-            home.source = TrueLocalSource;
-            append_register_write_flag(loop, i);
+            home.read_before_write = true;
+            if (home.written)
+            {
+                append_register_write_flag(loop, i);
+            }
+        }
+        else if (home.source == LocalSource && home.slot != NoRegisterValue && home.written)
+        {
+            guard_register_local(loop, i, writers[i], block_flags);
         }
     }
     loop.write_predicates.resize(loop.homes.size());
@@ -177,7 +191,8 @@ void sliced_writes(RegisterLowering &state)
 bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_t> &leaders)
 {
     RegisterLoop &loop = state.loop;
-    if (!loop.calls.empty() || loop.inline_labels || loop.inline_work || !sliced_inputs(state))
+    fvm_detail::vector<size_t> writers(loop.homes.size());
+    if (!sliced_inputs(state, writers))
     {
         return false;
     }
@@ -201,7 +216,17 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
         }
         const size_t taken = block.taken > index ? forward[block.taken] : 0;
         const size_t next = block.condition.left != NoRegisterValue ? forward[block.next] : 0;
-        forward[index] = block.work + std::max(taken, next);
+        /* EN: Include the longest inlined path before admitting a passage.
+         * The leaf debits only the callee blocks actually executed.
+         * RU: Учитывать самый длинный встроенный путь при допуске прохода.
+         * Машинный код списывает только исполненные блоки вызова. */
+        const size_t tail = std::max(taken, next);
+        const size_t room = FVM_AVM2_REGISTER_POLL_WORK - tail;
+        if (block.extra_work.expression || block.work > room || block.extra_work.fixed > room - block.work)
+        {
+            return false;
+        }
+        forward[index] = block.work + block.extra_work.fixed + tail;
     }
     for (size_t i = 0; i < count; ++i)
     {
@@ -211,8 +236,8 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
         }
     }
     loop.maximum_work.fixed = forward[0];
-    sliced_writes(state);
-    return cyclic;
+    sliced_writes(state, writers);
+    return cyclic || !loop.fields.empty();
 }
 
 }

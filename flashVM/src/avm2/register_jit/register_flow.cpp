@@ -3,6 +3,7 @@
  * RU: Переводить базовые блоки с нейтральным стеком и считать максимальную работу на пути цикла AVM2.
  */
 #include "register_lowering.hpp"
+#include "register_checkpoint.hpp"
 #include "register_inline_counted.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include <algorithm>
@@ -108,12 +109,16 @@ bool serial_explicit_blocks(const RegisterLoop &loop)
 bool scalar_explicit_arms(const RegisterLowering &state)
 {
     const RegisterLoop &loop = state.loop;
-    if (!loop.fields.empty() || !loop.borrows.empty() || !loop.texts.empty() ||
+    if ((!loop.sliced && !loop.fields.empty()) || !loop.borrows.empty() || !loop.texts.empty() ||
         loop.indexed || !loop.inline_cycles.empty() || loop.unary || loop.binary)
     {
         return false;
     }
-    fvm_detail::vector<unsigned char> receivers(loop.calls.empty() ? 0 : state.by_local.size());
+    fvm_detail::vector<unsigned char> receivers(loop.calls.empty() && loop.fields.empty() ? 0 : state.by_local.size());
+    for (size_t i = 0; i < loop.fields.size(); ++i)
+    {
+        receivers[loop.fields[i].receiver] = 1;
+    }
     for (size_t i = 0; i < loop.calls.size(); ++i)
     {
         receivers[loop.calls[i].receiver] = 1;

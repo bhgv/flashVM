@@ -129,6 +129,14 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         exits = exits || block.taken == count || (conditional && block.next == count);
         loop.blocks.push_back(block);
     }
+    /* EN: A forward method with field effects uses one complete passage.
+     * Counted methods need a new lowering with the original induction steps.
+     * RU: Прямой метод с полями выполняется за один проход. Счётные циклы
+     * требуют повторного перевода с исходными шагами индукции. */
+    if (loop.returns && !repeats && !loop.fields.empty())
+    {
+        loop.sliced = true;
+    }
     if (loop.sliced)
     {
         return exits && scalar_explicit_arms(state) && prepare_sliced_flow(state, leaders);

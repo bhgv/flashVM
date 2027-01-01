@@ -56,6 +56,27 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
     const bool counted = loop.returns && !calls && !loop.count_ranges.empty();
     const size_t word_capacity = sizeof(WordHomes) / sizeof(*WordHomes);
     size_t word_home = counted ? counted_limit_homes(loop, registers) : 0;
+    /* EN: Assign changing numeric fields before the compiler's short-lived
+     * scratch locals. Possible aliases remain direct storage accesses.
+     * RU: Назначить регистры меняющимся полям до временных локальных
+     * компилятора. При возможном совпадении слотов обращаться прямо к ним. */
+    for (size_t i = 0; loop.sliced && i < loop.fields.size(); ++i)
+    {
+        const size_t index = loop.fields[i].home;
+        const RegisterHome &home = loop.homes[index];
+        if (home.source != FieldSource || !home.written)
+        {
+            continue;
+        }
+        if (home.word && word_home < word_capacity)
+        {
+            registers.homes[index].reg = WordHomes[word_home++];
+        }
+        else if (!home.word && number_home < HomeCount)
+        {
+            registers.homes[index].reg = FirstHome + static_cast<unsigned int>(number_home++);
+        }
+    }
     for (size_t i = 0; !calls && i < loop.homes.size(); ++i)
     {
         Location &location = registers.homes[i];

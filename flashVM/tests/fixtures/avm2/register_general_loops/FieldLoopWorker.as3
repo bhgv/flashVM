@@ -1,0 +1,81 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Fold a number through a numeric field on a plain AS3 object.
+ * RU: Накопить число в числовом поле обычного объекта AS3.
+ */
+package fieldloops
+{
+    /* EN: Keep the accumulated value in one materialized int slot.
+     * RU: Хранить накопленное значение в одном материализованном слоте int. */
+    public final class FieldLoopWorker extends Object
+    {
+        public var value:int; /* Accumulator initialized by the caller. */
+
+
+        /* EN: Read and update value at every visit, using the result to pick
+         * a step of one or three. Return the final field value.
+         * RU: Читать и менять value на каждом проходе, выбирая по результату
+         * шаг один или три. Вернуть конечное значение поля. */
+        public function fold(remaining:int):int
+        {
+            var total:int = 0;
+            while (remaining > 0)
+            {
+                total = this.value;
+                total += (remaining ^ total) & 7;
+                this.value = total;
+                if ((total & 2) == 0)
+                {
+                    remaining -= 1;
+                }
+                else
+                {
+                    remaining -= 3;
+                }
+            }
+            return this.value;
+        }
+
+
+        /* EN: Use a typed call at every visit and pick the step from its result.
+         * RU: На каждом проходе вызвать типизированный метод и выбрать шаг по его результату. */
+        public function foldThroughCall(remaining:int):int
+        {
+            var total:int = 0;
+            while (remaining > 0)
+            {
+                total = this.update(remaining);
+                if ((total & 2) == 0)
+                {
+                    remaining -= 1;
+                }
+                else
+                {
+                    remaining -= 3;
+                }
+            }
+            return this.value;
+        }
+
+
+        /* EN: Take the even or nested odd branch to update value. On the other
+         * odd path, return the existing field without a write.
+         * RU: Менять value на чётной или вложенной нечётной ветви. На другой
+         * нечётной ветви вернуть прежнее поле без записи. */
+        public function update(remaining:int):int
+        {
+            var total:int = this.value;
+            if ((remaining & 1) == 0)
+            {
+                this.value = total + ((remaining ^ total) & 7);
+            }
+            else
+            {
+                if ((remaining & 3) == 1)
+                {
+                    this.value = total + ((remaining ^ total) & 3);
+                }
+            }
+            return this.value;
+        }
+    }
+}

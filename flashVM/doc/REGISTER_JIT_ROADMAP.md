@@ -13,15 +13,13 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3003
+## Remaining work after v0.3008
 
-1. Extend Linux x64 coverage from verified regions to full hot methods.
-   Extend full-method regions to effectful operations and dynamic fallbacks.
-   Extend guarded numeric calls
-   to more receiver shapes and effectful callees. Track live values and
-   executed definitions at every exit.
-   Verify resumption after effects, exception handlers and source-level stops.
-   Measure cold compilation separately from warm execution.
+1. Extend whole x64 methods to indexed operations and dynamic handlers.
+   Preserve live values and the exact ABC position when leaving after a
+   store or a call. Verify handlers in the current method and source stops.
+   Cover more receiver shapes. Investigate the long scalar loop slowdown
+   and continue measuring cold compilation separately.
 2. Share checked IR and exit descriptions between emitters. Specify the
    dispatcher ABI, spill layout and live reference maps before admitting
    mutable references held only in machine registers.
@@ -1472,6 +1470,90 @@ the long workload's `fold` regions was 0.506 → 0.503 ms. The median
 of the paired before/after ratios was 0.973×.
 
 [AS3 source tab replay](../../ide/as3/MEASURE.md#native-loop-re-entry-in-the-as3-tab-replay)
+
+### v0.3008. Numeric field updates in x64 methods
+
+A returning region can cover a forward method or a general loop that
+reads and writes numeric instance slots. A fixed slot or a resolved
+public property can come from `this` or a typed argument. The compiler
+can inline a checked method with forward branches, including branches
+that skip a write. It reserves the longest caller and callee path at
+each backward destination. The 4096-instruction budget pays only for
+blocks actually executed.
+
+The allocator prefers changed fields over temporary locals in GPRs and
+XMM registers. An executed store sets a flag at the write site, including
+inside an inlined branch. The VM commits these fields before each
+checkpoint and on return. Locals written exclusively by the same outer
+block share one execution flag. If two receivers could name the same
+slot, machine loads and stores access the slot in program order.
+
+After a checkpoint the VM resolves receivers, slots and virtual targets
+again. It reloads the field values before re-entry. A failed guard resumes
+ABC at the saved destination. A test changes a Number to a fractional
+value while the native loop expects Int32. The original handler performs
+the conversion and the final total is 1110. Another passes a null receiver
+and checks that the caller's catch sees a single prior increment.
+Methods containing their own exception handlers, dynamic properties,
+unmaterialized writable slots and cyclic inline callees still use the
+ordinary dispatcher or smaller eligible regions.
+
+[Admission and work](../src/avm2/register_jit/register_sliced_flow.inc) · [Register allocation](../src/avm2/register_jit/register_mixed_locations.inc) · [Machine guards](../src/avm2/register_jit/register_flow_x64.cpp) · [Writeback](../src/avm2/register_jit/register_loop_execute.inc) · [Re-entry](../src/avm2/register_jit/register_loop_resume.inc) · [Slot tests](../tests/avm2_register_sliced_fields.inc) · [Budget and catch tests](../tests/avm2_register_field_exits.inc)
+
+Build the two AS3 workloads and the scalar control from the repository
+root with the AS3 compiler and the [test runner](../tests/avm2_register_callee_bounds.cpp)
+on PATH. The [worker](../tests/fixtures/avm2/register_general_loops/FieldLoopWorker.as3)
+runs 512–540 iterations per call. Each script warms the method once
+before the timed calls and checks its result together with the final field.
+
+```sh
+fixture=flashVM/tests/fixtures/avm2/register_general_loops
+mkdir -p out
+disvm_native_as3_movie out/FieldLoopReturns.swf "$fixture/FieldLoopReturns.as3" "$fixture/FieldLoopWorker.as3"
+disvm_native_as3_movie out/FieldCallLoopReturns.swf "$fixture/FieldCallLoopReturns.as3" "$fixture/FieldLoopWorker.as3"
+disvm_native_as3_movie out/LongGeneralLoopReturns.swf "$fixture/LongGeneralLoopReturns.as3"
+flashvm_tests_avm2_register_callee_bounds --benchmark-field-loops-swf out/FieldLoopReturns.swf
+flashvm_tests_avm2_register_callee_bounds --benchmark-field-call-loops-swf out/FieldCallLoopReturns.swf
+flashvm_tests_avm2_register_callee_bounds --benchmark-long-general-loops-swf out/LongGeneralLoopReturns.swf
+```
+
+The paired Linux x86‑64 Release series isolated the JIT changes on
+v0.3004. Build order alternated. Each sample is the median of seven
+warm timings with matching trace and guest work. The paired ratio
+is the median of the previous x64 time divided by the new time in
+each pair.
+
+| Workload | Pairs | Interpreter, ms | Stack JIT, ms | x64 before → after, ms | x64 vs interpreter / stack | Paired x64 ratio | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `FieldLoopReturns.swf`, 16 calls | 181 | 47.7997 | 45.4296 | 15.8223 → 0.9602 | 49.78× / 47.31× | 16.181× | 181/181 |
+| `FieldCallLoopReturns.swf`, 8 calls | 181 | 43.4435 | 43.6225 | 19.2770 → 0.5535 | 78.49× / 78.81× | 34.573× | 181/181 |
+| `LongGeneralLoopReturns.swf`, 32 calls | 81 | 60.5871 | 54.0187 | 1.7771 → 1.8167 | 33.35× / 29.73× | 0.983× | 32/81 |
+
+Including warmup, the two new workloads executed 818,974 and 618,406
+guest instructions, returning trace values 56690 and 10550. Register
+region entries fell from 26,887 to 264 and from 36,767 to 187.
+A separate entry probe confirmed 17/17 and 9/9 returns through the
+original gate. A single gate invocation covered up to 49,438 and
+74,008 guest instructions across repeated checkpoints.
+
+The scalar control retained 614 entries. Sharing write flags reduced
+its method code from 1846 to 1678 bytes and transfer cells from 70 to
+46. The slowdown recurred in a separate x64-only series. Over 181 pairs
+the median rose from 1.812 to 1.870 ms with a paired ratio of 0.986×.
+A third check rotated all six orderings of three builds. Across 180
+triples, medians were 2.065 ms initially, 2.109 ms before flag sharing
+and field prioritization and 2.077 ms after. The cause of the slowdown
+relative to the baseline remains open.
+
+The timing harness suspended GC. A separate full-GC run preserved
+trace, guest work and register entries for both new programs. It also
+checked cancellation and re-entry refusal.
+
+Across 121 pairs of fresh processes per scenario, median thread CPU
+for register-region compilation rose from 0.371 to 0.462 ms for direct
+writes and from 0.398 to 0.513 ms for writes through a call.
+
+[AS3 tab replay](../../ide/as3/MEASURE.md#numeric-field-updates-in-the-as3-tab-replay)
 
 ## 2. Establish the shared porting contract
 

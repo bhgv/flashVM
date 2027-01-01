@@ -3,6 +3,38 @@
  * RU: Переносить живое состояние при входе и выходе машинного участка.
  */
 
+/* [GC:] EN: Copy a checked scalar or a temporary alias into one transfer cell.
+ * A pointer into object storage is valid only for this native passage.
+ * RU: Скопировать проверенное число либо временный адрес в ячейку переноса.
+ * Указатель на слот объекта пригоден только на текущем машинном проходе. */
+template <class Cell>
+bool capture_register_cell(Cell &cell, const RegisterHome &home, const FVM_Value &value)
+{
+    if (home.source == DirectFieldSource)
+    {
+        const FVM_Value *field = &value;
+        if (sizeof(Cell) != sizeof(field))
+        {
+            return false;
+        }
+        std::memcpy(&cell, &field, sizeof(field));
+        return true;
+    }
+    if (home.word)
+    {
+        int32_t input;
+        if (!register_word(value, input))
+        {
+            return false;
+        }
+        std::memcpy(&cell, &input, sizeof(input));
+        return true;
+    }
+    return capture_number(value, cell);
+}
+
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 template <class Cell>
 bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                                Cell *words, const RegisterBoundField *fields)
@@ -20,17 +52,7 @@ bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, con
         RegisterHome home;
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
         words[i + 1] = 0;
-        if (home.source == DirectFieldSource)
-        {
-            FVM_Value *const field = fields[home.slot].value;
-            if (sizeof(Cell) != sizeof(field))
-            {
-                return false;
-            }
-            std::memcpy(words + i + 1, &field, sizeof(field));
-            continue;
-        }
-        if (home.source == InlineSource || !home.read_before_write)
+        if (home.source == InlineSource || (!home.read_before_write && home.source != DirectFieldSource))
         {
             continue;
         }
@@ -90,7 +112,8 @@ bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, con
             }
             continue;
         }
-        const FVM_Value &value = home.source == FieldSource ? *fields[home.slot].value : locals[home.slot];
+        const bool field = home.source == FieldSource || home.source == DirectFieldSource;
+        const FVM_Value &value = field ? *fields[home.slot].value : locals[home.slot];
         if (home.source == LengthSource)
         {
             size_t bytes, units;
@@ -100,16 +123,7 @@ bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, con
             }
             words[i + 1] = static_cast<Cell>(units);
         }
-        else if (home.word)
-        {
-            int32_t input;
-            if (!register_word(value, input))
-            {
-                return false;
-            }
-            std::memcpy(words + i + 1, &input, sizeof(input));
-        }
-        else if (!capture_number(value, words[i + 1]))
+        else if (!capture_register_cell(words[i + 1], home, value))
         {
             return false;
         }
@@ -170,27 +184,36 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         stack.pop_back();
     }
     const bool returned = header.returns && outcome == 1;
-    const size_t writebacks = header.returns && (!header.sliced || returned) ? 0 : header.homes;
+    /* EN: A final return discards the frame but still commits its field effects.
+     * RU: При возврате кадр исчезает, но выполненные записи полей остаются. */
+    const size_t writebacks = header.returns && (!header.sliced || (returned && !header.fields)) ? 0 : header.homes;
     for (size_t i = 0; i < writebacks; ++i)
     {
         RegisterHome home;
         std::memcpy(&home, homes + i * sizeof(home), sizeof(home));
-        if (header.sliced && home.slot == NoRegisterValue)
+        if ((header.sliced && home.slot == NoRegisterValue) || (returned && home.source != FieldSource))
         {
             continue;
         }
         if (home.written && home.source != DirectFieldSource && home.source != InlineSource)
         {
-            if (home.source == TrueLocalSource || home.source == FalseLocalSource)
+            const bool field_store = header.sliced && home.source == FieldSource;
+            if (field_store || home.source == TrueLocalSource || home.source == FalseLocalSource)
             {
                 unsigned int cell;
                 unsigned char predicate;
                 std::memcpy(&cell, child.source.begin() + header.write_guards + i * sizeof(cell), sizeof(cell));
                 std::memcpy(&predicate, words + cell, sizeof(predicate));
-                const RegisterBoolean required = home.source == TrueLocalSource ? RegisterBooleanTrue : RegisterBooleanFalse;
+                const RegisterBoolean required = home.source == FalseLocalSource ? RegisterBooleanFalse : RegisterBooleanTrue;
                 if (predicate != required)
                 {
                     continue;
+                }
+                if (field_store)
+                {
+                    /* EN: A later passage can skip this store after a host mutation.
+                     * RU: После изменения хостом следующий проход может обойти запись. */
+                    words[cell] = 0;
                 }
             }
             FVM_Value value;

@@ -1,0 +1,32 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Measure a returning loop that delivers writes from a typed instance call.
+ * RU: Измерять возвращающий цикл, публикующий записи из типизированного вызова.
+ */
+package
+{
+    import flash.display.Sprite;
+    import fieldloops.FieldLoopWorker;
+
+
+    /* EN: Exercise taken and skipped stores alongside native checkpoints.
+     * RU: Выполнить и пропустить записи рядом с машинными контрольными точками. */
+    public class FieldCallLoopReturns extends Sprite
+    {
+        /* EN: Warm the typed call path and verify the externally visible field.
+         * RU: Прогреть типизированный вызов и проверить видимое поле объекта. */
+        public function FieldCallLoopReturns()
+        {
+            super();
+            var worker:FieldLoopWorker = new FieldLoopWorker();
+            worker.value = 3;
+            var total:int = worker.foldThroughCall(1024);
+            trace("start");
+            for (var call:int = 0; call < 8; ++call)
+            {
+                worker.value = call & 3;
+                total += worker.foldThroughCall(1024 + (call & 7) * 8);
+            }
+            trace(total + worker.value);
+        }
+    }
+}

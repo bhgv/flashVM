@@ -127,6 +127,27 @@ static void store_predicate(Bytes &bytes, size_t offset, bool value)
 }
 
 
+/* EN: Return the remaining guest budget in rax after subtracting the callee
+ * work accumulated in rbp. Leave both original counters intact.
+ * RU: Получить в rax остаток бюджета за вычетом работы вызовов в rbp.
+ * Сохранить исходные значения обоих счётчиков. */
+static void remaining_after_calls(Bytes &bytes)
+{
+    const unsigned char remaining[] = {0x48, 0x89, 0xf0, 0x48, 0x29, 0xe8}; /* mov rax,rsi; sub rax,rbp */
+    append(bytes, remaining);
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void Flow::field_write(const RegisterInstruction &op)
+{
+    if (loop_.sliced && op.opcode == RegisterWrite && loop_.homes[op.home].source == FieldSource)
+    {
+        store_predicate(bytes_, loop_.write_predicates[op.home] * stride_, true);
+    }
+}
+
+
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void Flow::begin(size_t index)
 {
@@ -134,7 +155,12 @@ void Flow::begin(size_t index)
     if (loop_.sliced && loop_.slices[index].work)
     {
         const RegisterSlice &slice = loop_.slices[index];
-        work_immediate(bytes_, 0xfe, static_cast<uint32_t>(slice.work)); /* cmp rsi */
+        const bool calls = inline_offset_ != NoRegisterValue;
+        if (calls)
+        {
+            remaining_after_calls(bytes_);
+        }
+        work_immediate(bytes_, calls ? 0xf8 : 0xfe, static_cast<uint32_t>(slice.work)); /* cmp rax or rsi */
         const size_t enough = conditional(bytes_, 0x83); /* jae passage */
         const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi],pc+2 */
         append(bytes_, marker);
@@ -161,7 +187,7 @@ void Flow::begin(size_t index)
         for (size_t i = first; i < block.end; ++i)
         {
             const RegisterInstruction &ins = loop_.instructions[i];
-            if (ins.opcode != RegisterWrite)
+            if (ins.opcode != RegisterWrite || loop_.homes[ins.home].source == FieldSource)
             {
                 continue;
             }
@@ -247,8 +273,7 @@ size_t Flow::repeat()
     {
         /* EN: Routed callee blocks debit rbp. Reconcile only at the enclosing back edge.
          * RU: Блоки встроенных методов списывают работу в rbp. Сверяем её на внешнем переходе. */
-        const unsigned char remaining[] = {0x48, 0x89, 0xf0, 0x48, 0x29, 0xe8}; /* mov rax,rsi; sub rax,rbp */
-        append(bytes_, remaining);
+        remaining_after_calls(bytes_);
     }
     if (budget_offset_ != NoRegisterValue)
     {

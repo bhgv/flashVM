@@ -436,6 +436,7 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
             else if (!inlined.emit(op))
             {
                 instruction(bytes, op, registers, loop, exits.branches);
+                flow.field_write(op);
                 exits.record(cursor);
             }
             if (bytes.size() > available_bytes)

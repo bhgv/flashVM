@@ -23,9 +23,10 @@ bool try_return_body(const FVM_AVM2Movie &movie, const Method &method, const Ins
     RegisterLowering state(movie, method, loop, by_local, scan_left);
     const bool lowered = lower_register_flow(state, code, first, method.length, true, true);
     if (lowered && loop.maximum_work.fixed <= FVM_AVM2_REGISTER_POLL_WORK &&
-        state.by_length.empty() && (useful_region(loop) || !loop.calls.empty()) && stable_register_inputs(state))
+        state.by_length.empty() && (useful_region(loop) || !loop.calls.empty() || !loop.fields.empty()) &&
+        stable_register_inputs(state))
     {
-        if (loop.blocks.size() == 1 && !loop.inline_labels)
+        if (loop.blocks.size() == 1 && !loop.inline_labels && !loop.sliced)
         {
             loop.blocks.clear();
         }

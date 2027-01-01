@@ -4,7 +4,43 @@
  */
 
 
-/* EN: Own the transfer cells until return or exact ABC fallback. Each completed
+/* [GC:] EN: Resolve receivers and dispatch again after a host checkpoint.
+ * Refresh only the fields in words. Never dereference an address saved by
+ * the previous passage. On failure dispatch resumes at the published PC.
+ * RU: Заново проверить получателей и методы после контрольной точки хоста.
+ * Обновить в words только поля. Не разыменовывать адрес предыдущего прохода.
+ * При отказе управление вернётся к уже опубликованной позиции ABC. */
+template <class Cell>
+bool refresh_sliced_members(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                            Cell *words, RegisterBoundField *fields)
+try
+{
+    if (!RegisterLoopFrame::admit(state, child, header, fields))
+    {
+        return false;
+    }
+    const unsigned char *const homes = child.source.begin() + sizeof(header);
+    const unsigned char *const layouts = homes + header.homes * sizeof(RegisterHome);
+    for (size_t i = 0; i < header.fields; ++i)
+    {
+        RegisterField field;
+        RegisterHome home;
+        std::memcpy(&field, layouts + i * sizeof(field), sizeof(field));
+        std::memcpy(&home, homes + field.home * sizeof(home), sizeof(home));
+        if (!capture_register_cell(words[field.home + 1], home, *fields[i].value))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+catch (const std::bad_alloc &)
+{
+    return false;
+}
+
+
+/* [GC:] EN: Own the transfer cells until return or exact ABC fallback. Each completed
  * passage synchronizes executed stores before polling the worker, GC and
  * debugger. A failed next admission leaves the already published frame intact.
  * RU: Хранить ячейки переноса до возврата или точного перехода к ABC. Каждый
@@ -23,11 +59,24 @@ FVM_Result run_sliced_return(Invocation &state, const FVM_JitCode &child, const 
 
     Cell local[RegisterLoopInlineWords];
     fvm_detail::vector<Cell> expanded;
+    RegisterBoundField local_fields[RegisterLoopInlineFields];
+    fvm_detail::vector<RegisterBoundField> expanded_fields;
+    RegisterBoundField *fields = local_fields;
+    const bool members = header.fields || header.calls;
     try
     {
         if (header.words > RegisterLoopInlineWords)
         {
             expanded.resize(header.words);
+        }
+        if (header.fields > RegisterLoopInlineFields)
+        {
+            expanded_fields.resize(header.fields);
+            fields = expanded_fields.begin();
+        }
+        if (members && !RegisterLoopFrame::admit(state, child, header, fields))
+        {
+            return FVM_OK;
         }
     }
     catch (const std::bad_alloc &)
@@ -35,7 +84,7 @@ FVM_Result run_sliced_return(Invocation &state, const FVM_JitCode &child, const 
         return FVM_OK;
     }
     Cell *const words = expanded.empty() ? local : expanded.begin();
-    if (!RegisterLoopFrame::capture(state, child, header, words, 0))
+    if (!RegisterLoopFrame::capture(state, child, header, words, fields))
     {
         return FVM_OK;
     }
@@ -45,7 +94,7 @@ FVM_Result run_sliced_return(Invocation &state, const FVM_JitCode &child, const 
     {
         const unsigned long previous = context.avm1_steps;
         const unsigned long budget = std::min(remaining, FVM_AVM2_REGISTER_POLL_WORK);
-        RegisterLoopFrame::execute(state, child, header, words, 0, 0, budget, 0, resume);
+        RegisterLoopFrame::execute(state, child, header, words, fields, 0, budget, 0, resume);
         if (state.returned)
         {
             return context.worker ? register_slice_checkpoint(state, state.next, gc_frame) : FVM_OK;
@@ -60,7 +109,7 @@ FVM_Result run_sliced_return(Invocation &state, const FVM_JitCode &child, const 
             return status;
         }
         remaining = register_work_left(context);
-        if (!remaining)
+        if (!remaining || (members && !refresh_sliced_members(state, child, header, words, fields)))
         {
             return FVM_OK;
         }
