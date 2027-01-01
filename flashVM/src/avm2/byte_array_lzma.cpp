@@ -3,7 +3,7 @@
  * RU: Обрабатывать формат LZMA-alone для ByteArray с лимитами и атомарной заменой.
  */
 #include "activation.hpp"
-#include "byte_array.hpp"
+#include "byte_array_codec.hpp"
 #include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "domain_memory.hpp"
@@ -24,13 +24,13 @@ const size_t HeaderSize = 13; /* Properties and 64-bit output size / Свойс�
  * RU: Учесть единицу нативной работы; только в потоке владельца. */
 FVM_Result progress(void *user)
 {
-    return static_cast<Script *>(user)->work.step();
+    return static_cast<FVM_ExecutionWorkScope *>(user)->step();
 }
 
 
 /* EN: Parse a complete known-length stream into detached output, or leave bytes alone.
  * RU: Декодировать полный поток известной длины в отдельный буфер, не меняя bytes. */
-FVM_Result decode_bytes(Script &script, const Bytes &input, Bytes &output, size_t limit)
+FVM_Result decode_bytes(FVM_ExecutionWorkScope &work, const Bytes &input, Bytes &output, size_t limit)
 {
     if (input.size() < HeaderSize + 5)
     {
@@ -45,7 +45,7 @@ FVM_Result decode_bytes(Script &script, const Bytes &input, Bytes &output, size_
     {
         return FVM_OUT_OF_MEMORY;
     }
-    FVM_Result result = resize_amf_bytes(script.work, output, static_cast<size_t>(size), limit);
+    FVM_Result result = resize_amf_bytes(work, output, static_cast<size_t>(size), limit);
     if (result == FVM_OK)
     {
         result = fvm_lzma_decode(input.begin(), input.begin() + HeaderSize,
@@ -57,7 +57,7 @@ FVM_Result decode_bytes(Script &script, const Bytes &input, Bytes &output, size_
 
 /* EN: Encode with an end marker and little-endian known size independent of ByteArray.endian.
  * RU: Кодировать с маркером конца и известным размером little-endian независимо от ByteArray.endian. */
-FVM_Result encode_bytes(Script &script, const Bytes &input, Bytes &output, size_t limit)
+FVM_Result encode_bytes(FVM_ExecutionWorkScope &work, const Bytes &input, Bytes &output, size_t limit)
 {
     if (limit <= HeaderSize)
     {
@@ -68,14 +68,14 @@ FVM_Result encode_bytes(Script &script, const Bytes &input, Bytes &output, size_
     size_t capacity = std::min(input.size(), limit);
     capacity += std::min(limit - capacity, input.size() / 8U);
     capacity += std::min(limit - capacity, static_cast<size_t>(1024U + HeaderSize));
-    FVM_Result result = resize_amf_bytes(script.work, output, capacity, limit);
+    FVM_Result result = resize_amf_bytes(work, output, capacity, limit);
     if (result != FVM_OK)
     {
         return result;
     }
     size_t produced = capacity - HeaderSize;
     result = fvm_lzma_encode(output.begin(), input.begin(), input.size(),
-        output.begin() + HeaderSize, &produced, limit - output.capacity(), progress, &script);
+        output.begin() + HeaderSize, &produced, limit - output.capacity(), progress, &work);
     if (result == FVM_OK)
     {
         write_byte_word(output.begin() + PropertySize, 8, true, input.size());
@@ -83,6 +83,20 @@ FVM_Result encode_bytes(Script &script, const Bytes &input, Bytes &output, size_
     }
     return result;
 }
+}
+
+
+/* EN/RU: Contract/Договор — byte_array_codec.hpp. */
+FVM_Result transform_lzma(FVM_ExecutionWorkScope &work, const Bytes &input,
+    Bytes &output, size_t limit, bool decompress)
+{
+    const FVM_Result charged = charge_byte_array(work,input.size());
+    if (charged != FVM_OK)
+    {
+        return charged;
+    }
+    return decompress ? decode_bytes(work,input,output,limit) :
+        encode_bytes(work,input,output,limit);
 }
 
 
@@ -109,14 +123,8 @@ FVM_Result byte_array_lzma(Script &script, ByteArray &bytes, bool decompress)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    FVM_Result result = charge_byte_array(script, input.size());
     Bytes output;
-    if (result == FVM_OK)
-    {
-        const size_t remaining = limit - input.capacity();
-        result = decompress ? decode_bytes(script, input, output, remaining) :
-            encode_bytes(script, input, output, remaining);
-    }
+    FVM_Result result = transform_lzma(script.work,input,output,limit-input.capacity(),decompress);
     if (result == FVM_INVALID_ARGUMENT)
     {
         return raise_error(script.context, NativeIOError, "Invalid ByteArray LZMA stream", FVM_AVM2_BYTES_ZLIB_ERROR);

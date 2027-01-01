@@ -49,6 +49,10 @@ Coordinates are exact signed 32-bit Numbers in pixels from the top left. Color i
 | writeUTF, writeUTFBytes | one String, only writeUTF prefixes a uint16 byte count |
 | readBytes | destination ByteArray, optional offset and length, null result |
 | writeBytes | source ByteArray, optional offset and length, null result |
+| compress, uncompress | no arguments for zlib. FP11.4 and later also accept a String naming zlib, deflate or lzma |
+| deflate, inflate | FP10 and later, no arguments, raw DEFLATE |
+
+Codecs operate on the whole array and return null. Compression sets position to the end and decompression resets it to zero. Empty input preserves position. LZMA uses known-length LZMA-alone framing. Names are case sensitive. An invalid stream or selector gives FRE_INVALID_ARGUMENT. Work or memory failure preserves the input and cursor. The entire candidate buffer must fit the remaining callback budget. Its length is charged on success. [Codec tests](../tests/fre_method_codec.inc).
 
 Offset and length are exact uint32 Numbers, both defaulting to zero. Offset addresses the **argument** and position addresses the **receiver**. Zero length selects the remaining source bytes. `readBytes` reads from the current position into the other array at offset. `writeBytes` reads from the other array at offset into the current position. The receiver advances by the transferred count. When a separate read destination grows, its cursor is clamped to the new length. An empty remainder in `writeBytes` never grows the array. Even an empty `readBytes` range can extend the destination up to offset with zero filling.
 

@@ -3,7 +3,7 @@
  * RU: Выполнять операции zlib для ByteArray Flash Player 9 с ограничением входа и выхода.
  */
 #include "activation.hpp"
-#include "byte_array.hpp"
+#include "byte_array_codec.hpp"
 #include "byte_array_shared.hpp"
 #include "byte_array_ids.h"
 #include "domain_memory.hpp"
@@ -53,16 +53,20 @@ class ZlibStream
 };
 
 
-/* EN: Transform bytes into an unpublished result, yielding work at chunk boundaries.
- * RU: Преобразовать байты во временный результат, учитывая работу по блокам. */
-FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &output, size_t limit)
+}
+
+
+/* EN/RU: Contract/Договор — byte_array_codec.hpp. */
+FVM_Result transform_zlib(FVM_ExecutionWorkScope &budget, Bytes &input, Bytes &output,
+    size_t limit, bool decompress, bool raw)
 {
+    ZlibStream codec(decompress, raw);
     z_stream &stream = codec.stream;
     size_t next = 0;
     int result = codec.initialized;
     while (result == Z_OK)
     {
-        const FVM_Result work = script.work.step();
+        const FVM_Result work = budget.step();
         if (work != FVM_OK)
         {
             return work;
@@ -87,7 +91,7 @@ FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &out
             {
                 return FVM_OUT_OF_MEMORY;
             }
-            const FVM_Result resized = resize_amf_bytes(script.work, output, prior + size, limit);
+            const FVM_Result resized = resize_amf_bytes(budget, output, prior + size, limit);
             if (resized != FVM_OK)
             {
                 return resized;
@@ -100,9 +104,7 @@ FVM_Result transform(Script &script, ZlibStream &codec, Bytes &input, Bytes &out
     {
         return FVM_OK;
     }
-    return result == Z_MEM_ERROR ? FVM_OUT_OF_MEMORY :
-        raise_error(script.context, NativeIOError, "Invalid ByteArray compressed stream", FVM_AVM2_BYTES_ZLIB_ERROR);
-}
+    return result == Z_MEM_ERROR ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -129,9 +131,13 @@ FVM_Result byte_array_zlib(Script &script, ByteArray &bytes, bool decompress, bo
     {
         return FVM_OUT_OF_MEMORY;
     }
-    ZlibStream codec(decompress, raw);
     Bytes output;
-    FVM_Result status = transform(script, codec, input, output, shared ? limit - input.capacity() : limit);
+    FVM_Result status = transform_zlib(script.work,input,output,
+        shared ? limit - input.capacity() : limit,decompress,raw);
+    if (status == FVM_INVALID_ARGUMENT)
+    {
+        return raise_error(script.context, NativeIOError, "Invalid ByteArray compressed stream", FVM_AVM2_BYTES_ZLIB_ERROR);
+    }
     if (status == FVM_OK && shared)
     {
         return publish_byte_transform(script, bytes, snapshot, output, decompress);

@@ -1,5 +1,7 @@
 # Global project help
 
+ByteArray compression from extensions via [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#bytearray)
+
 [Binary STL in the IDE](../ide/tutorials/viewer-3d-stl.md)
 
 **0.3010 · R17.** [GLB colors in the viewer and thumbnails](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md)

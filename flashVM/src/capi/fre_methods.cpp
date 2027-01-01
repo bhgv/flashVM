@@ -7,6 +7,10 @@
 #include "fre_collections.hpp"
 #include "fre_bitmap_members.hpp"
 #include "../avm2/byte_array_integer.hpp"
+#include "../avm2/byte_array_codec.hpp"
+#include "../avm2/abc_ids.h"
+#include "../avm2/core_members.hpp"
+#include <algorithm>
 #include "../avm2/byte_array_fields.hpp"
 #include "../avm2/byte_array_ids.h"
 #include "../avm2/byte_array_shared.hpp"
@@ -309,6 +313,83 @@ FREResult transfer_bytes(Frame &frame, FVM_ExecutionWorkScope &work, ByteArray &
 }
 
 
+/* [GC:] EN: Apply a profile-visible codec key to eligible private bytes
+ * in frame. Validate argc/argv without coercion. Publish bytes, cursor,
+ * frame debit and optional null out only after successful transformation.
+ * RU: Применить доступный профилю кодек key к локальному bytes кадра frame.
+ * Проверить argc/argv без преобразования. Заменить буфер, курсор, бюджет
+ * и необязательный нулевой out только после успеха. */
+FREResult codec(Frame &frame, ByteArray &bytes, const FVM_Value &key, uint32_t argc,
+    FREObject argv[], FREObject *out)
+{
+    using fvm_avm2::core_name;
+    const size_t arity = fvm_avm2::byte_array_compression_arity(frame.owner,key);
+    if (arity == FVM_AVM2_NO_METHOD)
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    if (argc > arity)
+    {
+        return FRE_INVALID_ARGUMENT;
+    }
+    const bool decode = core_name(key,"uncompress") || core_name(key,"inflate");
+    bool raw = core_name(key,"inflate") || core_name(key,"deflate");
+    bool lzma = false;
+    if (argc)
+    {
+        const FVM_Value *algorithm = frame.find(argv[0]);
+        if (!algorithm)
+        {
+            return FRE_INVALID_OBJECT;
+        }
+        if (algorithm->type != FVM_VALUE_STRING)
+        {
+            return FRE_TYPE_MISMATCH;
+        }
+        raw = core_name(*algorithm,"deflate");
+        lzma = core_name(*algorithm,"lzma");
+        if (!raw && !lzma && !core_name(*algorithm,"zlib"))
+        {
+            return FRE_INVALID_ARGUMENT;
+        }
+    }
+    FVM_ExecutionWorkScope work(frame.owner);
+    if (work.step() != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    if (!bytes.data.empty())
+    {
+        size_t limit = fvm_avm2::byte_array_limit(frame.owner);
+        if (lzma)
+        {
+            if (bytes.data.capacity() >= limit)
+            {
+                return FRE_INSUFFICIENT_MEMORY;
+            }
+            limit -= bytes.data.capacity();
+        }
+        limit = std::min(limit,frame.available);
+        fvm_avm2::Bytes output;
+        const FVM_Result status = lzma ?
+            fvm_avm2::transform_lzma(work,bytes.data,output,limit,decode) :
+            fvm_avm2::transform_zlib(work,bytes.data,output,limit,decode,raw);
+        if (status != FVM_OK)
+        {
+            return status == FVM_INVALID_ARGUMENT ? FRE_INVALID_ARGUMENT : fvm_fre_collections::result(status);
+        }
+        frame.available -= output.size();
+        bytes.data.swap(output);
+        bytes.position = decode ? 0 : bytes.data.size();
+    }
+    if (out)
+    {
+        *out = 0;
+    }
+    return FRE_OK;
+}
+
+
 /* EN: Recognize a native method without dispatching own alternate descriptors
  * or a prototype chain. Complete ByteArray instances normally have no prototype.
  * RU: Распознать встроенный метод без вызова альтернативных дескрипторов или
@@ -372,8 +453,16 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         }
         FVM_Value key;
         fvm_value_string(&key,name);
+        if (!direct_method(*entry->object,name))
+        {
+            return FRE_NO_SUCH_NAME;
+        }
+        if (fvm_avm2::byte_array_compression_member(key))
+        {
+            return codec(*frame,*bytes,key,argc,argv,out);
+        }
         const fields::Member *method = fields::field(key);
-        if (!method || !direct_method(*entry->object,name))
+        if (!method)
         {
             return FRE_NO_SUCH_NAME;
         }

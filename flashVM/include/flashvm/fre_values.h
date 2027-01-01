@@ -265,13 +265,13 @@ FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *property
 /* [GC:] EN: Call an admitted native ByteArray or BitmapData method on a
  * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
  * are current callback tokens. No guest code or coercion. result is
- * optional. BitmapData.clone returns a rooted bitmap. Writes and byte transfers
+ * optional. BitmapData.clone returns a rooted bitmap. Writes, codecs and byte transfers
  * return a null token. On refusal neither output nor
  * cursor/data changes; thrownException is never written by this subset.
  * RU: Вызвать встроенный метод ByteArray или метод
  * локального BitmapData. Точное имя UTF-8 methodName с нулём, argc/argv —
  * токены текущего вызова. Без кода гостя и преобразований. result
- * необязателен. BitmapData.clone возвращает копию с корнем GC. Запись и
+ * необязателен. BitmapData.clone возвращает копию с корнем GC. Запись, кодеки и
  * перенос байтов возвращают null. При отказе выходы, курсор и данные
  * неизменны; thrownException этот профиль не записывает. */
 FVM_API FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,

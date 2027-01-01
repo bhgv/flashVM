@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+Сжатие ByteArray из расширений через [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md#bytearray)
+
 [Двоичный STL в IDE](../ide/tutorials/viewer-3d-stl.ru.md)
 
 **0.3010 · R17.** [Цвета GLB в просмотрщике и миниатюрах](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md)

@@ -91,13 +91,14 @@ bool get(FREObject bytes, const char *method, double expected)
 
 #include "fre_method_fields.inc"
 #include "fre_method_transfer.inc"
+#include "fre_method_codec.inc"
 
 
 /* EN: Verify the byte sequence and failure atomicity on a local argument.
  * RU: Проверить последовательность байтов и атомарность ошибок локального аргумента. */
 bool exercise(uint32_t argc, FREObject argv[])
 {
-    CHECK(transfer_fields());
+    CHECK(transfer_fields() && codec_fields());
     FREObject fields = 0;
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && floating_fields(fields));
     CHECK(FRENewObject(name("ByteArray"),0,0,&fields,0) == FRE_OK && string_fields(fields));
@@ -185,6 +186,7 @@ FREObject protected_buffer(FREContext, void *expected, uint32_t argc, FREObject 
     const FREResult status = *static_cast<const FREResult *>(expected);
     FREObject out = sentinel(), exception = sentinel();
     passed = argc == 2 &&
+        FRECallObjectMethod(argv[0],name("compress"),0,0,&out,&exception) == status &&
         FRECallObjectMethod(argv[0],name("readByte"),0,0,&out,&exception) == status &&
         FRECallObjectMethod(argv[0],name("writeByte"),1,argv+1,&out,&exception) == status &&
         out == sentinel() && exception == sentinel();
@@ -214,10 +216,12 @@ bool protection(FVM_Context *owner, FVM_Object *domain)
     CHECK(data);
     data->data.push_back(71);
     FREResult expected = FRE_NO_SUCH_NAME;
+    args[0].object->properties.set("compress",args[1]);
     args[0].object->properties.set("readByte",args[1]);
     args[0].object->properties.set("writeByte",args[1]);
     passed = false;
     CHECK(fvm_fre_invoke(owner,&passed,protected_buffer,&expected,2,args,&out) == FVM_OK && passed);
+    args[0].object->properties.erase("compress");
     args[0].object->properties.erase("readByte");
     args[0].object->properties.erase("writeByte");
     expected = FRE_ILLEGAL_STATE;
@@ -349,7 +353,7 @@ int main()
     {
         return 1;
     }
-    for (unsigned int i = 0; i < 14; ++i)
+    for (unsigned int i = 0; i < 16; ++i)
     {
         if (i == 1 && !fvm_jit_available())
         {
@@ -372,6 +376,10 @@ int main()
                 config.memory_limit_bytes = (i < 8 ? 1U : 2U)*sizeof(FREObject) +
                     2U*sizeof(FVM_Value) + 3U + (i < 8 ? 0U : 4U);
             }
+            if (i >= 14)
+            {
+                config.memory_limit_bytes = sizeof(FREObject)+sizeof(FVM_Value)+4U;
+            }
             config.memory_limit_bytes -= short_budget ? 1U : 0U;
         }
         if (fvm_runtime_create(&config,&runtime) != FVM_OK || fvm_context_create(runtime,&owner) != FVM_OK)
@@ -379,7 +387,8 @@ int main()
             return 1;
         }
         const bool ok = i < 2 ? run_guest(owner,i ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER) :
-            i < 6 ? budget(owner,i < 4) : i < 10 ? utf_budget(owner,i >= 8) : transfer_budget(owner,i < 12);
+            i < 6 ? budget(owner,i < 4) : i < 10 ? utf_budget(owner,i >= 8) :
+            i < 14 ? transfer_budget(owner,i < 12) : codec_budget(owner);
         fvm_context_destroy(owner);
         fvm_runtime_destroy(runtime);
         std::printf("FRE method scenario %u %s\n",i,ok ? "PASS" : "FAIL");
