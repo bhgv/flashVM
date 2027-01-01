@@ -3,7 +3,9 @@
 Проверить редактор и просмотрщик с настоящей службой каталогов DisVM.
 """
 import argparse
+import struct
 import subprocess
+import zlib
 import os
 import sys
 from pathlib import Path
@@ -13,6 +15,19 @@ from tempfile import TemporaryDirectory
 from check_as3_desktop_open import ROOT, paired_exchange
 
 
+# EN: Encode one checked PNG chunk from its type and bytes.
+# RU: Упаковать секцию PNG с контрольной суммой из типа и байтов.
+def chunk(tag, data):
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+
+# EN: Build a red and green two-pixel image without stored binary fixtures.
+# RU: Собрать два пикселя PNG, красный и зелёный, без двоичных файлов в Git.
+def two_pixels():
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">II5B", 2, 1, 8, 2, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(b"\0\xff\0\0\0\xff\0")) + chunk(b"IEND", b""))
+
+
 # EN: Run the installed production SWF and an SDL player linked with the event probe.
 # RU: Запустить штатный SWF и плеер SDL с тестовым источником событий.
 def main():
@@ -20,7 +35,9 @@ def main():
     for name in ("disvm", "player", "movie", "font"):
         parser.add_argument("--" + name, type=lambda s: Path(s).resolve(), required=True)
     parser.add_argument("--glb", action="store_true", help="Also test the ModelIO-enabled player")
+    parser.add_argument("--images", action="store_true", help="Also test an image-codec player")
     args = parser.parse_args()
+    cases = (["image"] if args.images else []) + (["glb"] if args.glb else []) + ["model", "editor"]
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     with TemporaryDirectory(prefix="paired-dialog-") as directory:
@@ -32,13 +49,15 @@ def main():
         shutil.copyfile(args.movie, assets / "desktop-view.swf")
         shutil.copyfile(args.font, assets / "fonts/default.ttf")
         for mode in ("--jit", "--no-jit"):
-            for kind in (("glb", "model", "editor") if args.glb else ("model", "editor")):
+            for kind in cases:
                 workspace = root / (kind + mode)
                 workspace.mkdir()
                 source = workspace / "probe-Я.as3"
                 source.write_text('trace("Открыт");\n', encoding="utf-8")
                 (workspace / "second.as3").write_text('trace("Second");\n', encoding="utf-8")
-                if kind != "editor":
+                if kind == "image":
+                    (workspace / "first.png").write_bytes(two_pixels())
+                elif kind != "editor":
                     (workspace / ".flashvm-as3-language").write_text("1")
                     for folder in ("Авиация", "Архив", "Детали", "Персонажи", "Сцены"):
                         (workspace / folder).mkdir()
@@ -55,6 +74,8 @@ def main():
 
                 def player(connection):
                     prefix = ("env", "FVM_TEST_MODEL_PICKER=" + kind) if kind != "editor" else ()
+                    if kind == "image":
+                        prefix = ("env", "FVM_TEST_IMAGE_PICKER=1")
                     return (*prefix, args.player, *connection, mode, "--window")
 
                 def desktop(connection):

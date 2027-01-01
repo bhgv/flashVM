@@ -13,6 +13,8 @@ package desktop {
             var i:Number = 0;
             if (reading && path == "/models/Space name.OBJ") {
                 response = "kmesh";
+            } else if (reading && path == "/sample0.obj") {
+                response = "kv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
             } else if (path == "@0*.{obj,stl,smd,glb}\n/" && offset == 0) {
                 response = "12\nmodels/\t/\t-\t2024-02-29 12:34\nnext.stl\tstl\t456\t2024-03-01 10:11\n";
                 for (i = 0; i < 10; i = i+1) {

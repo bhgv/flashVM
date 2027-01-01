@@ -37,7 +37,11 @@ package {
             trace("column " + cells[10].x + " " + cells[10].y);
             this.click(dialog,6);
             trace("icon " + cells[5].x + " " + cells[5].y);
+            this.flush(dialog);
+            var icon:* = cells[2];
+            trace("preview " + icon.numChildren);
             this.click(dialog,4);
+            trace("details " + icon.numChildren);
             this.click(dialog,9);
             this.inspect(dialog);
             this.click(dialog,9);

@@ -10,6 +10,7 @@ package desktop {
 
     // EN: Keep only host transport here. RU: Здесь находится только транспорт хоста.
     public final class FileWindow extends MovieClip {
+        private var images:* = [];  // EN/RU: Current icon page / значки текущей страницы.
         private var view:*;          // EN/RU: Common dialog / общий диалог.
         private var upload:Boolean;  // EN/RU: Upload confirmation / подтверждение отправки.
 
@@ -24,6 +25,7 @@ package desktop {
             this.view = ui;
             this.addChild(ui);
             ExternalInterface.addCallback("command",this.command);
+            ExternalInterface.addCallback("preview",this.preview);
             ui.refresh();
         }
 
@@ -34,6 +36,7 @@ package desktop {
         // остаются у исходного владельца в хосте.
         public function snapshot():* {
             var rows:* = [];
+            var images:* = this.images;
             var page:Number = ExternalInterface.call("page");
             var order:Number = 2*ExternalInterface.call("sortKey");
             var count:Number = ExternalInterface.call("count");
@@ -44,7 +47,8 @@ package desktop {
             for (var i:Number = 0; i < page && first+i < count; i = i + 1) {
                 rows.push([ExternalInterface.call("row",i),ExternalInterface.call("type",i),
                     ExternalInterface.call("size",i),ExternalInterface.call("date",i),
-                    ExternalInterface.call("folder",i),ExternalInterface.call("marked",i)]);
+                    ExternalInterface.call("folder",i),ExternalInterface.call("marked",i),
+                    i < images.length ? images[i] : null]);
             }
             return [ExternalInterface.call("path"),ExternalInterface.call("mask"),count,first,rows,
                 order,ExternalInterface.call("recursive"),ExternalInterface.call("note"),ExternalInterface.call("maskFocus")];
@@ -54,7 +58,24 @@ package desktop {
         // EN: Forward a validated UI command and its text to the private host.
         // RU: Передать проверенную команду интерфейса и её текст закрытому хосту.
         public function edit(key:String, value:String):void {
-            ExternalInterface.call("edit",key,value);
+            if (!ExternalInterface.call("edit",key,value)) {
+                this.images = [];
+            }
+        }
+
+
+        // EN: Receive one visible row and its borrowed Base64 from the
+        // private player. Never expose the source to the application movie.
+        // RU: Получить номер видимой строки и Base64 от отдельного плеера.
+        // Не передавать исходные данные фильму приложения.
+        private function preview(index:Number, data:String):void {
+            var images:* = this.images;
+            var ui:* = this.view;
+            var picture:* = FileRowView.raster(data);
+            if (picture != null) {
+                images[index] = picture;
+                ui.refresh();
+            }
         }
 
 

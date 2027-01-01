@@ -380,6 +380,9 @@ static int scroll_case(FVM_DesktopWindow *view, FVM_Context *context, int how, c
 }
 
 
+#include "native_file_image.inc"
+
+
 /* EN: Run original model tests without depending on directory enumeration order.
  * RU: Проверить модель на собственных файлах независимо от порядка перечисления. */
 static int rich_exercise(FVM_DesktopWindow *view, FVM_Context *context)
@@ -391,7 +394,7 @@ static int rich_exercise(FVM_DesktopWindow *view, FVM_Context *context)
     {
         return 0;
     }
-    good = mkdir("nest", 0700) == 0 &&
+    good = image_case(view, context) && mkdir("nest", 0700) == 0 &&
         fixture("a.z", 5, 1700000000) && fixture("b.txt", 1, 1500000000) &&
         fixture("c.as", 12, 1600000000) && fixture("nest/target3.md", 3, 1700000000) &&
         fixture("nest/target9.txt", 9, 1700000000) &&

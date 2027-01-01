@@ -98,9 +98,9 @@ static void edit_text(FVM_FileWindow *panel, const char *key, const char *value)
 }
 
 
-/* EN: Dispatch a trusted view command; indices refer to the current snapshot.
- * RU: Обработать команду доверенного интерфейса по текущему снимку. */
-static void edit(FVM_FileWindow *panel, const char *key, const char *value)
+/* EN: Return one when the same visible rows can keep their thumbnails.
+ * RU: Вернуть единицу, если видимые строки сохраняют свои миниатюры. */
+static int edit(FVM_FileWindow *panel, const char *key, const char *value)
 {
     unsigned int i;
     char *end;
@@ -116,11 +116,12 @@ static void edit(FVM_FileWindow *panel, const char *key, const char *value)
     }
     else if (panel->authority)
     {
-        return;
+        return 1;
     }
     else if (!strcmp(key, "focus"))
     {
         panel->edit_mask = !strcmp(value, "mask");
+        return 1;
     }
     else if (!strcmp(key, "unfilter"))
     {
@@ -163,8 +164,9 @@ static void edit(FVM_FileWindow *panel, const char *key, const char *value)
             if (row->folder)
             {
                 navigate(panel);
+                return 0;
             }
-            else if (panel->multiple)
+            if (panel->multiple)
             {
                 mark(panel, row);
                 if (!panel->marked)
@@ -173,6 +175,7 @@ static void edit(FVM_FileWindow *panel, const char *key, const char *value)
                 }
             }
         }
+        return 1;
     }
     else if (!strcmp(key, "root"))
     {
@@ -212,11 +215,14 @@ static void edit(FVM_FileWindow *panel, const char *key, const char *value)
                 mark(panel, &panel->rows[i]);
             }
         }
+        return 1;
     }
     else
     {
         edit_text(panel, key, value);
+        return !panel->edit_mask;
     }
+    return 0;
 }
 
 
@@ -278,9 +284,9 @@ static FVM_Result row_cell(FVM_FileWindow *panel, unsigned int index, const char
 }
 
 
-/* [GC:] EN: Only this private VM can register command. Borrow arguments only
+/* [GC:] EN: Only the private VM registers command and preview. Borrow arguments only
  * during the callback. Never forward a script method to the application VM.
- * RU: Только отдельная VM регистрирует command. Аргументы действуют в пределах
+ * RU: Только отдельная VM регистрирует command и preview. Аргументы действуют в пределах
  * вызова. Методы скрипта не передаются в VM приложения. */
 static FVM_Result bridge(FVM_Context *context, unsigned int operation, const char *source,
     const char *name, unsigned int count, const FVM_Value *args, FVM_Value *out, void *owner)
@@ -293,7 +299,7 @@ static FVM_Result bridge(FVM_Context *context, unsigned int operation, const cha
     }
     if (operation == FVM_AVM1_EXTERNAL_REGISTER)
     {
-        return !strcmp(name, "command") ? FVM_OK : FVM_NOT_FOUND;
+        return !strcmp(name, "command") || !strcmp(name, "preview") ? FVM_OK : FVM_NOT_FOUND;
     }
     if (operation != FVM_AVM1_EXTERNAL_CALL)
     {
@@ -312,8 +318,15 @@ static FVM_Result bridge(FVM_Context *context, unsigned int operation, const cha
         memcpy(key, args[0].string, n);
         memcpy(value, args[1].string, m);
         key[n] = value[m] = 0;
-        edit(panel, key, value);
-        fvm_value_undefined(out);
+        if (edit(panel, key, value))
+        {
+            fvm_value_boolean(out, 1);
+        }
+        else
+        {
+            panel->next_preview = 0;
+            fvm_value_boolean(out, 0);
+        }
         return FVM_OK;
     }
     if (count == 1 && args->type == FVM_VALUE_NUMBER && args->number >= 0 && args->number < panel->page_rows)

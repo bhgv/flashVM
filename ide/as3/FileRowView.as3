@@ -5,6 +5,9 @@
  * щелчок всегда адресует полное исходное имя.
  */
 package desktop {
+    import flash.display.Bitmap;
+    import flash.display.BitmapData;
+    import flash.geom.Matrix;
     import flash.display.Sprite;
     import flash.text.TextField;
     import flash.text.TextFormat;
@@ -13,6 +16,7 @@ package desktop {
     // EN: Retain the four cell labels across sorting and view changes.
     // RU: Сохранять четыре подписи при смене сортировки и вида.
     public final class FileRowView extends Sprite {
+        private var preview:* = null; // EN/RU: Borrowed thumbnail view / миниатюра файла.
         private var labels:* = [];  // EN/RU: Name, type, size, date / имя, тип, размер, дата.
 
 
@@ -34,6 +38,27 @@ package desktop {
                 this.addChild(label);
             }
             this.visible = false;
+        }
+
+
+        // EN: Fit one Base64-encoded raster into an independent thumbnail.
+        // Return null when the host profile lacks a decoder or the input is invalid.
+        // RU: Вписать растр Base64 в отдельную миниатюру. При отсутствии
+        // декодера в профиле хоста или ошибке данных вернуть null.
+        public static function raster(data:String):* {
+            var decoder:* = BitmapData;
+            var source:* = null;
+            var target:* = null;
+            var scale:Number = 0;
+            source = decoder.decodeImage(data);
+            if (source == null || !(source.width > 0 && source.height > 0)) {
+                return null;
+            }
+            scale = Math.min(88/source.width,48/source.height);
+            target = new BitmapData(88,48,true,0);
+            target.draw(source,new Matrix(scale,0,0,scale,(88-source.width*scale)/2,(48-source.height*scale)/2));
+            source.dispose();
+            return target;
         }
 
 
@@ -123,10 +148,27 @@ package desktop {
                 field = fields[i];
                 field.visible = false;
             }
+            var image:* = this.preview;
+            var pixels:* = view == 2 && row.length > 6 ? row[6] : null;
+            if (image != null && image.bitmapData !== pixels) {
+                this.removeChild(image);
+                this.preview = null;
+                image = null;
+            }
             if (view == 2) {
-                this.icon(ink,folder,kind.toLowerCase(),Math.floor(w/2)-21,7,42);
-                if (!folder) {
-                    this.cell(1,kind.toUpperCase().substr(0,4),Math.floor(w/2)-13,22,32,0xffffff);
+                if (pixels != null) {
+                    if (image == null) {
+                        image = new Bitmap(pixels);
+                        this.preview = image;
+                        this.addChild(image);
+                    }
+                    image.x = Math.floor((w-pixels.width)/2);
+                    image.y = 3;
+                } else {
+                    this.icon(ink,folder,kind.toLowerCase(),Math.floor(w/2)-21,7,42);
+                    if (!folder) {
+                        this.cell(1,kind.toUpperCase().substr(0,4),Math.floor(w/2)-13,22,32,0xffffff);
+                    }
                 }
                 this.cell(0,name,6,52,w-10,text);
             } else {

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3006 · R17.** [Image and model thumbnails](../../ide/as3/FILE_DIALOG.md). The shared SWF previews images and small models in the IDE. The standalone Linux player previews images.
+
 **0.3005 · R55.** [FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). Four methods and three read-only properties. General guest and remote calls remain open.
 
 **0.3004 · R17.** [GLB in the IDE with StyxTerminal.previewGLB](STYX_TERMINAL_PREVIEW_GLB.md). Shared AS3 dialog, VFS snapshot and ringed planet example. Materials, animation and external resources remain open.

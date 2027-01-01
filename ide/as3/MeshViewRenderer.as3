@@ -62,25 +62,27 @@ package desktop {
         // RU: Обновить лишь пять параметров камеры. Новая поза получает новый массив точек.
         public function draw(bitmap:*, mesh:*, yaw:Number, pitch:Number, size:Number, panX:Number, panY:Number, wire:Boolean):Number {
             var path:Number = 0;
+            var centerX:Number = bitmap.width/2 + panX;
+            var centerY:Number = bitmap.height/2 + panY;
             if (mesh !== this.binary && (this.points !== mesh.points || this.faces !== mesh.faces)) {
                 if (!bitmap.setModel3D(mesh.points, mesh.faces)) {
                     if (wire) {
                         return 0;
                     }
                     return MeshProjection.raster(bitmap, mesh.faces,
-                        MeshProjection.project(mesh.points, yaw, pitch, size), panX-12, panY-54);
+                        MeshProjection.project(mesh.points, yaw, pitch, size), centerX-310, centerY-213);
                 }
                 this.points = mesh.points;
                 this.faces = mesh.faces;
             }
-            var camera:* = [yaw, pitch, size, 298+panX, 159+panY];
+            var camera:* = [yaw, pitch, size, centerX, centerY];
             if (wire) {
                 return bitmap.drawModelWire3D(camera);
             }
             path = bitmap.drawModel3D(camera);
             if (path == 0 && mesh !== this.binary) {
                 return MeshProjection.raster(bitmap, mesh.faces,
-                    MeshProjection.project(mesh.points, yaw, pitch, size), panX-12, panY-54);
+                    MeshProjection.project(mesh.points, yaw, pitch, size), centerX-310, centerY-213);
             }
             return path;
         }

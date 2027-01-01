@@ -52,8 +52,11 @@ The SWF presents a detailed table (name, type, exact file bytes, local modificat
 date/time), a two-column compact list and a six-column icon view. Click any column
 heading to sort the **whole retained snapshot**, and click it again to reverse.
 Directories stay first. Ties use the complete relative name; size is compared
-numerically, not as text. Directory sizes are intentionally blank. Icons identify
-file categories; they are not decoded image/model thumbnails.
+numerically, not as text. Directory sizes are intentionally blank. With IMAGE_CODECS,
+Icons previews PNG, JPEG and GIF up to 192 KiB, one visible file per idle
+turn. The host reopens each relative component without following links and
+checks the size and modification time. The private VM keeps the preview.
+Other files retain type icons. Model previews are available in the IDE.
 
 - Enter an absolute directory in the address field and press Go or Enter. A
   literal existing file is selected with Enter; a wildcard address opens a result
@@ -85,7 +88,7 @@ Hidden entries, symbolic links and malformed names are skipped. The ordinary
 FileReference transfer layer still checks selected paths. The current bounded
 scan is synchronous, including live search; slow remote/local mounts can block
 the standalone dialog. Background incremental scanning, cursor/selection and
-IME composition, per-file content thumbnails, resize, physical touch/Wayland
+IME composition, model thumbnails, resize, physical touch/Wayland
 and accessibility acceptance remain open. No VFS or GTK bypass is added to the
 separate DisVM IDE file browser.
 

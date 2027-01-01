@@ -3,6 +3,8 @@ next.stl|stl|456|2024-03-01 10:11
 next.stl|stl|456|2024-03-01
 column 302 114
 icon 12 194
+preview 5
+details 4
 4.smd|smd|17|-
 5.smd|smd|17|-
 set1/mesh.smd|smd|888|-

@@ -58,6 +58,51 @@ static void editor(SDL_Renderer *renderer)
 }
 
 
+/* EN: Open an icon grid and wait for both colors of a 2 by 1 PNG.
+ * RU: Открыть сетку значков и дождаться двух цветов PNG размером 2 на 1. */
+static void image_grid(SDL_Renderer *renderer)
+{
+    static int step;
+    const int dialog = prompt_visible(renderer);
+    switch (step)
+    {
+    case 0:
+        if (pixel(renderer, 342, 230) != 0x384862)
+        {
+            return;
+        }
+        chord(SDLK_o, SDL_SCANCODE_O, KMOD_CTRL);
+        break;
+    case 1:
+        if (!dialog || pixel(renderer, file_left + 22, file_top + 122) != 0x258456)
+        {
+            return;
+        }
+        click(file_left + 563, file_top + 60);
+        break;
+    case 2:
+        if (pixel(renderer, file_left + 49, file_top + 139) != 0xff0000 ||
+            pixel(renderer, file_left + 91, file_top + 139) != 0x00ff00)
+        {
+            return;
+        }
+        chord(SDLK_ESCAPE, SDL_SCANCODE_ESCAPE, KMOD_NONE);
+        break;
+    case 3:
+        if (dialog)
+        {
+            return;
+        }
+        puts("PASS shared image file dialog");
+        close_native_window(renderer);
+        break;
+    default:
+        return;
+    }
+    ++step;
+}
+
+
 /* EN: Open Files > 3D viewer, select boat.obj through the shared table
  * and wait for a sail pixel before closing the live paired application.
  * RU: Открыть просмотрщик 3D, выбрать boat.obj через общую таблицу
@@ -81,6 +126,12 @@ static void viewer(SDL_Renderer *renderer)
         break;
     case 3:
         if (pixel(renderer, 209, 119) != 0xeaf0f6 || pixel(renderer, 228, 384) != 0x147d84) { return; }
+        if (strcmp(getenv("FVM_TEST_MODEL_PICKER"), "glb") == 0)
+        {
+            click(757, 179);
+            step = 9;
+            return;
+        }
         click(270, 388);
         break;
     case 4:
@@ -104,6 +155,22 @@ static void viewer(SDL_Renderer *renderer)
         puts("PASS shared model file dialog");
         close_native_window(renderer);
         break;
+    case 9:
+        /* EN/RU: Lit sphere in the second icon row / шар во втором ряду. */
+        if ((pixel(renderer, 390, 338) >> 16) < 44 || (pixel(renderer, 390, 338) >> 16) > 85)
+        {
+            return;
+        }
+        click(390,338);
+        break;
+    case 10:
+        if (pixel(renderer, 341, 317) != 0xcbe4ff)
+        {
+            return;
+        }
+        click(740,528);
+        step = 5;
+        return;
     case 6:
         if ((pixel(renderer, 514, 322) >> 16) >= 44)
         {
@@ -130,7 +197,11 @@ static void viewer(SDL_Renderer *renderer)
  * RU: Проверить готовый кадр SDL в потоке интерфейса. */
 void SDLCALL __wrap_SDL_RenderPresent(SDL_Renderer *renderer)
 {
-    if (getenv("FVM_TEST_MODEL_PICKER"))
+    if (getenv("FVM_TEST_IMAGE_PICKER"))
+    {
+        image_grid(renderer);
+    }
+    else if (getenv("FVM_TEST_MODEL_PICKER"))
     {
         viewer(renderer);
     }

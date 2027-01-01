@@ -5,6 +5,7 @@
  * Limbo. Обычные операции с билетом получают только точный путь.
  */
 package desktop {
+    import flash.display.BitmapData;
     import flash.display.Sprite;
     import flashvm.Channel;
 
@@ -200,6 +201,7 @@ package desktop {
         // EN: Receive commands from the common SWF view, never native OS widgets.
         // RU: Обработать команды общего виджета SWF в потоке интерфейса.
         public function edit(key:String, value:String):void {
+            var active:* = this.active;
             var rows:* = this.rows;
             var index:Number = this.first-this.offset+Number(value);
             var row:* = null;
@@ -243,7 +245,8 @@ package desktop {
                 this.navigate(key == "root" ? "/" : this.parentPath(this.folder));
             } else if (key == "scroll" || key == "position") {
                 this.position(key == "position" ? Number(value) : this.first+Number(value));
-            } else if (key == "row" && this.task == null && this.queued == null && index >= 0 && index < rows.length) {
+            } else if (key == "row" && (active == null || active.length > 6) && this.queued == null &&
+                index >= 0 && index < rows.length) {
                 this.notice = "";
                 row = rows[index];
                 name = row[0];
@@ -321,6 +324,7 @@ package desktop {
                 if (fields[4]) {
                     fields[1] = this.ru ? "Папка" : "Folder";
                 }
+                fields.push(false);
                 rows.push(fields);
             }
             this.rows = rows;
@@ -330,6 +334,68 @@ package desktop {
             this.notice = "";
             this.position(job[5]);
             return true;
+        }
+
+
+        // EN: Only visible icon cells can schedule a read. Cache success or
+        // failure on the exact listing record. User requests always take priority.
+        // RU: Читать только для видимых значков. Кэшировать результат или
+        // отказ в записи списка. Запрос пользователя имеет приоритет.
+        private function nextPreview():* {
+            var rows:* = this.rows;
+            var row:* = null;
+            var kind:String = "";
+            var path:String = "";
+            var start:Number = this.first-this.offset;
+            var size:Number = 0;
+            if (this.page != 15 || this.notice != "") {
+                return null;
+            }
+            for (var i:Number = start; i >= 0 && i < rows.length && i < start+this.page; i = i+1) {
+                row = rows[i];
+                if (!row[4] && row.length == 6) {
+                    kind = row[1].toLowerCase();
+                    size = Number(row[2]);
+                    if (size > 0 && (((kind == "png" || kind == "gif" || kind == "jpg" || kind == "jpeg") &&
+                        size <= 196608) || ((kind == "obj" || kind == "stl" || kind == "smd" ||
+                        kind == "glb") && size <= 32768))) {
+                        path = this.child(row[0]);
+                        return [true,path,0,path,this.epoch,0,row,i,kind];
+                    }
+                }
+            }
+            return null;
+        }
+
+
+        // EN: Render an independent 88 by 48 snapshot. Keep no full-size bitmap,
+        // model, camera or source in the cache. Failure keeps the type icon.
+        // RU: Создать отдельный снимок 88 на 48. Не оставлять в кэше полный
+        // растр, модель, камеру и исходник. При ошибке остаётся значок типа.
+        private function preview(job:*, data:String):* {
+            var target:* = null;
+            var renderer:* = null;
+            var mesh:* = null;
+            var kind:String = job[8];
+            if (data.charAt(0) != "k") {
+                return null;
+            }
+            if (kind == "png" || kind == "gif" || kind == "jpg" || kind == "jpeg") {
+                return FileRowView.raster(data.substr(1));
+            }
+            // EN/RU: Recheck the reply if the file changed / повторная проверка изменившегося файла.
+            if (data.length-1 > (kind == "glb" ? Math.ceil(32768/3)*4 : 32768)) {
+                return null;
+            }
+            target = new BitmapData(88,48,true,0);
+            renderer = new MeshViewRenderer();
+            mesh = renderer.load(target,data.substr(1),job[1],false);
+            if (mesh != null && renderer.draw(target,mesh,-28,14,22,0,0,false) > 0) {
+                renderer.clear(target);
+                return target;
+            }
+            target.dispose();
+            return null;
         }
 
 
@@ -343,6 +409,8 @@ package desktop {
             var state:* = null;
             var data:String = "";
             var job:* = this.active;
+            var rows:* = this.rows;
+            var row:* = null;
             var callback:* = this.done;
             var dialog:* = this.view;
             if (task != null) {
@@ -355,6 +423,15 @@ package desktop {
                 this.active = null;
                 if (this.visible && job[4] == this.epoch) {
                     data = mailbox.pending() > 0 ? mailbox.recv(1) : "!";
+                    if (job.length > 6) {
+                        row = job[6];
+                        if (this.page == 15 && rows[job[7]] === row && job[7] >= this.first-this.offset &&
+                            job[7] < this.first-this.offset+this.page) {
+                            row.push(this.preview(job,data));
+                            dialog.refresh();
+                        }
+                        return 0;
+                    }
                     if (job[0] && data.charAt(0) == "k") {
                         if (callback(job[1],data.substr(1))) {
                             this.folder = this.parentPath(job[1]);
@@ -369,8 +446,11 @@ package desktop {
                     return 0;
                 }
             }
-            if (this.visible && this.queued != null) {
-                job = this.queued;
+            if (this.visible) {
+                job = this.queued == null ? this.nextPreview() : this.queued;
+                if (job == null) {
+                    return -1;
+                }
                 this.queued = null;
                 mailbox = new Channel("local",1);
                 this.mailbox = mailbox;

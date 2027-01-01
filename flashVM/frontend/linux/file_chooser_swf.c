@@ -7,6 +7,7 @@
 #include "file_transfer.h"
 #include "flashvm/avm1_external.h"
 #include "flashvm/gc.h"
+#include "flashvm/binary_text.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/raster.h"
 #include "flashvm/standard.h"
@@ -18,6 +19,8 @@
 #include <fnmatch.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/stat.h>
+#include <strings.h>
 #include <string.h>
 #include <stdint.h>
 #include <inttypes.h>
@@ -79,6 +82,7 @@ struct FVM_FileWindow
     const FVM_FileFilterSpec *filters; /* Borrowed globs / Шаблоны. */
     unsigned int filter_count; /* Number of filters / Число шаблонов. */
     unsigned int first;        /* First visible row / Начало страницы. */
+    unsigned int next_preview; /* Next visible icon / Следующий видимый значок. */
     unsigned int page_rows;    /* Layout page capacity / Вместимость вида. */
     unsigned int sort;         /* 0 name, 1 type, 2 size, 3 date / Ключ сортировки. */
     int descending;            /* Reverse within file groups / Обратный порядок. */
@@ -106,6 +110,7 @@ struct FVM_FileWindow
 #include "chooser/mask.inc"
 #include "chooser/directory.inc"
 #include "chooser/bridge.inc"
+#include "chooser/preview.inc"
 
 
 /* [GC:] EN: Stop event routing before releasing the private heap.
@@ -202,6 +207,12 @@ static int start_movie(FVM_FileWindow *panel, FVM_Context *caller)
  * RU: Растеризовать SWF без повторения элементов управления в хосте. */
 int fvm_file_window_poll(FVM_FileWindow *panel)
 {
+#ifdef FVM_HAS_IMAGE_CODECS
+    if (!panel->state && !panel->dirty && !panel->authority && panel->page_rows == 24U)
+    {
+        preview_turn(panel);
+    }
+#endif
     if (!panel->state && panel->dirty)
     {
         unsigned long reclaimed = 0;

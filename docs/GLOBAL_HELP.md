@@ -1,5 +1,7 @@
 # Global project help
 
+[Image and model thumbnails](../ide/as3/FILE_DIALOG.md)
+
 [FRE pixel access for BitmapData](../flashVM/doc/FRECALLOBJECTMETHOD.md)
 
 [GLB in the IDE with StyxTerminal.previewGLB](../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md)
