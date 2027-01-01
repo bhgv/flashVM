@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+**0.3085.** All five animals have a weighted `PREFIX.smd` and `PREFIX-rigged.glb` with the same joint layout. GLB embeds a small PNG palette. Each triangle samples a single coat color. For the hare, choose `hare-hop.bvh` to see two jumps with coordinated ear, foot and root movement. The [asset test](../../tests/check_rig_assets.py) checks all three motion encodings, skin weights and the loop seam.
+
 The generator also writes two standalone MD5Anim 10 clips per model. Each has 49 samples at 24 Hz, including the repeated endpoint of a two-second loop. Choose a matching `.md5anim` in **Motion…**. To verify all generated clips, closed surfaces and GLB metadata after the command below, run `python3 ide/tests/check_rig_assets.py /tmp/flashvm-models --high`.
 
 Since 0.3067 each generated motion is available in both BVH and animation-only SMD 1. SMD clips use nominal 30 Hz and the exact joint IDs, source scale and hierarchy of each specific model; BVH clips retain their own 25 Hz timing.
@@ -20,6 +22,8 @@ python3 ide/as3/models/generate_rigs.py /tmp/flashvm-models --high
 | vietnamese-pot-bellied-pig | Original black, short-legged pot-bellied pig | walk, sniff | 8,940 triangles / 18 bones |
 | cow | Original spotted cow | walk, sniff | 9,212 triangles / 18 bones |
 | basset-hound | Original tricolor dog with moving ears | walk, sniff | 16,888 triangles / 20 bones |
+| red-fox | Original fox with a three-joint tail | walk, sniff | 21,092 triangles / 22 bones |
+| hare | Original long-eared hare | hop, sniff | 20,552 triangles / 19 bones |
 | woman-detailed | CC0 MakeHuman-derived detailed adult female | walk, wave | 27,432 triangles / 17 bones |
 | woman-high | Four-way subdivision of detailed mesh for stress testing | walk, wave | 109,728 triangles / 17 bones |
 

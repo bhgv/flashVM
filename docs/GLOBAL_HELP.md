@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3085 · IDE.** [Red fox and jumping hare](../ide/as3/models/README.md). Generate five quadrupeds as SMD or rigged GLB, each with two independent motions in BVH, SMD and MD5Anim.
+
 **0.3084 · R17.** [CPU preview drawing](../flashVM/doc/AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Packed triangles now use the same clipping, pixel and work rules as indexed drawing.
 
 **0.3083 · R17.** [Pose a GLB skin in the IDE](../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.md). Load an indexed skeleton and embedded colors through the common dialog. Attach separate BVH, SMD or MD5Anim motion and use the same FK and IK tools.

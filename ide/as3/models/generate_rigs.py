@@ -6,6 +6,7 @@
 import argparse
 from pathlib import Path
 from animal_rigs import generate as animal, generate_hound
+from forest_rigs import generate_forest
 from human_rig import generate as human
 from rig_assets import human_clips
 from generate import BONES
@@ -25,6 +26,7 @@ def main():
     animal(args.output,True,.078)
     animal(args.output,False,.09)
     generate_hound(args.output,.055)
+    generate_forest(args.output)
     human(args.output)
     if args.high:
         human(args.output,True)

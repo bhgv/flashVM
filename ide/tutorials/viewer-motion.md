@@ -1,5 +1,7 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+**0.3085.** Open `red-fox-rigged.glb`, select **Motion… → red-fox-sniff.md5anim → Play** and observe the three tail segments. Try `hare.smd` with `hare-hop.smd`. The latter file contains only the movement. Generate the [examples](../as3/models/README.md) locally.
+
 Open `woman-high-rigged.glb`, then choose **Motion… → woman-high-wave.md5anim → Play**. [GLB skin import](../../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.md).
 
 **Try MD5Anim (0.3080).** Open `basset-hound.smd`, select **Motion…**, choose `basset-hound-walk.md5anim` and press **Play**. Switch to `basset-hound-sniff.md5anim` to watch the neck, tail and both ear joints. For the larger mesh, generate [the stress sample](../as3/models/README.md) with `--high` and pair `woman-high.smd` with `woman-high-wave.md5anim`.

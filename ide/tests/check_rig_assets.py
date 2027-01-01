@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"as3/models"))
 from animal_rigs import anatomy, surface, hound
+from forest_rigs import fox, hare
 from human_rig import load
 from generate import BONES
 
@@ -49,7 +50,7 @@ def topology(points,faces,expected):
 
 # EN: Validate binary container header and embedded PNG and skin accessor counts.
 # RU: Проверить заголовок контейнера, встроенный PNG и числа в аксессорах скелета.
-def glb(path,faces,rigged):
+def glb(path,faces,bones):
     data = path.read_bytes()
     magic,version,total,length,tag = struct.unpack_from("<4sIII4s",data)
     if (magic,version,total,tag) != (b"glTF",2,len(data),b"JSON"):
@@ -67,20 +68,67 @@ def glb(path,faces,rigged):
     image = metadata["bufferViews"][metadata["images"][0]["bufferView"]]
     if binary[image["byteOffset"]:image["byteOffset"]+8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("invalid texture PNG")
-    if rigged:
+    if bones:
         skin = metadata["skins"][0]
-        if len(skin["joints"]) != 17 or accessors[skin["inverseBindMatrices"]]["count"] != 17:
+        if (skin["joints"] != list(range(1,len(bones)+1)) or
+                accessors[skin["inverseBindMatrices"]]["count"] != len(bones)):
             raise ValueError("invalid skin")
         if accessors[attrs["JOINTS_0"]]["count"] != accessors[attrs["WEIGHTS_0"]]["count"]:
             raise ValueError("wrong weight count")
+        for i,(name,parent,_) in enumerate(bones):
+            node = metadata["nodes"][i+1]
+            if (node["name"]!=name or (parent>=0 and
+                    i+1 not in metadata["nodes"][parent+1].get("children",[]))):
+                raise ValueError(f"{path}: bone {name} has a different name or parent")
+        joints,weights = (metadata["bufferViews"][accessors[attrs[key]]["bufferView"]]["byteOffset"]
+                          for key in ("JOINTS_0","WEIGHTS_0"))
+        for i in range(accessors[attrs["JOINTS_0"]]["count"]):
+            ids = struct.unpack_from("<4B",binary,joints+4*i)
+            row = struct.unpack_from("<4f",binary,weights+16*i)
+            if (max(ids)>=len(bones) or not abs(sum(row)-1)<1e-6 or
+                    any(not 0<=value<=1 for value in row)):
+                raise ValueError(f"{path}: invalid skin at {i}")
     elif "skins" in metadata or "JOINTS_0" in attrs:
         raise ValueError("static preview includes a skin")
+
+
+# EN: Compare the two dense exports with the skeleton and their loop endpoints.
+# RU: Сверить два полных экспорта со скелетом и позы в начале и конце цикла.
+def dense_clips(directory,stem,bones,kind):
+    path = directory/f"{stem}-{kind}.smd"
+    lines = path.read_text(encoding="ascii").splitlines()
+    nodes = [f'{i} "{name}" {parent}' for i,(name,parent,_) in enumerate(bones)]
+    header = ["version 1","nodes",*nodes,"end","skeleton"]
+    step = len(bones)+1
+    if lines[:len(header)]!=header or lines[-1]!="end" or len(lines)!=len(header)+61*step+1:
+        raise ValueError(f"{path}: invalid hierarchy or duration")
+    frames = []
+    for frame in range(61):
+        start = len(header)+frame*step
+        rows = lines[start+1:start+step]
+        if (lines[start]!=f"time {frame}" or any(
+                len(row.split())!=7 or not row.startswith(f"{i} ") for i,row in enumerate(rows))):
+            raise ValueError(f"{path}: invalid frame {frame}")
+        frames.append(tuple(rows))
+    if frames[0]!=frames[-1] or len(set(frames))<2:
+        raise ValueError(f"{path}: invalid loop")
+    path = directory/f"{stem}-{kind}.bvh"
+    lines = path.read_text(encoding="ascii").splitlines()
+    names = [row.split()[1] for row in lines if row.strip().startswith(("ROOT ","JOINT "))]
+    start = lines.index("MOTION")+1
+    rows = lines[start+2:]
+    if (sorted(names)!=sorted(b[0] for b in bones) or
+            lines[start:start+2]!=["Frames: 51","Frame Time: 0.040000000"] or
+            len(rows)!=51 or rows[0]!=rows[-1] or len(set(rows))<2 or
+            any(len(row.split())!=3+3*len(bones) for row in rows)):
+        raise ValueError(f"{path}: invalid skeleton or loop")
 
 
 # EN: Verify sparse motion tracks against their model, including the loop seam.
 # RU: Проверить разреженные дорожки по модели, включая стык цикла.
 def motions(directory,stem,bones,second):
-    for kind in ("walk",second):
+    for kind in ("hop" if stem=="hare" else "walk",second):
+        dense_clips(directory,stem,bones,kind)
         path = directory/f"{stem}-{kind}.md5anim"
         lines = path.read_text(encoding="ascii").splitlines()
         if (lines[0] != "MD5Version 10" or lines[2:5] != [
@@ -104,7 +152,7 @@ def motions(directory,stem,bones,second):
         if (len(rows)!=49 or any(len(row)!=count for row in rows) or
                 len(set(rows))<2 or rows[0]!=rows[-1]):
             raise ValueError(f"{path}: invalid loop")
-        print("PASS",path.name,count,"animated components",flush=True)
+        print("PASS",stem,kind,"BVH, SMD and MD5Anim,",count,"sparse components",flush=True)
 
 
 # EN: Recompute synthetic surfaces and inspect authored body topology and generated exports.
@@ -115,21 +163,19 @@ def main():
     parser.add_argument("--high",action="store_true")
     args = parser.parse_args()
     motions(args.generated,"woman",BONES,"wave")
-    for pig,step,count,faces in ((True,.078,4472,8940),(False,.09,4608,9212)):
-        parts,bones = anatomy(pig)
-        motions(args.generated,"vietnamese-pot-bellied-pig" if pig else "cow",bones,"sniff")
+    animals = (("vietnamese-pot-bellied-pig",anatomy(True),.078,4472,8940,18),
+               ("cow",anatomy(False),.09,4608,9212,18),
+               ("basset-hound",hound(),.055,8446,16888,20),
+               ("red-fox",fox(),.048,10548,21092,22),
+               ("hare",hare(),.042,10278,20552,19))
+    for stem,(parts,bones),step,count,faces,joints in animals:
+        motions(args.generated,stem,bones,"sniff")
         points,indices = surface(parts,step)
         topology(points,indices,count)
-        if len(indices) != faces or len(bones) != 18:
-            raise ValueError("unexpected animal sample")
-        print("PASS", "pot-bellied pig" if pig else "cow", faces, "triangles", flush=True)
-    parts,bones = hound()
-    points,indices = surface(parts,.055)
-    topology(points,indices,8446)
-    if len(indices)!=16888 or len(bones)!=20:
-        raise ValueError("unexpected hound sample")
-    motions(args.generated,"basset-hound",bones,"sniff")
-    print("PASS basset hound",len(indices),"triangles",flush=True)
+        if len(indices)!=faces or len(bones)!=joints:
+            raise ValueError(f"unexpected {stem} sample")
+        glb(args.generated/f"{stem}-rigged.glb",faces,bones)
+        print("PASS",stem,faces,"triangles",flush=True)
     for high in (False,True) if args.high else (False,):
         bones,points,links,triangles = load(high)
         count = 53514 if high else 13380
@@ -145,7 +191,7 @@ def main():
         stem = "woman-high" if high else "woman-detailed"
         motions(args.generated,stem,bones,"wave")
         for variant in ("textured","rigged"):
-            glb(args.generated/f"{stem}-{variant}.glb",faces,variant=="rigged")
+            glb(args.generated/f"{stem}-{variant}.glb",faces,bones if variant=="rigged" else None)
         print("PASS",stem,faces,"triangles",flush=True)
 
 

@@ -5,6 +5,7 @@
 """
 import math
 from itertools import product
+from human_glb import write_coat_glb
 from rig_assets import weights, write_smd, write_bvh, write_smd_motion, write_md5anim, subtract, normal
 
 
@@ -262,7 +263,7 @@ def generate_hound(directory,step):
 
 # EN: Share skin weights, material assignment and motion export across quadrupeds.
 # RU: Общий расчёт весов, раскраска и экспорт движений четвероногих.
-def export_animal(directory,stem,parts,bones,step,paint):
+def export_animal(directory,stem,parts,bones,step,paint,pose=animal_pose,kinds=("walk","sniff")):
     points,indices = surface(parts,step)
     children = [[j for j,b in enumerate(bones) if b[1] == i] for i in range(len(bones))]
     links = []
@@ -280,11 +281,12 @@ def export_animal(directory,stem,parts,bones,step,paint):
         color = paint(center)
         faces.append((ids,uv,"rgb_"+str(color)))
     write_smd(directory/(stem+".smd"),bones,points,links,faces)
-    for kind in ("walk","sniff"):
+    write_coat_glb(directory/(stem+"-rigged.glb"),bones,points,links,faces)
+    for kind in kinds:
         write_bvh(directory/f"{stem}-{kind}.bvh",bones,2,25,
-                  lambda name,phase: animal_pose(kind,name,phase))
+                  lambda name,phase: pose(kind,name,phase))
         write_smd_motion(directory/f"{stem}-{kind}.smd",bones,2,
-                         lambda name,phase: animal_pose(kind,name,phase))
+                         lambda name,phase: pose(kind,name,phase))
         write_md5anim(directory/f"{stem}-{kind}.md5anim",bones,2,
-                         lambda name,phase: animal_pose(kind,name,phase))
+                         lambda name,phase: pose(kind,name,phase))
     print(stem,len(points),"vertices",len(faces),"triangles",len(bones),"bones",flush=True)

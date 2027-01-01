@@ -19,11 +19,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm","player","movie","font"):
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
-    parser.add_argument("--sample",choices=("woman","cow","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
+    parser.add_argument("--sample",choices=("woman","cow","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
-    parser.add_argument("--clip",choices=("walk","sniff","wave"),default="walk")
+    parser.add_argument("--clip",choices=("walk","hop","sniff","wave"))
     parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
@@ -32,7 +32,9 @@ def main():
                         help="Prefix the input with one hash comment of this many bytes")
     parser.add_argument("--timeout",type=int,default=300)
     args = parser.parse_args()
-    if args.clip != "walk" and args.clip != ("wave" if args.sample.startswith("woman") else "sniff"):
+    primary = "hop" if args.sample == "hare" else "walk"
+    args.clip = args.clip or primary
+    if args.clip not in (primary,"wave" if args.sample.startswith("woman") else "sniff"):
         parser.error("this model has no such clip")
     os.environ.setdefault("SDL_VIDEODRIVER","dummy")
     os.environ.setdefault("SDL_AUDIODRIVER","dummy")
@@ -57,8 +59,8 @@ def main():
         mesh = ROOT/"ide/as3/models/woman.smd" if args.sample == "woman" else samples/(args.sample+".smd")
         model = "model.glb" if args.glb else "model.smd"
         if args.glb:
-            if args.pad_bytes or args.sample not in ("woman-detailed","woman-high"):
-                parser.error("--glb requires a generated human and no text padding")
+            if args.pad_bytes or args.sample == "woman":
+                parser.error("--glb requires a generated rig and no text padding")
             mesh = samples/(args.sample+"-rigged.glb")
         if args.pad_bytes:
             if args.pad_bytes < 2:

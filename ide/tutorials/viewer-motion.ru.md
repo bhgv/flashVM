@@ -1,5 +1,7 @@
 # Применение движений BVH, SMD и MD5Anim в просмотрщике 3D
 
+**0.3085.** Откройте `red-fox-rigged.glb`, выберите **Движение… → red-fox-sniff.md5anim → Пуск** и проследите за тремя сегментами хвоста. Для зайца откройте `hare.smd`, затем подключите `hare-hop.smd`. Второй файл содержит только движение. [Генерация примеров](../as3/models/README.ru.md).
+
 Откройте `woman-high-rigged.glb`, затем выберите **Движение… → woman-high-wave.md5anim → Пуск**. [Импорт GLB со скелетом](../../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.ru.md).
 
 **Как проверить MD5Anim (0.3080).** Откройте `basset-hound.smd`, нажмите **Движение…**, выберите `basset-hound-walk.md5anim` и нажмите **Пуск**. Загрузите `basset-hound-sniff.md5anim`, чтобы проверить движения шеи, хвоста и обоих ушей. Для проверки большой сетки создайте [нагрузочный пример](../as3/models/README.ru.md) с ключом `--high` и откройте для `woman-high.smd` движение `woman-high-wave.md5anim`.

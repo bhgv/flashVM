@@ -45,9 +45,9 @@ def bake_texture(triangles,colors):
 
 
 # EN: Serialize a GLB with indexed positions, normals, texture coordinates and embedded
-# PNG. When rigged, include normalized weights, 17 nodes and inverse bind matrices.
+# PNG. When rigged, include normalized weights, joint nodes and inverse bind matrices.
 # RU: Записать GLB с индексами, координатами, нормалями, UV и встроенным PNG.
-# В варианте rigged включить нормированные веса, 17 узлов и обратные bind-матрицы.
+# В варианте rigged включить нормированные веса, узлы костей и обратные bind-матрицы.
 def write_glb(path,bones,points,links,triangles,texture,rigged):
     # EN/RU: Smooth normals share underlying vertex indices / гладкие нормали общие для вершин.
     normals = [[0.,0.,0.] for _ in points]
@@ -132,3 +132,18 @@ def write_glb(path,bones,points,links,triangles,texture,rigged):
     text += b" "*(-len(text)%4)
     path.write_bytes(struct.pack("<4sIII4s",b"glTF",2,28+len(text)+len(data),len(text),b"JSON")+
                      text+struct.pack("<I4s",len(data),b"BIN\0")+data)
+
+
+# EN: Store each coat color at the center of a PNG texel. Keep a single UV
+# per color so only material seams duplicate weighted vertices.
+# RU: Цвет шерсти хранится в центре текселя PNG. Одна UV на цвет позволяет
+# разделять взвешенные вершины только на границах материалов.
+def write_coat_glb(path,bones,points,links,faces):
+    palette = sorted({material for _,_,material in faces})
+    width = len(palette)
+    colors = b"".join(int(material[4:]).to_bytes(3,"big") for material in palette)
+    texture = (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",width,1,8,2,0,0,0))+
+               chunk(b"IDAT",zlib.compress(b"\0"+colors,9))+chunk(b"IEND",b""))
+    uv = {name:[((i+.5)/width,.5)]*3 for i,name in enumerate(palette)}
+    triangles = [(ids,uv[material],material) for ids,_,material in faces]
+    write_glb(path,bones,points,links,triangles,texture,True)
