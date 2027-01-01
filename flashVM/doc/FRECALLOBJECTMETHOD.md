@@ -1,5 +1,26 @@
 # FRECallObjectMethod
 
+**ColorTransform.concat** takes one local ColorTransform token and returns a null token. Both sets of channels are read before any write, even for self-concatenation. For each channel the receiver gets `offset + multiplier * otherOffset` and `multiplier * otherMultiplier`. The method requires the original native prototype. Unrelated methods such as toString remain unavailable. This C fragment runs within an active owner callback with a valid bitmap and rectangle. It sets the RGB color while retaining alpha.
+
+```c
+#include "flashvm/fre_values.h"
+
+static FREResult paint(FREObject bitmap, FREObject rectangle)
+{
+    FREObject args[2], rgb;
+    FREResult r;
+    args[0] = rectangle;
+    r = FRENewObject((const uint8_t *)"ColorTransform", 0, 0, &args[1], 0);
+    if (r == FRE_OK)
+        r = FRENewObjectFromUint32(0x123456U, &rgb);
+    if (r == FRE_OK)
+        r = FRESetObjectProperty(args[1], (const uint8_t *)"color", rgb, 0);
+    if (r != FRE_OK)
+        return r;
+    return FRECallObjectMethod(bitmap, (const uint8_t *)"colorTransform", 2, args, 0, 0);
+}
+```
+
 [Русский](FRECALLOBJECTMETHOD.ru.md) · [FRE adapter](FRE_ADAPTER.md) · [Constructor](FRENEWOBJECT.md) · [Native properties](FREGETOBJECTPROPERTY.md)
 
 The FlashVM FRE source adapter provides a deliberately restricted method dispatcher from the current owner-local FRE callback. It does not execute guest code.

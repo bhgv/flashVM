@@ -17,6 +17,14 @@ namespace fvm_fre
 struct Frame;
 
 
+/* [GC:] EN: Borrow the installed class after verifying both prototype
+ * links and its expected native constructor. See fre_construct.cpp.
+ * RU: Заимствовать установленный класс после сверки конструктора
+ * и обеих ссылок прототипа. См. fre_construct.cpp. */
+FVM_Object *geometry_class(Frame &frame, const char *name, int kind, unsigned long callback);
+
+
+
 /* [GC:] EN: Publish two or four trusted numeric coordinates as a new
  * local Point or Rectangle. Validate the installed class and reserve
  * all field and root cells before allocation. Leave out unchanged on error.
@@ -59,6 +67,25 @@ inline bool color_argument(FVM_Context *owner, const FVM_Value &value)
     return owner && value.type == FVM_VALUE_OBJECT && value.object && !value.object->metatable &&
         value.object->resource_kind == FVM_RESOURCE_COLOR_TRANSFORM &&
         fvm_color_transform_values(owner, value.object, channels);
+}
+
+
+/* [GC:] EN: Borrow only an installed ColorTransform prototype with an
+ * unshadowed name. Check the exact native descriptor separately.
+ * RU: Заимствовать только установленный прототип ColorTransform, если
+ * имя не затенено. Сверить встроенный дескриптор отдельно. */
+inline const FVM_Object *color_prototype(Frame &frame, const FVM_Object &object, const char *name)
+{
+    const FVM_Object *base = object.prototype;
+    if (!base || object.properties.get(name) || object.watchers.get_entry(name) ||
+        object.accessors.get_entry(name) || object.methods.find(name) != object.methods.end() ||
+        base->properties.get(name) || base->watchers.get_entry(name))
+    {
+        return 0;
+    }
+    const FVM_Object *klass = geometry_class(frame, "flash.geom.ColorTransform",
+        FVM_RESOURCE_COLOR_TRANSFORM_CLASS, 1300U);
+    return klass && klass->properties.get("prototype")->object == base ? base : 0;
 }
 
 

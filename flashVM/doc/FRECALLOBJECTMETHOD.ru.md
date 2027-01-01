@@ -1,5 +1,26 @@
 # FRECallObjectMethod
 
+**ColorTransform.concat** принимает один локальный токен ColorTransform и возвращает токен null. До записи считываются оба набора каналов, в том числе при передаче самого объекта. Для каждого канала получатель сохраняет `offset + multiplier * otherOffset` и `multiplier * otherMultiplier`. Требуется исходный встроенный прототип. Другие методы, включая toString, пока недоступны. Этот фрагмент C выполняется внутри обработчика владельца с действующими токенами растра и прямоугольника. Он задаёт RGB и сохраняет альфу.
+
+```c
+#include "flashvm/fre_values.h"
+
+static FREResult paint(FREObject bitmap, FREObject rectangle)
+{
+    FREObject args[2], rgb;
+    FREResult r;
+    args[0] = rectangle;
+    r = FRENewObject((const uint8_t *)"ColorTransform", 0, 0, &args[1], 0);
+    if (r == FRE_OK)
+        r = FRENewObjectFromUint32(0x123456U, &rgb);
+    if (r == FRE_OK)
+        r = FRESetObjectProperty(args[1], (const uint8_t *)"color", rgb, 0);
+    if (r != FRE_OK)
+        return r;
+    return FRECallObjectMethod(bitmap, (const uint8_t *)"colorTransform", 2, args, 0, 0);
+}
+```
+
 [English](FRECALLOBJECTMETHOD.md) · [Адаптер FRE](FRE_ADAPTER.ru.md) · [Конструктор](FRENEWOBJECT.ru.md) · [Встроенные свойства](FREGETOBJECTPROPERTY.ru.md)
 
 Адаптер FRE FlashVM предоставляет намеренно ограниченный диспетчер методов из текущего локального обработчика FRE владельца. Он не исполняет код гостя.

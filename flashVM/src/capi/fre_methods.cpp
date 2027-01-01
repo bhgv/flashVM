@@ -349,6 +349,9 @@ bool direct_method(const FVM_Object &object, const char *name)
         !object.accessors.get_entry(name) && !object.watchers.get_entry(name) &&
         object.methods.find(name) == object.methods.end();
 }
+
+
+#include "fre_color_method.inc"
 }
 
 
@@ -376,7 +379,9 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         return FRE_INVALID_OBJECT;
     }
     ByteArray *bytes = fvm_avm2::byte_array(frame->owner,*entry);
-    if (!bytes && !fvm_fre::bitmap_argument(frame->owner,*entry))
+    const bool color = entry->type == FVM_VALUE_OBJECT && entry->object &&
+        entry->object->resource_kind == FVM_RESOURCE_COLOR_TRANSFORM;
+    if (!bytes && !color && !fvm_fre::bitmap_argument(frame->owner,*entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -396,6 +401,11 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     }
     try
     {
+        if (color)
+        {
+            return fvm_fre::color_argument(frame->owner, *entry) ?
+                color_method(*frame,*entry->object,name,argc,argv,out) : FRE_TYPE_MISMATCH;
+        }
         if (!bytes)
         {
             return fvm_fre::bitmap_method(*frame,*entry,name,argc,argv,out);

@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3081 · R55.** [Native ColorTransform properties](../flashVM/doc/FREGETOBJECTPROPERTY.md). Read or set eight RGBA fields and packed color from a local extension, then compose with concat and apply the result to BitmapData.
+
 **0.3080 · IDE.** [MD5Anim clips for SMD rigs](../ide/tutorials/viewer-motion.md). Load sparse version 10 tracks with the shared Motion dialog. The offline generator adds a basset hound and two MD5Anim clips for each of six skeletons.
 
 **0.3079 · R55.** [BitmapData.colorTransform from FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md). Construct a local ColorTransform and apply it through the shared AVM2 pixel operation.

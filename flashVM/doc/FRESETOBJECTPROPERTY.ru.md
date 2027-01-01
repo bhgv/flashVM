@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+[ColorTransform](FRENEWOBJECT.ru.md) открывает четыре множителя `redMultiplier`, `greenMultiplier`, `blueMultiplier`, `alphaMultiplier` и четыре смещения `redOffset`, `greenOffset`, `blueOffset`, `alphaOffset`. Поле AS3 `color` возвращает упакованный RGB. При записи младшие 24 бита задают смещения RGB, множители RGB обнуляются, оба параметра альфы сохраняются. Передавайте токены конечных чисел Number. Адаптер сверяет обе встроенные функции доступа, отклоняет затенённые имена и скрывает внутреннее имя `rgb`. См. [композицию и пример для растра](FRECALLOBJECTMETHOD.ru.md) и [тесты](../tests/fre_bitmap_color.inc).
+
 [Point и Rectangle](FRENEWOBJECT.ru.md) имеют тип FRE_TYPE_OBJECT. Доступны собственные конечные координаты x и y, а у Rectangle также width и height. Геттеры, сеттеры и наблюдатели не вызываются.
 
 [Доступ FRE к пикселям BitmapData](FRECALLOBJECTMETHOD.ru.md). Для FRE_TYPE_BITMAPDATA доступны width и height в пикселях и логическое transparent. Запись возвращает FRE_READ_ONLY. Освобождённый растр и захваченное представление дают FRE_ILLEGAL_STATE.

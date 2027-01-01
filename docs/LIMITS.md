@@ -1,5 +1,7 @@
 # Component limit register
 
+[Native color fields](../flashVM/doc/FREGETOBJECTPROPERTY.md) accept finite Number tokens only. Each read consumes one local token. The packed color setter leaves alpha unchanged. The [concat method](../flashVM/src/capi/fre_color_method.inc) accepts one local transform and charges eight work units before mutation.
+
 [ColorTransform in FRE](../flashVM/src/capi/fre_color_construct.inc) takes up to eight finite Numbers. The 11 FVM_Value budget covers eight channels, the private state edge, token and root. [Exact and one-byte-short checks](../flashVM/tests/fre_bitmap_color.inc).
 
 The [SMD point index](../flashVM/src/avm2/bitmap_smd_index.hpp) uses up to 65536 temporary four-byte slots during import. A collision replaces the candidate and preserves the original points. Slot count does not limit mesh size. [Single-slot test](../flashVM/tests/avm2_viewer_rig.cpp).

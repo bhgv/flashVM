@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+[ColorTransform](FRENEWOBJECT.md) exposes the four `redMultiplier`, `greenMultiplier`, `blueMultiplier`, `alphaMultiplier` values and `redOffset`, `greenOffset`, `blueOffset`, `alphaOffset`. The AS3 field `color` reads packed RGB. Writing it takes the low 24 bits, zeroes the RGB multipliers and sets the three RGB offsets. Both alpha fields survive. Use finite Number tokens. The adapter checks the native getter and setter identities, rejects shadowed names and hides the internal alias `rgb`. See [composition and bitmap example](FRECALLOBJECTMETHOD.md) and [tests](../tests/fre_bitmap_color.inc).
+
 [Point and Rectangle](FRENEWOBJECT.md) report FRE_TYPE_OBJECT. Only finite own coordinates x and y, plus width and height on Rectangle, are accessible. No getters, setters or watchers run.
 
 [FRE pixel access for BitmapData](FRECALLOBJECTMETHOD.md). FRE_TYPE_BITMAPDATA exposes width and height in pixels and Boolean transparent. Writes return FRE_READ_ONLY. Disposed bitmaps and outstanding acquisitions give FRE_ILLEGAL_STATE.

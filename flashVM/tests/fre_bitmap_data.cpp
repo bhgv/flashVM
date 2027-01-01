@@ -15,6 +15,7 @@
 #include "flashvm/fre.h"
 #include "flashvm/function.h"
 #include "flashvm/jit.h"
+#include "flashvm/property.h"
 #include "flashvm/stage.h"
 #include <cstdio>
 

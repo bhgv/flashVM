@@ -46,7 +46,8 @@ using fvm_fre::Frame;
 struct Property
 {
     FVM_Object *object; /* Borrowed frame-owned object / Объект кадра. */
-    FVM_Value scalar; /* Native bitmap property / Встроенное свойство bitmap. */
+    FVM_Value scalar; /* Built-in scalar / Встроенное числовое или логическое поле. */
+    FVM_NativeFunction color; /* Trusted private channel / Встроенная функция канала. */
     fvm_avm2::ByteArray *bytes; /* Trusted byte storage, or null / Буфер либо null. */
     fvm_detail::string key; /* Bounded UTF-8 canonical name / Ограниченное имя UTF-8. */
     unsigned long index; /* Parsed numeric key / Числовой ключ. */
@@ -55,10 +56,77 @@ struct Property
 
 
     /* EN: Initialize an unpublished selection. RU: Начать выбор ячейки. */
-    Property() : object(0), bytes(0), index(0), indexed(false), value(0)
+    Property() : object(0), color(0), bytes(0), index(0), indexed(false), value(0)
     {
     }
 };
+
+
+/* [GC:] EN: Map AS3 color to the native rgb accessor. Check both the
+ * visible name and its storage alias before accepting the callback pair.
+ * RU: Поле AS3 color соответствует встроенному rgb. До выбора пары
+ * функций проверить видимое имя и его внутреннее соответствие. */
+FREResult color_property(Frame &frame, FVM_Object &object, bool write, Property &out)
+{
+    static const char *const fields[] = {"redMultiplier","greenMultiplier","blueMultiplier",
+        "alphaMultiplier","redOffset","greenOffset","blueOffset","alphaOffset","color"};
+    unsigned i = 0;
+    while (i < 9 && out.key != fields[i])
+    {
+        ++i;
+    }
+    if (i == 9)
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    const FVM_Object *base = fvm_fre::color_prototype(frame, object, fields[i]);
+    const char *native = i == 8 ? "rgb" : fields[i];
+    if (!base || base->methods.find(fields[i]) != base->methods.end() ||
+        (i == 8 && (base->accessors.get_entry("color") ||
+            !fvm_fre::color_prototype(frame, object, native) ||
+            base->methods.find(native) != base->methods.end())) || !base->accessors.get_entry(native))
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    const FVM_AccessorEntry &pair = base->accessors.get_entry(native)->second;
+    if (pair.userdata || pair.root ||
+        pair.getter != fvm_color_transform_callback_from_id(i == 8 ? 1303U : 1310U+i) ||
+        pair.setter != fvm_color_transform_callback_from_id(i == 8 ? 1304U : 1320U+i))
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    if (write && ((base->attributes.get_entry(native) &&
+                   (base->attributes.get_entry(native)->second & FVM_PROPERTY_READ_ONLY)) ||
+                  (object.attributes.get_entry(out.key) &&
+                   (object.attributes.get_entry(out.key)->second & FVM_PROPERTY_READ_ONLY))))
+    {
+        return FRE_READ_ONLY;
+    }
+    out.color = write ? pair.setter : pair.getter;
+    out.object = &object;
+    return FRE_OK;
+}
+
+
+/* [GC:] EN: Use only verified native accessors on the rooted receiver.
+ * No object coercion. Charge work before touching the private channels.
+ * RU: Запустить только проверенную встроенную функцию на удерживаемом
+ * объекте. До изменения учесть работу. Не преобразовывать объекты. */
+FREResult access_color(Frame &frame, Property &property, const FVM_Value *input)
+{
+    if (input && (input->metatable || !fvm_fre::coordinate_value(*input)))
+    {
+        return FRE_TYPE_MISMATCH;
+    }
+    FVM_ExecutionWorkScope work(frame.owner);
+    if (work.step() != FVM_OK)
+    {
+        return FRE_ILLEGAL_STATE;
+    }
+    const FVM_Result result = property.color(frame.owner, property.object,
+        input ? 1U : 0U, input, &property.scalar, 0);
+    return fvm_fre_collections::result(result);
+}
 
 
 /* [GC:] EN: Validate callback, token and exact own data name. An unsupported
@@ -88,7 +156,8 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     out.bytes = fvm_avm2::byte_array(frame->owner, *entry);
     const bool bitmap = fvm_fre::bitmap_argument(frame->owner, *entry);
     const unsigned coordinates = fvm_fre::geometry_fields(frame->owner, *entry);
-    if (!out.bytes && !bitmap && !coordinates && !fvm_fre::plain_argument(frame->owner, *entry))
+    const bool color = fvm_fre::color_argument(frame->owner, *entry);
+    if (!out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -116,6 +185,11 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     {
         out.value = &out.scalar;
         return fvm_fre::bitmap_property(*entry,out.key.c_str(),write,out.scalar);
+    }
+    if (color)
+    {
+        out.value = &out.scalar;
+        return color_property(*frame, *entry->object, write, out);
     }
     if (coordinates)
     {
@@ -181,6 +255,14 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
         {
             return fvm_fre::read_byte_property(*fvm_fre::current, *property.bytes, property.key.c_str(), value);
         }
+        if (property.color)
+        {
+            const FREResult read = access_color(*fvm_fre::current, property, 0);
+            if (read != FRE_OK)
+            {
+                return read;
+            }
+        }
         return property.value->type == FVM_VALUE_UNDEFINED ?
             fvm_fre_collections::missing(value) : fvm_fre::current->store(*property.value, value, true);
     }
@@ -213,6 +295,10 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         if (property.bytes)
         {
             return fvm_fre::write_byte_property(frame, *property.bytes, property.key.c_str(), *entry);
+        }
+        if (property.color)
+        {
+            return access_color(frame, property, entry);
         }
         if ((property.object->resource_kind == FVM_RESOURCE_POINT ||
              property.object->resource_kind == FVM_RESOURCE_RECTANGLE) && !fvm_fre::coordinate_value(*entry))

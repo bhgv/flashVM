@@ -243,10 +243,10 @@ FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 
 
 /* [GC:] EN: Read an existing own public data property of an admitted local
- * Object, direct Point or Rectangle coordinate, or native ByteArray or BitmapData property. propertyName is UTF-8 with NUL; value is required.
+ * Object, direct Point or Rectangle coordinate, or native ColorTransform, ByteArray or BitmapData property. propertyName is UTF-8 with NUL; value is required.
  * No guest dispatch. Leave thrownException (optional) and
  * failure outputs unchanged. Extracted object tokens are rooted until return.
- * RU: Прочитать собственное открытое свойство Object, координату Point или Rectangle либо свойство ByteArray или BitmapData.
+ * RU: Прочитать собственное открытое свойство Object, координату Point или Rectangle либо свойство ColorTransform, ByteArray или BitmapData.
  * propertyName — UTF-8 с нулём, value обязателен. Без вызова кода гостя.
  * thrownException (необязательный) и выходы при
  * отказе не менять. Извлечённые объекты удерживаются до возврата. */
@@ -255,23 +255,23 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 
 
 /* [GC:] EN: Replace an existing writable own data property of object with a
- * current local value, finite coordinate or supported ByteArray field. No coercion, accessor or watcher execution.
+ * current local value, finite coordinate, ColorTransform number or supported ByteArray field. No guest code.
  * Optional thrownException is never written by this subset. Owner callback.
  * RU: Заменить существующее собственное записываемое свойство object
- * действующим локальным value, задать конечную координату или поле ByteArray. Без преобразования, вызова
- * accessors и watchers. Необязательный thrownException не меняется.
+ * действующим локальным value, задать конечную координату, число ColorTransform или поле ByteArray.
+ * Без вызова кода гостя. Необязательный thrownException не меняется.
  * Обработчик владельца. */
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
-/* [GC:] EN: Call an admitted native ByteArray or BitmapData method on a
+/* [GC:] EN: Call an admitted native ByteArray, ColorTransform or BitmapData method on a
  * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
  * are current callback tokens. No guest code or coercion. result is
  * optional. BitmapData.clone, getPixels and getColorBoundsRect return a
  * rooted BitmapData, ByteArray and Rectangle respectively. Writes, codecs and byte transfers
  * return a null token. On refusal neither output nor
  * cursor/data changes; thrownException is never written by this subset.
- * RU: Вызвать встроенный метод ByteArray или метод
+ * RU: Вызвать встроенный метод ByteArray, ColorTransform или метод
  * локального BitmapData. Точное имя UTF-8 methodName с нулём, argc/argv —
  * токены текущего вызова. Без кода гостя и преобразований. result
  * необязателен. BitmapData.clone, getPixels и getColorBoundsRect возвращают

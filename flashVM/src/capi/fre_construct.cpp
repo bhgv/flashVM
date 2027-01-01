@@ -53,7 +53,7 @@ FVM_Result new_private_bytes(Frame &frame, FVM_ExecutionWorkScope &work, FVM_Val
  * native callback ID before allocation. No authored field lookup.
  * RU: До выделения памяти проверить обе связи класса и номер встроенной
  * функции. Не обращаться к пользовательским свойствам. */
-static FVM_Object *geometry_class(Frame &frame, const char *name, int kind, unsigned long callback)
+FVM_Object *geometry_class(Frame &frame, const char *name, int kind, unsigned long callback)
 {
     const fvm_detail::map<fvm_detail::string,FVM_NativeEntry>::const_iterator found = frame.owner->constructors.find(name);
     const FVM_NativeEntry *entry = found == frame.owner->constructors.end() ? 0 : &found->second;

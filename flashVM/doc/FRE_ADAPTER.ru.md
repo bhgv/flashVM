@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+[ColorTransform](FRENEWOBJECT.ru.md) поддерживает [чтение](FREGETOBJECTPROPERTY.ru.md), [запись](FRESETOBJECTPROPERTY.ru.md), [concat и применение к растру](FRECALLOBJECTMETHOD.ru.md). Адаптер сверяет встроенные функции в текущем локальном обработчике.
+
 **0.3029 · R55.** [Поиск границ цвета в BitmapData через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). Метод getColorBoundsRect возвращает независимый Rectangle.
 
 **0.3024 · R55.** [Обмен пикселями BitmapData и ByteArray через FRE](FRECALLOBJECTMETHOD.ru.md#bitmapdata). getPixels и setPixels используют общий с AVM2 код ARGB.
@@ -55,7 +57,7 @@ cmake --build . --target flashvm_tests_fre_example
 | Array / Vector | [FREGetArrayLength](FREGETARRAYLENGTH.ru.md), [FREGetArrayElementAt](FREGETARRAYELEMENTAT.ru.md) | Из AVM2 |
 | Object | [FREGetObjectProperty](FREGETOBJECTPROPERTY.ru.md), [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) | Из AVM2 |
 
-У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Функции Double, Bool и UTF-8 требуют точного соответствия типа. Объекты, кроме обычного Object, Point, Rectangle, Array, Vector, ByteArray и BitmapData, а также undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
+У строк байтовая длина FRE **включает** конечный ноль. Встроенные нули сохраняются. Функции Double, Bool и UTF-8 требуют точного соответствия типа. Объекты, кроме обычного Object, Point, Rectangle, ColorTransform, Array, Vector, ByteArray и BitmapData, а также undefined и одиночные суррогаты на входе дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) до вызова обработчика.
 
 [Контекст](../src/capi/fre_context.cpp) допускает до 4096 уникальных функций, имя или тип занимает до 1024 байтов UTF-8 без завершающего нуля. [Хранилище значений](../src/capi/fre_values.cpp) ограничивает вызов 64 МиБ либо меньшим ненулевым memory_limit_bytes. Учитываются массив argc × sizeof(FREObject), sizeof([FVM_Value](../include/flashvm/value.h#L26)) на каждый ненулевой токен и копии строк с конечным нулём. Это лимит полезных данных без накладных расходов контейнеров. Токены контекстов и значений выдаются из одного счётчика до UINTPTR_MAX без повторений.
 
@@ -68,7 +70,7 @@ cmake --build . --target flashvm_tests_fre_example
 
 [FRESetContextActionScriptData](FRESETCONTEXTACTIONSCRIPTDATA.ru.md) · [FREGetContextActionScriptData](FREGETCONTEXTACTIONSCRIPTDATA.ru.md)
 
-С v0.2972 контекст хранит копию одного примитива или отдельное закрепление GC для допущенного локального Object, Point, Rectangle, Array, Vector, ByteArray, BitmapData. Каждый вызов получает свежий токен, чтение объекта создаёт ещё один корень текущего кадра. Объект не копируется и сохраняет идентичность. Начальное значение null, передача NULL очищает слот. При уничтожении VM объектный слот становится null до отсоединённого финализатора; примитивы остаются доступны. Нативный указатель независим. Никогда не сохраняйте сам FREObject. Установка объекта расходует sizeof([FVM_Value](../include/flashvm/value.h#L26)), чтение — два sizeof([FVM_Value](../include/flashvm/value.h#L26)); копии строк учитывают байты с нулём. Каждый инициализатор и финализатор имеет отдельный бюджет. При отказе прежний слот сохраняется. [Проверки объектов](../tests/fre_properties.cpp) включают два независимых закрепления, отказ бюджета, явный GC и отсоединение.
+С v0.2972 контекст хранит копию одного примитива или отдельное закрепление GC для допущенного локального Object, Point, Rectangle, ColorTransform, Array, Vector, ByteArray, BitmapData. Каждый вызов получает свежий токен, чтение объекта создаёт ещё один корень текущего кадра. Объект не копируется и сохраняет идентичность. Начальное значение null, передача NULL очищает слот. При уничтожении VM объектный слот становится null до отсоединённого финализатора; примитивы остаются доступны. Нативный указатель независим. Никогда не сохраняйте сам FREObject. Установка объекта расходует sizeof([FVM_Value](../include/flashvm/value.h#L26)), чтение — два sizeof([FVM_Value](../include/flashvm/value.h#L26)); копии строк учитывают байты с нулём. Каждый инициализатор и финализатор имеет отдельный бюджет. При отказе прежний слот сохраняется. [Проверки объектов](../tests/fre_properties.cpp) включают два независимых закрепления, отказ бюджета, явный GC и отсоединение.
 
 [UTF-8, GC, rollback](../tests/fre_script_data.cpp) · [API](../src/capi/fre_script_data.cpp).
 

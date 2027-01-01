@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+**0.3081 · R55.** [Свойства ColorTransform в FRE](../flashVM/doc/FREGETOBJECTPROPERTY.ru.md). Локальное расширение может читать и менять восемь полей RGBA и упакованный цвет, объединять преобразования через concat и применять их к BitmapData.
+
 **0.3080 · IDE.** [Клипы MD5Anim для скелетов SMD](../ide/tutorials/viewer-motion.ru.md). Общий диалог «Движение…» открывает разреженные дорожки версии 10. Генератор добавляет бассета и по два клипа MD5Anim для каждого из шести скелетов.
 
 **0.3079 · R55.** [BitmapData.colorTransform из FRE](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md). Расширение может создать локальный ColorTransform и применить его к области растра тем же кодом, что и AVM2.
