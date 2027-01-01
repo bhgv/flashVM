@@ -24,6 +24,7 @@
 #include <cmath>
 
 #include "fre_date.inc"
+#include "fre_spatial.inc"
 
 namespace fvm_fre
 {
@@ -424,6 +425,10 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
+        if (kind == Vector3D)
+        {
+            return fvm_fre::construct_spatial(*frame, work, argc, argv, object);
+        }
         if (kind == Date)
         {
             return fvm_fre::construct_date(*frame, work, argc, argv, object);

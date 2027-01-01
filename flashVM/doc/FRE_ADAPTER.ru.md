@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3122.** [Vector3D](FRECALLOBJECTMETHOD.ru.md#vector3d) имеет тип FRE_TYPE_OBJECT. Расширение может изменять x, y, z и w конечными Number. Свойства length и lengthSquared доступны только для чтения.
+
 **0.3121 · Date.** [FRENewObject](FRENEWOBJECT.ru.md) создаёт встроенные даты. Объекты Date из AMF0 и AMF3 поддерживают тот же набор методов [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#date).
 
 **0.3119.** В локальном частном ByteArray с objectEncoding 0 доступны чтение и запись [AMF0](FRECALLOBJECTMETHOD.ru.md#данные-amf0).

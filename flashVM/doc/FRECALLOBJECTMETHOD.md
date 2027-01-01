@@ -48,6 +48,30 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
 
 Link with `flashvm`. A ByteArray target must be a complete native ByteArray in the current live owner, not shared, subscribed as domainMemory, or a partial URLStream buffer. The case-sensitive UTF-8 method name is NUL-terminated (1–1024 bytes excluding NUL). Alternate own descriptors, prototypes or metatables are not dispatched.
 
+## Vector3D
+
+[FRENewObject](FRENEWOBJECT.md) creates flash.geom.Vector3D. An FRE callback may also receive the owner's native AVM2 vector. Tokens expire at callback exit. Addition and subtraction produce w=0, cross products produce w=1 and in-place operations preserve w. Dot products and lengths use x, y and z.
+
+| Call | Result |
+| --- | --- |
+| clone(), add(v), subtract(v), crossProduct(v) | Independent Vector3D |
+| dotProduct(v) | Number |
+| equals(v[, allFour]), nearEquals(v, tolerance[, allFour]) | Boolean. allFour defaults to false |
+| normalize() | Original length. A nonzero vector becomes a unit vector |
+| incrementBy(v), decrementBy(v), negate(), scaleBy(factor), project() | In-place update with a null token |
+
+Scale and tolerance require finite Numbers. The flag must be Boolean. project() divides spatial coordinates by w using AVM2 rules, including division by zero. Computation uses a copy. A failed result reservation leaves the input to normalize() unchanged. Compute a normal from edge vectors a and b as follows
+
+~~~c
+FREObject normal, length;
+FREResult status = FRECallObjectMethod(a, (const uint8_t *)"crossProduct", 1, &b, &normal, 0);
+if (status == FRE_OK) {
+    status = FRECallObjectMethod(normal, (const uint8_t *)"normalize", 0, 0, &length, 0);
+}
+~~~
+
+See the [adapter tests](../tests/fre_method_spatial.inc) and [shared evaluator](../src/avm2/vector3d.cpp).
+
 ## Date
 
 [FRENewObject](FRENEWOBJECT.md) and readObject() with objectEncoding 0 or 3 return a FRE_TYPE_OBJECT token. getTime() and valueOf() return UTC milliseconds, as does the time property. setTime(ms) replaces the time. For property access use the names below. For UTC append UTC to the property (monthUTC) or insert UTC after get/set (getUTCMonth, setUTCMonth).

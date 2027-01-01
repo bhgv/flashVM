@@ -159,7 +159,8 @@ struct Frame
         }
         else if (input.type == FVM_VALUE_OBJECT && owner && (byte_argument(owner, input) || bitmap_argument(owner, input) ||
             collection_type(owner, input) != FRE_TYPE_OBJECT || plain_argument(owner, input) || date_argument(owner, input) ||
-            geometry_fields(owner, input) || color_argument(owner, input) || matrix_argument(owner, input)))
+            geometry_fields(owner, input) || color_argument(owner, input) || matrix_argument(owner, input) ||
+            spatial_argument(owner, input)))
         {
             value = input;
         }

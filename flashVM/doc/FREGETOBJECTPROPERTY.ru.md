@@ -1,5 +1,7 @@
 # FREGetObjectProperty
 
+**0.3122.** [Vector3D](FRECALLOBJECTMETHOD.ru.md#vector3d) имеет тип FRE_TYPE_OBJECT. Расширение может изменять x, y, z и w конечными Number. Свойства length и lengthSquared доступны только для чтения.
+
 **0.3121 · Date.** Чтение числовых полей встроенной даты. Список полей и ограничения см. в [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#date).
 
 **0.3115 · Обычный Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.

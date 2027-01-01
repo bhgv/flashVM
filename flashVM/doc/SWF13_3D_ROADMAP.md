@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3122 · R55.** [Spatial vectors in native extensions](FRECALLOBJECTMETHOD.md). FRE and AVM2 now evaluate the same 13 numeric Vector3D methods.
+
 **0.3121 · R55.** [Date in native extensions](FRENEWOBJECT.md). Construct a Date, read and change local or UTC fields and exchange timestamps through AMF0 and AMF3.
 
 **0.3120 · IDE.** [Manta ray and hawksbill](../../ide/as3/models/README.md). Open self-contained glTF models, play embedded motion or attach both clips to a matching SMD rig.

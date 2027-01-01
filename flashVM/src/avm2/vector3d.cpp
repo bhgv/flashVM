@@ -336,39 +336,73 @@ FVM_Result Vector3DOperation::method(FVM_Object *vector, const FVM_Value &key, s
     {
         return describe(context, a, out);
     }
-    if (core_name(key, "clone"))
+    bool all = false;
+    if ((approximate || core_name(key, "equals")) && count == method->maximum)
+    {
+        FVM_Value flag = args[count - 1];
+        const FVM_Result status = coerce(context, flag, BooleanType);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        all = flag.boolean != 0;
+    }
+    const Vector3DResult result = vector3d_evaluate(key, a, b, scalar, all, out);
+    if (result == Vector3DFresh)
     {
         return new_vector3d_value(context, a, out);
     }
+    if (result == Vector3DUpdate)
+    {
+        assign(*vector, a);
+    }
+    return FVM_OK;
+}
+
+
+/* EN/RU: See vector3d.hpp. / См. vector3d.hpp. */
+FVM_Result vector3d_signature(const FVM_Value &key, size_t count)
+{
+    const Signature *method = signature(key, false);
+    if (!method || core_name(key, "toString"))
+    {
+        return FVM_NOT_FOUND;
+    }
+    return count < method->minimum || count > method->maximum ? FVM_INVALID_ARGUMENT : FVM_OK;
+}
+
+
+/* EN/RU: See vector3d.hpp. / См. vector3d.hpp. */
+Vector3DResult vector3d_evaluate(const FVM_Value &key, Vector3DData &a, const Vector3DData &b,
+    double scalar, bool all, FVM_Value &out)
+{
+    const bool approximate = core_name(key, "nearEquals");
+    const bool scale = core_name(key, "scaleBy");
     if (core_name(key, "dotProduct"))
     {
         fvm_value_number(&out, a.dot(b));
-        return FVM_OK;
-    }
-    if (core_name(key, "crossProduct"))
-    {
-        return new_vector3d_value(context, a.cross(b), out);
+        return Vector3DScalar;
     }
     if (approximate || core_name(key, "equals"))
     {
-        bool all = false;
-        if (count == method->maximum)
-        {
-            FVM_Value flag = args[count - 1];
-            const FVM_Result status = coerce(context, flag, BooleanType);
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            all = flag.boolean != 0;
-        }
         fvm_value_boolean(&out, approximate ? a.near_equals(b, scalar, all) : a.equals(b, all));
-        return FVM_OK;
+        return Vector3DScalar;
+    }
+    if (core_name(key, "clone"))
+    {
+        return Vector3DFresh;
+    }
+    if (core_name(key, "crossProduct"))
+    {
+        a = a.cross(b);
+        return Vector3DFresh;
     }
     if (core_name(key, "add") || core_name(key, "subtract"))
     {
-        return new_vector3d_value(context, core_name(key, "add") ? a.add(b) : a.subtract(b), out);
+        a = core_name(key, "add") ? a.add(b) : a.subtract(b);
+        return Vector3DFresh;
     }
+    fvm_value_undefined(&out);
     if (core_name(key, "normalize"))
     {
         fvm_value_number(&out, a.normalize());
@@ -387,7 +421,6 @@ FVM_Result Vector3DOperation::method(FVM_Object *vector, const FVM_Value &key, s
         a = core_name(key, "incrementBy") ? a.add(b) : a.subtract(b);
         a.w = w;
     }
-    assign(*vector, a);
-    return FVM_OK;
+    return Vector3DUpdate;
 }
 }

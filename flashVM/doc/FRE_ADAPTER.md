@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3122.** [Vector3D](FRECALLOBJECTMETHOD.md#vector3d) reports FRE_TYPE_OBJECT. Extensions can write finite Numbers to x, y, z and w. The length and lengthSquared properties are read-only.
+
 **0.3121 · Date.** [FRENewObject](FRENEWOBJECT.md) creates native dates. AMF0 and AMF3 dates support the same numeric operations through [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#date).
 
 **0.3119.** Read and write [AMF0 records](FRECALLOBJECTMETHOD.md#amf0-data) in a private local ByteArray with objectEncoding 0.

@@ -4,13 +4,13 @@
  */
 
 
-/* EN: Read one named property from date and compare it as Number to expected.
- * RU: Прочитать свойство date по имени и сравнить Number с expected. */
-bool date_field(FREObject date, const char *property, double expected)
+/* EN: Read one named property from an object and compare it as Number to expected.
+ * RU: Прочитать свойство объекта по имени и сравнить Number с expected. */
+bool numeric_field(FREObject receiver, const char *property, double expected)
 {
     FREObject out = sentinel();
     double number = 0;
-    CHECK(FREGetObjectProperty(date,name(property),&out,0) == FRE_OK);
+    CHECK(FREGetObjectProperty(receiver,name(property),&out,0) == FRE_OK);
     CHECK(FREGetObjectAsDouble(out,&number) == FRE_OK && number == expected);
     return true;
 }
@@ -29,15 +29,15 @@ bool date_fields()
     CHECK(FREGetObjectType(date,&type) == FRE_OK && type == FRE_TYPE_OBJECT);
     CHECK(FRENewObjectFromDouble(0,&args[0]) == FRE_OK);
     CHECK(FRENewObject(name("Date"),1,args,&date,&exception) == FRE_OK && exception == sentinel());
-    CHECK(date_field(date,"time",0) && date_field(date,"dayUTC",4) && date_field(date,"fullYearUTC",1970));
+    CHECK(numeric_field(date,"time",0) && numeric_field(date,"dayUTC",4) && numeric_field(date,"fullYearUTC",1970));
     CHECK(get(date,"valueOf",0) && get(date,"getUTCDate",1));
     CHECK(FRENewObjectFromDouble(2024,&args[0]) == FRE_OK);
     CHECK(FRENewObjectFromDouble(1,&args[1]) == FRE_OK);
     CHECK(FRENewObjectFromDouble(29,&args[2]) == FRE_OK);
     CHECK(FRENewObject(name("Date"),3,args,&date,0) == FRE_OK);
-    CHECK(date_field(date,"date",29) && get(date,"getMonth",1) && get(date,"getFullYear",2024));
+    CHECK(numeric_field(date,"date",29) && get(date,"getMonth",1) && get(date,"getFullYear",2024));
     CHECK(FRECallObjectMethod(date,name("setUTCFullYear"),3,args,&out,0) == FRE_OK);
-    CHECK(date_field(date,"monthUTC",1) && date_field(date,"dateUTC",29));
+    CHECK(numeric_field(date,"monthUTC",1) && numeric_field(date,"dateUTC",29));
     CHECK(FRENewObjectFromDouble(24,&args[0]) == FRE_OK);
     CHECK(FRENewObjectFromDouble(0,&args[1]) == FRE_OK);
     args[2] = args[1];
@@ -45,7 +45,7 @@ bool date_fields()
     CHECK(FRECallObjectMethod(date,name("setUTCHours"),4,args,&out,0) == FRE_OK);
     double time = 0;
     CHECK(FREGetObjectAsDouble(out,&time) == FRE_OK && time == 1709251200000.0);
-    CHECK(date_field(date,"monthUTC",2) && date_field(date,"dateUTC",1));
+    CHECK(numeric_field(date,"monthUTC",2) && numeric_field(date,"dateUTC",1));
     CHECK(FRESetObjectProperty(date,name("millisecondsUTC"),args[0],0) == FRE_OK);
     CHECK(get(date,"getTime",time+24));
     for (unsigned int encoding = 0; encoding <= 3; encoding += 3)
@@ -56,7 +56,7 @@ bool date_fields()
         CHECK(FRECallObjectMethod(bytes,name("writeObject"),1,&date,0,0) == FRE_OK);
         CHECK(at(bytes,encoding ? 10 : 11) && seek(bytes,0));
         CHECK(FRECallObjectMethod(bytes,name("readObject"),0,0,&out,0) == FRE_OK);
-        CHECK(get(out,"getTime",time+24) && date_field(out,"millisecondsUTC",24));
+        CHECK(get(out,"getTime",time+24) && numeric_field(out,"millisecondsUTC",24));
         CHECK(FRESetObjectProperty(out,name("time"),args[1],0) == FRE_OK);
         CHECK(get(out,"valueOf",0) && get(date,"getTime",time+24));
     }

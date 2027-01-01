@@ -169,8 +169,9 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     const unsigned coordinates = fvm_fre::geometry_fields(frame->owner, *entry);
     const bool color = fvm_fre::color_argument(frame->owner, *entry);
     const bool matrix = fvm_fre::matrix_argument(frame->owner,*entry);
+    const bool spatial = fvm_fre::spatial_argument(frame->owner,*entry);
     const bool date = fvm_fre::date_argument(frame->owner,*entry);
-    if (!date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
+    if (!spatial && !date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -190,7 +191,7 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     {
         return FRE_NO_SUCH_NAME;
     }
-    if (date)
+    if (date || spatial)
     {
         out.object = entry->object;
         return FRE_OK;
@@ -312,6 +313,10 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
         {
             return FRE_INVALID_ARGUMENT;
         }
+        if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D)
+        {
+            return fvm_fre::spatial_member(*fvm_fre::current,*property.object,property.key.c_str(),true,0,0,value);
+        }
         if (property.object && property.object->resource_kind == FVM_RESOURCE_DATE)
         {
             return fvm_fre::date_member(*fvm_fre::current,*property.object,property.key.c_str(),true,0,0,value);
@@ -364,6 +369,10 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         if (!entry)
         {
             return FRE_INVALID_OBJECT;
+        }
+        if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR3D)
+        {
+            return fvm_fre::spatial_member(frame,*property.object,property.key.c_str(),true,1,&value,0);
         }
         if (property.object && property.object->resource_kind == FVM_RESOURCE_DATE)
         {

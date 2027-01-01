@@ -393,8 +393,9 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
         entry->object->resource_kind == FVM_RESOURCE_COLOR_TRANSFORM;
     const unsigned fields_count = fvm_fre::geometry_fields(frame->owner,*entry);
     const bool matrix = fvm_fre::matrix_argument(frame->owner,*entry);
+    const bool spatial = fvm_fre::spatial_argument(frame->owner,*entry);
     const bool date = fvm_fre::date_argument(frame->owner,*entry);
-    if (!date && !matrix && !bytes && !color && !fields_count && !fvm_fre::bitmap_argument(frame->owner,*entry))
+    if (!spatial && !date && !matrix && !bytes && !color && !fields_count && !fvm_fre::bitmap_argument(frame->owner,*entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -414,6 +415,10 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     }
     try
     {
+        if (spatial)
+        {
+            return fvm_fre::spatial_member(*frame,*entry->object,name,false,argc,argv,out);
+        }
         if (date)
         {
             return fvm_fre::date_member(*frame,*entry->object,name,false,argc,argv,out);

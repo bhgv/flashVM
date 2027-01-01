@@ -47,6 +47,31 @@ bool vector3d_member(const FVM_Value &key, bool is_static);
 size_t vector3d_arity(const FVM_Value &key, bool is_static);
 
 
+/* EN: Match an instance name and validate its argument count for a native caller.
+ * RU: Сверить имя метода экземпляра и число аргументов нативного вызова. */
+FVM_Result vector3d_signature(const FVM_Value &key, size_t count);
+
+
+/* EN: Specify how to publish a pure calculation on a local coordinate copy.
+ * RU: Выбор способа публикации вычисления на локальной копии координат. */
+enum Vector3DResult
+{
+    Vector3DScalar, /* Return the scalar / Вернуть скаляр. */
+    Vector3DFresh, /* Construct a new vector / Создать новый вектор. */
+    Vector3DUpdate /* Publish the modified copy / Записать изменённую копию. */
+};
+
+
+/* EN: Evaluate a validated numeric instance method key on a copy a with
+ * optional vector b, scale or tolerance scalar and fourth-coordinate flag.
+ * Store a scalar result in out or undefined for a void update.
+ * RU: Вычислить проверенный числовой метод key на копии a с возможным
+ * вектором b, масштабом или допуском scalar и флагом четвёртой координаты.
+ * Записать в out скаляр либо undefined для изменения без результата. */
+Vector3DResult vector3d_evaluate(const FVM_Value &key, Vector3DData &a, const Vector3DData &b,
+    double scalar, bool all, FVM_Value &out);
+
+
 /* EN: Apply AVM2 argument and exception rules to common spatial operations.
  * RU: Применять правила аргументов и исключений AVM2 к пространственным операциям. */
 class Vector3DOperation

@@ -48,6 +48,30 @@ FREResult FRECallObjectMethod(FREObject object, const uint8_t *methodName,
 
 Линковка с `flashvm`. При работе с байтами нужен полный нативный ByteArray живого владельца, не общий, не подписанный как domainMemory и не частичный буфер URLStream. Имя UTF-8 с конечным нулём (1–1024 байта без нуля), регистр учитывается. Альтернативные собственные дескрипторы, прототипы и метатаблицы не вызываются.
 
+## Vector3D
+
+[FRENewObject](FRENEWOBJECT.ru.md) создаёт объект flash.geom.Vector3D. В обработчике FRE также можно принять вектор AVM2 текущего владельца. Токен действует до завершения вызова. Сложение и вычитание создают вектор с w=0. Векторное произведение устанавливает w=1. Изменение на месте сохраняет w. Скалярное произведение и длина учитывают только x, y, z.
+
+| Вызов | Результат |
+| --- | --- |
+| clone(), add(v), subtract(v), crossProduct(v) | Независимый Vector3D |
+| dotProduct(v) | Number |
+| equals(v[, allFour]), nearEquals(v, tolerance[, allFour]) | Boolean. Флаг allFour по умолчанию ложен |
+| normalize() | Исходная длина. Ненулевой вектор становится единичным |
+| incrementBy(v), decrementBy(v), negate(), scaleBy(factor), project() | Изменение на месте, нулевой токен |
+
+Масштаб и допуск должны быть конечными Number, флаг имеет тип Boolean. project() делит пространственные координаты на w по правилам AVM2, включая деление на ноль. Вычисление идёт на копии. При нехватке памяти для результата normalize() сохраняет исходные поля. Пример вычисления нормали по двум векторам ребра a и b
+
+~~~c
+FREObject normal, length;
+FREResult status = FRECallObjectMethod(a, (const uint8_t *)"crossProduct", 1, &b, &normal, 0);
+if (status == FRE_OK) {
+    status = FRECallObjectMethod(normal, (const uint8_t *)"normalize", 0, 0, &length, 0);
+}
+~~~
+
+См. [проверки адаптера](../tests/fre_method_spatial.inc) и [общие вычисления](../src/avm2/vector3d.cpp).
+
 ## Date
 
 [FRENewObject](FRENEWOBJECT.ru.md) и readObject() при objectEncoding 0 или 3 дают токен FRE_TYPE_OBJECT. Вызов getTime() или valueOf() возвращает миллисекунды UTC, как и поле time. Метод setTime(ms) заменяет время. При чтении и записи свойств используйте названия ниже. Для UTC добавляйте UTC в конец поля (monthUTC) или сразу после get/set в методе (getUTCMonth, setUTCMonth).

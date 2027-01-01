@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3122 · FRE.** [Vector3D](../flashVM/doc/FRECALLOBJECTMETHOD.md#vector3d) supports 13 numeric instance methods on owner-local vectors. Static methods, toString and shadowed fields are outside this adapter.
+
 **0.3121 · FRE.** [Date](../flashVM/doc/FRECALLOBJECTMETHOD.md#date) supports zero to seven numeric constructor arguments and owner-local numeric fields. Tokens live for one callback. The adapter excludes string parsing, formatting and guest method dispatch.
 
 **0.3120 · glTF.** The [single buffer profile](../common/modelio/doc/modelio_gltf_embedded_buffer.md) accepts two data URI media types. JSON travels through the text VFS channel. Additional buffers and external images are not loaded. Embedded motion uses the GLB joint and time limits.

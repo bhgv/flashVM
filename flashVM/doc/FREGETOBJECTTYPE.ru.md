@@ -1,5 +1,7 @@
 # FREGetObjectType
 
+**0.3122.** [Vector3D](FRECALLOBJECTMETHOD.ru.md#vector3d) имеет тип FRE_TYPE_OBJECT. Расширение может изменять x, y, z и w конечными Number. Свойства length и lengthSquared доступны только для чтения.
+
 **0.3121 · Date.** Для встроенной даты из [FRENewObject](FRENEWOBJECT.ru.md) или readObject() возвращается FRE_TYPE_OBJECT.
 
 [ColorTransform](FRENEWOBJECT.ru.md) возвращает FRE_TYPE_OBJECT. Закрытое состояние проверяется без вызова геттеров.

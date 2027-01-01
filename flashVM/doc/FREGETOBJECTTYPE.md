@@ -1,5 +1,7 @@
 # FREGetObjectType
 
+**0.3122.** [Vector3D](FRECALLOBJECTMETHOD.md#vector3d) reports FRE_TYPE_OBJECT. Extensions can write finite Numbers to x, y, z and w. The length and lengthSquared properties are read-only.
+
 **0.3121 · Date.** A native Date from [FRENewObject](FRENEWOBJECT.md) or readObject() reports FRE_TYPE_OBJECT.
 
 [ColorTransform](FRENEWOBJECT.md) reports FRE_TYPE_OBJECT. Private channel state is checked without getters.

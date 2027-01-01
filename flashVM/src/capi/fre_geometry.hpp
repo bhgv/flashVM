@@ -57,6 +57,19 @@ inline unsigned geometry_fields(FVM_Context *owner, const FVM_Value &value)
 }
 
 
+/* [GC:] EN: Validate a local Vector3D token and its four private slots.
+ * RU: Проверить локальный токен Vector3D и четыре закрытых слота. */
+bool spatial_argument(FVM_Context *owner, const FVM_Value &value);
+
+
+/* [GC:] EN: Read or change a property or run a numeric method by name on vector.
+ * Resolve argc tokens in frame, reserving optional out before any mutation.
+ * RU: Прочитать или изменить свойство либо вызвать числовой метод vector
+ * по имени. Разрешить argc токенов в frame и подготовить out до записи. */
+FREResult spatial_member(Frame &frame, FVM_Object &vector, const char *name, bool property,
+    uint32_t argc, FREObject *argv, FREObject *out);
+
+
 /* [GC:] EN: Admit only an owner-local typed AVM2 Matrix. Coefficient
  * access validates its six numeric slots separately on each operation.
  * RU: Принимать только локальную типизированную матрицу AVM2. При каждом

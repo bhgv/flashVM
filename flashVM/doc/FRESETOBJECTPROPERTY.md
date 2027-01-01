@@ -1,5 +1,7 @@
 # FRESetObjectProperty
 
+**0.3122.** [Vector3D](FRECALLOBJECTMETHOD.md#vector3d) reports FRE_TYPE_OBJECT. Extensions can write finite Numbers to x, y, z and w. The length and lengthSquared properties are read-only.
+
 **0.3121 · Date.** Write the numeric fields of a native date. For names and restrictions see [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#date).
 
 **0.3115 · Plain Object.** FRESetObjectProperty can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
