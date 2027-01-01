@@ -424,3 +424,4 @@ FVM_Result fvm_preview_import_glb(FVM_Context &context, FVM_BitmapState &bitmap,
 #include "model_preview_ply.inc"
 #include "model_preview_skin.inc"
 #include "model_preview_motion.inc"
+#include "model_preview_gltf.inc"

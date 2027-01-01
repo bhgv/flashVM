@@ -3,6 +3,7 @@
 """Portable PNG atlas and glTF 2.0 binary export; no external Python image package.
 Переносимый PNG-атлас и экспорт glTF 2.0 без внешнего пакета изображений Python.
 """
+import base64
 import json
 import math
 import struct
@@ -185,6 +186,11 @@ def write_glb(path,bones,points,links,triangles,texture,rigged,clips=()):
     text += b" "*(-len(text)%4)
     path.write_bytes(struct.pack("<4sIII4s",b"glTF",2,28+len(text)+len(data),len(text),b"JSON")+
                      text+struct.pack("<I4s",len(data),b"BIN\0")+data)
+    if rigged:
+        # EN: Keep the same skin, atlas and motion accessors in one portable JSON document.
+        # RU: Сохранить ту же сетку, атлас и каналы движения в едином документе JSON.
+        scene["buffers"][0]["uri"] = "data:application/octet-stream;base64,"+base64.b64encode(data).decode("ascii")
+        path.with_suffix(".gltf").write_text(json.dumps(scene,separators=(",",":")),encoding="ascii")
 
 
 # EN: Store each coat color at the center of a PNG texel. Keep a single UV

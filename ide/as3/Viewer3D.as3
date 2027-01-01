@@ -175,7 +175,7 @@ package desktop {
             if (picker != null && picker.visible) {
                 // [GC:] EN: Only a completed VFS model read replaces the rig. Keep it for motion.
                 // RU: Только полный ответ VFS о модели заменяет риг. Для движения он нужен.
-                if (!clip && this.mesh != null && (ext == ".smd" || ext == ".glb" ||
+                if (!clip && this.mesh != null && (ext == ".smd" || ext == ".glb" || ext == ".gltf" ||
                     ext == ".obj" || ext == ".ply" || ext == ".stl")) {
                     this.unload();
                 }
@@ -267,7 +267,7 @@ package desktop {
         // RU: Вернуть исходный ракурс и заливку после смены модели или сброса.
         private function resetCamera():void {
             this.yaw = -28;
-            this.pitch = 14;
+            this.pitch = MeshProjection.initialPitch(this.mesh);
             this.size = 135;
             this.wire = false;
             this.panX = 0; this.panY = 0;
@@ -355,7 +355,7 @@ package desktop {
             ink.clear();
             if (mesh == null) {
                 picture.visible = false;
-                label.text = this.ru ? "Откройте GLB, OBJ, PLY, STL или SMD." : "Open a GLB, OBJ, PLY, STL or SMD model file.";
+                label.text = this.ru ? "Откройте glTF, GLB, OBJ, PLY, STL или SMD." : "Open a glTF, GLB, OBJ, PLY, STL or SMD model file.";
                 return;
             }
             var faces:* = mesh.faces;

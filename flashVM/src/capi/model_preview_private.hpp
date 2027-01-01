@@ -10,6 +10,36 @@
 #define FVM_PREVIEW_STL_RECORD 50U /* One binary facet / Одна двоичная грань. */
 
 
+/* EN: Own the optional GLB conversion only during a trusted preview call.
+ * RU: Владеть преобразованным GLB только во время доверенного вызова просмотра. */
+struct FVM_PreviewDocument
+{
+    void *bytes; /* EN/RU: Owned GLB or null / собственный GLB либо null. */
+    size_t size; /* EN/RU: Exact encoded length / размер результата в байтах. */
+
+
+    /* EN/RU: Start empty without allocation / Создать без выделений. */
+    FVM_PreviewDocument() : bytes(0), size(0) {}
+
+
+    /* EN/RU: Release the private container / Освободить личный контейнер. */
+    ~FVM_PreviewDocument();
+
+
+    /* EN: Borrow length UTF-8 bytes from text, charge scratch and result
+     * against budget bytes. False leaves the document unchanged. Allocation
+     * failure may throw bad_alloc. No I/O, callbacks or VM references.
+     * RU: Заимствовать length байт UTF-8 из text, вместить буферы и результат
+     * в budget байт. При false данные прежние. Возможен bad_alloc.
+     * Без ввода-вывода, обработчиков и ссылок ВМ. */
+    bool load(const char *text, size_t length, size_t budget);
+
+  private:
+    FVM_PreviewDocument(const FVM_PreviewDocument &);
+    FVM_PreviewDocument &operator=(const FVM_PreviewDocument &);
+};
+
+
 /* [GC:] EN: The caller holds a live writable bitmap in context and stable GLB
  * data of size bytes. With colors use material RGB where present and rgb
  * elsewhere. Otherwise use flat rgb. Decode within budget and publish

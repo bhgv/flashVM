@@ -1,5 +1,7 @@
 # ModelIO — общий обмен 3D-моделями
 
+[Встроенный буфер glTF](doc/modelio_gltf_embedded_buffer.ru.md)
+
 [Встроенные движения GLB](doc/modelio_gltf_decode_motion.ru.md)
 
 [Скелетная сетка GLB](doc/modelio_gltf_decode_skin.ru.md)

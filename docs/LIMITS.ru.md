@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+**0.3120 · glTF.** [Профиль одного буфера](../common/modelio/doc/modelio_gltf_embedded_buffer.ru.md) поддерживает два типа data URI. JSON передаётся по текстовому каналу VFS. Дополнительные буферы и внешние изображения не загружаются. Встроенные движения используют ограничения GLB по костям и времени.
+
 **0.3115 · Обычный Object.** [FRESetObjectProperty](../flashVM/doc/FRESETOBJECTPROPERTY.ru.md) создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.
 
 **0.3114 · ByteArray.** [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.ru.md) поддерживает readObject() и writeObject(value) на полном локальном ByteArray с objectEncoding 3. При сериализации гостевые обработчики не запускаются. При отказе позиция и данные сохраняются.

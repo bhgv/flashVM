@@ -44,7 +44,7 @@ Press **Ctrl+O** to open or **Ctrl+Shift+S** to save under a different name. In 
 
 | IDE example | Matches |
 | --- | --- |
-| `*.{obj,stl,smd,glb,ply}` | All five model formats |
+| `*.{obj,stl,smd,glb,gltf,ply}` | All six model extensions |
 | `/models/boat?.obj` | One character between boat and the dot |
 | `/art/part[1-3]/*.{png,jpg}` | Images in three directories |
 | `/src/**/*.as[23]` | Scripts in src and its descendants |

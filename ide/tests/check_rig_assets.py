@@ -5,6 +5,7 @@
 """
 import argparse
 from collections import Counter, defaultdict
+import base64
 import json
 from pathlib import Path
 import struct
@@ -15,6 +16,7 @@ from animal_rigs import anatomy, surface, hound
 from forest_rigs import fox, hare
 from flight_rigs import anatomy as flying, flight
 from marine_rigs import anatomy as marine, swimming
+from reef_rigs import manta, turtle, stroke
 from human_rig import load
 from generate import BONES
 
@@ -56,7 +58,7 @@ def tracks(path,metadata,binary):
     clips = metadata["animations"]
     names = ["walk","wave"] if path.name.startswith("woman") else [
         "hop" if path.name.startswith("hare-") else "walk","sniff"]
-    if path.name.startswith(("orca-","hammerhead-")):
+    if path.name.startswith(("orca-","hammerhead-","manta-ray-","hawksbill-")):
         names = ["swim","dive"]
     if path.name.startswith(("snowy-owl-","flying-fox-")):
         names = ["flap","bank"]
@@ -126,6 +128,12 @@ def glb(path,faces,bones):
     if binary[image["byteOffset"]:image["byteOffset"]+8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("invalid texture PNG")
     if bones:
+        embedded = json.loads(path.with_suffix(".gltf").read_text(encoding="ascii"))
+        uri = embedded["buffers"][0].pop("uri")
+        prefix = "data:application/octet-stream;base64,"
+        if (not uri.startswith(prefix) or embedded != metadata or
+                base64.b64decode(uri[len(prefix):],validate=True) != binary):
+            raise ValueError(f"{path}: glTF and GLB data differ")
         skin = metadata["skins"][0]
         tracks(path,metadata,binary)
         if (skin["joints"] != list(range(1,len(bones)+1)) or
@@ -276,14 +284,17 @@ def main():
                ("basset-hound",hound(),.055,8446,16888,20),
                ("red-fox",fox(),.048,10548,21092,22),
                ("hare",hare(),.042,10278,20552,19),
+               ("manta-ray",manta(),.051,17066,34128,13),
+               ("hawksbill",turtle(),.051,14618,29232,12),
                ("orca",marine(False),.058,14198,28392,13),
                ("hammerhead",marine(True),.058,11516,23028,13),
                ("snowy-owl",flying(False),.055,12958,25912,17),
                ("flying-fox",flying(True),.055,11464,22924,19))
     for stem,(parts,bones),step,count,faces,joints in animals:
         sea = stem in ("orca","hammerhead")
+        reef = stem in ("manta-ray","hawksbill")
         air = stem in ("snowy-owl","flying-fox")
-        motions(args.generated,stem,bones,"bank" if air else "dive" if sea else "sniff")
+        motions(args.generated,stem,bones,"bank" if air else "dive" if sea or reef else "sniff")
         if air:
             bat = stem=="flying-fox"
             left = flight(bat,"flap","wing_L",.25)[1][2]
@@ -291,6 +302,14 @@ def main():
             tip = flight(bat,"flap","tip_L",.25)[1][2]
             if left < 10 or left != -right or tip >= 0:
                 raise ValueError(f"{stem}: invalid wing symmetry or tip lag")
+        if reef:
+            ray = stem == "manta-ray"
+            base = "wing" if ray else "flipper"
+            left = stroke(ray,"swim",base+"_L",.5)[1][2]
+            right = stroke(ray,"swim",base+"_R",.5)[1][2]
+            tip = stroke(ray,"swim","tip_L",.5)[1][2]
+            if left <= 0 or left != -right or tip >= 0 or stroke(ray,"dive","root",3.14)[0][1] > -.4:
+                raise ValueError(f"{stem}: invalid fin stroke or dive")
         if sea:
             lateral = stem=="hammerhead"
             bend = swimming(lateral,"swim","caudal",0)[1]

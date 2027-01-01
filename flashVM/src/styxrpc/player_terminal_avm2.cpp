@@ -100,30 +100,48 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
         }
         return FVM_OK;
     }
-    size_t size = 0;
-    if (fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64,args[1].string,length,0,0,&size) != FVM_OK ||
-        size < 12U || size >= budget)
-    {
-        return FVM_OK;
-    }
     try
     {
-        fvm_detail::vector<unsigned char> data(size);
-        if (fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64,args[1].string,length,
+        FVM_PreviewDocument document;
+        const char *text = args[1].string;
+        size_t first = 0;
+        while (first < length && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r' || text[first] == '\n'))
+        {
+            ++first;
+        }
+        const bool json = first < length && text[first] == '{' &&
+            (format == PreviewGlb || format == PreviewModelGlb || format == PreviewMotionGlb);
+        size_t size = 0;
+        if (json)
+        {
+            if (!document.load(text,length,budget))
+            {
+                return FVM_OK;
+            }
+            size = document.size;
+        }
+        else if (fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64,text,length,0,0,&size) != FVM_OK ||
+            size < 12U || size >= budget)
+        {
+            return FVM_OK;
+        }
+        fvm_detail::vector<unsigned char> data(json ? 0 : size);
+        if (!json && fvm_binary_text_decode(FVM_BINARY_TEXT_BASE64,text,length,
             data.begin(),data.size(),&size) != FVM_OK)
         {
             return FVM_OK;
         }
+        const void *input = json ? document.bytes : data.begin();
         if (format == PreviewMotionGlb)
         {
-            return fvm_avm2::import_glb_motion(*context,data.begin(),size,
+            return fvm_avm2::import_glb_motion(*context,input,size,
                 static_cast<size_t>(args[2].number),budget-size,work,*out);
         }
         const FVM_Result status = format == PreviewStl ?
-            fvm_preview_import_stl(*context,*bitmap,data.begin(),size,0x55c6cbUL,budget-size) :
+            fvm_preview_import_stl(*context,*bitmap,input,size,0x55c6cbUL,budget-size) :
             format == PreviewPly ?
-            fvm_preview_import_ply(*context,*bitmap,data.begin(),size,0x55c6cbUL,budget-size) :
-            fvm_preview_import_glb(*context,*bitmap,data.begin(),size,
+            fvm_preview_import_ply(*context,*bitmap,input,size,0x55c6cbUL,budget-size) :
+            fvm_preview_import_glb(*context,*bitmap,input,size,
                 FVM_MODEL_PREVIEW_DEFAULT_SCENE,0x55c6cbUL,budget-size,false,true);
         if (status == FVM_OK)
         {
@@ -131,7 +149,7 @@ static FVM_Result preview(FVM_Context *context, unsigned argc, const FVM_Value *
         }
         else if (format == PreviewModelGlb && status == FVM_UNSUPPORTED)
         {
-            return fvm_avm2::import_glb_skin(*context, *bitmap, data.begin(), size,
+            return fvm_avm2::import_glb_skin(*context, *bitmap, input, size,
                 budget-size, work, *out);
         }
     }

@@ -10,6 +10,31 @@ package desktop {
     public final class MeshProjection {
 
 
+        // EN: Give a wide, shallow skeleton a higher viewing angle in degrees.
+        // Measure the bind pivots only on Open or Reset, never the animated pose.
+        // RU: Для широкого плоского скелета поднять начальный угол в градусах.
+        // Проверять только исходные суставы при открытии или сбросе, без текущей позы.
+        public static function initialPitch(mesh:*):Number {
+            if (!(mesh is RigMesh3D)) {
+                return 14;
+            }
+            var joints:* = mesh.joints;
+            var low:* = [10000,10000,10000];
+            var high:* = [-10000,-10000,-10000];
+            var p:* = null;
+            var j:Number = 0;
+            for (var i:Number=0;i<joints.length;i=i+1) {
+                p = joints[i][2];
+                for (j=0;j<3;j=j+1) {
+                    low[j] = Math.min(low[j],p[j]);
+                    high[j] = Math.max(high[j],p[j]);
+                }
+            }
+            var span:Number = Math.min(high[0]-low[0],high[2]-low[2]);
+            return span >= .5 && high[1]-low[1] < span*.25 ? 48 : 14;
+        }
+
+
         // EN: Apply yaw and pitch in degrees. Project the unit sphere from z=4 to the panel centre.
         // RU: Применить поворот и наклон в градусах. Спроецировать единичную сферу из z=4 в центр.
         public static function project(points:*, yaw:Number, pitch:Number, size:Number):* {

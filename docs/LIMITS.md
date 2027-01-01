@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3120 · glTF.** The [single buffer profile](../common/modelio/doc/modelio_gltf_embedded_buffer.md) accepts two data URI media types. JSON travels through the text VFS channel. Additional buffers and external images are not loaded. Embedded motion uses the GLB joint and time limits.
+
 **0.3115 · Plain Object.** [FRESetObjectProperty](../flashVM/doc/FRESETOBJECTPROPERTY.md) can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
 
 **0.3114 · ByteArray.** [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md) supports readObject() and writeObject(value) on a private complete ByteArray with objectEncoding 3. No ActionScript serialization callbacks are invoked. Failed calls leave both cursor and data unchanged.

@@ -1,5 +1,7 @@
 # StyxTerminal.previewModelGLB
 
+**0.3120.** Вместо строки Base64 с GLB допускается сам JSON glTF с [одним встроенным буфером](../../common/modelio/doc/modelio_gltf_embedded_buffer.ru.md). Внешние файлы и сетевые адреса не открываются. На время преобразования бюджет вмещает JSON без URI, декодированные байты и временный GLB. Далее действуют те же требования к сцене и скелету.
+
 [Встроенные движения GLB](STYX_TERMINAL_PREVIEW_MOTION_GLB.ru.md)
 
 [English](STYX_TERMINAL_PREVIEW_MODEL_GLB.md) · [ModelIO](../../common/modelio/doc/modelio_gltf_decode_skin.ru.md) · [previewGLB](STYX_TERMINAL_PREVIEW_GLB.ru.md)

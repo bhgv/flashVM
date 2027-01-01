@@ -1,5 +1,7 @@
 # Apply BVH, SMD and MD5Anim clips in the 3D viewer
 
+**0.3120.** Open hawksbill.smd, choose hawksbill-rigged.gltf under Motion, press Play and then Clip+ to switch from swimming to diving. Use the [generator](../as3/models/README.md) to create the pair. One embedded buffer is supported.
+
 ## 0.3109 · Acclaim AMC
 
 Open a rigged SMD or GLB in the paired viewer. Select Motion, choose the matching `*-bank.amc` for the owl or flying fox and press Play. For example, `snowy-owl-rigged.glb` goes with `snowy-owl-bank.amc`. Shift and the mouse wheel step through the 241 keys. Another good starting point is `woman.smd` with `woman-wave.amc`. Generate the files with [generate_rigs.py](../as3/models/generate_rigs.py). No network or sidecar lookup takes place.

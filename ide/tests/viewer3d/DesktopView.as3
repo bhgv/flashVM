@@ -21,6 +21,12 @@ package {
         // RU: Запустить оба примера, затем проверить точные границы и превышение на единицу.
         public function DesktopView() {
             super();
+            var shallow:* = new RigMesh3D();
+            shallow.joints = [["root",-1,[-.5,0,-.5]],["end",0,[.5,.1,.5]]];
+            shallow.posedJoints = [[0,-1,0],[0,1,0]];
+            trace("flat pitch " + MeshProjection.initialPitch(shallow));
+            shallow.joints = [["root",-1,[-.5,0,-.5]],["end",0,[.5,.25,.5]]];
+            trace("normal pitch " + MeshProjection.initialPitch(shallow));
             var mesh:* = new Mesh3D();
             var tri:String = "v 0 0 0\r\nv\t1 0 0\nv 0 1 0\nf -3 -2 -1 # XYZ\n";
             var many:String = tri;

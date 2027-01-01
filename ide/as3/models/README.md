@@ -1,5 +1,14 @@
 # 3D test assets and independent motion examples
 
+**0.3120 · Reef.** These [original rigs](reef_rigs.py) have closed surfaces. The manta's stroke travels to the outer fin tips with a delay, with independent head lobes and a trailing tail. The hawksbill uses its front flippers for thrust and rear paddles to steer through the dive.
+
+| Name | Triangles | Joints | Clips |
+| --- | ---: | ---: | --- |
+| manta-ray | 34,128 | 13 | swim, dive |
+| hawksbill | 29,232 | 12 | swim, dive |
+
+Run `python3 ide/as3/models/generate_rigs.py build/models` at the repository root. Each rigged GLB now has a JSON glTF counterpart with the same embedded buffer. In a paired IDE with FVM_BUILD_MODELIO=ON, open manta-ray-rigged.gltf and use Play and Clip+. Swim uses linear keys and dive uses cubic splines. An SMD rig can also use its own AMC, BVH, MD5Anim or SMD clips. See [viewer](../../tutorials/viewer-3d.md) and [motion](../../tutorials/viewer-motion.md).
+
 [Acclaim AMC clips](../../tutorials/viewer-motion.md) · [acclaim.py](acclaim.py) · 241 × 120 Hz · 2 s
 
 **0.3108 · Flight.** [Original models](flight_rigs.py) with the head along +Z and mirrored shoulders, elbows, wrists and tips. The bat folds the elbow more on recovery and turns its ears. A slow bank adds asymmetric lift and counter-rotation of the head. [Checks](../../tests/check_rig_assets.py) cover connectivity, winding, left/right signs, distal lag, clip duration and the cubic loop seam.

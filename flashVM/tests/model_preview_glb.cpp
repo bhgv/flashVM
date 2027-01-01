@@ -117,6 +117,9 @@ Bytes fixture(bool materials = false, bool invalid = false, bool normals = false
 }
 
 
+#include "preview_embedded.inc"
+
+
 #ifdef FVM_MODEL_PREVIEW_MODELIO
 #include "model_preview_ply.inc"
 #include "model_preview_skin.inc"
@@ -355,6 +358,7 @@ bool wire_limit(FVM_Context &context, FVM_Object &image)
  * пустую замену и CPU/EGL вывод. */
 bool run(FVM_Context &context, FVM_Context &other)
 {
+    CHECK(embedded_json());
     CHECK(fvm_standard_install(&context) == FVM_OK);
     FVM_Value image;
     CHECK(fvm_bitmap_create_solid(&context,64,64,true,0xff123456UL,&image) == FVM_OK);

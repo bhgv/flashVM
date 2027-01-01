@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3120 · IDE.** [Manta ray and hawksbill](../ide/as3/models/README.md). Open self-contained glTF models, play embedded motion or attach both clips to a matching SMD rig.
+
 **0.3119 · R55.** [AMF0 for native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). Use ByteArray.objectEncoding 0 to exchange one data record at a time with cursor rollback and bounded decoding.
 
 **v0.3118 · Tab and shelf target lookup.** The layout records the document slot by control identity. [Tab replay](../ide/as3/MEASURE.md).

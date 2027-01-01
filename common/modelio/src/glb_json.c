@@ -303,3 +303,6 @@ modelio_glb_status modelio_glb_json(const unsigned char *data, size_t size)
     space(&r);
     return r.pos == r.size ? MODELIO_GLB_OK : MODELIO_GLB_MALFORMED;
 }
+
+
+#include "gltf_embedded.inc"

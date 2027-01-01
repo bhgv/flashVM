@@ -25,7 +25,8 @@ package desktop {
         // Вернуть новую сетку либо null, сохранив прежнюю модель при ошибке.
         // Только отдельный пример принимает OBJ без расширения.
         public function load(bitmap:*, text:String, name:String, standalone:Boolean):* {
-            var suffix:String = name.substr(name.length-4).toLowerCase();
+            var suffix:String = name.substr(name.lastIndexOf(".")).toLowerCase();
+            if (suffix == ".gltf") { suffix = ".glb"; }
             var mesh:* = suffix == ".smd" ? new RigMesh3D() : new Mesh3D();
             var stl:Boolean = suffix == ".stl" && text.substr(0,5) == "!STL!";
             var valid:Boolean = false;

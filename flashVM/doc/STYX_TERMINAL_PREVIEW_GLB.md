@@ -1,5 +1,7 @@
 # StyxTerminal.previewGLB
 
+**0.3120.** The payload may also be literal glTF JSON with [one embedded buffer](../../common/modelio/doc/modelio_gltf_embedded_buffer.md). No external files or network addresses are opened. The conversion budget includes JSON without the URI, decoded bytes and the temporary GLB together. The same scene and rig constraints then apply.
+
 [StyxTerminal.previewModelGLB](STYX_TERMINAL_PREVIEW_MODEL_GLB.md) opens both static scenes and skinned meshes.
 
 **0.3027 · R17.** [Text STL loading through ModelIO](../../ide/tutorials/viewer-3d-stl.md). The CPU and GLES paths share retained geometry and the original source remains available to copy.

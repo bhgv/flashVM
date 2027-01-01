@@ -1,5 +1,7 @@
 # ModelIO — shared model exchange
 
+[Embedded glTF buffer](doc/modelio_gltf_embedded_buffer.md)
+
 [Embedded GLB animation](doc/modelio_gltf_decode_motion.md)
 
 [GLB skin and bind pose](doc/modelio_gltf_decode_skin.md)

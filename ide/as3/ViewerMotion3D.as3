@@ -9,7 +9,7 @@ package desktop {
     // EN: This state belongs to one viewer, not to the underlying model or VFS worker.
     // RU: Состояние принадлежит одному просмотрщику, а не модели или потоку VFS.
     public final class ViewerMotion3D {
-        private var snapshot:String = ""; // EN/RU: Open rigged GLB bytes in Base64 / Открытый GLB в Base64.
+        private var snapshot:String = ""; // EN/RU: Rigged GLB or glTF snapshot / снимок GLB или glTF.
         private var clipPath:String = ""; // EN/RU: Empty for embedded clips / Пусто для встроенных клипов.
         private var modelName:String = ""; // EN/RU: File label for cached clips / Имя файла клипов.
         private var source:String = ""; // EN/RU: Last GLB path / Путь последнего GLB.
@@ -23,16 +23,17 @@ package desktop {
 
 
         // EN: Replace the single owner-local snapshot after a successful load.
-        // An empty name releases it on close. Never retain text models or static GLB.
+        // An empty name releases it on close. Keep only rigged GLB or glTF sources.
         // RU: Заменить снимок владельца после успешного открытия. При закрытии
-        // передать пустое имя. Текстовые модели и статические GLB не сохранять.
+        // передать пустое имя. Хранить лишь GLB или glTF со скелетом.
         public function model(mesh:*,file:String,data:String):void {
             this.pauseClock();
             this.source = "";
             this.clipPath = "";
             this.name = "";
             this.nextClip = 0;
-            this.snapshot = mesh is RigMesh3D && file.substr(-4).toLowerCase() == ".glb" ? data : "";
+            this.snapshot = mesh is RigMesh3D && (file.substr(-4).toLowerCase() == ".glb" ||
+                file.substr(-5).toLowerCase() == ".gltf") ? data : "";
             this.modelName = this.snapshot == "" ? "" : file;
         }
 
@@ -159,11 +160,11 @@ package desktop {
                 (this.playing ? " " + this.fps + " fps" : (ru ? " Shift+колесо" : " Shift+wheel"));
         }
 
-        // EN: Keep at most one GLB. An embedded model always takes priority.
+        // EN: Keep at most one GLB or glTF snapshot. An embedded model always takes priority.
         // On an SMD, retain the last successful multi-clip source until a
         // different motion replaces it. Invalid selections never enter here.
-        // RU: Оставить один GLB. Встроенные клипы модели имеют приоритет.
-        // Для SMD хранить последний принятый GLB с несколькими клипами
+        // RU: Оставить один снимок GLB или glTF. Встроенные клипы модели имеют приоритет.
+        // Для SMD хранить последний принятый файл с несколькими клипами
         // до успешной замены движения. При ошибке этот метод не вызывается.
         private function remember(path:String,file:String,text:String,data:*):void {
             if (this.snapshot != "" && this.clipPath == "") {
@@ -183,10 +184,11 @@ package desktop {
                 return ru ? "BIP: экспортируйте движение в BVH." : "BIP: export motion as BVH first.";
             }
             if (!(mesh is RigMesh3D)) {
-                return ru ? "Сначала откройте модель SMD или GLB со скелетом." : "Open a skeletal SMD or GLB model first.";
+                return ru ? "Сначала откройте SMD, glTF или GLB со скелетом." : "Open a skeletal SMD, glTF or GLB model first.";
             }
+            if (ext == ".gltf") { ext = ".glb"; }
             if (ext != ".glb" && ext != ".smd" && ext != ".bvh" && ext != ".bhv" && ext != ".md5anim" && ext != ".amc") {
-                return ru ? "Выберите анимацию AMC, GLB, SMD, BVH или MD5Anim." : "Choose AMC, GLB, SMD, BVH or MD5Anim motion.";
+                return ru ? "Выберите анимацию AMC, glTF, GLB, SMD, BVH или MD5Anim." : "Choose AMC, glTF, GLB, SMD, BVH or MD5Anim motion.";
             }
             var data:* = null;
             var index:Number = this.source == path && this.name != "" ? this.nextClip : 0;
@@ -196,7 +198,7 @@ package desktop {
                     data = port.previewMotionGLB(surface,text,index);
                 }
                 if (!(data is Array)) {
-                    return ru ? "Нет поддерживаемой анимации GLB." : "No supported GLB animation.";
+                    return ru ? "Нет поддерживаемой анимации glTF." : "No supported glTF animation.";
                 }
             }
             if (!mesh.attachMotion(text,ext == ".smd",ext == ".md5anim",data,ext == ".amc")) {

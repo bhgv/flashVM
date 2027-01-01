@@ -19,16 +19,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm","player","movie","font"):
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
-    parser.add_argument("--sample",choices=("woman","cow","snowy-owl","flying-fox","orca","hammerhead","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
+    parser.add_argument("--sample",choices=("woman","cow","snowy-owl","flying-fox","orca","hammerhead","manta-ray","hawksbill","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
+    parser.add_argument("--gltf",action="store_true",help="Use a self-contained glTF model in JSON form")
     parser.add_argument("--embedded",action="store_true",help="Use Play and Clip+ with only the GLB model in the workspace")
     parser.add_argument("--next-glb",action="store_true",help="Reopen the same GLB to play its second clip")
     parser.add_argument("--cycle-external",action="store_true",
                         help="Play both GLB motions on an SMD with one dialog and Clip+")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
     parser.add_argument("--clip",choices=("walk","hop","sniff","wave","swim","dive","flap","bank"))
-    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","glb","amc"),default="bvh")
+    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","glb","gltf","amc"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
     parser.add_argument("--wait-shot",type=lambda s:Path(s).resolve(),
@@ -48,6 +49,8 @@ def main():
         parser.error("--wait-ms must be between 1 and 300000")
     if args.rounds < 1 or args.rounds > 50:
         parser.error("--rounds requires 1..50")
+    if args.gltf and (args.glb or args.alternate):
+        parser.error("--gltf selects the JSON model alone")
     if args.alternate and (args.sample == "woman" or args.rounds < 2 or args.pad_bytes or
                            args.embedded or args.next_glb or args.cycle_external):
         parser.error("--alternate requires a generated rig, external motion and multiple unpadded rounds")
@@ -55,16 +58,16 @@ def main():
     if len(set(outputs)) != len(outputs):
         parser.error("use separate paths for viewport, waiting window and measurements")
     if args.embedded:
-        if not args.glb or args.clip:
-            parser.error("--embedded requires --glb and no external clip")
-        args.format = "glb"
+        if not (args.glb or args.gltf) or args.clip:
+            parser.error("--embedded requires --glb or --gltf and no external clip")
+        args.format = "gltf" if args.gltf else "glb"
     if args.cycle_external:
-        if args.glb or args.format != "glb" or args.embedded:
-            parser.error("--cycle-external requires an SMD model and --format glb")
+        if args.glb or args.gltf or args.format not in ("glb","gltf") or args.embedded:
+            parser.error("--cycle-external requires an SMD model and --format glb or gltf")
         args.next_glb = True
-    if args.next_glb and args.format != "glb":
-        parser.error("--next-glb requires --format glb")
-    sea = args.sample in ("orca","hammerhead")
+    if args.next_glb and args.format not in ("glb","gltf"):
+        parser.error("--next-glb requires --format glb or gltf")
+    sea = args.sample in ("orca","hammerhead","manta-ray","hawksbill")
     air = args.sample in ("snowy-owl","flying-fox")
     primary = "flap" if air else "swim" if sea else "hop" if args.sample == "hare" else "walk"
     second = "bank" if air else "dive" if sea else "wave" if args.sample.startswith("woman") else "sniff"
@@ -93,10 +96,11 @@ def main():
         (workspace/".flashvm-as3-language").write_text("1")
         mesh = ROOT/"ide/as3/models/woman.smd" if args.sample == "woman" else samples/(args.sample+".smd")
         model = "model.glb" if args.glb else "model.smd"
-        if args.glb:
+        if args.glb or args.gltf:
+            model = "model.gltf" if args.gltf else "model.glb"
             if args.pad_bytes or args.sample == "woman":
-                parser.error("--glb requires a generated rig and no text padding")
-            mesh = samples/(args.sample+"-rigged.glb")
+                parser.error("--glb or --gltf requires a generated rig and no text padding")
+            mesh = samples/(args.sample+"-rigged"+Path(model).suffix)
         if args.pad_bytes:
             if args.pad_bytes < 2:
                 parser.error("--pad-bytes must be zero or at least two")
@@ -111,11 +115,11 @@ def main():
             shutil.copyfile(source,workspace/alternate)
         motion = "motion."+args.format
         suffix = "bvh" if args.format == "bhv" else args.format
-        if args.format == "glb":
+        if args.format in ("glb","gltf"):
             if args.sample == "woman" or args.clip != primary:
                 parser.error("GLB playback starts with the first generated motion")
             if not args.embedded:
-                shutil.copyfile(samples/(args.sample+"-rigged.glb"),workspace/motion)
+                shutil.copyfile(samples/(args.sample+"-rigged."+args.format),workspace/motion)
         else:
             shutil.copyfile(samples/(args.sample+"-"+args.clip+"."+suffix),workspace/motion)
         mode = "--"+args.mode

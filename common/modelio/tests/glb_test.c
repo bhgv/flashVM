@@ -2,6 +2,7 @@
  * EN/RU: Independent GLB wire, JSON, bounds and rollback tests / Проверки GLB, JSON, лимитов и отката.
  */
 #include "modelio/glb.h"
+#include "modelio/gltf_embedded.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -194,9 +195,50 @@ static void encode(void)
 }
 
 
+/* EN: Inspect object members structurally and keep the JSON suffix intact.
+ * RU: Учитывать структуру полей, проверить сохранение конца объекта JSON. */
+static void embedded(void)
+{
+    static const char *valid[] = {
+        "{\"buffers\":[{\"uri\":\"data:application/octet-stream;base64,AQID\",\"byteLength\":3}]}",
+        "{\"buffers\":[{\"byteLength\":3,\"uri\":\"data:application/gltf-buffer;base64,AQID\"}]}",
+        "{\"buffers\":[{\"byteLength\":3,\"uri\":\"data:application/gltf-buffer;base64,AQID\",\"extras\":{\"uri\":0}}]}"};
+    static const char *invalid[] = {
+        "{\"buffers\":[{\"uri\":\"../mesh.bin\",\"byteLength\":3}]}",
+        "{\"buffers\":[{\"uri\":\"https://invalid/mesh.bin\",\"byteLength\":3}]}",
+        "{\"extras\":{\"buffers\":[{\"uri\":\"data:application/gltf-buffer;base64,AQID\",\"byteLength\":3}]}}",
+        "{\"buffers\":[{\"uri\":\"data:application/gltf-buffer;base64,AQID\",\"byteLength\":3},{}]}",
+        "{\"buffers\":[{\"uri\":\"data:application/gltf-buffer;base64,AQID\",\"byteLength\":3}],\"buffers\":[]}",
+        "{\"buffers\":[{\"uri\":\"data:application/gltf-buffer;base64,AQID\",\"byteLength\":3,\"byteLength\":4}]}",
+        "{\"buffers\":[{\"uri\":\"data:application/gltf-buffer;base64,AQID\",\"byteLength\":18446744073709551616}]}",
+        "{\"buffers\":[{\"uri\":\"data:application/gltf-buffer;base64,AQID\",\"byteLength\":3.0}]}",
+        "{\"buffers\":["};
+    modelio_gltf_embedded_info info;
+    size_t i;
+    for (i = 0; i < sizeof(valid)/sizeof(valid[0]); ++i) {
+        char json[128];
+        const char *expected = i < 2 ? "{\"buffers\":[{\"byteLength\":3}]}" :
+            "{\"buffers\":[{\"byteLength\":3,\"extras\":{\"uri\":0}}]}";
+        CHECK(modelio_gltf_embedded_buffer(valid[i],strlen(valid[i]),&info) == MODELIO_GLB_OK);
+        CHECK(info.length == 4 && info.byte_length == 3 && !memcmp(valid[i]+info.offset,"AQID",4));
+        CHECK(info.first < info.after && info.after <= strlen(valid[i]) && strlen(valid[i]) < sizeof(json));
+        memcpy(json,valid[i],info.first);
+        memcpy(json+info.first,valid[i]+info.after,strlen(valid[i])-info.after+1);
+        CHECK(!strcmp(json,expected));
+    }
+    for (i = 0; i < sizeof(invalid)/sizeof(invalid[0]); ++i) {
+        modelio_gltf_embedded_info old = info;
+        CHECK(modelio_gltf_embedded_buffer(invalid[i],strlen(invalid[i]),&info) != MODELIO_GLB_OK);
+        CHECK(info.first == old.first && info.after == old.after && info.offset == old.offset &&
+            info.length == old.length && info.byte_length == old.byte_length);
+    }
+}
+
+
 /* EN/RU: Run deterministic GLB tests / Запустить детерминированные тесты GLB. */
 int main(void)
 {
+    embedded();
     framing();
     json();
     encode();

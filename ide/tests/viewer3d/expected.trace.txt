@@ -1,3 +1,5 @@
+flat pitch 48
+normal pitch 14
 model 97 149 true
 model 164 290 true
 rig true 17 497 1491
