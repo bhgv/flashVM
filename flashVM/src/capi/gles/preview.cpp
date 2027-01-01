@@ -3,6 +3,7 @@
  * RU: Постоянный VBO модели, камера/освещение на GPU и одно чтение RGBA.
  */
 #include "preview.hpp"
+#include "preview_readback.hpp"
 #include <cstring>
 #include <cstdlib>
 
@@ -188,67 +189,6 @@ bool edges(const FvmGl *gl, FvmGlesPreview &cache, size_t count)
 }
 
 
-/* EN: Initialize the known background without reading any GPU pixels.
- * RU: Заполнить известный фон без чтения пикселей GPU. */
-void background(unsigned int width, unsigned int height, bool transparent, unsigned char *pixels)
-{
-    const size_t bytes = static_cast<size_t>(width)*height*4U;
-    std::memset(pixels, 0, bytes);
-    if (!transparent)
-    {
-        for (size_t i = 3; i < bytes; i += 4)
-        {
-            pixels[i] = 255;
-        }
-    }
-}
-
-
-/* EN: Transfer only a trusted conservative rectangle. The full caller
- * scratch becomes the top-down image, including a known clear color.
- * Pack directly at the destination stride; restore GL pack row length.
- * RU: Прочитать только проверенную консервативную область. Вся рабочая
- * копия становится изображением сверху вниз с известным цветом очистки.
- * Читать с шагом строки цели; восстановить GL pack row length. */
-bool readback(const FvmGl *gl, unsigned int width, unsigned int height,
-    bool transparent, const FvmPreviewRect &region, unsigned char *pixels)
-{
-    const size_t stride = static_cast<size_t>(width)*4U;
-    const unsigned int columns = region.right-region.left;
-    const unsigned int rows = region.bottom-region.top;
-    if (columns != width || rows != height)
-    {
-        background(width, height, transparent, pixels);
-    }
-    if (columns && rows)
-    {
-        unsigned char *start = pixels + region.top*stride + region.left*4U;
-        gl->glPixelStorei(GL_PACK_ALIGNMENT, 1);
-        gl->glPixelStorei(GL_PACK_ROW_LENGTH, width);
-        gl->glReadPixels(region.left, height-region.bottom, columns, rows, GL_RGBA,
-            GL_UNSIGNED_BYTE, start);
-        gl->glPixelStorei(GL_PACK_ROW_LENGTH, 0);
-        if (gl->glGetError() != GL_NO_ERROR)
-        {
-            return false;
-        }
-        const size_t bytes = static_cast<size_t>(columns)*4U;
-        for (unsigned int y = 0; y < rows/2U; ++y)
-        {
-            unsigned char *top = start+y*stride;
-            unsigned char *bottom = start+(rows-1U-y)*stride;
-            for (size_t x = 0; x < bytes; ++x)
-            {
-                const unsigned char value = top[x];
-                top[x] = bottom[x];
-                bottom[x] = value;
-            }
-        }
-    }
-    return gl->glGetError() == GL_NO_ERROR;
-}
-
-
 /* EN: Allocate one complete color/depth target on first use or resize.
  * RU: Создать цель с цветом и глубиной при первом выводе или смене размеров. */
 bool target(const FvmGl *gl, FvmGlesPreview &cache, unsigned int width, unsigned int height)
@@ -339,8 +279,9 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
      * Сохраняем кеш для следующего видимого кадра. */
     if (read.left == read.right || read.top == read.bottom)
     {
-        background(width, height, transparent, pixels);
+        fvm_gles_preview_background(width, height, transparent, pixels);
         cache.readback_pixels = 0;
+        cache.cpu_flip_rows = 0;
         return true;
     }
     if (!program(gl, cache) || !geometry(gl, cache, vertices, count, revision) ||
@@ -394,7 +335,7 @@ bool fvm_gles_preview_draw(const FvmGl *gl, FvmGlesPreview &cache,
     {
         gl->glDisable(GL_SCISSOR_TEST);
     }
-    if (!readback(gl, width, height, transparent, read, pixels))
+    if (!fvm_gles_preview_readback(gl, width, height, transparent, read, pixels, cache.cpu_flip_rows))
     {
         return false;
     }

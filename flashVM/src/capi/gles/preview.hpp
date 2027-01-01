@@ -28,6 +28,7 @@ struct FvmGlesPreview
     unsigned int width; /* Allocated width / Ширина. */
     unsigned int height;/* Allocated height / Высота. */
     size_t readback_pixels; /* Last successful transfer / Пиксели последнего чтения. */
+    size_t cpu_flip_rows; /* Rows exchanged in pairs on CPU / Строки, переставленные CPU. */
 };
 
 

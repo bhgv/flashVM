@@ -2,6 +2,8 @@
 
 **0.2988 · R17 / ModelIO (deferred).** [Merged GLB scene geometry](../../common/modelio/doc/modelio_gltf_decode_scene_geometry.md): one parse, contiguous arrays preserving instance/material ranges and peak budget. SWF viewer bridge remains open.
 
+**0.2991 · R17 / ModelIO.** [Top-down GLES readback](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): optional driver reverse packing, portable block exchange and complement-only CPU clear. 100 pairs plus wide/odd rows verified on llvmpipe.
+
 **0.2986 · R17 / ModelIO.** [Bounded GLES rasterization](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): clear and draw only within readback bounds, empty frames allocate and draw nothing; pixel parity and cache preservation tested on GLES.
 
 **0.2981 · R17 / ModelIO.** [Shared-point preflight](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): indexed meshes project referenced points once per frame, retaining a map only with at least 25% fewer projections; exact bounds and work limits stay unchanged. [Parity test](../tests/graphics_gles_model_preview.cpp).

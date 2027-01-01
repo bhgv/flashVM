@@ -58,7 +58,10 @@ bool wire_pixels(const unsigned char *pixels)
  * состоянии. Проверить отсечение, повороты, ближнюю плоскость и пустой кадр. */
 bool readback_cases(const FvmGl *gl, FvmGlesPreview &cache)
 {
-    unsigned char whole[Edge*Edge*4U], partial[Edge*Edge*4U];
+    unsigned char whole[Edge*Edge*4U], partial[Edge*Edge*4U], fallback[Edge*Edge*4U];
+    FvmGl portable = *gl;
+    portable.reverse_pack = 0;
+    size_t driver_rows = 0, cpu_pairs = 0;
     const unsigned int Scales[] = {4,8,16,128,1024}; /* Projection sizes / Масштабы. */
     size_t transferred = 0;
     unsigned int empty = 0;
@@ -95,8 +98,8 @@ bool readback_cases(const FvmGl *gl, FvmGlesPreview &cache)
             const unsigned long bound = fvm_preview::samples(camera, model, 6, Edge, Edge, wire, region);
             const size_t area = static_cast<size_t>(region.right-region.left)*(region.bottom-region.top);
             if (bound > FVM_GRAPHICS_DRAW_MAX_SAMPLES ||
-                !fvm_gles_preview_draw(gl, cache, model, 6, camera, Edge, Edge, transparent, whole, wire) ||
-                cache.readback_pixels != Edge*Edge ||
+                !fvm_gles_preview_draw(&portable, cache, model, 6, camera, Edge, Edge, transparent, whole, wire) ||
+                cache.readback_pixels != Edge*Edge || cache.cpu_flip_rows != Edge/2U ||
                 !fvm_gles_preview_draw(gl, cache, model, 6, camera, Edge, Edge, transparent, partial, wire, &region) ||
                 cache.readback_pixels != area || std::memcmp(whole, partial, sizeof(whole)))
             {
@@ -104,6 +107,15 @@ bool readback_cases(const FvmGl *gl, FvmGlesPreview &cache)
                     i, mode, region.left, region.top, region.right, region.bottom);
                 return false;
             }
+            driver_rows += cache.cpu_flip_rows;
+            if (!fvm_gles_preview_draw(&portable, cache, model, 6, camera, Edge, Edge, transparent,
+                    fallback, wire, &region) ||
+                cache.cpu_flip_rows != (area ? (region.bottom-region.top)/2U : 0U) ||
+                std::memcmp(whole, fallback, sizeof(whole)))
+            {
+                return false;
+            }
+            cpu_pairs += cache.cpu_flip_rows;
             if (!area)
             {
                 ++empty;
@@ -115,7 +127,61 @@ bool readback_cases(const FvmGl *gl, FvmGlesPreview &cache)
     gl->glGetIntegerv(GL_PACK_ROW_LENGTH, &row);
     std::printf("Readback %lu / %u pixels, %u empty transfers\n",
         static_cast<unsigned long>(transferred), 100U*Edge*Edge, empty);
-    return row == 0 && empty && transferred < 100U*Edge*Edge;
+    GLint pack = 0;
+    if (gl->reverse_pack)
+    {
+        gl->glGetIntegerv(gl->reverse_pack, &pack);
+    }
+    std::printf("Reverse packing token 0x%x: %lu row pairs swapped (portable %lu)\n",
+        static_cast<unsigned int>(gl->reverse_pack), static_cast<unsigned long>(driver_rows),
+        static_cast<unsigned long>(cpu_pairs));
+    return row == 0 && pack == 0 && gl->glGetError() == GL_NO_ERROR && empty &&
+        transferred < 100U*Edge*Edge && cpu_pairs &&
+        (gl->reverse_pack ? driver_rows == 0 : driver_rows == cpu_pairs);
+}
+
+
+/* EN: Exercise spans wider than the CPU swap block, odd row counts, a
+ * padded destination and a rectangle with background on every side.
+ * RU: Проверить широкие строки, нечётное число строк, шаг строки и фон
+ * со всех сторон ограниченной области. */
+bool wide_readback(const FvmGl *gl, FvmGlesPreview &cache)
+{
+    const unsigned int Width = 257U, Height = 97U, Bytes = Width*Height*4U;
+    unsigned char full[Bytes+8U], partial[Bytes+8U];
+    const FvmPreviewCamera camera = {{{1,0,0,0},{0,1,0,0},{0,0,1,0}}, 28, 130, 48};
+    const FvmPreviewRect region = {30,7,231,90};
+    FvmGl portable = *gl;
+    portable.reverse_pack = 0;
+    for (unsigned int mode = 0; mode < 2; ++mode)
+    {
+        std::memset(full, 0x5a, sizeof(full));
+        std::memset(partial, 0xa5, sizeof(partial));
+        const bool transparent = mode != 0;
+        if (!fvm_gles_preview_draw(&portable, cache, Model, 6, camera, Width, Height,
+                transparent, full+4) ||
+            !fvm_gles_preview_draw(&portable, cache, Model, 6, camera, Width, Height,
+                transparent, partial+4, false, &region) ||
+            cache.cpu_flip_rows != (region.bottom-region.top)/2U ||
+            std::memcmp(full+4, partial+4, Bytes))
+        {
+            return false;
+        }
+        for (unsigned int i = 0; i < 4; ++i)
+        {
+            if (partial[i] != 0xa5 || partial[Bytes+4U+i] != 0xa5)
+            {
+                return false;
+            }
+        }
+        if (!fvm_gles_preview_draw(gl, cache, Model, 6, camera, Width, Height,
+                transparent, partial+4, false, &region) ||
+            std::memcmp(full+4, partial+4, Bytes))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 
@@ -152,6 +218,7 @@ bool empty_frames(const FvmGl *gl)
     ok = ok && fvm_gles_preview_draw(gl, cache, Model, 3, camera, Edge/2U, Edge, true, pixels,
         true, &empty, 2) && !cache.readback_pixels;
     prior.readback_pixels = 0;
+    prior.cpu_flip_rows = 0;
     ok = ok && !std::memcmp(&cache, &prior, sizeof(cache)) &&
         fvm_gles_preview_draw(gl, cache, Model, 6, camera, Edge, Edge, true, pixels, false, 0, 1) &&
         cache.geometry_uploads == 1;
@@ -369,7 +436,7 @@ int main()
     }
     const FvmGl *gl = fvm_egl_gl(owner);
     FvmGlesPreview cache = {};
-    const bool success = exercise(gl, cache) && readback_cases(gl, cache) && empty_frames(gl) && revisions(gl, cache);
+    const bool success = exercise(gl, cache) && readback_cases(gl, cache) && wide_readback(gl, cache) && empty_frames(gl) && revisions(gl, cache);
     std::printf("Retained model cache on %s: %s\n", fvm_egl_renderer(owner), success ? "PASS" : "FAIL");
     fvm_gles_preview_release(gl, cache);
     fvm_egl_leave(owner);

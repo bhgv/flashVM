@@ -30,6 +30,8 @@ Since v0.2986 the same trusted rectangle bounds GPU color/depth clear and raster
 
 With wire=true GLES3 draws all edges in 0x7be6ed without depth testing. A single GL_LINES draw uses up to 24576 retained uint16 indices (six per face), rebuilt only when the corner count changes. Admission bounds padded clipped edge spans instead of triangle areas. On rejection or with CPU policy the result is 0 and pixels are unchanged; the viewer draws its Graphics fallback without a face sort. Hardware line antialiasing can differ from Graphics.
 
+Since v0.2991 the optional advertised GLES reverse-row packing (ANGLE or Mesa) writes top-down RGBA directly, without CPU row exchange. The portable route exchanges row segments with bounded stack scratch; both clear only pixels outside the admitted rectangle, rather than clearing pixels immediately overwritten by GL. The 100-pair regression additionally compared the driver path with forced portable packing, with odd-row and wide-stride cases. Mesa llvmpipe advertised ANGLE packing: 0 CPU row pairs exchanged versus 1016 with portable packing. This is reduced CPU work, not physical-GPU FPS or zero-copy composition.
+
 ```as3
 var image:* = new BitmapData(128, 128, true, 0);
 image.setModel3D([[-1,-1,0],[1,-1,0],[0,1,0]], [[0,1,2,0xffaa44]]);

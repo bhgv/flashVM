@@ -3,6 +3,7 @@
  * RU: Подключать функции EGL и GLES платформы без линковки с рендерером.
  */
 #include "egl_private.hpp"
+#include "pack_constants.h"
 #include <cstring>
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -173,6 +174,39 @@ static void load_indexed(FvmEgl &owner)
 }
 
 
+/* EN: Inspect this current context's exact extension names once. owner owns
+ * the dispatch table. Zero means RGB rows need portable CPU reordering.
+ * RU: Однократно проверить имена расширений текущего контекста owner.
+ * Ноль означает переносимую перестановку строк на CPU. */
+static void load_reverse_pack(FvmEgl &owner)
+{
+    owner.gl.reverse_pack = 0;
+    GLint count = 0;
+    owner.gl.glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+    if (owner.gl.glGetError() != GL_NO_ERROR)
+    {
+        return;
+    }
+    GLenum token = 0;
+    for (GLint i = 0; i < count; ++i)
+    {
+        const char *name = reinterpret_cast<const char *>(owner.gl.glGetStringi(GL_EXTENSIONS, i));
+        if (name && !std::strcmp(name, "GL_ANGLE_pack_reverse_row_order"))
+        {
+            token = FVM_GLES_PACK_REVERSE_ANGLE;
+        }
+        else if (name && !std::strcmp(name, "GL_MESA_pack_invert") && !token)
+        {
+            token = FVM_GLES_PACK_INVERT_MESA;
+        }
+    }
+    if (owner.gl.glGetError() == GL_NO_ERROR)
+    {
+        owner.gl.reverse_pack = token;
+    }
+}
+
+
 /* EN/RU: See egl_private.hpp / См. egl_private.hpp. */
 bool fvm_egl_load_gl(FvmEgl &owner)
 {
@@ -185,6 +219,7 @@ bool fvm_egl_load_gl(FvmEgl &owner)
 #include "gles_entries.inc"
 #undef FVM_GL_ENTRY
     load_indexed(owner);
+    load_reverse_pack(owner);
     return true;
 }
 
