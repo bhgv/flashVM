@@ -101,6 +101,8 @@ if(UNIX AND CMAKE_DL_LIBS)
     target_link_libraries(flashvm PUBLIC ${CMAKE_DL_LIBS})
 endif()
 if(FVM_BUILD_MODELIO)
+    set_source_files_properties(src/capi/model_preview.cpp tests/model_preview_glb.cpp
+        PROPERTIES COMPILE_DEFINITIONS FVM_MODEL_PREVIEW_MODELIO)
     target_link_libraries(flashvm PUBLIC modelio)
 endif()
 if(FVM_BUILD_MODELIO AND FVM_BUILD_STEPCODE AND TARGET modelio_step)

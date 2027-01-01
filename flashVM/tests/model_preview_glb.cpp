@@ -1,0 +1,203 @@
+/* Copyright (c) 2027 bhgv
+ * [GC:] EN: Source-built GLB to native BitmapData model bridge, failure
+ * atomicity and real shared CPU/GLES draw. No stored binary models.
+ * RU: GLB из исходников в модель BitmapData, атомарность отказов и общий
+ * CPU/GLES вывод. Без бинарных моделей в Git.
+ */
+#include "avm2_fixture.hpp"
+#include "../src/avm2/bitmap_model_render.hpp"
+#include "../src/standard/bitmap_state.hpp"
+#include "../src/core/object_root_scope.hpp"
+#include "flashvm/model_preview.h"
+#include "flashvm/stage3d_renderer.h"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+#define CHECK(test) do { if (!(test)) { std::fprintf(stderr,"GLB preview:%d: %s\n",__LINE__,#test); return false; } } while (0)
+
+namespace
+{
+using avm2_test::Bytes;
+
+
+/* EN: Add one little-endian uint32 word to the fixture wire.
+ * RU: Добавить uint32 little-endian к формату теста. */
+void word(Bytes &bytes, uint32_t value)
+{
+    for (unsigned int i = 0; i < 32; i += 8)
+    {
+        bytes.push_back(static_cast<unsigned char>(value >> i));
+    }
+}
+
+
+/* EN: Build one GLB with a shared indexed quad, two translated instances
+ * (one reflected) and a second empty selectable scene.
+ * RU: Собрать GLB с индексированным квадратом, двумя экземплярами (один
+ * отражён) и второй пустой сценой. */
+Bytes fixture()
+{
+    const char json[] =
+        "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":60}],"
+        "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":48},"
+        "{\"buffer\":0,\"byteOffset\":48,\"byteLength\":12}],"
+        "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":4,\"type\":\"VEC3\","
+        "\"min\":[-1,-1,0],\"max\":[1,1,0]},"
+        "{\"bufferView\":1,\"componentType\":5123,\"count\":6,\"type\":\"SCALAR\"}],"
+        "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1}]}],"
+        "\"nodes\":[{\"mesh\":0,\"translation\":[-2,0,0]},"
+        "{\"mesh\":0,\"translation\":[2,0,0],\"scale\":[-1,1,1]}],"
+        "\"scenes\":[{\"nodes\":[0,1]},{\"nodes\":[]}],\"scene\":0}";
+    const size_t padded = (sizeof(json)-1U+3U)&~static_cast<size_t>(3U);
+    Bytes glb;
+    word(glb,0x46546c67U);
+    word(glb,2U);
+    word(glb,static_cast<uint32_t>(28U+padded+60U));
+    word(glb,static_cast<uint32_t>(padded));
+    word(glb,0x4e4f534aU);
+    glb.insert(glb.end(),json,json+sizeof(json)-1U);
+    glb.resize(20U+padded,' ');
+    word(glb,60U);
+    word(glb,0x004e4942U);
+    const float positions[12] = {-1,-1,0,1,-1,0,1,1,0,-1,1,0};
+    for (size_t i = 0; i < 12; ++i)
+    {
+        uint32_t bits = 0;
+        std::memcpy(&bits,positions+i,sizeof(bits));
+        word(glb,bits);
+    }
+    const unsigned char indices[12] = {0,0,1,0,2,0,0,0,2,0,3,0};
+    glb.insert(glb.end(),indices,indices+sizeof(indices));
+    return glb;
+}
+
+
+#ifdef FVM_MODEL_PREVIEW_MODELIO
+/* EN: Draw using the actual AVM2 shared native path and check lit separated
+ * instances, no pixels in the gap or above them. RU: Вывести общим путём
+ * AVM2 и проверить два освещённых экземпляра и пустой зазор. */
+bool render(FVM_Context &context, FVM_Object &image, int policy, double expected)
+{
+    CHECK(fvm_stage3d_set_renderer(&context,policy) == FVM_OK);
+    FVM_ExecutionWorkScope work(&context);
+    const FvmPreviewCamera camera = {{{1,0,0,0},{0,1,0,0},{0,0,1,0}},24,32,32};
+    FVM_Value path;
+    CHECK(fvm_avm2::draw_preview_model(image,camera,false,work,path) == FVM_OK);
+    CHECK(path.type == FVM_VALUE_NUMBER && path.number == expected);
+    const FVM_BitmapState *state = fvm_bitmap_pixels(&image);
+    const unsigned char *left = state->pixels.begin()+(32U*64U+17U)*4U;
+    const unsigned char *right = state->pixels.begin()+(32U*64U+47U)*4U;
+    const unsigned char *gap = state->pixels.begin()+(32U*64U+32U)*4U;
+    CHECK(left[0] >= 223 && left[0] <= 225 && !left[1] && !left[2] && left[3] == 255);
+    CHECK(!std::memcmp(left,right,4) && !gap[3] && !state->pixels[3]);
+    return true;
+}
+
+
+#endif
+
+/* [GC:] EN: Import into a rooted same-context image, test failure and empty
+ * replacement, then verify both CPU and available EGL output.
+ * RU: Импортировать в удерживаемый растр своего контекста, проверить отказы,
+ * пустую замену и CPU/EGL вывод. */
+bool run(FVM_Context &context, FVM_Context &other)
+{
+    CHECK(fvm_standard_install(&context) == FVM_OK);
+    FVM_Value image;
+    CHECK(fvm_bitmap_create_solid(&context,64,64,true,0xff123456UL,&image) == FVM_OK);
+    FVM_ObjectRootScope root(&context,image.object);
+    const Bytes glb = fixture();
+    FVM_BitmapState *state = fvm_bitmap_pixels(image.object);
+    CHECK(state && state->pixels[0] == 0x12 && !state->preview_revision);
+    const size_t budget = 65536U;
+    FVM_Result status = fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),
+        FVM_MODEL_PREVIEW_DEFAULT_SCENE,0xff0000UL,budget);
+#ifndef FVM_MODEL_PREVIEW_MODELIO
+    (void)other;
+    CHECK(status == FVM_UNSUPPORTED && !state->preview_revision && state->pixels[0] == 0x12);
+    std::printf("ModelIO-disabled ABI stub verified\n");
+    return true;
+#else
+    CHECK(status == FVM_OK);
+    CHECK(state->preview_vertices.size() == 12 && state->preview_first_corners.size() == 8 &&
+        state->preview_projection.size() == 8 && state->preview_corner_points.size() == 12);
+    CHECK(state->preview_revision != 0 && state->pixels[0] == 0x12);
+    CHECK(std::fabs(state->preview_vertices[0].position[0]+3.0/std::sqrt(10.0)) < 0.00001);
+    for (size_t i = 0; i < 12; ++i)
+    {
+        CHECK(state->preview_vertices[i].normal[2] == 1.0f);
+    }
+    const FvmPreviewVertex *storage = state->preview_vertices.begin();
+    const uint64_t revision = state->preview_revision;
+    CHECK(fvm_bitmap_set_model_glb(&other,image.object,&glb[0],glb.size(),0,0,budget) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size()-1,0,0,budget) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),0,0,1) == FVM_OUT_OF_MEMORY);
+    CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),0,0x1000000UL,budget) == FVM_INVALID_ARGUMENT);
+    CHECK(state->preview_revision == revision && state->preview_vertices.begin() == storage && state->pixels[0] == 0x12);
+    size_t low = 1U, high = budget;
+    while (high-low > 1U)
+    {
+        const size_t middle = low+(high-low)/2U;
+        const uint64_t before = state->preview_revision;
+        const FvmPreviewVertex *prior = state->preview_vertices.begin();
+        status = fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),0,0xff0000UL,middle);
+        if (status == FVM_OK)
+        {
+            high = middle;
+            CHECK(state->preview_revision != before);
+        }
+        else
+        {
+            low = middle;
+            CHECK(status == FVM_OUT_OF_MEMORY && state->preview_revision == before &&
+                state->preview_vertices.begin() == prior);
+        }
+    }
+    const uint64_t before = state->preview_revision;
+    CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),0,
+        0xff0000UL,high-1U) == FVM_OUT_OF_MEMORY && state->preview_revision == before);
+    CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),0,
+        0xff0000UL,high) == FVM_OK && state->preview_revision != before);
+    std::printf("Exact GLB preview budget fixture: %lu bytes\n",static_cast<unsigned long>(high));
+    CHECK(render(context,*image.object,FVM_STAGE3D_CPU,1));
+    FVM_Stage3DRendererInfo info = {};
+    info.struct_size = sizeof(info);
+    if (fvm_stage3d_probe_renderer(FVM_STAGE3D_ALLOW_SOFTWARE_GL,&info) == FVM_OK && info.gles)
+    {
+        CHECK(render(context,*image.object,FVM_STAGE3D_ALLOW_SOFTWARE_GL,info.hardware ? 3 : 2));
+        std::printf("GLB rendered with %s\n",info.renderer);
+    }
+    CHECK(fvm_bitmap_set_model_glb(&context,image.object,&glb[0],glb.size(),1,0,budget) == FVM_OK);
+    CHECK(state->preview_vertices.empty() && state->preview_projection.empty() && !state->preview_revision);
+    return true;
+#endif
+}
+}
+
+
+/* EN: Create independent owners with ordinary runtime configuration.
+ * RU: Создать независимые контексты с обычной настройкой runtime. */
+int main()
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0, *other = 0;
+    const bool ready = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config,&runtime) == FVM_OK &&
+        fvm_context_create(runtime,&context) == FVM_OK && fvm_context_create(runtime,&other) == FVM_OK;
+    const bool success = ready && run(*context,*other);
+    if (other)
+    {
+        fvm_context_destroy(other);
+    }
+    if (context)
+    {
+        fvm_context_destroy(context);
+    }
+    if (runtime)
+    {
+        fvm_runtime_destroy(runtime);
+    }
+    return success ? EXIT_SUCCESS : EXIT_FAILURE;
+}

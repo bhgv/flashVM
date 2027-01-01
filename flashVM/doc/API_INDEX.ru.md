@@ -1,5 +1,7 @@
 # Указатель C API FlashVM
 
+[fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.ru.md)
+
 [PCM через VFS DisVM](STYX_RPC_PCM.ru.md) · [open](FVM_STYXRPC_PCM_OPEN.ru.md) · [recv](FVM_STYXRPC_PCM_RECV.ru.md) · [send](FVM_STYXRPC_PCM_SEND.ru.md) · [output](FVM_STYXRPC_PCM_OUTPUT.ru.md) · [close](FVM_STYXRPC_PCM_CLOSE.ru.md)
 
 [Управляемая парная PCM-очередь](STYX_RPC_PCM_QUEUE.ru.md) · [Командный worker](STYX_RPC_PCM_QUEUE_WORKER.ru.md)
@@ -421,6 +423,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
 | `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
+| `fvm_bitmap_set_model_glb` | function | [include/flashvm/model_preview.h:36](../include/flashvm/model_preview.h#L36) |
 | `fvm_context_set_avm2_local_sandbox` | function | [include/flashvm/avm2_api_profile.h:71](../include/flashvm/avm2_api_profile.h#L71) |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:70](../include/flashvm/fre.h#L70) |
 | `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:160](../include/flashvm/fre.h#L160) |

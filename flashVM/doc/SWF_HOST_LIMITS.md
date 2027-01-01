@@ -6,6 +6,8 @@
 
 **0.2987** · [R55 · ByteArray from FRE](FRENEWOBJECT.md). Native construction and local buffer properties; general method dispatch, ExtensionContext and SDK ABI remain open.
 
+**0.2992 · R17 / ModelIO.** [Native GLB model import](FVM_BITMAP_SET_MODEL_GLB.md): trusted static scene into retained BitmapData, shared native CPU/EGL draw; IDE binary VFS and materials remain open.
+
 **0.2991 · R17 / ModelIO.** [Top-down GLES readback](AVM2_BITMAPDATA_DRAW_MODEL_3D.md): optional driver reverse packing, portable block exchange and complement-only CPU clear. 100 pairs plus wide/odd rows verified on llvmpipe.
 
 **0.2986** · [R17 · Bounded GPU model preview](AVM2_BITMAPDATA_DRAW_MODEL_3D.md). Admitted scissor, empty frames skip draw commands; 100 paired frames matched on llvmpipe, physical GPU remains untested.

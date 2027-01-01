@@ -1,5 +1,7 @@
 # Глобальная справка проекта
 
+[Нативный импорт GLB](../flashVM/doc/FVM_BITMAP_SET_MODEL_GLB.ru.md)
+
 [ModelIO · Объединение GLB-сцены](../common/modelio/doc/modelio_gltf_decode_scene_geometry.ru.md)
 
 [R55 · Именованные конструкторы Object/Array/ByteArray/BitmapData FRE](../flashVM/doc/FRENEWOBJECT.ru.md) · [ModelIO · Преобразование статических экземпляров GLB](../common/modelio/doc/modelio_gltf_bake_mesh.ru.md).

@@ -1,5 +1,7 @@
 # BitmapData.setModel3D
 
+Доверенные данные GLB хоста могут заполнять ту же модель через [fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.ru.md).
+
 [English](AVM2_BITMAPDATA_SET_MODEL_3D.md) · [API](API_INDEX.ru.md) · [drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md)
 
 `setModel3D(points:Array, faces:Array):Boolean` — расширение FlashVM для живого BitmapData в SWF 9 и новее. В потоке интерфейса копирует обычные плотные массивы без сохранения объектов AS и без внешней библиотеки моделей.
@@ -13,3 +15,15 @@
 [drawModel3D](AVM2_BITMAPDATA_DRAW_MODEL_3D.ru.md) меняет лишь камеру. [Просмотрщик IDE](../../ide/as3/MeshViewRenderer.as3) повторяет загрузку при смене массива точек или граней, в том числе после изменения позы.
 
 [Реализация](../src/avm2/bitmap_model.cpp) · [Тест из исходников](../tests/avm2_model_preview.cpp)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_bitmap_set_model_glb` | function | [include/flashvm/model_preview.h:36](../include/flashvm/model_preview.h#L36) |
+<!-- source-links:end -->

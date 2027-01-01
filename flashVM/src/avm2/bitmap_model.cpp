@@ -5,12 +5,14 @@
  * проекции, освещения граней и пересборки геометрии в AS при работе GPU.
  */
 #include "bitmap.hpp"
+#include "bitmap_model_render.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "array_instance.hpp"
 #include "byte_array.hpp"
 #include "bitmap_mesh_private.hpp"
 #include "../standard/bitmap_state.hpp"
+#include "../standard/bitmap_preview_model.hpp"
 #include "../capi/graphics_acceleration.h"
 #include "../capi/preview_bounds.hpp"
 #include "flashvm/graphics_target.h"
@@ -25,37 +27,6 @@ namespace
 /* EN: Fixed conversion factor for degrees, matching the viewer.
  * RU: Коэффициент преобразования градусов, как в просмотрщике. */
 const double Radians = 3.14159265358979323846 / 180.0;
-
-/* EN: Normalized model point, kept in doubles until validation and normal calculation.
- * RU: Нормированная точка до проверки и вычисления нормали в double. */
-struct Point
-{
-    double values[3]; /* Model XYZ / Координаты модели. */
-};
-
-
-/* EN: Build three corners with a common normalized face normal and RGB.
- * RU: Собрать три угла с общей единичной нормалью и RGB. */
-void face(const Point *points, const unsigned long *indices, unsigned long rgb, FvmPreviewVertex *out)
-{
-    const double *a = points[indices[0]].values;
-    const double *b = points[indices[1]].values;
-    const double *c = points[indices[2]].values;
-    const double u[3] = {b[0]-a[0], b[1]-a[1], b[2]-a[2]};
-    const double v[3] = {c[0]-a[0], c[1]-a[1], c[2]-a[2]};
-    const double n[3] = {u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]};
-    const double length = std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
-    for (unsigned int i = 0; i < 3; ++i)
-    {
-        for (unsigned int j = 0; j < 3; ++j)
-        {
-            out[i].position[j] = static_cast<float>(points[indices[i]].values[j]);
-            out[i].normal[j] = length > 0 ? static_cast<float>(n[j]/length) : 0.0f;
-            out[i].color[j] = static_cast<float>((rgb >> ((2U-j)*8U)) & 255U);
-        }
-    }
-}
-
 
 /* EN: Only plain owner Arrays are accepted; no authored getter dispatch.
  * RU: Принимать только обычные Array владельца без пользовательских getter. */
@@ -138,7 +109,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     {
         return FVM_OK;
     }
-    fvm_detail::vector<Point> points(lengths[0]);
+    fvm_detail::vector<FvmPreviewPoint> points(lengths[0]);
     fvm_detail::vector<FvmPreviewVertex> vertices(lengths[1]*3U);
     fvm_detail::vector<uint16_t> input_to_point(lengths[0]);
     fvm_detail::vector<uint16_t> corner_points(vertices.size());
@@ -193,14 +164,14 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
             }
             else
             {
-                unsigned long indices[3];
+                size_t indices[3];
                 for (unsigned int j = 0; j < 3; ++j)
                 {
                     if (!(fields[j] >= 0 && fields[j] < lengths[0] && std::floor(fields[j]) == fields[j]))
                     {
                         return FVM_OK;
                     }
-                    indices[j] = static_cast<unsigned long>(fields[j]);
+                    indices[j] = static_cast<size_t>(fields[j]);
                     uint16_t &point = input_to_point[indices[j]];
                     const size_t corner = i*3U+j;
                     if (point == UINT16_MAX)
@@ -214,7 +185,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
                 {
                     return FVM_OK;
                 }
-                face(points.begin(), indices, static_cast<unsigned long>(fields[3]), vertices.begin()+i*3U);
+                fvm_preview_face(points.begin(), indices, static_cast<unsigned long>(fields[3]), vertices.begin()+i*3U);
             }
         }
     }
@@ -223,27 +194,7 @@ FVM_Result BitmapOperation::set_model(FVM_Object &target, const FVM_Value *value
     {
         return FVM_OK;
     }
-    /* EN: Retain the map only when at least a quarter of projections can be
-     * skipped. Plain triangle soups keep the old bounded path.
-     * RU: Сохранять карту только если можно пропустить минимум четверть
-     * проекций. Несвязные треугольники используют прежний путь. */
-    fvm_detail::vector<FvmPreviewProjected> projection;
-    if (first_corners.size()*4U <= vertices.size()*3U)
-    {
-        projection.resize(first_corners.size());
-    }
-    else
-    {
-        fvm_detail::vector<uint16_t> empty_indices, empty_corners;
-        corner_points.swap(empty_indices);
-        first_corners.swap(empty_corners);
-    }
-    bitmap->preview_vertices.swap(vertices);
-    bitmap->preview_corner_points.swap(corner_points);
-    bitmap->preview_first_corners.swap(first_corners);
-    bitmap->preview_projection.swap(projection);
-    bitmap->preview_revision = bitmap->preview_vertices.empty() ? 0 :
-        target.owner->stage3d_host.next_preview_revision();
+    fvm_preview_commit_model(*target.owner, *bitmap, vertices, corner_points, first_corners);
     fvm_value_boolean(&out, true);
     return FVM_OK;
 }
@@ -287,6 +238,15 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
         {static_cast<float>(sy*sp), static_cast<float>(cp), static_cast<float>(-cy*sp), 0},
         {static_cast<float>(-sy*cp), static_cast<float>(sp), static_cast<float>(cy*cp), 0}},
         static_cast<float>(v[2]), static_cast<float>(v[3]), static_cast<float>(v[4])};
+    return draw_preview_model(target, camera, wire, script.work, out);
+}
+
+
+/* [GC:] EN/RU: Contract/Договор — bitmap_model_render.hpp. */
+FVM_Result draw_preview_model(FVM_Object &target, const FvmPreviewCamera &camera,
+    bool wire, FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    fvm_value_number(&out, 0);
     FVM_BitmapState *bitmap = fvm_bitmap_pixels(&target);
     if (!bitmap || bitmap->disposed || bitmap->deferred || bitmap->preview_vertices.empty() ||
         !bitmap->width || !bitmap->height || bitmap->pixels.size() !=
@@ -295,10 +255,10 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
         return FVM_OK;
     }
     const size_t count = bitmap->preview_vertices.size();
-    result = script.work.step(count);
+    FVM_Result result = work.step(count);
     if (result == FVM_OK)
     {
-        result = charge_byte_array(script, bitmap->pixels.size());
+        result = charge_byte_array(work, bitmap->pixels.size());
     }
     if (result != FVM_OK)
     {
@@ -331,7 +291,7 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
                 camera, bitmap->width, bitmap->height, bitmap->transparent, host.preview_rgba.begin(), wire, &region,
                 bitmap->preview_revision))
             {
-                result = script.work.step(bound);
+                result = work.step(bound);
                 if (result != FVM_OK)
                 {
                     return result;
@@ -354,7 +314,7 @@ FVM_Result BitmapOperation::draw_model(FVM_Object &target, const FVM_Value &arra
     {
         return FVM_OK;
     }
-    result = reference(host, *bitmap, camera, script.work);
+    result = reference(host, *bitmap, camera, work);
     if (result != FVM_OK)
     {
         return result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED ? FVM_OK : result;

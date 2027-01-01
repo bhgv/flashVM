@@ -1,5 +1,7 @@
 # FlashVM C89/C++98 API index
 
+[fvm_bitmap_set_model_glb](FVM_BITMAP_SET_MODEL_GLB.md)
+
 [PCM through DisVM VFS](STYX_RPC_PCM.md) · [open](FVM_STYXRPC_PCM_OPEN.md) · [recv](FVM_STYXRPC_PCM_RECV.md) · [send](FVM_STYXRPC_PCM_SEND.md) · [output](FVM_STYXRPC_PCM_OUTPUT.md) · [close](FVM_STYXRPC_PCM_CLOSE.md)
 
 [Controllable paired PCM queue](STYX_RPC_PCM_QUEUE.md) · [Command worker](STYX_RPC_PCM_QUEUE_WORKER.md)
@@ -641,6 +643,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm2_set_camera_source_for_movie` | function | [include/flashvm/avm1_camera.h:50](../include/flashvm/avm1_camera.h#L50) |
 | `fvm_avm2_set_microphone_source_for_movie` | function | [include/flashvm/avm1_microphone.h:43](../include/flashvm/avm1_microphone.h#L43) |
 | `fvm_avm2_socket_pending` | function | [include/flashvm/avm2_socket.h:27](../include/flashvm/avm2_socket.h#L27) |
+| `fvm_bitmap_set_model_glb` | function | [include/flashvm/model_preview.h:36](../include/flashvm/model_preview.h#L36) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../include/flashvm/flashvm.h#L70) |

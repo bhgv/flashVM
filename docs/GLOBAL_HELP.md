@@ -1,5 +1,7 @@
 # Global project help
 
+[Native GLB model import](../flashVM/doc/FVM_BITMAP_SET_MODEL_GLB.md)
+
 [ModelIO · Merge GLB scene geometry](../common/modelio/doc/modelio_gltf_decode_scene_geometry.md)
 
 [R55 · Named Object/Array/ByteArray/BitmapData FRE constructors](../flashVM/doc/FRENEWOBJECT.md) · [ModelIO · Bake static GLB instances](../common/modelio/doc/modelio_gltf_bake_mesh.md).
