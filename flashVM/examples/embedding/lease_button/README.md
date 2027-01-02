@@ -138,7 +138,7 @@ block a UI event loop on an unbounded operation.
 Do this on the owning VM thread, outside collection and teardown. Before
 retiring a provider, switch the UI to a different Function or pass an
 [FVM_VALUE_NULL](../../../include/flashvm/value.h#L17) through setHandler. Close the local library with
-[fvm_native_module_close](../../../include/flashvm/native_module.h#L196), or
+[fvm_native_module_close](../../../include/flashvm/native_module.h#L252), or
 unload the remote proxy with
 [fvm_styxrpc_module_unload](../../../doc/FVM_STYXRPC_MODULE_UNLOAD.md).
 The latter revokes its Function bindings; a single remote binding can also
@@ -239,7 +239,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:48](../../../include/flashvm/native_lease.h#L48) |
-| `fvm_native_module_close` | function | [include/flashvm/native_module.h:196](../../../include/flashvm/native_module.h#L196) |
+| `fvm_native_module_close` | function | [include/flashvm/native_module.h:252](../../../include/flashvm/native_module.h#L252) |
 | `fvm_native_module_function` | function | [include/flashvm/native_module.h:175](../../../include/flashvm/native_module.h#L175) |
 | `fvm_native_module_open` | function | [include/flashvm/native_module.h:136](../../../include/flashvm/native_module.h#L136) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |

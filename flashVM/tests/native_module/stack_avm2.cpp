@@ -51,6 +51,34 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
         CHECK(fvm_native_module_close(module)==FVM_OK && data.closed==1);
         CHECK(guest(root,Direct,args,out)==FVM_NOT_FOUND);
     }
+    FVM_NativeModule *one=0,*two=0;
+    FVM_Object *first=0,*second=0;
+    CHECK(fvm_native_module_open(context,path,&data,&one)==FVM_OK);
+    CHECK(fvm_native_module_open(context,path,&data,&two)==FVM_OK);
+    CHECK(fvm_native_module_object(one,&first)==FVM_OK);
+    CHECK(fvm_native_extension_publish(context,"First",5,first)==FVM_OK);
+    CHECK(fvm_native_module_object(two,&second)==FVM_OK && second!=first);
+    CHECK(fvm_native_extension_publish(context,"Second",6,second)==FVM_OK);
+    CHECK(fvm_get_global(context,"moduleTable",&out)!=FVM_OK || out.type==FVM_VALUE_UNDEFINED);
+    CHECK(fvm_value_string(args,"First")==FVM_OK);
+    CHECK(fvm_value_string(args+1,"moduleAdd")==FVM_OK);
+    fvm_value_number(args+2,20);
+    CHECK(fvm_gc_collect(context,0)==FVM_OK);
+    CHECK(guest(root,ExtensionCall,args,out)==FVM_OK && out.type==FVM_VALUE_NUMBER && out.number==20);
+    CHECK(guest(root,ExtensionCall,args,out)==FVM_OK && out.number==21);
+    CHECK(fvm_value_string(args,"Second")==FVM_OK);
+    CHECK(guest(root,ExtensionCall,args,out)==FVM_OK && out.number==20);
+    CHECK(fvm_object_get(context,first,"moduleAdd",&out)==FVM_OK && out.type==FVM_VALUE_OBJECT);
+    {
+        FVM_ObjectRootScope saved(context,out.object);
+        FVM_Object *function=out.object;
+        CHECK(fvm_native_module_close(one)==FVM_OK && data.closed==2);
+        CHECK(fvm_function_invoke(context,function,0,1,args+2,&out)==FVM_NOT_FOUND);
+        CHECK(guest(root,ExtensionCall,args,out)==FVM_OK && out.number==21);
+        CHECK(fvm_value_string(args,"First")==FVM_OK);
+        CHECK(guest(root,ExtensionCall,args,out)==FVM_NOT_FOUND);
+        CHECK(fvm_native_module_close(two)==FVM_OK && data.closed==3);
+    }
     fvm_context_destroy(context);
     std::printf("PASS stack ABC mode=%d\n",mode);
     return true;

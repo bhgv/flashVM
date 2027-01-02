@@ -137,7 +137,7 @@ Function находится в ctx, но её реализация посыла�
 Делайте это в потоке-владельце контекста, вне сборки мусора и уничтожения
 контекста. Перед выгрузкой провайдера переключите UI на другой Function
 или передайте [FVM_VALUE_NULL](../../../include/flashvm/value.h#L17) в setHandler.
-[fvm_native_module_close](../../../include/flashvm/native_module.h#L196)
+[fvm_native_module_close](../../../include/flashvm/native_module.h#L252)
 закрывает локальный модуль.
 [fvm_styxrpc_module_unload](../../../doc/FVM_STYXRPC_MODULE_UNLOAD.ru.md)
 закрывает прокси и отзывает все его привязки. Для одной удалённой функции
@@ -239,7 +239,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:48](../../../include/flashvm/native_lease.h#L48) |
-| `fvm_native_module_close` | function | [include/flashvm/native_module.h:196](../../../include/flashvm/native_module.h#L196) |
+| `fvm_native_module_close` | function | [include/flashvm/native_module.h:252](../../../include/flashvm/native_module.h#L252) |
 | `fvm_native_module_function` | function | [include/flashvm/native_module.h:175](../../../include/flashvm/native_module.h#L175) |
 | `fvm_native_module_open` | function | [include/flashvm/native_module.h:136](../../../include/flashvm/native_module.h#L136) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |

@@ -21,6 +21,7 @@
 #include "../avm1/member_key.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/property_key.hpp"
+#include "../core/native_extension_namespace.h"
 #include "../standard/base_state.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "../standard/limbo_values.hpp"
@@ -105,6 +106,17 @@ bool native_data_object(FVM_Context *context, const FVM_Object *object)
 /* EN/RU: See host_bindings.hpp. / См. host_bindings.hpp. */
 FVM_Result native_class(FVM_Context *context, GlobalNative id, FVM_Value &out)
 {
+    if (id == NativeExtensions)
+    {
+        const FVM_Result result = own_value(context->global, FVM_NATIVE_EXTENSION_NAMESPACE_NAME, out);
+        if (result == FVM_NOT_FOUND)
+        {
+            fvm_value_undefined(&out);
+            return FVM_OK;
+        }
+        return out.type == FVM_VALUE_OBJECT && out.object && out.object->owner == context &&
+            out.object->resource_kind == FVM_RESOURCE_OBJECT ? FVM_OK : FVM_UNSUPPORTED;
+    }
     if (id == NativeStyxTerminal)
     {
         const FVM_Result result = own_value(context->global, "styxTerminal", out);

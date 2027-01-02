@@ -62,6 +62,7 @@ AS3_DECLARATIONS = (  # AS3 language references implemented as editor help data 
     ("flashvm.Async", "class", "import flashvm.Async;", "Worker scheduling and wait primitives."),
     ("flashvm.Channel", "class", "import flashvm.Channel;", "Send copied values between owners."),
     ("flashvm.Ref", "class", "import flashvm.Ref;", "A reference to a value owned by a worker."),
+    ("flashvm.Extensions", "object", "import flashvm.Extensions;", "Host-published extension instances (for example Extensions.CAD)."),
     ("flashvm.StyxTerminal", "class", "import flashvm.StyxTerminal;", "The paired Styx terminal endpoint."),
     ("flashvm.Task", "class", "import flashvm.Task;", "A running asynchronous task."),
     ("flashvm.TaskResult", "class", "import flashvm.TaskResult;", "The result of polling a task."),

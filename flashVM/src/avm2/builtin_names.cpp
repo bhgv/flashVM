@@ -2,6 +2,7 @@
  * EN: Resolve exact builtin class names from ABC namespaces.
  * RU: Разрешать точные имена встроенных классов из пространств ABC.
  */
+#include "../core/native_extension_namespace.h"
 #include "native_library.hpp"
 #include "uri_utilities.hpp"
 #include "display_options.hpp"
@@ -433,6 +434,10 @@ void builtins(const FVM_Value &text, unsigned int packages, Name &out)
     else if (matches(text, "Async", 5))
     {
         out.native = NativeAsync;
+    }
+    else if (matches(text, FVM_NATIVE_EXTENSION_NAMESPACE_NAME, FVM_NATIVE_EXTENSION_NAMESPACE_LENGTH))
+    {
+        out.native = NativeExtensions;
     }
     else if (matches(text, "StyxTerminal", 12))
     {

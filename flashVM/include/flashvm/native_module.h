@@ -176,6 +176,62 @@ FVM_API FVM_Result fvm_native_module_function(FVM_NativeModule *module, size_t e
     FVM_Object *capture, FVM_Object **function);
 
 
+/* [GC:] EN: Build an unnamed object containing every export as an own Function
+ * member, on the module owner's thread. No globals are installed. Each open
+ * owns a separate V2 state; repeated object creation on the same handle shares
+ * that state. V1 retains the caller-supplied userdata contract. Root the returned
+ * object before GC; close the host handle explicitly (also after owner teardown).
+ * Saved methods are revoked by close even if the object is no longer reachable.
+ * Invalid/duplicate property names or allocation failure leave out and previous
+ * registrations unchanged. Numeric indices and __proto__ (legacy aliases
+ * included) are not method names.
+ * RU: Создать безымянный объект со всеми экспортами как собственными Function
+ * в потоке владельца. Глобальные имена не создаются. Каждое open имеет отдельное
+ * состояние V2; повторное создание объекта того же handle разделяет состояние.
+ * Для V1 сохраняется userdata хоста. Закрепить объект до GC; явно закрыть handle
+ * (в том числе после уничтожения владельца). Сохранённые методы отзываются
+ * при close даже после сборки объекта. Некорректные/повторные имена или нехватка
+ * памяти не изменяют out и прежние регистрации. Числовые индексы и __proto__
+ * (включая старые варианты регистра) не являются именами методов. */
+FVM_API FVM_Result fvm_native_module_object(FVM_NativeModule *module, FVM_Object **out);
+
+
+/* [GC:] EN: Create an empty, unnamed ordinary Object for a linked extension,
+ * remote-service proxy or host-defined group of leased functions, on the owner
+ * thread. No callback or state is allocated; the host controls that lifetime.
+ * Root before GC. Return the object only on success.
+ * RU: Создать пустой безымянный обычный Object для встроенного расширения,
+ * прокси удалённой службы или группы функций lease в потоке владельца.
+ * Без создания callback или состояния; временем их жизни управляет хост.
+ * Закрепить до GC. Вернуть объект только при успехе. */
+FVM_API FVM_Result fvm_native_extension_create(FVM_Context *context, FVM_Object **out);
+
+
+/* [GC:] EN: Publish a same-owner ordinary Object under a counted name in
+ * the host namespace Extensions (AVM1) / flashvm.Extensions (AVM2). Create
+ * the namespace on first use; never run guest getters/setters. A successful
+ * publication roots the object; explicit replacement is allowed. Reject
+ * non-Object values, reserved prototype/index names and conflicting namespace
+ * data. A failure changes neither the namespace nor the named entry.
+ * RU: Поместить обычный Object владельца под именем с длиной в пространство
+ * Extensions (AVM1) / flashvm.Extensions (AVM2). Создать его при первом вызове;
+ * не выполнять гостевые getter/setter. Успех удерживает объект; явная замена
+ * допустима. Отклонить не-Object, имена индексов/прототипа и конфликт пространства.
+ * Отказ не изменяет пространство или запись. */
+FVM_API FVM_Result fvm_native_extension_publish(FVM_Context *context, const char *name,
+    size_t length, FVM_Object *object);
+
+
+/* [GC:] EN: Remove a published own entry only if it still refers to expected.
+ * No callbacks run; NOT_FOUND for missing/replaced entry. Does not revoke
+ * functions or close a module. The expected object must be live in the owner.
+ * RU: Удалить опубликованную запись лишь при совпадении с expected.
+ * Без вызова обработчиков; NOT_FOUND если запись отсутствует/заменена.
+ * Не отзывает функции и не закрывает модуль. expected — живой объект владельца. */
+FVM_API FVM_Result fvm_native_extension_unpublish(FVM_Context *context, const char *name,
+    size_t length, FVM_Object *expected);
+
+
 /* [GC:] EN: Close on the owner thread after the host has quiesced all external
  * entry points, either before owner destruction or after completed teardown.
  * Atomically revoke all tracked leases on a live owner, then unload. Owner

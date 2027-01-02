@@ -61,7 +61,9 @@ bool invoke(FVM_Context *context,const char *name,const Args &args,FVM_Value &re
             fvm_value_number(&values[i],args[i].number);
         }
     }
-    const FVM_Result status=fvm_call(context,name,static_cast<unsigned int>(args.size()),values.empty()?0:&values[0],&result);
+    FVM_Value cad;
+    CHECK(fvm_get_global(context,"CAD",&cad)==FVM_OK && cad.type==FVM_VALUE_OBJECT);
+    const FVM_Result status=fvm_object_call(context,cad.object,name,static_cast<unsigned int>(args.size()),values.empty()?0:&values[0],&result);
     if (status!=expected)
     {
         std::fprintf(stderr,"%s: status=%d expected=%d\n",name,status,expected);
@@ -86,7 +88,7 @@ bool string_result(FVM_Context *context,const char *name,const Args &args,std::s
 bool volume(FVM_Context *context,const std::string &handle,double &out)
 {
     FVM_Value result;
-    CHECK(invoke(context,"cadVolume",Args()<<handle,result) && result.type==FVM_VALUE_NUMBER);
+    CHECK(invoke(context,"volume",Args()<<handle,result) && result.type==FVM_VALUE_NUMBER);
     out=result.number;
     return true;
 }
@@ -112,7 +114,7 @@ bool square(FVM_Context *context,double lo,double hi,double z,std::string &out)
     std::ostringstream coords;
     coords<<lo<<' '<<lo<<' '<<z<<' '<<hi<<' '<<lo<<' '<<z<<' '
          <<hi<<' '<<hi<<' '<<z<<' '<<lo<<' '<<hi<<' '<<z;
-    return string_result(context,"cadWire",Args()<<coords.str()<<1.0,out);
+    return string_result(context,"wire",Args()<<coords.str()<<1.0,out);
 }
 
 
@@ -121,18 +123,18 @@ bool square(FVM_Context *context,double lo,double hi,double z,std::string &out)
 bool solids(FVM_Context *context,std::string &box)
 {
     std::string small,result;
-    CHECK(string_result(context,"cadBox",Args()<<10.0<<10.0<<10.0,box));
-    CHECK(string_result(context,"cadBox",Args()<<5.0<<5.0<<5.0,small));
-    CHECK(string_result(context,"cadCommon",Args()<<box<<small,result));
+    CHECK(string_result(context,"box",Args()<<10.0<<10.0<<10.0,box));
+    CHECK(string_result(context,"box",Args()<<5.0<<5.0<<5.0,small));
+    CHECK(string_result(context,"common",Args()<<box<<small,result));
     CHECK(near_volume(context,result,125.0,1e-6));
-    CHECK(string_result(context,"cadCut",Args()<<box<<small,result));
+    CHECK(string_result(context,"cut",Args()<<box<<small,result));
     CHECK(near_volume(context,result,875.0,1e-6));
-    CHECK(string_result(context,"cadFuse",Args()<<box<<small,result));
+    CHECK(string_result(context,"fuse",Args()<<box<<small,result));
     CHECK(near_volume(context,result,1000.0,1e-6));
-    CHECK(string_result(context,"cadFillet",Args()<<box<<0.5,result));
+    CHECK(string_result(context,"fillet",Args()<<box<<0.5,result));
     double rounded,beveled;
     CHECK(volume(context,result,rounded) && rounded>970 && rounded<1000);
-    CHECK(string_result(context,"cadChamfer",Args()<<box<<0.5,result));
+    CHECK(string_result(context,"chamfer",Args()<<box<<0.5,result));
     CHECK(volume(context,result,beveled) && beveled>970 && beveled<1000);
     CHECK(near_volume(context,box,1000.0,1e-6));
     std::printf("rounded=%.6f beveled=%.6f\n",rounded,beveled);
@@ -146,24 +148,24 @@ bool profiles(FVM_Context *context)
 {
     std::string w,face,path,w2,w3,result;
     CHECK(square(context,-1,1,0,w));
-    CHECK(string_result(context,"cadFace",Args()<<w,face));
-    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<5.0,result));
+    CHECK(string_result(context,"face",Args()<<w,face));
+    CHECK(string_result(context,"extrude",Args()<<face<<0.0<<0.0<<5.0,result));
     CHECK(near_volume(context,result,20.0,1e-6));
-    CHECK(string_result(context,"cadRevolve",Args()<<face<<3.0<<0.0<<0.0<<0.0<<1.0<<0.0<<2*std::acos(-1.0),result));
+    CHECK(string_result(context,"revolve",Args()<<face<<3.0<<0.0<<0.0<<0.0<<1.0<<0.0<<2*std::acos(-1.0),result));
     CHECK(near_volume(context,result,24*std::acos(-1.0),1e-5));
-    CHECK(string_result(context,"cadCurve",Args()<<"0 0 0 0 0 3 1 0 6 2 0 9"<<0.0,path));
-    CHECK(string_result(context,"cadSweep",Args()<<face<<path,result));
+    CHECK(string_result(context,"curve",Args()<<"0 0 0 0 0 3 1 0 6 2 0 9"<<0.0,path));
+    CHECK(string_result(context,"sweep",Args()<<face<<path,result));
     double swept;
     CHECK(volume(context,result,swept) && swept>30 && swept<50);
     CHECK(square(context,-2,2,5,w2));
     CHECK(square(context,-1,1,10,w3));
-    CHECK(string_result(context,"cadLoft",Args()<<1.0<<0.0<<w<<w2<<w3,result));
+    CHECK(string_result(context,"loft",Args()<<1.0<<0.0<<w<<w2<<w3,result));
     double loft;
     CHECK(volume(context,result,loft) && loft>60 && loft<170);
-    CHECK(string_result(context,"cadOffset",Args()<<face<<0.5,result));
-    CHECK(string_result(context,"cadThicken",Args()<<face<<0.5,result));
+    CHECK(string_result(context,"offset",Args()<<face<<0.5,result));
+    CHECK(string_result(context,"thicken",Args()<<face<<0.5,result));
     CHECK(near_volume(context,result,2.0,1e-6));
-    CHECK(string_result(context,"cadThicken",Args()<<face<<-0.5,result));
+    CHECK(string_result(context,"thicken",Args()<<face<<-0.5,result));
     CHECK(near_volume(context,result,2.0,1e-6));
     std::ostringstream grid;
     for (int u=0;u<4;++u)
@@ -173,9 +175,9 @@ bool profiles(FVM_Context *context)
             grid<<u<<' '<<v<<' '<<0.15*u*v<<' ';
         }
     }
-    CHECK(string_result(context,"cadSurface",Args()<<4.0<<4.0<<grid.str(),result));
-    CHECK(string_result(context,"cadOffset",Args()<<result<<0.1,path));
-    CHECK(string_result(context,"cadMesh",Args()<<path<<0.1<<0.3,result));
+    CHECK(string_result(context,"surface",Args()<<4.0<<4.0<<grid.str(),result));
+    CHECK(string_result(context,"offset",Args()<<result<<0.1,path));
+    CHECK(string_result(context,"mesh",Args()<<path<<0.1<<0.3,result));
     CHECK(result.find("\nv ")!=std::string::npos && result.find("\nf ")!=std::string::npos);
     std::printf("sweep=%.6f loft=%.6f\n",swept,loft);
     return true;
@@ -188,46 +190,46 @@ bool curves(FVM_Context *context,const std::string &box)
 {
     const double pi=std::acos(-1.0);
     std::string circle,ellipse,outer,face,result,first,second,joined,curve,target;
-    CHECK(string_result(context,"cadCircle",Args()<<5.0<<5.0<<0.0<<0.0<<0.0<<1.0<<2.0,circle));
+    CHECK(string_result(context,"circle",Args()<<5.0<<5.0<<0.0<<0.0<<0.0<<1.0<<2.0,circle));
     CHECK(square(context,0,10,0,outer));
-    CHECK(string_result(context,"cadFace",Args()<<outer<<circle,face));
-    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<2.0,result));
+    CHECK(string_result(context,"face",Args()<<outer<<circle,face));
+    CHECK(string_result(context,"extrude",Args()<<face<<0.0<<0.0<<2.0,result));
     CHECK(near_volume(context,result,2*(100-4*pi),1e-5));
     std::string hole2,overlap;
-    CHECK(string_result(context,"cadCircle",Args()<<8.0<<8.0<<0.0<<0.0<<0.0<<-1.0<<1.0,hole2));
-    CHECK(string_result(context,"cadFace",Args()<<outer<<circle<<hole2,face));
-    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<2.0,result));
+    CHECK(string_result(context,"circle",Args()<<8.0<<8.0<<0.0<<0.0<<0.0<<-1.0<<1.0,hole2));
+    CHECK(string_result(context,"face",Args()<<outer<<circle<<hole2,face));
+    CHECK(string_result(context,"extrude",Args()<<face<<0.0<<0.0<<2.0,result));
     CHECK(near_volume(context,result,2*(100-5*pi),1e-5));
-    CHECK(string_result(context,"cadCircle",Args()<<6.0<<5.0<<0.0<<0.0<<0.0<<1.0<<2.0,overlap));
+    CHECK(string_result(context,"circle",Args()<<6.0<<5.0<<0.0<<0.0<<0.0<<1.0<<2.0,overlap));
     FVM_Value rejected;
-    CHECK(invoke(context,"cadFace",Args()<<outer<<circle<<overlap,rejected,FVM_ERROR));
-    CHECK(string_result(context,"cadEllipse",Args()<<0.0<<0.0<<0.0<<0.0<<0.0<<1.0<<3.0<<2.0<<0.0<<1.0<<0.0,ellipse));
-    CHECK(string_result(context,"cadFace",Args()<<ellipse,face));
-    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<2.0,result));
+    CHECK(invoke(context,"face",Args()<<outer<<circle<<overlap,rejected,FVM_ERROR));
+    CHECK(string_result(context,"ellipse",Args()<<0.0<<0.0<<0.0<<0.0<<0.0<<1.0<<3.0<<2.0<<0.0<<1.0<<0.0,ellipse));
+    CHECK(string_result(context,"face",Args()<<ellipse,face));
+    CHECK(string_result(context,"extrude",Args()<<face<<0.0<<0.0<<2.0,result));
     CHECK(near_volume(context,result,12*pi,1e-5));
-    CHECK(string_result(context,"cadArc",Args()<<"2 0 0 0 2 0 -2 0 0",first));
-    CHECK(string_result(context,"cadArc",Args()<<"-2 0 0 0 -2 0 2 0 0",second));
-    CHECK(string_result(context,"cadJoin",Args()<<first<<second,joined));
-    CHECK(string_result(context,"cadFace",Args()<<joined,face));
-    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<3.0,result));
+    CHECK(string_result(context,"arc",Args()<<"2 0 0 0 2 0 -2 0 0",first));
+    CHECK(string_result(context,"arc",Args()<<"-2 0 0 0 -2 0 2 0 0",second));
+    CHECK(string_result(context,"join",Args()<<first<<second,joined));
+    CHECK(string_result(context,"face",Args()<<joined,face));
+    CHECK(string_result(context,"extrude",Args()<<face<<0.0<<0.0<<3.0,result));
     CHECK(near_volume(context,result,12*pi,1e-5));
-    CHECK(string_result(context,"cadBezier",Args()<<"0 0 0 0 0 3 2 0 6 2 0 9",curve));
+    CHECK(string_result(context,"bezier",Args()<<"0 0 0 0 0 3 2 0 6 2 0 9",curve));
     CHECK(square(context,-1,1,0,outer));
-    CHECK(string_result(context,"cadFace",Args()<<outer,face));
-    CHECK(string_result(context,"cadSweep",Args()<<face<<curve,result));
+    CHECK(string_result(context,"face",Args()<<outer,face));
+    CHECK(string_result(context,"sweep",Args()<<face<<curve,result));
     double swept;
     CHECK(volume(context,result,swept) && swept>30 && swept<50);
-    CHECK(string_result(context,"cadTranslate",Args()<<box<<10.0<<0.0<<0.0,target));
-    CHECK(string_result(context,"cadFuse",Args()<<box<<target,result));
+    CHECK(string_result(context,"translate",Args()<<box<<10.0<<0.0<<0.0,target));
+    CHECK(string_result(context,"fuse",Args()<<box<<target,result));
     CHECK(near_volume(context,result,2000.0,1e-5));
-    CHECK(string_result(context,"cadRotate",Args()<<box<<0.0<<0.0<<0.0<<0.0<<0.0<<1.0<<pi/4,result));
+    CHECK(string_result(context,"rotate",Args()<<box<<0.0<<0.0<<0.0<<0.0<<0.0<<1.0<<pi/4,result));
     CHECK(near_volume(context,result,1000.0,1e-5));
-    CHECK(string_result(context,"cadScale",Args()<<box<<0.0<<0.0<<0.0<<2.0,result));
+    CHECK(string_result(context,"scale",Args()<<box<<0.0<<0.0<<0.0<<2.0,result));
     CHECK(near_volume(context,result,8000.0,1e-5));
     CHECK(near_volume(context,box,1000.0,1e-6));
     FVM_Value invalid;
-    CHECK(invoke(context,"cadFace",Args()<<outer<<circle,invalid,FVM_INVALID_ARGUMENT));
-    CHECK(invoke(context,"cadJoin",Args()<<first<<curve,invalid,FVM_ERROR));
+    CHECK(invoke(context,"face",Args()<<outer<<circle,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(invoke(context,"join",Args()<<first<<curve,invalid,FVM_ERROR));
     std::puts("PASS exact conics / holes / placement");
     return true;
 }
@@ -238,20 +240,20 @@ bool curves(FVM_Context *context,const std::string &box)
 bool limit(FVM_Context *context,const std::string &box)
 {
     std::string bottom,top,w,face,result;
-    CHECK(string_result(context,"cadFaceAt",Args()<<box<<5.0,bottom));
-    CHECK(string_result(context,"cadFaceAt",Args()<<box<<6.0,top));
+    CHECK(string_result(context,"faceAt",Args()<<box<<5.0,bottom));
+    CHECK(string_result(context,"faceAt",Args()<<box<<6.0,top));
     CHECK(square(context,2,4,0,w));
-    CHECK(string_result(context,"cadFace",Args()<<w,face));
-    CHECK(string_result(context,"cadPrismLimit",Args()<<box<<face<<bottom<<top<<0.0<<0.0<<1.0<<0.0,result));
+    CHECK(string_result(context,"face",Args()<<w,face));
+    CHECK(string_result(context,"prismLimit",Args()<<box<<face<<bottom<<top<<0.0<<0.0<<1.0<<0.0,result));
     CHECK(near_volume(context,result,960.0,1e-5));
-    CHECK(string_result(context,"cadPrismLimit",Args()<<box<<face<<bottom<<top<<0.0<<0.0<<1.0<<0.0<<bottom,result));
+    CHECK(string_result(context,"prismLimit",Args()<<box<<face<<bottom<<top<<0.0<<0.0<<1.0<<0.0<<bottom,result));
     CHECK(near_volume(context,result,960.0,1e-5));
     std::string target;
     CHECK(square(context,2,4,10,w));
-    CHECK(string_result(context,"cadFace",Args()<<w,face));
+    CHECK(string_result(context,"face",Args()<<w,face));
     CHECK(square(context,0,10,15,w));
-    CHECK(string_result(context,"cadFace",Args()<<w,target));
-    CHECK(string_result(context,"cadPrismLimit",Args()<<box<<face<<top<<target<<0.0<<0.0<<1.0<<1.0,result));
+    CHECK(string_result(context,"face",Args()<<w,target));
+    CHECK(string_result(context,"prismLimit",Args()<<box<<face<<top<<target<<0.0<<0.0<<1.0<<1.0,result));
     CHECK(near_volume(context,result,1020.0,1e-5));
     std::ostringstream grid;
     for (int u=0;u<4;++u)
@@ -262,8 +264,8 @@ bool limit(FVM_Context *context,const std::string &box)
             grid<<x<<' '<<y<<' '<<14+0.02*(x*x+y*y)<<' ';
         }
     }
-    CHECK(string_result(context,"cadSurface",Args()<<4.0<<4.0<<grid.str(),target));
-    CHECK(string_result(context,"cadPrismLimit",Args()<<box<<face<<top<<target<<0.0<<0.0<<1.0<<1.0,result));
+    CHECK(string_result(context,"surface",Args()<<4.0<<4.0<<grid.str(),target));
+    CHECK(string_result(context,"prismLimit",Args()<<box<<face<<top<<target<<0.0<<0.0<<1.0<<1.0,result));
     CHECK(near_volume(context,result,1000+4*(4+0.04*28.0/3),0.05));
     CHECK(near_volume(context,box,1000,1e-6));
     return true;
@@ -322,14 +324,13 @@ bool mesh_check(const std::string &obj)
 
 
 /* [GC:] EN: Real AVM2 script call on the loaded root. RU: Вызов AVM2 в загруженном root. */
-bool abc_volume(FVM_Context *context,FVM_Object *root,const std::string &box)
+bool abc_volume(FVM_Object *root,const std::string &box)
 {
     FVM_Value args[3],result;
-    CHECK(fvm_get_global(context,"cadVolume",args)==FVM_OK && args[0].type==FVM_VALUE_OBJECT);
-    fvm_value_undefined(args+1);
-    args[1].type=FVM_VALUE_NULL;
+    CHECK(fvm_value_string(args,"CAD")==FVM_OK);
+    CHECK(fvm_value_string(args+1,"volume")==FVM_OK);
     CHECK(fvm_value_string_bytes(args+2,box.data(),box.size())==FVM_OK);
-    CHECK(guest(root,Direct,args,result)==FVM_OK && result.type==FVM_VALUE_NUMBER && std::fabs(result.number-1000)<1e-6);
+    CHECK(guest(root,ExtensionCall,args,result)==FVM_OK && result.type==FVM_VALUE_NUMBER && std::fabs(result.number-1000)<1e-6);
     return true;
 }
 
@@ -350,36 +351,41 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
     CHECK(fvm_native_module_open(context,path,0,&module)==FVM_OK);
     size_t count=0;
     CHECK(fvm_native_module_export_count(module,&count)==FVM_OK && count==30);
-    for (size_t i=0;i<count;++i)
-    {
-        CHECK(fvm_native_module_register(module,i,0)==FVM_OK);
-    }
+    FVM_Object *cad=0,*cad_other=0;
+    CHECK(fvm_native_module_object(module,&cad)==FVM_OK);
+    CHECK(fvm_native_extension_publish(context,"CAD",3,cad)==FVM_OK);
+    FVM_Value namespace_value;
+    fvm_value_undefined(&namespace_value);
+    namespace_value.type=FVM_VALUE_OBJECT;
+    namespace_value.object=cad;
+    CHECK(fvm_set_global(context,"CAD",&namespace_value)==FVM_OK);
+    CHECK(fvm_get_global(context,"box",&namespace_value)!=FVM_OK || namespace_value.type==FVM_VALUE_UNDEFINED);
     std::string box,obj;
     CHECK(solids(context,box));
     CHECK(profiles(context));
     CHECK(limit(context,box));
     CHECK(curves(context,box));
-    CHECK(string_result(context,"cadMesh",Args()<<box<<0.1<<0.3,obj));
+    CHECK(string_result(context,"mesh",Args()<<box<<0.1<<0.3,obj));
     CHECK(mesh_check(obj));
     CHECK(fvm_gc_collect(context,0)==FVM_OK);
-    CHECK(abc_volume(context,root,box));
+    CHECK(abc_volume(root,box));
     CHECK(fvm_native_module_open(context,path,0,&other)==FVM_OK);
-    FVM_Object *fn=0;
     FVM_Value arg,result;
-    CHECK(fvm_native_module_function(other,16,0,&fn)==FVM_OK);
+    CHECK(fvm_native_module_object(other,&cad_other)==FVM_OK && cad_other!=cad);
+    CHECK(fvm_native_extension_publish(context,"OtherCAD",8,cad_other)==FVM_OK);
     CHECK(fvm_value_string_bytes(&arg,box.data(),box.size())==FVM_OK);
-    CHECK(fvm_function_invoke(context,fn,0,1,&arg,&result)!=FVM_OK);
+    CHECK(fvm_object_call(context,cad_other,"volume",1,&arg,&result)!=FVM_OK);
     CHECK(fvm_native_module_close(other)==FVM_OK);
-    CHECK(invoke(context,"cadDrop",Args()<<box,result));
-    CHECK(fvm_call(context,"cadVolume",1,&arg,&result)!=FVM_OK);
-    CHECK(invoke(context,"cadClear",Args(),result));
+    CHECK(invoke(context,"drop",Args()<<box,result));
+    CHECK(fvm_object_call(context,cad,"volume",1,&arg,&result)!=FVM_OK);
+    CHECK(invoke(context,"clear",Args(),result));
     for (int i=0;i<128;++i)
     {
-        CHECK(string_result(context,"cadBox",Args()<<1.0<<1.0<<1.0,obj));
+        CHECK(string_result(context,"box",Args()<<1.0<<1.0<<1.0,obj));
     }
-    CHECK(invoke(context,"cadBox",Args()<<1.0<<1.0<<1.0,result,FVM_OUT_OF_MEMORY));
-    CHECK(invoke(context,"cadClear",Args(),result));
-    CHECK(string_result(context,"cadBox",Args()<<1.0<<1.0<<1.0,box));
+    CHECK(invoke(context,"box",Args()<<1.0<<1.0<<1.0,result,FVM_OUT_OF_MEMORY));
+    CHECK(invoke(context,"clear",Args(),result));
+    CHECK(string_result(context,"box",Args()<<1.0<<1.0<<1.0,box));
     fvm_context_destroy(context);
     CHECK(fvm_native_module_close(module)==FVM_OK);
     std::printf("PASS CAD mode=%d\n",mode);

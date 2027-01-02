@@ -1,5 +1,7 @@
 # Native extension API table v1 / v2 (R55 foundation)
 
+[Extension objects and independent contexts](NATIVE_EXTENSION_OBJECTS.md).
+
 [Exact CAD model operations](CAD_MODULE.md).
 
 [Stateful stack modules](NATIVE_MODULE_STACK.md).

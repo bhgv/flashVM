@@ -9,17 +9,17 @@ using namespace fvm_cad;
 #define CAD_ENTRY(name,operation) {name,sizeof(name)-1,guarded<operation>} /* Counted export / Экспорт с длиной. */
 
 static const FVM_NativeModuleExportV2 entries[] = {
-    CAD_ENTRY("cadBox",box), CAD_ENTRY("cadWire",wire), CAD_ENTRY("cadCurve",curve),
-    CAD_ENTRY("cadFace",face), CAD_ENTRY("cadSurface",surface), CAD_ENTRY("cadExtrude",extrude),
-    CAD_ENTRY("cadRevolve",revolve), CAD_ENTRY("cadSweep",sweep), CAD_ENTRY("cadLoft",loft),
-    CAD_ENTRY("cadOffset",offset), CAD_ENTRY("cadThicken",thicken), CAD_ENTRY("cadFuse",fuse),
-    CAD_ENTRY("cadCut",cut), CAD_ENTRY("cadCommon",common), CAD_ENTRY("cadFillet",fillet),
-    CAD_ENTRY("cadChamfer",chamfer), CAD_ENTRY("cadVolume",volume), CAD_ENTRY("cadMesh",mesh),
-    CAD_ENTRY("cadDrop",drop), CAD_ENTRY("cadClear",clear),
-    CAD_ENTRY("cadFaceAt",face_at), CAD_ENTRY("cadPrismLimit",prism_limit),
-    CAD_ENTRY("cadCircle",circle), CAD_ENTRY("cadEllipse",ellipse), CAD_ENTRY("cadArc",arc),
-    CAD_ENTRY("cadBezier",bezier), CAD_ENTRY("cadJoin",join), CAD_ENTRY("cadTranslate",translate),
-    CAD_ENTRY("cadRotate",rotate), CAD_ENTRY("cadScale",scale)
+    CAD_ENTRY("box",box), CAD_ENTRY("wire",wire), CAD_ENTRY("curve",curve),
+    CAD_ENTRY("face",face), CAD_ENTRY("surface",surface), CAD_ENTRY("extrude",extrude),
+    CAD_ENTRY("revolve",revolve), CAD_ENTRY("sweep",sweep), CAD_ENTRY("loft",loft),
+    CAD_ENTRY("offset",offset), CAD_ENTRY("thicken",thicken), CAD_ENTRY("fuse",fuse),
+    CAD_ENTRY("cut",cut), CAD_ENTRY("common",common), CAD_ENTRY("fillet",fillet),
+    CAD_ENTRY("chamfer",chamfer), CAD_ENTRY("volume",volume), CAD_ENTRY("mesh",mesh),
+    CAD_ENTRY("drop",drop), CAD_ENTRY("clear",clear),
+    CAD_ENTRY("faceAt",face_at), CAD_ENTRY("prismLimit",prism_limit),
+    CAD_ENTRY("circle",circle), CAD_ENTRY("ellipse",ellipse), CAD_ENTRY("arc",arc),
+    CAD_ENTRY("bezier",bezier), CAD_ENTRY("join",join), CAD_ENTRY("translate",translate),
+    CAD_ENTRY("rotate",rotate), CAD_ENTRY("scale",scale)
 }; /* Immutable list / Неизменяемый список. */
 
 extern "C" FVM_NATIVE_MODULE_PUBLIC const FVM_NativeModuleDescriptorV2 flashvm_native_module_v2 = {

@@ -6,6 +6,12 @@
 #include "native_module_platform.hpp"
 #include "../core/runtime.hpp"
 #include "../core/native_module_context.hpp"
+#include "../core/native_extension_namespace.h"
+#include "../core/object_root_scope.hpp"
+#include "../core/property_key.hpp"
+#include "../core/property_lookup.hpp"
+#include "../core/prototype_data.hpp"
+#include "../standard/base_state.hpp"
 #include "../details/vector.hpp"
 #include <new>
 
@@ -200,12 +206,12 @@ extern "C" FVM_Result fvm_native_module_export_count(const FVM_NativeModule *mod
 }
 
 
-/* EN/RU: See native_module.h. / См. native_module.h. */
-extern "C" FVM_Result fvm_native_module_export_name(const FVM_NativeModule *module, size_t index,
+/* EN: Inspect one entry of an admitted handle; name and length are borrowed.
+ * RU: Прочитать запись проверенного handle; имя и длина заимствованы. */
+static FVM_Result export_name(const FVM_NativeModule *module, size_t index,
     const char **name, size_t *length)
 {
-    if (!module || module->busy || module->revoked || !available(module->context) ||
-        index >= exports(*module) || !name || !length)
+    if (index >= exports(*module) || !name || !length)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -231,18 +237,25 @@ extern "C" FVM_Result fvm_native_module_export_name(const FVM_NativeModule *modu
 }
 
 
-/* [GC:] EN: Track one checked export by index, named unless a Function is requested.
- * RU: Учесть проверенный экспорт по индексу, публикуя имя только без запроса Function. */
-static FVM_Result bind_export(FVM_NativeModule *module, size_t index,
-    FVM_Object *capture, FVM_Object **function)
+/* EN/RU: See native_module.h. / См. native_module.h. */
+extern "C" FVM_Result fvm_native_module_export_name(const FVM_NativeModule *module, size_t index,
+    const char **name, size_t *length)
 {
-    const char *name = 0;
-    size_t length = 0;
-    const FVM_Result checked = fvm_native_module_export_name(module, index, &name, &length);
-    if (checked != FVM_OK)
+    if (!module || module->busy || module->revoked || !available(module->context))
     {
-        return checked;
+        return FVM_INVALID_ARGUMENT;
     }
+    return export_name(module, index, name, length);
+}
+
+
+/* [GC:] EN: Bind an admitted export under an active owner operation. Name,
+ * length and index describe the immutable entry; capture/function follow lease API.
+ * RU: Связать проверенный экспорт в активной операции владельца. Имя,
+ * длина и индекс описывают запись; capture/function по правилам lease. */
+static FVM_Result bind_checked(FVM_NativeModule *module, size_t index,
+    const char *name, size_t length, FVM_Object *capture, FVM_Object **function)
+{
     const FVM_NativeFunction callback = module->stack_descriptor ? invoke_stack :
         module->descriptor->exports[index].call;
     void *data = module->stack_descriptor ? static_cast<void *>(&module->bindings[index]) :
@@ -257,8 +270,6 @@ static FVM_Result bind_export(FVM_NativeModule *module, size_t index,
     {
         return FVM_OUT_OF_MEMORY;
     }
-    OwnerOperation operation(module->context);
-    module->busy = true;
     const FVM_Result status = function ? fvm_native_lease_create(module->context,
         callback, data, capture, function, &module->leases.back()) :
         fvm_native_lease_register(module->context, name, length,
@@ -267,9 +278,27 @@ static FVM_Result bind_export(FVM_NativeModule *module, size_t index,
     {
         module->leases.pop_back();
     }
-    module->busy = false;
     return status;
 }
+
+
+/* [GC:] EN: Check and bind a single entry while preventing owner destruction.
+ * RU: Проверить и связать запись, не допуская уничтожения владельца. */
+static FVM_Result bind_export(FVM_NativeModule *module, size_t index,
+    FVM_Object *capture, FVM_Object **function)
+{
+    const char *name = 0;
+    size_t length = 0;
+    const FVM_Result checked = fvm_native_module_export_name(module, index, &name, &length);
+    if (checked != FVM_OK)
+    {
+        return checked;
+    }
+    OwnerOperation operation(module->context);
+    return bind_checked(module, index, name, length, capture, function);
+}
+
+#include "native_module_object.inc"
 
 
 /* [GC:] EN/RU: See native_module.h. / См. native_module.h. */

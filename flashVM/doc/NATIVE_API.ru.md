@@ -1,5 +1,7 @@
 # Таблица нативного API v1 / v2 (основа R55)
 
+[Объекты расширений и независимые контексты](NATIVE_EXTENSION_OBJECTS.ru.md).
+
 [Операции точной геометрии CAD](CAD_MODULE.ru.md).
 
 [Модули стека с состоянием](NATIVE_MODULE_STACK.ru.md).

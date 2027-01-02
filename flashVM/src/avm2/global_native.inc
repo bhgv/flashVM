@@ -416,5 +416,6 @@ enum GlobalNative
     NativePermissionStatus, /* AIR status constants / Константы состояния AIR. */
     NativePermissionEvent, /* AIR permission event / Событие разрешений AIR. */
     NativeExtensionContext, /* AIR native extension / Нативное расширение AIR. */
-    NativeExtensionInfo /* AIR 50 extension metadata / Данные расширения AIR 50. */
+    NativeExtensionInfo, /* AIR 50 extension metadata / Данные расширения AIR 50. */
+    NativeExtensions /* Explicit FlashVM native object namespace / Пространство нативных объектов. */
 };

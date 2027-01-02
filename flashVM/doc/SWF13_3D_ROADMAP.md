@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3144 · R55.** [Extension objects and independent contexts](NATIVE_EXTENSION_OBJECTS.md). Common Object/lease layer for V1/V2, linked handlers and proxies. Import `flashvm.Extensions`; 30 CAD object operations.
+
 **0.3142 · IDE.** [CAD flange](../../ide/as3/models/README.md). Original exact CAD model, generated through the native extension and saved as text OBJ.
 
 **0.3141 · R55.** [Exact profiles and placement](CAD_MODULE.md). Circles, ellipses, circular arcs, polynomial Bezier curves, joined wires, planar holes and independent placement transforms.

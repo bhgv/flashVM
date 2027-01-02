@@ -1,5 +1,7 @@
 # Stateful native modules (R55)
 
+[Extension objects and independent contexts](NATIVE_EXTENSION_OBJECTS.md).
+
 [Exact CAD model operations](CAD_MODULE.md).
 
 [Русский](NATIVE_MODULE_STACK.ru.md) · [Native C API](NATIVE_API.md) · [AIR roadmap](AIR_COMPATIBILITY_ROADMAP.md)

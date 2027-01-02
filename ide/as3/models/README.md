@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+The generator now invokes methods of the independent CAD Object through `fvm_object_call`, without global CAD functions.
+
 **0.3142 · CAD flange.** [cad-flange.obj](cad-flange.obj) is an original text
 model built through the public CAD ABI. Six bolt holes, a central bore and
 a raised hub; exact volume 262.29157065, 2414 vertices and 2418 triangles

@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3144 · R55.** Object export and extension publication names are nonempty counted WTF-8 names in bytes; numeric indices, `__proto__`, and (for exports) duplicate keys are rejected. Current SWF casing rules apply. Enforcement: `native_module_object.inc`, test `flashvm_tests_native_module_object`; rejection preserves prior published names and leases.
+
 **0.3140 · CAD.** [Exact modeling](../flashVM/doc/CAD_MODULE.md) admits 128 live shapes per open, 512 input points, 50,000 unique subshapes per accepted result, 300,000 mesh vertices, 200,000 triangles and 16 MiB OBJ. These are not hard native heap/CPU limits; calls are local and synchronous.
 
 **0.3137 · [GC](../ide/as3/FILE_DIALOG.md).** The Clip+ test checks successful full collection calls. It does not measure total process or GPU memory.

@@ -22,4 +22,19 @@ if(FVM_BUILD_TESTS)
         set_tests_properties(flashvm_tests_cad_flange_mesh PROPERTIES
             DEPENDS flashvm_tests_cad_flange_generate TIMEOUT 30)
     endif()
+    if(FVM_TEST_NATIVE_AS3)
+        fvm_native_as3_host(cad_compiler cad_compiler_target)
+        set(cad_source "${PROJECT_SOURCE_DIR}/tests/native_module/CadNamespaceMovie.as")
+        set(cad_movie "${PROJECT_BINARY_DIR}/CadNamespaceMovie.swf")
+        add_custom_command(OUTPUT "${cad_movie}"
+            COMMAND "${cad_compiler}" --air-swf-version 51 "${cad_movie}" "${cad_source}"
+            DEPENDS "${cad_source}" ${cad_compiler_target} "${cad_compiler}" VERBATIM)
+        add_custom_target(fvm_cad_namespace_movie DEPENDS "${cad_movie}")
+        add_executable(flashvm_tests_cad_authored tests/native_module/cad_authored.cpp)
+        target_link_libraries(flashvm_tests_cad_authored PRIVATE flashvm)
+        add_dependencies(flashvm_tests_cad_authored fvm_cad fvm_cad_namespace_movie)
+        add_test(NAME flashvm_tests_cad_authored COMMAND flashvm_tests_cad_authored
+            "$<TARGET_FILE:fvm_cad>" "${cad_movie}")
+        set_tests_properties(flashvm_tests_cad_authored PROPERTIES TIMEOUT 120)
+    endif()
 endif()

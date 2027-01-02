@@ -12,12 +12,12 @@
 
 /* [GC:] EN: Invoke a shape operation and copy its handle out of the VM's
  * borrowed string result. RU: Вызвать операцию и скопировать строковый handle. */
-static int shape(FVM_Context *context,const char *name,unsigned int count,
+static int shape(FVM_Context *context,FVM_Object *cad,const char *name,unsigned int count,
                  FVM_Value *args,char out[HANDLE_BYTES])
 {
     FVM_Value result;
     size_t bytes;
-    const FVM_Result ready=fvm_call(context,name,count,args,&result);
+    const FVM_Result ready=fvm_object_call(context,cad,name,count,args,&result);
     if (ready!=FVM_OK || result.type!=FVM_VALUE_STRING)
     {
         fprintf(stderr,"%s: %d\n",name,ready);
@@ -36,7 +36,7 @@ static int shape(FVM_Context *context,const char *name,unsigned int count,
 
 /* EN: Read xyz center and radius in model units; normal is +Z.
  * RU: Центр xyz и радиус в единицах модели; нормаль +Z. */
-static int circle(FVM_Context *context,double x,double y,double z,double radius,
+static int circle(FVM_Context *context,FVM_Object *cad,double x,double y,double z,double radius,
                   char out[HANDLE_BYTES])
 {
     FVM_Value args[7];
@@ -47,25 +47,25 @@ static int circle(FVM_Context *context,double x,double y,double z,double radius,
     fvm_value_number(args+4,0);
     fvm_value_number(args+5,1);
     fvm_value_number(args+6,radius);
-    return shape(context,"cadCircle",7,args,out);
+    return shape(context,cad,"circle",7,args,out);
 }
 
 
 /* EN: Create an annular planar face with optionally six bolt holes.
  * RU: Создать кольцевую плоскую грань с необязательными шестью отверстиями. */
-static int ring(FVM_Context *context,double z,double radius,int bolts,char out[HANDLE_BYTES])
+static int ring(FVM_Context *context,FVM_Object *cad,double z,double radius,int bolts,char out[HANDLE_BYTES])
 {
     char wires[8][HANDLE_BYTES];
     FVM_Value args[8];
     unsigned int i,count=bolts ? 8U : 2U;
-    if (!circle(context,0,0,z,radius,wires[0]) || !circle(context,0,0,z,1.8,wires[1]))
+    if (!circle(context,cad,0,0,z,radius,wires[0]) || !circle(context,cad,0,0,z,1.8,wires[1]))
     {
         return 0;
     }
     for (i=2;i<count;++i)
     {
         const double angle=(i-2)*acos(-1.0)/3;
-        if (!circle(context,4.5*cos(angle),4.5*sin(angle),z,0.65,wires[i]))
+        if (!circle(context,cad,4.5*cos(angle),4.5*sin(angle),z,0.65,wires[i]))
         {
             return 0;
         }
@@ -77,13 +77,13 @@ static int ring(FVM_Context *context,double z,double radius,int bolts,char out[H
             return 0;
         }
     }
-    return shape(context,"cadFace",count,args,out);
+    return shape(context,cad,"face",count,args,out);
 }
 
 
 /* EN: Extrude a face along +Z by height; return exact solid handle.
  * RU: Выдавить грань по +Z на высоту, вернуть handle точного тела. */
-static int extrude(FVM_Context *context,const char *profile,double height,char out[HANDLE_BYTES])
+static int extrude(FVM_Context *context,FVM_Object *cad,const char *profile,double height,char out[HANDLE_BYTES])
 {
     FVM_Value args[4];
     if (fvm_value_string(args,profile)!=FVM_OK)
@@ -93,7 +93,7 @@ static int extrude(FVM_Context *context,const char *profile,double height,char o
     fvm_value_number(args+1,0);
     fvm_value_number(args+2,0);
     fvm_value_number(args+3,height);
-    return shape(context,"cadExtrude",4,args,out);
+    return shape(context,cad,"extrude",4,args,out);
 }
 
 
@@ -101,7 +101,7 @@ static int extrude(FVM_Context *context,const char *profile,double height,char o
  * volume and write the generated mesh text to an explicitly chosen path.
  * RU: Построить фланец и втулку, объединить тела, проверить объём
  * и записать созданную сетку по явно заданному пути. */
-static int generate(FVM_Context *context,const char *path)
+static int generate(FVM_Context *context,FVM_Object *cad,const char *path)
 {
     char profile[HANDLE_BYTES],plate[HANDLE_BYTES],neck[HANDLE_BYTES],body[HANDLE_BYTES];
     FVM_Value args[3],result;
@@ -109,11 +109,11 @@ static int generate(FVM_Context *context,const char *path)
     FILE *output;
     size_t bytes;
     int complete;
-    if (!ring(context,0,6,1,profile) || !extrude(context,profile,2,plate) ||
-        !ring(context,2,3,0,profile) || !extrude(context,profile,4,neck) ||
+    if (!ring(context,cad,0,6,1,profile) || !extrude(context,cad,profile,2,plate) ||
+        !ring(context,cad,2,3,0,profile) || !extrude(context,cad,profile,4,neck) ||
         fvm_value_string(args,plate)!=FVM_OK || fvm_value_string(args+1,neck)!=FVM_OK ||
-        !shape(context,"cadFuse",2,args,body) || fvm_value_string(args,body)!=FVM_OK ||
-        fvm_call(context,"cadVolume",1,args,&result)!=FVM_OK || result.type!=FVM_VALUE_NUMBER ||
+        !shape(context,cad,"fuse",2,args,body) || fvm_value_string(args,body)!=FVM_OK ||
+        fvm_object_call(context,cad,"volume",1,args,&result)!=FVM_OK || result.type!=FVM_VALUE_NUMBER ||
         fabs(result.number-expected)>1e-5)
     {
         fprintf(stderr,"Flange BRep or volume failed\n");
@@ -122,7 +122,7 @@ static int generate(FVM_Context *context,const char *path)
     printf("Exact flange volume: %.8f\n",result.number);
     fvm_value_number(args+1,0.04);
     fvm_value_number(args+2,0.20);
-    if (fvm_call(context,"cadMesh",3,args,&result)!=FVM_OK || result.type!=FVM_VALUE_STRING)
+    if (fvm_object_call(context,cad,"mesh",3,args,&result)!=FVM_OK || result.type!=FVM_VALUE_STRING)
     {
         return 0;
     }
@@ -153,7 +153,7 @@ int main(int argc,char **argv)
     FVM_Context *context=0;
     FVM_NativeModule *module=0;
     FVM_Result status;
-    size_t count=0,i;
+    FVM_Object *cad=0;
     int complete=0;
     if (argc!=3)
     {
@@ -175,15 +175,15 @@ int main(int argc,char **argv)
     }
     if (status==FVM_OK)
     {
-        status=fvm_native_module_export_count(module,&count);
-    }
-    for (i=0;status==FVM_OK && i<count;++i)
-    {
-        status=fvm_native_module_register(module,i,0);
+        status=fvm_native_module_object(module,&cad);
     }
     if (status==FVM_OK)
     {
-        complete=generate(context,argv[2]);
+        status=fvm_native_extension_publish(context,"CAD",3,cad);
+    }
+    if (status==FVM_OK)
+    {
+        complete=generate(context,cad,argv[2]);
     }
     if (module && fvm_native_module_close(module)!=FVM_OK)
     {

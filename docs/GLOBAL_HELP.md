@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3144 · R55.** [Extension objects and independent contexts](../flashVM/doc/NATIVE_EXTENSION_OBJECTS.md). Common Object/lease layer for V1/V2, linked handlers and proxies. Import `flashvm.Extensions`; 30 CAD object operations.
+
 **0.3143 · IDE.** The [file dialog](../ide/as3/FILE_DIALOG.md) receives a complete directory snapshot and subscribes to DisVM changes over StyxRPC.
 
 **0.3142 · IDE.** [CAD flange](../ide/as3/models/README.md). Original exact CAD model, generated through the native extension and saved as text OBJ.

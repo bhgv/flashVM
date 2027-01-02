@@ -45,6 +45,33 @@ static int guest(FVM_Context *context,FVM_ExecutionMode mode,double expected)
 }
 
 
+/* EN: AVM1 directly invokes Counter.moduleAdd(2) through CallMethod.
+ * RU: AVM1 вызывает Counter.moduleAdd(2) через CallMethod. */
+static int object_guest(FVM_Context *context,FVM_ExecutionMode mode,double expected)
+{
+    static const unsigned char code[] = {
+        0x96,3,0,0,'r',0,
+        0x96,5,0,7,2,0,0,0,
+        0x96,5,0,7,1,0,0,0,
+        0x96,9,0,0,'C','o','u','n','t','e','r',0,0x1c,
+        0x96,11,0,0,'m','o','d','u','l','e','A','d','d',0,
+        0x52,0x1d,0
+    };
+    FVM_Value result;
+    FVM_ExecutionStats before,after;
+    before.struct_size=sizeof(before);
+    after.struct_size=sizeof(after);
+    CHECK(fvm_execution_set_mode(context,mode,0)==FVM_OK);
+    CHECK(fvm_execution_get_stats(context,&before)==FVM_OK);
+    CHECK(fvm_avm1_execute(context,code,sizeof(code))==FVM_OK);
+    CHECK(fvm_get_global(context,"r",&result)==FVM_OK && result.type==FVM_VALUE_NUMBER && result.number==expected);
+    CHECK(fvm_execution_get_stats(context,&after)==FVM_OK && before.fallbacks==after.fallbacks);
+    CHECK(mode==FVM_EXECUTION_JIT ? after.native_entries>before.native_entries :
+        after.interpreter_entries>before.interpreter_entries);
+    return 1;
+}
+
+
 /* [GC:] EN: Verify separate opens, failed construction and owner detach.
  * RU: Проверить независимые открытия, отказ и отсоединение владельца. */
 static int exercise(const char *path)
@@ -54,7 +81,7 @@ static int exercise(const char *path)
     FVM_Context *context=0;
     FVM_NativeModule *one=0,*two=0;
     FVM_Value value,arg;
-    FVM_Object *saved=0;
+    FVM_Object *saved=0,*object=0;
     Counters state={0,0,0};
     size_t i,count;
     CHECK(fvm_config_init(&config)==FVM_OK && fvm_runtime_create(&config,&runtime)==FVM_OK);
@@ -92,6 +119,21 @@ static int exercise(const char *path)
     CHECK(fvm_native_module_close(one)==FVM_OK && state.closed==1);
     CHECK(fvm_function_invoke(context,saved,0,1,&arg,&value)==FVM_OK && value.number==6);
     CHECK(fvm_gc_unpin(context,saved)==FVM_OK);
+    CHECK(fvm_native_module_object(two,&object)==FVM_OK);
+    CHECK(fvm_native_extension_publish(context,"Counter",7,object)==FVM_OK);
+    fvm_value_undefined(&value);
+    value.type=FVM_VALUE_OBJECT;
+    value.object=object;
+    CHECK(fvm_set_global(context,"Counter",&value)==FVM_OK);
+    CHECK(fvm_gc_collect(context,0)==FVM_OK);
+    CHECK(fvm_object_call(context,object,"moduleAdd",1,&arg,&value)==FVM_OK && value.number==7);
+    CHECK(fvm_object_call(context,object,"moduleInvalid",0,0,&value)==FVM_ERROR);
+    CHECK(fvm_object_call(context,object,"moduleTable",0,0,&value)==FVM_OK && value.type==FVM_VALUE_OBJECT);
+    CHECK(object_guest(context,FVM_EXECUTION_INTERPRETER,5));
+    if (fvm_jit_available())
+    {
+        CHECK(object_guest(context,FVM_EXECUTION_JIT,6));
+    }
     fvm_context_destroy(context);
     CHECK(state.closed==2);
     CHECK(fvm_native_module_close(two)==FVM_OK && state.closed==2);
