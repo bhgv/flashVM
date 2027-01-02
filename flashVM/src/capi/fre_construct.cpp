@@ -23,6 +23,7 @@
 #include "flashvm/fre.h"
 #include <cmath>
 
+#include "fre_error_construct.inc"
 #include "fre_date.inc"
 #include "fre_spatial.inc"
 
@@ -414,7 +415,8 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     }
     ClassKind kind = PlainObject;
     fvm_avm2::Type elementVector = fvm_avm2::AnyType;
-    const FREResult selected = select_class(className, kind, elementVector);
+    fvm_avm2::GlobalNative errorClass = fvm_avm2::NoNative;
+    const FREResult selected = select_class(className,kind,elementVector,errorClass);
     if (selected != FRE_OK)
     {
         return selected;
@@ -427,6 +429,10 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     try
     {
         FVM_ExecutionWorkScope work(frame->owner);
+        if (kind == ErrorObject)
+        {
+            return fvm_fre::new_error(*frame,work,errorClass,argc,argv,object);
+        }
         if (kind == TypedVector)
         {
             return construct_vector(*frame,work,elementVector,argc,argv,object);

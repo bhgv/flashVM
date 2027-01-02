@@ -1,5 +1,7 @@
 # FRECallObjectMethod
 
+**0.3130 · FRE.** [AVM2 errors](FREGETOBJECTPROPERTY.md) expose three read-only fields to native code. Script subclasses and remote handles are outside this profile.
+
 **0.3129 · Synchronous AIR callbacks.** Pass an ordinary object to the extension, for example `ctx.call("bridge", {code:7, read:function(n){return this.code+n;}})`. Inside bridge call `FRECallObjectMethod(argv[0], (const uint8_t *)"read", 1, &five, &out, &thrown)` with a Number token for 5. The result is 12. A bound method retains its original receiver. A direct host call without the matching live AIR frame returns FRE_ILLEGAL_STATE. Only an own data field holding a live ABC function is eligible. Prototype lookup, accessors and watchers are excluded.
 
 The [adapter](../src/capi/fre_guest.inc) hides native handles during execution and shares the original stack and work limits. Native code cannot swallow a VM abort. Success writes only the requested result, with a null token for undefined. A script throw sets only the optional exception slot and returns FRE_ACTIONSCRIPT_ERROR when the value can be represented. An unsupported value requested as a token returns FRE_TYPE_MISMATCH. Omitting the slot discards the value. Writes already made by the script persist. [Executable tests](../tests/fre_air_guest.inc) include repeated calls, a retained string with embedded NUL, collection, and instruction exhaustion.

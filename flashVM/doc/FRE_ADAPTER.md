@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3130 · FRE.** [AVM2 errors](FREGETOBJECTPROPERTY.md) expose three read-only fields to native code. Script subclasses and remote handles are outside this profile.
+
 **0.3129 · FRE.** A synchronous [AIR callback](FRECALLOBJECTMETHOD.md) requires an own ABC closure on a plain Object. General prototype dispatch and remote handles remain open.
 
 **0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#vector) supports slice and concat for typed vectors plus push, unshift, pop, shift and reverse for numeric elements.

@@ -5,6 +5,7 @@
  * из FRE, не запуская геттер, сеттер или скриптовый watcher.
  */
 #include "fre_collections.hpp"
+#include "fre_error.inc"
 #include "fre_matrix.hpp"
 #include "fre_date.hpp"
 #include "fre_bitmap_members.hpp"
@@ -172,7 +173,8 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     const bool vector = fvm_avm2::vector_value(frame->owner,*entry) != 0;
     const bool spatial = fvm_fre::spatial_argument(frame->owner,*entry);
     const bool date = fvm_fre::date_argument(frame->owner,*entry);
-    if (!vector && !spatial && !date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
+    const bool error = fvm_fre::error_argument(frame->owner,*entry);
+    if (!error && !vector && !spatial && !date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -191,6 +193,11 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     if (out.key == "__proto__")
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (error)
+    {
+        out.object = entry->object;
+        return fvm_fre::error_property(*out.object,out.key,write,out.value);
     }
     if (vector)
     {

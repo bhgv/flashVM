@@ -126,6 +126,7 @@ extern "C" FREResult FREGetObjectType(FREObject object, FREObjectType *objectTyp
                 if (type == FRE_TYPE_OBJECT && !fvm_fre::plain_argument(current->owner, *entry) &&
                     !fvm_fre::geometry_fields(current->owner, *entry) &&
                     !fvm_fre::color_argument(current->owner, *entry) &&
+                    !fvm_fre::error_argument(current->owner,*entry) &&
                     !fvm_fre::date_argument(current->owner, *entry) &&
                     !fvm_fre::spatial_argument(current->owner, *entry) &&
                     !fvm_fre::matrix_argument(current->owner, *entry))

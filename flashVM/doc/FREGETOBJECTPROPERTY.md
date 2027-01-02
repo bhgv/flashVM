@@ -1,5 +1,7 @@
 # FREGetObjectProperty
 
+**0.3130 · Error.** The exception token from [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) and an Error created via [FRENewObject](FRENEWOBJECT.md) report FRE_TYPE_OBJECT. Read name and message as strings and errorID as Number. These three properties are read-only through FRE. The [reader](../src/capi/fre_error.inc) requires a tagged local error and rejects accessors, watchers and extra fields. [The AIR test](../tests/fre_air_guest.inc) reads TypeError 1009 after a null dereference, returns the exception as data and checks it after collection.
+
 **0.3127.** [FRENewObject](FRENEWOBJECT.md#vector) creates typed vectors. Read and write length and fixed through properties. When fixed is true, the length is protected and existing elements remain writable.
 
 **0.3126.** [Matrix3D](FRECALLOBJECTMETHOD.md#matrix3d) reports FRE_TYPE_OBJECT. position returns an independent Vector3D and rawData a copy of 16 column-major coefficients in a Vector.&lt;Number&gt;. Assign a changed copy back to update the matrix. A null rawData or another length leaves it unchanged. determinant is read-only.

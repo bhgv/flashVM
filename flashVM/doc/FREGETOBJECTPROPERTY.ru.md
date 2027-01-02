@@ -1,5 +1,7 @@
 # FREGetObjectProperty
 
+**0.3130 · Error.** Токен исключения из [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) и Error, созданный через [FRENewObject](FRENEWOBJECT.ru.md), имеют тип FRE_TYPE_OBJECT. Читайте name и message как строки, errorID как Number. Все три поля доступны через FRE только для чтения. [Обработчик](../src/capi/fre_error.inc) проверяет метку локальной ошибки и отклоняет аксессоры, наблюдатели и дополнительные поля. [Тест AIR](../tests/fre_air_guest.inc) читает TypeError 1009 после обращения к полю null, возвращает исключение как данные и проверяет его после сборки.
+
 **0.3127.** [FRENewObject](FRENEWOBJECT.ru.md#vector) создаёт типизированные векторы. Чтение и запись length и fixed доступны через свойства. При fixed=true длина защищена, существующие элементы можно менять.
 
 **0.3126.** [Matrix3D](FRECALLOBJECTMETHOD.ru.md#matrix3d) имеет тип FRE_TYPE_OBJECT. Свойство position возвращает независимый Vector3D, rawData — копию Vector.&lt;Number&gt; из 16 чисел по столбцам. Для записи присвойте изменённую копию обратно. Для rawData значение null и длина, отличная от 16, не меняют матрицу. determinant доступен только для чтения.

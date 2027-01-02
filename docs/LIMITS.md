@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3130 · FRE.** [AVM2 errors](../flashVM/doc/FREGETOBJECTPROPERTY.md) expose three read-only fields to native code. Script subclasses and remote handles are outside this profile.
+
 **0.3129 · FRE.** A synchronous [AIR callback](../flashVM/doc/FRECALLOBJECTMETHOD.md) requires an own ABC closure on a plain Object. General prototype dispatch and remote handles remain open.
 
 **0.3128 · FRE.** [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#vector) accepts matching vector types for concat in AIR argument order. In-place sequence methods support int, uint and Number only. No user coercion or comparison callbacks run.

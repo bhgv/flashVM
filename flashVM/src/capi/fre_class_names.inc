@@ -2,12 +2,13 @@
  * EN: Resolve only built-in class names before opening a construction scope.
  * RU: До начала создания разрешать только имена встроенных классов.
  */
-enum ClassKind { PlainObject, Date, TypedVector, Vector3D, Matrix3D, Array, ByteArray, BitmapData, Point, Rectangle, Matrix, ColorTransform }; /* Trusted builtin identities / Встроенные типы. */
+enum ClassKind { PlainObject, ErrorObject, Date, TypedVector, Vector3D, Matrix3D, Array, ByteArray, BitmapData, Point, Rectangle, Matrix, ColorTransform }; /* Trusted builtin identities / Встроенные типы. */
 
 
 /* EN: Match an exact bounded UTF-8 class name; never resolve guest classes.
  * RU: Сопоставить точное ограниченное имя UTF-8 без поиска классов гостя. */
-FREResult select_class(const uint8_t *name, ClassKind &kind, fvm_avm2::Type &elementVector)
+FREResult select_class(const uint8_t *name, ClassKind &kind, fvm_avm2::Type &elementVector,
+    fvm_avm2::GlobalNative &errorClass)
 {
     size_t length = 0;
     while (length <= FVM_FRE_NAME_LIMIT && name[length])
@@ -70,6 +71,10 @@ FREResult select_class(const uint8_t *name, ClassKind &kind, fvm_avm2::Type &ele
         !std::strcmp(bytes, "flash.display::BitmapData") || !std::strcmp(bytes, "BitmapData"))
     {
         kind = BitmapData;
+    }
+    else if ((errorClass = fvm_fre::named_error(bytes,length)) != fvm_avm2::NoNative)
+    {
+        kind = ErrorObject;
     }
     else if ((elementVector = fre_vector_kind(bytes)) != fvm_avm2::AnyType)
     {

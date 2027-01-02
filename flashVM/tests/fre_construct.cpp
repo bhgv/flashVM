@@ -185,6 +185,7 @@ bool exercise_bitmap(bool guest, FREObject &bitmap)
 }
 
 
+#include "fre_error_construct.inc"
 #include "fre_geometry.inc"
 #include "fre_geometry_methods.inc"
 #include "fre_matrix.inc"
@@ -198,6 +199,7 @@ bool exercise(uint32_t argc, FREObject argv[], FREObject &out)
 {
     FREObject sentinel = reinterpret_cast<FREObject>(static_cast<uintptr_t>(-1));
     FREObject result = sentinel, exception = sentinel;
+    CHECK(exercise_errors(sentinel,argc != 0));
     CHECK(FRENewObject(name("Unknown"),0,0,&result,&exception) == FRE_NO_SUCH_NAME);
     CHECK(result == sentinel && exception == sentinel);
     const uint8_t invalid[] = {0xc0,0x80,0};

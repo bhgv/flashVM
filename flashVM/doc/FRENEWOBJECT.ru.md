@@ -1,5 +1,7 @@
 # FRENewObject
 
+**0.3130 · Error.** Укажите Error, TypeError либо другой [встроенный класс ошибок AVM2](../src/avm2/error.cpp). Для классов пакета flash.errors нужен префикс, например flash.errors.IOError или flash.errors::IOError. Можно не передавать аргументы, передать сообщение String или сообщение и точный знаковый int32 типа Number. По умолчанию используются пустая строка и ноль. [Конструктор](../src/capi/fre_error_construct.inc) сохраняет внутренние нули, не запускает неявные преобразования и скриптовые конструкторы. [Проверки бюджета и времени жизни](../tests/fre_error_construct.inc).
+
 **0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#vector) работает с диапазонами и числовыми буферами.
 
 ## Vector

@@ -1,5 +1,7 @@
 # FRENewObject
 
+**0.3130 · Error.** Use Error, TypeError or another built-in [AVM2 error class](../src/avm2/error.cpp). Classes in flash.errors need that prefix, as in flash.errors.IOError or flash.errors::IOError. Supply no arguments, a message String or a message and an exact signed int32 Number. Defaults are the empty string and zero. The [constructor](../src/capi/fre_error_construct.inc) preserves embedded NULs. Neither implicit conversions nor a guest constructor run. [Budget and lifetime tests](../tests/fre_error_construct.inc).
+
 **0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#vector) accepts ranges and numeric batches.
 
 ## Vector

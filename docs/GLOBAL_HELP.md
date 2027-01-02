@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3130 · R55.** [Structured AVM2 exceptions](../flashVM/doc/FREGETOBJECTPROPERTY.md). Inspect a thrown Error inside an extension. Construct built-in error objects with a counted UTF-8 message and a signed 32-bit code.
+
 **0.3129 · R55.** [Calling ActionScript from an extension](../flashVM/doc/FRECALLOBJECTMETHOD.md). A synchronous AIR call can invoke an explicit ABC closure on its Object argument. The callback shares the script instruction limit.
 
 **0.3128 · R55.** [Vector operations for native extensions](../flashVM/doc/FRECALLOBJECTMETHOD.md). Copy and concatenate typed vectors. Grow and reorder numeric batches with validation before the first write.

@@ -47,6 +47,28 @@ bool guest_probe(FREObject receiver, FREObject &result)
         return true;
     }
     double number = 0;
+    if (guest_case == ThrowError)
+    {
+        CHECK(FRECallObjectMethod(receiver,name,1,&arg,&out,&thrown) == FRE_ACTIONSCRIPT_ERROR);
+        FREObjectType type;
+        CHECK(out == receiver && thrown != receiver && FREGetObjectType(thrown,&type) == FRE_OK);
+        CHECK(type == FRE_TYPE_OBJECT);
+        const uint8_t label[] = "name", detail[] = "message", id[] = "errorID", stack[] = "getStackTrace";
+        const uint8_t *bytes = 0;
+        uint32_t length = 0;
+        CHECK(FREGetObjectProperty(thrown,stack,&out,0) == FRE_NO_SUCH_NAME && out == receiver);
+        CHECK(FRESetObjectProperty(thrown,id,arg,0) == FRE_READ_ONLY);
+        CHECK(FRESetObjectProperty(thrown,label,arg,0) == FRE_READ_ONLY);
+        CHECK(FREGetObjectProperty(thrown,label,&out,0) == FRE_OK);
+        CHECK(FREGetObjectAsUTF8(out,&length,&bytes) == FRE_OK && length == sizeof("TypeError"));
+        CHECK(!std::memcmp(bytes,"TypeError",length));
+        CHECK(FREGetObjectProperty(thrown,detail,&out,0) == FRE_OK);
+        CHECK(FREGetObjectAsUTF8(out,&length,&bytes) == FRE_OK && length > 1);
+        CHECK(FREGetObjectProperty(thrown,id,&out,0) == FRE_OK);
+        CHECK(FREGetObjectAsDouble(out,&number) == FRE_OK && number == 1009);
+        result = thrown;
+        return true;
+    }
     if (guest_case == ThrowValue)
     {
         CHECK(FRECallObjectMethod(receiver,name,1,&arg,&out,&thrown) == FRE_ACTIONSCRIPT_ERROR);
@@ -104,6 +126,15 @@ bool guest_calls(FVM_Object *root, const FVM_Value &target, FVM_Object *saved)
         }
         guest_ok = false;
         CHECK(run(root,Bridge,pair,value) == FVM_OK && guest_ok && !owner->exception_pending);
+        if (slot == ThrowError)
+        {
+            CHECK(value.type == FVM_VALUE_OBJECT && value.object);
+            CHECK(fvm_avm2::error_value_id(*value.object) == fvm_avm2::NativeTypeError);
+            FVM_ObjectRootScope retained(owner,value.object);
+            CHECK(fvm_gc_collect(owner,0) == FVM_OK);
+            CHECK(fvm_object_get(owner,value.object,"errorID",&value) == FVM_OK && value.number == 1009);
+            continue;
+        }
         CHECK(fvm_gc_collect(owner,0) == FVM_OK);
         if (slot == StoreValue)
         {
