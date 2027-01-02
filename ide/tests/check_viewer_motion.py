@@ -11,6 +11,8 @@ import sys
 import subprocess
 from tempfile import TemporaryDirectory
 from check_as3_desktop_open import ROOT, paired_exchange
+sys.path.insert(0,str(ROOT/"ide/as3/models"))
+from model_layout import model_folder, family
 
 
 # [GC:] EN: Compare like-for-like snapshots, not SMD against GLB or one clip
@@ -85,7 +87,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm","player","movie","font"):
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
-    parser.add_argument("--sample",choices=("woman","cow","scorpion","stag-beetle","shore-crab","jumping-spider","snowy-owl","flying-fox","orca","hammerhead","manta-ray","hawksbill","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
+    parser.add_argument("--sample",choices=("woman","cow","scorpion","stag-beetle","shore-crab","jumping-spider","snowy-owl","flying-fox","orca","hammerhead","manta-ray","hawksbill","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high","giraffe","bactrian-camel"),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--gltf",action="store_true",help="Use a self-contained glTF model in JSON form")
@@ -149,6 +151,10 @@ def main():
     second = "bank" if air else "dive" if sea else "wave" if args.sample.startswith("woman") else "sniff"
     if args.sample in ("scorpion","stag-beetle","shore-crab","jumping-spider"):
         second = "defend"
+    if args.sample == "giraffe":
+        second = "bow"
+    if args.sample == "bactrian-camel":
+        second = "kneel"
     args.clip = args.clip or primary
     if args.clip not in (primary,second):
         parser.error("this model has no such clip")
@@ -175,7 +181,11 @@ def main():
         workspace = root/"workspace"
         workspace.mkdir()
         (workspace/".flashvm-as3-language").write_text("1")
-        mesh = ROOT/"ide/as3/models/woman.smd" if args.sample == "woman" else samples/(args.sample+".smd")
+        relative = "models/"+family(args.sample)+"/"
+        model_files = workspace/relative
+        model_files.mkdir(parents=True)
+        samples = model_folder(samples,args.sample)
+        mesh = samples/(args.sample+".smd")
         model = "model.glb" if args.glb else "model.smd"
         if args.glb or args.gltf:
             model = "model.gltf" if args.gltf else "model.glb"
@@ -185,38 +195,38 @@ def main():
         if args.pad_bytes:
             if args.pad_bytes < 2:
                 parser.error("--pad-bytes must be zero or at least two")
-            with (workspace/"model.smd").open("wb") as target, mesh.open("rb") as source:
+            with (model_files/"model.smd").open("wb") as target, mesh.open("rb") as source:
                 target.write(b"#"+b"x"*(args.pad_bytes-2)+b"\n")
                 shutil.copyfileobj(source,target)
         else:
-            shutil.copyfile(mesh,workspace/model)
+            shutil.copyfile(mesh,model_files/model)
         if args.alternate:
             alternate = "model.smd" if args.glb else "model.glb"
             source = samples/(args.sample+(".smd" if args.glb else "-rigged.glb"))
-            shutil.copyfile(source,workspace/alternate)
+            shutil.copyfile(source,model_files/alternate)
         motion = "motion."+args.format
         suffix = "bvh" if args.format == "bhv" else args.format
         if args.format in ("iqe","x") and args.next_glb:
             if args.clip != primary:
                 parser.error("a combined clip starts with the first generated motion")
-            shutil.copyfile(samples/(args.sample+"-motions."+args.format),workspace/motion)
+            shutil.copyfile(samples/(args.sample+"-motions."+args.format),model_files/motion)
         elif args.format in ("glb","gltf"):
             if args.sample == "woman" or args.clip != primary:
                 parser.error("GLB playback starts with the first generated motion")
             if not args.embedded:
-                shutil.copyfile(samples/(args.sample+"-rigged."+args.format),workspace/motion)
+                shutil.copyfile(samples/(args.sample+"-rigged."+args.format),model_files/motion)
         else:
-            shutil.copyfile(samples/(args.sample+"-"+args.clip+"."+suffix),workspace/motion)
+            shutil.copyfile(samples/(args.sample+"-"+args.clip+"."+suffix),model_files/motion)
         mode = "--"+args.mode
 
         # EN: Start the ordinary SDL player with its linked frame probe.
         # RU: Запустить обычный SDL-плеер со связанным тестом кадров.
         def player(connection):
-            environment = ["env","FVM_TEST_ASSET_MOTION=/"+motion,"FVM_TEST_ASSET_MODEL=/"+model]
+            environment = ["env","FVM_TEST_ASSET_MOTION=/"+relative+motion,"FVM_TEST_ASSET_MODEL=/"+relative+model]
             environment.append("FVM_TEST_ASSET_WAIT_MS="+str(args.wait_ms))
             environment.append("FVM_TEST_ASSET_ROUNDS="+str(args.rounds))
             if args.alternate:
-                environment.append("FVM_TEST_ASSET_ALTERNATE=/"+alternate)
+                environment.append("FVM_TEST_ASSET_ALTERNATE=/"+relative+alternate)
             if args.wait_shot:
                 environment.append("FVM_TEST_ASSET_WAIT_SHOT="+str(args.wait_shot))
             if args.embedded:

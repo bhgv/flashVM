@@ -114,7 +114,9 @@ def main():
         models = base / "models"
         models.mkdir()
         for filename in ("woman.smd", "brilliant.stl", "boat.obj"):
-            shutil.copyfile(root / "ide/as3/models" / filename, models / filename)
+            folder = models / Path(filename).stem
+            folder.mkdir()
+            shutil.copyfile(root / "ide/as3/models" / Path(filename).stem / filename, folder / filename)
         (models / "space name.obj").write_text("v 0 0 0\n")
         (models / "bad.txt").write_bytes(b"\xff")
         (models / "large.txt").write_bytes(b"x" * 4194305 + "Я".encode())

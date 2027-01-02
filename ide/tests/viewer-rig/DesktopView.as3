@@ -20,7 +20,7 @@ package {
             var preview:* = new Viewer3D(false);
             this.addChild(preview);
             preview.open(false,null);
-            trace("rig loaded " + preview.loadFile("/models/woman.smd",ViewerModels.woman()));
+            trace("rig loaded " + preview.loadFile("/models/woman/woman.smd",ViewerModels.woman()));
         }
     }
 }

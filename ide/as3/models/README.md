@@ -1,8 +1,52 @@
 # 3D test assets and independent motion examples
 
+## Layout by model
+
+The IDE installation and `generate_rigs.py OUTPUT --high` now put all
+viewable examples in one folder per subject, not one folder per format.
+The original reference files are copied from source; the generated assets
+are still written locally. For example:
+
+```text
+models/
+  bactrian-camel/
+    bactrian-camel.smd
+    bactrian-camel-rigged.glb
+    bactrian-camel-kneel.md5anim
+    bactrian-camel-walk.bvh
+  woman/
+    woman.smd
+    woman-detailed.smd
+    woman-high.smd
+    woman-high-rigged.glb
+    woman-high-wave.amc
+  giraffe/
+    giraffe.smd
+    giraffe-bow.x
+  boat/
+    boat.obj
+    palette.mtl
+  planet/
+    planet.glb
+```
+
+All other clips and formats live next to their mesh. Open a model, then
+Motion starts in that model's folder; use the matching file stem for
+separate clips. The installed models folder contains no copied generator
+scripts or raw authoring data. The generator migrates only exact known
+old flat sample names: identical duplicates are removed, missing grouped
+files are moved, different versions are retained under the family's
+`previous/` without overwriting existing copies. Unknown files and
+symbolic links are left alone. Source generators and human provenance
+remain in the project source tree.
+
+`python3 ide/tests/check_model_layout.py OUTPUT --high` validates the
+grouped example set, relative OBJ materials and legacy migration.
+
+
 The generator now invokes methods of the independent CAD Object through `fvm_object_call`, without global CAD functions.
 
-**0.3142 · CAD flange.** [cad-flange.obj](cad-flange.obj) is an original text
+**0.3142 · CAD flange.** [cad-flange.obj](cad-flange/cad-flange.obj) is an original text
 model built through the public CAD ABI. Six bolt holes, a central bore and
 a raised hub; exact volume 262.29157065, 2414 vertices and 2418 triangles
 in the Linux x64 mesh. After welding coincident seam points there are 1197
@@ -64,7 +108,7 @@ The [asset test](../../tests/check_rig_assets.py) checks connectivity,
 motion correspondence, the neck chain and loop seams.
 
 With ModelIO tests built, exercise native skin and both motion decoders:
-`build/modelio_gltf_file_rig_check build/models/giraffe-rigged.glb 24520 23`
+`build/modelio_gltf_file_rig_check build/models/giraffe/giraffe-rigged.glb 24520 23`
 (adjust the executable path to your build directory).
 
 ## 0.3124 · Arthropods

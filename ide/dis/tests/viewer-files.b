@@ -185,11 +185,11 @@ init(nil: ref Draw->Context, nil: list of string)
     if (len first < 2 || len second < 2 || first[0:2] != "1\n" || second[0:2] != "0\n") {
         raise "fail: pagination";
     }
-    model := viewerread(sys, files, "@MODEL_DIR@/woman.smd");
+    model := viewerread(sys, files, "@MODEL_DIR@/woman/woman.smd");
     if (len model < 70000 || model[0:11] != "kversion 1\n") {
         raise "fail: full model copy";
     }
-    crystal := viewerread(sys, files, "@MODEL_DIR@/brilliant.stl");
+    crystal := viewerread(sys, files, "@MODEL_DIR@/brilliant/brilliant.stl");
     if (len crystal < 100 || crystal[0:17] != "ksolid Brilliant\n" ||
         crystal[len crystal - 19:] != "endsolid Brilliant\n") {
         raise "fail: STL source copy";
@@ -204,14 +204,14 @@ init(nil: ref Draw->Context, nil: list of string)
         raise "fail: large UTF-8 read/save";
     }
     sys->print("PASS large UTF-8 read, save and reopen\n");
-    boat := viewerread(sys, files, "@MODEL_DIR@/boat.obj");
+    boat := viewerread(sys, files, "@MODEL_DIR@/boat/boat.obj");
     if (len boat < 100 || boat[0:3] != "k# ") {
         raise "fail: OBJ source copy";
     }
     if (viewerread(sys, files, "@MODEL_DIR@/space name.obj") != "kv 0 0 0\n" ||
         viewerread(sys, files, "@MODEL_DIR@/bad.txt") != "!" ||
         viewerread(sys, files, "@MODEL_DIR@") != "!" ||
-        viewerlist(sys, "@MODEL_DIR@/woman.smd", 0) != "!" ||
+        viewerlist(sys, "@MODEL_DIR@/woman/woman.smd", 0) != "!" ||
         viewerlist(sys, "@MODEL_DIR@/../models", 0) != "!") {
         raise "fail: checked read";
     }

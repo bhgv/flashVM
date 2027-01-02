@@ -8,6 +8,32 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3176 · Model families / Раскладка по моделям
+
+The [sample layout](../../ide/as3/models/README.md#layout-by-model) keeps
+meshes, all motion formats and relative materials together by subject.
+All woman resolutions share one directory. The Motion dialog starts beside
+its loaded model, independently of the last selected motion. The installer
+migrates only known flat sample names: remove identical copies, move missing
+ones and preserve conflicting originals in `previous/`. Generator sources
+remain in the installed source tree, not the viewer's model directory.
+Linux x64 with CMake 3.10.3: 350 generated/reference files in 24 directories,
+19 GLB rigs and their two clips independently decoded, layout/migration and
+real nested OBJ/STL/SMD VFS tests passed (Dis interpreter and JIT). The native
+AS3 compiler built the desktop and rig movies; paired GUI playback and
+physical GPU throughput were not measured in this checkpoint.
+
+[Раскладка примеров](../../ide/as3/models/README.ru.md): сетки, все форматы
+движений и относительные материалы рядом; все варианты девушки в одной папке.
+«Движение…» открывается в папке загруженной модели независимо от последнего
+клипа. Миграция только известных плоских имён: удаление одинаковых копий,
+перенос отсутствующих файлов, сохранение отличающихся в `previous/`.
+Генераторы и сырые данные остаются в исходниках. Linux x64, CMake 3.10.3:
+350 файлов в 24 каталогах, независимо прочитаны 19 GLB-скелетов и по два
+клипа, пройдены проверки раскладки, миграции и вложенных OBJ/STL/SMD через
+VFS (интерпретатор Dis и JIT). Нативный компилятор AS3 собрал IDE и тестовый
+SWF скелетов; парный оконный прогон и скорость физического GPU не измерялись.
+
 ## v0.3175 · Bulk owner-table loss / Потеря ссылок при массовой очистке
 
 Account for real ownership loss at bulk clear and prepared replacement of

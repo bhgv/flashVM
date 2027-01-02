@@ -16,7 +16,7 @@
 
 [Проверка 3D-драйвера IDE](../../flashVM/doc/STYX_RPC_PLAYER.ru.md#mesh-renderer). Команда `./8.sh --list-renderers` показывает драйвер. После `./8.sh --renderer auto` при выходе видны счётчики GLES и CPU.
 
-[GLB в IDE через StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md). Установщик собирает пример `models/planet.glb`. Для проверки плеера с ModelIO добавьте `--glb` в команду парного теста.
+[GLB в IDE через StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.ru.md). Установщик собирает пример `models/planet/planet.glb`. Для проверки плеера с ModelIO добавьте `--glb` в команду парного теста.
 
 [English](viewer-3d.md) · [Курс](flash-3d-start.ru.md) · [API проекции](flash-3d-api-camera.ru.md)
 
@@ -28,7 +28,7 @@
 
 Авторские исходные модели лежат в `ide/as3/models/` репозитория и в `models/` установленного рабочего стола AS3. Это самостоятельные файлы стандартных форматов, не содержимое SWF IDE. Откройте `boat.obj` (97 вершин, 149 треугольников) или `beacon.obj` (164 вершины, 290 треугольников). Библиотека материалов — `palette.mtl`; пока просмотрщик узнаёт её имена цветов, но не загружает произвольные текстуры. Отдельный диагностический SWF по-прежнему содержит два образца для автономных регрессий.
 
-Откройте [brilliant.stl](../as3/models/brilliant.stl). В огранке камня 158 треугольников. Включите «Каркас», чтобы увидеть пояса граней и их диагонали. Для экспорта из САПР выберите текстовый STL с одним телом. [Разбор ASCII STL](viewer-3d-stl.ru.md) и ModelIO поддерживают большие сетки. Для двоичного STL нужен ModelIO.
+Откройте [brilliant.stl](../as3/models/brilliant/brilliant.stl). В огранке камня 158 треугольников. Включите «Каркас», чтобы увидеть пояса граней и их диагонали. Для экспорта из САПР выберите текстовый STL с одним телом. [Разбор ASCII STL](viewer-3d-stl.ru.md) и ModelIO поддерживают большие сетки. Для двоичного STL нужен ModelIO.
 
 ### Создайте свой OBJ
 

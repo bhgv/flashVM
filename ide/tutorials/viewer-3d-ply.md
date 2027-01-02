@@ -2,7 +2,7 @@
 
 [Русский](viewer-3d-ply.ru.md) · [3D viewer](viewer-3d.md) · [Shared file dialog](../as3/FILE_DIALOG.md)
 
-Run `./8.sh` and choose **Files → 3D viewer → Open**. In the installed models folder, enter `*.ply`, switch to **Icons** and open **balloon.ply**. Look for stripes, suspension ropes and a basket in the icon and the viewer. Drag with the left button to orbit and use the wheel to zoom. To build the sample from a checkout run `python3 ide/build_ply_example.py balloon.ply`.
+Run `./8.sh` and choose **Files → 3D viewer → Open**. In the installed models folder, enter `**/*.ply`, switch to **Icons** and open **balloon/balloon.ply**. Look for stripes, suspension ropes and a basket in the icon and the viewer. Drag with the left button to orbit and use the wheel to zoom. To build the sample from a checkout run `python3 ide/build_ply_example.py balloon.ply`.
 
 ## What loads
 

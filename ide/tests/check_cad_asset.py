@@ -67,7 +67,7 @@ def check(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("obj",type=Path,nargs="?",
-                        default=Path(__file__).resolve().parents[1]/"as3/models/cad-flange.obj")
+                        default=Path(__file__).resolve().parents[1]/"as3/models/cad-flange/cad-flange.obj")
     args = parser.parse_args()
     check(args.obj)
 

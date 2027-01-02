@@ -87,5 +87,20 @@ package desktop {
             owner.addChild(label);
             return [layer,surface,picture,label];
         }
+
+
+        // EN: Send source through the checked clipboard port and update the
+        // owner's label in its language. No model or clipboard cache retained.
+        // RU: Передать source через проверенный порт буфера и обновить
+        // label на языке владельца. Не удерживать модель или кэш буфера.
+        public static function copySource(port:*,source:String,label:*,ru:Boolean):void {
+            if (port.editorClipboard(source)) {
+                label.text = ru ? "Текст модели скопирован" : "Model source copied";
+                label.textColor = 0xbce5ed;
+            } else {
+                label.text = ru ? "Буфер обмена недоступен" : "Clipboard unavailable";
+                label.textColor = 0xffb49a;
+            }
+        }
     }
 }

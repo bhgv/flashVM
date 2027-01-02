@@ -16,7 +16,7 @@ Run the [paired test](../tests/check_as3_file_dialog.py) with `--camera-burst` a
 
 [Checking the IDE 3D driver](../../flashVM/doc/STYX_RPC_PLAYER.md#mesh-renderer). Run `./8.sh --list-renderers` to identify the driver. Use `./8.sh --renderer auto` for GLES and CPU counters on exit.
 
-[GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
+[GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
 
 [Русский](viewer-3d.ru.md) · [Course](flash-3d-start.md) · [Projection API](flash-3d-api-camera.md)
 
@@ -28,7 +28,7 @@ In the AS3 desktop choose **Files → 3D viewer** and press **Open…**. The [sh
 
 The original source models are in `ide/as3/models/` in a checkout, and `models/` in an installed AS3 desktop. They are separate, ordinary model files, never embedded in the IDE SWF. Choose `boat.obj` (97 vertices, 149 triangles) or `beacon.obj` (164 vertices, 290 triangles). Their material library is `palette.mtl`; the viewer currently recognizes its named palette, not arbitrary external textures. The separately built standalone diagnostic movie still contains its two demo meshes for offline regression.
 
-Open [brilliant.stl](../as3/models/brilliant.stl), a faceted gemstone with 158 triangles. Switch on Wireframe to see the rings of facets and their diagonals. When exporting from CAD, choose one solid in text STL. The [ASCII STL reader](viewer-3d-stl.md) and ModelIO both accept large meshes. Binary STL requires ModelIO.
+Open [brilliant.stl](../as3/models/brilliant/brilliant.stl), a faceted gemstone with 158 triangles. Switch on Wireframe to see the rings of facets and their diagonals. When exporting from CAD, choose one solid in text STL. The [ASCII STL reader](viewer-3d-stl.md) and ModelIO both accept large meshes. Binary STL requires ModelIO.
 
 ### Make your own OBJ
 

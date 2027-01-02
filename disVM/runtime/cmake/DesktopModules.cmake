@@ -197,7 +197,7 @@ if(DVM_DESKTOP_BYTECODE)
             set(as3_glob_options CONFIGURE_DEPENDS)
         endif()
         file(GLOB as3_desktop_sources ${as3_glob_options} "${root}/ide/as3/*.as3" "${root}/ide/as3/*.swlp"
-            "${root}/ide/as3/shelf/*.xml" "${root}/ide/as3/models/*.obj.txt")
+            "${root}/ide/as3/shelf/*.xml")
         set(as3_desktop_movie "${CMAKE_CURRENT_BINARY_DIR}/desktop-view-as3.swf")
         add_custom_command(OUTPUT "${as3_desktop_movie}"
             COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_as3_view.py" "${as3_desktop_movie}"
@@ -205,7 +205,9 @@ if(DVM_DESKTOP_BYTECODE)
             DEPENDS disvm "${CMAKE_CURRENT_BINARY_DIR}/desktop-as3-build.dis"
                 "${root}/ide/build_as3_view.py" "${root}/ide/build_tutorials.py"
                 "${root}/ide/assets/fvm-welcome.svg" "${root}/ide/assets/vector-tools.svg"
-                "${root}/ide/as2/desktop-paired-svg-toolbar-icons.as" ${as3_desktop_sources} VERBATIM)
+                "${root}/ide/as2/desktop-paired-svg-toolbar-icons.as"
+                "${root}/ide/as3/models/boat/boat.obj" "${root}/ide/as3/models/beacon/beacon.obj"
+                "${root}/ide/as3/models/woman/woman.smd" ${as3_desktop_sources} VERBATIM)
         add_custom_target(disvm_desktop_as3_movie ALL DEPENDS "${as3_desktop_movie}")
         add_dependencies(disvm_desktop_paired disvm_desktop_as3_movie)
     endif()

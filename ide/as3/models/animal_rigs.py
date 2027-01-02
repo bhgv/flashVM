@@ -3,6 +3,7 @@
 """Original continuous implicit cow, hound and Vietnamese pot-bellied pig meshes.
 Авторские цельные неявные сетки коровы, бассета и вьетнамской вислобрюхой свиньи.
 """
+from model_layout import make_folder
 import math
 from itertools import product
 from acclaim import write_amc
@@ -285,6 +286,7 @@ def generate_hound(directory,step):
 # EN: Share skin weights, material assignment and motion export across quadrupeds.
 # RU: Общий расчёт весов, раскраска и экспорт движений четвероногих.
 def export_animal(directory,stem,parts,bones,step,paint,pose=animal_pose,kinds=("walk","sniff"),cubic=()):
+    directory = make_folder(directory,stem)
     points,indices = surface(parts,step)
     children = [[j for j,b in enumerate(bones) if b[1] == i] for i in range(len(bones))]
     links = []

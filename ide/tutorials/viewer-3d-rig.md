@@ -8,7 +8,7 @@ Select one authored pose of a skeletal mesh in the AS3 desktop. This is a helper
 
 ## Try it
 
-In **Files → 3D viewer → Open…** choose [woman.smd](../as3/models/woman.smd). Hold **Shift** and turn the wheel over the model to step through the nine poses. The left arm rises, waves and lowers. With **Skeleton** active, drag the wrist on a raised-arm pose. Selecting another pose clears this edit. **Reset pose** always returns to the original pose at time zero.
+In **Files → 3D viewer → Open…** choose [woman.smd](../as3/models/woman/woman.smd). Hold **Shift** and turn the wheel over the model to step through the nine poses. The left arm rises, waves and lowers. With **Skeleton** active, drag the wrist on a raised-arm pose. Selecting another pose clears this edit. **Reset pose** always returns to the original pose at time zero.
 
 ## Syntax and result
 

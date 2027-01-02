@@ -320,7 +320,7 @@ package {
                 (this.distance(posed[13],original[13])<0.00001));
             this.addChild(preview);
             preview.open(false,null);
-            trace("viewer " + preview.loadFile("/models/woman.smd",text) + " " +
+            trace("viewer " + preview.loadFile("/models/woman/woman.smd",text) + " " +
                 preview.loadFile("/models/invalid.smd","version 1"));
             preview.close();
         }

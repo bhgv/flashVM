@@ -5,6 +5,7 @@
 """
 import json
 import math
+from model_layout import make_folder
 from pathlib import Path
 
 from rig_assets import weights, write_smd, human_clips, human_pose
@@ -111,6 +112,7 @@ def generate(directory,high=False):
     from human_glb import write_glb, bake_texture
     bones,points,links,triangles = load(high)
     stem = "woman-high" if high else "woman-detailed"
+    directory = make_folder(directory,stem)
     faces = []
     colors = []
     for ids,uv,group in triangles:

@@ -8,7 +8,7 @@ A mesh can have only a few authored keys and still move smoothly between them. T
 
 ## Try it in the viewer
 
-Open `models/woman.smd` in **Files → 3D viewer**. Hold **Ctrl+Shift** and turn the wheel one notch forward. The status shows `t=0.25/8`. Continue until time 1 and compare it with a single Shift+wheel step starting at zero. Turn backwards to restore the pose. At either end, fine steps clamp to the clip interval. Ordinary Shift+wheel still selects the next or previous authored key.
+Open `models/woman/woman.smd` in **Files → 3D viewer**. Hold **Ctrl+Shift** and turn the wheel one notch forward. The status shows `t=0.25/8`. Continue until time 1 and compare it with a single Shift+wheel step starting at zero. Turn backwards to restore the pose. At either end, fine steps clamp to the clip interval. Ordinary Shift+wheel still selects the next or previous authored key.
 
 ## API
 

@@ -83,13 +83,13 @@ def desktop_art(path, output):
 def viewer_models(sources, output, embed, rig=False):
     code = ["// Copyright (c) 2026 bhgv", "package desktop { public final class ViewerModels {"]
     for name in ("boat", "beacon"):
-        text = (sources / "models" / (name + ".obj")).read_text(encoding="utf-8") if embed else ""
+        text = (sources / "models" / name / (name + ".obj")).read_text(encoding="utf-8") if embed else ""
         tokens = [json.dumps(text[i:i + 80], ensure_ascii=False) for i in range(0, len(text), 80)] or ['""']
         code.append("public static function " + name + "():String { return " + " + ".join(tokens) + "; }")
     # EN: The real SMD is copied only into the dedicated test movie, never the IDE.
     # RU: SMD встраивается только в тестовый фильм, а не в IDE.
     if rig:
-        text = (sources / "models/woman.smd").read_text(encoding="utf-8")
+        text = (sources / "models/woman/woman.smd").read_text(encoding="utf-8")
         chunks = []
         for i, start in enumerate(range(0, len(text), 4800)):
             name = "rigPart" + str(i)

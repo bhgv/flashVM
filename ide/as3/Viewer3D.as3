@@ -17,6 +17,7 @@ package desktop {
         private var selectingMotion:Boolean = false; // EN/RU: Motion picker / выбор анимации.
         private var motion:* = new ViewerMotion3D(); // EN/RU: Clip clock / часы клипа.
         private var picker:* = null; // EN/RU: Workspace file chooser / диалог VFS.
+        private var modelFolder:String = ""; // EN/RU: Loaded model directory / папка загруженной модели.
         private var filename:String = ""; // EN/RU: Displayed model name / имя модели.
         private var standalone:Boolean = false; // EN/RU: Demo without editor / пример без редактора.
         private var buttons:* = [];  // EN/RU: Input targets / кнопки управления.
@@ -108,6 +109,7 @@ package desktop {
             this.mesh = null;
             this.current = "";
             this.filename = "";
+            this.modelFolder = "";
             this.boneScreen = [];
             this.cameraDirty = false;
             var nativeMesh:* = this.nativeMesh;
@@ -136,18 +138,11 @@ package desktop {
         // EN: Handle Ctrl+C on the display owner using the existing clipboard port.
         // RU: Выполнить Ctrl+C в потоке интерфейса через штатный порт буфера.
         public function copy(port:*):Boolean {
-            var label:* = this.status;
             var picker:* = this.picker;
             if (!this.visible || (picker != null && picker.visible) || this.mesh == null || this.current == "" || port == null || port.editorClipboard == null) {
                 return false;
             }
-            if (port.editorClipboard(this.current)) {
-                label.text = this.ru ? "Текст модели скопирован" : "Model source copied";
-                label.textColor = 0xbce5ed;
-            } else {
-                label.text = this.ru ? "Буфер обмена недоступен" : "Clipboard unavailable";
-                label.textColor = 0xffb49a;
-            }
+            ViewerLayout3D.copySource(port,this.current,this.status,this.ru);
             return true;
         }
 
@@ -186,7 +181,11 @@ package desktop {
             if (clip) {
                 return this.attachMotion(path,name,text,ext);
             }
-            return this.replaceModel(text,name,2);
+            var accepted:Boolean = this.replaceModel(text,name,2);
+            if (accepted) {
+                this.modelFolder = path.substr(0,path.lastIndexOf("/")+1);
+            }
+            return accepted;
         }
 
 
@@ -292,7 +291,7 @@ package desktop {
                     motion.pauseClock();
                     this.paint();
                     this.selectingMotion = true;
-                    picker.open(this.ru,0,"",true);
+                    picker.open(this.ru,0,this.modelFolder,true);
                 } else if (index == 12 || index == 13) {
                     if (motion.command(index,mesh,this.ru,this.surface,this.status)) {
                         this.paint();

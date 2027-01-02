@@ -1,5 +1,7 @@
 # Shared file dialog
 
+**0.3176 · Model families.** Models, resources and all compatible motion formats are placed in [subject folders](models/README.md). Motion selection starts in the currently loaded model’s directory. Existing flat samples are consolidated during generation/installation.
+
 The dialog receives one complete sorted directory on a background worker. The wheel, thumb and cursor operate on that snapshot. Rows that remain visible keep their sprites as they scroll. The toolbar retains its existing paint.
 
 DisVM registers [Dirnotify](../../disVM/runtime/DIRNOTIFY.md) for a supported directory and delivers an invalidation on StyxRPC. Changing or closing the folder cancels the subscription. A worker validates the next listing and the interface keeps the current one available until the result is ready. Generation checks discard late results. Providers without notifications still support explicit navigation and mask changes. Linux notifications cover immediate entries. Run the search again to refresh deeper recursive matches.
@@ -16,7 +18,7 @@ A separately instrumented open spent 2 ms reading VFS directory batches, 212 ms 
 
 **0.3161 · Retained heap acceptance.** With `--check-gc`, compare each repeat to its first matching loading or playback stage, grouping alternating types separately and comparing the same clip ordinal. Permit at most the greater of 256 objects or 1% and 64 KiB or 1% of managed string bytes above that baseline. This catches retained-heap growth in that scenario; it is not proof of bounded total native/GPU memory. Run [the metric controls](../tests/test_viewer_gc_metrics.py) separately to check rejection of simulated object and string leaks.
 
-**0.3142 · Static CAD/large SMD replacement.** [The paired probe](../tests/check_viewer_static.py) alternates two different files in one live viewer and requires a full GC pair and an actual changed viewport for every load. Linux x64, CPU window path, four consecutive loads per mode: flange/woman-high/flange/woman-high. JIT load milliseconds: 7074 / 24423 / 8414 / 18009. Interpreter: 5487 / 22314 / 11337 / 17616. After the final full pass for each load, both modes report live object counts 14213 / 9771 / 14217 / 9771 and string bytes 288374 / 27727843 / 288375 / 27727843. These are observed GC string figures, not total process or GPU memory. Use `--model ide/as3/models/cad-flange.obj --alternate generated/woman-high.smd --rounds 4` with the normal GC-linked SDL probe.
+**0.3142 · Static CAD/large SMD replacement.** [The paired probe](../tests/check_viewer_static.py) alternates two different files in one live viewer and requires a full GC pair and an actual changed viewport for every load. Linux x64, CPU window path, four consecutive loads per mode: flange/woman-high/flange/woman-high. JIT load milliseconds: 7074 / 24423 / 8414 / 18009. Interpreter: 5487 / 22314 / 11337 / 17616. After the final full pass for each load, both modes report live object counts 14213 / 9771 / 14217 / 9771 and string bytes 288374 / 27727843 / 288375 / 27727843. These are observed GC string figures, not total process or GPU memory. Use `--model ide/as3/models/cad-flange/cad-flange.obj --alternate generated/woman/woman-high.smd --rounds 4` with the normal GC-linked SDL probe.
 
 **0.3137 · Clip+ and full GC.** Add [the optional C99 wrapper](../tests/paired-sdl-as3-viewer-gc.c) to the paired SDL player test, compile with `-IflashVM/include` from the repository root and add `-Wl,--wrap=fvm_gc_collect` alongside the existing SDL_RenderPresent wrapper on GNU-compatible linkers. Leave this object out of production players.
 
@@ -58,7 +60,7 @@ Back and Forward work in the shared IDE and Linux FileReference window. In the I
 
 [Colored PLY models in the IDE](../tutorials/viewer-3d-ply.md)
 
-[GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
+[GLB in the IDE with StyxTerminal.previewGLB](../../flashVM/doc/STYX_TERMINAL_PREVIEW_GLB.md). The installer builds `models/planet/planet.glb`. Add `--glb` to the paired test for a ModelIO-enabled player.
 
 [Русский](FILE_DIALOG.ru.md) · [IDE](README.md) · [3D viewer](../tutorials/viewer-3d.md) · [Linux player](../../flashVM/doc/LINUX_SWF_FILE_WINDOW.md)
 

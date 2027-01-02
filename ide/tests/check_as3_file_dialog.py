@@ -152,7 +152,7 @@ def main():
                     for folder in ("Авиация", "Архив", "Детали", "Персонажи", "Сцены"):
                         (workspace / folder).mkdir()
                     for name in ("beacon.obj", "boat.obj", "brilliant.stl", "woman.smd"):
-                        shutil.copyfile(ROOT / "ide/as3/models" / name, workspace / name)
+                        shutil.copyfile(ROOT / "ide/as3/models" / Path(name).stem / name, workspace / name)
                     for name in ("Лодка.obj", "Маяк.obj", "Парус.obj"):
                         shutil.copyfile(workspace / "boat.obj", workspace / name)
 

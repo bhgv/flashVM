@@ -60,7 +60,8 @@ class Mesh:
         for a,b,c,mat in self.f:
             if old!=mat: text.append('usemtl '+mat); old=mat
             text.append(f'f {a+1} {b+1} {c+1}')
-        (HERE/(name+'.obj')).write_text('\n'.join(text)+'\n')
+        (HERE/name).mkdir(exist_ok=True)
+        (HERE/name/(name+'.obj')).write_text('\n'.join(text)+'\n')
 
 def yacht():
     m=Mesh()
@@ -181,9 +182,12 @@ def woman():
         for p in (pa,pb,pc):
             lines.append(f'{p[3]} '+' '.join(map(num,xyz(p[:3])+norm)) + f' 0 0 1 {p[3]} 1')
     lines.append('end')
-    (HERE/'woman.smd').write_text('\n'.join(lines)+'\n')
+    (HERE/'woman').mkdir(exist_ok=True)
+    (HERE/'woman/woman.smd').write_text('\n'.join(lines)+'\n')
     print('woman:',len(m.v),len(m.f),'triangles',len(BONES),'bones')
 if __name__=='__main__':
     yacht(); lighthouse(); woman()
-    (HERE/'palette.mtl').write_text('# Copyright (c) 2026 bhgv\n'+'\n'.join(
-        'newmtl '+k+'\nKd '+' '.join(num(int(v[i:i+2],16)/255) for i in (0,2,4)) for k,v in COLORS.items())+'\n')
+    palette = '# Copyright (c) 2026 bhgv\n'+'\n'.join(
+        'newmtl '+k+'\nKd '+' '.join(num(int(v[i:i+2],16)/255) for i in (0,2,4)) for k,v in COLORS.items())+'\n'
+    for name in ('boat','beacon'):
+        (HERE/name/'palette.mtl').write_text(palette)

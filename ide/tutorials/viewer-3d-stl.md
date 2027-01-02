@@ -14,7 +14,7 @@ Geometry stays with the renderer across camera turns. The [paired test](../tests
 
 ## ASCII STL
 
-[Русский](viewer-3d-stl.ru.md) · [3D viewer](viewer-3d.md) · [ASCII STL model](../as3/models/brilliant.stl)
+[Русский](viewer-3d-stl.ru.md) · [3D viewer](viewer-3d.md) · [ASCII STL model](../as3/models/brilliant/brilliant.stl)
 
 Use this helper to inspect one text STL solid in the AS3 desktop. Supply the entire model as a string already copied from the file service. The helper works in the viewer package in SWF 9. Include [Mesh3D](../as3/Mesh3D.as3), [AsciiStl3D](../as3/AsciiStl3D.as3) and [Polygon3D](../as3/Polygon3D.as3) in the project.
 
@@ -47,7 +47,7 @@ if (candidate.parseStl(source)) {
 }
 ```
 
-The example prints `1 3`. Each triangle has three independent positions. The fourth entry of each face holds its flat RGB colour. To check a full object, open `models/brilliant.stl` in the installed viewer. It has 158 facets and 474 corners.
+The example prints `1 3`. Each triangle has three independent positions. The fourth entry of each face holds its flat RGB colour. To check a full object, open `models/brilliant/brilliant.stl` in the installed viewer. It has 158 facets and 474 corners.
 
 ## Result, ownership and limits
 
