@@ -37,12 +37,15 @@ struct RegisterTextView
 /* EN: C calling convention at the dispatcher boundary. cells[0] carries
  * the outcome, the remaining cells carry checked scalars and scratch data.
  * work is a guest budget or an iteration count. auxiliary holds either the
- * admitted work for a fixed loop or the encoded continuation of a passage.
- * The leaf returns the unused part of work.
+ * admitted work for an unsliced loop or the encoded continuation of a passage.
+ * A dependent passage reads its admitted work from the tail of cells, just
+ * before the optional callee debit. The leaf returns the unused part of work.
  * RU: Соглашение C на границе диспетчера. cells[0] содержит результат,
  * остальные ячейки содержат проверенные скаляры и временные данные.
  * work хранит бюджет гостя или число итераций. auxiliary хранит резерв
- * фиксированного цикла либо код продолжения порции. Возвращается остаток work. */
+ * цикла без порций либо код продолжения порции. Порция с переменной границей
+ * читает резерв в конце cells перед необязательным счётчиком работы вызовов.
+ * Возвращается остаток work. */
 template <class Cell>
 struct RegisterLeaf
 {

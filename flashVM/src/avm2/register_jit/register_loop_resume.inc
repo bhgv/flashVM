@@ -63,12 +63,16 @@ catch (const std::bad_alloc &)
  * завершённый проход переносит исполненные записи перед опросом работника,
  * GC и отладчика. Отказ следующего прохода сохраняет опубликованный кадр. */
 template <class Cell>
-FVM_Result run_sliced_region(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
-                             size_t first, const void *gc_frame)
+FVM_Result RegisterLoopFrame::run_sliced(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                                         size_t first, const void *gc_frame)
 {
     FVM_Context &context = *state.context;
     unsigned long remaining = register_work_left(context);
-    if (remaining < header.maximum_work.fixed || !register_slice_allowed(state, header, first))
+    size_t required = header.maximum_work.fixed;
+    if (!register_slice_allowed(state, header, first) ||
+        (header.maximum_work.expression &&
+         !resolve_register_work(state.activation.locals_.begin(), child.source.begin(), header, required)) ||
+        required > std::min(remaining, FVM_AVM2_REGISTER_POLL_WORK))
     {
         return FVM_OK;
     }
@@ -103,6 +107,16 @@ FVM_Result run_sliced_region(Invocation &state, const FVM_JitCode &child, const 
     if (!RegisterLoopFrame::capture(state, child, header, words, fields))
     {
         return FVM_OK;
+    }
+    if (header.maximum_work.expression)
+    {
+        /* EN: The immutable reserve precedes the optional callee debit at
+         * the tail of the transfer buffer. Only entry locals feed the reserve.
+         * RU: Постоянный резерв расположен перед необязательным счётчиком
+         * вызовов в конце буфера. Резерв зависит только от входных слотов. */
+        const size_t cells = sizeof(unsigned long) / sizeof(Cell);
+        const unsigned long reserve = required;
+        std::memcpy(words + header.words - cells * (header.inline_work ? 2 : 1), &reserve, sizeof(reserve));
     }
 
     size_t resume = 0;

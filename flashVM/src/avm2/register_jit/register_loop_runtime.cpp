@@ -184,6 +184,12 @@ struct RegisterLoopFrame
     static FVM_Result run(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                     unsigned long remaining, bool observed);
 
+    /* [GC:] EN: Execute bounded passages and publish the frame before each checkpoint.
+     * RU: Выполнять ограниченные порции и публиковать кадр до каждой контрольной точки. */
+    template <class Cell>
+    static FVM_Result run_sliced(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                                 size_t first, const void *gc_frame);
+
     /* [GC:] EN: Initialize cells and check inputs. On refresh, reload only
      * container views and fields invalidated by a host checkpoint.
      * RU: Инициализировать ячейки и проверить входы. При refresh обновлять
@@ -374,8 +380,8 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
             return status;
         }
         return header.binary64 ?
-            run_sliced_region<double>(state, child, header, block.offset, gc_frame) :
-            run_sliced_region<int32_t>(state, child, header, block.offset, gc_frame);
+            RegisterLoopFrame::run_sliced<double>(state, child, header, block.offset, gc_frame) :
+            RegisterLoopFrame::run_sliced<int32_t>(state, child, header, block.offset, gc_frame);
     }
     while (status == FVM_OK && register_slice_allowed(state, header, block.offset))
     {

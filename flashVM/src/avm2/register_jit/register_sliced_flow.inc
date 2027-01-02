@@ -318,7 +318,7 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
         return true;
     }
     const size_t count = loop.blocks.size();
-    fvm_detail::vector<size_t> forward(count + 1);
+    fvm_detail::vector<RegisterWork> forward(count + 1);
     loop.slices.resize(count);
     bool cyclic = false;
     for (size_t i = count; i; --i)
@@ -335,28 +335,46 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
             loop.slices[block.taken].pc = static_cast<unsigned int>(leaders[block.taken]);
             loop.slices[block.taken].work = 1;
         }
-        const size_t taken = block.taken > index ? forward[block.taken] : 0;
-        const size_t next = block.condition.left != NoRegisterValue ? forward[block.next] : 0;
+        RegisterWork &work = forward[index];
+        if (block.taken > index)
+        {
+            work = forward[block.taken];
+        }
         /* EN: Include the longest inlined path before admitting a passage.
          * The leaf debits only the callee blocks actually executed.
          * RU: Учитывать самый длинный встроенный путь при допуске прохода.
          * Машинный код списывает только исполненные блоки вызова. */
-        const size_t tail = std::max(taken, next);
-        const size_t room = FVM_AVM2_REGISTER_POLL_WORK - tail;
-        if (block.extra_work.expression || block.work > room || block.extra_work.fixed > room - block.work)
+        const RegisterWork base = {block.work, 0};
+        if ((block.condition.left != NoRegisterValue &&
+             !combine_register_work(loop, WorkMaximum, work, forward[block.next])) ||
+            !combine_register_work(loop, WorkAdd, work, base) ||
+            !combine_register_work(loop, WorkAdd, work, block.extra_work) ||
+            work.fixed > FVM_AVM2_REGISTER_POLL_WORK)
         {
             return false;
         }
-        forward[index] = block.work + block.extra_work.fixed + tail;
     }
+    /* EN: Share one admitted bound among passages that depend on entry
+     * locals. Fixed passages retain their exact immediate threshold.
+     * RU: Для порций, зависящих от входных слотов, использовать общий резерв.
+     * Порции постоянной длины сохраняют точный порог в машинной команде. */
+    loop.maximum_work = forward[0];
     for (size_t i = 0; i < count; ++i)
     {
-        if (loop.slices[i].work)
+        RegisterSlice &slice = loop.slices[i];
+        if (slice.work && forward[i].expression)
         {
-            loop.slices[i].work = forward[i];
+            slice.dynamic = true;
+            if (!combine_register_work(loop, WorkMaximum, loop.maximum_work, forward[i]))
+            {
+                return false;
+            }
+        }
+        else if (slice.work)
+        {
+            slice.work = forward[i].fixed;
         }
     }
-    loop.maximum_work.fixed = forward[0];
     sliced_writes(state, writers);
     return loop.indexed ? !loop.index_exits.empty() : cyclic || !loop.fields.empty();
 }

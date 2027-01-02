@@ -95,12 +95,14 @@ Bytes sliced_field_body(SlicedFieldWrite shape)
 
 /* EN: Construct one or two typed receivers, publish a watched script slot,
  * invoke the method and read the actual fields again through ordinary ABC.
- * With indexed, pass [5] as the second argument of custom_run.
+ * With indexed, pass [5] as the second argument of custom_run. A custom bump
+ * can use a third local for its loop counter.
  * RU: Создать один или два типизированных экземпляра, опубликовать слот
  * наблюдения, вызвать метод и перечитать настоящие поля через обычный ABC.
- * При indexed передать [5] вторым аргументом custom_run. */
-Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned char mask, double remaining,
-                         const Bytes *custom_run = 0, bool indexed = false)
+ * При indexed передать [5] вторым аргументом custom_run. Свой bump может
+ * использовать третий локальный слот для счётчика цикла. */
+Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned int mask, double remaining,
+                         const Bytes *custom_run = 0, bool indexed = false, const Bytes *custom_bump = 0)
 {
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 2};
     Bytes abc(pools, pools + sizeof(pools));
@@ -163,7 +165,7 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned char mask,
          * nested dispatch. A normal return deliberately produces no trace.
          * RU: Перехватить исключение только из run. Вывести поле после
          * отказа вложенного вызова. Нормальный возврат оставляет trace пустым. */
-        const unsigned char arguments[] = {0xd1, 0x20, 0x2f, 1, 0x24, mask};
+        const unsigned char arguments[] = {0xd1, 0x20, 0x2f, 1, 0x24, static_cast<unsigned char>(mask)};
         append(entry, arguments);
         const unsigned char start = static_cast<unsigned char>(entry.size());
         const unsigned char invoke[] = {0x4f, 7, 3};
@@ -192,7 +194,9 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned char mask,
             const unsigned char count[] = {0x2f, 1};
             append(entry, count);
         }
-        const unsigned char invoke[] = {0x24, mask, 0x46, 7, 3, 0x4f, 3, 1,
+        entry.push_back(mask <= 127 ? 0x24 : 0x25); /* pushbyte or pushshort */
+        u30(entry, mask);
+        const unsigned char invoke[] = {0x46, 7, 3, 0x4f, 3, 1,
             0x5d, 3, 0xd1, 0x66, 5, 0x4f, 3, 1, 0x5d, 3, 0xd2, 0x66, 5, 0x4f, 3, 1, 0x47};
         append(entry, invoke);
         body(abc, 0, 5, 3, 0, 2, &entry[0], entry.size());
@@ -202,8 +206,8 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned char mask,
     const unsigned char ctor[] = {0xd0, 0x49, 0, 0xd0, 0x24, 10, 0x61, 5, 0x47};
     body(abc, 1, 0, 1, 2, 2, empty, sizeof(empty));
     body(abc, 2, 2, 1, 3, 3, ctor, sizeof(ctor));
-    const Bytes bump = sliced_field_callee(shape == SlicedBranchCall);
-    body(abc, 3, 3, 2, 3, 4, &bump[0], bump.size());
+    const Bytes bump = custom_bump ? *custom_bump : sliced_field_callee(shape == SlicedBranchCall);
+    body(abc, 3, 3, custom_bump ? 3 : 2, 3, 4, &bump[0], bump.size());
     const Bytes run = custom_run ? *custom_run : sliced_field_body(shape);
     body(abc, 4, indexed ? 4 : 3, indexed ? 6 : 5, 3, 4, &run[0], run.size());
     return movie(abc, 0, false, 10);
@@ -225,6 +229,9 @@ struct SlicedFieldProbe
     double first; /* Published field at the first qualifying checkpoint. */
     double second; /* Published field at the second machine checkpoint. */
     double last; /* Published field at the most recent checkpoint. */
+    bool loop_gate; /* Sample individual loop-gate entries as well as whole methods. */
+    unsigned long previous_work; /* Work at the preceding checkpoint. */
+    unsigned long previous_native; /* Native entries at the preceding checkpoint. */
 };
 
 
@@ -237,7 +244,28 @@ FVM_Result sliced_field_checkpoint(void *data, bool &pause)
     SlicedFieldProbe &probe = *static_cast<SlicedFieldProbe *>(data);
     FVM_Context &context = *probe.work.context;
     const size_t previous = probe.work.samples;
-    const FVM_Result status = observe_general_return(&probe.work, pause);
+    FVM_Result status = FVM_OK;
+    if (probe.loop_gate)
+    {
+        const unsigned long work = context.avm1_steps;
+        const unsigned long native = context.execution_mode.stats.native_entries;
+        const unsigned long dose = work - probe.previous_work;
+        if (native == probe.previous_native + 1 && dose >= FVM_AVM2_REGISTER_POLL_WORK - SlicedFieldPassSlack &&
+            dose <= FVM_AVM2_REGISTER_POLL_WORK && probe.work.samples < GeneralReturnDoses)
+        {
+            probe.work.resumed[probe.work.samples++] = work;
+        }
+        else if (!probe.work.samples)
+        {
+            probe.work.before = work;
+        }
+        probe.previous_work = work;
+        probe.previous_native = native;
+    }
+    else
+    {
+        status = observe_general_return(&probe.work, pause);
+    }
     const bool mutate_now = probe.mutate && !probe.changed && context.avm1_steps >= FVM_AVM2_REGISTER_POLL_WORK;
     if (!mutate_now && previous == probe.work.samples && !probe.work.canceled)
     {

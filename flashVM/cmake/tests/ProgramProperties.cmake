@@ -140,3 +140,11 @@ if(target STREQUAL "flashvm_tests_avm1_clone_sprite_allocation" OR
     # Exhaustive graph/attribute/allocation matrices run longer under ASan/UBSan.
     set_tests_properties(${target} PROPERTIES TIMEOUT 180)
 endif()
+if(target STREQUAL "flashvm_tests_avm2_register_callee_bounds" AND
+   FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
+   CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64)$" AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+    # EN: Require actual machine passages across multiple checkpoints.
+    # RU: Потребовать машинное исполнение между последовательными точками опроса.
+    add_test(NAME flashvm_tests_avm2_register_sliced_callees_native
+             COMMAND ${target} --require-register-sliced-callees)
+endif()

@@ -78,7 +78,8 @@ struct RegisterBlock
 struct RegisterSlice
 {
     unsigned int pc; /* ABC position to resume before executing this passage. */
-    size_t work;     /* Maximum cost before the next backwards edge or return. */
+    size_t work;     /* Nonzero at a checkpoint. Fixed passages store their work bound here. */
+    bool dynamic;    /* Use the admitted bound shared by dependent passages. */
 };
 
 /* EN: One operation with explicit virtual registers. Reads and writes also refer to a local home.

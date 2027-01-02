@@ -17,13 +17,13 @@ void reset_register_locals(const RegisterLoop &loop, fvm_detail::vector<size_t> 
     }
 }
 
-/* EN: Retry inner back edges and branches around field accesses with
+/* EN: Retry inner back edges and branches around field accesses or calls with
  * bounded passages. Leave linear loops on the single-reservation path.
  * RU: Повторить попытку с порциями для внутренних обратных рёбер и
- * ветвей с полями. Линейные циклы сохраняют прежний единый резерв. */
+ * ветвей с полями или вызовами. Линейные циклы сохраняют прежний единый резерв. */
 bool sliced_loop_candidate(const Instruction *operations, size_t first, size_t last)
 {
-    bool field = false;
+    bool member = false;
     bool branch = false;
     for (size_t pc = first; pc < last; ++pc)
     {
@@ -37,12 +37,13 @@ bool sliced_loop_candidate(const Instruction *operations, size_t first, size_t l
             branch = true;
         }
         else if (op.opcode == GetSlot || op.opcode == SetSlot ||
-                 op.opcode == GetProperty || op.opcode == SetProperty)
+                 op.opcode == GetProperty || op.opcode == SetProperty ||
+                 op.opcode == CallProperty || op.opcode == CallPropVoid)
         {
-            field = true;
+            member = true;
         }
     }
-    return branch && field;
+    return branch && member;
 }
 
 

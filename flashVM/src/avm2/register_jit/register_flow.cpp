@@ -104,15 +104,17 @@ bool serial_explicit_blocks(const RegisterLoop &loop)
 }
 
 
-/* EN: Admit callback-free scalar paths and bounded forward typed callees.
+/* EN: Admit callback-free scalar paths and typed callees. Sliced paths can
+ * include a whole counted callee when its maximum work fits the passage.
  * Stored Booleans must occupy slots distinct from numeric locals and invariant receivers.
- * RU: Допустить скалярные пути без обратных вызовов и прямые типизированные методы.
+ * RU: Допустить скалярные пути без обратных вызовов и типизированные методы.
+ * В порцию можно включить целый метод со счётчиком, если хватает резерва.
  * Boolean хранятся отдельно от числовых локальных и неизменяемых получателей. */
 bool scalar_explicit_arms(const RegisterLowering &state)
 {
     const RegisterLoop &loop = state.loop;
-    if ((!loop.sliced && !loop.fields.empty()) || !loop.borrows.empty() || !loop.texts.empty() ||
-        (!loop.sliced && loop.indexed) || !loop.inline_cycles.empty() || loop.unary || loop.binary)
+    if ((!loop.sliced && (!loop.fields.empty() || loop.indexed || !loop.inline_cycles.empty())) ||
+        !loop.borrows.empty() || !loop.texts.empty() || loop.unary || loop.binary)
     {
         return false;
     }

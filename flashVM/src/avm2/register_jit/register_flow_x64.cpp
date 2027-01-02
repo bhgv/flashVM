@@ -75,13 +75,16 @@ Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
       budget_offset_(NoRegisterValue), inline_offset_(NoRegisterValue), stride_(stride),
       marked_flags_(loop.write_predicates.empty() ? 0 : loop.homes.size())
 {
-    if (!loop.once && loop.maximum_work.expression)
+    if ((!loop.once || loop.sliced) && loop.maximum_work.expression)
     {
         budget_offset_ = words * stride;
         words += sizeof(unsigned long) / stride;
-        const unsigned char store[] = {0x48, 0x89, 0x8f}; /* mov [rdi+disp32],rcx */
-        append(bytes_, store);
-        word(bytes_, static_cast<uint32_t>(budget_offset_));
+        if (!loop.sliced)
+        {
+            const unsigned char store[] = {0x48, 0x89, 0x8f}; /* mov [rdi+disp32],rcx */
+            append(bytes_, store);
+            word(bytes_, static_cast<uint32_t>(budget_offset_));
+        }
     }
     if (!loop.blocks.empty() && (loop.inline_work || loop.inline_labels))
     {
@@ -169,7 +172,16 @@ void Flow::begin(size_t index)
         {
             remaining_after_calls(bytes_);
         }
-        work_immediate(bytes_, calls ? 0xf8 : 0xfe, static_cast<uint32_t>(slice.work)); /* cmp rax or rsi */
+        if (slice.dynamic)
+        {
+            const unsigned char budget[] = {0x48, 0x3b, static_cast<unsigned char>(calls ? 0x87 : 0xb7)};
+            append(bytes_, budget); /* cmp rax or rsi,[rdi+disp32] */
+            word(bytes_, static_cast<uint32_t>(budget_offset_));
+        }
+        else
+        {
+            work_immediate(bytes_, calls ? 0xf8 : 0xfe, static_cast<uint32_t>(slice.work)); /* cmp rax or rsi */
+        }
         const size_t enough = conditional(bytes_, 0x83); /* jae passage */
         publish_outcome(bytes_, register_leaf_resume(slice.pc));
         connect(jump(bytes_), loop_.blocks.size() + 2);
