@@ -75,6 +75,18 @@ struct SkinSource
         const FVM_Result status = map.type == MODELIO_GLTF_IMAGE_PNG ?
             fvm_swf_decode_png(map.data,map.size,limit,&width,&height,&pixels) :
             fvm_swf_decode_jpeg(map.data,map.size,limit,&width,&height,&pixels);
+#ifndef FVM_HAS_IMAGE_CODECS
+        /* [GC:] EN: The optional decoder is absent. Keep the validated mesh,
+         * links and animation available with the ordinary untextured tint.
+         * Never hide malformed headers or memory failures.
+         * RU: Необязательный декодер отсутствует. Оставить проверенную
+         * сетку, веса и движения с обычным цветом без текстуры. Ошибки
+         * заголовка и нехватку памяти по-прежнему возвращать вызывающему. */
+        if (status == FVM_UNSUPPORTED && !pixels)
+        {
+            return true;
+        }
+#endif
         return status == FVM_OK && pixels && width && height;
     }
 

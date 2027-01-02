@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3133 · 3D.** [Skinned GLB without image codecs](../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.md). Keep geometry and motion when the optional image decoder is absent.
+
 **0.3132 · IDE.** [Shore crab and jumping spider](../ide/as3/models/README.md). Two eight-legged rigs add walking and defence clips. The viewer now collects temporary data before and after decoding a cached animation.
 
 **0.3131 · IDE.** [DirectX X motion files](../ide/tutorials/viewer-motion.md). Play rigid matrix keys from text AnimationSets on an existing rig. Select another clip from the same file with Clip+.
