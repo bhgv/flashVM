@@ -4,6 +4,7 @@
 Проверить исходники ригов, связность сеток и метаданные сгенерированных GLB.
 """
 import argparse
+import math
 from collections import Counter, defaultdict
 import base64
 import json
@@ -19,6 +20,7 @@ from marine_rigs import anatomy as marine, swimming
 from reef_rigs import manta, turtle, stroke
 from arthropods import build as arthropod, gait
 from shore_rigs import build as shore, motion
+from giraffe_rig import anatomy as giraffe, pose as giraffe_pose, STEP as GIRAFFE_STEP
 from human_rig import load
 from generate import BONES
 
@@ -66,6 +68,8 @@ def tracks(path,metadata,binary):
         names = ["flap","bank"]
     if path.name.startswith(("stag-beetle-","scorpion-","shore-crab-","jumping-spider-")):
         names = ["walk","defend"]
+    if path.name.startswith("giraffe-"):
+        names = ["walk","bow"]
     if [clip["name"] for clip in clips] != names:
         raise ValueError(f"{path}: wrong animation table")
 
@@ -84,7 +88,7 @@ def tracks(path,metadata,binary):
     for clip in clips:
         used = set()
         moving = False
-        cubic = clip["name"] in ("dive","bank","defend")
+        cubic = clip["name"] in ("dive","bank","defend","bow")
         for channel in clip["channels"]:
             sampler = clip["samplers"][channel["sampler"]]
             target = channel["target"]
@@ -355,12 +359,38 @@ def motions(directory,stem,bones,second):
 
 # EN: Recompute synthetic surfaces and inspect authored body topology and generated exports.
 # RU: Пересчитать авторские поверхности и проверить топологию тела и экспорт.
+def check_giraffe(directory):
+    parts,bones = giraffe()
+    points,indices = surface(parts,GIRAFFE_STEP)
+    topology(points,indices,12262)
+    if len(indices)!=24520 or len(bones)!=23:
+        raise ValueError("unexpected giraffe sample")
+    # EN: Check complete neck chain, alternating left/right body gait and bow.
+    # RU: Проверить непрерывную цепь шеи, чередование сторон и наклон.
+    for i in range(4):
+        if bones[i+1][:2] != ("neck"+str(i),i):
+            raise ValueError("invalid giraffe neck hierarchy")
+    for end in ("front","hind"):
+        l = giraffe_pose("walk",end+"_hip_L",math.pi/2)[1][0]
+        r = giraffe_pose("walk",end+"_hip_R",math.pi/2)[1][0]
+        if l < 15 or l != -r:
+            raise ValueError("invalid giraffe pacing gait")
+    bend = [giraffe_pose("bow","neck"+str(i),math.pi)[1][0] for i in range(4)]
+    if not (bend[0]>bend[1]>bend[2]>bend[3]>0 and sum(bend)>70):
+        raise ValueError("invalid giraffe articulated bow")
+    motions(directory,"giraffe",bones,"bow")
+    glb(directory/"giraffe-rigged.glb",24520,bones)
+    print("PASS giraffe 24520 triangles",flush=True)
+
+
+# EN/RU: All generated examples / Все сгенерированные примеры.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("generated",type=Path)
     parser.add_argument("--high",action="store_true")
     args = parser.parse_args()
     acclaim_axes()
+    check_giraffe(args.generated)
     motions(args.generated,"woman",BONES,"wave")
     animals = (("vietnamese-pot-bellied-pig",anatomy(True),.078,4472,8940,18),
                ("cow",anatomy(False),.09,4608,9212,18),

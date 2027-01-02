@@ -32,6 +32,26 @@ Run `python3 ide/as3/models/generate_rigs.py build/models`. Open shore-crab.smd 
 
 **0.3131 · [DirectX X](../../tutorials/viewer-motion.md).** The generator also writes Y-up DirectX matrix animations. Use the individual *-walk.x or *-swim.x files, or the two sets in *-motions.x. The [test](../../tests/check_rig_assets.py) compares every matrix against the IQE translation and transformed basis vectors.
 
+## 0.3167 · Giraffe
+
+The [original mesh](giraffe_rig.py) is a single closed connected surface
+with 24,520 triangles and 23 bones: four neck segments, independent ears,
+a three-link tail and separate knees and hooves. Walk demonstrates a
+pacing gait; bow articulates the long neck. Both loop over two seconds;
+GLB/glTF uses LINEAR for the first clip and CUBICSPLINE for the second.
+The generator also writes independent BVH, SMD, AMC, MD5Anim, IQE and X
+motions using the same joint IDs. This is procedural geometry and
+keyframed motion, not mocap or a physical ground-contact simulation.
+
+In the viewer open giraffe-rigged.glb, Play and Clip+; alternatively use
+giraffe.smd with giraffe-bow.md5anim via Motion.
+The [asset test](../../tests/check_rig_assets.py) checks connectivity,
+motion correspondence, the neck chain and loop seams.
+
+With ModelIO tests built, exercise native skin and both motion decoders:
+`build/modelio_gltf_file_rig_check build/models/giraffe-rigged.glb 24520 23`
+(adjust the executable path to your build directory).
+
 ## 0.3124 · Arthropods
 
 The [source](arthropods.py) builds a continuous surface, a skeleton and two two-second motions per model. The beetle walks with alternating tripods, raising its head and moving its mandibles in defence. The scorpion has eight legs, two-fingered pincers and a six-link tail with an independent sting.
@@ -99,6 +119,7 @@ python3 ide/as3/models/generate_rigs.py /tmp/flashvm-models --high
 | orca | Orca with paired tail flukes | swim, dive | 28,392 triangles / 13 bones |
 | hammerhead | Hammerhead shark with unequal caudal lobes | swim, dive | 23,028 triangles / 13 bones |
 | hare | Original long-eared hare | hop, sniff | 20,552 triangles / 19 bones |
+| giraffe | Original giraffe with a four-segment neck | walk, bow | 24,520 triangles / 23 bones |
 | woman-detailed | CC0 MakeHuman-derived detailed adult female | walk, wave | 27,432 triangles / 17 bones |
 | woman-high | Four-way subdivision of detailed mesh for stress testing | walk, wave | 109,728 triangles / 17 bones |
 

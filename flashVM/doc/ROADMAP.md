@@ -8,6 +8,31 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3167 · Articulated giraffe / Многозвенный жираф
+
+New original procedural giraffe: 24,520 triangles, 23 joints, one closed
+connected surface, four neck links, independent ears, legs and tail.
+Two looping two-second animations (pace/walk and articulated bow) are
+available in GLB/glTF (linear and cubic keys), X, IQE, AMC, BVH, SMD and
+MD5Anim. The source rig verifier checks the neck hierarchy, pacing,
+surface topology, sample consistency and loop seam. The new optional
+ModelIO file-rig check decodes actual generated GLBs, including 18 rigs
+and both clips of woman-high with 109,728 triangles. No generated binary
+assets are committed. Full physical GPU playback is not measured.
+
+Новый авторский процедурный жираф: 24 520 треугольников, 23 кости,
+одна замкнутая связная поверхность, четыре звена шеи, независимые уши,
+ноги и хвост. Два двухсекундных циклических движения (иноходь walk и
+поклон bow) доступны в GLB/glTF (линейные и кубические ключи), X, IQE,
+AMC, BVH, SMD и MD5Anim. Проверяются иерархия шеи, походка, топология,
+соответствие отсчётов и стык цикла. Новый необязательный тест ModelIO
+читает реальные сгенерированные GLB: проверены 18 ригов и оба клипа
+woman-high с 109 728 треугольниками. Бинарные ресурсы не коммитятся.
+Скорость воспроизведения на физическом GPU не измерялась.
+
+[Models](../../ide/as3/models/README.md) · [Модели](../../ide/as3/models/README.ru.md) ·
+[Native decoder check](../../common/modelio/tests/gltf_file_rig.c).
+
 ## v0.3166 · Independent attached scene events / Независимые события сцены
 
 The attached AS2 preview subscribes to a dedicated event fid
