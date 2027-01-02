@@ -19,6 +19,8 @@ class FVM_GCValueBuffer
 {
     fvm_detail::vector<FVM_Value> values_; /* Authoritative values, visible only to the owner. */
     FVM_GCReferencePages references_;     /* [GC:] Versions of the managed components. */
+    unsigned long *losses_;               /* Owner-only debt; never touched by destruction. */
+    size_t object_slots_;                 /* Number of slots with non-null object or metadata. */
 
     FVM_GCValueBuffer(const FVM_GCValueBuffer &);            /* Keep one stable root scope per buffer. */
     FVM_GCValueBuffer &operator=(const FVM_GCValueBuffer &); /* Use resize and set for new contents. */
@@ -26,7 +28,26 @@ class FVM_GCValueBuffer
 public:
 
     /* EN: Make an empty buffer. / RU: Создать пустое хранилище. */
-    FVM_GCValueBuffer() {}
+    FVM_GCValueBuffer() : losses_(0), object_slots_(0) {}
+
+
+    /* [GC:] EN: Track mutations while the owner owns this buffer. Set before adding values.
+     * RU: Учитывать изменения владельца; подключить до добавления значений. */
+    void track_losses(unsigned long *counter) { losses_ = counter; }
+
+
+    /* [GC:] EN: Record removal of all roots once, without traversing values or the heap.
+     * Use only at actual root unlink, never from a background resource destructor.
+     * RU: Учесть снятие всех корней без обхода значений или кучи, только при
+     * отвязке активного корня; не из фонового деструктора ресурса. */
+    void release_roots()
+    {
+        if (losses_)
+        {
+            fvm_gc_add_loss(*losses_, object_slots_);
+            losses_ = 0;
+        }
+    }
 
 
     /* EN: Borrow the owner-only values. / RU: Заимствовать значения владельца. */
@@ -69,6 +90,15 @@ public:
      * RU: Записать value в существующий индекс и опубликовать ссылки. */
     void set(size_t index, const FVM_Value &value)
     {
+        if (losses_ && fvm_gc_object_slot(values_[index]))
+        {
+            fvm_gc_note_loss(*losses_, values_[index], &value);
+            --object_slots_;
+        }
+        if (losses_ && fvm_gc_object_slot(value))
+        {
+            ++object_slots_;
+        }
         fvm_gc_store_ref(references_, index, values_[index], value);
     }
 
@@ -94,6 +124,10 @@ public:
     {
         const size_t index = values_.size();
         values_.push_back(value);
+        if (losses_ && fvm_gc_object_slot(values_[index]))
+        {
+            ++object_slots_;
+        }
         if (fvm_gc_has_reference(values_[index]))
         {
             references_.store(index, fvm_gc_references(values_[index]));
@@ -104,6 +138,11 @@ public:
     /* [GC:] EN: Remove the last value and its references. / RU: Удалить последнее значение и ссылки. */
     void pop_back()
     {
+        if (losses_ && !values_.empty() && fvm_gc_object_slot(values_.back()))
+        {
+            fvm_gc_note_loss(*losses_, values_.back(), 0);
+            --object_slots_;
+        }
         if (!values_.empty() && fvm_gc_has_reference(values_.back()))
         {
             const FVM_GCReferences empty = {0, 0, 0};
@@ -121,6 +160,11 @@ public:
     /* [GC:] EN: Remove all values and their references. / RU: Удалить значения и их ссылки. */
     void clear()
     {
+        if (losses_)
+        {
+            fvm_gc_add_loss(*losses_, object_slots_);
+            object_slots_ = 0;
+        }
         values_.clear();
         references_.clear();
     }

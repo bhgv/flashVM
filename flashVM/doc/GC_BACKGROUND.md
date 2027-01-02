@@ -42,6 +42,18 @@ whole-heap fallback, retaining work for retry. Explicit full GC and owner
 validation/callbacks have not yet been moved off the owner.
 [Regression](../tests/gc_loss_debt.cpp).
 
+**Dense reference loss (0.3158).** C root scopes and C API stacks track the
+number of occupied object/metatable slots as values are stored and record
+those remaining at unlink in constant time. AVM2 operand buffers do the
+same and charge removed/replaced slots on mutation; indexed AVM2 Vectors
+charge removed/replaced elements. Reversing a buffer preserves its count
+and does not charge losses. No debt is written from a resource destructor;
+a worker may destroy detached Vector storage independently. These are
+possible losses, not a count of distinct unreachable objects. Legacy raw
+roots and string-only values remain open; the owner still admits snapshots
+rather than the workers processing exact candidate queues.
+[Root and dense-storage regression](../tests/gc_root_loss.cpp).
+
 The owner publishes a stable prefix of heap handles and slot identities by
 retaining one descriptor page. The tracing worker materializes its tables
 from the prefix. Allocations append records, rollback restores the old prefix

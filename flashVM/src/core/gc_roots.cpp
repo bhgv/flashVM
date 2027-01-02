@@ -55,6 +55,7 @@ FVM_Result fvm_gc_roots_begin(FVM_Context *context, FVM_GCRootScope **out)
     /* Computation / Вычисление и обновление состояния. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     scope->context = context;
+    scope->values.track_losses(&context->gc_background.loss_debt);
     /* [GC:] Сохраняем предыдущий корень для восстановления цепочки после выхода. */
     scope->frame.previous = context->gc_frames;
     /* [GC:] Подключаем стек, локальные значения или получателя к активному корню вызова. */
@@ -119,6 +120,7 @@ FVM_Result fvm_gc_roots_end(FVM_GCRootScope *scope)
     }
     /* [GC:] Обновляем цепочку активных корней; порядок восстановления должен быть LIFO. */
     scope->context->gc_frames = scope->frame.previous;
+    scope->values.release_roots();
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */
     delete scope;
     /* [GC:] Возвращаем результат операции сборщика или защиты корней. */

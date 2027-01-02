@@ -71,7 +71,12 @@ bool verify(FVM_Runtime *runtime, FVM_ExecutionMode mode, const Bytes &swf, int 
     {
         const bool jit = mode == FVM_EXECUTION_JIT && fvm_jit_available();
         const unsigned long entries = jit ? stats.native_entries : stats.interpreter_entries;
-        ok = (jit ? !stats.interpreter_entries : !stats.native_entries) && (compare ? entries > 1 : entries == 1);
+        /* EN: A JIT frame may enter several emitted regions (for example
+         * a fused Vector call); native_entries counts code entries, not methods.
+         * RU: Кадр JIT может входить в несколько областей машинного кода
+         * (например, объединённый вызов Vector); native_entries не число методов. */
+        const bool enough_entries = compare ? entries > 1 : jit ? entries >= 1 : entries == 1;
+        ok = (jit ? !stats.interpreter_entries : !stats.native_entries) && enough_entries;
     }
     if (ok && error)
     {

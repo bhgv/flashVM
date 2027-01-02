@@ -303,6 +303,7 @@ FVM_Result new_vector(FVM_Context *context, Type type, size_t length, bool fixed
         return FVM_INVALID_ARGUMENT;
     }
     std::auto_ptr<VectorValue> vector(new VectorValue(type));
+    vector->elements.track_losses(&context->gc_background.loss_debt);
     vector->elements.resize(length);
     FVM_Value initial;
     initial_element(type, initial);

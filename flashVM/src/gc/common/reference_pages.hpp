@@ -57,6 +57,22 @@ inline FVM_GCReferences fvm_gc_references(const FVM_Value &value)
 }
 
 
+/* [GC:] EN: Count object-bearing slots, excluding scalar text and null references.
+ * RU: Считать ячейки с объектами, исключая текст и нулевые ссылки. */
+inline bool fvm_gc_object_slot(const FVM_Value &value)
+{
+    return (value.type == FVM_VALUE_OBJECT && value.object) || value.metatable;
+}
+
+
+/* [GC:] EN: Saturating addition for owner-local possible loss debt.
+ * RU: Насыщаемое прибавление к счётчику возможных потерь владельца. */
+inline void fvm_gc_add_loss(unsigned long &debt, size_t count)
+{
+    debt = count > ULONG_MAX - debt ? ULONG_MAX : debt + static_cast<unsigned long>(count);
+}
+
+
 /* [GC:] EN: Charge a real removal/replacement of an object edge, not a primitive
  * store or a repeated reference. This is only possible death, not a proof.
  * RU: Учесть удаление или замену ссылки на объект, но не запись примитива или

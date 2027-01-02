@@ -32,8 +32,16 @@ Activation::Activation(Script &script, Method &method, const FVM_Value *outer, s
       local_roots_(script.context, locals_), operand_roots_(script.context, stack_.values()), scope_roots_(script.context, scopes_),
       enum_roots_(script.context, enumeration_roots_)
 {
+    stack_.track_losses(&script.context->gc_background.loss_debt);
     stack_.reserve(method.stack);
     scopes_.reserve(method.scopes);
+}
+
+
+/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
+Activation::~Activation()
+{
+    stack_.release_roots();
 }
 
 

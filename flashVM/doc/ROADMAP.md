@@ -8,6 +8,34 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3158 · Dense root loss / Потеря плотных корней
+
+Dense value buffers now record possible object/metatable loss at the write,
+pop, resize and clear operations in the context owner. Native root scopes,
+C API stacks and AVM2 operand frames record their remaining object-bearing
+slots when unlinked, without scanning those values or the managed heap.
+AVM2 Vector mutations participate; reversals and unchanged or primitive
+stores do not create loss debt. Resource destructors never write the
+owner counter. This extends the scheduling evidence, not the collector
+algorithm: exact candidate queues, remaining raw local/frame roots,
+strings and owner validation/finalizers are still open. Vector sort checks
+also recognize multiple emitted JIT-region entries in a single method,
+while retaining exact outputs, exception checks and zero fallbacks.
+
+Плотные буферы учитывают возможную потерю ссылки на объект или метатаблицу
+при записи, pop, resize и clear у владельца контекста. Нативные области
+корней, стеки C API и операндные кадры AVM2 при отвязке учитывают
+оставшиеся объектные ячейки без обхода значений или управляемой кучи.
+Изменения AVM2 Vector участвуют в учёте; перестановка reverse, повторная
+запись той же ссылки и простые скаляры не создают долг потерь.
+Деструкторы ресурсов не пишут в счётчик владельца. Расширены признаки
+для планирования, но не сам алгоритм сборки: очереди точных кандидатов,
+прочие сырые корни кадров, строки и вынос проверки/финализаторов открыты.
+Тест сортировки Vector учитывает несколько входов JIT-областей внутри
+одного метода, сохраняя проверку точных результатов, исключений и отсутствия fallback.
+
+[GC / Сборка](GC_BACKGROUND.ru.md) · [Regression](../tests/gc_root_loss.cpp)
+
 ## v0.3157 · Remote control completion / Завершение удалённых команд
 
 External FlashVM and Dis debugger controls return admission and one
