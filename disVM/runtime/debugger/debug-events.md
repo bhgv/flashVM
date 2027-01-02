@@ -39,6 +39,12 @@ The desktop uses this call instead of its observation timer. The external
 supervisor also waits on readiness and an explicit shutdown event rather
 than periodically checking the command pipe.
 
+Remote commands acknowledge admission; read the event stream and request
+a fresh snapshot to observe a new stop. Root reload waits for a new native
+entry or job-lifecycle revision with a single two-second bound for each
+phase, not periodic inspection. Admission of the new root precedes breakpoint
+restoration; retirement of the old job remains bounded.
+
 [Transport implementation](pipe_transport.c) · [Two-process test](../../../ide/tests/check_attached_reload.py)
 
 For the paired FlashVM player, see [deferred Styx notifications](../../../flashVM/doc/STYX_RPC_DEBUG.md#change-notifications).

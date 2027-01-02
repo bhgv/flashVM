@@ -10,14 +10,10 @@ include "attached_reload_diagnostic.b";
 ReloadCheck: module {init: fn();};
 sys: Sys;
 replies: chan of Idedebug->Reply;
-owner: chan of Idedebug->Request;
+owner: chan of Idedebug->Request; # Session under test.
+laststop: string; # Last acknowledged stop for explicit step completion.
 
-send(operation: int, target: ref Idedebug->Target, point: string,
-    edits: list of ref Idedebug->Edit): Idedebug->Reply
-{
-    owner <-= Idedebug->Request(1, 1, operation, target, point, edits, replies);
-    return <-replies;
-}
+include "attached_reload_events.b";
 
 require(accepted: int, diagnostic: string)
 {
@@ -66,19 +62,6 @@ displayticks(mode: string): int
     }
     require(state == mode && ticks >= 0, "display expected " + mode + ", got " + state);
     return ticks;
-}
-
-
-# EN: Wait without a timer. The stream invalidates snapshots, so wait for an acknowledged stop.
-# RU: Ждать без таймера. Поток сообщает об изменении снимка. Повторять до подтверждения остановки.
-awaitdisstop(events: ref Sys->FD, answer: Idedebug->Reply): Idedebug->Reply
-{
-    notices := array[256] of byte;
-    for (i := 0; i < 12 && answer.watch == nil; ++i) {
-        require(sys->read(events, notices, len notices) > 0, "Dis stop notification lost");
-        answer = send(Idedebug->Poll, nil, nil, nil);
-    }
-    return answer;
 }
 
 
@@ -339,10 +322,7 @@ init()
     } else {
         answer = send(Idedebug->Pause, nil, nil, nil);
     }
-    for (i := 0; i < 100 && answer.watch == nil; ++i) {
-        sys->sleep(20);
-        answer = send(Idedebug->Snapshot, nil, nil, nil);
-    }
+    answer = awaitdisstop(events, answer);
     require(answer.watch != nil, "original stop: " + answer.source);
     oldworker := "";
     oldpage := "";
@@ -461,16 +441,8 @@ init()
         }
         require(relocated, "second clip frame breakpoint did not move with its source");
     }
-    sawpoint := 0;
-    for (i = 0; i < 100; ++i) {
-        answer = send(Idedebug->Snapshot, nil, nil, nil);
-        if (answer.watch != nil) {
-            sawpoint = 1;
-            break;
-        }
-        sys->sleep(20);
-    }
-    require(sawpoint, "replacement breakpoint stop: " + answer.source);
+    answer = awaitdisstop(events, answer);
+    require(answer.watch != nil, "replacement breakpoint stop: " + answer.source);
     if (!flash) {
         require(dispagevalue(answer.watch.replay), "Dis Watch page missing after Continue rebuild: " + answer.source);
         sys->print("PASS attached Dis Watch restored its array range under the replacement session\n");

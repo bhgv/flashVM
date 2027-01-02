@@ -8,6 +8,23 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3157 · Remote control completion / Завершение удалённых команд
+
+External FlashVM and Dis debugger controls return admission and one
+snapshot; the IDE reads subsequent revisions from their independent
+notification streams. DisVM root replacement waits for native entry and
+retirement revisions with a single bounded deadline, not 5 ms samples.
+The private in-process Dis debugger retains its own scoped cursor.
+Explicit busy Watch retry and the local FlashVM preview UI still need
+their own completion events.
+
+Внешние команды отладчиков FlashVM и Dis возвращают подтверждение и
+один снимок; дальнейшие ревизии IDE получает из независимых потоков
+уведомлений. Замена корня DisVM ждёт нативных событий входа и завершения
+с единым сроком, а не с опросом каждые 5 мс. Внутрипроцессный Dis
+сохраняет собственный курсор области. Повтор Watch после отказа busy
+и локальному FlashVM preview ещё нужны свои события завершения.
+
 ## v0.3155 · Native worker debugger waits / Нативные ожидания отладчика worker
 
 Stopped AS workers wait on their own lifecycle condition, shared with

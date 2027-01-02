@@ -218,6 +218,7 @@ int dvm_debug_start_fds(int input, int output, int events)
  * RU: Один байт запрашивает свежий снимок. В полном сокете такой запрос уже есть. */
 void dvm_debug_notice(void)
 {
+    dvm_debug_reload_notice();
     if (dvm_debug_service.events)
     {
         ssize_t sent;

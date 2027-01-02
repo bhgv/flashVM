@@ -124,7 +124,7 @@ Idedebug: module
     {
         id: int; # Original correlation identity.
         epoch: int; # Current incarnation, even for rejected stale requests.
-        status: int; # Admission status above.
+        status: int; # Admission status; external controls complete on a subsequent event.
         attached: int; # One after validating the exact endpoint.
         capabilities: int; # Admitted controls.
         source: string; # Read-only source/location panel.
@@ -141,7 +141,7 @@ Idedebug: module
         reloaded: int; # Replacement admitted. Retain the UI session.
         diagnostic: string; # Build, admission or breakpoint diagnostic.
         catalog: string; # New SWD source generation and path/offset/size rows.
-        events: ref Sys->FD; # Delegated change stream confirmed by the Dis supervisor.
+        events: ref Sys->FD; # Delegated remote change stream: read then request Poll.
         builderror: ref BuildError; # Located compile failure, independent of the target snapshot.
         eventkey: string; # Private in-process change scope; only the IDE reader uses it.
     };

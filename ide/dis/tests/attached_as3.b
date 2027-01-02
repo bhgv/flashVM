@@ -84,11 +84,14 @@ send(op: int, target: ref Idedebug->Target, point: string): Idedebug->Reply
 
 # EN: Wait for an acknowledged stop without assuming a playback tick duration.
 # RU: Дождаться подтверждённой остановки без предположений о длительности такта.
-stopped(result: Idedebug->Reply): Idedebug->Reply
+stopped(result: Idedebug->Reply, previous: string): Idedebug->Reply
 {
-    for (i := 0; i < 80 && result.status == Idedebug->Ok && result.watch == nil; ++i) {
-        sys->sleep(20);
-        result = send(Idedebug->Snapshot, nil, "");
+    notices := array[256] of byte;
+    events := result.events;
+    while (result.status == Idedebug->Ok &&
+        (result.watch == nil || result.watch.stop == previous)) {
+        require(events != nil && sys->read(events, notices, len notices) > 0, "missing debugger event");
+        result = send(Idedebug->Poll, nil, "");
     }
     require(result.status == Idedebug->Ok && result.watch != nil, "no source stop: " + result.source);
     return result;
@@ -142,11 +145,12 @@ init()
     answer = send(Idedebug->Break, nil, "line 6 /Project.as3");
     require(answer.status == Idedebug->Ok, "constructor point: " + answer.source);
     require(contains(answer.points, "6 0 2f50726f6a6563742e617333"), "entry path in point snapshot");
-    answer = stopped(send(Idedebug->Continue, nil, ""));
+    answer = stopped(send(Idedebug->Continue, nil, ""), "");
     require(contains(answer.source, "/Project.as3:6"), "constructor source: " + answer.source);
     answer = send(Idedebug->Clear, nil, "line 6 /Project.as3");
     require(answer.status == Idedebug->Ok, "clear constructor point");
-    answer = stopped(send(Idedebug->Step, nil, ""));
+    previous := answer.watch.stop;
+    answer = stopped(send(Idedebug->Step, nil, ""), previous);
     require(contains(answer.source, "/project/price.as3:3") && contains(answer.data, "value number 2") &&
         contains(answer.stack, "\n1="), "linked stop: " + answer.source + "\n" + answer.data + answer.stack);
     answer = send(Idedebug->Continue, nil, "");

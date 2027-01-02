@@ -109,6 +109,8 @@ typedef struct DebugService
     int output;                /* Owned pipe output, separate from guest stdout. */
     int events;                /* Owned change-notice socket, or zero when absent. */
     int listener;              /* Owned local socket; no ordinary guest FD use. */
+    FVM_PortSync *reload_wake;  /* Independent revision latch for native reload completion. */
+    unsigned long reload_revision; /* Reload wait cursor, protected by reload_wake. */
     int stop_fd;               /* Owned native wake FD; zero when no transport. */
     int stopping;              /* Atomic stop predicate paired with stop_fd. */
     unsigned long made;        /* Native cards allocated, atomic debug-only accounting. */
@@ -137,6 +139,10 @@ void dvm_debug_notice_key(const char *key);
 /* EN: Allocate/retire the private transport shutdown event before/after its thread.
  * RU: Создать/удалить событие остановки транспорта до запуска/после join. */
 int dvm_debug_transport_open_wake(void);
+
+/* EN: Publish native lifecycle progress without acquiring target or registry locks.
+ * RU: Опубликовать изменение жизненного цикла без захвата замков целей или реестра. */
+void dvm_debug_reload_notice(void);
 void dvm_debug_transport_close_wake(void);
 
 /* EN: Block for input on fd (negative: only shutdown), return one if ready,

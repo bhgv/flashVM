@@ -37,6 +37,12 @@ int dvm_debug_transport_open_wake(void)
     {
         return 0;
     }
+    dvm_debug_service.reload_wake = fvm_port_sync_create();
+    if (!dvm_debug_service.reload_wake)
+    {
+        close(fd);
+        return 0;
+    }
     dvm_debug_service.stop_fd = fd;
     return 1;
 }
@@ -45,10 +51,29 @@ int dvm_debug_transport_open_wake(void)
 /* EN/RU: See internal.h. / См. internal.h. */
 void dvm_debug_transport_close_wake(void)
 {
+    if (dvm_debug_service.reload_wake)
+    {
+        fvm_port_sync_destroy(dvm_debug_service.reload_wake);
+        dvm_debug_service.reload_wake = NULL;
+    }
     if (dvm_debug_service.stop_fd)
     {
         close(dvm_debug_service.stop_fd);
         dvm_debug_service.stop_fd = 0;
+    }
+}
+
+
+/* EN/RU: See internal.h. / См. internal.h. */
+void dvm_debug_reload_notice(void)
+{
+    FVM_PortSync *wake = dvm_debug_service.reload_wake;
+    if (wake)
+    {
+        fvm_port_sync_lock(wake);
+        ++dvm_debug_service.reload_revision;
+        fvm_port_sync_signal_all(wake);
+        fvm_port_sync_unlock(wake);
     }
 }
 
@@ -251,6 +276,7 @@ void dvm_debug_quiesce(void)
     fvm_port_sync_unlock(dvm_debug_service.lock);
     dvm_debug_local_events_shutdown();
     __atomic_store_n(&dvm_debug_service.stopping, 1, __ATOMIC_RELEASE);
+    dvm_debug_reload_notice();
     if (dvm_debug_service.started)
     {
         uint64_t wake = 1;

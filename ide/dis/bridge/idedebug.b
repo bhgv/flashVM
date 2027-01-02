@@ -337,16 +337,9 @@ serve(epoch: int, requests: chan of Request)
                  request.operation == Finish)) {
                 if (result.eventkey != nil) {
                     waitlocalstop(endpoint, result, request.operation, previous);
-                } else {
-                    for (i := 0; i < 20 && (endpoint.stop == nil ||
-                        (request.operation != Pause && !result.reloaded && endpoint.stop == previous)); ++i) {
-                        sys->sleep(10);
-                        inspect(endpoint, result, 0);
-                        if (result.status != Ok) {
-                            break;
-                        }
-                    }
                 }
+                # External accepted controls complete through the independent event stream.
+                # Внешние команды завершаются через независимый поток событий.
             }
             if (result.diagnostic != nil) {
                 result.source += "\n" + result.diagnostic;

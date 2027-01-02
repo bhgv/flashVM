@@ -382,8 +382,12 @@ the event stream the attachment is refused; closure ends the attachment.
 The in-process Dis provider waits on its own launch revision with
 `Limboscript.debugrecv`. For FlashVM, the delegated `.debug-events` fid blocks
 until a new revision. Both remote sources retain their stream across image
-reload, and closure detaches. No provider uses an idle status timer. Explicit
-step/pause completion still has bounded sampling; it is not an idle observer.
+reload, and closure detaches. No attached provider uses an idle status timer.
+Remote step/pause admission returns the latest snapshot without retrying.
+The monitor requests another snapshot when a revision is published;
+admission is not proof of a new stop. In-process Dis uses a separate
+scoped event cursor. A Dis replacement acknowledges its native entry
+stop before the IDE restores breakpoints.
 The status pane shows the last acknowledged display mode. The player continues
 to serve the application's Styx requests while its frame clock is paused.
 

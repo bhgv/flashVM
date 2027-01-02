@@ -23,6 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 static DVM_LaunchHandoff startup; /* Retained live namespace and Unibus binding for the supervisor. */
@@ -239,19 +240,76 @@ static int switch_binding(int previous, int replacement)
 }
 
 
+/* EN: Return monotonic milliseconds, or -1 on a clock failure.
+ * RU: Вернуть монотонное время в мс или -1 при отказе часов. */
+static int64_t reload_millis(void)
+{
+    struct timespec now;
+    return clock_gettime(CLOCK_MONOTONIC, &now) ? -1 :
+        (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+
+/* EN: Snapshot the cursor before inspecting target/registry locks.
+ * RU: Снять курсор до чтения под замками целей и реестра. */
+static unsigned long reload_cursor(void)
+{
+    FVM_PortSync *wake = dvm_debug_service.reload_wake;
+    fvm_port_sync_lock(wake);
+    unsigned long revision = dvm_debug_service.reload_revision;
+    fvm_port_sync_unlock(wake);
+    return revision;
+}
+
+
+/* EN: Sleep until a new revision, shutdown or the absolute deadline; no target lock held.
+ * RU: Ждать новой ревизии, завершения или абсолютного срока; без замка цели. */
+static int reload_changed(unsigned long revision, int64_t deadline)
+{
+    FVM_PortSync *wake = dvm_debug_service.reload_wake;
+    int changed = 0;
+    fvm_port_sync_lock(wake);
+    while (!__atomic_load_n(&dvm_debug_service.stopping, __ATOMIC_ACQUIRE))
+    {
+        if (dvm_debug_service.reload_revision != revision)
+        {
+            changed = 1;
+            break;
+        }
+        int64_t now = reload_millis();
+        if (now < 0 || now >= deadline || !fvm_port_sync_wait_ms(wake, (unsigned long)(deadline - now)))
+        {
+            break;
+        }
+    }
+    fvm_port_sync_unlock(wake);
+    return changed;
+}
+
+
 /* EN: Wait for an acknowledged fresh entry with no managed reads in flight.
  * RU: Дождаться подтверждённой остановки на входе без обращения к управляемой памяти. */
 static int replace_owner(int previous, int replacement)
 {
-    for (unsigned attempt = 0; attempt < 400 && !__atomic_load_n(&dvm_debug_service.stopping, __ATOMIC_ACQUIRE); ++attempt)
+    int64_t start = reload_millis();
+    if (start < 0)
     {
+        return 0;
+    }
+    int64_t deadline = start + 2000;
+    do
+    {
+        unsigned long cursor = reload_cursor();
         int status = switch_binding(previous, replacement);
         if (status)
         {
             return status > 0;
         }
-        fvm_port_thread_sleep_us(5000);
-    }
+        if (!reload_changed(cursor, deadline))
+        {
+            break;
+        }
+    } while (reload_millis() < deadline);
     return 0;
 }
 
@@ -260,15 +318,21 @@ static int replace_owner(int previous, int replacement)
  * RU: Отменить и отпустить всю заданную группу, включая ожидающих потомков. */
 static void retire_job(int pid)
 {
-    for (unsigned attempt = 0; attempt < 400; ++attempt)
+    int64_t start = reload_millis();
+    int64_t deadline = start + 2000;
+    do
     {
+        unsigned long cursor = reload_cursor();
         release_job(pid);
         if (!dvm_runtime_migration_job_live(pid, 1))
         {
             return;
         }
-        fvm_port_thread_sleep_us(5000);
-    }
+        if (start < 0 || !reload_changed(cursor, deadline))
+        {
+            break;
+        }
+    } while (reload_millis() < deadline);
 }
 
 

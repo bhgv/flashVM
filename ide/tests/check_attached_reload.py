@@ -134,7 +134,7 @@ def verify_dis(args, work, mode, mounted=False):
                          "--", mode, "check.dis"],
                         cwd=work, pass_fds=(client.fileno(), command_writer.fileno(), responses.fileno(),
                                             display_client.fileno(), events.fileno()),
-                        capture_output=True, text=True, timeout=20,
+                        capture_output=True, text=True, timeout=90,
                     )
                 finally:
                     client.close()

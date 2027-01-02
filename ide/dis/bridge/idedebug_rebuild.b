@@ -307,20 +307,14 @@ reloaddis(endpoint: ref Endpoint, route: ref Target.Dis, request: Request, resul
     endpoint.observed = nil;
     endpoint.token = nil;
     replacement := int disfield(answer, "pid");
-    for (i := 0; i < 100; ++i) {
-        if (endpoint.token == nil && disattach(endpoint, route.commands, route.results, replacement)) {
-            # EN: Use the root confirmed through the same retained supervisor.
-            # RU: Использовать корень, подтверждённый прежним супервизором.
-            endpoint.dispages = moveddispages(pages, previous, endpoint.pid);
+    # The supervisor acknowledges reload only after the new root's native entry gate.
+    # Супервизор подтверждает замену только после нативной остановки нового корня.
+    if (disattach(endpoint, route.commands, route.results, replacement)) {
+        endpoint.dispages = moveddispages(pages, previous, endpoint.pid);
+        inspect(endpoint, result, 0);
+        if (endpoint.stop != nil) {
+            result.status = Ok;
         }
-        if (endpoint.disresident != nil) {
-            inspect(endpoint, result, 0);
-            if (endpoint.stop != nil) {
-                result.status = Ok;
-                break;
-            }
-        }
-        sys->sleep(20);
     }
     if (endpoint.stop == nil) {
         return "DisVM restarted but its entry stop was not reached.";
