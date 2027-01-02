@@ -3,10 +3,35 @@
 [Русский](GC_BACKGROUND.ru.md) · [Collection modes](GC_MODES.md) · [Safe points](GC_AVM1_SAFE_POINTS.md)
 
 FlashVM starts two native GC threads per runtime when the first context
-submits an automatic collection. The tracing thread identifies unreachable
+requests an automatic or explicit full collection. The tracing thread identifies unreachable
 objects and cycles in a copied graph. The retirement thread frees object
 storage and traced string buffers after their owner detaches them. Contexts
 on the same runtime submit independent jobs to the two queues.
+
+## Manual retirement (0.3183)
+
+The explicit [full GC](GC_MODES.md) path still marks the current heap on
+its owner, preserving finalization and resurrection semantics. It reserves
+detached-object storage before callbacks and, for mixed batches, reserves
+payload slots before detaching resources. Audited leaf payloads, object
+shells and detached traced-string buffers are freed on the runtime's native
+retirement lane. Arbitrary callbacks run on the owner; they can publish
+new references, so a remark remains necessary. An allocation failure
+reserving native payload slots reports OUT_OF_MEMORY, not synchronous
+release of those payloads.
+
+Only the explicit requester waits, using a condition and a receipt for its
+own batch. A pending owner retirement batch goes ahead of it in the FIFO.
+The worker frees outside the queue mutex, then signals the receipt; no
+interval polling or wait for global quiescence. Context shutdown hands off
+already detached, pending retirement batches the same way, without
+changing destruction of still-live context objects. Automatic admission
+continues to use nonblocking queue acquisition. Startup or batch allocation
+failure is reported rather than silently reverting to owner-side frees.
+
+[Regression](../tests/gc_explicit_retirement.cpp) observes physical object
+and string deallocation on a thread other than the heap owner, alongside
+owner-affine userdata, repeated collection and suspended automatic mode.
 
 ## Collection on the owner
 
@@ -38,8 +63,8 @@ their reachability checks remain unchanged. A single large retired graph
 can still need an explicit full collection. This is still a coalesced graph
 snapshot, not a fully incremental candidate collector. Failed automatic
 capture/trace or retirement admission reports an error without a synchronous
-whole-heap fallback, retaining work for retry. Explicit full GC and owner
-validation/callbacks have not yet been moved off the owner.
+whole-heap fallback, retaining work for retry. At this checkpoint explicit full GC and owner
+validation/callbacks had not yet been moved off the owner (see 0.3183 below).
 [Regression](../tests/gc_loss_debt.cpp).
 
 **Dense reference loss (0.3158).** C root scopes and C API stacks track the

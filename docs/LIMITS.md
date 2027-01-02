@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3183 · GC.** [Explicit collection](../flashVM/doc/GC_MODES.md) requires native worker startup and a retirement batch (OUT_OF_MEMORY on failure, no owner-side freeing fallback). It waits on its own FIFO completion receipt. Live-edge validation, finalizers and arbitrary resource callbacks are owner-affine; teardown of still-live objects is unchanged.
+
 **0.3181 · CAD.** [Straight-rail width](../flashVM/doc/CAD_CADSWEEPSECTIONS.md): guide contact 2 admits one section and two single open straight edges, perpendicular end planes, nonzero codirectional radial offsets and an end scale in [1e-6, 1e6]. Placement flags are zero. Admission is in [cad_rail_width.cpp](../external/occt/extension/cad_rail_width.cpp) and [sweep_sections](../external/occt/extension/cad_sweeps.cpp); invalid combinations return INVALID_ARGUMENT. [Regression](../flashVM/tests/native_module/cad_guided_sweeps.inc).
 
 **0.3178 · CAD.** [Support and guide frames](../flashVM/doc/CAD_CADSWEEPSECTIONS.md) retain the existing maximum of 16 sections. A support must be one face sharing nondegenerate spine edges; guide contact flags 0/1 only. Invalid modes/geometry admission return INVALID_ARGUMENT; the kernel can still reject geometrically incompatible inputs. [Native test](../flashVM/tests/native_module/cad_guided_sweeps.inc).

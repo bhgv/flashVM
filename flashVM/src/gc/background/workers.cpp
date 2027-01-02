@@ -102,10 +102,16 @@ static void run_retirement(void *argument)
             workers->retire_tail = 0;
         }
         const unsigned long count = static_cast<unsigned long>(batch->objects.size());
+        bool *completion = batch->completion;
         fvm_port_sync_unlock(workers->sync);
         fvm_gc_free_retirement(batch);
         fvm_port_sync_lock(workers->sync);
         workers->released += count;
+        if (completion)
+        {
+            *completion = true;
+            fvm_port_sync_signal_all(workers->sync);
+        }
         fvm_port_sync_unlock(workers->sync);
     }
 }
@@ -244,13 +250,10 @@ void fvm_gc_workers_cancel(FVM_GCWorkers *workers, FVM_GCGraph *graph)
 }
 
 
-/* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
-bool fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch)
+/* [GC:] EN: Append while the caller owns the queue mutex.
+ * RU: Добавить пакет под мьютексом очереди. */
+static void enqueue_retirement_locked(FVM_GCWorkers *workers, FVM_GCRetirement *batch)
 {
-    if (!fvm_port_sync_try_lock(workers->sync))
-    {
-        return false;
-    }
     if (workers->retire_tail)
     {
         workers->retire_tail->next = batch;
@@ -260,9 +263,41 @@ bool fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch)
         workers->retire_head = batch;
     }
     workers->retire_tail = batch;
+}
+
+
+/* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
+bool fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch)
+{
+    if (!fvm_port_sync_try_lock(workers->sync))
+    {
+        return false;
+    }
+    enqueue_retirement_locked(workers, batch);
     fvm_port_sync_signal_all(workers->sync);
     fvm_port_sync_unlock(workers->sync);
     return true;
+}
+
+
+/* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
+void fvm_gc_workers_retire_wait(FVM_GCWorkers *workers, FVM_GCRetirement *prior,
+    FVM_GCRetirement *batch)
+{
+    bool complete = false;
+    fvm_port_sync_lock(workers->sync);
+    if (prior)
+    {
+        enqueue_retirement_locked(workers, prior);
+    }
+    batch->completion = &complete;
+    enqueue_retirement_locked(workers, batch);
+    fvm_port_sync_signal_all(workers->sync);
+    while (!complete)
+    {
+        fvm_port_sync_wait(workers->sync);
+    }
+    fvm_port_sync_unlock(workers->sync);
 }
 
 

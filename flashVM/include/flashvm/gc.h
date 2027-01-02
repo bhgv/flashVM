@@ -46,8 +46,8 @@ FVM_API FVM_Result fvm_gc_mode(FVM_Context *, int mode);
 
 /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
 FVM_API FVM_Result fvm_gc_state(FVM_Context *, int *mode);
-/* Explicit full mark/sweep; counts are optional. */
-/* Mark roots, finalize unreachable objects, mark resurrected graphs and sweep. */
+/* EN: Explicit full GC; counts optional. Await native retirement; owner marks and runs callbacks. */
+/* RU: Полная сборка ждёт нативного освобождения; владелец помечает и вызывает колбэки. */
 
 
 /* [GC:] Описываем или используем состояние сборщика и его активные корни. */

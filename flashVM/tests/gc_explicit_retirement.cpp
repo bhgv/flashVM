@@ -1,0 +1,156 @@
+/* Copyright (c) 2027 bhgv
+ * [GC:] EN: Observe physical manual GC frees from a native heap owner.
+ * RU: Проверить физическое освобождение при ручном GC из нативного владельца.
+ */
+#include "../src/core/runtime.hpp"
+#include "../ports/thread_port.h"
+#include "../ports/channel_sync.h"
+#include "flashvm/gc.h"
+#include "flashvm/userdata.h"
+#include <new>
+#include <cstdio>
+#include <cstdlib>
+
+#define CHECK(condition) do { if (!(condition)) { std::fprintf(stderr, "Explicit GC line %d: %s\n", __LINE__, #condition); std::exit(EXIT_FAILURE); } } while (0)
+
+static FVM_PortThread *owner;   /* Native thread owning the test context. */
+static void *object_watch;      /* Object shell until observed delete. */
+static const void *string_watch; /* Buffer until observed delete[]. */
+static unsigned object_freed;   /* Watched shell frees. */
+static unsigned string_freed;   /* Watched buffer frees. */
+static unsigned callbacks;      /* Arbitrary userdata callbacks. */
+
+/* [GC:] EN: Replace normal allocation for observation, without allocating from
+ * the delete hook. Receipt synchronization makes the final counter reads safe.
+ * RU: Наблюдать обычное освобождение без выделений в delete. Сигнал завершения
+ * синхронизирует чтение итоговых счётчиков. */
+void *operator new(std::size_t size) throw(std::bad_alloc)
+{
+    void *p = std::malloc(size ? size : 1);
+    if (!p)
+    {
+        throw std::bad_alloc();
+    }
+    return p;
+}
+
+
+
+/* EN: Observe a watched shell before freeing p. / RU: Проверить оболочку перед освобождением p. */
+void operator delete(void *p) throw()
+{
+    if (p && p == object_watch)
+    {
+        CHECK(!fvm_port_thread_is_current(owner));
+        object_watch = 0;
+        ++object_freed;
+    }
+    std::free(p);
+}
+
+
+
+/* EN: Use the same allocation path for size bytes. / RU: Выделить size байт тем же способом. */
+void *operator new[](std::size_t size) throw(std::bad_alloc)
+{
+    return ::operator new(size);
+}
+
+
+
+/* EN: Observe a watched string before releasing p. / RU: Проверить строку перед освобождением p. */
+void operator delete[](void *p) throw()
+{
+    if (p && p == string_watch)
+    {
+        CHECK(!fvm_port_thread_is_current(owner));
+        string_watch = 0;
+        ++string_freed;
+    }
+    ::operator delete(p);
+}
+
+/* [GC:] EN: Userdata is not an audited leaf; it must still run on the owner.
+ * RU: Произвольный userdata не является проверенным листом, нужен владелец. */
+static void release_on_owner(void *data)
+{
+    CHECK(data && fvm_port_thread_is_current(owner));
+    ++callbacks;
+}
+
+/* [GC:] EN: Exercise manual full collection while automatic GC is suspended.
+ * RU: Проверить полную ручную сборку при приостановленном автоматическом GC. */
+static void collect(void *start)
+{
+    FVM_PortSync *sync = static_cast<FVM_PortSync *>(start);
+    fvm_port_sync_lock(sync);
+    fvm_port_sync_unlock(sync);
+    CHECK(fvm_port_thread_is_current(owner));
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    FVM_Config config;
+    CHECK(fvm_config_init(&config) == FVM_OK);
+    CHECK(fvm_runtime_create(&config, &runtime) == FVM_OK);
+    CHECK(fvm_context_create(runtime, &context) == FVM_OK);
+    CHECK(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
+    CHECK(fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK);
+
+    unsigned long baseline = 0;
+    CHECK(fvm_gc_object_count(context, &baseline) == FVM_OK);
+    FVM_Object *dead = 0, *live = 0, *userdata = 0;
+    CHECK(fvm_object_create(context, &dead) == FVM_OK);
+    CHECK(fvm_object_create(context, &live) == FVM_OK);
+    CHECK(fvm_object_create(context, &userdata) == FVM_OK);
+    CHECK(fvm_gc_pin(context, live) == FVM_OK);
+    CHECK(fvm_userdata_attach(context, userdata, &callbacks, release_on_owner) == FVM_OK);
+    void *payload = std::malloc(4096);
+    CHECK(payload);
+    CHECK(fvm_userdata_attach(context, dead, payload, std::free) == FVM_OK);
+    const unsigned short units[] = {'a', 0, 'b'};
+    FVM_Value text;
+    CHECK(fvm_value_string_utf16(context, units, 3, &text) == FVM_OK);
+    string_watch = text.string;
+    object_watch = dead;
+
+    FVM_GCBackgroundStats before, after;
+    fvm_gc_background_stats(context, &before);
+    CHECK(!before.workers && !before.detached && !before.released);
+    unsigned long freed = 0;
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && freed == 2);
+    fvm_gc_background_stats(context, &after);
+    CHECK(after.workers == 2 && after.detached == 2 && after.released == 2);
+    CHECK(!after.submitted && !after.completed && !after.pending);
+    CHECK(object_freed == 1 && string_freed == 1 && callbacks == 1);
+    CHECK(!object_watch && !string_watch);
+    FVM_GCStringStats strings;
+    CHECK(fvm_gc_string_stats(context, &strings) == FVM_OK && !strings.buffers);
+    unsigned long count = 0;
+    CHECK(fvm_gc_object_count(context, &count) == FVM_OK && count == baseline + 1);
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && !freed);
+    CHECK(fvm_gc_unpin(context, live) == FVM_OK);
+    object_watch = live;
+    CHECK(fvm_gc_mode(context, FVM_GC_FULL) == FVM_OK);
+    fvm_gc_background_stats(context, &after);
+    CHECK(object_freed == 2 && after.detached == 3 && after.released == 3);
+    int mode = 0;
+    CHECK(fvm_gc_state(context, &mode) == FVM_OK && mode == FVM_GC_SUSPENDED);
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+}
+
+
+
+/* EN: Start and join the native owner under a startup handshake.
+ * RU: Запустить нативного владельца с барьером старта, дождаться его. */
+int main()
+{
+    FVM_PortSync *sync = fvm_port_sync_create();
+    CHECK(sync);
+    fvm_port_sync_lock(sync);
+    owner = fvm_port_thread_start(collect, sync);
+    CHECK(owner);
+    fvm_port_sync_unlock(sync);
+    fvm_port_thread_join(owner);
+    fvm_port_sync_destroy(sync);
+    return 0;
+}

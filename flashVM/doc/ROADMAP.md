@@ -8,6 +8,37 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3183 · Manual GC retirement / Ручное освобождение GC
+
+[GC](GC_BACKGROUND.md#manual-retirement-03183) submits detached objects,
+traced strings and audited native payloads from forced collections to the
+same native retirement queue used by automatic GC. Explicit requests wait
+on their own condition receipt (also while automatic mode is suspended),
+not on a polling loop or global runtime quiescence. Mixed batches reserve
+payload slots before detachment and no longer fall back to owner-side
+audited resource releases on allocation failure. Arbitrary callbacks and
+live-heap marking/remark remain on the owner; teardown of live objects is
+unchanged. Linux x64, CMake 3.10.3: all 47 targeted GC and timer CTests
+passed, including [physical deallocation thread observation](../tests/gc_explicit_retirement.cpp),
+userdata/resurrection, nested native roots, allocation failures and JIT
+timers. Exact full marking on the worker, candidate-local processing and
+legacy reference barriers remain open.
+
+[GC](GC_BACKGROUND.ru.md#ручное-освобождение-03183) передаёт отсоединённые
+объекты, трассируемые строки и проверенные нативные ресурсы ручной сборки
+в ту же очередь нативного освобождения. Явный вызов ждёт своё завершение
+по условной переменной, включая приостановленный режим, без опроса и
+ожидания глобального простоя. Для смешанных пакетов места резервируются
+до отсоединения; при отказе выделения нет резервного освобождения
+проверенного ресурса у владельца. Произвольные колбэки, маркировка и
+перемаркировка живой кучи остаются у владельца; уничтожение живых
+объектов при закрытии не менялось. Linux x64, CMake 3.10.3: прошли все
+47 целевых тестов GC и таймеров, включая [проверку потока фактического
+освобождения](../tests/gc_explicit_retirement.cpp), userdata, воскрешение,
+вложенные корни, нехватку памяти и JIT-таймеры. Полная маркировка во
+вспомогательном потоке, локальная обработка кандидатов и оставшиеся барьеры
+открыты.
+
 ## v0.3181 · Straight rail width / Ширина по прямым направляющим
 
 [CAD.sweepSections](CAD_CADSWEEPSECTIONS.md) guide-contact mode 2 uses exact

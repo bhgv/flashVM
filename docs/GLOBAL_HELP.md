@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3183 · GC.** [Explicit retirement receipt](../flashVM/doc/GC_BACKGROUND.md#manual-retirement-03183): full GC waits for native physical release; automatic collection stays nonblocking.
+
 **0.3181 · R55.** [Width along straight rails](../flashVM/doc/CAD_CADSWEEPSECTIONS.md#straight-guide-as-a-width-boundary-03181): exact ruled geometry, expanding and shrinking sections, open shells.
 
 **0.3180 · DisVM debugger.** [Frame readiness and event notifications](../disVM/runtime/debugger/debug-events.md): one deadline per active frame, interruptible by shutdown, no idle polling.

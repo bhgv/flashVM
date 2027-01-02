@@ -123,11 +123,12 @@ struct FVM_GCRetirement
     FVM_GCReplacement *replacement;         /* Exact result, then displaced owner metadata. */
     FVM_GCGraph *snapshot;                   /* Consumed trace data released on the retirement lane. */
     FVM_GCRetirement *next;                  /* Queue linkage under the worker mutex. */
+    bool *completion;                        /* Optional explicit caller receipt, under the same mutex. */
 
 
     /* [GC:] EN: Start an unlinked, empty retirement batch.
      * RU: Создать пустой пакет освобождения вне очереди. */
-    FVM_GCRetirement() : string_nodes(0), replacement(0), snapshot(0), next(0)
+    FVM_GCRetirement() : string_nodes(0), replacement(0), snapshot(0), next(0), completion(0)
     {
     }
 

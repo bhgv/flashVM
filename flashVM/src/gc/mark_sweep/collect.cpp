@@ -211,11 +211,12 @@ static void finish_background_pass(FVM_Context *context, const FVM_GCGraph &grap
  * attached until retirement. Mixed batches must clear each resource in order.
  * RU: Проверить, могут ли все недостижимые кандидаты сохранить ресурс до
  * фонового освобождения. Смешанные пакеты отсоединяют ресурсы по порядку. */
-static bool defer_resources(const FVM_Context &context, const FVM_GCGraph &graph)
+static bool defer_resources(const FVM_Context &context, const FVM_GCGraph *graph)
 {
-    for (size_t i = 0; i < graph.candidates.size(); ++i)
+    const size_t count = graph ? graph->candidates.size() : context.objects.size();
+    for (size_t i = 0; i < count; ++i)
     {
-        const FVM_Object *object = context.objects[graph.candidates[i]];
+        const FVM_Object *object = context.objects[graph ? graph->candidates[i] : i];
         if (!object->gc_marked && !fvm_gc_leaf_release(*object))
         {
             return false;
@@ -225,30 +226,19 @@ static bool defer_resources(const FVM_Context &context, const FVM_GCGraph &graph
 }
 
 
-/* [GC:] EN: Remove an audited payload from its shell at the usual position
- * in a mixed callback batch. The worker owns it even if the shell is revived.
- * Return false on allocation failure, leaving the ordinary release available.
+/* [GC:] EN: Remove an audited payload at its usual position in a mixed
+ * callback batch. Capacity was reserved before callbacks can publish edges.
  * RU: Отсоединить проверенный ресурс в прежней позиции очереди колбэков.
- * Ресурс принадлежит потоку освобождения даже при воскрешении оболочки.
- * При нехватке памяти оставить ресурс для штатного освобождения. */
-static bool defer_payload(FVM_GCRetirement &retired, FVM_Object &object)
+ * Ёмкость зарезервирована до того, как колбэки смогут опубликовать ссылки. */
+static void defer_payload(FVM_GCRetirement &retired, FVM_Object &object)
 {
-    if (!object.release_resource)
-    {
-        return true;
-    }
-    try
+    if (object.release_resource)
     {
         const FVM_GCResourceRelease release = {object.release_resource, object.resource};
         retired.releases.push_back(release);
+        object.release_resource = 0;
+        object.resource = 0;
     }
-    catch (const std::bad_alloc &)
-    {
-        return false;
-    }
-    object.release_resource = 0;
-    object.resource = 0;
-    return true;
 }
 
 
@@ -356,7 +346,13 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     phases.done(FVM_GCOwnerPhases::Finalize);
 
     bool release_can_publish = false;
-    const bool deferred = graph && retired && defer_resources(*context, *graph);
+    const bool deferred = retired && defer_resources(*context, graph);
+    if (retired && !deferred)
+    {
+        /* [GC:] OOM before detaching resources; never release an audited
+         * payload on the owner. / При OOM не отсоединять ресурсы. */
+        retired->releases.reserve(slots);
+    }
     size_t first_dead = context->objects.size();
     for (size_t i = 0; i < (graph ? slots : context->objects.size()); ++i)
     {
@@ -377,8 +373,9 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
             if (!deferred)
             {
                 const bool audited = fvm_gc_leaf_release(*object);
-                if (graph && retired && audited && defer_payload(*retired, *object))
+                if (retired && audited)
                 {
+                    defer_payload(*retired, *object);
                     continue;
                 }
                 if (!audited)

@@ -492,6 +492,6 @@ void fvm_gc_background_shutdown(FVM_Context *context)
     if (retirement)
     {
         context->gc_background.retirement = 0;
-        fvm_gc_free_retirement(retirement);
+        fvm_gc_workers_retire_wait(context->gc_background.workers, 0, retirement);
     }
 }

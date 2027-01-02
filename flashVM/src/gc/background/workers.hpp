@@ -51,6 +51,14 @@ void fvm_gc_workers_cancel(FVM_GCWorkers *workers, FVM_GCGraph *graph);
 bool fvm_gc_workers_retire(FVM_GCWorkers *workers, FVM_GCRetirement *batch);
 
 
+/* [GC:] EN: Transfer prior (optional) and batch, then wait for this batch's
+ * physical release. Only an explicit caller or context teardown may wait.
+ * RU: Передать prior (если есть) и batch, дождаться физического освобождения
+ * этого пакета. Ожидает только явный вызов или завершение контекста. */
+void fvm_gc_workers_retire_wait(FVM_GCWorkers *workers, FVM_GCRetirement *prior,
+    FVM_GCRetirement *batch);
+
+
 /* [GC:] EN: Read the runtime's completed physical object frees under its lock.
  * RU: Прочитать число завершённых освобождений объектов среды под мьютексом. */
 unsigned long fvm_gc_workers_released(FVM_GCWorkers *workers);
