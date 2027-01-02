@@ -174,7 +174,8 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     const bool spatial = fvm_fre::spatial_argument(frame->owner,*entry);
     const bool date = fvm_fre::date_argument(frame->owner,*entry);
     const bool error = fvm_fre::error_argument(frame->owner,*entry);
-    if (!error && !vector && !spatial && !date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
+    const bool instance = fvm_fre::instance_argument(frame->owner,*entry);
+    if (!instance && !error && !vector && !spatial && !date && !matrix && !out.bytes && !bitmap && !coordinates && !color && !fvm_fre::plain_argument(frame->owner, *entry))
     {
         return FRE_TYPE_MISMATCH;
     }
@@ -193,6 +194,11 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
     if (out.key == "__proto__")
     {
         return FRE_NO_SUCH_NAME;
+    }
+    if (instance)
+    {
+        out.object = entry->object;
+        return FRE_OK;
     }
     if (error)
     {
@@ -324,7 +330,6 @@ FREResult resolve(FREObject token, const uint8_t *name, bool write, Property &ou
 extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
     FREObject *value, FREObject *thrownException)
 {
-    (void)thrownException;
     try
     {
         Property property;
@@ -336,6 +341,10 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
         if (!value)
         {
             return FRE_INVALID_ARGUMENT;
+        }
+        if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_INSTANCE)
+        {
+            return fvm_fre::guest_property(token,property.key.c_str(),0,value,thrownException);
         }
         if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR)
         {
@@ -394,7 +403,6 @@ extern "C" FREResult FREGetObjectProperty(FREObject token, const uint8_t *name,
 extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
     FREObject value, FREObject *thrownException)
 {
-    (void)thrownException;
     try
     {
         Property property;
@@ -408,6 +416,10 @@ extern "C" FREResult FRESetObjectProperty(FREObject token, const uint8_t *name,
         if (!entry)
         {
             return FRE_INVALID_OBJECT;
+        }
+        if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_INSTANCE)
+        {
+            return fvm_fre::guest_property(token,property.key.c_str(),&value,0,thrownException);
         }
         if (property.object && property.object->resource_kind == FVM_RESOURCE_AVM2_VECTOR)
         {

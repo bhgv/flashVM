@@ -1,12 +1,13 @@
 /* Copyright (c) 2027 bhgv
- * [GC:] EN: Run an explicitly supplied AVM2 closure on a plain Object.
- * RU: Выполнить явно переданное замыкание AVM2 на обычном Object.
+ * [GC:] EN: Run an AVM2 closure or access public traits of an ABC instance.
+ * RU: Выполнить замыкание AVM2 или обратиться к публичным членам экземпляра ABC.
  */
 
 
 #include "fre_air_caller.hpp"
 #include "fre_context_private.hpp"
 #include "../avm2/bound_method.hpp"
+#include "../avm2/instance.hpp"
 #include "../avm2/loader_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "flashvm/exception.h"
@@ -14,6 +15,25 @@
 #include "../avm2/abc_ids.h"
 #include <algorithm>
 #include <cstring>
+
+/* [GC:] EN/RU: See fre_frame.hpp. / См. fre_frame.hpp. */
+bool fvm_fre::instance_argument(FVM_Context *owner, const FVM_Value &value)
+{
+    if (!owner || value.type != FVM_VALUE_OBJECT || !value.object || value.metatable ||
+        value.object->resource_kind != FVM_RESOURCE_AVM2_INSTANCE)
+    {
+        return false;
+    }
+    FVM_AVM2Movie *domain = fvm_avm2::instance_domain(owner,value);
+    if (!domain || domain->fault != FVM_OK || !fvm_avm2::loader_scope_active(domain->resource))
+    {
+        return false;
+    }
+    const fvm_avm2::Instance target = fvm_avm2::instance(*domain,value);
+    return target.storage == value.object && target.index != FVM_AVM2_NO_CLASS &&
+        domain->classes[target.index].base == fvm_avm2::NativeObject;
+}
+
 
 namespace
 {
@@ -79,14 +99,14 @@ FREResult guest_result(Frame &frame, fvm_fre::AirCaller &caller, FVM_Result stat
 }
 
 
-/* [GC:] EN: Admit only an own named data field of receiver with a verified
- * live ABC closure. Copy argc native argv tokens before entering the guest.
+/* [GC:] EN: Admit a public class trait or an own data field with a live
+ * ABC closure. Copy argc native argv tokens before entering the guest.
  * out and thrown are independently optional. No host or prototype fallback.
- * RU: Разрешить только собственное именованное поле receiver с живым
+ * RU: Разрешить публичный член класса или собственное поле с живым
  * замыканием ABC. Скопировать argc токенов argv до входа в скрипт.
  * Выходы out и thrown необязательны. Не искать в прототипах и функциях хоста. */
 FREResult guest_method(Frame &frame, const FVM_Value &receiver, const char *name,
-    uint32_t argc, FREObject *argv, FREObject *out, FREObject *thrown)
+    uint32_t argc, FREObject *argv, FREObject *out, FREObject *thrown, bool property = false)
 {
     fvm_fre::AirCaller *caller = fvm_fre::AirCaller::current;
     FVM_FREContext *active = fvm_fre_active_context();
@@ -103,17 +123,22 @@ FREResult guest_method(Frame &frame, const FVM_Value &receiver, const char *name
     {
         return FRE_NO_SUCH_NAME;
     }
-    const FVM_Value *field = object.properties.get(name);
-    if (!field || field->type != FVM_VALUE_OBJECT || !field->object || field->metatable ||
-        field->object->owner != owner || field->object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION ||
-        fvm_avm2::function_index(field->object) == FVM_AVM2_NO_METHOD)
+    FVM_AVM2Movie *domain = fvm_avm2::instance_domain(owner,receiver);
+    FVM_Object *function = 0;
+    if (!domain)
     {
-        return FRE_NO_SUCH_NAME;
-    }
-    FVM_Object *function = field->object;
-    if (!fvm_avm2::loader_scope_active(fvm_avm2::function_domain(function)))
-    {
-        return FRE_ILLEGAL_STATE;
+        const FVM_Value *field = object.properties.get(name);
+        if (!field || field->type != FVM_VALUE_OBJECT || !field->object || field->metatable ||
+            field->object->owner != owner || field->object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION ||
+            fvm_avm2::function_index(field->object) == FVM_AVM2_NO_METHOD)
+        {
+            return FRE_NO_SUCH_NAME;
+        }
+        function = field->object;
+        if (!fvm_avm2::loader_scope_active(fvm_avm2::function_domain(function)))
+        {
+            return FRE_ILLEGAL_STATE;
+        }
     }
     const size_t limit = std::min(frame.available,caller->available);
     if (argc > limit/sizeof(FVM_Value))
@@ -163,9 +188,30 @@ FREResult guest_method(Frame &frame, const FVM_Value &receiver, const char *name
     fvm_value_undefined(&result);
     {
         SuspendTokens suspended;
-        status = fvm_avm2::invoke_function(owner,function,receiver,argc,argc ? values.begin() : 0,
-            limit-bytes,caller->depth+1,caller->work,result);
+        const FVM_Value *args = argc ? values.begin() : 0;
+        if (domain)
+        {
+            status = fvm_avm2::invoke_public_instance(owner,*domain,receiver,name,property,argc,args,
+                limit-bytes,caller->depth+1,caller->work,result);
+            if (status == FVM_NOT_FOUND)
+            {
+                return FRE_NO_SUCH_NAME;
+            }
+        }
+        else
+        {
+            status = fvm_avm2::invoke_function(owner,function,receiver,argc,args,
+                limit-bytes,caller->depth+1,caller->work,result);
+        }
     }
     return guest_result(frame,*caller,status,result,out,thrown);
 }
+}
+
+
+/* [GC:] EN/RU: See fre_frame.hpp. / См. fre_frame.hpp. */
+FREResult fvm_fre::guest_property(FREObject token, const char *name, FREObject *input, FREObject *out, FREObject *thrown)
+{
+    Frame &frame = *current;
+    return guest_method(frame,*frame.find(token),name,input ? 1U : 0U,input,out,thrown,true);
 }

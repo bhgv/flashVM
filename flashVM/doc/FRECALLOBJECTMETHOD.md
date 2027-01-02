@@ -1,5 +1,9 @@
 # FRECallObjectMethod
 
+**0.3135 · Instance members.** Inside a synchronous ExtensionContext.call, pass a local AS3 instance derived from Object. Its token reports FRE_TYPE_OBJECT. For example, the [GuestRecord test](../tests/fre_air_record.inc) starts with code equal to 7, calls read(5) and gets 12. Writing 11.9 to code through FRESetObjectProperty stores 11 in the int slot. FREGetObjectProperty reads the result through the value getter. A setter can change the same slot. A throw from either accessor uses the optional thrownException output and leaves the normal output intact.
+
+Only public declarations in the receiver's own ABC domain are resolved. Methods are callable by name, never extracted as fields. The [adapter](../src/capi/fre_guest.inc) excludes static members, dynamic names on instances, display objects, private namespaces and prototype traversal. It shares the caller's execution budget.
+
 **0.3130 · FRE.** [AVM2 errors](FREGETOBJECTPROPERTY.md) expose three read-only fields to native code. Script subclasses and remote handles are outside this profile.
 
 **0.3129 · Synchronous AIR callbacks.** Pass an ordinary object to the extension, for example `ctx.call("bridge", {code:7, read:function(n){return this.code+n;}})`. Inside bridge call `FRECallObjectMethod(argv[0], (const uint8_t *)"read", 1, &five, &out, &thrown)` with a Number token for 5. The result is 12. A bound method retains its original receiver. A direct host call without the matching live AIR frame returns FRE_ILLEGAL_STATE. Only an own data field holding a live ABC function is eligible. Prototype lookup, accessors and watchers are excluded.

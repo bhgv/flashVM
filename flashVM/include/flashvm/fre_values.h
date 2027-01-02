@@ -248,36 +248,40 @@ FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
 /* [GC:] EN: Read an existing own public data property of an admitted local
  * Object, Error (read-only name, message, errorID), geometry, Vector (length, fixed), Date, ByteArray or BitmapData property.
  * Rectangle corners, size and BitmapData.rect are independent rooted objects. propertyName is UTF-8 with NUL; value is required.
- * No guest dispatch. Leave thrownException (optional) and
- * failure outputs unchanged. Extracted object tokens are rooted until return.
+ * During an AIR call a public slot or getter on a local ABC instance can
+ * run script. Only a throw writes optional thrownException. A failed read
+ * preserves value. Extracted object tokens are rooted until return.
  * RU: Прочитать открытое поле Object, Error (name, message, errorID только
  * для чтения) или свойство геометрии, Vector (length, fixed), Date, ByteArray или BitmapData.
  * Углы, размер Rectangle и BitmapData.rect выдаются как независимые объекты с корнем.
- * propertyName — UTF-8 с нулём, value обязателен. Без вызова кода гостя.
- * thrownException (необязательный) и выходы при
- * отказе не менять. Извлечённые объекты удерживаются до возврата. */
+ * propertyName — UTF-8 с нулём, value обязателен. При вызове из AIR доступен
+ * публичный слот или геттер экземпляра ABC. Только исключение меняет
+ * необязательный thrownException. При отказе value сохраняется.
+ * Извлечённые объекты удерживаются до возврата. */
 FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject *value, FREObject *thrownException);
 
 
 /* [GC:] EN: Replace an existing writable own data property of object with a
- * current local value or write a supported geometry, Vector (length, fixed), Date or ByteArray field. No guest code.
- * Optional thrownException is never written by this subset. Owner callback.
+ * current local value or write a supported geometry, Vector (length, fixed), Date or ByteArray field.
+ * During an AIR call, a public ABC slot or setter can run script. Only a
+ * throw writes optional thrownException. Owner callback.
  * A plain Object created by FRENewObject in this callback also accepts new own fields.
  * RU: Заменить существующее собственное записываемое свойство object
  * действующим локальным value либо задать поле геометрии, Vector (length, fixed), Date или ByteArray.
- * Без вызова кода гостя. Необязательный thrownException не меняется.
+ * При вызове из AIR доступны публичные слоты и сеттеры экземпляра ABC.
+ * Только исключение меняет необязательный thrownException.
  * В Object, созданный через FRENewObject в этом же обработчике,
  * можно добавлять собственные поля. */
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
 /* [GC:] EN: During an AIR call a plain Object may expose an own ABC closure.
- * Invoke it with the same execution quota. A thrown script value can be
+ * An ABC instance may expose public methods. Share the execution quota. A thrown script value can be
  * returned in thrownException with FRE_ACTIONSCRIPT_ERROR. Script writes
  * survive failure. Return a null result token for undefined.
  * RU: При вызове из AIR выполнить собственное замыкание ABC обычного Object
- * с общим бюджетом. Брошенное скриптом значение можно получить через
+ * или публичный метод экземпляра ABC с общим бюджетом. Исключение доступно через
  * thrownException при FRE_ACTIONSCRIPT_ERROR. Записи скрипта сохраняются
  * при отказе. Для undefined вернуть нулевой токен.
  * EN: Call a native geometry, Vector, Date, ByteArray or BitmapData method on a

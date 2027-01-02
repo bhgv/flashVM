@@ -1,5 +1,7 @@
 # FREGetObjectProperty
 
+**0.3135 · [FRE](FRECALLOBJECTMETHOD.md).** Public AS3 methods, slots and accessors on local Object subclasses share the AIR execution budget.
+
 **0.3130 · Error.** The exception token from [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) and an Error created via [FRENewObject](FRENEWOBJECT.md) report FRE_TYPE_OBJECT. Read name and message as strings and errorID as Number. These three properties are read-only through FRE. The [reader](../src/capi/fre_error.inc) requires a tagged local error and rejects accessors, watchers and extra fields. [The AIR test](../tests/fre_air_guest.inc) reads TypeError 1009 after a null dereference, returns the exception as data and checks it after collection.
 
 **0.3127.** [FRENewObject](FRENEWOBJECT.md#vector) creates typed vectors. Read and write length and fixed through properties. When fixed is true, the length is protected and existing elements remain writable.

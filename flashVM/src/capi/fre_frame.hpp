@@ -61,6 +61,17 @@ bool error_argument(FVM_Context *owner, const FVM_Value &value);
 bool plain_argument(FVM_Context *owner, const FVM_Value &value);
 
 
+/* [GC:] EN: Accept a live ABC instance based on Object, held by its token.
+ * RU: Допустить живой экземпляр ABC на базе Object, удерживаемый токеном. */
+bool instance_argument(FVM_Context *owner, const FVM_Value &value);
+
+
+/* [GC:] EN: Use the validated receiver and name for a declared trait.
+ * A non-null input selects assignment. RU: Обратиться по проверенному
+ * имени к объявленному свойству получателя. Заданный input означает запись. */
+FREResult guest_property(FREObject token, const char *name, FREObject *input, FREObject *out, FREObject *thrown);
+
+
 /* [GC:] EN: Own independent primitive snapshots for one callback. The null
  * value has no token and can be returned directly by native code.
  * RU: Владеть независимыми снимками примитивов одного вызова. Для null
@@ -165,7 +176,7 @@ struct Frame
         else if (input.type == FVM_VALUE_OBJECT && owner && (byte_argument(owner, input) || bitmap_argument(owner, input) ||
             collection_type(owner, input) != FRE_TYPE_OBJECT || plain_argument(owner, input) || date_argument(owner, input) ||
             geometry_fields(owner, input) || color_argument(owner, input) || matrix_argument(owner, input) ||
-            spatial_argument(owner, input) || error_argument(owner, input)))
+            spatial_argument(owner, input) || error_argument(owner, input) || instance_argument(owner, input)))
         {
             value = input;
         }

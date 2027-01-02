@@ -49,6 +49,17 @@ FVM_AVM2Movie *instance_domain(FVM_Context *, const FVM_Value &);
 Instance instance(const FVM_AVM2Movie &movie, const FVM_Value &value);
 
 
+/* [GC:] EN: Use a fixed public trait of a rooted Object subclass in domain.
+ * For a property, zero arguments read and one argument writes. Share the
+ * calling activation's work, depth and memory limits. No dynamic lookup.
+ * RU: Обратиться к объявленному публичному члену удерживаемого наследника
+ * Object в domain. Для свойства нет аргументов при чтении, один при записи.
+ * Разделить бюджет вызова, глубины и памяти. Без динамического поиска. */
+FVM_Result invoke_public_instance(FVM_Context *context, FVM_AVM2Movie &domain, const FVM_Value &receiver,
+                                  const char *name, bool property, size_t count, const FVM_Value *args,
+                                  size_t available, unsigned int depth, FVM_ExecutionWorkScope &work, FVM_Value &out);
+
+
 /* [GC:] EN: Access a declared public string name on a foreign class token or instance.
  * The caller roots receiver, key and assigned, if set. Share its budget and call depth.
  * Return NOT_FOUND when the receiver or name needs ordinary property dispatch.

@@ -34,13 +34,16 @@ enum Slot
     Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, Activate, Named, Indirect,
     Inspect, Typed, GetLoaded, GetDynamicInfo, GetAppDescriptor, GetIdentity, GetVersionText, GetNameText,
     GetDescription, GetCopyright, LoadInfo, BoundLoad, Overwrite, HasFlag, InFlag,
-    Bridge, Payload, Compute, ThrowValue, StoreValue, ThrowError, End
+    Bridge, Payload, Compute, ThrowValue, StoreValue, ThrowError, MakeRecord, End
 };
 const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 2, 2, 2,
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1}; /* Arguments / Аргументы. */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 0}; /* Arguments / Аргументы. */
 unsigned int starts; /* Native initializations / Инициализации. */
 unsigned int stops;  /* Finalizers / Финализаторы. */
 FREContext token;    /* Last live identity / Последний токен. */
+
+
+#include "fre_air_record.inc"
 
 
 /* EN: Assemble typed tests using flash.external and the public member
@@ -58,7 +61,8 @@ Bytes film(unsigned char version, bool force_info = false)
         "testInspect", "testTyped", "testGetLoaded", "testGetDynamicInfo", "testGetAppDescriptor",
         "testGetIdentity", "testGetVersionText", "testGetNameText", "testGetDescription", "testGetCopyright",
         "testLoadInfo", "testBoundLoad", "testOverwrite", "testHasFlag", "testInFlag",
-        "bridge", "payload", "compute", "throwValue", "storeValue", "throwError", "flash.external"};
+        "bridge", "payload", "compute", "throwValue", "storeValue", "throwError", "makeRecord",
+        "Object", "GuestRecord", "value", "int", "reject", "flash.external"};
     const unsigned char package = sizeof(names) / sizeof(*names);
     const unsigned char header[] = {16,0,46,0,0,0,0,package+1};
     Bytes abc(header, header + sizeof(header));
@@ -73,15 +77,14 @@ Bytes film(unsigned char version, bool force_info = false)
         const unsigned char key[] = {7, static_cast<unsigned char>(i == Class || i == InfoClass ? 2 : 1), i};
         abc.insert(abc.end(), key, key + sizeof(key));
     }
-    abc.push_back(End);
+    abc.push_back(TotalMethods);
     for (unsigned char i = 0; i < End; ++i)
     {
         abc.push_back(arity[i]);
         abc.insert(abc.end(), arity[i] + 3, 0);
     }
-    const unsigned char script[] = {0,0,1,0,End-1};
-    abc.insert(abc.end(), script, script + sizeof(script));
-    const unsigned char begin[] = {0xd0,0x30};
+    record_traits(abc);
+    const unsigned char begin[] = {0xd0,0x30,0xd0,0x60,Base,0x2a,0x30,0x58,0,0x1d,0x68,Record};
     Bytes init(begin, begin + sizeof(begin));
     for (unsigned char i = 1; i < End; ++i)
     {
@@ -90,9 +93,11 @@ Bytes film(unsigned char version, bool force_info = false)
         const unsigned char closure[] = {0xd0,0x40,i,0x6d,i};
         init.insert(init.end(), closure, closure + sizeof(closure));
     }
+    const unsigned char publish[] = {Record,4,End,0};
+    abc.insert(abc.end(),publish,publish+sizeof(publish));
     init.push_back(0x47);
-    abc.push_back(End);
-    body(abc, 0, 2, 1, 0, 1, &init[0], init.size());
+    abc.push_back(TotalMethods);
+    body(abc, 0, 3, 1, 0, 2, &init[0], init.size());
     const unsigned char make[] = {0x60,Class,0xd1,0xd2,0x46,Create,2,0x48};
     const unsigned char is[] = {0xd1,0xb2,Class,0x48};
     const unsigned char use[] = {0xd1,0x2c,MethodName,0x46,Call,1,0x48};
@@ -129,10 +134,11 @@ Bytes film(unsigned char version, bool force_info = false)
     const unsigned char throwValue[] = {0xd1,0x03};
     const unsigned char storeValue[] = {0xd0,0xd1,0x61,Code,0x47};
     const unsigned char throwError[] = {0x20,0x66,Code,0x48};
+    const unsigned char makeRecord[] = {0x60,Record,0x42,0,0x48};
     const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail,activate,named,indirect,
         opInspect,opTyped,opGetLoaded,opGetDynamicInfo,opGetAppDescriptor,
         opGetIdentity,opGetVersionText,opGetNameText,opGetDescription,opGetCopyright,
-        opLoadInfo,opBoundLoad,opOverwrite,opHasFlag,opInFlag,bridge,payload,compute,throwValue,storeValue,throwError};
+        opLoadInfo,opBoundLoad,opOverwrite,opHasFlag,opInFlag,bridge,payload,compute,throwValue,storeValue,throwError,makeRecord};
     const size_t sizes[] = {sizeof(make),sizeof(is),sizeof(use),sizeof(release),
         sizeof(save),sizeof(extract),sizeof(bound),sizeof(watch),sizeof(note),sizeof(retire),sizeof(fail),
         sizeof(activate),sizeof(named),sizeof(indirect),
@@ -140,11 +146,12 @@ Bytes film(unsigned char version, bool force_info = false)
         sizeof(opGetAppDescriptor),sizeof(opGetIdentity),sizeof(opGetVersionText),sizeof(opGetNameText),
         sizeof(opGetDescription),sizeof(opGetCopyright),sizeof(opLoadInfo),sizeof(opBoundLoad),
         sizeof(opOverwrite),sizeof(opHasFlag),sizeof(opInFlag),
-        sizeof(bridge),sizeof(payload),sizeof(compute),sizeof(throwValue),sizeof(storeValue),sizeof(throwError)};
+        sizeof(bridge),sizeof(payload),sizeof(compute),sizeof(throwValue),sizeof(storeValue),sizeof(throwError),sizeof(makeRecord)};
     for (unsigned char i = 1; i < End; ++i)
     {
         body(abc, i, 4, arity[i]+1, 1, 1, code[i-1], sizes[i-1]);
     }
+    record_bodies(abc);
     return movie(abc, 0, false, version);
 }
 
@@ -210,7 +217,7 @@ void open_extension(void **data, FREContextInitializer *init, FREContextFinalize
 FVM_Result run(FVM_Object *root, Slot slot, const FVM_Value *args, FVM_Value &out)
 {
     FVM_AVM2Movie *plan = fvm_avm2_domain_plan(fvm_avm2_bound_domain(root->resource_result.object));
-    if (!plan || plan->entries.size() != 1 || plan->entries[0].state.values.size() != End)
+    if (!plan || plan->entries.size() != 1 || plan->entries[0].state.values.size() != End+1)
     {
         return FVM_ERROR;
     }

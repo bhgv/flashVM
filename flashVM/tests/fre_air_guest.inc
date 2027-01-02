@@ -81,6 +81,10 @@ bool guest_probe(FREObject receiver, FREObject &result)
     CHECK(thrown == receiver && FREGetObjectAsDouble(out,&number) == FRE_OK && number == 12);
     CHECK(FRECallObjectMethod(receiver,name,1,&out,&result,0) == FRE_OK);
     CHECK(FREGetObjectAsDouble(result,&number) == FRE_OK && number == 19);
+    if (guest_case == MakeRecord)
+    {
+        return record_access(receiver,bad,arg);
+    }
     return true;
 }
 
@@ -108,7 +112,8 @@ bool guest_calls(FVM_Object *root, const FVM_Value &target, FVM_Object *saved)
         args[0] = plan->entries[0].state.values[slot];
         fvm_value_number(args+1,7);
         pair[0] = target;
-        CHECK(run(root,Payload,args,pair[1]) == FVM_OK && pair[1].type == FVM_VALUE_OBJECT);
+        const FVM_Result ready = slot == MakeRecord ? run(root,MakeRecord,0,pair[1]) : run(root,Payload,args,pair[1]);
+        CHECK(ready == FVM_OK && pair[1].type == FVM_VALUE_OBJECT);
         FVM_ObjectRootScope pin(owner,pair[1].object);
         guest_case = End;
         guest_ok = false;
@@ -116,7 +121,7 @@ bool guest_calls(FVM_Object *root, const FVM_Value &target, FVM_Object *saved)
         args[1] = pair[1];
         CHECK(fvm_function_invoke(owner,saved,0,2,args,&value) == FVM_OK && guest_ok);
         guest_case = static_cast<Slot>(slot);
-        if (slot == Compute)
+        if (slot == Compute || slot == MakeRecord)
         {
             bounded_guest = owner;
             guest_ok = false;
@@ -143,7 +148,7 @@ bool guest_calls(FVM_Object *root, const FVM_Value &target, FVM_Object *saved)
         }
         else
         {
-            CHECK(value.type == FVM_VALUE_NUMBER && value.number == (slot == Compute ? 19 : 5));
+            CHECK(value.type == FVM_VALUE_NUMBER && value.number == (slot == ThrowValue ? 5 : 19));
         }
     }
     return true;

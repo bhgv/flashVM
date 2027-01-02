@@ -387,8 +387,8 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     const bool spatial = fvm_fre::spatial_argument(frame->owner,*entry);
     const bool date = fvm_fre::date_argument(frame->owner,*entry);
     fvm_avm2::VectorValue *vector = fvm_avm2::vector_value(frame->owner,*entry);
-    const bool plain = fvm_fre::plain_argument(frame->owner,*entry);
-    if (!plain && !vector && !spatial && !date && !matrix && !bytes && !color && !fields_count &&
+    const bool script = fvm_fre::plain_argument(frame->owner,*entry) || fvm_fre::instance_argument(frame->owner,*entry);
+    if (!script && !vector && !spatial && !date && !matrix && !bytes && !color && !fields_count &&
         !fvm_fre::bitmap_argument(frame->owner,*entry))
     {
         return FRE_TYPE_MISMATCH;
@@ -409,7 +409,7 @@ extern "C" FREResult FRECallObjectMethod(FREObject object, const uint8_t *method
     }
     try
     {
-        if (plain)
+        if (script)
         {
             return guest_method(*frame,*entry,name,argc,argv,out,thrownException);
         }

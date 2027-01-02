@@ -204,6 +204,40 @@ ExternalBase protected_start(FVM_AVM2Movie &movie, const Property &binding, cons
 }
 
 
+/* [GC:] EN/RU: See instance.hpp. / См. instance.hpp. */
+FVM_Result invoke_public_instance(FVM_Context *context, FVM_AVM2Movie &domain, const FVM_Value &receiver,
+                                  const char *name, bool property, size_t count, const FVM_Value *args,
+                                  size_t available, unsigned int depth, FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    const Instance target = instance(domain,receiver);
+    if (!target.storage || target.index == FVM_AVM2_NO_CLASS || domain.owner != context ||
+        domain.classes[target.index].base != NativeObject || (property && count > 1))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const TraitKey key = {domain.public_namespace,name,std::strlen(name)};
+    const bool write = property && count;
+    const ClassMember *member = inherited_public_member(domain,target.index,key,write ? WriteMember : ReadMember);
+    if (!member || member->visibility != PublicMember || member->domain != &domain ||
+        (member->binding == MethodBinding) == property)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Object *root = 0;
+    const FVM_Result ready = fvm_movieclip_storage::private_object(domain.library,"root",root);
+    if (ready != FVM_OK)
+    {
+        return ready;
+    }
+    Script script(context,domain,domain.classes[target.index].entry,root,work);
+    if (property)
+    {
+        return retained_member(script,*member,receiver,write ? args : 0,available,depth,out);
+    }
+    return invoke_script(script,member->target,receiver,count,args,available,depth,out);
+}
+
+
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
 FVM_Result Activation::super_base(size_t instance_class, size_t &base) const
 {

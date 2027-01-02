@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3135 · R55.** [Public ABC members](../flashVM/doc/FRECALLOBJECTMETHOD.md). Call a public method, read a typed field or use a getter and setter on the same AS3 instance inside an AIR callback.
+
 **v0.3134 · x64 call returns and display order.** A property result can return directly from a register call. A child-index lookup can reuse the order already built for pointer input. [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
 
 **0.3133 · 3D.** [Skinned GLB without image codecs](../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.md). Keep geometry and motion when the optional image decoder is absent.
