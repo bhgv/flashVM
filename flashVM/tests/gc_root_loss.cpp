@@ -170,15 +170,32 @@ static void check_avm1_registers(FVM_Runtime *runtime, FVM_ExecutionMode mode)
     /* Push "r", GetVariable, StoreRegister 1, Pop; repeat the same reference. */
     const unsigned char same[] = {0x96,3,0,0,'r',0,0x1c,0x87,1,0,1,0x17,
         0x96,3,0,0,'r',0,0x1c,0x87,1,0,1,0x17,0};
-    /* Replace that register with a primitive: precisely one lost reference. */
+    /* Replace that register with a primitive: one overwrite plus operand pop. */
     const unsigned char replace[] = {0x96,3,0,0,'r',0,0x1c,0x87,1,0,1,0x17,
         0x96,5,0,7,9,0,0,0,0x87,1,0,1,0x17,0};
     FVM_ExecutionStats before, after;
     before.struct_size = after.struct_size = sizeof(before);
     CHECK(fvm_execution_get_stats(context, &before) == FVM_OK);
     CHECK(fvm_avm1_execute(context, same, sizeof(same)) == FVM_OK);
-    CHECK(context->gc_background.loss_debt == 0);
+    /* Two popped object operands and one private register retirement.
+     * The identical register overwrite itself contributes nothing. */
+    CHECK(context->gc_background.loss_debt == 3);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
     CHECK(fvm_avm1_execute(context, replace, sizeof(replace)) == FVM_OK);
+    CHECK(context->gc_background.loss_debt == 2);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    /* End with a live operand, and separately execute a pure numeric pop. */
+    const unsigned char live[] = {0x96,3,0,0,'r',0,0x1c,0};
+    const unsigned char scalar[] = {0x96,5,0,7,9,0,0,0,0x17,0};
+    CHECK(fvm_avm1_execute(context, scalar, sizeof(scalar)) == FVM_OK);
+    CHECK(context->gc_background.loss_debt == 0);
+    CHECK(fvm_avm1_execute(context, live, sizeof(live)) == FVM_OK);
+    CHECK(context->gc_background.loss_debt == 1);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    /* Swap and reordering are not releases. The surviving object root is charged
+     * at frame retirement, not twice at swap and again at retirement. */
+    const unsigned char swap[] = {0x96,3,0,0,'r',0,0x1c,0x96,5,0,7,9,0,0,0,0x4d,0};
+    CHECK(fvm_avm1_execute(context, swap, sizeof(swap)) == FVM_OK);
     CHECK(context->gc_background.loss_debt == 1);
     CHECK(fvm_execution_get_stats(context, &after) == FVM_OK);
     if (mode == FVM_EXECUTION_JIT)

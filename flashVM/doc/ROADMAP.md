@@ -8,6 +8,25 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3164 · AVM1 operand and frame retirement / Снятие корней AVM1
+
+Both execution engines record possible object-reference loss when operands are
+removed or replaced and when their private register/operand arrays retire.
+Nested blocks borrow the surrounding activation, swaps preserve references,
+and the persistent bank is not retired. The owner only examines the actual
+removed slots; no collection is launched directly by these stores. The raw
+arrays still require a local scan on exit; arbitrary native writes, text-only
+loss and independent candidate validation remain open.
+
+Оба движка учитывают возможную потерю объектных ссылок при снятии или замене
+операндов и завершении частных массивов регистров/операндов. Вложенные блоки
+заимствуют активацию, обмен не теряет ссылки, постоянный банк не снимается.
+Владелец проверяет только фактически снятые ячейки, а запись не вызывает
+сборку. Сырые массивы ещё требуют локального обхода при выходе; произвольные
+нативные записи, потеря только строк и независимая проверка кандидатов открыты.
+
+[GC / Сборка](GC_BACKGROUND.ru.md) · [Regression](../tests/gc_root_loss.cpp)
+
 ## v0.3162 · AVM1 register overwrite / Перезапись регистров AVM1
 
 Persistent AVM1 register writes (including adopted strings), interpreter

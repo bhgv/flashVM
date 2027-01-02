@@ -53,7 +53,7 @@ FVM_Result fvm_jit_call_named(FVM_JitInvocation *s, unsigned int construct)
         {
             return status;
         }
-        stack.back() = name;
+        fvm_gc_store_raw_value(s->context, stack.back(), name);
     }
     unsigned int argc = 0;
     status = construct ? fvm_exec_constructor_count(c, &stack[stack.size() - fixed], stack.size() - fixed, &argc)
@@ -115,8 +115,8 @@ FVM_Result fvm_jit_call_named(FVM_JitInvocation *s, unsigned int construct)
     if (status == FVM_OK)
     { /* [GC:] Replace a rooted input before shrinking, with no post-dispatch allocation. */
         size_t first = stack.size() - argc - fixed;
-        stack[first] = result;
-        stack.resize(first + 1);
+        fvm_gc_store_raw_value(s->context, stack[first], result);
+        fvm_gc_resize_raw_values(s->context, stack, first + 1);
     }
     return status;
 }

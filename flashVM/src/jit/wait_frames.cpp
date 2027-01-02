@@ -37,7 +37,7 @@ FVM_Result fvm_jit_wait_value(FVM_JitInvocation *s, unsigned int)
     {
         if (!s->stack->empty())
         {
-            s->stack->pop_back();
+            fvm_gc_pop_raw_value(s->context, *s->stack);
         }
         s->condition = !available.boolean;
     }

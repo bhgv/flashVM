@@ -16,7 +16,7 @@ FVM_Result fvm_jit_extends(FVM_JitInvocation *s, unsigned int)
     status = fvm_exec_extends(s->context, &(*s->stack)[first], &s->stack->back());
     if (status == FVM_OK)
     {
-        s->stack->resize(first);
+        fvm_gc_resize_raw_values(s->context, *s->stack, first);
     }
     return status;
 }
@@ -49,7 +49,7 @@ FVM_Result fvm_jit_implements(FVM_JitInvocation *s, unsigned int)
     status = fvm_exec_implements(c, &stack.back(), count, count ? interfaces.begin() : 0);
     if (status == FVM_OK)
     {
-        stack.resize(stack.size() - count - FVM_AVM1_IMPLEMENTS_FIXED_OPERANDS);
+        fvm_gc_resize_raw_values(s->context, stack, stack.size() - count - FVM_AVM1_IMPLEMENTS_FIXED_OPERANDS);
     }
     return status;
 }
@@ -70,8 +70,8 @@ FVM_Result fvm_jit_class_match(FVM_JitInvocation *s, unsigned int cast)
                   : fvm_exec_instance_of(s->context, &(*s->stack)[first], &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        (*s->stack)[first] = result;
-        s->stack->pop_back();
+        fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }

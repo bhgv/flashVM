@@ -37,7 +37,7 @@ FVM_Result fvm_jit_unary(FVM_JitInvocation *s, unsigned int operation)
     }
     if (status == FVM_OK)
     {
-        s->stack->back() = result;
+        fvm_gc_store_raw_value(s->context, s->stack->back(), result);
     }
     return status;
 }

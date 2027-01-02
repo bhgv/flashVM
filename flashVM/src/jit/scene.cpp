@@ -54,7 +54,7 @@ FVM_Result fvm_jit_clone_sprite(FVM_JitInvocation *s, unsigned int)
                                        &ignored);
     if (status == FVM_OK)
     {
-        s->stack->resize(first);
+        fvm_gc_resize_raw_values(s->context, *s->stack, first);
     }
     return status;
 }
@@ -78,7 +78,7 @@ FVM_Result fvm_jit_remove_sprite(FVM_JitInvocation *s, unsigned int)
     {
         return status;
     }
-    s->stack->pop_back();
+    fvm_gc_pop_raw_value(s->context, *s->stack);
     if (c->avm1_target_clip)
     {
         bool removed = false;
@@ -123,7 +123,7 @@ FVM_Result fvm_jit_start_drag(FVM_JitInvocation *s, unsigned int)
     {
         return status;
     }
-    s->stack->pop_back();
+    fvm_gc_pop_raw_value(s->context, *s->stack);
     FVM_Value numeric;
     status = fvm_exec_to_number(c, 1, &s->stack->back(), &numeric);
     if (status != FVM_OK)
@@ -131,14 +131,14 @@ FVM_Result fvm_jit_start_drag(FVM_JitInvocation *s, unsigned int)
         return status;
     }
     bool center = numeric.number == FVM_AVM1_DRAG_ENABLED_INTEGER;
-    s->stack->pop_back();
+    fvm_gc_pop_raw_value(s->context, *s->stack);
     status = fvm_exec_to_number(c, 1, &s->stack->back(), &numeric);
     if (status != FVM_OK)
     {
         return status;
     }
     bool constrained = numeric.number == FVM_AVM1_DRAG_ENABLED_INTEGER;
-    s->stack->pop_back();
+    fvm_gc_pop_raw_value(s->context, *s->stack);
     FVM_ExecutionDragBounds bounds;
     if (constrained)
     {
@@ -156,7 +156,7 @@ FVM_Result fvm_jit_start_drag(FVM_JitInvocation *s, unsigned int)
                 return status;
             }
             *limits[i] = numeric.number;
-            s->stack->pop_back();
+            fvm_gc_pop_raw_value(s->context, *s->stack);
         }
     }
     return clip.type == FVM_VALUE_OBJECT ? fvm_exec_drag_begin(c, clip.object, center, constrained ? &bounds : 0)

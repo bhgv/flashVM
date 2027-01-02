@@ -22,7 +22,7 @@ FVM_Result fvm_jit_literal(FVM_JitInvocation *s, unsigned int object)
     }
     if (normalized.type == FVM_VALUE_UNDEFINED)
     {
-        stack.back() = normalized;
+        fvm_gc_store_raw_value(s->context, stack.back(), normalized);
         return FVM_OK;
     }
     size_t count = (size_t)normalized.number;
@@ -82,8 +82,8 @@ FVM_Result fvm_jit_literal(FVM_JitInvocation *s, unsigned int object)
     if (status == FVM_OK)
     { /* [GC:] Publish before shrinking without allocating after construction releases roots. */
         size_t first = stack.size() - FVM_AVM1_LITERAL_COUNT_OPERANDS - consumed;
-        stack[first] = result;
-        stack.resize(first + 1);
+        fvm_gc_store_raw_value(s->context, stack[first], result);
+        fvm_gc_resize_raw_values(s->context, stack, first + 1);
     }
     return status;
 }

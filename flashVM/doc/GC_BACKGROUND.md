@@ -74,6 +74,20 @@ no debt; failed string adoption leaves the old root unchanged. Raw frame
 unlink and external native writes remain open along with independent
 candidate processing. [Regression](../tests/gc_root_loss.cpp).
 
+**AVM1 operand and activation retirement (0.3164).** The interpreted and
+native operand paths now account for explicit pop, shrink and replacement of
+object/metatable slots. Pure reordering (Swap) leaves the debt unchanged.
+Private operand/register arrays are charged once at invocation retirement,
+not at the end of each nested structured block; the persistent register bank
+is not retired. The script activation also records possible loss when its
+construction roots unlink. These legacy vectors are still mutable: the owner
+visits only the discarded suffix or the remaining slots on retirement, not the
+heap. Arbitrary external native writes and string-only reference loss are not
+covered, and this is not constant-time unlink for raw banks. Automatic tracing
+and detached reclamation continue on the existing background threads.
+[Raw root operations](../src/gc/common/raw_roots.hpp) ·
+[Regression](../tests/gc_root_loss.cpp).
+
 The owner publishes a stable prefix of heap handles and slot identities by
 retaining one descriptor page. The tracing worker materializes its tables
 from the prefix. Allocations append records, rollback restores the old prefix

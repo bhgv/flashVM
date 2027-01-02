@@ -98,7 +98,7 @@ FVM_Result fvm_jit_frame_value(FVM_JitInvocation *s, unsigned int policy)
     }
     FVM_Object *target = 0;
     status = dynamic_target(s, &target);
-    s->stack->pop_back();
+    fvm_gc_pop_raw_value(s->context, *s->stack);
     return status == FVM_OK ? apply_frame(c, target, FVM_EXEC_GOTO_FRAME, &frame, (policy & FVM_JIT_FRAME_PLAY) != 0)
                             : status;
 }

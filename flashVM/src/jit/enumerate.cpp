@@ -119,11 +119,13 @@ FVM_Result fvm_jit_enumerate(FVM_JitInvocation *s, unsigned int named)
         return FVM_UNSUPPORTED;
     }
     stack.reserve(stack.size() + count);
-    fvm_value_undefined(&stack.back());
+    FVM_Value end;
+    fvm_value_undefined(&end);
     if (!c->swf_loaded)
     {
-        stack.back().type = FVM_VALUE_NULL;
+        end.type = FVM_VALUE_NULL;
     }
+    fvm_gc_store_raw_value(c, stack.back(), end);
     for (size_t i = count; i; --i)
     {
         stack.push_back(snapshot.object->indexed.find((unsigned long)i - 1)->second);

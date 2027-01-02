@@ -33,12 +33,12 @@ FVM_Result fvm_jit_display_property(FVM_JitInvocation *s, unsigned int write)
     {
         if (write)
         {
-            s->stack->resize(first);
+            fvm_gc_resize_raw_values(s->context, *s->stack, first);
         }
         else
         {
-            (*s->stack)[first] = result;
-            s->stack->pop_back();
+            fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+            fvm_gc_pop_raw_value(s->context, *s->stack);
         }
     }
     return status;
@@ -57,7 +57,7 @@ FVM_Result fvm_jit_target_path(FVM_JitInvocation *s, unsigned int)
     status = fvm_exec_target_path(s->context, &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        s->stack->back() = result;
+        fvm_gc_store_raw_value(s->context, s->stack->back(), result);
     }
     return status;
 }

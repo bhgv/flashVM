@@ -3,6 +3,7 @@
 #define FVM_EXEC_SUPPORT_HPP /* Private service support guard. */
 #include "flashvm/execution.h"
 #include "../coercion.hpp"
+#include "../../gc/common/raw_roots.hpp"
 #include "../../core/string_internal.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../../standard/movieclip_state.hpp"
@@ -19,6 +20,7 @@ class FVM_ExecutionRoots
 {
     FVM_Context *context_;  /* Context owning the root chain. */
     FVM_GCRootFrame frame_; /* [GC:] Linked temporary roots. */
+    bool retire_;          /* Account for actual invocation-owned roots at unlink. */
     /* [GC:] A linked frame cannot be copied. */
     FVM_ExecutionRoots(const FVM_ExecutionRoots &);
     /* [GC:] A linked frame cannot be assigned. */
@@ -30,7 +32,8 @@ class FVM_ExecutionRoots
 
 
     /* [GC:] Initialize all slots before publishing the frame. */
-    FVM_ExecutionRoots(FVM_Context *c, size_t count) : context_(c), values(count)
+    FVM_ExecutionRoots(FVM_Context *c, size_t count, bool retire = false)
+        : context_(c), retire_(retire), values(count)
     {
         for (size_t i = 0; i < count; ++i)
         {
@@ -48,6 +51,10 @@ class FVM_ExecutionRoots
     ~FVM_ExecutionRoots()
     {
         context_->gc_frames = frame_.previous;
+        if (retire_)
+        {
+            fvm_gc_retire_raw_values(context_, values);
+        }
     }
 };
 #endif

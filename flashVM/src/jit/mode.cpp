@@ -419,7 +419,7 @@ FVM_Result fvm_execution_try_root(
 
         /* [GC:] Unloaded root blocks own a fresh legacy bank; loaded roots use
          * the persistent context bank, matching the interpreter's root entry. */
-        FVM_ExecutionRoots registers(c, c->swf_loaded ? 0 : FVM_AVM1_LEGACY_REGISTER_COUNT);
+        FVM_ExecutionRoots registers(c, c->swf_loaded ? 0 : FVM_AVM1_LEGACY_REGISTER_COUNT, true);
         FVM_ScriptFrame frame;
         std::memset(&frame, 0, sizeof(frame));
         frame.struct_size = sizeof(frame);

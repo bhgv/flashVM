@@ -18,8 +18,8 @@ FVM_Result fvm_jit_legacy_compare(FVM_JitInvocation *s, unsigned int operation)
         s->context, (FVM_ExecutionLegacyCompare)operation, &(*s->stack)[first], &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        (*s->stack)[first] = result;
-        s->stack->pop_back();
+        fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }
@@ -39,8 +39,8 @@ FVM_Result fvm_jit_logical(FVM_JitInvocation *s, unsigned int operation)
         fvm_exec_logical(s->context, (FVM_ExecutionLogical)operation, &(*s->stack)[first], &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        (*s->stack)[first] = result;
-        s->stack->pop_back();
+        fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }

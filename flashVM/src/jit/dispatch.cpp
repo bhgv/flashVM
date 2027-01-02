@@ -66,7 +66,7 @@ FVM_Result fvm_jit_url_values(FVM_JitInvocation *s, unsigned int flags)
     status = fvm_exec_url(s->context, &(*s->stack)[first], &s->stack->back(), flags);
     if (status == FVM_OK)
     {
-        s->stack->resize(first);
+        fvm_gc_resize_raw_values(s->context, *s->stack, first);
     }
     return status;
 }
@@ -101,7 +101,7 @@ FVM_Result fvm_jit_call_frame(FVM_JitInvocation *s, unsigned int)
     }
     if (status == FVM_OK)
     {
-        s->stack->pop_back();
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }

@@ -61,8 +61,8 @@ FVM_Result fvm_jit_numeric(FVM_JitInvocation *s, unsigned int operation)
         fvm_exec_numeric(s->context, (FVM_ExecutionNumeric)operation, &(*s->stack)[first], &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        (*s->stack)[first] = result;
-        s->stack->pop_back();
+        fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }
@@ -82,8 +82,8 @@ FVM_Result fvm_jit_compare(FVM_JitInvocation *s, unsigned int operation)
         fvm_exec_compare(s->context, (FVM_ExecutionCompare)operation, &(*s->stack)[first], &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        (*s->stack)[first] = result;
-        s->stack->pop_back();
+        fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }
@@ -129,7 +129,7 @@ FVM_Result fvm_jit_get_variable(FVM_JitInvocation *s, unsigned int)
                                    &result);
     if (status == FVM_OK)
     {
-        s->stack->back() = result;
+        fvm_gc_store_raw_value(s->context, s->stack->back(), result);
     }
     return status;
 }
@@ -161,7 +161,7 @@ FVM_Result fvm_jit_condition(FVM_JitInvocation *s, unsigned int)
     if (status == FVM_OK)
     {
         s->condition = truth.boolean != 0;
-        s->stack->pop_back();
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }
@@ -183,7 +183,7 @@ FVM_Result fvm_jit_stack(FVM_JitInvocation *s, unsigned int operation)
         {
             return s->context->swf_loaded ? FVM_OK : FVM_ERROR;
         }
-        s->stack->pop_back();
+        fvm_gc_pop_raw_value(s->context, *s->stack);
         return FVM_OK;
     }
     FVM_Result status = fvm_avm1_require_operands(

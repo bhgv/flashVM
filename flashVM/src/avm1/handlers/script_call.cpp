@@ -100,7 +100,7 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
     FVM_Object *arguments = 0;
     FVM_Value implicit_super;
     fvm_value_undefined(&implicit_super);
-    Execution execution;
+    Execution execution(c);
     execution.target_initialized = true;
     execution.global_registers = c->swf_loaded && (!fn.function2 || !fn.register_count);
     try
@@ -172,6 +172,8 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
         ~ConstructionRoots()
         { /* [GC:] Remove both temporary frames on scope exit. */
             c->gc_frames = values.previous;
+            /* [GC:] The lexical activation may now be unreachable. */
+            fvm_gc_add_loss(c->gc_background.loss_debt, 1);
         }
     } construction(c, activation, &constructing, &execution.registers);
 

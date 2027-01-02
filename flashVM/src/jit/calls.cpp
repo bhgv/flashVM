@@ -46,7 +46,7 @@ FVM_Result fvm_jit_call_method(FVM_JitInvocation *s, unsigned int construct)
         }
     }
     /* [GC:] Publish before shrinking; no allocation occurs after the service releases its roots. */
-    stack[first] = result;
-    stack.resize(first + 1);
+    fvm_gc_store_raw_value(s->context, stack[first], result);
+    fvm_gc_resize_raw_values(s->context, stack, first + 1);
     return FVM_OK;
 }

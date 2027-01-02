@@ -23,7 +23,7 @@ FVM_Result fvm_jit_with(FVM_JitInvocation *s, unsigned int index)
     const FVM_Value &value = s->stack->back();
     if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
     {
-        s->stack->pop_back();
+        fvm_gc_pop_raw_value(s->context, *s->stack);
         return FVM_OK;
     }
     FVM_Object *scope = 0;
@@ -36,7 +36,7 @@ FVM_Result fvm_jit_with(FVM_JitInvocation *s, unsigned int index)
 
     FVM_AVM1LexicalScope lexical(c);
     lexical.publish(scope);
-    s->stack->pop_back();
+    fvm_gc_pop_raw_value(s->context, *s->stack);
 
 
     /* [GC:] With has a copied this cell while sharing registers and operand state. */

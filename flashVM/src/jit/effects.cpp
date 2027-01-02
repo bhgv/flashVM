@@ -22,7 +22,7 @@ FVM_Result fvm_jit_trace(FVM_JitInvocation *s, unsigned int)
     }
     if (status == FVM_OK)
     {
-        s->stack->pop_back();
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }
@@ -37,7 +37,7 @@ FVM_Result fvm_jit_throw(FVM_JitInvocation *s, unsigned int)
         return status;
     }
     status = fvm_exception_raise(s->context, &s->stack->back());
-    s->stack->pop_back();
+    fvm_gc_pop_raw_value(s->context, *s->stack);
     return status;
 }
 
@@ -55,11 +55,11 @@ FVM_Result fvm_jit_get_time(FVM_JitInvocation *s, unsigned int)
     FVM_Result status = fvm_exec_get_time(s->context, &result);
     if (status == FVM_OK)
     {
-        s->stack->back() = result;
+        fvm_gc_store_raw_value(s->context, s->stack->back(), result);
     }
     else
     {
-        s->stack->pop_back();
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }
@@ -77,7 +77,7 @@ FVM_Result fvm_jit_random_number(FVM_JitInvocation *s, unsigned int)
     status = fvm_exec_random_number(s->context, &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        s->stack->back() = result;
+        fvm_gc_store_raw_value(s->context, s->stack->back(), result);
     }
     return status;
 }

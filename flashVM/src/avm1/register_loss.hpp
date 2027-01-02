@@ -4,14 +4,12 @@
  */
 #ifndef FVM_AVM1_REGISTER_LOSS_HPP
 #define FVM_AVM1_REGISTER_LOSS_HPP
-#include "../core/runtime.hpp"
-#include "../gc/common/reference_pages.hpp"
+#include "../gc/common/raw_roots.hpp"
 
 /* [GC:] EN: Owner-thread mutation only; identical references/scalars create no debt.
  * RU: Только запись владельца; та же ссылка и скаляры не создают долг. */
 inline void fvm_avm1_register_store(FVM_Context *context, FVM_Value &slot, const FVM_Value &value)
 {
-    fvm_gc_note_loss(context->gc_background.loss_debt, slot, &value);
-    slot = value;
+    fvm_gc_store_raw_value(context, slot, value);
 }
 #endif

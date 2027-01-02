@@ -13,7 +13,7 @@ FVM_Result fvm_jit_target_value(FVM_JitInvocation *s, unsigned int)
     }
     if (status == FVM_OK)
     {
-        s->stack->pop_back();
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }

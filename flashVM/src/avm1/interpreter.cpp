@@ -310,7 +310,7 @@ static FVM_Result execute(FVM_Context *c,
 {
 
 
-    Execution root_state; /* Keep root registers/operands alive until fault inspection returns. */
+    Execution root_state(c); /* Keep root registers/operands alive until fault inspection returns. */
     FVM_CrashScope diagnostic(c, 0, data, size, 0, 0, 0, !shared, origin);
     FVM_Result status = execute_impl(
         c, data, size, returned, locals, self, inherited, shared, base, depth, bounded, implicit_this, &root_state,
@@ -594,7 +594,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 }
                 FVM_Value value = stack.back();
                 FVM_Result result = fvm_exception_raise(c, &value);
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
                 return result;
             }
             if (a.op == FVM_AVM1_ACTION_WITH)
@@ -624,7 +624,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                     /* [GC:] Publish before dropping the operand retaining its wrapped object. */
                     FVM_AVM1LexicalScope scope_exit(c);
                     scope_exit.publish(scope);
-                    stack.pop_back();
+                    fvm_gc_pop_raw_value(c, stack);
 
 
                     /* [GC:] With copies the current this value into its child activation. */
@@ -638,7 +638,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 }
                 else
                 {
-                    stack.pop_back();
+                    fvm_gc_pop_raw_value(c, stack);
                 }
                 ++pc;
                 continue;
@@ -1131,7 +1131,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 }
                 if (normalized_count.type == FVM_VALUE_UNDEFINED)
                 { /* A rejected signed count consumes no entry operands. */
-                    stack.back() = normalized_count;
+                    fvm_gc_store_raw_value(c, stack.back(), normalized_count);
                     ++pc;
                     continue;
                 }
@@ -1196,7 +1196,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return r;
                 }
-                stack.resize(stack.size() - FVM_AVM1_LITERAL_COUNT_OPERANDS - consumed);
+                fvm_gc_resize_raw_values(c, stack, stack.size() - FVM_AVM1_LITERAL_COUNT_OPERANDS - consumed);
                 stack.push_back(value);
             }
             else if (a.op == FVM_AVM1_ACTION_EXTENDS)
@@ -1212,7 +1212,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.resize(stack.size() - FVM_AVM1_EXTENDS_OPERANDS);
+                fvm_gc_resize_raw_values(c, stack, stack.size() - FVM_AVM1_EXTENDS_OPERANDS);
             }
             else if (a.op == FVM_AVM1_ACTION_IMPLEMENTS)
             {
@@ -1240,7 +1240,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return r;
                 }
-                stack.resize(stack.size() - n - FVM_AVM1_IMPLEMENTS_FIXED_OPERANDS);
+                fvm_gc_resize_raw_values(c, stack, stack.size() - n - FVM_AVM1_IMPLEMENTS_FIXED_OPERANDS);
             }
             else if (a.op == FVM_AVM1_ACTION_CAST)
             {
@@ -1256,8 +1256,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.back() = result;
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_INSTANCE_OF)
             {
@@ -1273,8 +1273,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.back() = membership;
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_store_raw_value(c, stack.back(), membership);
             }
             else if (a.op == FVM_AVM1_ACTION_NEXT_FRAME || a.op == FVM_AVM1_ACTION_PREVIOUS_FRAME ||
                      a.op == FVM_AVM1_ACTION_PLAY || a.op == FVM_AVM1_ACTION_STOP ||
@@ -1332,7 +1332,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                         return status;
                     }
                     status = variable_receiver(c, self, &target);
-                    stack.pop_back();
+                    fvm_gc_pop_raw_value(c, stack);
                 }
                 else if (a.length)
                 {
@@ -1390,7 +1390,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.resize(first);
+                fvm_gc_resize_raw_values(c, stack, first);
                 if (a.op == FVM_AVM1_ACTION_GET_PROPERTY)
                 {
                     stack.push_back(result);
@@ -1419,7 +1419,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
                 FVM_Value numeric;
                 status = fvm_exec_to_number(c, 1, &stack.back(), &numeric);
                 if (status != FVM_OK)
@@ -1427,14 +1427,14 @@ static FVM_Result execute_impl(FVM_Context *c,
                     return status;
                 }
                 bool center = numeric.number == FVM_AVM1_DRAG_ENABLED_INTEGER;
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
                 status = fvm_exec_to_number(c, 1, &stack.back(), &numeric);
                 if (status != FVM_OK)
                 {
                     return status;
                 }
                 bool constrained = numeric.number == FVM_AVM1_DRAG_ENABLED_INTEGER;
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
                 FVM_ExecutionDragBounds bounds;
                 if (constrained)
                 {
@@ -1452,7 +1452,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                             return status;
                         }
                         *limits[i] = numeric.number;
-                        stack.pop_back();
+                        fvm_gc_pop_raw_value(c, stack);
                     }
                 }
                 const FVM_Value &clip = target[FVM_AVM1_DRAG_TARGET_ROOT];
@@ -1497,7 +1497,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.resize(first);
+                fvm_gc_resize_raw_values(c, stack, first);
             }
             else if (a.op == FVM_AVM1_ACTION_REMOVE_SPRITE)
             { /* Value resolution/removal is shared; activation target changes stay in the adapter. */
@@ -1515,7 +1515,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
                 if (c->avm1_target_clip)
                 {
                     bool removed = false;
@@ -1566,7 +1566,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 }
                 if (a.op == FVM_AVM1_ACTION_SET_TARGET2)
                 {
-                    stack.pop_back();
+                    fvm_gc_pop_raw_value(c, stack);
                 }
             }
             else if (a.op == FVM_AVM1_ACTION_GET_URL || a.op == FVM_AVM1_ACTION_GET_URL2)
@@ -1641,7 +1641,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 }
                 if (a.op == FVM_AVM1_ACTION_GET_URL2)
                 {
-                    stack.resize(stack.size() - FVM_AVM1_URL_OPERANDS);
+                    fvm_gc_resize_raw_values(c, stack, stack.size() - FVM_AVM1_URL_OPERANDS);
                 }
             }
             else if (a.op == FVM_AVM1_ACTION_CALL)
@@ -1665,7 +1665,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
             }
             else if (a.op == FVM_AVM1_ACTION_NEW_OBJECT)
             { /* NewObject: literal loaded name lookup and shared rooted construction. */
@@ -1687,7 +1687,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                     {
                         return name_status;
                     }
-                    stack.back() = name;
+                    fvm_gc_store_raw_value(c, stack.back(), name);
                 }
                 unsigned int argc = 0;
                 FVM_Result count_status =
@@ -1725,7 +1725,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return result;
                 }
-                stack.resize(stack.size() - argc - FVM_AVM1_NEW_OBJECT_FIXED_OPERANDS);
+                fvm_gc_resize_raw_values(c, stack, stack.size() - argc - FVM_AVM1_NEW_OBJECT_FIXED_OPERANDS);
                 stack.push_back(value);
             }
             else if (a.op == FVM_AVM1_ACTION_TARGET_PATH)
@@ -1741,7 +1741,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = result;
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_ENUMERATE || a.op == FVM_AVM1_ACTION_ENUMERATE2)
             {
@@ -1762,7 +1762,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                             return status;
                         }
                         /* [GC:] Keep the converted name alive through variable lookup getters. */
-                        stack.back() = target;
+                        fvm_gc_store_raw_value(c, stack.back(), target);
                     }
                     else if (target.type != FVM_VALUE_STRING)
                     {
@@ -1780,7 +1780,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
                 FVM_Value end;
                 fvm_value_undefined(&end);
                 if (!c->swf_loaded)
@@ -1822,8 +1822,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.back() = output;
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_store_raw_value(c, stack.back(), output);
             }
             else if (a.op == FVM_AVM1_ACTION_STRING_LENGTH || a.op == FVM_AVM1_ACTION_MB_STRING_LENGTH)
             { /* StringLength/MBStringLength share value-based length semantics. */
@@ -1838,7 +1838,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = output;
+                fvm_gc_store_raw_value(c, stack.back(), output);
             }
             else if (a.op == FVM_AVM1_ACTION_STRING_EXTRACT || a.op == FVM_AVM1_ACTION_MB_STRING_EXTRACT)
             { /* StringExtract/MBStringExtract convert length, one-based start, then input text. */
@@ -1858,8 +1858,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.resize(stack.size() - (FVM_AVM1_STRING_EXTRACT_OPERANDS - 1));
-                stack.back() = output;
+                fvm_gc_resize_raw_values(c, stack, stack.size() - (FVM_AVM1_STRING_EXTRACT_OPERANDS - 1));
+                fvm_gc_store_raw_value(c, stack.back(), output);
             }
             else if (a.op == FVM_AVM1_ACTION_CHAR_TO_ASCII || a.op == FVM_AVM1_ACTION_MB_CHAR_TO_ASCII)
             { /* CharToAscii/MBCharToAscii share value-based character reads. */
@@ -1874,7 +1874,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = output;
+                fvm_gc_store_raw_value(c, stack.back(), output);
             }
             else if (a.op == FVM_AVM1_ACTION_ASCII_TO_CHAR || a.op == FVM_AVM1_ACTION_MB_ASCII_TO_CHAR)
             { /* Preserve the opcode distinction for the legacy byte encoding. */
@@ -1892,7 +1892,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = output;
+                fvm_gc_store_raw_value(c, stack.back(), output);
             }
             else if (a.op == FVM_AVM1_ACTION_TO_INTEGER)
             { /* ToInteger uses signed Int32 wrapping, not an unsafe floating cast. */
@@ -1907,7 +1907,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = result;
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_TYPE_OF || a.op == FVM_AVM1_ACTION_TO_NUMBER ||
                      a.op == FVM_AVM1_ACTION_TO_STRING)
@@ -1935,7 +1935,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return r;
                 }
-                stack.back() = output;
+                fvm_gc_store_raw_value(c, stack.back(), output);
             }
             else if (a.op == FVM_AVM1_ACTION_ADD2 || a.op == FVM_AVM1_ACTION_LESS2 || a.op == FVM_AVM1_ACTION_EQUALS2 ||
                      a.op == FVM_AVM1_ACTION_STRICT_EQUALS || a.op == FVM_AVM1_ACTION_GREATER)
@@ -1957,8 +1957,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.back() = output;
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_store_raw_value(c, stack.back(), output);
             }
             else if (a.op == FVM_AVM1_ACTION_WAIT_FOR_FRAME || a.op == FVM_AVM1_ACTION_WAIT_FOR_FRAME2)
             {
@@ -1995,7 +1995,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 }
                 if (!direct && !stack.empty())
                 {
-                    stack.pop_back();
+                    fvm_gc_pop_raw_value(c, stack);
                 }
                 if (!available.boolean)
                 {
@@ -2031,7 +2031,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = result;
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_INCREMENT || a.op == FVM_AVM1_ACTION_DECREMENT)
             {
@@ -2046,7 +2046,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = result;
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_MODULO ||
                      (a.op >= FVM_AVM1_ACTION_BIT_AND && a.op <= FVM_AVM1_ACTION_BIT_URSHIFT))
@@ -2070,8 +2070,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.back() = result;
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_GET_MEMBER || a.op == FVM_AVM1_ACTION_SET_MEMBER)
             {
@@ -2095,7 +2095,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.resize(first);
+                fvm_gc_resize_raw_values(c, stack, first);
                 if (a.op == FVM_AVM1_ACTION_GET_MEMBER)
                 {
                     stack.push_back(result);
@@ -2115,8 +2115,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.back() = result;
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_DELETE2)
             {
@@ -2141,7 +2141,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = result;
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_PUSH_DUPLICATE)
             { /* PushDuplicate */
@@ -2176,7 +2176,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.back() = result;
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_EQUALS || a.op == FVM_AVM1_ACTION_LESS || a.op == FVM_AVM1_ACTION_AND ||
                      a.op == FVM_AVM1_ACTION_OR)
@@ -2209,8 +2209,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.back() = result;
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_TRACE)
             { /* Trace always coerces its operand, even when host delivery is disabled. */
@@ -2224,7 +2224,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
             }
             else if (a.op == FVM_AVM1_ACTION_POP)
             { /* Pop */
@@ -2237,7 +2237,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 }
                 else
                 {
-                    stack.pop_back();
+                    fvm_gc_pop_raw_value(c, stack);
                 }
             }
             else if (a.op == FVM_AVM1_ACTION_DEFINE_LOCAL || a.op == FVM_AVM1_ACTION_DEFINE_LOCAL2)
@@ -2268,7 +2268,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.resize(stack.size() - operands);
+                fvm_gc_resize_raw_values(c, stack, stack.size() - operands);
             }
             else if (a.op == FVM_AVM1_ACTION_GET_VARIABLE)
             {
@@ -2300,7 +2300,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return r;
                 }
-                stack.back() = value;
+                fvm_gc_store_raw_value(c, stack.back(), value);
             }
             else if (a.op == FVM_AVM1_ACTION_SET_VARIABLE)
             {
@@ -2331,8 +2331,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.pop_back();
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_pop_raw_value(c, stack);
             }
             else if (a.op == FVM_AVM1_ACTION_ADD || a.op == FVM_AVM1_ACTION_SUBTRACT ||
                      a.op == FVM_AVM1_ACTION_MULTIPLY || a.op == FVM_AVM1_ACTION_DIVIDE)
@@ -2353,8 +2353,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return status;
                 }
-                stack.pop_back();
-                stack.back() = result;
+                fvm_gc_pop_raw_value(c, stack);
+                fvm_gc_store_raw_value(c, stack.back(), result);
             }
             else if (a.op == FVM_AVM1_ACTION_CALL_METHOD || a.op == FVM_AVM1_ACTION_NEW_METHOD)
             { /* CallMethod: args, argc, receiver, method name */
@@ -2381,7 +2381,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 if ((a.op == FVM_AVM1_ACTION_CALL_METHOD || c->swf_loaded) &&
                     (owner.type == FVM_VALUE_NULL || owner.type == FVM_VALUE_UNDEFINED))
                 { /* Preserve the allocation-free discard of a nullish call's operands. */
-                    stack.resize(stack.size() - argc - FVM_AVM1_METHOD_FIXED_OPERANDS);
+                    fvm_gc_resize_raw_values(c, stack, stack.size() - argc - FVM_AVM1_METHOD_FIXED_OPERANDS);
                     FVM_Value missing;
                     fvm_value_undefined(&missing);
                     stack.push_back(missing);
@@ -2406,7 +2406,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return r;
                 }
-                stack.resize(stack.size() - argc - FVM_AVM1_METHOD_FIXED_OPERANDS);
+                fvm_gc_resize_raw_values(c, stack, stack.size() - argc - FVM_AVM1_METHOD_FIXED_OPERANDS);
                 stack.push_back(result);
             }
             else if (a.op == FVM_AVM1_ACTION_CALL_FUNCTION)
@@ -2429,7 +2429,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                     {
                         return name_status;
                     }
-                    stack.back() = name;
+                    fvm_gc_store_raw_value(c, stack.back(), name);
                 }
                 unsigned int argc = 0;
                 FVM_Result count_status =
@@ -2472,7 +2472,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 {
                     return r;
                 }
-                stack.resize(stack.size() - argc - FVM_AVM1_NAMED_CALL_FIXED_OPERANDS);
+                fvm_gc_resize_raw_values(c, stack, stack.size() - argc - FVM_AVM1_NAMED_CALL_FIXED_OPERANDS);
                 stack.push_back(result);
             }
             else if (a.op == FVM_AVM1_ACTION_JUMP || a.op == FVM_AVM1_ACTION_IF)
@@ -2495,7 +2495,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                     {
                         return status;
                     }
-                    stack.pop_back();
+                    fvm_gc_pop_raw_value(c, stack);
                     take = converted;
                 }
                 if (take)

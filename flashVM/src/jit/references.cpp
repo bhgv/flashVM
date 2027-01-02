@@ -78,7 +78,7 @@ FVM_Result fvm_jit_set_variable(FVM_JitInvocation *s, unsigned int)
     }
     if (status == FVM_OK)
     {
-        s->stack->resize(first);
+        fvm_gc_resize_raw_values(s->context, *s->stack, first);
     }
     return status;
 }
@@ -110,7 +110,7 @@ FVM_Result fvm_jit_declare_variable(FVM_JitInvocation *s, unsigned int initializ
     }
     if (status == FVM_OK)
     {
-        s->stack->resize(first);
+        fvm_gc_resize_raw_values(s->context, *s->stack, first);
     }
     return status;
 }
@@ -137,12 +137,12 @@ FVM_Result fvm_jit_member(FVM_JitInvocation *s, unsigned int write)
     {
         if (write)
         {
-            s->stack->resize(first);
+            fvm_gc_resize_raw_values(s->context, *s->stack, first);
         }
         else
         {
-            (*s->stack)[first] = result;
-            s->stack->pop_back();
+            fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+            fvm_gc_pop_raw_value(s->context, *s->stack);
         }
     }
     return status;
@@ -162,8 +162,8 @@ FVM_Result fvm_jit_delete_member(FVM_JitInvocation *s, unsigned int)
     status = fvm_exec_delete_member(s->context, &(*s->stack)[first], &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        (*s->stack)[first] = result;
-        s->stack->pop_back();
+        fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }
@@ -187,7 +187,7 @@ FVM_Result fvm_jit_delete_reference(FVM_JitInvocation *s, unsigned int)
     }
     if (status == FVM_OK)
     {
-        s->stack->back() = result;
+        fvm_gc_store_raw_value(s->context, s->stack->back(), result);
     }
     return status;
 }

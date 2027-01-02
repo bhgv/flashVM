@@ -137,7 +137,7 @@ extern "C" FVM_Result fvm_jit_body(FVM_Context *c, const FVM_ScriptFrame *frame,
 
 
         /* [GC:] The root vector object stays stable while its operand storage grows. */
-        FVM_ExecutionRoots roots(c, 0);
+        FVM_ExecutionRoots roots(c, 0, true);
 
 
         FVM_CrashScope diagnostic(c,

@@ -21,7 +21,7 @@ FVM_Result unary(FVM_JitInvocation *s, FVM_AVM1StringMode mode = FVM_AVM1_STRING
     status = Service(s->context, mode, &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        s->stack->back() = result;
+        fvm_gc_store_raw_value(s->context, s->stack->back(), result);
     }
     return status;
 }
@@ -68,8 +68,8 @@ FVM_Result fvm_jit_string_binary(FVM_JitInvocation *s, unsigned int operation)
                        s->context, (FVM_ExecutionCompare)operation, &(*s->stack)[first], &s->stack->back(), &result);
     if (status == FVM_OK)
     {
-        (*s->stack)[first] = result;
-        s->stack->pop_back();
+        fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+        fvm_gc_pop_raw_value(s->context, *s->stack);
     }
     return status;
 }
@@ -93,8 +93,8 @@ FVM_Result fvm_jit_string_extract(FVM_JitInvocation *s, unsigned int)
                                      &result);
     if (status == FVM_OK)
     {
-        (*s->stack)[first] = result;
-        s->stack->resize(first + 1);
+        fvm_gc_store_raw_value(s->context, (*s->stack)[first], result);
+        fvm_gc_resize_raw_values(s->context, *s->stack, first + 1);
     }
     return status;
 }
