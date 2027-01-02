@@ -78,6 +78,7 @@ struct FVM_GCGraph
     FVM_GCGraph *next;                       /* Queue linkage under the worker mutex. */
     void (*wake)(void *);                     /* Native-only callback, borrowed until cancel. */
     void *wake_state;                        /* Callback state valid under the worker mutex. */
+    bool full;                              /* Explicit owner requests complete rows and a receipt. */
     bool captured;                          /* Owner-only: all rows and roots have been copied. */
     bool urgent;                            /* Owner-only: pressure forced this collection during input. */
     bool exact;                             /* Certified edges and an eligible batch. */
@@ -94,7 +95,7 @@ struct FVM_GCGraph
      * При exact подготовить план замены, если результат удовлетворяет условиям. */
     FVM_GCGraph(size_t count, size_t last_identity, size_t strings, unsigned long debt, bool exact)
         : string_origin(0), stores(0), retirement(0), count(count), last_identity(last_identity), string_count(strings), lost(0), debt(debt),
-          remark_depth(0), next(0), wake(0), wake_state(0), captured(false), urgent(false), exact(exact),
+          remark_depth(0), next(0), wake(0), wake_state(0), full(false), captured(false), urgent(false), exact(exact),
           all_strings_live(false), submitted(false),
           done(false), abandoned(false), result(FVM_OK)
     {

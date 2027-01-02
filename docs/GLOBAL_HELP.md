@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3186 · GC.** [Complete explicit snapshot trace](../flashVM/doc/GC_BACKGROUND.md#manual-snapshot-trace-03186): worker marking with a condition receipt.
+
 **0.3184 · 3D samples.** [Emperor penguin](../ide/as3/models/README.md#penguin-03184): original upright rig, waddle/dive clips, grouped mesh and all matched motion formats; repeated native GLB/glTF/GC regression.
 
 **0.3183 · GC.** [Explicit retirement receipt](../flashVM/doc/GC_BACKGROUND.md#manual-retirement-03183): full GC waits for native physical release; automatic collection stays nonblocking.

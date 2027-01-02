@@ -4,6 +4,7 @@
  */
 #include "accept.hpp"
 #include "replacement.hpp"
+#include "capture.hpp"
 #include "workers.hpp"
 #include "../mark_sweep/collect.hpp"
 #include "../../core/runtime.hpp"
@@ -86,5 +87,72 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
     {
         background.retirement = batch;
     }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See accept.hpp. / См. accept.hpp. */
+FVM_Result fvm_gc_commit_manual(FVM_Context *context, FVM_GCRetirement *batch, unsigned long *reclaimed)
+{
+    FVM_GCBackground &background = context->gc_background;
+    FVM_GCGraph *graph = 0;
+    FVM_Result result = FVM_OK;
+    if (!context->gc_weak_objects && !context->avm2_sampler && context->crash.blocks.empty())
+    {
+        try
+        {
+            graph = fvm_gc_create_snapshot(context, true);
+            graph->full = true;
+            while (!graph->captured)
+            {
+                fvm_gc_capture_slice(context, *graph, 0);
+            }
+            fvm_gc_workers_trace_wait(background.workers, graph);
+            ++background.stats.manual_traces;
+            result = graph->result;
+        }
+        catch (const std::bad_alloc &)
+        {
+            result = FVM_OUT_OF_MEMORY;
+        }
+    }
+
+    if (result == FVM_OK && graph && graph->exact)
+    {
+        if (graph->retirement)
+        {
+            delete batch;
+            batch = graph->retirement;
+            graph->retirement = 0;
+            if (batch->replacement)
+            {
+                fvm_gc_install_replacement(context, *graph, *batch);
+            }
+        }
+        if (reclaimed)
+        {
+            *reclaimed = static_cast<unsigned long>(batch->objects.size());
+        }
+        ++background.stats.manual_exact;
+        context->gc_allocations = 0;
+        background.loss_debt = 0;
+    }
+    else if (result == FVM_OK)
+    {
+        /* [GC:] EN: Callbacks, weak observers and debugger bookkeeping still
+         * require the current-heap path. No speculative plan is installed.
+         * RU: Колбэки, слабые ссылки и отладчик требуют проверки живой кучи.
+         * Не устанавливать предварительный план. */
+        result = fvm_gc_run(context, 0, batch, reclaimed);
+    }
+    if (graph)
+    {
+        graph->published.swap(batch->published);
+        batch->snapshot = graph;
+    }
+    FVM_GCRetirement *prior = background.retirement;
+    background.retirement = 0;
+    background.stats.detached += static_cast<unsigned long>(batch->objects.size());
+    fvm_gc_workers_retire_wait(background.workers, prior, batch);
     return result;
 }

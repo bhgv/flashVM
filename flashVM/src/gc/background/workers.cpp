@@ -62,6 +62,10 @@ static void run_trace(void *argument)
         if (!discard)
         {
             graph->done = true;
+            if (graph->full)
+            {
+                fvm_port_sync_signal_all(workers->sync);
+            }
             if (graph->wake)
             {
                 graph->wake(graph->wake_state);
@@ -198,13 +202,10 @@ void fvm_gc_workers_destroy(FVM_GCWorkers *workers)
 }
 
 
-/* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
-bool fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph)
+/* [GC:] EN: Append a graph under the queue lock.
+ * RU: Добавить граф под мьютексом очереди. */
+static void enqueue_graph_locked(FVM_GCWorkers *workers, FVM_GCGraph *graph)
 {
-    if (!fvm_port_sync_try_lock(workers->sync))
-    {
-        return false;
-    }
     if (workers->graph_tail)
     {
         workers->graph_tail->next = graph;
@@ -216,8 +217,32 @@ bool fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph)
     workers->graph_tail = graph;
     graph->submitted = true;
     fvm_port_sync_signal_all(workers->sync);
+}
+
+
+/* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
+bool fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph)
+{
+    if (!fvm_port_sync_try_lock(workers->sync))
+    {
+        return false;
+    }
+    enqueue_graph_locked(workers, graph);
     fvm_port_sync_unlock(workers->sync);
     return true;
+}
+
+
+/* [GC:] EN/RU: See workers.hpp. / См. workers.hpp. */
+void fvm_gc_workers_trace_wait(FVM_GCWorkers *workers, FVM_GCGraph *graph)
+{
+    fvm_port_sync_lock(workers->sync);
+    enqueue_graph_locked(workers, graph);
+    while (!graph->done)
+    {
+        fvm_port_sync_wait(workers->sync);
+    }
+    fvm_port_sync_unlock(workers->sync);
 }
 
 

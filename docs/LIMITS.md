@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3186 · GC.** Explicit capture includes wide rows without the automatic per-turn entry limit. Eligible exact full marking and table preparation run on the native trace lane; weak/sampler/debugger and arbitrary callback cases retain owner validation. No total memory/time limit on explicit capture.
+
 **0.3184 · 3D regression.** The [generated model check](../flashVM/tests/model_preview_generated.inc) alternates two embedded GLB/glTF variants for eight rounds under a 128 MiB explicit native import budget; input fixture files are at most 32 MiB each. It checks mesh, two motion tables, revision and GC object/string counts, not display timing, process RSS or video memory.
 
 **0.3183 · GC.** [Explicit collection](../flashVM/doc/GC_MODES.md) requires native worker startup and a retirement batch (OUT_OF_MEMORY on failure, no owner-side freeing fallback). It waits on its own FIFO completion receipt. Live-edge validation, finalizers and arbitrary resource callbacks are owner-affine; teardown of still-live objects is unchanged.

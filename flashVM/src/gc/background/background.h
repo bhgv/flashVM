@@ -33,6 +33,8 @@ typedef struct FVM_GCBackgroundStats
     unsigned long submitted;  /* Snapshots queued for native tracing. */
     unsigned long completed;  /* Snapshot results committed by this owner. */
     unsigned long exact;      /* Exact results installed without owner-side marking. */
+    unsigned long manual_traces; /* Complete explicit snapshots traced on the worker. */
+    unsigned long manual_exact;  /* Explicit results installed without owner-side marking. */
     unsigned long detached;   /* Objects handed to the native retirement queue. */
     unsigned long released;   /* Physical object frees across the attached runtime. */
     unsigned long versioned_roots; /* Published root versions, with no owner traversal of their values. */

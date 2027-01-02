@@ -251,6 +251,10 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
         catch (const std::bad_alloc &)
         {
             graph.exact = false;
+            if (graph.full)
+            {
+                graph.result = FVM_OUT_OF_MEMORY;
+            }
         }
         graph.string_marks.swap(string_live);
     }

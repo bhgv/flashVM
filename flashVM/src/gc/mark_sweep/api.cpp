@@ -5,6 +5,7 @@
 #include "../../core/runtime.hpp"
 #include "collect.hpp"
 #include "../background/workers.hpp"
+#include "../background/accept.hpp"
 #include <new>
 #include "flashvm/gc.h"
 #include <climits>
@@ -117,10 +118,10 @@ FVM_Result fvm_gc_object_count(FVM_Context *context, unsigned long *count)
 }
 
 
-/* [GC:] EN: Validate the live heap on its owner and await the native
- * retirement receipt. Explicit calls do not move physical frees to the owner.
- * RU: Проверить живую кучу у владельца и дождаться сигнала нативного потока.
- * Явный вызов не переносит физическое освобождение к владельцу. */
+/* [GC:] EN: Trace a complete snapshot when eligible; only owner-affine
+ * callbacks and bookkeeping need live validation. Await native retirement.
+ * RU: Обойти полный допустимый снимок; проверять живую кучу только для
+ * колбэков и учёта владельца. Дождаться нативного освобождения. */
 FVM_Result fvm_gc_collect(FVM_Context *context, unsigned long *reclaimed)
 {
     if (!context || context->gc_collecting || context->gc_native_depth)
@@ -146,12 +147,7 @@ FVM_Result fvm_gc_collect(FVM_Context *context, unsigned long *reclaimed)
         return FVM_OUT_OF_MEMORY;
     }
     fvm_gc_background_cancel(context);
-    const FVM_Result result = fvm_gc_run(context, 0, batch, reclaimed);
-    FVM_GCRetirement *prior = background.retirement;
-    background.retirement = 0;
-    background.stats.detached += static_cast<unsigned long>(batch->objects.size());
-    fvm_gc_workers_retire_wait(background.workers, prior, batch);
-    return result;
+    return fvm_gc_commit_manual(context, batch, reclaimed);
 }
 
 

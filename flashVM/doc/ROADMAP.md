@@ -8,6 +8,36 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3186 · Manual snapshot trace / Ручной обход снимка
+
+[GC](GC_BACKGROUND.md#manual-snapshot-trace-03186) submits a complete explicit
+snapshot to the native tracing lane and waits on its own condition. Wide
+unversioned rows are copied rather than omitted. Eligible exact results
+install worker-built object/string tables without owner marking, including
+with automatic mode suspended; the separate retirement lane acknowledges
+physical frees. Arbitrary callbacks, weak observers, sampler and debugger
+bookkeeping retain owner-side validation. Allocation failure before
+acceptance does not change the live heap. Linux x64, CMake 3.10.3: 61
+targeted GC, timer and native nested x64 tests passed; the independent
+AVM2 timer fixture was skipped. [Regression](../tests/gc_explicit_retirement.cpp)
+covers wide rows, cyclic garbage, interior strings, sparse identities,
+and owner/worker separation. A contention-sensitive safe-point test now
+waits for submission rather than assuming a first-attempt try-lock succeeds.
+
+[GC](GC_BACKGROUND.ru.md#ручной-обход-снимка-03186) передаёт полный ручной
+снимок в нативный поток трассировки и ждёт сигнал по условной переменной.
+Широкие неверсионированные записи копируются полностью. Допустимый точный
+результат устанавливает подготовленные потоком таблицы объектов и строк
+без маркировки владельцем, включая приостановленный режим автоматики;
+отдельный поток освобождения подтверждает фактическое удаление. Колбэки,
+слабые наблюдатели, сэмплер и отладчик сохраняют проверку владельцем. Отказ
+выделения до приёмки не меняет живую кучу. Linux x64, CMake 3.10.3:
+61 проверка GC, таймеров и вложенных вызовов x64 прошла; независимый
+тест таймера AVM2 пропущен. [Регрессия](../tests/gc_explicit_retirement.cpp)
+проверяет широкие записи, циклы, внутренний адрес строки, разреженные
+идентификаторы и разделение потоков. Тест безопасной точки учитывает
+возможный отказ первой неблокирующей попытки отправки.
+
 ## v0.3184 · Penguin and repeated rig import / Пингвин и повторный импорт
 
 [Models](../../ide/as3/models/README.md#penguin-03184) add an original upright

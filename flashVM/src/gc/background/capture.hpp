@@ -7,6 +7,11 @@
 #include "work.hpp"
 
 
+/* [GC:] EN: Allocate a snapshot retaining the immutable directory prefixes.
+ * RU: Выделить снимок с удерживаемыми версиями каталогов. */
+FVM_GCGraph *fvm_gc_create_snapshot(FVM_Context *context, bool exact);
+
+
 /* [GC:] EN: Copy one slice from context into the unpublished graph. Finish by
  * copying active roots, or set more when another owner turn is required.
  * RU: Скопировать порцию из context в неопубликованный graph. В конце скопировать

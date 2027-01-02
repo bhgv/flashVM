@@ -10,9 +10,10 @@ At the threshold, AVM1, JIT and player safe points schedule
 [`fvm_gc_step`](../include/flashvm/gc.h#L116) checks the threshold and performs
 a synchronous pass when due. It reports the objects collected by that call.
 Full GC (also when suspended) waits for its own native retirement receipt;
-current-edge validation and arbitrary callbacks remain on the owner.
+eligible complete snapshots are traced on the native worker; arbitrary callbacks
+and special live-edge validation remain on the owner.
 If worker startup or batch allocation fails, it returns OUT_OF_MEMORY.
-[Manual retirement](GC_BACKGROUND.md#manual-retirement-03183).
+[Manual trace](GC_BACKGROUND.md#manual-snapshot-trace-03186).
 Objects and buffers in traced-string mode count as allocations. The same
 threshold is also checked against a separate possible object-reference loss
 counter; neither counter is a time-based interval.

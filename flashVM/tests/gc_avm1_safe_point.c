@@ -43,6 +43,19 @@ static int exercise(FVM_ExecutionMode mode)
         return 0;
     }
     fvm_gc_background_stats(context, &stats);
+    /* [GC:] EN: Submission uses try-lock; worker startup can briefly hold
+     * the queue. Retry only until admitted, not until the result is accepted.
+     * RU: Отправка неблокирующая; запуск потока может занять очередь.
+     * Повторять до отправки, не до принятия результата. */
+    for (turn = 0; turn < 3000 && stats.pending && !stats.submitted; ++turn)
+    {
+        fvm_port_thread_sleep_us(1000);
+        if (fvm_avm1_execute(context, end_action, sizeof(end_action)) != FVM_OK)
+        {
+            return 0;
+        }
+        fvm_gc_background_stats(context, &stats);
+    }
     if (stats.submitted != 1 || stats.completed || stats.workers != 2 || !stats.pending ||
         fvm_gc_object_count(context, &count) != FVM_OK || count != 106)
     {

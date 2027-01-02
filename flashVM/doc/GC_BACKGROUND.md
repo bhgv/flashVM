@@ -8,6 +8,26 @@ objects and cycles in a copied graph. The retirement thread frees object
 storage and traced string buffers after their owner detaches them. Contexts
 on the same runtime submit independent jobs to the two queues.
 
+## Manual snapshot trace (0.3186)
+
+For an explicit full pass, the idle owner retains immutable heap and string
+pages and captures other references, including rows too wide for an automatic
+slice. The complete graph goes to the existing native trace lane. The
+requester waits on the condition only; other owners and automatic submissions
+do not wait for global quiescence. Where there are no weak observers,
+sampling, debugger allocations or unreachable owner-affine callbacks, the
+trace lane builds the replacement tables. The requester installs them
+without marking the live graph, then awaits its retirement receipt.
+Capture/trace allocation failure leaves the live heap intact; debt remains
+for retry. An ineligible context or result still uses the owner-side
+validation and callback path. Explicit capture is not bounded in total time
+or memory; unversioned references are still copied on the owner.
+
+[Regression](../tests/gc_explicit_retirement.cpp): suspended automatic mode,
+mixed callbacks, wide unversioned rows, cycles, preserved interior string
+views and physical retirement. The private manual trace/exact counters are
+separate from automatic submissions and completions.
+
 ## Manual retirement (0.3183)
 
 The explicit [full GC](GC_MODES.md) path still marks the current heap on

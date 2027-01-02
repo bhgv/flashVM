@@ -46,8 +46,8 @@ FVM_API FVM_Result fvm_gc_mode(FVM_Context *, int mode);
 
 /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
 FVM_API FVM_Result fvm_gc_state(FVM_Context *, int *mode);
-/* EN: Explicit full GC; counts optional. Await native retirement; owner marks and runs callbacks. */
-/* RU: Полная сборка ждёт нативного освобождения; владелец помечает и вызывает колбэки. */
+/* EN: Explicit full GC; counts optional. Await native tracing/retirement when eligible; callbacks and special validation on owner. */
+/* RU: Полная сборка ждёт нативного освобождения; допустимый обход в фоне, колбэки и особая проверка у владельца. */
 
 
 /* [GC:] Описываем или используем состояние сборщика и его активные корни. */

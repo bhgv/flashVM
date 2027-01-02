@@ -30,6 +30,11 @@ void fvm_gc_workers_destroy(FVM_GCWorkers *workers);
 bool fvm_gc_workers_submit(FVM_GCWorkers *workers, FVM_GCGraph *graph);
 
 
+/* [GC:] EN: Queue an explicit complete snapshot and await its trace receipt.
+ * RU: Передать полный ручной снимок и дождаться сигнала об обходе. */
+void fvm_gc_workers_trace_wait(FVM_GCWorkers *workers, FVM_GCGraph *graph);
+
+
 /* [GC:] EN: Poll graph without waiting. Return zero while tracing, one for a
  * published result, or minus one if the caller should retry after contention.
  * RU: Проверить graph без ожидания. Ноль во время обхода, единица для готового

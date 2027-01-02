@@ -3,13 +3,16 @@
  * RU: Проверить физическое освобождение при ручном GC из нативного владельца.
  */
 #include "../src/core/runtime.hpp"
+#include "../src/gc/common/edges.hpp"
 #include "../ports/thread_port.h"
 #include "../ports/channel_sync.h"
 #include "flashvm/gc.h"
+#include "flashvm/gc_roots.h"
 #include "flashvm/userdata.h"
 #include <new>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #define CHECK(condition) do { if (!(condition)) { std::fprintf(stderr, "Explicit GC line %d: %s\n", __LINE__, #condition); std::exit(EXIT_FAILURE); } } while (0)
 
@@ -78,6 +81,64 @@ static void release_on_owner(void *data)
     ++callbacks;
 }
 
+/* [GC:] EN: An explicit complete trace includes a deliberately unversioned
+ * wide row, a sparse heap prefix, a cycle and a retained interior string view.
+ * RU: Полный ручной обход включает широкую неверсионированную запись,
+ * разреженный префикс кучи, цикл и внутреннее представление строки. */
+static void exact_trace(FVM_Context *context)
+{
+    FVM_Object *wide = 0, *child = 0, *a = 0, *b = 0;
+    CHECK(fvm_object_create(context, &wide) == FVM_OK);
+    CHECK(fvm_object_create(context, &child) == FVM_OK);
+    CHECK(fvm_object_create(context, &a) == FVM_OK);
+    CHECK(fvm_object_create(context, &b) == FVM_OK);
+    CHECK(fvm_gc_pin(context, wide) == FVM_OK);
+    for (size_t i = 0; i <= FVM_GC_CAPTURE_ENTRY_LIMIT; ++i)
+    {
+        wide->implemented_interfaces.push_back(child);
+    }
+    CHECK(fvm_gc_edge_entries(wide, true) > FVM_GC_CAPTURE_ENTRY_LIMIT);
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = a;
+    CHECK(fvm_object_set(context, b, "link", &value) == FVM_OK);
+    value.object = b;
+    CHECK(fvm_object_set(context, a, "link", &value) == FVM_OK);
+    const unsigned short units[] = {'x', 'y', 'z'};
+    CHECK(fvm_value_string_utf16(context, units, 3, &value) == FVM_OK);
+    const char *retained = value.string;
+    FVM_GCRootScope *roots = 0;
+    CHECK(fvm_gc_roots_begin(context, &roots) == FVM_OK);
+    FVM_Value interior;
+    CHECK(fvm_value_string_bytes(&interior, retained + 1, 2) == FVM_OK);
+    CHECK(fvm_gc_roots_add(roots, &interior) == FVM_OK);
+    fvm_value_number(&value, 42);
+    CHECK(fvm_object_set(context, child, "marker", &value) == FVM_OK);
+    CHECK(fvm_value_string_utf16(context, units, 3, &value) == FVM_OK);
+    string_watch = value.string;
+    object_watch = a;
+    FVM_GCBackgroundStats before, after;
+    fvm_gc_background_stats(context, &before);
+    unsigned long freed = 0;
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && freed == 2);
+    fvm_gc_background_stats(context, &after);
+    CHECK(after.manual_traces == before.manual_traces + 1);
+    CHECK(after.manual_exact == before.manual_exact + 1);
+    CHECK(after.omitted_rows == before.omitted_rows);
+    CHECK(after.validation_passes == before.validation_passes);
+    CHECK(object_freed == 3 && string_freed == 2);
+    CHECK(fvm_object_get(context, child, "marker", &value) == FVM_OK && value.number == 42);
+    CHECK(interior.string == retained + 1 && !std::memcmp(interior.string, "yz", 2));
+    fvm_gc_roots_end(roots);
+    CHECK(fvm_gc_unpin(context, wide) == FVM_OK);
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && freed == 2);
+    fvm_gc_background_stats(context, &after);
+    CHECK(after.manual_exact == before.manual_exact + 2);
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && !freed);
+}
+
+
 /* [GC:] EN: Exercise manual full collection while automatic GC is suspended.
  * RU: Проверить полную ручную сборку при приостановленном автоматическом GC. */
 static void collect(void *start)
@@ -120,6 +181,7 @@ static void collect(void *start)
     fvm_gc_background_stats(context, &after);
     CHECK(after.workers == 2 && after.detached == 2 && after.released == 2);
     CHECK(!after.submitted && !after.completed && !after.pending);
+    CHECK(after.manual_traces == 1 && !after.manual_exact);
     CHECK(object_freed == 1 && string_freed == 1 && callbacks == 1);
     CHECK(!object_watch && !string_watch);
     FVM_GCStringStats strings;
@@ -134,6 +196,7 @@ static void collect(void *start)
     CHECK(object_freed == 2 && after.detached == 3 && after.released == 3);
     int mode = 0;
     CHECK(fvm_gc_state(context, &mode) == FVM_OK && mode == FVM_GC_SUSPENDED);
+    exact_trace(context);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 }

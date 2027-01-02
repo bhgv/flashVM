@@ -311,36 +311,13 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
              * owner-side cleanup. / Для них нужна обработка у владельца. */
             const bool exact = frame && !context->gc_weak_objects && !context->avm2_sampler &&
                 context->crash.blocks.empty();
-            background.graph = new FVM_GCGraph(context->objects.size(),
-                context->objects.empty() ? 0 : context->objects.back()->gc_slot,
-                context->gc_strings_traced ? context->strings.size() : 0, context->gc_allocations, exact);
+            background.graph = fvm_gc_create_snapshot(context, exact);
             background.frame = exact ? frame : 0;
-            background.graph->urgent = urgent;
             FVM_GCGraph &graph = *background.graph;
-            graph.lost = background.loss_debt;
+            graph.urgent = urgent;
             graph.remark_depth = background.remark_depth;
             graph.remark_slots.swap(background.remark_slots);
             background.remark_depth = 0;
-            graph.pins = background.pins;
-            if (context->object_pages.size() == graph.count)
-            {
-                FVM_GCHeapPages prefix(context->object_pages);
-                graph.object_pages.swap(prefix);
-            }
-            if (graph.string_count)
-            {
-                graph.string_origin = reinterpret_cast<size_t>(context->strings[0].data);
-                if (context->string_pages.size() == graph.string_count)
-                {
-                    FVM_GCStringPages prefix(context->string_pages);
-                    graph.string_pages.swap(prefix);
-                }
-                else
-                {
-                    graph.ranges.reserve(graph.string_count);
-                }
-            }
-            background.graph->ends.reserve(background.graph->count);
             background.retry_requested = false;
         }
         FVM_GCGraph &graph = *background.graph;

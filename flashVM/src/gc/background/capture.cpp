@@ -7,6 +7,38 @@
 #include "../common/edges.hpp"
 #include "../common/leaf_release.hpp"
 #include "../../core/runtime.hpp"
+#include <memory>
+
+
+/* [GC:] EN/RU: See capture.hpp. / См. capture.hpp. */
+FVM_GCGraph *fvm_gc_create_snapshot(FVM_Context *context, bool exact)
+{
+    std::auto_ptr<FVM_GCGraph> graph(new FVM_GCGraph(context->objects.size(),
+        context->objects.empty() ? 0 : context->objects.back()->gc_slot,
+        context->gc_strings_traced ? context->strings.size() : 0, context->gc_allocations, exact));
+    graph->lost = context->gc_background.loss_debt;
+    graph->pins = context->gc_background.pins;
+    if (context->object_pages.size() == graph->count)
+    {
+        FVM_GCHeapPages prefix(context->object_pages);
+        graph->object_pages.swap(prefix);
+    }
+    if (graph->string_count)
+    {
+        graph->string_origin = reinterpret_cast<size_t>(context->strings[0].data);
+        if (context->string_pages.size() == graph->string_count)
+        {
+            FVM_GCStringPages prefix(context->string_pages);
+            graph->string_pages.swap(prefix);
+        }
+        else
+        {
+            graph->ranges.reserve(graph->string_count);
+        }
+    }
+    graph->ends.reserve(graph->count);
+    return graph.release();
+}
 
 
 /* [GC:] EN: Adapt one owner traversal to a copied root or adjacency vector.
@@ -114,7 +146,7 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
         FVM_Object *object = context->objects[i];
         copy.row = i;
         const size_t entries = fvm_gc_edge_entries(object, true);
-        if (entries > FVM_GC_CAPTURE_ENTRY_LIMIT)
+        if (!graph.full && entries > FVM_GC_CAPTURE_ENTRY_LIMIT)
         {
             /* [GC:] Missing edges can only add candidates. The owner checks all
              * retained objects again before detaching anything.
@@ -125,11 +157,14 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
         }
         else
         {
-            if (entries > entries_left)
+            if (!graph.full && entries > entries_left)
             {
                 break;
             }
-            entries_left -= entries;
+            if (!graph.full)
+            {
+                entries_left -= entries;
+            }
             fvm_gc_visit_edges(object, visitor);
         }
         if (copy_heap)
