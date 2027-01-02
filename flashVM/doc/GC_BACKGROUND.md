@@ -66,6 +66,14 @@ loss. Native/raw AVM1 frames, text-only loss and the candidate collector
 itself are separate outstanding work. [Activation roots](../src/avm2/activation_roots.inc)
 · [Regression](../tests/gc_root_loss.cpp).
 
+**AVM1 register overwrite (0.3162).** The persistent bank's scalar and string
+stores, interpreted StoreRegister/exception writes, Function2 preloads and
+parameter aliases and JIT register/exception writes use one possible-loss
+barrier at mutation. Repeating the same object or replacing a scalar creates
+no debt; failed string adoption leaves the old root unchanged. Raw frame
+unlink and external native writes remain open along with independent
+candidate processing. [Regression](../tests/gc_root_loss.cpp).
+
 The owner publishes a stable prefix of heap handles and slot identities by
 retaining one descriptor page. The tracing worker materializes its tables
 from the prefix. Allocations append records, rollback restores the old prefix

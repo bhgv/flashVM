@@ -1,5 +1,6 @@
 /* FlashVM: retained context-global value slots shared by interpreted and generated code. */
 #include "support.hpp"
+#include "../register_loss.hpp"
 #include "execution_roots.h"
 #include "flashvm/standard.h"
 
@@ -25,7 +26,7 @@ fvm_exec_global_register(FVM_Context *c, int write, unsigned int index, const FV
     if (input->type != FVM_VALUE_STRING)
     { /* Scalar/object copies invoke no callbacks or allocation between publication and output. */
         FVM_Value value = *input;
-        c->avm1_global_registers[index] = value;
+        fvm_avm1_register_store(c, c->avm1_global_registers[index], value);
         *out = value;
         return FVM_OK;
     }
@@ -44,7 +45,7 @@ fvm_exec_global_register(FVM_Context *c, int write, unsigned int index, const FV
             }
             roots.values[FVM_GLOBAL_REGISTER_INPUT_ROOT].metatable = input->metatable;
         }
-        c->avm1_global_registers[index] = roots.values[FVM_GLOBAL_REGISTER_INPUT_ROOT];
+        fvm_avm1_register_store(c, c->avm1_global_registers[index], roots.values[FVM_GLOBAL_REGISTER_INPUT_ROOT]);
         *out = roots.values[FVM_GLOBAL_REGISTER_INPUT_ROOT];
         return FVM_OK;
     }

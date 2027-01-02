@@ -8,6 +8,43 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3162 · AVM1 register overwrite / Перезапись регистров AVM1
+
+Persistent AVM1 register writes (including adopted strings), interpreter
+StoreRegister and catch-register writes, Function2 preloads/parameter aliases
+and native JIT stores now share an owner-only possible-object-loss barrier.
+Rewriting the same reference or a scalar adds no debt. A real AVM1 block
+regression verifies the exact overwrite count with actual interpreter and
+native entries, in addition to the persistent register service. Discarding
+raw AVM1 operand/local banks at frame exit and writes by arbitrary external
+native callbacks still require accounting; the barrier is not a new
+concurrent candidate collector.
+
+The repeated viewer GC threshold additionally passed three JIT reloads of
+woman-high (109728 triangles, 27691211 SMD bytes) with an independent X wave
+clip. After full collections the playback checkpoints retained 13188–13201
+managed objects and 27728027–27728082 managed string bytes. Load times were
+22432/23630/10160 ms; 24/20/16 changed viewport samples over approximately two
+seconds each. CPU/dummy-SDL observations, not physical GPU throughput.
+
+Записи постоянных регистров AVM1 (включая принятие строк), StoreRegister и
+регистры обработчиков исключений интерпретатора, предзагрузка и параметры
+Function2 и записи машинного JIT используют общий барьер возможной потери
+объектной ссылки у владельца. Повтор ссылки и запись скаляра не добавляют
+долг. Тест исполняет настоящий AVM1-блок в интерпретаторе и машинном коде,
+проверяя точное число перезаписей, и отдельно сервис постоянных регистров.
+Снятие сырых корней операндов/регистров при выходе из AVM1-кадра и произвольные
+записи внешнего нативного callback ещё требуют учёта; это не реализация
+нового параллельного сборщика кандидатов.
+
+Парная проверка также выдержала три последовательные загрузки woman-high
+(109728 треугольников, SMD 27691211 байт) в JIT с независимым клипом X wave.
+После полных проходов осталось 13188–13201 объект и 27728027–27728082 байта
+учтённых строк. Загрузки 22432/23630/10160 мс; 24/20/16 изменений области
+за приблизительно две секунды. CPU/dummy-SDL тест, не скорость физического GPU.
+
+[GC / Сборка](GC_BACKGROUND.ru.md) · [AVM1/AVM2 regression](../tests/gc_root_loss.cpp) · [Viewer probe](../../ide/as3/FILE_DIALOG.ru.md)
+
 ## v0.3161 · Crash revision bridge and repeated viewer GC / Ревизия аварий и GC просмотрщика
 
 AVM2 now admits the registered `crashReportRevision()` terminal method. The

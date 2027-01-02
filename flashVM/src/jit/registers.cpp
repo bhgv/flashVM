@@ -1,5 +1,6 @@
 /* FlashVM: native access to prepared Function2/private and persistent loaded global registers. */
 #include "internal.hpp"
+#include "../avm1/register_loss.hpp"
 #include "../avm1/operand_stack.hpp"
 
 
@@ -56,7 +57,7 @@ FVM_Result fvm_jit_store_register(FVM_JitInvocation *s, unsigned int index)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        s->frame->registers[index] = s->stack->back();
+        fvm_avm1_register_store(s->context, s->frame->registers[index], s->stack->back());
     }
     else if (!s->context->swf_loaded)
     {

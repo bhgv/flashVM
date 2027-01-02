@@ -1,4 +1,5 @@
 #include "../core/instruction_profile.h"
+#include "register_loss.hpp"
 #include "checkpoint_internal.hpp"
 #include "flashvm/multimedia.h" /* Route StopSounds through context audio output state. */
 #include "../core/crash_internal.hpp"
@@ -718,7 +719,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                         }
                         else if (record.reg < registers.size())
                         {
-                            registers[record.reg] = saved[FVM_AVM1_TRY_THROWN_ROOT];
+                            fvm_avm1_register_store(c, registers[record.reg], saved[FVM_AVM1_TRY_THROWN_ROOT]);
                         }
                         else if (!c->swf_loaded)
                         {
@@ -885,7 +886,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                 }
                 else if (reg < registers.size())
                 {
-                    registers[reg] = stack.back();
+                    fvm_avm1_register_store(c, registers[reg], stack.back());
                 }
                 else if (!c->swf_loaded)
                 {

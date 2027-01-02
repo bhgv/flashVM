@@ -7,6 +7,8 @@
 #include "../src/gc/common/value_buffer.hpp"
 #include "../ports/thread_port.h"
 #include "flashvm/gc.h"
+#include "flashvm/avm1.h"
+#include "flashvm/execution.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
 #include "flashvm/gc_roots.h"
@@ -143,6 +145,54 @@ static void check_activation(FVM_Runtime *runtime, FVM_ExecutionMode mode)
 }
 
 
+/* EN: Exercise AVM1 persistent and private register overwrite in real modes.
+ * Identical references and scalar writes do not create possible-death debt.
+ * RU: Проверить перезапись постоянных и локальных регистров AVM1 в обоих
+ * движках. Повтор той же ссылки и запись скаляров не создают долг. */
+static void check_avm1_registers(FVM_Runtime *runtime, FVM_ExecutionMode mode)
+{
+    FVM_Context *context = 0;
+    CHECK(fvm_context_create(runtime, &context) == FVM_OK);
+    CHECK(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
+    CHECK(fvm_execution_set_mode(context, mode, 0) == FVM_OK);
+    const FVM_Value a = object(context);
+    FVM_Value number, out;
+    fvm_value_number(&number, 7);
+    CHECK(fvm_set_global(context, "r", &a) == FVM_OK);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    CHECK(fvm_exec_global_register(context, 1, 1, &a, &out) == FVM_OK);
+    CHECK(fvm_exec_global_register(context, 1, 1, &a, &out) == FVM_OK);
+    CHECK(context->gc_background.loss_debt == 0);
+    CHECK(fvm_exec_global_register(context, 1, 1, &number, &out) == FVM_OK);
+    CHECK(fvm_exec_global_register(context, 1, 1, &number, &out) == FVM_OK);
+    CHECK(context->gc_background.loss_debt == 1);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    /* Push "r", GetVariable, StoreRegister 1, Pop; repeat the same reference. */
+    const unsigned char same[] = {0x96,3,0,0,'r',0,0x1c,0x87,1,0,1,0x17,
+        0x96,3,0,0,'r',0,0x1c,0x87,1,0,1,0x17,0};
+    /* Replace that register with a primitive: precisely one lost reference. */
+    const unsigned char replace[] = {0x96,3,0,0,'r',0,0x1c,0x87,1,0,1,0x17,
+        0x96,5,0,7,9,0,0,0,0x87,1,0,1,0x17,0};
+    FVM_ExecutionStats before, after;
+    before.struct_size = after.struct_size = sizeof(before);
+    CHECK(fvm_execution_get_stats(context, &before) == FVM_OK);
+    CHECK(fvm_avm1_execute(context, same, sizeof(same)) == FVM_OK);
+    CHECK(context->gc_background.loss_debt == 0);
+    CHECK(fvm_avm1_execute(context, replace, sizeof(replace)) == FVM_OK);
+    CHECK(context->gc_background.loss_debt == 1);
+    CHECK(fvm_execution_get_stats(context, &after) == FVM_OK);
+    if (mode == FVM_EXECUTION_JIT)
+    {
+        CHECK(after.native_entries > before.native_entries && after.fallbacks == before.fallbacks);
+    }
+    else
+    {
+        CHECK(after.interpreter_entries > before.interpreter_entries && after.native_entries == before.native_entries);
+    }
+    fvm_context_destroy(context);
+}
+
+
 /* EN: Create one unreachable cycle and two independent values, then remove
  * only their roots while allocations are zero. Observe automatic worker GC.
  * RU: Создать недостижимый цикл и два независимых значения, снять только
@@ -208,9 +258,11 @@ int main()
     CHECK(before.submitted == after.submitted && before.completed == after.completed);
     fvm_context_destroy(context);
     check_activation(runtime, FVM_EXECUTION_INTERPRETER);
+    check_avm1_registers(runtime, FVM_EXECUTION_INTERPRETER);
     if (fvm_jit_available())
     {
         check_activation(runtime, FVM_EXECUTION_JIT);
+        check_avm1_registers(runtime, FVM_EXECUTION_JIT);
     }
     fvm_runtime_destroy(runtime);
     puts("PASS root and dense-buffer loss, cycle reclamation and clean owner turns");

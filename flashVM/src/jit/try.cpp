@@ -1,5 +1,6 @@
 /* FlashVM: native structured exception handling over shared rooted execution state. */
 #include "internal.hpp"
+#include "../avm1/register_loss.hpp"
 #include "../core/this_cell.hpp"
 #include "try_constants.h"
 #include "../avm1/try_record.hpp"
@@ -88,7 +89,7 @@ FVM_Result fvm_jit_try(FVM_JitInvocation *s, unsigned int index)
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
-                s->frame->registers[record.reg] = saved.values[FVM_AVM1_TRY_THROWN_ROOT];
+                fvm_avm1_register_store(c, s->frame->registers[record.reg], saved.values[FVM_AVM1_TRY_THROWN_ROOT]);
             }
             else if (!c->swf_loaded)
             {

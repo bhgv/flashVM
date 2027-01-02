@@ -1,5 +1,6 @@
 /* FlashVM: version-aware script activation preparation for interpreted and generated bodies. */
 #include "../encoding_constants.h"
+#include "../register_loss.hpp"
 #include "script_call.hpp"
 #include "../target_scope.hpp"
 #include "support.hpp"
@@ -346,7 +347,7 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
             {
                 if (fn.parameter_registers[i] < execution.registers.size())
                 {
-                    execution.registers[fn.parameter_registers[i]] = value;
+                    fvm_avm1_register_store(c, execution.registers[fn.parameter_registers[i]], value);
                 }
                 continue;
             }
@@ -449,7 +450,7 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
                     }
                     if (slot < execution.registers.size())
                     {
-                        execution.registers[slot] = common[i];
+                        fvm_avm1_register_store(c, execution.registers[slot], common[i]);
                     }
                     ++slot;
                 }
