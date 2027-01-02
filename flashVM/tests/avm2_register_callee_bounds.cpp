@@ -10,8 +10,10 @@
 #include "../src/avm2/vector_value.hpp"
 #include "../src/avm2/register_jit/register_checkpoint.hpp"
 #include "../src/core/object_root_scope.hpp"
+#include "../src/gc/background/interactive.h"
 #include "../src/jit/mode_internal.hpp"
 #include "flashvm/source_debug.h"
+#include "flashvm/crash.h"
 #include "flashvm/raster.h"
 #include <fstream>
 #include <iterator>

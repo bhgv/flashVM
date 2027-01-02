@@ -380,6 +380,20 @@ static void pressure(Probe *probe)
     fill(context);
     fill(context);
     REQUIRE(!fvm_gc_background_slice_allowed(context));
+    {
+        const double capture = fvm_gc_background_capture_ms(context);
+        const double commit = fvm_gc_background_accept_ms(context);
+        const int previous = fvm_gc_background_set_input(context, 1);
+        for (turn = 0; turn < 64; ++turn)
+        {
+            REQUIRE(fvm_gc_background_slice_allowed(context));
+            REQUIRE(fvm_gc_background_activation(context, &turn) == FVM_OK);
+            REQUIRE(fvm_gc_background_interactive(context, NULL) == FVM_OK);
+        }
+        REQUIRE(fvm_gc_background_capture_ms(context) == capture);
+        REQUIRE(fvm_gc_background_accept_ms(context) == commit);
+        REQUIRE(fvm_gc_background_set_input(context, previous));
+    }
     accept_first(context, 1, &stats);
     REQUIRE(stats.completed == 1 && stats.detached == 320 && !stats.pending);
     for (turn = 0; turn < 3000 && stats.completed == 1; ++turn)

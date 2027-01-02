@@ -107,6 +107,7 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
     const size_t first = graph.ends.size();
     const size_t left = graph.count - first;
     const size_t end = first + (left < FVM_GC_CAPTURE_ROW_LIMIT ? left : FVM_GC_CAPTURE_ROW_LIMIT);
+    const bool copy_heap = graph.object_pages.size() != graph.count;
     size_t entries_left = FVM_GC_CAPTURE_ENTRY_LIMIT;
     for (size_t i = first; i < end; ++i)
     {
@@ -131,11 +132,14 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
             entries_left -= entries;
             fvm_gc_visit_edges(object, visitor);
         }
-        if (graph.last_identity != graph.count - 1)
+        if (copy_heap)
         {
-            graph.identities.push_back(object->gc_slot);
+            if (graph.last_identity != graph.count - 1)
+            {
+                graph.identities.push_back(object->gc_slot);
+            }
+            graph.heap.push_back(object);
         }
-        graph.heap.push_back(object);
         if (graph.exact)
         {
             graph.callbacks.push_back(!fvm_gc_leaf_release(*object) || (object->metatable && !object->finalized));

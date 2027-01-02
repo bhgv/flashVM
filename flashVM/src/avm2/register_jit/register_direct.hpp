@@ -56,6 +56,25 @@ struct RegisterDirectSite
 };
 
 
+/* EN: Find a terminal return, optionally preceded by Boolean conversion.
+ * Return zero when the call has an ordinary continuation.
+ * RU: Найти конечный возврат, допускающий предварительное приведение к Boolean.
+ * Вернуть ноль при обычном продолжении вызова. */
+inline size_t call_return_pc(const Instruction *code, size_t next, size_t length)
+{
+    if (next + 2 < length || code[length - 1].opcode != ReturnValue)
+    {
+        return 0;
+    }
+    if (next == length - 1 ||
+        (next + 2 == length && code[next].opcode == Coerce && code[next].index == BooleanType))
+    {
+        return length - 1;
+    }
+    return 0;
+}
+
+
 /* EN: Pointer-free descriptor copied from the owning method after its guards pass.
  * RU: Описание без указателей для машинной функции данного метода. */
 struct RegisterDrawLeaf
@@ -106,6 +125,10 @@ struct RegisterDrawOutput
     double arguments[FVM_GRAPHICS_NUMERIC_SLOTS]; /* Native parameter order. */
     double locals[FVM_DRAW_SAVED]; /* Last value of each written local. */
 };
+
+/* [GC:] EN: Enter the ordinary receiver scope directly during native input.
+ * RU: При нативном вводе перенести получателя прямо в область видимости. */
+FVM_Result enter_register_scope(FVM_JitInvocation *frame, unsigned int unused);
 
 
 /* EN: Arithmetic prefix and its consumer share one native entry. The scalar

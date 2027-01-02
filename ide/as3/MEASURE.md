@@ -2205,6 +2205,24 @@ The final source tree passed another 3,660 switches with the same SWF. This seri
 | Stack | 7.538 | 20.014 | 0.435 | 25.227 | 0.947× |
 | Register | 7.304 | 19.855 | 0.439 | 91.261 | 0.977× |
 
+## v0.3138 · GC during native input and x64 method entry
+
+The [source-tab replay](../tests/check_as3_source_tabs.py) alternated `/Entry.as3` (151 lines) and `/tools/scale.as3` (one line) on Linux x64 Release with software SDL. Both players used the same IDE SWF and DisVM with `NO_MEDIA` and STEPcode disabled. A is v0.3134. B adds the immutable heap directory, input-scoped GC scheduling and the x64 changes in this release. The A B B A series checks 14,640 switches, including the bitmap and the long tab's breakpoint gutter. After warmup, each build and mode contributes 2,412 observations, evenly divided between the two directions.
+
+The v0.3134 sample at 142.404 ms spent 124.744 ms capturing a GC snapshot inside MouseDown. Allocation pressure had enabled a script checkpoint to do that work. During native input, automatic collection now yields until the player returns to its outer loop. The GC thread expands the published object-address and identity pages. Owner work between input turns still includes unpublished references and conservative acceptance paths.
+
+The register compiler combines the initial `GetLocal(this)` and `PushScope` in eligible input methods. The ordinary IDE uses passive crash frames even without active breakpoints. The native entry records both locations for the same source, and active debugger observers retain individual steps. The warm replay exercises 36 register regions per MouseDown compared to 18 in A, with zero new method compilations.
+
+| Mode | A median, ms | B median, ms | A p95, ms | B p95, ms | B MouseDown CPU median, ms | B interpreter / mode |
+|---|---:|---:|---:|---:|---:|---:|
+| Interpreter | 7.384 | 8.474 | 30.725 | 26.269 | 0.447 | 1.000× |
+| Stack | 7.499 | 8.699 | 30.145 | 25.136 | 0.475 | 0.974× |
+| Register x64 | 7.619 | 8.818 | 30.392 | 26.717 | 0.490 | 0.961× |
+
+A records capture in 11 warm MouseDown events and acceptance in nine. B records zero for both timers inside all 7,236 warm MouseDown events. The outer player-loop timers still reached 104.897 ms for capture and 129.920 ms for acceptance. The longest B MouseDown was 416.506 ms with 115.946 ms of thread CPU and 36 involuntary context switches. Both GC timers were zero within that event.
+
+In B, the register full median was 0.344 ms above the interpreter and 0.119 ms above the stack JIT. The MouseDown CPU median differed from the interpreter by 0.043 ms. Across all three modes, full medians increased while p95 decreased in this run.
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

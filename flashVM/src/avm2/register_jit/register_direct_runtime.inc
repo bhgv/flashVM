@@ -25,6 +25,60 @@ static bool direct_interval(const Invocation &state, size_t count)
 #include "register_read_runtime.inc"
 #include "register_compare_runtime.inc"
 
+extern "C" FVM_Result fvm_abc_stack(FVM_JitInvocation *, unsigned int); /* Ordinary GetLocal fallback. */
+
+
+/* [GC:] EN: A native input turn suppresses collection at its first ABC poll.
+ * Preserve both work units and the scope root. A passive crash frame may
+ * record both PCs when their source is the same. Active observers use the ordinary load.
+ * RU: На первом опросе ABC при нативном вводе сборка отложена. Учесть обе
+ * команды и удержать корень области. Пассивный кадр ошибки записывает обе
+ * позиции одного источника. Активным наблюдателям доступны обычные команды. */
+FVM_Result RegisterLoopFrame::scope_entry(Invocation &state)
+{
+    FVM_Context &context = *state.context;
+    Activation &activation = state.activation;
+    const FVM_Value &receiver = activation.locals_[0];
+    if (!context.gc_background.input || state.steps || context.worker ||
+        (state.diagnostic && state.operations[0].source != state.operations[1].source) ||
+        context.execution_mode.breakpoint_probe || context.execution_mode.breakpoint_handler ||
+        context.execution_mode.replay_depth || context.execution_mode.breakpoint_busy ||
+        context.execution_mode.breakpoint_step || context.crash.source_step.armed ||
+        receiver.type == FVM_VALUE_NULL || receiver.type == FVM_VALUE_UNDEFINED ||
+        register_work_left(context) < 2)
+    {
+        return fvm_abc_stack(&state, 0);
+    }
+    if (state.diagnostic)
+    {
+        state.next = 1;
+        state.diagnostic->locate(state.operations[0]);
+    }
+    const FVM_Result charged = activation.script_.work.step(2);
+    if (charged != FVM_OK)
+    {
+        return charged;
+    }
+    if (state.diagnostic)
+    {
+        state.diagnostic->locate(state.operations[1]);
+    }
+    activation.scopes_.push_back(receiver);
+    activation.scope_references_.store(activation.scopes_.size() - 1, fvm_gc_references(receiver));
+    state.steps += 2;
+    state.next = 2;
+    ++context.execution_mode.stats.native_entries;
+    ++context.execution_mode.abc_register_regions;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See register_direct.hpp. / См. register_direct.hpp. */
+FVM_Result enter_register_scope(FVM_JitInvocation *frame, unsigned int)
+{
+    return RegisterLoopFrame::scope_entry(*static_cast<Invocation *>(frame));
+}
+
 
 /* [GC:] EN: Admit and execute a standalone interval of local copies.
  * RU: Проверить и выполнить самостоятельный участок локальных копий. */

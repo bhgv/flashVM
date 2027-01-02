@@ -1826,6 +1826,7 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::Wor
 
     /* Initialization / Инициализация локального состояния. */
     const size_t old_objects = c->objects.size(), old_strings = c->strings.size();
+    FVM_GCHeapPages old_object_pages(c->object_pages);
     FVM_GCStringPages old_string_pages(c->string_pages);
     /* [GC:] Учитываем выделения для планирования следующего прохода сборки. */
     const unsigned long old_allocations = c->gc_allocations;
@@ -2150,6 +2151,7 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out, const fvm_avm2::Wor
         c->default_font.swap(old_default_font);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         c->objects.resize(old_objects);
+        c->object_pages.swap(old_object_pages);
         /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
         for (size_t i = old_strings; i < c->strings.size(); ++i)
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

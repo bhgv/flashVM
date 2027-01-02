@@ -20,6 +20,13 @@ extern "C" {
 FVM_Result fvm_gc_background_interactive(FVM_Context *context, int *more);
 
 
+/* [GC:] EN: Set the native input scope and return its previous state.
+ * Restore it before the owner processes automatic GC. Explicit GC remains synchronous.
+ * RU: Установить режим обработки ввода и вернуть прежнее состояние.
+ * Восстановить его перед автоматической сборкой. Явная сборка остаётся синхронной. */
+int fvm_gc_background_set_input(FVM_Context *context, int active);
+
+
 /* [GC:] EN: Advance automatic GC for an audited activation. Frame identifies
  * the current owner scope. Revoke its certificate before a write that can
  * publish a heap edge, a root from outside the frame, or an opaque call.

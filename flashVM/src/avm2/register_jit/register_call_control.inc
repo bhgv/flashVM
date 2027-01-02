@@ -32,19 +32,40 @@ static bool invoke_return_value(Type type, const FVM_Value &value)
 }
 
 
+/* [GC:] EN: Admit a terminal continuation once for an already compatible value.
+ * Boolean conversion is fused only for a plain Boolean and never invokes script.
+ * RU: Проверить конечное продолжение для уже совместимого значения.
+ * Приведение объединяется только для простого Boolean и не вызывает скрипт. */
+static bool admit_invoke_return(const Invocation &state, size_t pc, Type type, const FVM_Value &value)
+{
+    return invoke_return_value(type, value) &&
+        (pc == state.next || (value.type == FVM_VALUE_BOOLEAN && !value.metatable)) &&
+        direct_interval(state, pc + 1 - state.next);
+}
+
+
 /* [GC:] EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 FVM_Result RegisterLoopFrame::invoke_return(Invocation &state, size_t pc, FVM_Value &value)
 {
     Activation &activation = state.activation;
-    FVM_Result status = invoke_charge(state, pc, activation.script_.work);
+    const Type type = activation.method_.result;
+    const bool boolean = type == BooleanType || pc != state.next;
+    const FVM_Result status = invoke_charge(state, pc, activation.script_.work);
     if (status == FVM_OK)
     {
-        status = activation.coerce_operand(value, activation.method_.result, activation.method_.result_class);
-        if (status == FVM_OK)
+        if (boolean)
+        {
+            fvm_value_boolean(&state.result, value.boolean);
+        }
+        else if (type == NumberType)
+        {
+            fvm_value_number(&state.result, value.number);
+        }
+        else
         {
             state.result = value;
-            state.returned = true;
         }
+        state.returned = true;
     }
     return status;
 }

@@ -282,6 +282,9 @@ static bool defer_remark(FVM_Context &context, FVM_GCGraph *graph, FVM_GCRetirem
 }
 
 
+#include "object_sweep.inc"
+
+
 /* [GC:] EN: Run callbacks and compact the owner table. Reserve the retirement
  * batch before callbacks. A background remark only extends the retained set,
  * so a candidate made unreachable by a finalizer waits until the next pass.
@@ -404,43 +407,7 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     }
     phases.done(FVM_GCOwnerPhases::Remark);
 
-    FVM_WeakObjectRef::sweep(*context);
-    if (!context->objects.empty() && context->objects.back()->gc_slot != context->objects.size() - 1)
-    {
-        /* [GC:] Exact publication kept the old identities. A regular pass can
-         * rebase them while compacting. / При штатном проходе уплотнить номера. */
-        first_dead = 0;
-    }
-    unsigned long freed = 0;
-    size_t kept = first_dead;
-    for (size_t i = first_dead; i < context->objects.size(); ++i)
-    {
-        FVM_Object *object = context->objects[i];
-        if (object->gc_marked)
-        {
-            object->gc_slot = kept;
-            if (kept != i)
-            {
-                context->objects[kept] = object;
-            }
-            ++kept;
-            continue;
-        }
-        if (context->avm2_sampler)
-        {
-            fvm_sampler_release(*context, *object);
-        }
-        if (retired)
-        {
-            retired->objects.push_back(object);
-        }
-        else
-        {
-            delete object;
-        }
-        ++freed;
-    }
-    context->objects.resize(kept);
+    const unsigned long freed = compact_objects(context, retired, first_dead);
     phases.done(FVM_GCOwnerPhases::Sweep);
     const size_t string_slots = context->strings.size();
     strings.sweep(retired);

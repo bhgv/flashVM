@@ -159,6 +159,13 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
 {
     try
     {
+        if (graph.object_pages.size())
+        {
+            FVM_GCHeapPages prefix;
+            graph.object_pages.swap(prefix);
+            prefix.materialize_heap(graph.heap,
+                graph.last_identity == graph.count - 1 ? 0 : &graph.identities);
+        }
         if (graph.string_pages.size())
         {
             FVM_GCStringPages prefix;

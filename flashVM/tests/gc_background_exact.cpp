@@ -223,8 +223,10 @@ bool exercise(FVM_Context *context, bool audited)
         return false;
     }
     const FVM_GCGraph &draft = *context->gc_background.graph;
-    if (context->string_pages.size() == context->strings.size() &&
-        (draft.string_pages.size() != context->strings.size() || !draft.ranges.empty()))
+    if ((context->object_pages.size() == context->objects.size() &&
+         (draft.object_pages.size() != context->objects.size() || !draft.heap.empty() || !draft.identities.empty())) ||
+        (context->string_pages.size() == context->strings.size() &&
+         (draft.string_pages.size() != context->strings.size() || !draft.ranges.empty())))
     {
         return false;
     }

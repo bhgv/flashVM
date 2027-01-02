@@ -72,6 +72,10 @@ bool capture_number(const FVM_Value &value, int32_t &word)
  * RU: Переносить локальные значения, пока текущим кадром владеет блок без обратных вызовов. */
 struct RegisterLoopFrame
 {
+    /* [GC:] EN: Publish the entry receiver as a scope without a stack copy.
+     * RU: Опубликовать получателя в области видимости без копии в стек. */
+    static FVM_Result scope_entry(Invocation &state);
+
     /* [GC:] EN: Transfer count verified instructions from first through rooted stores in state.
      * RU: Выполнить count проверенных команд от first с записью корней в state. */
     static FVM_Result moves(Invocation &state, size_t first, size_t count);

@@ -240,17 +240,17 @@ static void fill_invoke_gaps(const FVM_AVM2Movie &movie, const Method &method, F
                     continue;
                 }
                 const Instruction &sink = code[pc + 1];
-                if (sink.opcode == SetLocal || sink.opcode == Pop ||
-                    (sink.opcode == ReturnValue && op != GetPublicLate && pc + 2 == length) ||
+                const size_t returned = end == length && op != GetPublicLate ? call_return_pc(code, pc + 1, length) : 0;
+                if (sink.opcode == SetLocal || sink.opcode == Pop || returned ||
                     ((sink.opcode == IfTrue || sink.opcode == IfFalse) && sink.index > pc + 1 && sink.index < length))
                 {
                     site.branch = pc + 1;
-                    site.exit = pc + 2;
+                    site.exit = returned ? returned + 1 : pc + 2;
                     if (sink.opcode == IfTrue || sink.opcode == IfFalse)
                     {
                         site.leaf |= FVM_INVOKE_TEST | static_cast<unsigned int>(sink.index);
                     }
-                    if (op == CallStatic && sink.opcode != ReturnValue)
+                    if (op == CallStatic && !returned)
                     {
                         plan_inline_result(movie, method, parent, group, bytes, code, site, scan_left);
                     }

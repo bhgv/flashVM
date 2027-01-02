@@ -441,6 +441,19 @@ FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
             activation.stack_.push_back(key);
         }
     }
+    else if (const size_t returned = call_return_pc(code, pc + 1, activation.method_.length))
+    {
+        if (admit_invoke_return(state, returned, activation.method_.result, value))
+        {
+            status = invoke_return(state, returned, value);
+            if (status == FVM_OK && !prefix)
+            {
+                ++state.context->execution_mode.stats.native_entries;
+                ++state.context->execution_mode.abc_register_regions;
+            }
+            return status;
+        }
+    }
     else if (direct_interval(state, 1))
     {
         const Instruction &sink = code[pc + 1];
@@ -450,20 +463,7 @@ FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
         {
             decision = value;
         }
-        if (sink.opcode == ReturnValue)
-        {
-            if (invoke_return_value(activation.method_.result, value))
-            {
-                status = invoke_return(state, pc + 1, value);
-                if (status == FVM_OK && !prefix)
-                {
-                    ++state.context->execution_mode.stats.native_entries;
-                    ++state.context->execution_mode.abc_register_regions;
-                }
-                return status;
-            }
-        }
-        else if (!test || (!decision.metatable && (decision.type == FVM_VALUE_BOOLEAN ||
+        if (!test || (!decision.metatable && (decision.type == FVM_VALUE_BOOLEAN ||
             coerce(state.context, decision, BooleanType) == FVM_OK)))
         {
             status = invoke_charge(state, pc + 1, work);

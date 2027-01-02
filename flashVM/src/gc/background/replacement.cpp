@@ -48,7 +48,15 @@ void fvm_gc_prepare_replacement(FVM_GCGraph &graph, const fvm_detail::vector<uns
         batch->replacement->objects.reserve(graph.count - graph.candidates.size() + FVM_GC_EXACT_TAIL_LIMIT);
         for (size_t i = 0; i < graph.count; ++i)
         {
-            (live[i] ? batch->replacement->objects : batch->objects).push_back(graph.heap[i]);
+            if (live[i])
+            {
+                batch->replacement->objects.push_back(graph.heap[i]);
+                batch->replacement->object_pages.append(graph.heap[i], graph.identities.empty() ? i : graph.identities[i]);
+            }
+            else
+            {
+                batch->objects.push_back(graph.heap[i]);
+            }
         }
     }
     if (kept_strings != string_live.size())
@@ -85,9 +93,12 @@ void fvm_gc_install_replacement(FVM_Context *context, const FVM_GCGraph &graph, 
     {
         for (size_t i = graph.count; i < context->objects.size(); ++i)
         {
-            replacement.objects.push_back(context->objects[i]);
+            FVM_Object *object = context->objects[i];
+            replacement.objects.push_back(object);
+            replacement.object_pages.append(object, object->gc_slot);
         }
         context->objects.swap(replacement.objects);
+        context->object_pages.swap(replacement.object_pages);
     }
     if (!batch.strings.empty())
     {

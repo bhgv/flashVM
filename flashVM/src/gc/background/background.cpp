@@ -189,7 +189,7 @@ extern "C" double fvm_gc_background_capture_ms(const FVM_Context *context)
 /* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
 extern "C" int fvm_gc_background_slice_allowed(FVM_Context *context)
 {
-    return fvm_gc_background_idle(context) || can_defer(context);
+    return context->gc_background.input || fvm_gc_background_idle(context) || can_defer(context);
 }
 
 
@@ -200,9 +200,12 @@ extern "C" FVM_Result fvm_gc_background_interactive(FVM_Context *context, int *m
     {
         context->gc_background.frame = 0;
     }
-    if (context && can_defer(context))
+    if (context && (context->gc_background.input || can_defer(context)))
     {
-        publish_retirement(context->gc_background);
+        if (!context->gc_background.input)
+        {
+            publish_retirement(context->gc_background);
+        }
         if (more)
         {
             *more = context->gc_background.retirement || !fvm_gc_background_idle(context);
@@ -292,6 +295,11 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
             graph.remark_slots.swap(background.remark_slots);
             background.remark_depth = 0;
             graph.pins = background.pins;
+            if (context->object_pages.size() == graph.count)
+            {
+                FVM_GCHeapPages prefix(context->object_pages);
+                graph.object_pages.swap(prefix);
+            }
             if (graph.string_count)
             {
                 graph.string_origin = reinterpret_cast<size_t>(context->strings[0].data);
@@ -354,8 +362,26 @@ extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
 
 
 /* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
+extern "C" int fvm_gc_background_set_input(FVM_Context *context, int active)
+{
+    FVM_GCBackground &background = context->gc_background;
+    const bool previous = background.input;
+    background.input = active != 0;
+    if (background.input)
+    {
+        background.frame = 0;
+    }
+    return previous;
+}
+
+
+/* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
 extern "C" FVM_Result fvm_gc_background_activation(FVM_Context *context, const void *frame)
 {
+    if (context->gc_background.input)
+    {
+        return FVM_OK;
+    }
     if (context->gc_background.frame != frame)
     {
         context->gc_background.frame = 0;

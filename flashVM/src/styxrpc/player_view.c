@@ -2,6 +2,7 @@
  * EN: Present paired SWFs with the stock desktop input and raster paths.
  * RU: Отрисовка парного SWF штатным растером и обработкой событий рабочего стола.
  */
+#include "../gc/background/interactive.h"
 #define _POSIX_C_SOURCE 200809L /* mkstemp, fdopen and reliable output path replacement. */
 #include "player_view.h"
 #include "flashvm/movie_preview.h"
@@ -340,10 +341,14 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         unsigned long revision;
         unsigned int bounds[4];
         unsigned long before_input = view->seen_input;
+        int previous_input, updated;
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         OwnerStamp begin = owner_stamp(view), pumped, dispatched;
 #endif
-        if (update_window(view, context, root, &viewport) < 0)
+        previous_input = fvm_gc_background_set_input(context, 1);
+        updated = update_window(view, context, root, &viewport);
+        fvm_gc_background_set_input(context, previous_input);
+        if (updated < 0)
         {
             return -1;
         }

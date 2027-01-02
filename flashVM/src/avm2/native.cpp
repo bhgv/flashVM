@@ -56,10 +56,12 @@ extern "C" FVM_Result fvm_abc_resume(FVM_JitInvocation *frame, unsigned int targ
 /* EN: Lower a verified method and its resume entries through the shared call-plan backend.
  * RU: Перенести проверенный метод и точки продолжения в общий нативный генератор. */
 FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
-                         const Instruction *operations, FVM_JitCode &code, bool registers)
+                         const Instruction *operations, FVM_JitCode &code, bool registers, bool input)
 {
     fvm_detail::vector<unsigned char> resume(method.length);
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+    const bool scope_entry = registers && input && method.length > 2 && operations[0].opcode == GetLocal &&
+        operations[0].index == 0 && operations[1].opcode == PushScope;
     bool register_loops = false;
     bool register_regions = false;
 #endif
@@ -121,6 +123,7 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     size_t direct = 0;
 #else
     (void)registers;
+    (void)input;
 #endif
     code.actions.resize(actions);
     fvm_detail::vector<size_t> labels(method.length);
@@ -192,6 +195,16 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
 #endif
         FVM_JitAction &action = code.actions[index];
         action.offset = index;
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+        if (scope_entry && i == 0)
+        {
+            action.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_scope>, 0));
+            action.branch = FVM_JIT_REGISTER_ROUTE;
+            action.target = labels[2];
+            action.register_pc = 2;
+            continue;
+        }
+#endif
         action.calls.push_back(FVM_JitCall(instruction_handler(ins.opcode), static_cast<unsigned int>(i)));
         if (is_relative_branch(ins.opcode))
         {
@@ -232,7 +245,8 @@ FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction
     try
     {
         code = new FVM_JitCode;
-        result = lower_native(movie, method, operations, *code, registers);
+        result = lower_native(movie, method, operations, *code, registers,
+            context->gc_background.input || context->gc_background.wake);
         if (result == FVM_OK)
         {
             result = fvm_jit_emit(*code);

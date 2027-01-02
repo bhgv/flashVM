@@ -22,6 +22,14 @@ than that entry limit is left for owner validation. The final turn publishes
 retained root versions and copies roots without versions. The worker traces while ActionScript
 can keep running. A paired player wakes when the candidate list is ready.
 
+The owner publishes a stable prefix of heap handles and slot identities by
+retaining one descriptor page. The tracing worker materializes its tables
+from the prefix. Allocations append records, rollback restores the old prefix
+and compaction updates the owner directory. The worker consumes opaque
+addresses. If the optional directory is unavailable, the owner copies the
+descriptors during the ordinary bounded scan.
+[Descriptor pages](../src/gc/common/string_pages.hpp) · [Worker materialization](../src/gc/background/work.cpp).
+
 ### Input and presentation
 
 For contexts with a native wake, [AVM checkpoints](../src/gc/background/interactive.h)
@@ -33,7 +41,13 @@ After presentation it requests a follow-up turn if necessary. Outstanding
 renderer work already has a wake. Script checkpoints read owner state
 without querying the worker queue.
 
-Continuous allocations can still force a safe point. Before a snapshot
+Native window input holds an [input scope](../src/styxrpc/player_view.c)
+while it calls guest code. Automatic capture and acceptance defer throughout
+that scope, including under allocation pressure. The dispatch loop can
+advance GC after the scope closes. The owner still reads unpublished roots
+and edges when it prepares a bounded slice.
+
+Continuous allocations can still force a safe point outside that scope. Before a snapshot
 starts the fallback threshold is twice the current automatic threshold.
 Once capture starts, one additional threshold of allocations above the
 recorded debt permits mandatory progress. The limit counts allocations,

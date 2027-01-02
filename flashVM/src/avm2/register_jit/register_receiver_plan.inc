@@ -67,13 +67,13 @@ static bool plan_receiver_call(const FVM_AVM2Movie &movie, const Instruction *co
         }
     }
     const Opcode sink = code[tail + 1].opcode;
-    const bool consume = !discard && ((tail + 2 < length && (sink == SetLocal || sink == Pop)) ||
-        (tail + 2 == length && sink == ReturnValue));
+    const size_t returned = discard ? 0 : call_return_pc(code, tail + 1, length);
+    const bool consume = !discard && tail + 2 < length && (sink == SetLocal || sink == Pop);
     const unsigned int flags = FVM_INVOKE_LOCAL | FVM_INVOKE_RECEIVER |
         (span ? FVM_INVOKE_SPAN : 0U) | (source_span ? FVM_INVOKE_SOURCE_SPAN : 0U);
     site.first = first;
     site.call = tail;
-    site.exit = tail + 1 + consume;
+    site.exit = returned ? returned + 1 : tail + 1 + consume;
     site.branch = pc + 1;
     site.leaf = flags | static_cast<unsigned int>(tail + 1);
     site.pen = fvm_pen::None;

@@ -18,8 +18,11 @@ enum ReceiverCase
     ReceiverField,     /* A second getter uses a temporary receiver. */
     ReceiverReturn,    /* A Number result returns directly from the final call. */
     ReceiverReturnFallback, /* A String result resumes at the Number conversion. */
+    ReceiverBooleanReturn, /* A Boolean conversion shares the terminal return. */
+    ReceiverBooleanFallback, /* A numeric result needs the ordinary Boolean conversion. */
     ReceiverReturnComputed, /* A getter and its consumer share the Number return. */
     ReceiverStaticReturn, /* An ordinary static call returns to the outer frame. */
+    ReceiverInputPrologue, /* Entry receiver goes straight into its scope during input. */
     ReceiverCount      /* Number of scenarios. */
 };
 
@@ -62,7 +65,11 @@ FVM_Result receiver_finish(FVM_Context *context, FVM_Object *self, unsigned int 
             return FVM_ERROR;
         }
     }
-    if (probe.scenario == ReceiverReturnFallback)
+    if (probe.scenario == ReceiverBooleanReturn)
+    {
+        fvm_value_boolean(out, 1);
+    }
+    else if (probe.scenario == ReceiverReturnFallback)
     {
         fvm_value_string(out, "42");
     }
@@ -126,6 +133,15 @@ FVM_Result receiver_produce(FVM_Context *context, FVM_Object *, unsigned int arg
 FVM_Result receiver_setup(FVM_Context *context, void *data)
 {
     ReceiverProbe &probe = *static_cast<ReceiverProbe *>(data);
+    if (probe.scenario == ReceiverInputPrologue)
+    {
+        fvm_gc_background_set_input(context, 1);
+        const FVM_Result configured = fvm_crash_configure(context, FVM_CRASH_BACKTRACE, 0, 0, 0);
+        if (configured != FVM_OK)
+        {
+            return configured;
+        }
+    }
     FVM_Result ready = fvm_object_create(context, &probe.target);
     if (ready != FVM_OK)
     {
@@ -189,15 +205,21 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
         body(abc, 2, 1, 1, 1, 1, inner, sizeof(inner));
         return movie(abc, 0);
     }
-    if (scenario == ReceiverReturn || scenario == ReceiverReturnFallback || scenario == ReceiverReturnComputed)
+    const bool boolean = scenario == ReceiverBooleanReturn || scenario == ReceiverBooleanFallback;
+    if (boolean || scenario == ReceiverReturn || scenario == ReceiverReturnFallback || scenario == ReceiverReturnComputed)
     {
-        const unsigned char methods[] = {2, 0, 0, 0, 0, 1, 9, 0, 0, 0, 0, 0, 1, 0, 0, 2};
+        const unsigned char methods[] = {2, 0, 0, 0, 0, 1, static_cast<unsigned char>(boolean ? 0 : 9), 0, 0, 0, 0, 0, 1, 0, 0, 2};
         const unsigned char entry[] = {0xd0, 0x30, 0x5d, 1, 0x40, 1, 0xd0, 0x60, 2, 0x41, 1, 0x4f, 1, 1, 0x47};
         const unsigned char returned[] = {0x02, 0xd1, 0x24, 41, 0x46, 5, 1, 0x48};
         const unsigned char computed[] = {0x02, 0xd1, 0x66, 3, 0x24, 41, 0x46, 5, 1, 0x48};
         append(abc, methods);
         body(abc, 0, 4, 1, 0, 1, entry, sizeof(entry));
-        if (scenario == ReceiverReturnComputed)
+        if (boolean)
+        {
+            const unsigned char body_code[] = {0x02, 0xd1, 0x24, 41, 0x46, 5, 1, 0x76, 0x48};
+            body(abc, 1, 2, 2, 1, 1, body_code, sizeof(body_code));
+        }
+        else if (scenario == ReceiverReturnComputed)
         {
             body(abc, 1, 2, 2, 1, 1, computed, sizeof(computed));
         }
@@ -291,11 +313,13 @@ bool verify_receivers(bool require)
         ReceiverProbe effect = {scenario, 0, 0, 0, transient};
         const Outcome complete = play(swf, Modes[0], 0, receiver_setup, &effect);
         const bool primitive = scenario == ReceiverPrimitive;
-        const bool direct = !primitive && scenario != ReceiverResume && scenario != ReceiverReturnFallback;
+        const bool boolean = scenario == ReceiverBooleanReturn || scenario == ReceiverBooleanFallback;
+        const bool direct = !primitive && scenario != ReceiverResume && scenario != ReceiverReturnFallback &&
+            scenario != ReceiverBooleanFallback;
         const bool has_call = !primitive && scenario != ReceiverStaticReturn;
         const bool has_getter = scenario != ReceiverPrefix && scenario != ReceiverReturn &&
-            scenario != ReceiverReturnFallback && scenario != ReceiverStaticReturn;
-        const std::string expected = primitive ? "88" : "42";
+            scenario != ReceiverReturnFallback && scenario != ReceiverStaticReturn && !boolean;
+        const std::string expected = primitive ? "88" : boolean ? "true" : "42";
         if (complete.status != FVM_OK || complete.lines != std::vector<std::string>(1, expected) ||
             effect.reads != (has_getter ? 1UL : 0UL) || effect.calls != (has_call ? 1UL : 0UL))
         {
@@ -313,7 +337,8 @@ bool verify_receivers(bool require)
                 const Outcome out = play(swf, Modes[mode], limit, receiver_setup, &observed);
                 if (out.status != ref.status || out.work != ref.work || out.lines != ref.lines ||
                     reference.reads != observed.reads || reference.calls != observed.calls ||
-                    (require && !limit && mode == 2 && direct != (out.regions != 0)))
+                    (require && !limit && mode == 2 && (direct != (out.regions != 0) ||
+                        (scenario == ReceiverInputPrologue && out.regions < 2))))
                 {
                     std::fprintf(stderr, "receiver %d limit %lu mode %lu status %d/%d work %lu/%lu regions %lu\n",
                         id, limit, static_cast<unsigned long>(mode), out.status, ref.status, out.work, ref.work,

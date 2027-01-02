@@ -58,6 +58,7 @@ struct FVM_GCGraph
     fvm_detail::vector<size_t> identities;   /* Ordered slot identities when the sampled heap has gaps. */
     fvm_detail::vector<FVM_Object *> heap;    /* Opaque handles used for address lookup and exact publication. */
     fvm_detail::vector<unsigned char> callbacks; /* Per-row requirement for owner callbacks. */
+    FVM_GCHeapPages object_pages;               /* Fixed heap identity prefix borrowed by the worker. */
     FVM_GCStringPages string_pages;             /* Fixed prefix borrowed by the tracing worker. */
     size_t string_origin;                       /* Numeric start of the sampled first string. */
     fvm_detail::vector<FVM_ContextString> strings; /* Copied descriptors, with no reads of the string buffers. */
@@ -116,6 +117,7 @@ struct FVM_GCRetirement
     FVM_StringIndexEntry *string_nodes;       /* Extracted address entries and their arena buffers. */
     fvm_detail::vector<FVM_GCResourceRelease> releases; /* Audited payloads from mixed batches. */
     fvm_detail::vector<FVM_GCPublishedRow> published; /* Displaced reference versions released on retirement. */
+    FVM_GCHeapPages object_pages;            /* Displaced heap descriptors released on retirement. */
     FVM_GCStringPages string_pages;          /* Displaced immutable string pages released on retirement. */
     FVM_GCReplacement *replacement;         /* Exact result, then displaced owner metadata. */
     FVM_GCGraph *snapshot;                   /* Consumed trace data released on the retirement lane. */

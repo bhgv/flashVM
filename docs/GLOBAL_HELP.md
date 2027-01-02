@@ -1,5 +1,7 @@
 # Global project help
 
+**v0.3138 · Window input, GC, and x64.** The worker builds heap identity tables from published pages. Native input defers automatic capture and acceptance. The register JIT can publish the entry scope directly. [GC](../flashVM/doc/GC_BACKGROUND.md) · [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Measurements](../ide/as3/MEASURE.md).
+
 **0.3137 · IDE.** [Full collections during Clip+](../ide/as3/FILE_DIALOG.md). The paired viewer test can now check both full collection passes and report retained objects and string bytes.
 
 **0.3136 · R55.** [Constructing an AS3 class](../flashVM/doc/FRENEWOBJECT.md). Create an instance of a public initialized class in the calling movie and capture constructor exceptions.
