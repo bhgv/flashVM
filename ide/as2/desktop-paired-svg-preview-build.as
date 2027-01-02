@@ -65,6 +65,7 @@ launchDesktopSVGGuest = function(editor, data, drafts) {
             }
             var catalog = _root.registerDesktopMovieSources(editor);
             var points = _root.startDesktopMoviePoints(editor);
+            var subscribed = _root.wakeDesktopSVGDebug(editor);
             var ready = _root.advanceDesktopSVGDebug(editor);
         } else {
             var waiting = _root.updateDesktopSVGTestOutput(editor, "Running. Waiting for trace()…");

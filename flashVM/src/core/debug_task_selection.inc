@@ -17,6 +17,7 @@ int fvm_debug_task_select(FVM_DebugTasks *tasks, unsigned long id)
             {
                 tasks->selected = id;
                 fvm_port_sync_signal_all(tasks->sync);
+                notice_change(tasks);
             }
             accepted = 1;
         }
@@ -49,6 +50,7 @@ int fvm_debug_task_command(FVM_DebugTasks *tasks, FVM_DebugTaskCommand command, 
                 task->command = command;
                 fvm_worker_wake_control(task->worker);
                 fvm_port_sync_signal_all(tasks->sync);
+                notice_change(tasks);
                 accepted = 1;
             }
         }
@@ -70,6 +72,7 @@ void fvm_debug_tasks_group(FVM_DebugTasks *tasks, int pause)
         return;
     }
     fvm_port_sync_lock(tasks->sync);
+    bool changed = false;
     for (unsigned int i = 0; i < FVM_ASYNC_MAX_TASKS && !tasks->closing; ++i)
     {
         FVM_DebugTask *task = tasks->workers[i];
@@ -80,18 +83,26 @@ void fvm_debug_tasks_group(FVM_DebugTasks *tasks, int pause)
         if (pause && !task->stop && task->command == FVM_DEBUG_TASK_IDLE)
         {
             task->command = FVM_DEBUG_TASK_PAUSE;
+            fvm_worker_wake_control(task->worker);
+            changed = true;
         }
         else if (!pause && task->stop)
         {
             task->command = FVM_DEBUG_TASK_RESUME;
             fvm_worker_wake_control(task->worker);
+            changed = true;
         }
         else if (!pause && task->command == FVM_DEBUG_TASK_PAUSE)
         {
             task->command = FVM_DEBUG_TASK_IDLE;
+            changed = true;
         }
     }
-    fvm_port_sync_signal_all(tasks->sync);
+    if (changed)
+    {
+        fvm_port_sync_signal_all(tasks->sync);
+        notice_change(tasks);
+    }
     fvm_port_sync_unlock(tasks->sync);
 }
 

@@ -44,7 +44,6 @@ package desktop {
         private var version:Number = 0; // EN/RU: Last displayed guest raster revision / показанная ревизия растера.
         private var closing:Boolean = false; // EN/RU: Awaiting guest retirement / ожидание завершения гостя.
 
-
         // EN: Create the guest image, trace output and close control.
         // RU: Создать изображение гостя, вывод trace и кнопку закрытия.
         public function WorkspaceMovie() {
@@ -100,7 +99,6 @@ package desktop {
             this.addEventListener("mouseMove", this.moveMovie);
         }
 
-
         // EN: Browse the guest, its output, its Watch and its source as separate resident windows.
         // RU: Показать гостя, вывод, наблюдение и исходник в отдельных сохранённых окнах.
         public function auxiliaryWindows():* {
@@ -114,7 +112,6 @@ package desktop {
             ];
         }
 
-
         // EN: Queue a packaged help movie in the ordinary isolated preview.
         // RU: Поставить фильм из установленной справки в штатный изолированный предпросмотр.
         public function launchPackaged(artifact:String):void {
@@ -123,7 +120,6 @@ package desktop {
             this.symbols = "";
             this.compileGeneration = "";
         }
-
 
         // EN: Queue a complete launch and its immutable debug metadata.
         // RU: Поставить в очередь полный запуск с неизменяемыми данными отладки.
@@ -267,68 +263,13 @@ package desktop {
         }
 
 
-        // EN: Execute a movie toolbar action without requiring its auxiliary window to own keyboard focus.
-        // RU: Выполнить кнопку ролика независимо от фокуса на его вспомогательном окне.
+        // EN: Execute a movie toolbar action without requiring window focus.
+        // RU: Выполнить кнопку ролика независимо от фокуса окна.
         public function controlKey(event:*):Boolean {
-            var guest:* = this.guest;
-            var port:* = this.terminal;
-            var command:Number = 0;
-            var inspector:* = this.inspector;
-            var source:* = this.sourceView;
-            var tasks:* = this.tasks;
-            var output:* = this.transcript;
-            if (this.keyboard == 50 && event.ctrlKey && event.keyCode == 67 && port != null) {
-                port.editorClipboard(output.selectedText == "" ? output.text : output.selectedText);
-                event.preventDefault();
-                return true;
-            }
-            if (this.keyboard == 52 && source.handleKey(event, port)) {
-                return true;
-            }
-            if (this.keyboard == 51 && inspector.editingValue()) {
-                if (inspector.editKey(event.keyCode, event.ctrlKey, port, guest)) {
-                    event.preventDefault();
-                }
-                return true;
-            }
-            if (this.debugging && guest != null && event.ctrlKey && event.keyCode == 84) {
-                tasks.cycle(port, guest, event.shiftKey);
-                event.preventDefault();
-                return true;
-            }
-            if (tasks.waiting() && event.keyCode != 27 && !(event.keyCode == 116 && event.shiftKey)) {
-                return true;
-            }
-            if (this.debugging && inspector.key(event.keyCode, event.ctrlKey, event.shiftKey, port, guest)) {
-                event.preventDefault();
-                return true;
-            }
-            if (this.debugging && this.debugStop > 0 && event.ctrlKey && event.keyCode == 71) {
-                source.reveal(this.debugStop, this.debugUnit, this.debugLine);
-                event.preventDefault();
-                return true;
-            }
-            if (event.keyCode == 27 || (this.debugging && event.keyCode == 116 && event.shiftKey)) {
-                this.closing = true;
-            } else if (this.debugging && guest != null) {
-                if (event.keyCode == 120 && port.setMovieDebugPoint != null) {
-                    inspector.point(port, guest, !event.shiftKey, event.ctrlKey);
-                }
-                if (event.keyCode == 116) {
-                    command = 2;
-                } else if (event.keyCode == 117) {
-                    command = 1;
-                } else if (event.keyCode == 122) {
-                    command = event.shiftKey ? 7 : 6;
-                }
-                if (command != 0) {
-                    inspector.breakpoints.control(port, guest, command, this.debugStop);
-                    event.preventDefault();
-                }
-            }
-            return true;
+            return MovieControls.handle(event, this, [this.guest, this.terminal, this.inspector,
+                this.sourceView, this.tasks, this.transcript, this.debugging, this.debugStop,
+                this.debugUnit, this.debugLine]);
         }
-
 
         // EN: Display the copied source position or run state in the guest window header.
         // RU: Показать копию позиции в исходнике или состояние исполнения в заголовке гостя.
@@ -425,7 +366,7 @@ package desktop {
             }
             changed = this.rebuildTurn(port, now) || changed;
             guest = this.guest;
-            if (guest != null && now >= this.nextTick) {
+            if (guest != null && (this.debugging || now >= this.nextTick)) {
                 snapshot = port.tickMoviePreview(guest);
                 if (this.debugging && snapshot != null) {
                     changed = this.movieStatus(snapshot, status) || changed;
@@ -449,14 +390,12 @@ package desktop {
                 }
                 rate = Number(snapshot[0]);
                 interval = rate > 0 ? Math.max(8, 1000 / rate) : 20;
-                if (this.debugging && this.debugStop > 0) {
-                    interval = Math.min(33, interval);
-                } else {
+                if (!this.debugging) {
                     interval = Math.min(1000 / 60, interval);
-                }
-                this.nextTick = this.nextTick + interval;
-                if (this.nextTick <= now) {
-                    this.nextTick = now + interval;
+                    this.nextTick = this.nextTick + interval;
+                    if (this.nextTick <= now) {
+                        this.nextTick = now + interval;
+                    }
                 }
                 version = Number(snapshot[1]);
                 if (version > this.version) {
@@ -547,10 +486,15 @@ package desktop {
         }
 
 
-        // EN: Let the display owner sleep until its next mailbox poll.
-        // RU: Разрешить потоку отображения спать до следующего опроса очереди.
+        // EN: Debug guests wake the native display owner after publication.
+        // Only a replacement deadline or ordinary playback requires a timer.
+        // RU: Отлаживаемые гости пробуждают владельца после публикации.
+        // Таймер нужен только для срока замены или обычного воспроизведения.
         public function delay():Number {
-            return this.guest == null ? -1 : Math.max(1, this.nextTick - this.clock);
+            if (this.candidate != null) {
+                return Math.max(1, this.candidateDeadline - this.clock);
+            }
+            return this.guest == null || this.debugging ? -1 : Math.max(1, this.nextTick - this.clock);
         }
     }
 }

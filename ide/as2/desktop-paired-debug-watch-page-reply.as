@@ -87,14 +87,17 @@ resumeDesktopWatchPage = function(pending) {
 };
 
 
-// EN: Keep transport turns active only while a requested page is awaiting a reply.
-// RU: Продолжать обмен только до ответа на явно запрошенную страницу.
+// EN: Use a single Watch deadline; transport and local guest replies wake the owner.
+// RU: Назначить один срок Watch; ответы транспорта и гостя пробуждают владельца.
 desktopWatchPageDelay = function(delay) {
     var watch = desktopWatch;
     var request = watch.pagePending;
-    if (request && delay < 0) {
-        if (getTimer() < request[6]) {
-            delay = 20;
+    if (request) {
+        var remaining = request[6] - getTimer();
+        if (remaining > 0) {
+            if (delay < 0 || delay > remaining) {
+                delay = remaining;
+            }
         } else {
             watch.pagePending = false;
             watch.pageNote = "The Watch page request timed out";

@@ -1,0 +1,73 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Route editor keyboard and toolbar actions to the isolated movie debugger.
+ * RU: Направлять команды клавиатуры и панели в отдельный отладчик ролика.
+ */
+package desktop {
+    public final class MovieControls {
+        // EN: Use only the copied debugger state; never inspect a guest heap.
+        // RU: Использовать только копии состояния отладчика, не читать кучу гостя.
+        public static function handle(event:*, movie:*, state:*):Boolean {
+            var guest:* = state[0];
+            var port:* = state[1];
+            var inspector:* = state[2];
+            var source:* = state[3];
+            var tasks:* = state[4];
+            var output:* = state[5];
+            var debugging:Boolean = Boolean(state[6]);
+            var stop:Number = Number(state[7]);
+            var unit:Number = Number(state[8]);
+            var line:Number = Number(state[9]);
+            var command:Number = 0;
+            if (movie.keyboard == 50 && event.ctrlKey && event.keyCode == 67 && port != null) {
+                port.editorClipboard(output.selectedText == "" ? output.text : output.selectedText);
+                event.preventDefault();
+                return true;
+            }
+            if (movie.keyboard == 52 && source.handleKey(event, port)) {
+                return true;
+            }
+            if (movie.keyboard == 51 && inspector.editingValue()) {
+                if (inspector.editKey(event.keyCode, event.ctrlKey, port, guest)) {
+                    event.preventDefault();
+                }
+                return true;
+            }
+            if (debugging && guest != null && event.ctrlKey && event.keyCode == 84) {
+                tasks.cycle(port, guest, event.shiftKey);
+                event.preventDefault();
+                return true;
+            }
+            if (tasks.waiting() && event.keyCode != 27 && !(event.keyCode == 116 && event.shiftKey)) {
+                return true;
+            }
+            if (debugging && inspector.key(event.keyCode, event.ctrlKey, event.shiftKey, port, guest)) {
+                event.preventDefault();
+                return true;
+            }
+            if (debugging && stop > 0 && event.ctrlKey && event.keyCode == 71) {
+                source.reveal(stop, unit, line);
+                event.preventDefault();
+                return true;
+            }
+            if (event.keyCode == 27 || (debugging && event.keyCode == 116 && event.shiftKey)) {
+                movie.requestClose();
+            } else if (debugging && guest != null) {
+                if (event.keyCode == 120 && port.setMovieDebugPoint != null) {
+                    inspector.point(port, guest, !event.shiftKey, event.ctrlKey);
+                }
+                if (event.keyCode == 116) {
+                    command = 2;
+                } else if (event.keyCode == 117) {
+                    command = 1;
+                } else if (event.keyCode == 122) {
+                    command = event.shiftKey ? 7 : 6;
+                }
+                if (command != 0) {
+                    inspector.breakpoints.control(port, guest, command, stop);
+                    event.preventDefault();
+                }
+            }
+            return true;
+        }
+    }
+}

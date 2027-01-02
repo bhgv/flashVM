@@ -3,6 +3,7 @@
  * RU: Проверить настоящие остановки, передачу Watch, шаг и прямую отмену worker.
  */
 #include "../src/core/debug_tasks.h"
+#include "../src/core/debug_watch_mailbox.hpp"
 #include "../ports/channel_sync.h"
 #include "flashvm/avm1.h"
 #include "flashvm/execution_mode.h"
@@ -168,7 +169,10 @@ static void check(FVM_ExecutionMode mode, bool cancel)
     FVM_DebugWatchQuery query = {id, first.stop.stop, receiver_id(first), 0};
     FVM_DebugWatchPage page;
     REQUIRE(query.object != 0);
-    REQUIRE(fvm_debug_tasks_watch(fixture.tasks, &query, &page));
+    unsigned long before = revision(fixture);
+    REQUIRE(fvm_debug_tasks_poll_watch(fixture.tasks, query, page) == FVM_WATCH_PENDING);
+    changed(fixture, before);
+    REQUIRE(fvm_debug_tasks_poll_watch(fixture.tasks, query, page) == FVM_WATCH_READY);
     REQUIRE(page.length > 0 && strstr(page.rows, "6d61726b6572")); /* marker */
     query.object = FVM_DEBUG_WATCH_OBJECTS;
     REQUIRE(!fvm_debug_tasks_watch(fixture.tasks, &query, &page));

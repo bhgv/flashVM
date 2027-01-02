@@ -78,6 +78,8 @@ struct MovieDebug
 {
     FVM_PortSync *sync;                     /* Latch for mutable fields shared by both threads. */
     FVM_DebugTasks *tasks;                  /* Shared native worker stop registry. */
+    void (*notice)(void *);                 /* Borrowed nonblocking editor wake; cleared before retirement. */
+    void *notice_state;                     /* Borrowed native host state, never an AS value. */
     unsigned int owners;                    /* Editor handle and running guest hold separate references. */
     fvm_detail::vector<unsigned char> swf;  /* Owned by the debug thread once it starts. */
     fvm_detail::vector<unsigned char> symbols; /* Copied SWD or native ABC project index. */
@@ -122,6 +124,21 @@ struct MovieDebug
     bool failed;                            /* Guest startup or execution failed. */
     const char *failure;                    /* Borrowed static diagnostic on the failure path. */
 };
+
+
+/* EN: Wake the editor after committing native data. The movie latch must
+ * be held; close clears the callback under the same latch before the host
+ * can retire its state. The callback never executes ActionScript.
+ * RU: Разбудить редактор после публикации данных. Замок movie должен
+ * удерживаться; закрытие снимает callback под ним до освобождения хоста.
+ * Callback не исполняет ActionScript. */
+inline void fvm_paired_debug_notice(MovieDebug &movie)
+{
+    if (movie.notice && !movie.cancel)
+    {
+        movie.notice(movie.notice_state);
+    }
+}
 
 
 /* EN: Create, run and destroy a normal guest on the thread that owns it.

@@ -36,6 +36,7 @@ FVM_Result source_point(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Va
         {
             movie.point.status = FVM_INVALID_ARGUMENT;
             ++movie.point.ack;
+            fvm_paired_debug_notice(movie);
         }
         else
         {

@@ -115,6 +115,16 @@ owner and the guest thread. The SDL player exposes it through
 uses the same guest through `hostInput.openMovieDebug`. StyxRPC carries the
 commands and snapshots for a separate, attached FlashVM target.
 
+The local debugger's copied stop, raster, Watch reply, point and edit
+acknowledgment, asset request and worker changes publish a native terminal
+wake. The AS2 and AS3 paired owners consume these copies on actual owner
+turns rather than periodic status requests. An explicit rebuild or Watch
+request can still have a one-shot timeout; a running movie has its authored
+frame clock. Closing the guest uninstalls its wake callback before shutdown.
+The [local movie](../flashVM/tests/movie_preview_clock.cpp) and
+[worker](../flashVM/tests/debug_worker_events.cpp) event regressions exercise
+this path in interpreter and JIT modes.
+
 SWD maps frame Actions compiled to AVM1, including named MovieClip scopes.
 AS3 builds supply their own source index. Use the attached player to debug an
 existing SWF with an external SWD or to control `asinc` workers independently.

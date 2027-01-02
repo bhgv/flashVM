@@ -111,6 +111,7 @@ void present_motion(Session &session, double now)
     {
         fvm_port_sync_lock(session.movie.sync);
         session.movie.pixels.swap(next);
+        fvm_paired_debug_notice(session.movie);
         fvm_port_sync_unlock(session.movie.sync);
     }
 }
@@ -160,6 +161,7 @@ void apply_scene(Session &session)
     }
     movie.scene_input.pending = false;
     ++movie.scene_ack;
+    fvm_paired_debug_notice(movie);
 }
 
 
@@ -205,6 +207,7 @@ void apply_point(Session &session)
         movie.point.status = point.status;
         movie.point.pending = false;
         ++movie.point.ack;
+        fvm_paired_debug_notice(movie);
     }
 }
 
@@ -315,6 +318,7 @@ bool publish(Session &session, double deadline = 0)
     movie.frame = playback.frame;
     movie.ready = true;
     copy_trace(session);
+    fvm_paired_debug_notice(movie);
     fvm_port_sync_unlock(movie.sync);
     return fvm_gc_background_step(guest.context, 0) == FVM_OK;
 }
@@ -470,6 +474,7 @@ void fvm_paired_run_debug_movie(void *borrowed)
         fvm_port_sync_lock(movie.sync);
         copy_trace(session);
         movie.failed = !movie.cancel;
+        fvm_paired_debug_notice(movie);
         fvm_port_sync_unlock(movie.sync);
     }
     fvm_paired_relinquish_debug(movie);

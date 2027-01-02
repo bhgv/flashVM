@@ -59,6 +59,7 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     movie.command = MovieIdle;
     copy_trace(session);
     commit_scene(session, scene_rows, scene_pixels);
+    fvm_paired_debug_notice(movie);
     while (!movie.cancel)
     {
         apply_point(session);
@@ -70,6 +71,7 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
         if (movie.watch.pending)
         {
             fvm_debug_watch_answer(context, index, movie.watch, movie.sync);
+            fvm_paired_debug_notice(movie);
         }
         if (movie.cancel || movie.command != MovieIdle)
         {
@@ -104,6 +106,7 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
                 movie.sample = updated;
             }
             fvm_port_sync_signal_all(movie.sync);
+            fvm_paired_debug_notice(movie);
         }
         if (!movie.cancel && movie.command == MovieIdle && !movie.point.pending &&
             !movie.scene_input.pending && !movie.edit.pending && !movie.watch.pending)
@@ -116,6 +119,7 @@ FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *point, vo
     movie.sample.stopped = 0;
     fvm_port_sync_signal_all(movie.sync);
     movie.command = MovieIdle;
+    fvm_paired_debug_notice(movie);
     fvm_port_sync_unlock(movie.sync);
     fvm_debug_watch_release(&index);
     return closing ? FVM_ERROR : resume(session, command);

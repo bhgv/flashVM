@@ -194,6 +194,7 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
         if (watch.pending)
         {
             fvm_debug_watch_answer(context, index, watch, tasks->sync);
+            notice_change(tasks);
         }
         if (tasks->closing || task->command != FVM_DEBUG_TASK_IDLE ||
             fvm_worker_cancelled(task->worker))

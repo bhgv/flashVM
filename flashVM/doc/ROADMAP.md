@@ -8,6 +8,32 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3160 · Local debugger publications / Публикации локального отладчика
+
+Local movie debug guests notify the native terminal owner when a new stop,
+frame, Watch reply, scalar edit, point acknowledgment, asset or source catalog
+is published. Worker selection, controls and Watch completions use the same
+native notification; closing the handle detaches the callback before teardown.
+AS2 and AS3 desktop guests consume mailboxes on real owner wakes; an explicit
+rebuild or Watch timeout keeps only its deadline. AS2 crash reports also use
+the existing native directory revision, not a recurrent timer. Real Test
+Movie playback retains its frame clock. The local guest and worker regressions
+exercise event-only stops, asynchronous Watch, stepping and cancellation;
+this does not certify every external debugger, platform or idle CPU path.
+
+Локальные отлаживаемые фильмы пробуждают нативного владельца терминала при
+публикации остановки, кадра, ответа Watch, правки скаляра, подтверждения точки,
+ресурса или каталога исходников. Выбор worker, команды и завершение Watch
+также уведомляют владельца; закрытие дескриптора отвязывает callback до
+завершения. AS2 и AS3 принимают копии по реальным событиям; для пересборки
+и Watch остаётся только крайний срок запроса. AS2 читает отчёты по нативной
+ревизии каталога без периодических таймеров. Штатный Test Movie сохраняет
+кадровый такт. Тесты локального гостя и worker проверяют остановки, асинхронный
+Watch, шаг и отмену по событиям. Это не приёмка всех внешних отладчиков,
+платформ или путей нагрузки простаивающей IDE.
+
+[Debugger / Отладчик](../../ide/DEBUGGER.ru.md) · [Local movie regression](../tests/movie_preview_clock.cpp) · [Worker events](../tests/debug_worker_events.cpp)
+
 ## v0.3159 · AVM2 frame exit / Выход из кадра AVM2
 
 Indexed locals, lexical scopes and cursor snapshots participate in reference

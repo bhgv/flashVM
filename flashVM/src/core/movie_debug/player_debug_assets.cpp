@@ -232,6 +232,7 @@ FVM_Result FVM_PlayerDebugAssets::cycle(bool &changed)
         std::memcpy(pipe.path, load.path, load.length + 1);
         pipe.path_size = load.length;
         pipe.ticket = ++ticket_;
+        fvm_paired_debug_notice(movie_);
     }
     fvm_port_sync_unlock(movie_.sync);
     if (!ready)
@@ -256,6 +257,7 @@ FVM_Result FVM_PlayerDebugAssets::cycle(bool &changed)
             {
                 fvm_port_sync_lock(movie_.sync);
                 pipe.sources.swap(rows);
+                fvm_paired_debug_notice(movie_);
                 fvm_port_sync_unlock(movie_.sync);
             }
         }

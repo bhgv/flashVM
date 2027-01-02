@@ -31,29 +31,12 @@ controlDesktopMovieDebug = function(editor, command) {
 };
 
 
-// EN: Keep polling across an acknowledged resume until the guest leaves that stop.
-// RU: Опросить гостя после принятой команды, пока он не покинет эту остановку.
+// EN: Continue only on the confirmed stop and register its event mailbox.
+// RU: Продолжить только подтверждённую остановку, зарегистрировать её очередь.
 sendDesktopMovieDebug = function(editor, guest, command, stop) {
     if (guest.control(command, stop)) {
         editor.movieLeavingStop = stop;
         var woke = _root.wakeDesktopSVGDebug(editor);
-    }
-};
-
-
-// EN: Schedule a mailbox read only while the guest can produce a new result.
-// RU: Запланировать чтение очереди, если гость может выдать новый результат.
-wakeDesktopSVGDebug = function(editor) {
-    if (!editor.movieTimer) {
-        var guest = editor.sceneMovie;
-        var delay = 1000 / 60;
-        if (guest && guest.debugStop && !editor.movieLeavingStop) {
-            delay = 50;
-        }
-        editor.movieTimer = setTimeout(function() {
-            editor.movieTimer = false;
-            var next = _root.advanceDesktopSVGDebug(editor);
-        }, delay);
     }
 };
 
@@ -143,12 +126,6 @@ advanceDesktopSVGDebug = function(editor) {
                 var painted = _root.paintDesktopMovieWindow(window);
                 var shown = _root.presentDesktopEditor(window.pane);
             }
-            var pending = editor.movieLeavingStop || editor.moviePointPending ||
-                editor.moviePointQueue.length || editor.movieResume || tree.pending;
-            var runningTimeline = editor.movieTasks[0][1] != "s";
-            if (selected || pending || runningTimeline || editor.movieWorkersActive) {
-                var awake = _root.wakeDesktopSVGDebug(editor);
-            }
         } else {
             var message = guest.debugText;
             if (!message) {
@@ -163,6 +140,7 @@ advanceDesktopSVGDebug = function(editor) {
 // EN: Close this movie's Watch and drop its selected-session identity.
 // RU: Закрыть Watch данного ролика и снять выбор его сессии.
 retireDesktopMovieWatch = function(editor) {
+    var forgotten = _root.forgetDesktopSVGDebug(editor);
     if (desktopMovieDebugger && desktopMovieDebugger.movieWindow.id == editor.movieWindow.id) {
         desktopMovieDebugger = false;
     }

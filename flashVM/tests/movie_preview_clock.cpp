@@ -6,10 +6,15 @@
 #include "flashvm/movie_preview.h"
 #include "flashvm/flashvm.h"
 #include "flashvm/gc.h"
+#include "flashvm/jit.h"
 #include "../src/core/movie_debug/preview_motion_clock.hpp"
 #include "thread_port.h"
+#include "channel_sync.h"
+#include "monotonic_port.h"
+#include "../src/standard/async_worker.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 
 #if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
@@ -38,7 +43,7 @@ bool motion_deadlines()
 
 /* EN: Encode a 32-frame timeline at 20 fps as the paired input's hex string.
  * RU: Закодировать 32 кадра с частотой 20 Гц шестнадцатеричной строкой для парного ввода. */
-std::string timeline()
+std::string timeline(bool action = false)
 {
     const unsigned char header[] = {
         'F', 'W', 'S', 8, 84, 0, 0, 0,
@@ -46,11 +51,20 @@ std::string timeline()
         0, 20, 32, 0                          /* Fixed-point FPS and frame count. */
     };
     std::string swf(reinterpret_cast<const char *>(header), sizeof(header));
+    if (action)
+    {
+        /* EN/RU: DoAction: Push integer, Pop, End / положить число, снять, конец. */
+        swf.append("\x0a\x03\x96\x05\0\x07\x2a\0\0\0\x17\0", 12);
+    }
     for (unsigned frame = 0; frame < 32; ++frame)
     {
         swf.append("\x40\0", 2); /* ShowFrame. */
     }
     swf.append("\0\0", 2); /* End. */
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        swf[4 + i] = static_cast<char>(swf.size() >> (i * 8));
+    }
     const char digits[] = "0123456789abcdef";
     std::string hex;
     for (size_t i = 0; i < swf.size(); ++i)
@@ -92,6 +106,122 @@ bool replay(FVM_Context *context, FVM_Object *input, const std::string &swf, boo
     const bool released = fvm_gc_unpin(context, handle.object) == FVM_OK;
     return advanced && closed && released;
 }
+
+/* EN: Model the host's condition-driven terminal wake, without a polling timer.
+ * RU: Имитировать пробуждение терминала по condition без таймера опроса. */
+struct Notice
+{
+    FVM_PortSync *sync;
+    unsigned long revision;
+    Notice() : sync(fvm_port_sync_create()), revision(0) {}
+    ~Notice() { if (sync) fvm_port_sync_destroy(sync); }
+
+    static void publish(void *borrowed)
+    {
+        Notice &gate = *static_cast<Notice *>(borrowed);
+        fvm_port_sync_lock(gate.sync);
+        ++gate.revision;
+        fvm_port_sync_signal_all(gate.sync);
+        fvm_port_sync_unlock(gate.sync);
+    }
+
+    unsigned long current()
+    {
+        fvm_port_sync_lock(sync);
+        const unsigned long result = revision;
+        fvm_port_sync_unlock(sync);
+        return result;
+    }
+
+    bool wait(unsigned long &seen, unsigned long milliseconds)
+    {
+        double now;
+        if (!fvm_port_monotonic_ms(&now)) return false;
+        const double deadline = now + milliseconds;
+        fvm_port_sync_lock(sync);
+        while (revision == seen && now < deadline)
+        {
+            if (!fvm_port_sync_wait_ms(sync, static_cast<unsigned long>(deadline - now) + 1) ||
+                !fvm_port_monotonic_ms(&now)) break;
+        }
+        const bool changed = revision != seen;
+        seen = revision;
+        fvm_port_sync_unlock(sync);
+        return changed;
+    }
+};
+
+/* EN: Read once per publication until the debugger exposes a new stop token.
+ * RU: Читать один раз на публикацию до нового номера остановки. */
+bool next_stop(FVM_Context *context, FVM_Object *movie, Notice &notice,
+    unsigned long &seen, double previous, double &stop)
+{
+    double now;
+    if (!fvm_port_monotonic_ms(&now)) return false;
+    const double deadline = now + 3000;
+    while (now < deadline && notice.wait(seen, static_cast<unsigned long>(deadline - now) + 1))
+    {
+        FVM_Value running, value;
+        if (fvm_object_call(context, movie, "tick", 0, 0, &running) != FVM_OK ||
+            fvm_object_get(context, movie, "debugStop", &value) != FVM_OK) return false;
+        if (value.type == FVM_VALUE_NUMBER && value.number > 0 && value.number != previous)
+        {
+            stop = value.number;
+            return true;
+        }
+        if (!fvm_port_monotonic_ms(&now)) return false;
+    }
+    return false;
+}
+
+/* EN: Check stop, an explicit Watch response, step and idle silence using only notifications.
+ * RU: Проверить остановку, ответ Watch, шаг и тишину в паузе только по уведомлениям. */
+bool event_debug(FVM_Context *context, FVM_Object *input, Notice &notice)
+{
+    FVM_AsyncWorkerSetup setup = {};
+    setup.state = &notice;
+    setup.notify = Notice::publish;
+    fvm_async_worker_setup(context, &setup);
+    const std::string swf = timeline(true);
+    FVM_Value args[2], handle, result;
+    fvm_value_string_bytes(args, swf.data(), swf.size());
+    fvm_value_number(args + 1, 0);
+    unsigned long seen = notice.current();
+    if (fvm_object_call(context, input, "openMovieDebug", 2, args, &handle) != FVM_OK ||
+        handle.type != FVM_VALUE_OBJECT || fvm_gc_pin(context, handle.object) != FVM_OK) return false;
+    double stop = 0, second = 0;
+    bool passed = next_stop(context, handle.object, notice, seen, 0, stop);
+    if (passed)
+    {
+        seen = notice.current();
+        passed = !notice.wait(seen, 150);
+    }
+    if (passed)
+    {
+        char query[80];
+        std::snprintf(query, sizeof(query), "0 %lu 1 0", static_cast<unsigned long>(stop));
+        fvm_value_string_bytes(args, query, std::strlen(query));
+        passed = fvm_object_call(context, handle.object, "pollWatchPage", 1, args, &result) == FVM_OK &&
+            result.type == FVM_VALUE_BOOLEAN && result.boolean && notice.wait(seen, 3000) &&
+            fvm_object_call(context, handle.object, "pollWatchPage", 1, args, &result) == FVM_OK &&
+            (result.type == FVM_VALUE_STRING || (result.type == FVM_VALUE_BOOLEAN && !result.boolean));
+    }
+    if (passed)
+    {
+        fvm_value_number(args, 3); /* Single action step. / Один шаг. */
+        fvm_value_number(args + 1, stop);
+        passed = fvm_object_call(context, handle.object, "control", 2, args, &result) == FVM_OK &&
+            result.type == FVM_VALUE_BOOLEAN && result.boolean &&
+            next_stop(context, handle.object, notice, seen, stop, second);
+    }
+    const bool closed = fvm_object_call(context, handle.object, "close", 0, 0, &result) == FVM_OK;
+    seen = notice.current();
+    const bool silent = !notice.wait(seen, 150);
+    const bool unpinned = fvm_gc_unpin(context, handle.object) == FVM_OK;
+    std::fprintf(stderr, "debug event stop=%g step=%g close=%d silent=%d passed=%d\n", stop, second, closed, silent, passed);
+    return passed && closed && silent && unpinned;
+}
+
 }
 #endif
 
@@ -109,8 +239,16 @@ int main()
         fvm_context_create(runtime, &context) == FVM_OK && fvm_object_create(context, &input) == FVM_OK &&
         fvm_gc_pin(context, input) == FVM_OK && fvm_paired_preview_install(context, input) == FVM_OK;
     const std::string swf = timeline();
-    const bool passed = ready && motion_deadlines() &&
-        replay(context, input, swf, false) && replay(context, input, swf, true);
+    Notice notice;
+    bool passed = ready && notice.sync && motion_deadlines() &&
+        replay(context, input, swf, false) && replay(context, input, swf, true) &&
+        fvm_execution_set_mode(context, FVM_EXECUTION_INTERPRETER, 0) == FVM_OK &&
+        event_debug(context, input, notice);
+    if (fvm_jit_available())
+    {
+        passed = passed && fvm_execution_set_mode(context, FVM_EXECUTION_JIT, 0) == FVM_OK &&
+            event_debug(context, input, notice);
+    }
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;

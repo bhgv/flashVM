@@ -47,6 +47,9 @@ void release_movie(void *borrowed)
     {
         fvm_port_sync_lock(movie->sync);
         movie->cancel = true;
+        movie->notice = 0;
+        movie->notice_state = 0;
+        fvm_debug_tasks_set_notice(movie->tasks, 0, 0);
         fvm_port_sync_signal_all(movie->sync);
         fvm_port_sync_unlock(movie->sync);
     }
@@ -235,6 +238,9 @@ FVM_Result open(FVM_Context *owner, FVM_Object *, unsigned argc, const FVM_Value
     movie->tasks = fvm_debug_tasks_create();
     movie->sync = fvm_port_sync_create();
     movie->owners = 2;
+    movie->notice = owner->async_setup.notify;
+    movie->notice_state = owner->async_setup.state;
+    fvm_debug_tasks_set_notice(movie->tasks, movie->notice, movie->notice_state);
     if (!movie->sync || !movie->tasks || !fvm_preview_start(*owner->runtime, fvm_paired_run_debug_movie, movie))
     {
         --movie->owners;

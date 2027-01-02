@@ -3,21 +3,26 @@
 // RU: Показывать непросмотренный бэктрейс DesktopIDE в окне с копированием.
 
 
-// EN: Open the pending report when the desktop has a floating layer. Limit
-// filesystem queries to one per interval even during a flood of input.
-// RU: Открыть отчёт после появления слоя окон. Ограничить частоту чтения
-// даже при непрерывном вводе.
+// EN: Read once per native report publication, or on an existing owner wake
+// if the platform has no directory watch. Do not start a timer.
+// RU: Читать по нативной публикации отчёта или при штатном пробуждении
+// владельца без наблюдателя каталога. Не запускать таймер.
 pollDesktopCrashReport = function() {
-    var now = getTimer();
-    if (now >= desktopCrashReportDue && desktopFront.windows.floatingCode && !desktopActiveDrag) {
-        desktopCrashReportDue = now + 1200;
-        var report = hostInput.readCrashReport();
-        if (report && (!desktopCrashReport || desktopCrashReport.closed || desktopCrashReport.text != report)) {
-            desktopCrashReport = _root.openDesktopFloatingNote(desktopCrashReport, "Crash Report · Click a source frame", report,
-                112, 50, false, false, "crashReport");
-            if (desktopWelcome) {
-                var welcome = _root.paintDesktopWelcome();
-                var drawn = _root.presentDesktopEditor(false, true);
+    if (desktopFront.windows.floatingCode && !desktopActiveDrag) {
+        var revision = 0 - 1;
+        if (hostInput.crashReportRevision) {
+            revision = hostInput.crashReportRevision();
+        }
+        if (revision < 0 || revision != desktopCrashReportRevision) {
+            desktopCrashReportRevision = revision;
+            var report = hostInput.readCrashReport();
+            if (report && (!desktopCrashReport || desktopCrashReport.closed || desktopCrashReport.text != report)) {
+                desktopCrashReport = _root.openDesktopFloatingNote(desktopCrashReport, "Crash Report · Click a source frame", report,
+                    112, 50, false, false, "crashReport");
+                if (desktopWelcome) {
+                    var welcome = _root.paintDesktopWelcome();
+                    var drawn = _root.presentDesktopEditor(false, true);
+                }
             }
         }
     }
