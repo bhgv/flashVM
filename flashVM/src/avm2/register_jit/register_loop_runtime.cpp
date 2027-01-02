@@ -83,6 +83,8 @@ struct RegisterLoopFrame
     /* [GC:] EN: Publish ordered copies after the caller has admitted their ABC interval.
      * RU: Записать копии по порядку после проверки участка команд ABC вызывающим кодом. */
     static FVM_Result admitted_moves(Invocation &state, size_t first, size_t count, const FVM_Value *result = 0);
+    static void copy_local(Activation &activation, const Instruction &load, size_t target);
+    static FVM_Result move_trace(Invocation &state, size_t first, size_t count);
 
 
     /* [GC:] EN: Apply flags at first in state and resume on the selected edge.

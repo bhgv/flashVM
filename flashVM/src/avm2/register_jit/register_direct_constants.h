@@ -7,6 +7,7 @@
 
 #define FVM_AVM2_MOVE_MIN_PAIRS 2U /* Smaller runs keep the ordinary handlers. */
 #define FVM_AVM2_MOVE_MAX_PAIRS 8U /* Also the radix for encoding the pair count minus one. */
+#define FVM_AVM2_MOVE_TRACE_WORK 16U /* Maximum ABC work per trace and the radix for its encoded length. */
 
 #define FVM_COMPARE_LEAF 0x80000000U /* Test descriptor in the method's shared leaf buffer. */
 #define FVM_COMPARE_ADMIT 1U        /* No input guard failed. */

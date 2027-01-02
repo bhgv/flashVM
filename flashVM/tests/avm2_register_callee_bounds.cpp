@@ -108,6 +108,7 @@ FVM_Result install_source_probe(FVM_Context *context, void *)
 #include "avm2_register_invoke_verify.inc"
 #include "avm2_register_resume_paths.inc"
 #include "avm2_register_receivers.inc"
+#include "avm2_register_move_trace.inc"
 
 
 /* EN: Inspect the frame between two dependent assignments and before the
@@ -342,7 +343,13 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && std::strcmp(argv[1], "--require-register-nested-suspend") == 0)
     {
-        return verify_nested_suspend(true) && verify_nested_value(true) && verify_nested_wrapper(true) ? 0 : 1;
+        return verify_nested_suspend(true) && verify_nested_value(true) && verify_nested_wrapper(true) &&
+            verify_nested_live_stack(true) && verify_nested_live_stack(true, true) &&
+            verify_nested_live_stack(true, true, true) ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--require-register-move-trace") == 0)
+    {
+        return verify_move_trace(true) ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-nested-suspend") == 0)
     {
@@ -351,6 +358,10 @@ int main(int argc, char **argv)
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-nested-wrapper") == 0)
     {
         return measure_sliced_calls(nested_wrapper_movie(), "28") ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-nested-live-stack") == 0)
+    {
+        return measure_sliced_calls(nested_live_stack_movie(), "981476") ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-selected-classes") == 0)
     {
@@ -370,7 +381,9 @@ int main(int argc, char **argv)
         !verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_nested_fields(require) ||
         !verify_sliced_callees(require) || !verify_selected_receivers(require) || !verify_selected_classes(require) ||
-        !verify_call_passage_split(require) || !verify_nested_suspend(require) || !verify_nested_value(require) || !verify_nested_wrapper(require) ||
+        !verify_call_passage_split(require) || !verify_nested_suspend(require) || !verify_nested_value(require) ||
+        !verify_nested_wrapper(require) || !verify_nested_live_stack(require) || !verify_nested_live_stack(require, true) ||
+        !verify_nested_live_stack(require, true, true) || !verify_move_trace(require) ||
         !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
         !verify_forward_calls(DependentPens, 7, false, "2", require) ||

@@ -39,7 +39,9 @@ struct RegisterInlineFrame
     size_t bytes; /* Logical frame memory through this call. */
     size_t depth; /* Call depth relative to the real activation. */
     const fvm_detail::vector<RegisterOperand> *caller_operands; /* Saved prefix of the caller's stack. */
-    size_t call_pc;     /* Current call inside a resumable straight wrapper. */
+    size_t call_pc;     /* Current call inside a resumable wrapper. */
+    size_t call_end;    /* Exclusive end of this frame's already charged block. */
+    size_t work_cell;   /* One-based own-work cell for a branched frame, or zero. */
     bool discard_result; /* This frame's caller discards the result. */
 
 
@@ -50,7 +52,8 @@ struct RegisterInlineFrame
           routed(branching || (caller && caller->routed)),
           bytes((caller ? caller->bytes : 0) + sizeof(Activation) +
                 (callee.locals + callee.stack + callee.scopes) * sizeof(FVM_Value)),
-          depth(caller ? caller->depth + 1 : 1), caller_operands(0), call_pc(NoRegisterValue), discard_result(false)
+          depth(caller ? caller->depth + 1 : 1), caller_operands(0), call_pc(NoRegisterValue),
+          call_end(0), work_cell(0), discard_result(false)
     {
     }
 };
@@ -249,7 +252,7 @@ bool prepare_register_predicate(Opcode opcode, Opcode previous, RegisterConditio
 
 /* EN: Fill the predicate from the complete numeric operand suffix.
  * RU: Заполнить условие из полного набора числовых операндов. */
-bool take_register_branch(RegisterLowering &state, RegisterCondition &condition);
+bool take_register_branch(RegisterLowering &state, RegisterCondition &condition, bool preserve_stack = false);
 
 
 /* EN: Create scratch storage for a conditional callee's scalar current value.
@@ -286,7 +289,8 @@ void register_inline_receiver_guard(RegisterLoop &loop, size_t selector, size_t 
 /* EN: Translate an inlined method with bounded control flow and merge its returns.
  * RU: Перевести встроенный метод с ограниченным потоком и объединить его возвраты. */
 bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t start,
-                        const fvm_detail::vector<RegisterOperand> &operands, bool discard, RegisterOperand &result);
+                        const fvm_detail::vector<RegisterOperand> &operands, bool discard, bool wrapper,
+                        RegisterOperand &result);
 
 
 /* EN: Lower one ordinary statement or arithmetic instruction inside a loop.

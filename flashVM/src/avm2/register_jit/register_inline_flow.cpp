@@ -64,7 +64,11 @@ struct InlineBlock
     size_t taken; /* Main successor, or block count for a return. */
     size_t next;  /* Second successor, or block count for a single edge. */
     bool live;    /* A reachable predecessor has supplied locals. */
+    bool after_call; /* A predecessor can finish a resumable call before taking this edge. */
+    bool stack_known; /* A predecessor supplied the verified operand types. */
     fvm_detail::vector<RegisterOperand> locals; /* Values admitted on every predecessor. */
+    fvm_detail::vector<RegisterOperand> stack; /* Numeric lanes or invariant roots at entry. */
+    fvm_detail::vector<size_t> stack_homes; /* Shared Number homes for incoming numeric lanes. */
 };
 
 
@@ -104,6 +108,65 @@ bool leaders(const Instruction *code, size_t first, size_t limit,
         }
     }
     return starts.size() > 1 && starts.back() == limit;
+}
+
+
+/* [GC:] EN: Join the incoming stack into block and emit copies to its Number
+ * homes. A carried reference must keep the same rooted identity on every edge.
+ * RU: Слить входной стек block и записать числа в общие ячейки. Каждый
+ * переносимый ссылочный операнд сохраняет один удерживаемый источник. */
+bool join_inline_stack(RegisterLowering &state, InlineBlock &block, bool resumable)
+{
+    if (!resumable)
+    {
+        return state.stack.empty();
+    }
+    if (state.stack.size() > state.scan_left || (block.stack_known && state.stack.size() != block.stack.size()))
+    {
+        return false;
+    }
+    state.scan_left -= state.stack.size();
+    if (!block.stack_known)
+    {
+        block.stack = state.stack;
+        block.stack_known = true;
+        for (size_t i = 0; i < state.stack.size(); ++i)
+        {
+            const size_t home = state.stack[i].word == NoRegisterValue ? NoRegisterValue : register_inline_home(state.loop);
+            block.stack_homes.push_back(home);
+        }
+    }
+    for (size_t i = 0; i < state.stack.size(); ++i)
+    {
+        const RegisterOperand &source = state.stack[i];
+        const RegisterOperand &entry = block.stack[i];
+        const size_t home = block.stack_homes[i];
+        if (home != NoRegisterValue && source.word != NoRegisterValue)
+        {
+            register_write(state, home, source.word);
+        }
+        else if (home != NoRegisterValue || source.word != NoRegisterValue || source.receiver == NoRegisterValue ||
+                 source.receiver != entry.receiver || source.selector != entry.selector || source.text != entry.text)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* EN: Reload block's admitted operand stack into SSA values before its checkpoint.
+ * RU: Прочитать входной стек блока в значения SSA до его контрольной точки. */
+void enter_inline_stack(RegisterLowering &state, const InlineBlock &block)
+{
+    state.stack = block.stack;
+    for (size_t i = 0; i < block.stack.size(); ++i)
+    {
+        if (block.stack_homes[i] != NoRegisterValue)
+        {
+            state.stack[i].word = register_read(state, block.stack_homes[i]);
+        }
+    }
 }
 
 

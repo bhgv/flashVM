@@ -4,6 +4,22 @@
  */
 
 
+/* EN: Recognize loads whose entire effect is a single operand push.
+ * RU: Различить загрузки, единственный эффект которых состоит в помещении операнда в стек. */
+static bool move_source(Opcode opcode)
+{
+    switch (opcode)
+    {
+    case PushTrue: case PushFalse: case PushNull:
+    case GetLocal: case PushUndefined: case PushString:
+    case PushByte: case PushShort: case PushInt: case PushUInt: case PushDouble:
+        return true;
+    default:
+        return false;
+    }
+}
+
+
 /* EN: Lower adjacent load/store pairs without competing with numeric regions.
  * Return the exclusive end. The final ordinary instruction remains addressable.
  * RU: Объединить пары чтения и записи, не перекрывая числовые участки.
@@ -13,20 +29,88 @@ size_t transfer_end(const Instruction *code, size_t first, size_t length,
 {
     size_t pc = first;
     while (pc + 2 < length && pc - first < 2 * FVM_AVM2_MOVE_MAX_PAIRS && code[pc + 1].opcode == SetLocal &&
-           (gates.empty() || (!gates[pc].exit && !gates[pc + 1].exit)))
+           (gates.empty() || (!gates[pc].exit && !gates[pc + 1].exit)) && move_source(code[pc].opcode))
     {
-        switch (code[pc].opcode)
-        {
-        case PushTrue: case PushFalse: case PushNull:
-        case GetLocal: case PushUndefined: case PushString:
-        case PushByte: case PushShort: case PushInt: case PushUInt: case PushDouble:
-            pc += 2;
-            break;
-        default:
-            return pc;
-        }
+        pc += 2;
     }
     return pc;
+}
+
+
+/* EN: Follow unconditional edges while recording the exact work of complete
+ * local copies. Stop before existing register loop gates and repeated PCs.
+ * RU: Следовать безусловным переходам и учесть полные пересылки. Остановиться
+ * перед входом существующего регистрового цикла или повторной позицией. */
+static bool move_trace(const Instruction *code, size_t length, const fvm_detail::vector<RegisterLoopGate> &gates,
+                       RegisterDirectSite &site)
+{
+    size_t visited[FVM_AVM2_MOVE_TRACE_WORK];
+    size_t steps = 0, pcs = 0, pc = site.first;
+    bool jumped = false;
+    while (steps < FVM_AVM2_MOVE_TRACE_WORK && pc < length && (gates.empty() || !gates[pc].exit) &&
+           std::find(visited, visited + pcs, pc) == visited + pcs)
+    {
+        visited[pcs++] = pc;
+        if (code[pc].opcode == Jump)
+        {
+            pc = code[pc].index;
+            ++steps;
+            jumped = true;
+        }
+        else if (steps + 2 <= FVM_AVM2_MOVE_TRACE_WORK && pc + 2 < length && move_source(code[pc].opcode) &&
+                 code[pc + 1].opcode == SetLocal && (gates.empty() || !gates[pc + 1].exit))
+        {
+            pc += 2;
+            steps += 2;
+        }
+        else
+        {
+            break;
+        }
+    }
+    if (!jumped || steps < 3 || pc == site.first)
+    {
+        return false;
+    }
+    site.exit = pc;
+    site.move_trace_work = static_cast<unsigned int>(steps);
+    return true;
+}
+
+
+/* EN: Sort entry alternatives by the ABC boundary they can start from.
+ * RU: Упорядочить варианты входа по исходной позиции ABC. */
+static bool starts_before(const RegisterDirectSite &a, const RegisterDirectSite &b)
+{
+    return a.first < b.first;
+}
+
+
+/* EN: Give existing specialized entries priority over a trace at the same PC.
+ * RU: При совпадении позиции дать приоритет существующему специализированному входу. */
+static void fill_move_traces(const Instruction *code, size_t length, const fvm_detail::vector<RegisterLoopGate> &gates,
+                             fvm_detail::vector<RegisterDirectSite> &sites, size_t &actions)
+{
+    fvm_detail::vector<RegisterDirectSite> traces;
+    for (size_t pc = 1; pc + 1 < length && actions < FVM_JIT_MAX_ACTIONS; ++pc)
+    {
+        if (code[pc].opcode != Jump && code[pc + 1].opcode != SetLocal)
+        {
+            continue;
+        }
+        RegisterDirectSite site(pc);
+        if (move_trace(code, length, gates, site))
+        {
+            traces.push_back(site);
+            ++actions;
+        }
+    }
+    if (!traces.empty())
+    {
+        fvm_detail::vector<RegisterDirectSite> ordered(sites.size() + traces.size());
+        std::merge(sites.begin(), sites.end(), traces.begin(), traces.end(), ordered.begin(), starts_before);
+        sites.swap(ordered);
+    }
 }
 
 
@@ -54,14 +138,6 @@ static bool draw_source(const Instruction &load, fvm_pen::Operation pen)
 #include "register_compare_x64.inc"
 #include "register_assign_x64.inc"
 #include "register_invoke_plan.inc"
-
-
-/* EN: Sort entry alternatives by the ABC boundary they can start from.
- * RU: Упорядочить варианты входа по исходной позиции ABC. */
-static bool starts_before(const RegisterDirectSite &a, const RegisterDirectSite &b)
-{
-    return a.first < b.first;
-}
 
 
 #include "register_receiver_plan.inc"
@@ -202,6 +278,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         std::merge(extended.begin(), extended.end(), sites.begin(), sites.end(), ordered.begin(), starts_before);
         sites.swap(ordered);
     }
+    fill_move_traces(code, method.length, gates, sites, actions);
     if (group)
     {
         group->bytes = bytes.size();
@@ -253,6 +330,11 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
     {
         const unsigned int plan = static_cast<unsigned int>(site.first) + site.leaf * FVM_JIT_MAX_ACTIONS;
         entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_test>, plan));
+    }
+    else if (site.move_trace_work)
+    {
+        const size_t span = site.first * FVM_AVM2_MOVE_TRACE_WORK + site.move_trace_work - 1;
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_move_trace>, static_cast<unsigned int>(span)));
     }
     else
     {

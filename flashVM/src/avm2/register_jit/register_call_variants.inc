@@ -6,10 +6,10 @@
 namespace
 {
 
-/* EN: A straight wrapper can precharge its own ABC when it enters exactly
- * one guest call. Its original scope receiver must remain in local zero.
- * RU: Прямой метод может заранее учесть свои команды, если он входит
- * ровно в один вызов. Исходный получатель области остаётся в локальном 0. */
+/* EN: An eligible wrapper has one possible guest call and preserves its
+ * original scope receiver. Plain field stores do not enter a guest method.
+ * RU: Допустимая обёртка имеет один возможный вызов и сохраняет исходного
+ * получателя области. Обычная запись поля не входит в гостевой метод. */
 bool single_wrapper_call(const Instruction *code, size_t first, size_t terminal)
 {
     bool found = false;
@@ -96,13 +96,14 @@ bool lower_resolved_call(RegisterLowering &state, size_t target, size_t argument
     }
     RegisterOperand result;
     bool accepted = true;
-    const bool wrapper = !frame.parent && !branching && !bounded && start == 2 &&
+    const bool wrapper = (!frame.parent || frame.parent->call_pc != NoRegisterValue) && !bounded && start == 2 &&
         state.suspend_call != NoRegisterValue && callee.length <= FVM_AVM2_REGISTER_POLL_WORK &&
         single_wrapper_call(code, start, callee.length - 1);
     const size_t nested_before = state.loop.nested_exits.size();
     const size_t wrapper_debit = state.loop.instructions.size();
-    if (wrapper)
+    if (wrapper && !branching)
     {
+        frame.call_end = callee.length;
         register_inline_control(state.loop, RegisterInlineDebit, 0);
     }
     if (bounded && !branching)
@@ -111,7 +112,7 @@ bool lower_resolved_call(RegisterLowering &state, size_t target, size_t argument
     }
     if (branching)
     {
-        accepted = lower_inline_graph(state, code, start, outer, discard, result);
+        accepted = lower_inline_graph(state, code, start, outer, discard, wrapper, result);
     }
     else
     {
@@ -135,7 +136,7 @@ bool lower_resolved_call(RegisterLowering &state, size_t target, size_t argument
     outer.swap(state.stack);
     if (accepted)
     {
-        if (wrapper && state.loop.nested_exits.size() != nested_before)
+        if (wrapper && !branching && state.loop.nested_exits.size() != nested_before)
         {
             state.loop.instructions[wrapper_debit].home = callee.length;
             const RegisterWork work = {callee.length, 0};

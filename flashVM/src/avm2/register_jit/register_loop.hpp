@@ -285,11 +285,13 @@ struct RegisterNestedExit
     size_t refund;        /* Precharged caller operations following the call. */
     size_t refund_calls;  /* Precharged inline work for calls following this one. */
     size_t work_cell;     /* Cell containing this activation's executed ABC instructions. */
-    size_t locals;        /* Start of the callee locals followed by caller operands. */
+    size_t locals;        /* Start of the callee locals, its stack, then caller operands. */
+    size_t stack;         /* Callee operands already live at its resume PC. */
     size_t operands;      /* Caller operands beneath the receiver and arguments. */
-    size_t parent;        /* Suspended wrapper descriptor, or NoRegisterValue. */
-    size_t refund_frame;  /* Unexecuted wrapper instructions included in the inline debit. */
+    size_t parent;        /* Suspended parent descriptor, or NoRegisterValue. */
+    size_t refund_frame;  /* Unexecuted block suffix for a parent, or total across parents at the exit. */
     bool discard;        /* A void call discards the restored result. */
+    bool at_header;      /* A counted loop header can try an existing native entry. */
 };
 
 

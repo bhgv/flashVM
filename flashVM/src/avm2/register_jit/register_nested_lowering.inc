@@ -1,6 +1,6 @@
 /* Copyright (c) 2027 bhgv
- * [GC:] EN: Describe a stack-neutral native exit from one long counted callee.
- * RU: Описывать выход из длинного встроенного цикла с пустым стеком операндов.
+ * [GC:] EN: Describe a native exit from an active chain of inlined methods.
+ * RU: Описывать выход из активной цепочки встроенных методов.
  */
 
 namespace
@@ -63,9 +63,10 @@ void transfer_nested_operand(RegisterLowering &state, const RegisterOperand &ope
 }
 
 
-/* [GC:] EN: Export one frame's locals and the surviving operands in its caller.
- * RU: Выгрузить локальные кадра и оставшиеся операнды его вызывающего. */
+/* [GC:] EN: Export one frame's locals, operand stack and surviving caller operands.
+ * RU: Выгрузить локальные кадра, его стек и оставшиеся операнды вызывающего. */
 void transfer_nested_frame(RegisterLowering &state, const RegisterInlineFrame &frame,
+                           const fvm_detail::vector<RegisterOperand> &stack,
                            const fvm_detail::vector<RegisterOperand> &operands)
 {
     for (size_t i = 0; i < frame.locals.size(); ++i)
@@ -74,6 +75,10 @@ void transfer_nested_frame(RegisterLowering &state, const RegisterInlineFrame &f
         const size_t home = frame.homes[i];
         const size_t word = operand.word != NoRegisterValue && home != NoRegisterValue ? register_read(state, home) : operand.word;
         transfer_nested_operand(state, operand, word);
+    }
+    for (size_t i = 0; i < stack.size(); ++i)
+    {
+        transfer_nested_operand(state, stack[i], stack[i].word);
     }
     for (size_t i = 0; i < operands.size(); ++i)
     {
@@ -90,13 +95,17 @@ void transfer_nested_frame(RegisterLowering &state, const RegisterInlineFrame &f
  * Предел проверки заполнить после вычисления работы по графу.
  */
 bool emit_nested_checkpoint(RegisterLowering &state, InlineBlock &block, size_t pc, size_t work_cell,
-                            const fvm_detail::vector<RegisterOperand> &operands, bool discard)
+                            const fvm_detail::vector<RegisterOperand> &operands, bool discard, bool at_header)
 {
     RegisterLoop &loop = state.loop;
     const RegisterInlineFrame &frame = *state.frame;
-    const RegisterInlineFrame *const wrapper = frame.parent;
-    const size_t wrappers = wrapper ? wrapper->locals.size() + wrapper->caller_operands->size() : 0;
-    const size_t values = frame.locals.size() + operands.size() + wrappers;
+    fvm_detail::vector<const RegisterInlineFrame *> callers;
+    size_t values = frame.locals.size() + state.stack.size() + operands.size();
+    for (const RegisterInlineFrame *caller = frame.parent; caller; caller = caller->parent)
+    {
+        values += caller->locals.size() + caller->caller_operands->size();
+        callers.push_back(caller);
+    }
     if (values > state.scan_left)
     {
         return false;
@@ -107,23 +116,26 @@ bool emit_nested_checkpoint(RegisterLowering &state, InlineBlock &block, size_t 
     block.checkpoint = loop.instructions.size();
     size_t parent = NoRegisterValue;
     size_t refund = 0;
-    if (wrapper)
+    const fvm_detail::vector<RegisterOperand> empty;
+    for (size_t i = callers.size(); i > 0; --i)
     {
-        const size_t next = wrapper->call_pc + 1;
+        const RegisterInlineFrame &wrapper = *callers[i - 1];
+        const size_t next = wrapper.call_pc + 1;
+        const size_t tail = wrapper.call_end - next;
+        refund += tail;
+        const RegisterNestedExit pending = {static_cast<size_t>(&wrapper.method - state.movie.methods.begin()), next,
+            state.suspend_call + 1, 0, loop.inline_work, wrapper.work_cell, loop.nested_locals.size(), 0,
+            wrapper.caller_operands->size(), parent, tail, wrapper.discard_result, false};
         parent = loop.nested_exits.size();
-        refund = wrapper->method.length - next;
-        const RegisterNestedExit pending = {static_cast<size_t>(&wrapper->method - state.movie.methods.begin()), next,
-            state.suspend_call + 1, 0, loop.inline_work, 0, loop.nested_locals.size(), wrapper->caller_operands->size(),
-            NoRegisterValue, 0, wrapper->discard_result};
         loop.nested_exits.push_back(pending);
-        transfer_nested_frame(state, *wrapper, *wrapper->caller_operands);
+        transfer_nested_frame(state, wrapper, empty, *wrapper.caller_operands);
     }
     const size_t id = loop.nested_exits.size();
     const RegisterNestedExit exit = {static_cast<size_t>(&frame.method - state.movie.methods.begin()), pc,
-        state.suspend_call + 1, 0, loop.inline_work, work_cell, loop.nested_locals.size(), operands.size(), parent,
-        refund, discard};
+        state.suspend_call + 1, 0, loop.inline_work, work_cell, loop.nested_locals.size(), state.stack.size(), operands.size(), parent,
+        refund, discard, at_header};
     loop.nested_exits.push_back(exit);
-    transfer_nested_frame(state, frame, operands);
+    transfer_nested_frame(state, frame, state.stack, operands);
     register_inline_control(loop, RegisterInlineSuspend, id);
     register_inline_control(loop, RegisterInlineLabel, proceed);
     return true;

@@ -93,6 +93,31 @@ FVM_Result RegisterLoopFrame::moves(Invocation &state, size_t first, size_t coun
 }
 
 
+/* [GC:] EN: Write through the activation's reference projection even when
+ * the source and destination are the same local.
+ * RU: Обновить отображение ссылок кадра, даже если исходный и записываемый слоты совпадают. */
+void RegisterLoopFrame::copy_local(Activation &activation, const Instruction &load, size_t target)
+{
+    if (load.opcode == PushNull || load.opcode == PushFalse || load.opcode == PushTrue)
+    {
+        FVM_Value literal;
+        if (load.opcode == PushNull)
+        {
+            default_value(ObjectType, literal);
+        }
+        else
+        {
+            fvm_value_boolean(&literal, load.opcode == PushTrue);
+        }
+        activation.store_local(target, literal);
+    }
+    else
+    {
+        activation.store_local(target, load.opcode == GetLocal ? activation.locals_[load.index] : load.literal);
+    }
+}
+
+
 /* [GC:] EN: Publish an optional call result, then copy rooted locals in ABC
  * order. Charge the admitted interval once before its stores.
  * RU: Записать необязательный результат вызова, затем удерживаемые слоты
@@ -116,25 +141,7 @@ FVM_Result RegisterLoopFrame::admitted_moves(Invocation &state, size_t first, si
     }
     for (size_t pc = first; pc < exit; pc += 2)
     {
-        const Instruction &load = state.operations[pc];
-        const size_t target = state.operations[pc + 1].index;
-        if (load.opcode == PushNull || load.opcode == PushFalse || load.opcode == PushTrue)
-        {
-            FVM_Value literal;
-            if (load.opcode == PushNull)
-            {
-                default_value(ObjectType, literal);
-            }
-            else
-            {
-                fvm_value_boolean(&literal, load.opcode == PushTrue);
-            }
-            activation.store_local(target, literal);
-        }
-        else
-        {
-            activation.store_local(target, load.opcode == GetLocal ? activation.locals_[load.index] : load.literal);
-        }
+        copy_local(activation, state.operations[pc], state.operations[pc + 1].index);
     }
     state.steps += count;
     state.next = exit;
@@ -147,6 +154,62 @@ FVM_Result enter_register_moves(FVM_JitInvocation *frame, unsigned int span)
 {
     return RegisterLoopFrame::moves(*static_cast<Invocation *>(frame), span / FVM_AVM2_MOVE_MAX_PAIRS,
         2 * (1 + span % FVM_AVM2_MOVE_MAX_PAIRS));
+}
+
+
+/* [GC:] EN: Charge before mutating locals and preserve the original stack,
+ * branch destination and final source position. Tight budgets, polls and
+ * active observers enter at the original ABC instruction.
+ * RU: Списать работу до записи локальных и сохранить стек, цель перехода и
+ * последнюю позицию источника. При малом бюджете, опросе или наблюдении
+ * перейти к исходной команде ABC. */
+FVM_Result RegisterLoopFrame::move_trace(Invocation &state, size_t first, size_t count)
+{
+    state.next = first;
+    if (!direct_interval(state, count))
+    {
+        return FVM_OK;
+    }
+    const FVM_Result status = state.activation.script_.work.step(count);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    size_t pc = first, last = first;
+    for (size_t remaining = count; remaining;)
+    {
+        const Instruction &operation = state.operations[pc];
+        if (operation.opcode == Jump)
+        {
+            last = pc;
+            pc = operation.index;
+            --remaining;
+        }
+        else
+        {
+            last = pc + 1;
+            copy_local(state.activation, operation, state.operations[last].index);
+            pc += 2;
+            remaining -= 2;
+        }
+    }
+    if (state.diagnostic)
+    {
+        state.diagnostic->locate(state.operations[last]);
+    }
+    state.steps += count;
+    state.next = pc;
+    ++state.context->execution_mode.stats.native_entries;
+    ++state.context->execution_mode.abc_register_regions;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See register_direct.hpp. / См. register_direct.hpp. */
+FVM_Result enter_register_move_trace(FVM_JitInvocation *frame, unsigned int span)
+{
+    return RegisterLoopFrame::move_trace(*static_cast<Invocation *>(frame), span / FVM_AVM2_MOVE_TRACE_WORK,
+        1 + span % FVM_AVM2_MOVE_TRACE_WORK);
 }
 
 

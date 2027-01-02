@@ -30,6 +30,7 @@ struct InlineContinuation
     const InlineContinuation *child; /* Active nested call to finish before pc, or null. */
     size_t method;                   /* Class method ordinal in the same movie. */
     bool discard;                   /* Parent discards this frame's return value. */
+    bool at_header;                 /* Eligible to try an existing native loop entry. */
 };
 
 

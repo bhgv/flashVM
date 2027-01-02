@@ -105,13 +105,15 @@ Bytes sliced_field_body(SlicedFieldWrite shape)
  * геттер получает следующий номер имени и метода. */
 Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned int mask, double remaining,
                          const Bytes *custom_run = 0, bool indexed = false, const Bytes *custom_bump = 0,
-                         size_t run_locals = 5, const Bytes *getter = 0, size_t run_stack = 3)
+                         size_t run_locals = 5, const Bytes *getter = 0, size_t run_stack = 3,
+                         const Bytes *inner_getter = 0, size_t bump_stack = 3)
 {
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 2};
     Bytes abc(pools, pools + sizeof(pools));
     number(abc, remaining);
     const char *names[] = {"Object", "SlicedCounter", "trace", "Number", "value", "bump", "run", "watched"};
-    u30(abc, sizeof(names) / sizeof(*names) + (indexed ? 2 : 1) + (getter ? 1 : 0));
+    const unsigned char getters = inner_getter ? 2 : getter ? 1 : 0;
+    u30(abc, sizeof(names) / sizeof(*names) + (indexed ? 2 : 1) + getters);
     for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
     {
         string(abc, names[i]);
@@ -124,14 +126,18 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned int mask, 
     {
         string(abc, "amount");
     }
+    if (inner_getter)
+    {
+        string(abc, "innerAmount");
+    }
     if (indexed)
     {
-        const unsigned char indexed_spaces[] = {2, 0x16, 0, 2, 1, 1, static_cast<unsigned char>(getter ? 12 : 11)};
+        const unsigned char indexed_spaces[] = {2, 0x16, 0, 2, 1, 1, static_cast<unsigned char>(11 + getters)};
         append(abc, indexed_spaces);
     }
     else
     {
-        const unsigned char spaces[] = {2, 0x16, 0, 1, static_cast<unsigned char>(getter ? 10 : 9)};
+        const unsigned char spaces[] = {2, 0x16, 0, 1, static_cast<unsigned char>(9 + getters)};
         append(abc, spaces);
     }
     for (unsigned char i = 1; i < 9; ++i)
@@ -145,32 +151,32 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned int mask, 
         append(abc, extra_names);
     }
     const unsigned char getter_name = indexed ? 11 : 9;
-    if (getter)
+    for (unsigned char i = 0; i < getters; ++i)
     {
-        const unsigned char name[] = {7, 1, static_cast<unsigned char>(indexed ? 10 : 9)};
+        const unsigned char name[] = {7, 1, static_cast<unsigned char>((indexed ? 10 : 9) + i)};
         append(abc, name);
     }
-    const unsigned char methods[] = {static_cast<unsigned char>(getter ? 6 : 5), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    const unsigned char methods[] = {static_cast<unsigned char>(5 + getters), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         1, 0, 4, 0, 0, 3, 4, 2, static_cast<unsigned char>(indexed ? 9 : 4), 4, 0, 0};
     append(abc, methods);
-    if (getter)
+    for (unsigned char i = 0; i < getters; ++i)
     {
         const unsigned char getter_method[] = {0, 4, 0, 0};
         append(abc, getter_method);
     }
     const unsigned char instance_traits[] = {
-        0, 1, 2, 1, 1, 0, 2, static_cast<unsigned char>(getter ? 4 : 3),
+        0, 1, 2, 1, 1, 0, 2, static_cast<unsigned char>(3 + getters),
         5, 0, 1, 4, 0, 6, 1, 0, 3, 7, 1, 0, 4
     };
     append(abc, instance_traits);
-    if (getter)
+    for (unsigned char i = 0; i < getters; ++i)
     {
-        const unsigned char getter_trait[] = {getter_name, 2, 0, 5};
+        const unsigned char getter_trait[] = {static_cast<unsigned char>(getter_name + i), 2, 0, static_cast<unsigned char>(5 + i)};
         append(abc, getter_trait);
     }
     const unsigned char traits[] = {
         1, 0, 1, 0, 2, 2, 4, 1, 0, 8, 0, 2, 2, 0,
-        static_cast<unsigned char>(getter ? 6 : 5)
+        static_cast<unsigned char>(5 + getters)
     };
     append(abc, traits);
     const unsigned char create[] = {0xd0, 0x30, 0xd0, 0x60, 1, 0x2a, 0x30, 0x58, 0, 0x1d, 0x68, 2,
@@ -236,12 +242,16 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned int mask, 
     body(abc, 1, 0, 1, 2, 2, empty, sizeof(empty));
     body(abc, 2, 2, 1, 3, 3, ctor, sizeof(ctor));
     const Bytes bump = custom_bump ? *custom_bump : sliced_field_callee(shape == SlicedBranchCall);
-    body(abc, 3, 3, custom_bump ? 3 : 2, 3, 4, &bump[0], bump.size());
+    body(abc, 3, bump_stack, custom_bump ? 3 : 2, 3, 4, &bump[0], bump.size());
     const Bytes run = custom_run ? *custom_run : sliced_field_body(shape);
     body(abc, 4, indexed ? 4 : run_stack, std::max<size_t>(run_locals, indexed ? 6 : 5), 3, 4, &run[0], run.size());
     if (getter)
     {
         body(abc, 5, 3, 1, 3, 4, &(*getter)[0], getter->size());
+    }
+    if (inner_getter)
+    {
+        body(abc, 6, 3, 1, 3, 4, &(*inner_getter)[0], inner_getter->size());
     }
     return movie(abc, 0, false, 10);
 }

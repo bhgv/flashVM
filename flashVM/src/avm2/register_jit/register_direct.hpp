@@ -28,6 +28,7 @@ struct RegisterDirectSite
     unsigned int argument_resume;  /* Consumer interval after committed temporary stores. */
     unsigned int argument_stages;  /* Producer continuations in a property chain. */
     unsigned int argument_guards;  /* Additional numeric guard continuations in the chain. */
+    unsigned int move_trace_work; /* Work of a local transfer trace crossing a jump, or zero. */
 
 
     /* EN: Initialize an ordinary site before attaching any numeric arguments.
@@ -35,7 +36,7 @@ struct RegisterDirectSite
     RegisterDirectSite(size_t start = 0, size_t invoke = 0, size_t end = 0, size_t alternate = 0,
                        unsigned int flags = 0, fvm_pen::Operation operation = fvm_pen::None)
         : first(start), call(invoke), exit(end), branch(alternate), leaf(flags), pen(operation),
-          arguments(0), argument_resume(0), argument_stages(0), argument_guards(0)
+          arguments(0), argument_resume(0), argument_stages(0), argument_guards(0), move_trace_work(0)
     {
     }
 
@@ -213,6 +214,11 @@ FVM_Result enter_register_read(FVM_JitInvocation *frame, unsigned int plan);
 /* [GC:] EN: Execute the transfer run encoded in span on the calling frame.
  * RU: Выполнить серию пересылок из span на текущем кадре frame. */
 FVM_Result enter_register_moves(FVM_JitInvocation *frame, unsigned int span);
+
+
+/* [GC:] EN: Follow a verified stack-neutral trace of local copies and ABC jumps.
+ * RU: Выполнить проверенную трассу копий и переходов ABC без изменения стека. */
+FVM_Result enter_register_move_trace(FVM_JitInvocation *frame, unsigned int span);
 
 
 /* [GC:] EN: Decode call as PC and pen operation. Borrow inputs from frame for a

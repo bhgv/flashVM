@@ -127,19 +127,20 @@ bool prepare_register_branch(const Instruction *code, size_t first, size_t end,
 
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
-bool take_register_branch(RegisterLowering &state, RegisterCondition &condition)
+bool take_register_branch(RegisterLowering &state, RegisterCondition &condition, bool preserve_stack)
 {
     const size_t arity = condition.predicate == RegisterNonzero || condition.predicate == RegisterZero ? 1 : 2;
-    if (state.stack.size() != arity || !register_scalar_operands(state, arity))
+    if ((!preserve_stack && state.stack.size() != arity) || !register_scalar_operands(state, arity))
     {
         return false;
     }
-    condition.left = state.stack[0].word;
+    const size_t first = state.stack.size() - arity;
+    condition.left = state.stack[first].word;
     if (arity == 2)
     {
         condition.right = state.stack.back().word;
     }
-    state.stack.clear();
+    state.stack.resize(first);
     return true;
 }
 

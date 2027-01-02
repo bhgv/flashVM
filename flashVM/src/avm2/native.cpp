@@ -407,7 +407,8 @@ FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *a
     }
     FVM_ExecutionStats &stats = context->execution_mode.stats;
     EntryPoint entry = 0;
-    if (!child && fvm_execution_effective_mode(context) == FVM_EXECUTION_JIT)
+    if ((!resume || (resume->at_header && !resume->operand_count)) &&
+        fvm_execution_effective_mode(context) == FVM_EXECUTION_JIT)
     {
         bool registers = false;
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS

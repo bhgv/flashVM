@@ -13,13 +13,13 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3182
+## Remaining work after v0.3185
 
 1. Extend combined arithmetic and calls to dynamic accesses with more general
-   control flow. Extend inline continuations to chains deeper than two
-   active inline frames, branching wrappers and live operands at checkpoints
-   inside the loop itself. Pass Number
-   values in registers through more typed calls.
+   control flow. Extend resumable chains to wrappers with several guest calls
+   and to changing reference operands at joins. Resume in native code with
+   live operands on the loop stack. Pass Number values in registers through
+   more typed calls and measure native coverage of dynamic tab lookups.
 2. Finish the common dispatcher exit route. Reuse the IR, allocator and
    leaf contract. Specify live reference maps before admitting mutable
    references held only in machine registers.
@@ -2386,6 +2386,31 @@ and GC. The two-frame scenario preserves live operands in the original
 caller and the getter. [Exit map](../src/avm2/register_jit/register_nested_lowering.inc) ·
 [Frame restoration](../src/avm2/register_jit/register_nested_resume.inc) ·
 [x64 tests](../tests/avm2_register_nested_suspend.inc)
+
+### v0.3185 · Restore deeper x64 call chains and trace local copies across jumps
+
+The register JIT can suspend inside a counted callee with Numbers and already
+rooted references on its operand stack. At joins, incoming Numbers share
+transfer slots and references must keep the same rooted source. The exit map
+reconstructs the active frame chain within the existing scan, frame memory
+and call depth limits. Straight wrappers and acyclic branching wrappers
+each have one possible guest call. The branch path charges its own original
+instructions, refunds the unfinished suffix on exit and rechecks work before
+the next block after the call. A live-stack exit resumes at its original ABC
+instruction with its operand stack restored.
+
+The x64 main method plan combines local copies and unconditional ABC jumps
+in a single entry of up to 16 guest instructions. The trace preserves existing
+branch targets, the operand stack and local root updates. Tight budgets,
+polls and active debugging still enter the original instructions.
+[Call exit maps](../src/avm2/register_jit/register_nested_lowering.inc) ·
+[Three-frame tests with alternating receivers](../tests/avm2_register_nested_suspend.inc) ·
+[Move trace tests](../tests/avm2_register_move_trace.inc)
+
+A separate instrumented AS3 tabs replay recorded 36,478 accepted traces
+covering 187,031 ABC instructions over 128 warm switches. The tab replay
+did not use the deep inline exits. The three-frame fixture exercises them
+with collection, cancellation and exact work cutoffs.
 
 ## 2. Establish the shared porting contract
 
