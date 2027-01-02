@@ -7,6 +7,8 @@
 #include "fre_air_caller.hpp"
 #include "fre_context_private.hpp"
 #include "../avm2/bound_method.hpp"
+#include "../avm2/domain_resource.hpp"
+#include "../avm2/reflection.hpp"
 #include "../avm2/instance.hpp"
 #include "../avm2/loader_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
@@ -101,10 +103,10 @@ FREResult guest_result(Frame &frame, fvm_fre::AirCaller &caller, FVM_Result stat
 
 /* [GC:] EN: Admit a public class trait or an own data field with a live
  * ABC closure. Copy argc native argv tokens before entering the guest.
- * out and thrown are independently optional. No host or prototype fallback.
+ * An undefined receiver selects the constructor. Outputs are optional. No host or prototype fallback.
  * RU: Разрешить публичный член класса или собственное поле с живым
  * замыканием ABC. Скопировать argc токенов argv до входа в скрипт.
- * Выходы out и thrown необязательны. Не искать в прототипах и функциях хоста. */
+ * Для конструктора receiver равен undefined. Не искать в прототипах и функциях хоста. */
 FREResult guest_method(Frame &frame, const FVM_Value &receiver, const char *name,
     uint32_t argc, FREObject *argv, FREObject *out, FREObject *thrown, bool property = false)
 {
@@ -117,17 +119,23 @@ FREResult guest_method(Frame &frame, const FVM_Value &receiver, const char *name
     {
         return FRE_ILLEGAL_STATE;
     }
-    const FVM_Object &object = *receiver.object;
+    const bool construct = receiver.type == FVM_VALUE_UNDEFINED;
     if (receiver.metatable || static_cast<unsigned char>(name[0]) < 32U || !std::strcmp(name,"__proto__") ||
-        object.accessors.get_entry(name) || object.watchers.get_entry(name))
+        (!construct && (receiver.object->accessors.get_entry(name) || receiver.object->watchers.get_entry(name))))
     {
         return FRE_NO_SUCH_NAME;
     }
-    FVM_AVM2Movie *domain = fvm_avm2::instance_domain(owner,receiver);
+    FVM_AVM2Movie *domain = construct ? fvm_avm2_domain_plan(owner->avm2_calling_movie) :
+        fvm_avm2::instance_domain(owner,receiver);
+    if (construct && (!domain || domain->owner != owner || domain->fault != FVM_OK ||
+        !fvm_avm2::loader_scope_active(domain->resource)))
+    {
+        return FRE_ILLEGAL_STATE;
+    }
     FVM_Object *function = 0;
     if (!domain)
     {
-        const FVM_Value *field = object.properties.get(name);
+        const FVM_Value *field = receiver.object->properties.get(name);
         if (!field || field->type != FVM_VALUE_OBJECT || !field->object || field->metatable ||
             field->object->owner != owner || field->object->resource_kind != FVM_RESOURCE_AVM2_FUNCTION ||
             fvm_avm2::function_index(field->object) == FVM_AVM2_NO_METHOD)
@@ -191,8 +199,9 @@ FREResult guest_method(Frame &frame, const FVM_Value &receiver, const char *name
         const FVM_Value *args = argc ? values.begin() : 0;
         if (domain)
         {
-            status = fvm_avm2::invoke_public_instance(owner,*domain,receiver,name,property,argc,args,
-                limit-bytes,caller->depth+1,caller->work,result);
+            status = construct ? fvm_avm2::construct_visible_instance(*domain,name,argc,args,limit-bytes,
+                caller->depth+1,caller->work,result) : fvm_avm2::invoke_public_instance(owner,*domain,receiver,
+                name,property,argc,args,limit-bytes,caller->depth+1,caller->work,result);
             if (status == FVM_NOT_FOUND)
             {
                 return FRE_NO_SUCH_NAME;
@@ -214,4 +223,17 @@ FREResult fvm_fre::guest_property(FREObject token, const char *name, FREObject *
 {
     Frame &frame = *current;
     return guest_method(frame,*frame.find(token),name,input ? 1U : 0U,input,out,thrown,true);
+}
+
+
+/* [GC:] EN/RU: See fre_air_caller.hpp. / См. fre_air_caller.hpp. */
+FREResult fvm_fre::construct_guest(const char *name, uint32_t argc, FREObject *argv, FREObject *out, FREObject *thrown)
+{
+    if (!AirCaller::current)
+    {
+        return FRE_NO_SUCH_NAME;
+    }
+    FVM_Value receiver;
+    fvm_value_undefined(&receiver);
+    return guest_method(*current,receiver,name,argc,argv,out,thrown);
 }

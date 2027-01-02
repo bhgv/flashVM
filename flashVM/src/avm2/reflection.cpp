@@ -7,6 +7,7 @@
 #include "slot_records.hpp"
 #include "payload_events.hpp"
 #include "display_options.hpp"
+#include "scene.hpp"
 #include "reflection.hpp"
 #include "library_values.hpp"
 #include "runtime_globals.hpp"

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3136 · R55.** [Constructing an AS3 class](FRENEWOBJECT.md). Create an instance of a public initialized class in the calling movie and capture constructor exceptions.
+
 **0.3135 · R55.** [Public ABC members](FRECALLOBJECTMETHOD.md). Call a public method, read a typed field or use a getter and setter on the same AS3 instance inside an AIR callback.
 
 **0.3133 · 3D.** [Skinned GLB without image codecs](STYX_TERMINAL_PREVIEW_MODEL_GLB.md). Keep geometry and motion when the optional image decoder is absent.

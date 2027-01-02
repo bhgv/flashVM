@@ -1,5 +1,11 @@
 # FRENewObject
 
+**0.3136.** An AIR callback can construct a public Object subclass already initialized in the calling movie.
+
+Built-in names retain priority. For a public AS3 class use the same local name, dotted package name or package::name as AVM2 reflection. The [lookup](../src/avm2/reflection_definitions.inc) charges the calling script for each class examined. Only visible definitions in the caller's own domain with a completed script initializer are eligible. Lookup does not initialize lazy scripts or search parent movies. Interfaces, display classes and unrecognized names return FRE_NO_SUCH_NAME.
+
+For example, the [executable fixture](../tests/fre_air_record.inc) calls `FRENewObject((const uint8_t *)"GuestRecord", 1, &arg, &result, &thrown)`. A 5 creates a separate object with code equal to 5. A 0 makes this constructor throw the number 0. FRE_ACTIONSCRIPT_ERROR leaves result untouched and writes the thrown value only when requested. A failed constructor does not roll back script side effects. Arguments, result and exception use the same token lifetime and limits as [FRECallObjectMethod](FRECALLOBJECTMETHOD.md).
+
 **0.3130 · Error.** Use Error, TypeError or another built-in [AVM2 error class](../src/avm2/error.cpp). Classes in flash.errors need that prefix, as in flash.errors.IOError or flash.errors::IOError. Supply no arguments, a message String or a message and an exact signed int32 Number. Defaults are the empty string and zero. The [constructor](../src/capi/fre_error_construct.inc) preserves embedded NULs. Neither implicit conversions nor a guest constructor run. [Budget and lifetime tests](../tests/fre_error_construct.inc).
 
 **0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#vector) accepts ranges and numeric batches.

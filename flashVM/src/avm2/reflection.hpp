@@ -6,8 +6,19 @@
 #define FVM_AVM2_REFLECTION_HPP
 #include "names.hpp"
 
+class FVM_ExecutionWorkScope;
+
 namespace fvm_avm2
 {
+
+
+/* [GC:] EN: Construct a visible, already initialized Object subclass by
+ * its bounded UTF-8 name in domain. Caller roots args and shares work.
+ * RU: Создать экземпляр видимого и уже инициализированного наследника
+ * Object по ограниченному имени UTF-8 в domain. Аргументы удерживает
+ * вызывающий код, бюджет work общий. */
+FVM_Result construct_visible_instance(FVM_AVM2Movie &domain, const char *name, size_t count, const FVM_Value *args,
+                                      size_t available, unsigned int depth, FVM_ExecutionWorkScope &work, FVM_Value &out);
 
 
 /* EN: Match a counted flash.utils reflection function, returning NoNative on absence.

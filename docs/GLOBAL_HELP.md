@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3136 · R55.** [Constructing an AS3 class](../flashVM/doc/FRENEWOBJECT.md). Create an instance of a public initialized class in the calling movie and capture constructor exceptions.
+
 **0.3135 · R55.** [Public ABC members](../flashVM/doc/FRECALLOBJECTMETHOD.md). Call a public method, read a typed field or use a getter and setter on the same AS3 instance inside an AIR callback.
 
 **v0.3134 · x64 call returns and display order.** A property result can return directly from a register call. A child-index lookup can reuse the order already built for pointer input. [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).

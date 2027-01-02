@@ -4,6 +4,61 @@
  */
 
 
+/* EN: Match a public class through the calling script's visible frame.
+ * RU: Найти публичный класс в пределах видимых кадров скрипта. */
+static FVM_Result visible_class(const FVM_AVM2Movie &domain, const FVM_Value &package, const FVM_Value &local,
+                                FVM_ExecutionWorkScope &work, size_t &index)
+{
+    index = FVM_AVM2_NO_CLASS;
+    for (size_t i = 0; i < domain.classes.size(); ++i)
+    {
+        const FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const Class &klass = domain.classes[i];
+        if (klass.public_name && klass.entry < domain.visible && same(package,klass.package) && same(local,klass.name))
+        {
+            index = i;
+            break;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See reflection.hpp. / См. reflection.hpp. */
+FVM_Result construct_visible_instance(FVM_AVM2Movie &domain, const char *name, size_t count, const FVM_Value *args,
+                                      size_t available, unsigned int depth, FVM_ExecutionWorkScope &work, FVM_Value &out)
+{
+    FVM_Value text, package, local;
+    fvm_value_string(&text,name);
+    split(text,package,local);
+    size_t index = 0;
+    FVM_Result result = visible_class(domain,package,local,work,index);
+    if (result != FVM_OK || index == FVM_AVM2_NO_CLASS)
+    {
+        return result == FVM_OK ? FVM_NOT_FOUND : result;
+    }
+    const Class &klass = domain.classes[index];
+    const ScriptState &state = domain.entries[klass.entry].state;
+    if (klass.interface_type || klass.base != NativeObject || !state.ready || state.initializing ||
+        state.fault != FVM_OK || klass.scope.empty() || class_index(domain,klass.scope.back()) != index)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Object *root = 0;
+    result = private_object(domain.library,"root",root);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Script script(domain.owner,domain,klass.entry,root,work);
+    return construct_class_value(script,domain,index,klass.scope.back(),count,args,available,depth,out);
+}
+
+
 /* [GC:] EN/RU: See reflection.hpp. / См. reflection.hpp. */
 FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Value &text, bool probe,
                              size_t available, unsigned int depth, FVM_Value &out)
@@ -12,18 +67,16 @@ FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Va
     split(text, package, local);
     if (domain)
     {
-        for (size_t i = 0; i < domain->classes.size(); ++i)
+        size_t index = 0;
+        FVM_Result found = visible_class(*domain,package,local,script.work,index);
+        if (found != FVM_OK)
         {
-            FVM_Result result = script.work.step();
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            const Class &klass = domain->classes[i];
-            if (!klass.public_name || klass.entry >= domain->visible || !same(package, klass.package) || !same(local, klass.name))
-            {
-                continue;
-            }
+            return found;
+        }
+        if (index != FVM_AVM2_NO_CLASS)
+        {
+            const Class &klass = domain->classes[index];
+            FVM_Result result;
             if (probe)
             {
                 fvm_value_boolean(&out, 1);
@@ -47,7 +100,6 @@ FVM_Result lookup_definition(Script &script, FVM_AVM2Movie *domain, const FVM_Va
                 out = klass.scope.back();
                 return FVM_OK;
             }
-            break;
         }
         const Property *binding = 0;
         FVM_Result result = public_global_trait(script.work, *domain, package, local, binding);

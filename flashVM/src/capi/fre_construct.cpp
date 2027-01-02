@@ -1,9 +1,8 @@
 /* Copyright (c) 2026 bhgv
- * [GC:] EN: Construct trusted built-in instances in a live
- * FRE callback, without resolving guest globals or executing constructors.
- * RU: Создавать встроенные объекты в действующем вызове FRE,
- * не разрешая глобальные имена гостя и не выполняя его конструкторы.
+ * [GC:] EN: Construct builtins and delegate public ABC classes to the AIR caller.
+ * RU: Создать встроенный объект или передать публичный класс ABC в кадр AIR.
  */
+#include "fre_air_caller.hpp"
 #include "fre_collections.hpp"
 #include "fre_matrix.hpp"
 #include "fre_byte_properties.hpp"
@@ -399,7 +398,6 @@ FREResult construct(Frame &frame, FVM_ExecutionWorkScope &work, bool array, uint
 extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREObject argv[],
     FREObject *object, FREObject *thrownException)
 {
-    (void)thrownException;
     Frame *frame = fvm_fre::current;
     if (!frame)
     {
@@ -417,17 +415,21 @@ extern "C" FREResult FRENewObject(const uint8_t *className, uint32_t argc, FREOb
     fvm_avm2::Type elementVector = fvm_avm2::AnyType;
     fvm_avm2::GlobalNative errorClass = fvm_avm2::NoNative;
     const FREResult selected = select_class(className,kind,elementVector,errorClass);
-    if (selected != FRE_OK)
+    if (selected != FRE_OK && selected != FRE_NO_SUCH_NAME)
     {
         return selected;
     }
-    if ((kind == Array && !frame->owner->array_builtin_prototype) ||
-        (kind == PlainObject && !frame->owner->object_builtin_prototype))
+    if (selected == FRE_OK && ((kind == Array && !frame->owner->array_builtin_prototype) ||
+        (kind == PlainObject && !frame->owner->object_builtin_prototype)))
     {
         return FRE_ILLEGAL_STATE;
     }
     try
     {
+        if (selected == FRE_NO_SUCH_NAME)
+        {
+            return fvm_fre::construct_guest(reinterpret_cast<const char *>(className),argc,argv,object,thrownException);
+        }
         FVM_ExecutionWorkScope work(frame->owner);
         if (kind == ErrorObject)
         {

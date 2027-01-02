@@ -11,6 +11,11 @@ namespace fvm_fre
 {
 
 
+/* [GC:] EN: Try a verified, non-builtin name under the caller's AIR lease.
+ * RU: Проверить уже проверенное имя пользовательского класса в кадре AIR. */
+FREResult construct_guest(const char *name, uint32_t argc, FREObject *argv, FREObject *out, FREObject *thrown);
+
+
 /* [GC:] EN: Only the current thread can lend an AVM2 execution frame to
  * the exact dispatcher that entered the native function.
  * RU: Только текущий поток передаёт кадр AVM2 тому диспетчеру,

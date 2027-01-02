@@ -134,7 +134,7 @@ Bytes film(unsigned char version, bool force_info = false)
     const unsigned char throwValue[] = {0xd1,0x03};
     const unsigned char storeValue[] = {0xd0,0xd1,0x61,Code,0x47};
     const unsigned char throwError[] = {0x20,0x66,Code,0x48};
-    const unsigned char makeRecord[] = {0x60,Record,0x42,0,0x48};
+    const unsigned char makeRecord[] = {0x60,Record,0x24,7,0x42,1,0x48};
     const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail,activate,named,indirect,
         opInspect,opTyped,opGetLoaded,opGetDynamicInfo,opGetAppDescriptor,
         opGetIdentity,opGetVersionText,opGetNameText,opGetDescription,opGetCopyright,

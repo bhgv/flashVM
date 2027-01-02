@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3136 · [FRENewObject](../flashVM/doc/FRENEWOBJECT.md).** An AIR callback can construct a public Object subclass already initialized in the calling movie.
+
 **0.3135 · [FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md).** Public AS3 methods, slots and accessors on local Object subclasses share the AIR execution budget.
 
 **0.3133.** A build without PNG/JPEG decoders checks the embedded image signature but skips the encoded body, so corruption beyond the signature may go undetected. Skinned GLB geometry, weights and clips still load with tint #55C6CB. With decoders enabled, decode failures still preserve the previous mesh.

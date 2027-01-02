@@ -231,16 +231,17 @@ FVM_API FREResult FRESetArrayElementAt(FREObject arrayOrVector, uint32_t index, 
  * optional transparency and ARGB), native AVM2 Error (String message, int code),
  * numeric Date, Point, Rectangle, Matrix,
  * Vector3D, ColorTransform, Matrix3D (optional Vector of Number) or typed Vector (length, fixed).
- * No guest name lookup, coercion or
- * scripted constructor; only a live owner callback. Leave outputs on failure
- * and optional thrownException unchanged in all cases.
+ * Only during synchronous AIR dispatch, other names may resolve to initialized
+ * public Object subclasses in the calling movie. Pass current argument tokens.
+ * Failure leaves object unchanged. A script throw can set thrownException.
  * RU: Создать локальный встроенный Object (без аргументов или null) или
  * Error AVM2 (строка сообщения, целый код),
  * Array (разреженная длина или собственные элементы), ByteArray (без аргументов),
  * BitmapData (ширина, высота, необязательные прозрачность и ARGB), Point, Rectangle, Matrix,
- * Vector3D, ColorTransform, числовой Date, Matrix3D или типизированный Vector (длина, fixed). Без поиска имён,
- * преобразования и скриптового конструктора; только вызов владельца.
- * При отказе выходы неизменны, thrownException всегда неизменен. */
+ * Vector3D, ColorTransform, числовой Date, Matrix3D или типизированный Vector (длина, fixed).
+ * В синхронном вызове AIR другие имена могут обозначать инициализированные
+ * публичные классы на базе Object в вызывающем фильме. Передать текущие токены.
+ * При отказе object остаётся прежним. Исключение может изменить thrownException. */
 FVM_API FREResult FRENewObject(const uint8_t *className, uint32_t argc,
     FREObject argv[], FREObject *object, FREObject *thrownException);
 
