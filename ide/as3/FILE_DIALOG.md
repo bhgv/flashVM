@@ -1,5 +1,11 @@
 # Shared file dialog
 
+**0.3137 · Clip+ and full GC.** Add [the optional C99 wrapper](../tests/paired-sdl-as3-viewer-gc.c) to the paired SDL player test, compile with `-IflashVM/include` from the repository root and add `-Wl,--wrap=fvm_gc_collect` alongside the existing SDL_RenderPresent wrapper on GNU-compatible linkers. Leave this object out of production players.
+
+In [check_viewer_motion.py](../tests/check_viewer_motion.py) append `--sample cow --format x --cycle-external --switches 2 --rounds 2 --check-gc --metrics viewer.log` to the usual paired command. For embedded clips try `--sample jumping-spider --gltf --embedded --switches 3 --check-gc --mode no-jit`. Only new log lines count. The check requires at least two successful full collections per model load and per motion selection, including the first Play for embedded clips. Loading passes do not count towards Clip+. To repeat model replacements try `--sample woman-high --format x --alternate --rounds 2 --check-gc` with pre-generated assets. The wrapper observes calls without starting collections.
+
+Each `full_gc` row records reclaimed objects, live objects, pinned objects and allocated string bytes. Compare the same clip after warm-up. Different poses and clips can hold different numbers of objects. These counters exclude separate native geometry buffers, driver memory and allocator overhead.
+
 **0.3132.** The [paired test](../tests/check_viewer_motion.py) accepts `--switches 1..50` for repeated selections on one model. Try `--sample shore-crab --format x --cycle-external --switches 3 --rounds 2` or `--sample jumping-spider --gltf --embedded --switches 4 --mode no-jit`. Each interval must show three or more viewport changes. The test measures visible changes, without certifying a hardware frame rate.
 
 **0.3131 · [DirectX X](../tutorials/viewer-motion.md).** Choose Motion and open cow-motions.x on cow.smd. Test both sets with `--sample cow --format x --cycle-external --rounds 2`.

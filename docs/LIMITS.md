@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3137 · [GC](../ide/as3/FILE_DIALOG.md).** The Clip+ test checks successful full collection calls. It does not measure total process or GPU memory.
+
 **0.3136 · [FRENewObject](../flashVM/doc/FRENEWOBJECT.md).** An AIR callback can construct a public Object subclass already initialized in the calling movie.
 
 **0.3135 · [FRE](../flashVM/doc/FRECALLOBJECTMETHOD.md).** Public AS3 methods, slots and accessors on local Object subclasses share the AIR execution budget.

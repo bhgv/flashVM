@@ -13,6 +13,50 @@ from tempfile import TemporaryDirectory
 from check_as3_desktop_open import ROOT, paired_exchange
 
 
+# [GC:] EN: Count model loading and individual motion selections separately.
+# Ignore earlier sessions appended to the same log.
+# RU: Отдельно проверять загрузку сетки и каждую смену движения.
+# Пропустить старые записи в том же файле.
+def check_gc(path, offset, rounds, switches):
+    playbacks = 0
+    passes = 0
+    loads = 0
+    final = []
+    with path.open("rb") as source:
+        source.seek(offset)
+        for row in source:
+            fields = row.split()
+            if not fields:
+                continue
+            if fields[0] == b"load_ms":
+                if loads and playbacks != switches + 1:
+                    raise RuntimeError("incomplete playback sequence before reload")
+                if passes < 2:
+                    raise RuntimeError("missing full GC pair while loading a model")
+                loads += 1
+                playbacks = passes = 0
+            elif fields[0] == b"failed_gc":
+                raise RuntimeError("full GC or statistics failed")
+            elif fields[0] == b"full_gc":
+                if len(fields) != 5:
+                    raise RuntimeError("incomplete full GC record")
+                reclaimed, live, pinned, strings = map(int, fields[1:])
+                if min(reclaimed, live, pinned, strings) < 0 or pinned > live:
+                    raise RuntimeError("invalid full GC statistics")
+                passes += 1
+                last = (live, strings)
+            elif fields[0] == b"changed_frames":
+                if not loads or passes < 2:
+                    raise RuntimeError("missing full GC pair for motion (link the GC test wrapper)")
+                final.append(last)
+                playbacks += 1
+                passes = 0
+    if loads != rounds or playbacks != switches + 1 or len(final) != rounds * (switches + 1):
+        raise RuntimeError("missing GC playback measurements")
+    print("PASS viewer GC", loads, "loads,", len(final), "playbacks, live objects", min(x for x,_ in final),
+          max(x for x,_ in final), "string bytes", min(x for _,x in final), max(x for _,x in final))
+
+
 # EN: Stage the production movie and two real files; drive SDL input in the active owner.
 # RU: Подготовить штатный ролик и два реальных файла; выполнить ввод SDL у владельца.
 def main():
@@ -36,6 +80,8 @@ def main():
                         help="Overwrite this BMP with the most recent long wait in the test window")
     parser.add_argument("--wait-ms",type=int,default=10000,
                         help="Interval between diagnostic frames during a wait, 1..300000 ms")
+    parser.add_argument("--check-gc",action="store_true",
+                        help="Require full GC pairs on model and motion selection with the optional paired SDL GC wrapper")
     parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
     parser.add_argument("--pad-bytes",type=int,default=0,
                         help="Prefix the input with one hash comment of this many bytes")
@@ -88,6 +134,9 @@ def main():
     os.environ.setdefault("SDL_AUDIODRIVER","dummy")
     with TemporaryDirectory(prefix="viewer-motion-") as directory:
         root = Path(directory)
+        if args.check_gc:
+            args.metrics = args.metrics or root/"viewer.metrics"
+            offset = args.metrics.stat().st_size if args.metrics.exists() else 0
         assets = root/"assets"
         assets.mkdir()
         (assets/"fonts").mkdir()
@@ -156,6 +205,8 @@ def main():
                 environment.append("FVM_TEST_ASSET_NEXT="+str(args.switches))
             if args.shot:
                 environment.append("FVM_TEST_ASSET_SHOT="+str(args.shot))
+            if args.check_gc:
+                environment.append("FVM_TEST_ASSET_CHECK_GC=1")
             if args.metrics:
                 environment.append("FVM_TEST_ASSET_METRICS="+str(args.metrics))
             return (*environment,args.player,*connection,mode,"--window")
@@ -174,6 +225,8 @@ def main():
         paired_exchange(workspace,player,desktop,
                         "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         markers,timeout=args.timeout)
+        if args.check_gc:
+            check_gc(args.metrics,offset,args.rounds,args.switches if args.next_glb else 0)
         print("PASS",mode,args.sample,model,args.clip,args.format,flush=True)
 
 
