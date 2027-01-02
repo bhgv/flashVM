@@ -13,6 +13,7 @@
 #include "shared_bytes.h"
 #include "filebytes_decl.h"
 #include "filebytes_table.h"
+#include "dirrank/pattern.h"
 #include <limits.h>
 #include <stddef.h>
 #undef qsort /* EN/RU: Use the C library comparator ABI / Соглашение функции сравнения С. */
@@ -154,7 +155,7 @@ void Filebytes_utf8(void *frame)
             {
                 ++i;
             }
-            else if (file_scalar(input, count, &i) < 0)
+            else if (dvm_pattern_scalar(input, count, &i) < 0)
             {
                 result = 0;
                 break;

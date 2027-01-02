@@ -144,7 +144,7 @@ void dvm_filesystem_initialize(void)
 }
 
 /* Check a borrowed VM descriptor before any table lookup or port operation. */
-static int filesystem_descriptor(Sys_FD *descriptor)
+int dvm_filesystem_descriptor(Sys_FD *descriptor)
 {
     if (descriptor == H || descriptor == nil || D2H(descriptor)->t != TFD)
     {
@@ -202,7 +202,7 @@ void Sys_fstat(void *frame)
     void *record;
     int descriptor;
     dvm_sys_capture(frame, call, sizeof(*call), offsetof(F_Sys_fstat, ret), sizeof(DvmStatResult));
-    descriptor = filesystem_descriptor(call->fd);
+    descriptor = dvm_filesystem_descriptor(call->fd);
     record = stat_record(call->ret);
     if (descriptor < 0)
     {
@@ -262,7 +262,7 @@ void Sys_dirread(void *frame)
     WORD status = 0;
     int descriptor;
     dvm_sys_capture(frame, call, sizeof(*call), offsetof(F_Sys_dirread, ret), sizeof(DvmDirectoryResult));
-    descriptor = filesystem_descriptor(call->fd);
+    descriptor = dvm_filesystem_descriptor(call->fd);
     clear_directory_array(call->ret);
     resource = dvm_runtime_resource(descriptor);
     if (!resource || !resource->ops->list)

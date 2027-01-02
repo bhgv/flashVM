@@ -233,12 +233,53 @@ viewerpage(sys: Sys, heap: array of ref ViewerItem, count, offset, order, total:
 
 
 # EN: Form a best-effort revision from the VFS directory identity and timestamps.
-# The AS client also requests an unconditional refresh after the snapshot ages.
 # RU: Сформировать версию по идентичности и времени каталога в VFS.
-# Клиент AS также запрашивает полное чтение по истечении возраста снимка.
 viewerrevision(sys: Sys, info: Sys->Dir): string
 {
     return sys->sprint("%d:%bd:%d:%d:%bd", info.dev, info.qid.path, info.qid.vers, info.mtime, info.length);
+}
+
+
+# EN: A single basename mask uses the native cursor and ranked tree. Keep
+# the existing traversal for path masks and globs that expand braces inside classes.
+# RU: Одна маска имени использует нативный курсор и дерево. Маски пути и
+# фигурные скобки внутри классов обычных масок сохраняют существующий обход.
+viewerbasename(mask: string, explicit: int): int
+{
+    bracket := 0;
+    for (i := 0; i < len mask; i++) {
+        c := mask[i];
+        if (c == '/' || (!explicit && bracket && (c == '{' || c == '}'))) {
+            return 0;
+        }
+        if (c == '[') {
+            bracket = 1;
+        } else if (c == ']') {
+            bracket = 0;
+        }
+    }
+    return 1;
+}
+
+
+# EN: Open and stat via Sys, then give only that VFS cursor to the native ranker.
+# RU: Открыть и проверить в Sys, затем передать нативному модулю только этот курсор.
+viewernative(sys: Sys, ranker: Dirrank, path, mask: string, order, offset, complete: int): string
+{
+    fd := sys->open(path, Sys->OREAD);
+    if (fd == nil) {
+        return "!";
+    }
+    (status, info) := sys->fstat(fd);
+    if (status < 0 || !(info.mode & Sys->DMDIR)) {
+        return "!";
+    }
+    result := ranker->read(fd, array of byte mask, order, offset,
+        (1-complete)*FileBatch, path == "/", len path+(path != "/"));
+    if (complete && result != "!") {
+        return viewerrevision(sys, info) + "\n" + result;
+    }
+    return result;
 }
 
 
@@ -270,6 +311,20 @@ viewerranked(sys: Sys, query: string, offset: int): string
     recursive := len mask >= 3 && mask[:3] == "**/";
     if (recursive) {
         mask = mask[3:];
+    }
+    if (mask == "." || mask == "..") {
+        return "!";
+    }
+    explicit := (len mask >= 3 && mask[:3] == "re:") ||
+        (len mask >= 5 && mask[:5] == "text:");
+    if (!recursive && viewerbasename(mask, explicit)) {
+        ranker := load Dirrank Dirrank->PATH;
+        if (ranker != nil) {
+            return viewernative(sys, ranker, path, mask, order, offset, complete);
+        }
+    }
+    if (explicit) {
+        return "!";
     }
     masks := filecomponents(mask);
     blocks := load Filebytes Filebytes->PATH;

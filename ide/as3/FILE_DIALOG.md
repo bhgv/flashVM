@@ -4,6 +4,10 @@ The dialog receives one complete sorted directory on a background worker. The wh
 
 DisVM registers [Dirnotify](../../disVM/runtime/DIRNOTIFY.md) for a supported directory and delivers an invalidation on StyxRPC. Changing or closing the folder cancels the subscription. A worker validates the next listing and the interface keeps the current one available until the result is ready. Generation checks discard late results. Providers without notifications still support explicit navigation and mask changes. Linux notifications cover immediate entries. Run the search again to refresh deeper recursive matches.
 
+**0.3145 · Directory filtering and ranking.** On Linux x64, 30 reads per configuration used the viewer’s standard `*.{obj,stl,smd,glb,gltf,ply}` mask and 87 model files. The service measurement spans open and stat through a complete encoded reply. Median in DisVM JIT fell from 150.5 to 13.5 ms (11.1×), and in the interpreter from 174.5 to 11.0 ms (15.9×). p95 dropped from 233.5 to 20.0 ms and from 294.2 to 15.1 ms, respectively. On 4,096 files, the new median was 35.5 ms in JIT and 28.0 ms in the interpreter over 30 reads per mode.
+
+In a separate paired SDL replay, two launches per version and mode measured opening the same 87-file folder from input to visible rows. Medians were 1143 to 1022 ms in JIT and 823 to 754 ms in the interpreter. These end-to-end measurements cover request dispatch and display. The eight runs also completed 48 wheel jumps each. The four new runs showed no blank list on any of their 192 jumps.
+
 **0.3143 · Directory scrolling.** The paired SDL player opened 87 model files. Each series moved Columns between the two ends of the list 48 times. The probe measured elapsed time from SDL input enqueue to the expected pixels. The JIT median decreased from 789.955 to 50.340 ms and p95 from 1940.377 to 143.622 ms. The old player displayed a blank list on all 48 moves. The new player kept rows visible on all 48, with a 84.431 ms interpreter median. Each move in the two new runs used the viewer's independent pane. The paired test also observed an externally created file and exited with the chooser open.
 
 A separately instrumented open spent 2 ms reading VFS directory batches, 212 ms preparing and filtering records, 102 ms in the remaining service work including ordering, and 12 ms sending the completed reply. This trace preceded the simple extension mask fast path. First open and refresh after an event include request startup and presentation.
@@ -70,8 +74,14 @@ Press **Ctrl+O** to open or **Ctrl+Shift+S** to save under a different name. In 
 | `/models/boat?.obj` | One character between boat and the dot |
 | `/art/part[1-3]/*.{png,jpg}` | Images in three directories |
 | `/src/**/*.as[23]` | Scripts in src and its descendants |
+| `re:^(boat|ship)[0-9]+\.(obj|glb)$` | Numbered models named boat or ship in the open folder |
+| `text:ship[2].obj` | An exact name containing square brackets |
 
 Masks match the whole name, folding ASCII and Russian letters. A leading `**/` enables descent. Each ordinary intermediate component consumes one level. Press **Go** or Enter to apply an address mask. Ordinary name filtering leaves folders available for navigation.
+
+In the DisVM-backed dialog, use `re:` for a whole-name regular expression or `text:` for a literal name in the open folder. Regular expressions support literals, `.`, bracket classes and ranges, negated classes, groups, `|`, `*`, `+`, `?`, `^` and `$`. A backslash quotes the next character outside a class. A malformed expression is rejected. For example, counted repetitions and backreferences are outside this syntax. Use ordinary glob syntax for directory components and recursive searches.
+
+The [Coco/R grammar](../../disVM/runtime/dirrank/dirpat.atg) generates the parser at build time. The [pattern compiler](../../disVM/runtime/dirrank/pattern.c) lowers each basename mask to a compact Thompson program once per snapshot. [Dirrank](../../disVM/module/dirrank.m) reads from the already-open VFS cursor. Each match enters an [AVL tree with subtree counts](../../disVM/runtime/dirrank/tree.c). The result writer visits the requested ranks in order and preserves the existing StyxRPC format.
 
 **Icons** shows PNG, JPEG and GIF thumbnails up to 192 KiB with IMAGE_CODECS enabled. The IDE also previews OBJ, ASCII and binary STL, SMD, PLY and GLB files up to 32 KiB. GLB and [binary STL](../tutorials/viewer-3d-stl.md) require ModelIO. Use `--stl` to check the thumbnail and the opened model. Large, invalid or unsupported files retain their extension icons. Opening a file has its own limits. Only visible files are read, one at a time. The IDE requests them through DisVM. Replies to an old mask or directory are discarded. The page keeps only the 88 × 48 thumbnail. Use `--images` in the paired test to verify PNG colors.
 

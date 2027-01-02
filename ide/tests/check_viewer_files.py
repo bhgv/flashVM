@@ -90,6 +90,11 @@ def main():
     with TemporaryDirectory(prefix="viewer-files-") as tmp:
         base = Path(tmp)
         ranked_pages(base)
+        literal = base / "literal"
+        literal.mkdir()
+        (literal / "ab[cd]*?.obj").touch()
+        os.utime(literal / "ab[cd]*?.obj", (1709210096, 1709210096))
+        (literal / ("a" * 200)).touch()
         overflow = base / "overflow"
         overflow.mkdir()
         for i in range(257):

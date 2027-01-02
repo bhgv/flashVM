@@ -107,6 +107,19 @@ init(nil: ref Draw->Context, nil: list of string)
             raise "fail: complete ranked snapshot";
         }
     }
+    # EN: Match the same files using compiled regex and glob code, then
+    # exercise literal mode and failure on malformed expressions.
+    # RU: Сверить файлы для regex и glob, проверить литералы и отказ при ошибке.
+    regex := viewerlist(sys, "=0re:^(ЁЖИК|entry [1].)\\.(obj|smd)$\n@BASE@/ranked", 0);
+    if ("k" + body(regex) != viewerread(sys, files, "@BASE@/expected/8--1") ||
+        viewerlist(sys, "@0text:Ab[CD]*?.OBJ\n@BASE@/literal", 0) !=
+            "1\nab[cd]*?.obj\tobj\t0\t2024-02-29 12:34\n" ||
+        viewerlist(sys, "@0re:^(ab|a)*Z$\n@BASE@/literal", 0) != "0\n" ||
+        viewerlist(sys, "@0re:(obj\n@BASE@/ranked", 0) != "!" ||
+        viewerlist(sys, "@0re:a{2}\n@BASE@/ranked", 0) != "!") {
+        raise "fail: compiled regex or literal pattern";
+    }
+    sys->print("PASS compiled glob, regex, literal pattern and invalid expressions\n");
     if (viewerlist(sys, "@8*\n@BASE@/ranked", 0) != "!" ||
         viewerlist(sys, "@0{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}\n@BASE@/ranked", 0) != "!" ||
         viewerlist(sys, "@0*\n@BASE@/ranked", ViewerMaxOffset+1) != "!" ||
@@ -129,6 +142,13 @@ init(nil: ref Draw->Context, nil: list of string)
     longest := "";
     for (length := 0; length < ViewerMaskLimit; length++) {
         longest += "?";
+    }
+    unmatched := viewerlist(sys, "@0re:^nomatch$\n@BASE@/ranked", 0);
+    if (unmatched == "!" ||
+        viewerlist(sys, "@0"+longest+"\n@BASE@/ranked", 0) != unmatched ||
+        viewerlist(sys, "@0"+longest+"?\n@BASE@/ranked", 0) != "!" ||
+        viewerlist(sys, "@0{a,b}{a,b}{a,b}{a,b}{a,b}\n@BASE@/ranked", 0) != unmatched) {
+        raise "fail: compiled glob boundaries";
     }
     wide := ref ViewerItem("wide.obj", "obj", big 1 << 33, 1709210096, 0);
     narrow := ref ViewerItem("narrow.obj", "obj", big 31, 1709210096, 0);

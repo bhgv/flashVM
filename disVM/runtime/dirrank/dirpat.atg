@@ -1,0 +1,67 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Grammar of basename patterns. The UTF-8 lexer encodes each literal/class
+ * as one token and supplies the operands by source position.
+ * RU: Грамматика шаблонов имени. Лексер UTF-8 передаёт литералы и классы
+ * отдельными токенами, операнды доступны по позиции токена.
+ */
+COMPILER Dirpat
+
+PRODUCTIONS
+
+/* Compile a normalized pattern and close the program. / Скомпилировать шаблон и закрыть программу. */
+Dirpat =
+    (. Fragment result = {0, 0, 1}; .)
+    ( "g" Glob<&result> | "r" Regex<&result> )
+    (. finish(result); .)
+    .
+
+/* Compose a sequence of glob atoms and groups. / Связать атомы и группы маски. */
+Glob<Fragment *result> =
+    (. Fragment item = {0, 0, 1}; *result = empty(); .)
+    { ( GlobAtom<&item> | Group<&item> )
+      (. *result = join(*result, item); .)
+    } .
+
+/* Compile nonempty brace alternatives. / Скомпилировать непустые варианты в скобках. */
+Group<Fragment *result> =
+    (. Fragment choice = {0, 0, 1}; .)
+    "{" Branch<result>
+    { "," Branch<&choice> (. *result = alternate(*result, choice); .) } "}" .
+
+/* Compose one brace alternative without nesting. / Связать один вариант без вложения. */
+Branch<Fragment *result> =
+    (. Fragment item = {0, 0, 1}; .)
+    GlobAtom<result>
+    { GlobAtom<&item> (. *result = join(*result, item); .) } .
+
+/* Emit a literal/class, ? or *. / Вывести литерал/класс, ? или *. */
+GlobAtom<Fragment *result> =
+    ( "l" (. *result = operand(S_Pos); .)
+    | "." (. *result = atom(OP_ANY, 0); .)
+    | "*" (. *result = repeat(atom(OP_ANY, 0), '*'); .)
+    ) .
+
+/* Link regular-expression alternatives. / Связать варианты регулярного выражения. */
+Regex<Fragment *result> =
+    (. Fragment choice = {0, 0, 1}; .)
+    Sequence<result> { "|" Sequence<&choice> (. *result = alternate(*result, choice); .) } .
+
+/* Link consecutive regex factors. / Связать последовательные множители выражения. */
+Sequence<Fragment *result> =
+    (. Fragment item = {0, 0, 1}; *result = empty(); .)
+    { Factor<&item> (. *result = join(*result, item); .) } .
+
+/* Compile one regex atom, optional repetition included. / Скомпилировать атом и его повтор. */
+Factor<Fragment *result> =
+    ( "l" (. *result = operand(S_Pos); .)
+    | "." (. *result = atom(OP_ANY, 0); .)
+    | "^" (. *result = atom(OP_START, 0); .)
+    | "$" (. *result = atom(OP_END, 0); .)
+    | "(" Regex<result> ")"
+    )
+    [ "*" (. *result = repeat(*result, '*'); .)
+    | "+" (. *result = repeat(*result, '+'); .)
+    | "?" (. *result = repeat(*result, '?'); .)
+    ] .
+
+END Dirpat.

@@ -4,60 +4,6 @@
  */
 
 
-/* EN: Read one complete scalar from a private byte span. Return -1 on
- * invalid input. Advance the caller cursor only on success.
- * RU: Прочитать один символ из частного снимка. При ошибке вернуть -1.
- * Сдвинуть позицию только после успешной проверки. */
-static int file_scalar(const uchar *src, int count, int *cursor)
-{
-    int i = *cursor;
-    unsigned int c = src[i++];
-    unsigned int minimum = 0;
-    int tail = 0;
-    if (c >= 0xc2 && c <= 0xdf)
-    {
-        c &= 31;
-        minimum = 0x80;
-        tail = 1;
-    }
-    else if (c >= 0xe0 && c <= 0xef)
-    {
-        c &= 15;
-        minimum = 0x800;
-        tail = 2;
-    }
-    else if (c >= 0xf0 && c <= 0xf4)
-    {
-        c &= 7;
-        minimum = 0x10000;
-        tail = 3;
-    }
-    else if (c >= 0x80)
-    {
-        return -1;
-    }
-    if (count-i < tail)
-    {
-        return -1;
-    }
-    for (int j = 0; j < tail; ++j)
-    {
-        const unsigned int next = src[i++];
-        if ((next & 0xc0) != 0x80)
-        {
-            return -1;
-        }
-        c = (c << 6) | (next & 63);
-    }
-    if (c < minimum || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff))
-    {
-        return -1;
-    }
-    *cursor = i;
-    return (int)c;
-}
-
-
 /* EN: Decode strict UTF-8 into caller-owned scalar storage. Fold the same
  * ASCII and Russian letters as the Limbo matcher. Return -1 on invalid bytes.
  * RU: Декодировать строгий UTF-8 в буфер вызывающего и привести регистр
@@ -67,20 +13,12 @@ static int name_runes(const uchar *src, int count, unsigned int *out)
     int used = 0;
     for (int i = 0; i < count;)
     {
-        int c = file_scalar(src, count, &i);
+        int c = dvm_pattern_scalar(src, count, &i);
         if (c < 0)
         {
             return -1;
         }
-        if ((c >= 'A' && c <= 'Z') || (c >= 0x410 && c <= 0x42f))
-        {
-            c += 32;
-        }
-        else if (c == 0x401)
-        {
-            c = 0x451;
-        }
-        out[used++] = c;
+        out[used++] = dvm_pattern_fold((uint32_t)c);
     }
     return used;
 }

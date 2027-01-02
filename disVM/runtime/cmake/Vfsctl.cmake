@@ -22,6 +22,7 @@ add_custom_command(OUTPUT "${view}/filebytes_decl.h" "${view}/filebytes_table.h"
 add_custom_target(disvm_filebytes_sources DEPENDS "${view}/filebytes_decl.h" "${view}/filebytes_table.h")
 add_dependencies(disvm disvm_filebytes_sources)
 target_sources(disvm PRIVATE filebytes.c)
+include("${CMAKE_CURRENT_LIST_DIR}/DirectoryPatterns.cmake")
 
 # EN: Register the ordinary VFS directory notification adapter.
 # RU: Подключить адаптер уведомлений от обычного каталога VFS.

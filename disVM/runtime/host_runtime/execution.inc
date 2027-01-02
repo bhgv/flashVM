@@ -143,6 +143,7 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
     dvm_unibus_initialize();
     dvm_vfsnative_initialize();
     dvm_filebytes_initialize();
+    dvm_dirrank_initialize();
     dvm_dirnotify_initialize();
     dvm_cap_initialize();
     dvm_launch_context_initialize();

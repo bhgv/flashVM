@@ -66,6 +66,24 @@ outputs and deliberately raw oracle fixtures unchanged.
   the identifier's case convention. Use those names throughout the API,
   documentation, examples and tests.
 
+# Precompile filters and text patterns (2027-01-02)
+
+- Specify new filter, regular-expression and text-template syntax as Coco/R
+  grammars. Build the parsers from those grammars. Parse when the pattern or
+  its options change and reuse the compiled program for each input.
+- Lower syntax to a compact, architecture-independent instruction stream or
+  intermediate representation. A native JIT may consume that representation
+  for a proven hot path. Keep the results and errors equivalent across engines.
+- For directory listings, insert admitted records directly into a balanced
+  tree using typed sort keys. Visit the needed ranks in order when replying.
+- RU: Синтаксис фильтров, регулярных выражений и текстовых шаблонов описывать
+  грамматиками Coco/R. Компилировать при изменении шаблона или его настроек,
+  повторно использовать код для каждого входа. Промежуточный код делать
+  компактным. Для горячих участков можно добавить его JIT под архитектуру
+  с теми же результатами и ошибками. Прошедшие фильтр записи каталога сразу
+  вставлять в сбалансированное дерево с типизированными ключами, а при ответе
+  обходить запрошенные позиции по порядку.
+
 # Documentation, help and README standard (2026-11-19)
 
 This is a standing user requirement for future documentation throughout the

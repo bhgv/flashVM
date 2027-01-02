@@ -147,6 +147,7 @@ extern void dvm_processctl_initialize(void);
 extern void dvm_launch_context_initialize(void); /* Read-only accepted startup data. */
 extern void dvm_cap_initialize(void); /* Opaque publication capabilities. */
 extern void dvm_vfsnative_initialize(void); /* Caller-namespace layer control builtin. */
+extern void dvm_dirrank_initialize(void); /* Compiled directory patterns / Скомпилированные маски. */
 extern void dvm_filebytes_initialize(void); /* Bounded byte slices / Короткие срезы байтов. */
 extern void dvm_dirnotify_initialize(void); /* Directory event fd / Дескриптор событий каталога. */
 #ifdef DVM_RUNTIME_NATIVE_DEMO

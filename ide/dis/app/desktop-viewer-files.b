@@ -3,6 +3,7 @@
 # RU: Чтение страниц каталога и моделей UTF-8 для просмотрщика AS3.
 
 include "filebytes.m";
+include "dirrank.m";
 
 ViewerUtf8Part: con 524288; # EN/RU: Target bytes per validated record / цель в байтах для записи.
 ViewerPage: con 10; # Entries visible at once / Записей на странице.
