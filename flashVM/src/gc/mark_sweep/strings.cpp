@@ -87,12 +87,12 @@ void FVM_StringGCPlan::mark(const char *text)
         return;
     }
     const size_t address = reinterpret_cast<size_t>(text);
-    const fvm_detail::map<size_t, size_t>::entry *buffer = context_->string_allocations.get_entry(address);
+    const FVM_StringIndexEntry *buffer = context_->string_allocations.get_entry(address);
     if (buffer)
     {
-        if (buffer->second < live_.size())
+        if (buffer->second.index < live_.size())
         {
-            live_[buffer->second] = 1;
+            live_[buffer->second.index] = 1;
         }
         return;
     }

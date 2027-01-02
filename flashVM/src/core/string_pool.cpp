@@ -50,14 +50,28 @@ extern "C" FVM_Result fvm_gc_string_stats(FVM_Context *c, FVM_GCStringStats *out
 typedef char FVM_StringPointerWidth[sizeof(size_t) >= sizeof(void *) ? 1 : -1];
 
 
+/* [GC:] EN/RU: See reference_pages.hpp / См. reference_pages.hpp. */
+const char *fvm_gc_owned_text(FVM_Context *context, const FVM_Value &value)
+{
+    return context && value.type == FVM_VALUE_STRING && value.string ?
+        context->string_allocations.owner(value.string) : 0;
+}
+
+
+/* [GC:] EN/RU: See reference_pages.hpp / См. reference_pages.hpp. */
+bool fvm_gc_traces_text(const FVM_Context *context)
+{
+    return context && context->gc_strings_traced;
+}
+
+
 /* [GC:] Register both ownership indexes atomically; buffer cleanup stays with caller on failure. */
 void fvm_context_adopt_string(FVM_Context *c, char *data, size_t length)
 { /* [GC:] Index exact allocation starts without reading external or resource-owned memory. */
     c->gc_background.frame = 0;
     size_t address = reinterpret_cast<size_t>(data);
     /* [GC:] Publish the future descriptor index before vector growth can fail. */
-    size_t &slot = c->string_allocations[address];
-    slot = c->strings.size();
+    size_t &slot = c->string_allocations.insert(address, length, c->strings.size());
     /* [GC:] Roll back the ownership map if descriptor allocation fails. */
     try
     { /* [GC:] One descriptor records ownership and counted payload length together. */
@@ -103,11 +117,11 @@ void fvm_context_forget_string(FVM_Context *context, const char *data)
 /* [GC:] EN/RU: See string_storage.hpp. / См. string_storage.hpp. */
 FVM_Result fvm_context_string_length(FVM_Context *context, const FVM_Value &text, size_t bytes, size_t &units)
 {
-    const fvm_detail::map<size_t, size_t>::iterator owned =
+    const FVM_StringOwnership::iterator owned =
         context->string_allocations.find(reinterpret_cast<size_t>(text.string));
-    if (owned != context->string_allocations.end() && owned->second < context->strings.size())
+    if (owned != context->string_allocations.end() && owned->second.index < context->strings.size())
     {
-        FVM_ContextString &storage = context->strings[owned->second];
+        FVM_ContextString &storage = context->strings[owned->second.index];
         if (storage.length == bytes)
         {
             if (storage.units == static_cast<size_t>(-1))
@@ -150,10 +164,10 @@ FVM_Result fvm_string_read_view(FVM_Context *context, const FVM_Value &text,
             return FVM_OK;
         }
     }
-    const fvm_detail::map<size_t, size_t>::iterator owned =
+    const FVM_StringOwnership::iterator owned =
         context->string_allocations.find(reinterpret_cast<size_t>(text.string));
-    if (owned == context->string_allocations.end() || owned->second >= context->strings.size() ||
-        context->strings[owned->second].length != bytes)
+    if (owned == context->string_allocations.end() || owned->second.index >= context->strings.size() ||
+        context->strings[owned->second.index].length != bytes)
     {
         return FVM_NOT_FOUND;
     }
@@ -196,12 +210,12 @@ FVM_Result fvm_native_result(FVM_Context *c, FVM_Result status, FVM_Value *value
      */
     size_t length = fvm_string_size(*value);
     /* [GC:] Reuse known context storage rather than duplicating each getter/function result. */
-    fvm_detail::map<size_t, size_t>::iterator owned =
+    FVM_StringOwnership::iterator owned =
         c->string_allocations.find(reinterpret_cast<size_t>(value->string));
     if (owned != c->string_allocations.end())
     { /* [GC:] Reject a native view extending beyond its registered owned buffer. */
-        return owned->second < c->strings.size() && c->strings[owned->second].data == value->string &&
-                       length <= c->strings[owned->second].length
+        return owned->second.index < c->strings.size() && c->strings[owned->second.index].data == value->string &&
+                       length <= c->strings[owned->second.index].length
                    ? FVM_OK
                    : FVM_INVALID_ARGUMENT;
     }
@@ -260,10 +274,10 @@ static FVM_Result intern_literal(FVM_Context *context, const char *text, size_t 
              * address is safe to reuse only when its current bytes match.
              * RU: Сначала найти живую запись. При повторном использовании
              * адреса проверить новые байты перед выдачей строки. */
-            const fvm_detail::map<size_t, size_t>::iterator live = context->string_allocations.find(*address);
-            if (live != context->string_allocations.end() && live->second < context->strings.size())
+            const FVM_StringOwnership::iterator live = context->string_allocations.find(*address);
+            if (live != context->string_allocations.end() && live->second.index < context->strings.size())
             {
-                const FVM_ContextString &entry = context->strings[live->second];
+                const FVM_ContextString &entry = context->strings[live->second.index];
                 if (reinterpret_cast<size_t>(entry.data) == *address && entry.length == length &&
                     !std::memcmp(entry.data, text, length))
                 {

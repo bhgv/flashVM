@@ -9,10 +9,10 @@
 #include "reference_pages.hpp"
 
 
-/* [GC:] EN: Charge object-bearing slots in the retired suffix of values, starting
+/* [GC:] EN: Charge slots retaining objects or traced strings in the retired suffix of values, starting
  * at first. The context owner calls this only when roots are actually removed;
  * it neither reads the heap nor starts collection and cannot allocate.
- * RU: Учесть объектные ячейки удаляемого суффикса values с first. Вызывает лишь
+ * RU: Учесть ячейки с объектами или собираемыми строками удаляемого суффикса values с first. Вызывает лишь
  * владелец при снятии корней; не читает кучу, не запускает сборку, не выделяет память. */
 inline void fvm_gc_retire_raw_values(FVM_Context *context,
     const fvm_detail::vector<FVM_Value> &values, size_t first = 0)
@@ -20,7 +20,9 @@ inline void fvm_gc_retire_raw_values(FVM_Context *context,
     size_t lost = 0;
     for (size_t i = first; i < values.size(); ++i)
     {
-        if (fvm_gc_object_slot(values[i]))
+        if (fvm_gc_object_slot(values[i]) ||
+            (values[i].type == FVM_VALUE_STRING && fvm_gc_traces_text(context) &&
+             fvm_gc_owned_text(context, values[i])))
         {
             ++lost;
         }
@@ -34,7 +36,7 @@ inline void fvm_gc_retire_raw_values(FVM_Context *context,
  * владельца; сборщик и обратные вызовы здесь не запускаются. */
 inline void fvm_gc_pop_raw_value(FVM_Context *context, fvm_detail::vector<FVM_Value> &values)
 {
-    fvm_gc_note_loss(context->gc_background.loss_debt, values.back(), 0);
+    fvm_gc_note_loss(context->gc_background.loss_debt, values.back(), 0, context);
     values.pop_back();
 }
 
@@ -54,13 +56,13 @@ inline void fvm_gc_resize_raw_values(FVM_Context *context,
 }
 
 
-/* [GC:] EN: Replace slot with value, charging loss only if an object/metatable
+/* [GC:] EN: Replace slot with value, charging loss only if an object/metatable or traced text
  * reference is removed. Owner thread only; no allocation or guest execution.
- * RU: Заменить slot на value, учитывая лишь удаление ссылки на объект или
- * метатаблицу. Только поток владельца; без выделений и исполнения гостя. */
+ * RU: Заменить slot на value, учитывая лишь удаление ссылки на объект,
+ * метатаблицу или собираемую строку. Только поток владельца; без выделений и исполнения гостя. */
 inline void fvm_gc_store_raw_value(FVM_Context *context, FVM_Value &slot, const FVM_Value &value)
 {
-    fvm_gc_note_loss(context->gc_background.loss_debt, slot, &value);
+    fvm_gc_note_loss(context->gc_background.loss_debt, slot, &value, context);
     slot = value;
 }
 #endif

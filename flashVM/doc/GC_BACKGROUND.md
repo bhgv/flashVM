@@ -88,6 +88,25 @@ and detached reclamation continue on the existing background threads.
 [Raw root operations](../src/gc/common/raw_roots.hpp) ·
 [Regression](../tests/gc_root_loss.cpp).
 
+**Traced string ownership loss (0.3170).** The checked property, AVM1 raw
+operand/register and AVM2 dense-root paths also account for a removed string
+reference in traced mode. The address directory combines the exact-start
+hash with an intrusive AVL range index using the same stable hash records.
+A view anywhere in the allocation, including its terminating zero, retains
+that allocation; replacing it with another view of the same buffer does not
+charge loss. Foreign strings do not charge loss. The range lookup is bounded
+by tree height and does not read the character bytes or traverse the heap.
+Dense roots maintain a text-slot count even in arena mode, so switching to
+traced mode does not require reconstructing those counts. A bulk unlink
+still records debt in constant time; raw vectors visit only their retired
+slots. The new fields increase per-allocation index metadata, but do not
+require a second node allocation. The worker constructs its replacement
+index, and detached buffers are freed on the retirement thread. Unchecked
+raw native mutation, remaining root types and independent candidate tracing
+are still outstanding; no new periodic collection trigger is introduced.
+[Ownership index](../src/gc/common/string_ownership.hpp) ·
+[Regression](../tests/gc_string_loss.cpp).
+
 The owner publishes a stable prefix of heap handles and slot identities by
 retaining one descriptor page. The tracing worker materializes its tables
 from the prefix. Allocations append records, rollback restores the old prefix

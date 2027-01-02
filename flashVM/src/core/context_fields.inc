@@ -118,7 +118,7 @@
     FVM_Object *global;                                 /* [GC:] Global ActionScript object of this context. */
     FVM_GCHeapPages object_pages;                       /* [GC:] Immutable heap handles and identities. */
     fvm_detail::vector<FVM_Object *> objects;           /* [GC:] Managed objects owned by the context. */
-    fvm_detail::map<size_t, size_t> string_allocations; /* [GC:] Buffer address to descriptor index. */
+    FVM_StringOwnership string_allocations; /* [GC:] Buffer address to descriptor index. */
     FVM_GCStringPages string_pages;                     /* [GC:] Immutable range metadata for the tracing worker. */
     fvm_detail::vector<FVM_ContextString> strings;      /* [GC:] Owned strings with exact payload lengths. */
     FVM_LiteralStrings literal_strings;                 /* [GC:] Weak cache of AVM1 operands. */

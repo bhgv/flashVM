@@ -79,9 +79,9 @@ static unsigned long allocation_threshold(FVM_Context *context)
 }
 
 
-/* [GC:] EN: At a quiet host turn, admit even one possible object loss. Hot
+/* [GC:] EN: At a quiet host turn, admit even one possible managed reference loss. Hot
  * execution retains the allocation/loss budget until it yields to the host.
- * RU: В свободном проходе хоста принять даже одну возможную потерю объекта.
+ * RU: В свободном проходе хоста принять даже одну возможную потерю управляемой ссылки.
  * При исполнении сохранять бюджет выделений/потерь до возврата хосту. */
 static bool due(FVM_Context *context, bool quiet)
 {

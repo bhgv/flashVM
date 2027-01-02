@@ -50,7 +50,7 @@ FVM_Result fvm_stack_create(FVM_Context *c, FVM_Stack **out)
     }
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     (*out)->context = c;
-    (*out)->values.track_losses(&c->gc_background.loss_debt);
+    (*out)->values.track_losses(&c->gc_background.loss_debt, c);
     /* [GC:] Сохраняем корректное состояние сборщика при исключениях. */
     try
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */

@@ -24,7 +24,7 @@ struct FVM_GCBackground
     FVM_GCWorkers *workers;       /* Borrowed from the runtime through context teardown. */
     void (*wake)(void *);         /* Native wake copied into each submitted job. */
     void *wake_state;             /* Borrowed until cancellation or publication. */
-    unsigned long loss_debt;       /* Owner-side possible loss of object roots or edges. */
+    unsigned long loss_debt;       /* Owner-side possible loss of object or traced-string roots or edges. */
     unsigned remark_depth;        /* Callback verification requested for a subsequent capture. */
     fvm_detail::vector<size_t> remark_slots; /* Original unresolved heap slots, stable until commit. */
     bool retry_requested;        /* A failed automatic snapshot still needs work. */

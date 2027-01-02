@@ -9,12 +9,12 @@
 #include "../details/hash_table.hpp"
 #include "../details/vector.hpp"
 #include "../gc/common/string_pages.hpp"
+#include "../gc/common/string_ownership.hpp"
 
 #define FVM_STRING_READ_SLOTS 4U             /* Recent long strings decoded on each VM owner. */
 #define FVM_STRING_READ_MIN_BYTES 96U        /* Short operands bypass the cache. */
 #define FVM_STRING_READ_MAX_BYTES 1048576U   /* Maximum input payload in one cache entry. */
 
-typedef fvm_detail::map<size_t, size_t>::entry FVM_StringIndexEntry; /* Address and descriptor position. */
 
 
 /* [GC:] EN: Describe a buffer released by the enclosing context.

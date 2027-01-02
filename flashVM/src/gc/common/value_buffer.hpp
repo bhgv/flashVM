@@ -20,7 +20,75 @@ class FVM_GCValueBuffer
     fvm_detail::vector<FVM_Value> values_; /* Authoritative values, visible only to the owner. */
     FVM_GCReferencePages references_;     /* [GC:] Versions of the managed components. */
     unsigned long *losses_;               /* Owner-only debt; never touched by destruction. */
-    size_t object_slots_;                 /* Number of slots with non-null object or metadata. */
+    FVM_Context *context_;                /* Borrowed owner for string ownership classification. */
+    size_t object_slots_;                 /* Slots with non-null object or metadata. */
+    size_t text_slots_;                   /* Owned text slots without an object/metatable edge. */
+
+
+    /* [GC:] EN: Classify owned text without reading string bytes. Track even
+     * during arena mode so switching to traced mode cannot miss old roots.
+     * RU: Определить владение текстом без чтения байтов. Учитывать и в
+     * режиме арены, чтобы после включения трассировки не потерять старые корни. */
+    bool text_only(const FVM_Value &value) const
+    {
+        return value.type == FVM_VALUE_STRING && value.string && !value.metatable &&
+            fvm_gc_owned_text(context_, value);
+    }
+
+
+    /* [GC:] EN: Add the tracked contents once, without traversing storage.
+     * RU: Учесть содержимое один раз без обхода хранилища. */
+    void record_all_losses()
+    {
+        if (losses_)
+        {
+            fvm_gc_add_loss(*losses_, object_slots_);
+            if (fvm_gc_traces_text(context_))
+            {
+                fvm_gc_add_loss(*losses_, text_slots_);
+            }
+        }
+    }
+
+
+    /* [GC:] EN: Record removal of one existing cell, keeping both counts.
+     * RU: Учесть снятие одной существующей ячейки, сохранив оба счётчика. */
+    void remove_slot(const FVM_Value &value, const FVM_Value *next)
+    {
+        if (!losses_)
+        {
+            return;
+        }
+        if (fvm_gc_object_slot(value))
+        {
+            --object_slots_;
+            fvm_gc_note_loss(*losses_, value, next, context_);
+        }
+        else if (text_only(value))
+        {
+            --text_slots_;
+            fvm_gc_note_loss(*losses_, value, next, context_);
+        }
+    }
+
+
+    /* [GC:] EN: Account for the new contents of a mutable cell.
+     * RU: Учесть новое содержимое изменяемой ячейки. */
+    void add_slot(const FVM_Value &value)
+    {
+        if (!losses_)
+        {
+            return;
+        }
+        if (fvm_gc_object_slot(value))
+        {
+            ++object_slots_;
+        }
+        else if (text_only(value))
+        {
+            ++text_slots_;
+        }
+    }
 
     FVM_GCValueBuffer(const FVM_GCValueBuffer &);            /* Keep one stable root scope per buffer. */
     FVM_GCValueBuffer &operator=(const FVM_GCValueBuffer &); /* Use resize and set for new contents. */
@@ -28,12 +96,16 @@ class FVM_GCValueBuffer
 public:
 
     /* EN: Make an empty buffer. / RU: Создать пустое хранилище. */
-    FVM_GCValueBuffer() : losses_(0), object_slots_(0) {}
+    FVM_GCValueBuffer() : losses_(0), context_(0), object_slots_(0), text_slots_(0) {}
 
 
     /* [GC:] EN: Track mutations while the owner owns this buffer. Set before adding values.
      * RU: Учитывать изменения владельца; подключить до добавления значений. */
-    void track_losses(unsigned long *counter) { losses_ = counter; }
+    void track_losses(unsigned long *counter, FVM_Context *context = 0)
+    {
+        losses_ = counter;
+        context_ = context;
+    }
 
 
     /* [GC:] EN: Record removal of all roots once, without traversing values or the heap.
@@ -44,8 +116,9 @@ public:
     {
         if (losses_)
         {
-            fvm_gc_add_loss(*losses_, object_slots_);
+            record_all_losses();
             losses_ = 0;
+            context_ = 0;
         }
     }
 
@@ -90,14 +163,13 @@ public:
      * RU: Записать value в существующий индекс и опубликовать ссылки. */
     void set(size_t index, const FVM_Value &value)
     {
-        if (losses_ && fvm_gc_object_slot(values_[index]))
+        /* Equal managed references preserve both counters, even if a scalar
+         * payload/length changes. / Равные ссылки сохраняют оба счётчика. */
+        if (losses_ && (fvm_gc_has_reference(values_[index]) || fvm_gc_has_reference(value)) &&
+            !(fvm_gc_references(values_[index]) == fvm_gc_references(value)))
         {
-            fvm_gc_note_loss(*losses_, values_[index], &value);
-            --object_slots_;
-        }
-        if (losses_ && fvm_gc_object_slot(value))
-        {
-            ++object_slots_;
+            remove_slot(values_[index], &value);
+            add_slot(value);
         }
         fvm_gc_store_ref(references_, index, values_[index], value);
     }
@@ -124,10 +196,7 @@ public:
     {
         const size_t index = values_.size();
         values_.push_back(value);
-        if (losses_ && fvm_gc_object_slot(values_[index]))
-        {
-            ++object_slots_;
-        }
+        add_slot(values_[index]);
         if (fvm_gc_has_reference(values_[index]))
         {
             references_.store(index, fvm_gc_references(values_[index]));
@@ -138,10 +207,9 @@ public:
     /* [GC:] EN: Remove the last value and its references. / RU: Удалить последнее значение и ссылки. */
     void pop_back()
     {
-        if (losses_ && !values_.empty() && fvm_gc_object_slot(values_.back()))
+        if (!values_.empty())
         {
-            fvm_gc_note_loss(*losses_, values_.back(), 0);
-            --object_slots_;
+            remove_slot(values_.back(), 0);
         }
         if (!values_.empty() && fvm_gc_has_reference(values_.back()))
         {
@@ -162,8 +230,9 @@ public:
     {
         if (losses_)
         {
-            fvm_gc_add_loss(*losses_, object_slots_);
+            record_all_losses();
             object_slots_ = 0;
+            text_slots_ = 0;
         }
         values_.clear();
         references_.clear();

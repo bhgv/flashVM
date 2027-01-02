@@ -55,7 +55,7 @@ FVM_Result fvm_gc_roots_begin(FVM_Context *context, FVM_GCRootScope **out)
     /* Computation / Вычисление и обновление состояния. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     scope->context = context;
-    scope->values.track_losses(&context->gc_background.loss_debt);
+    scope->values.track_losses(&context->gc_background.loss_debt, context);
     /* [GC:] Сохраняем предыдущий корень для восстановления цепочки после выхода. */
     scope->frame.previous = context->gc_frames;
     /* [GC:] Подключаем стек, локальные значения или получателя к активному корню вызова. */

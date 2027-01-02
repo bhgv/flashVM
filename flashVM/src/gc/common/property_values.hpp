@@ -29,6 +29,7 @@ public:
 private:
     Map values_;                             /* Accessed only by the VM owner. */
     FVM_GCReferencePages *references_;        /* Allocated on the first managed store. */
+    FVM_Context *loss_context_; /* Borrowed owner, used only by checked writes. */
     unsigned long *losses_;                  /* Borrowed owner-local object-reference loss counter. */
     mutable bool exposed_;                   /* A raw mutable entry or table may have escaped. */
 
@@ -51,7 +52,7 @@ private:
     {
         if (losses_)
         {
-            fvm_gc_note_loss(*losses_, before, after);
+            fvm_gc_note_loss(*losses_, before, after, loss_context_);
         }
     }
 
@@ -59,13 +60,13 @@ public:
 
     /* [GC:] EN: Start with no references and no escaped mutable borrows.
      * RU: Начать без ссылок и без выданных изменяемых адресов. */
-    FVM_GCPropertyValues() : references_(0), losses_(0), exposed_(false) {}
+    FVM_GCPropertyValues() : references_(0), loss_context_(0), losses_(0), exposed_(false) {}
 
 
     /* [GC:] EN: Copy values without reusing the source's address-indexed projection.
      * RU: Скопировать значения без повторного использования индекса их адресов. */
     FVM_GCPropertyValues(const FVM_GCPropertyValues &source)
-        : values_(source.values_), references_(0), losses_(0), exposed_(!source.empty()) {}
+        : values_(source.values_), references_(0), loss_context_(0), losses_(0), exposed_(!source.empty()) {}
 
 
     /* [GC:] EN: Release the owner's projection; published views may still retain pages.
@@ -225,7 +226,11 @@ public:
 
     /* [GC:] EN: Attach only live owner stores to the context counter.
      * RU: Связать записи живого объекта со счётчиком контекста. */
-    void track_losses(unsigned long *counter) { losses_ = counter; }
+    void track_losses(unsigned long *counter, FVM_Context *context = 0)
+    {
+        losses_ = counter;
+        loss_context_ = context;
+    }
 
 
     /* EN: Share insertion ordering with the owning Array's other map.

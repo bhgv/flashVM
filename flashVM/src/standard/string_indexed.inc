@@ -28,10 +28,10 @@ FVM_Result indexed_box_text(FVM_Context *context, const FVM_Value &input, FVM_Va
 {
     const size_t size = fvm_string_size(input);
     const size_t address = reinterpret_cast<size_t>(input.string);
-    const fvm_detail::map<size_t, size_t>::const_iterator owned = context->string_allocations.find(address);
-    if (owned != context->string_allocations.end() && owned->second < context->strings.size())
+    const FVM_StringOwnership::const_iterator owned = context->string_allocations.find(address);
+    if (owned != context->string_allocations.end() && owned->second.index < context->strings.size())
     {
-        const FVM_ContextString &storage = context->strings[owned->second];
+        const FVM_ContextString &storage = context->strings[owned->second.index];
         if (storage.data == input.string && storage.length == size)
         {
             fvm_value_undefined(&text);

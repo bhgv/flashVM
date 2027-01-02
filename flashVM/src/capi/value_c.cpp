@@ -993,8 +993,8 @@ static FVM_Result object_create(FVM_Context *c, FVM_Object **out, bool newborn)
     /* Computation / Вычисление и обновление состояния. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     o->owner = c;
-    o->properties.track_losses(&gc.loss_debt);
-    o->indexed.track_losses(&gc.loss_debt);
+    o->properties.track_losses(&gc.loss_debt, c);
+    o->indexed.track_losses(&gc.loss_debt, c);
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     o->prototype = 0;
     o->interfaces_are_prototypes = false; /* Fresh objects have no installed snapshot list. */

@@ -73,16 +73,54 @@ inline void fvm_gc_add_loss(unsigned long &debt, size_t count)
 }
 
 
-/* [GC:] EN: Charge a real removal/replacement of an object edge, not a primitive
- * store or a repeated reference. This is only possible death, not a proof.
- * RU: Учесть удаление или замену ссылки на объект, но не запись примитива или
- * повтор той же ссылки. Это возможная смерть, а не доказанная недостижимость. */
-inline void fvm_gc_note_loss(unsigned long &debt, const FVM_Value &before, const FVM_Value *after)
+/* [GC:] EN: Report the context-owned buffer behind a string, including a
+ * counted interior view. No allocation, no heap scan, only owner index reads.
+ * RU: Найти буфер строки context, включая срез. Без выделения и обхода
+ * кучи; читается лишь индекс владельца. */
+const char *fvm_gc_owned_text(FVM_Context *context, const FVM_Value &value);
+
+
+/* [GC:] EN: Report whether context currently collects strings.
+ * RU: Проверить текущий режим сборки строк context. */
+bool fvm_gc_traces_text(const FVM_Context *context);
+
+
+/* [GC:] EN: Test whether before loses an object/metatable edge in after.
+ * RU: Проверить потерю объектной ссылки или метатаблицы before при after. */
+inline bool fvm_gc_object_lost(const FVM_Value &before, const FVM_Value *after)
 {
-    if (((before.type == FVM_VALUE_OBJECT && before.object &&
-          (!after || after->type != FVM_VALUE_OBJECT || after->object != before.object)) ||
-         (before.metatable && (!after || after->metatable != before.metatable))) &&
-        debt != ULONG_MAX)
+    return (before.type == FVM_VALUE_OBJECT && before.object &&
+            (!after || after->type != FVM_VALUE_OBJECT || after->object != before.object)) ||
+        (before.metatable && (!after || after->metatable != before.metatable));
+}
+
+
+/* [GC:] EN: Test whether a traced text edge was removed. Views of the same
+ * owned allocation keep it alive; borrowed external text cannot lose it.
+ * RU: Проверить снятие ссылки на собираемый буфер. Срезы одного выделения
+ * удерживают его; внешняя строка не теряет буфер арены. */
+inline bool fvm_gc_text_lost(FVM_Context *context, const FVM_Value &before, const FVM_Value *after)
+{
+    if (before.type != FVM_VALUE_STRING || !before.string ||
+        (after && after->type == FVM_VALUE_STRING && before.string == after->string) ||
+        !fvm_gc_traces_text(context))
+    {
+        return false;
+    }
+    const char *owner = fvm_gc_owned_text(context, before);
+    return owner && (!after || fvm_gc_owned_text(context, *after) != owner);
+}
+
+
+/* [GC:] EN: Charge at most one possible loss for a removed slot, including a
+ * traced owned text buffer. Never collect or allocate on the write path.
+ * RU: Учесть не более одной возможной потери на снятую ячейку, включая
+ * собираемый буфер строки. Не запускать сборку или выделение на записи. */
+inline void fvm_gc_note_loss(unsigned long &debt, const FVM_Value &before, const FVM_Value *after,
+    FVM_Context *context = 0)
+{
+    if (debt != ULONG_MAX && (fvm_gc_object_lost(before, after) ||
+        fvm_gc_text_lost(context, before, after)))
     {
         ++debt;
     }

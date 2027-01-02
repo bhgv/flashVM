@@ -11,10 +11,10 @@ Activation::Activation(Script &script, Method &method, const FVM_Value *outer, s
       scope_roots_(script.context, scopes_.values()), enum_roots_(script.context, enumeration_roots_.values())
 {
     unsigned long *const debt = &script.context->gc_background.loss_debt;
-    locals_.track_losses(debt);
-    stack_.track_losses(debt);
-    scopes_.track_losses(debt);
-    enumeration_roots_.track_losses(debt);
+    locals_.track_losses(debt, script.context);
+    stack_.track_losses(debt, script.context);
+    scopes_.track_losses(debt, script.context);
+    enumeration_roots_.track_losses(debt, script.context);
     locals_.resize(method.locals);
     stack_.reserve(method.stack);
     scopes_.reserve(method.scopes);

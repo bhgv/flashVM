@@ -140,6 +140,13 @@ static void check_activation(FVM_Runtime *runtime, FVM_ExecutionMode mode)
         CHECK(mode == FVM_EXECUTION_JIT ?
             stats.native_entries && !stats.interpreter_entries :
             stats.interpreter_entries && !stats.native_entries);
+        CHECK(fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK);
+        const unsigned short units[] = {'t', 0, 'x'};
+        FVM_Value text;
+        CHECK(fvm_value_string_utf16(context, units, 3, &text) == FVM_OK);
+        const unsigned long lost = context->gc_background.loss_debt;
+        CHECK(Activation::invoke(script, 0, number, 1, &text, available, 0, out) == FVM_OK);
+        CHECK(context->gc_background.loss_debt == lost + 1);
     }
     fvm_context_destroy(context);
 }
@@ -196,6 +203,12 @@ static void check_avm1_registers(FVM_Runtime *runtime, FVM_ExecutionMode mode)
      * at frame retirement, not twice at swap and again at retirement. */
     const unsigned char swap[] = {0x96,3,0,0,'r',0,0x1c,0x96,5,0,7,9,0,0,0,0x4d,0};
     CHECK(fvm_avm1_execute(context, swap, sizeof(swap)) == FVM_OK);
+    CHECK(context->gc_background.loss_debt == 1);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    CHECK(fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK);
+    /* String literal and Pop in the actual AVM1 engine. */
+    const unsigned char text[] = {0x96,4,0,0,'h','i',0,0x17,0};
+    CHECK(fvm_avm1_execute(context, text, sizeof(text)) == FVM_OK);
     CHECK(context->gc_background.loss_debt == 1);
     CHECK(fvm_execution_get_stats(context, &after) == FVM_OK);
     if (mode == FVM_EXECUTION_JIT)

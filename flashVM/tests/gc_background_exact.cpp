@@ -259,9 +259,9 @@ bool exercise(FVM_Context *context, bool audited)
     for (size_t i = 0; i < context->strings.size(); ++i)
     {
         const FVM_ContextString &item = context->strings[i];
-        const fvm_detail::map<size_t, size_t>::entry *index =
+        const FVM_StringIndexEntry *index =
             context->string_allocations.get_entry(reinterpret_cast<size_t>(item.data));
-        if (!index || item.slot != &index->second || index->second != i)
+        if (!index || item.slot != &index->second.index || index->second.index != i)
         {
             return false;
         }

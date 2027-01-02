@@ -8,6 +8,29 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3170 · Traced string reference loss / Потеря ссылок на строки
+
+Checked property and operand/root retirement detects loss of traced owned
+strings, including interior views. Exact-start hash entries carry a balanced
+address-range index without a second node allocation. Reordering, replacing
+with the same allocation and removing a foreign string do not create debt.
+The existing tracing and retirement workers remain responsible for finding
+unreachable buffers and releasing their storage. Dense retirement preserves
+constant-time loss accounting across string mode changes. The independent
+candidate collector and unchecked native stores remain open.
+
+Снятие проверяемых свойств, операндов и корней учитывает потерю принадлежащих
+контексту трассируемых строк, включая срезы. Записи хеша начал содержат
+сбалансированный индекс диапазонов без второго выделения узла. Перестановка,
+замена срезом того же буфера и снятие внешней строки не создают долг.
+Недостижимые буферы находит существующий фоновый поток GC, освобождает поток
+утилизации. Снятие плотных корней учитывается за постоянное время и после
+смены режима строк. Независимая обработка кандидатов и сырые записи
+нативного кода остаются открытыми.
+
+[GC](GC_BACKGROUND.md) · [GC RU](GC_BACKGROUND.ru.md) ·
+[Regression](../tests/gc_string_loss.cpp).
+
 ## v0.3167 · Articulated giraffe / Многозвенный жираф
 
 New original procedural giraffe: 24,520 triangles, 23 joints, one closed

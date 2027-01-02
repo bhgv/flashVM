@@ -18,7 +18,7 @@ struct FVM_GCReplacement
     FVM_GCHeapPages object_pages;                  /* Immutable heap handles and stable identities. */
     FVM_GCStringPages string_pages;               /* Immutable range prefix in the same order. */
     fvm_detail::vector<FVM_ContextString> strings; /* Packed owned string descriptors. */
-    fvm_detail::map<size_t, size_t> string_allocations; /* Buffer address to position in strings. */
+    FVM_StringOwnership string_allocations; /* Buffer address to position in strings. */
 };
 
 
