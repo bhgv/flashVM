@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3141 · R55.** [Exact profiles and placement](CAD_MODULE.md). Circles, ellipses, circular arcs, polynomial Bezier curves, joined wires, planar holes and independent placement transforms.
+
 **0.3140 · R55.** [Exact CAD native module](CAD_MODULE.md). Optional vendored OCCT; exact BRep modeling, sweeps, loft, surface offsets, Boolean, fillets, chamfers, smoothed display mesh.
 
 **0.3139 · R55.** [Stateful stack modules](NATIVE_MODULE_STACK.md). Trusted local V2 stack exports with per-open state and revocation; V1 compatibility.

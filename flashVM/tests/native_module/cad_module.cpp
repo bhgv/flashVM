@@ -182,6 +182,57 @@ bool profiles(FVM_Context *context)
 }
 
 
+/* EN: Exact conics, composite arcs, Bezier, holes and rigid/scale placement.
+ * RU: Точные коники, составные дуги, Безье, отверстия и преобразования. */
+bool curves(FVM_Context *context,const std::string &box)
+{
+    const double pi=std::acos(-1.0);
+    std::string circle,ellipse,outer,face,result,first,second,joined,curve,target;
+    CHECK(string_result(context,"cadCircle",Args()<<5.0<<5.0<<0.0<<0.0<<0.0<<1.0<<2.0,circle));
+    CHECK(square(context,0,10,0,outer));
+    CHECK(string_result(context,"cadFace",Args()<<outer<<circle,face));
+    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<2.0,result));
+    CHECK(near_volume(context,result,2*(100-4*pi),1e-5));
+    std::string hole2,overlap;
+    CHECK(string_result(context,"cadCircle",Args()<<8.0<<8.0<<0.0<<0.0<<0.0<<-1.0<<1.0,hole2));
+    CHECK(string_result(context,"cadFace",Args()<<outer<<circle<<hole2,face));
+    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<2.0,result));
+    CHECK(near_volume(context,result,2*(100-5*pi),1e-5));
+    CHECK(string_result(context,"cadCircle",Args()<<6.0<<5.0<<0.0<<0.0<<0.0<<1.0<<2.0,overlap));
+    FVM_Value rejected;
+    CHECK(invoke(context,"cadFace",Args()<<outer<<circle<<overlap,rejected,FVM_ERROR));
+    CHECK(string_result(context,"cadEllipse",Args()<<0.0<<0.0<<0.0<<0.0<<0.0<<1.0<<3.0<<2.0<<0.0<<1.0<<0.0,ellipse));
+    CHECK(string_result(context,"cadFace",Args()<<ellipse,face));
+    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<2.0,result));
+    CHECK(near_volume(context,result,12*pi,1e-5));
+    CHECK(string_result(context,"cadArc",Args()<<"2 0 0 0 2 0 -2 0 0",first));
+    CHECK(string_result(context,"cadArc",Args()<<"-2 0 0 0 -2 0 2 0 0",second));
+    CHECK(string_result(context,"cadJoin",Args()<<first<<second,joined));
+    CHECK(string_result(context,"cadFace",Args()<<joined,face));
+    CHECK(string_result(context,"cadExtrude",Args()<<face<<0.0<<0.0<<3.0,result));
+    CHECK(near_volume(context,result,12*pi,1e-5));
+    CHECK(string_result(context,"cadBezier",Args()<<"0 0 0 0 0 3 2 0 6 2 0 9",curve));
+    CHECK(square(context,-1,1,0,outer));
+    CHECK(string_result(context,"cadFace",Args()<<outer,face));
+    CHECK(string_result(context,"cadSweep",Args()<<face<<curve,result));
+    double swept;
+    CHECK(volume(context,result,swept) && swept>30 && swept<50);
+    CHECK(string_result(context,"cadTranslate",Args()<<box<<10.0<<0.0<<0.0,target));
+    CHECK(string_result(context,"cadFuse",Args()<<box<<target,result));
+    CHECK(near_volume(context,result,2000.0,1e-5));
+    CHECK(string_result(context,"cadRotate",Args()<<box<<0.0<<0.0<<0.0<<0.0<<0.0<<1.0<<pi/4,result));
+    CHECK(near_volume(context,result,1000.0,1e-5));
+    CHECK(string_result(context,"cadScale",Args()<<box<<0.0<<0.0<<0.0<<2.0,result));
+    CHECK(near_volume(context,result,8000.0,1e-5));
+    CHECK(near_volume(context,box,1000.0,1e-6));
+    FVM_Value invalid;
+    CHECK(invoke(context,"cadFace",Args()<<outer<<circle,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(invoke(context,"cadJoin",Args()<<first<<curve,invalid,FVM_ERROR));
+    std::puts("PASS exact conics / holes / placement");
+    return true;
+}
+
+
 /* EN: Cut an internal through-feature from the box's lower to upper face.
  * RU: Вырезать сквозную призму от нижней грани до верхней. */
 bool limit(FVM_Context *context,const std::string &box)
@@ -286,7 +337,7 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
     CHECK(fvm_movieclip_advance(context,root,1)==FVM_OK);
     CHECK(fvm_native_module_open(context,path,0,&module)==FVM_OK);
     size_t count=0;
-    CHECK(fvm_native_module_export_count(module,&count)==FVM_OK && count==22);
+    CHECK(fvm_native_module_export_count(module,&count)==FVM_OK && count==30);
     for (size_t i=0;i<count;++i)
     {
         CHECK(fvm_native_module_register(module,i,0)==FVM_OK);
@@ -295,6 +346,7 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
     CHECK(solids(context,box));
     CHECK(profiles(context));
     CHECK(limit(context,box));
+    CHECK(curves(context,box));
     CHECK(string_result(context,"cadMesh",Args()<<box<<0.1<<0.3,obj));
     CHECK(mesh_check(obj));
     CHECK(fvm_gc_collect(context,0)==FVM_OK);

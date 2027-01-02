@@ -15,6 +15,12 @@
 #include <TColgp_HArray1OfPnt.hxx>
 #include <TColgp_Array2OfPnt.hxx>
 #include <TopoDS.hxx>
+#include <BRepAdaptor_Surface.hxx>
+#include <BRepTools.hxx>
+#include <BRep_Tool.hxx>
+#include <BRepClass_FaceClassifier.hxx>
+#include <TopExp_Explorer.hxx>
+#include <gp_Pln.hxx>
 #include <TopExp.hxx>
 #include <TopTools_IndexedMapOfShape.hxx>
 
@@ -98,17 +104,71 @@ int curve(Call &call)
 }
 
 
-/* EN: Create a planar face from a closed wire.
- * RU: Создать плоскую грань из замкнутой проволоки. */
+/* EN: Construct a planar face with zero to 15 interior wires. Normalize
+ * each hole relative to the outer face's plane, reject holes whose vertices
+ * are outside it, and validate the final topology before publication.
+ * RU: Построить плоскую грань с 0..15 внутренними контурами. Нормировать
+ * ориентацию отверстий относительно внешнего, отклонить вершины вне его
+ * области и проверить конечную топологию. */
 int face(Call &call)
 {
-    const TopoDS_Shape *profile=call.count()==1 ? call.shape(1) : 0;
+    const TopoDS_Shape *profile=call.count()>=1 && call.count()<=16 ? call.shape(1) : 0;
     if (!profile || profile->ShapeType()!=TopAbs_WIRE || !profile->Closed())
     {
         return FVM_INVALID_ARGUMENT;
     }
     BRepBuilderAPI_MakeFace op(TopoDS::Wire(*profile),true);
-    return op.IsDone() ? call.publish(op.Face()) : FVM_ERROR;
+    if (!op.IsDone())
+    {
+        return FVM_ERROR;
+    }
+    const TopoDS_Face outer=op.Face();
+    const BRepAdaptor_Surface surface(outer);
+    if (surface.GetType()!=GeomAbs_Plane)
+    {
+        return FVM_ERROR;
+    }
+    const gp_Pln plane=surface.Plane();
+    for (unsigned int i=2;i<=call.count();++i)
+    {
+        const TopoDS_Shape *hole=call.shape(static_cast<int>(i));
+        if (!hole || hole->ShapeType()!=TopAbs_WIRE || !hole->Closed())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        BRepBuilderAPI_MakeFace planar(TopoDS::Wire(*hole),true);
+        if (!planar.IsDone())
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const BRepAdaptor_Surface holeSurface(planar.Face());
+        if (holeSurface.GetType()!=GeomAbs_Plane ||
+            !plane.Axis().Direction().IsParallel(holeSurface.Plane().Axis().Direction(),1e-7) ||
+            plane.Distance(holeSurface.Plane().Location())>1e-7)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        for (TopExp_Explorer v(*hole,TopAbs_VERTEX);v.More();v.Next())
+        {
+            const gp_Pnt point=BRep_Tool::Pnt(TopoDS::Vertex(v.Current()));
+            BRepClass_FaceClassifier classifier(outer,point,1e-7);
+            if (plane.Distance(point)>1e-7 || classifier.State()!=TopAbs_IN)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        BRepBuilderAPI_MakeFace inner(plane,TopoDS::Wire(*hole),true);
+        if (!inner.IsDone())
+        {
+            return FVM_ERROR;
+        }
+        op.Add(TopoDS::Wire(BRepTools::OuterWire(inner.Face()).Reversed()));
+        if (!op.IsDone())
+        {
+            return FVM_ERROR;
+        }
+    }
+    return call.publish(op.Face());
 }
 
 

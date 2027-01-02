@@ -2,11 +2,11 @@
 
 [Русский](CAD_CADFACE.ru.md) · [CAD module](CAD_MODULE.md)
 
-Construct a planar face.
+Construct a planar face with holes.
 
-`cadFace(wire)`
+`cadFace(wire[,hole1,...,hole15])`
 
-Handle of a planar, closed, non-self-intersecting wire.
+Handle of the planar, closed, non-self-intersecting outer wire; up to 15 closed coplanar inner wires. Holes must be wholly inside the outer boundary and not touch or intersect each other or the boundary.
 
 ## Result
 

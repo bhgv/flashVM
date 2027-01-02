@@ -16,7 +16,10 @@ static const FVM_NativeModuleExportV2 entries[] = {
     CAD_ENTRY("cadCut",cut), CAD_ENTRY("cadCommon",common), CAD_ENTRY("cadFillet",fillet),
     CAD_ENTRY("cadChamfer",chamfer), CAD_ENTRY("cadVolume",volume), CAD_ENTRY("cadMesh",mesh),
     CAD_ENTRY("cadDrop",drop), CAD_ENTRY("cadClear",clear),
-    CAD_ENTRY("cadFaceAt",face_at), CAD_ENTRY("cadPrismLimit",prism_limit)
+    CAD_ENTRY("cadFaceAt",face_at), CAD_ENTRY("cadPrismLimit",prism_limit),
+    CAD_ENTRY("cadCircle",circle), CAD_ENTRY("cadEllipse",ellipse), CAD_ENTRY("cadArc",arc),
+    CAD_ENTRY("cadBezier",bezier), CAD_ENTRY("cadJoin",join), CAD_ENTRY("cadTranslate",translate),
+    CAD_ENTRY("cadRotate",rotate), CAD_ENTRY("cadScale",scale)
 }; /* Immutable list / Неизменяемый список. */
 
 extern "C" FVM_NATIVE_MODULE_PUBLIC const FVM_NativeModuleDescriptorV2 flashvm_native_module_v2 = {

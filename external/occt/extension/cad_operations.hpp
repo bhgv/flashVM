@@ -7,6 +7,14 @@
 #include "cad_state.hpp"
 namespace fvm_cad
 {
+int circle(Call &call); /* Exact circle / Точная окружность. */
+int ellipse(Call &call); /* Exact ellipse / Точный эллипс. */
+int arc(Call &call); /* Circular arc / Дуга окружности. */
+int bezier(Call &call); /* Bezier profile / Профиль Безье. */
+int join(Call &call); /* Join wires / Соединение контуров. */
+int translate(Call &call); /* Translate / Перенос. */
+int rotate(Call &call); /* Rotate / Поворот. */
+int scale(Call &call); /* Scale / Масштаб. */
 int box(Call &call);      /* Rectangular solid / Параллелепипед. */
 int wire(Call &call);     /* Polygonal wire / Ломаная. */
 int curve(Call &call);    /* Smooth interpolating path / Гладкая кривая. */
