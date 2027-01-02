@@ -63,7 +63,7 @@ static bool call_arguments(const Instruction *code, size_t pc, RegisterCallArgum
         }
         plan.loads[arg - 1] = static_cast<unsigned int>(cursor);
     }
-    return plan.numeric != 0;
+    return true;
 }
 
 
@@ -154,7 +154,7 @@ static bool plan_receiver_call(const FVM_AVM2Movie &movie, const Instruction *co
     bool span = false;
     size_t operands = tail;
     const bool simple = tail - start == count + late + stored && invoke_actuals(code, tail - count, tail, span);
-    if ((!simple && (read || !call_arguments(code, tail, arguments, operands) ||
+    if ((!simple && (read || !call_arguments(code, tail, arguments, operands) || !arguments.numeric ||
             operands != start + late + stored)) ||
         (late && !invoke_load(code[start + stored].opcode)) ||
         !generic_consumer(movie, access) ||
@@ -173,6 +173,34 @@ static bool plan_receiver_call(const FVM_AVM2Movie &movie, const Instruction *co
         site.argument_resume = stored ? arguments.target : 0;
     }
     return true;
+}
+
+
+/* EN: Include closed numeric assignments that feed at least one operand.
+ * RU: Включить завершённые числовые присваивания, используемые операндами. */
+static size_t call_temporary_start(const Instruction *code, size_t target, size_t call)
+{
+    size_t cursor = target, first = target;
+    bool used = false;
+    while (cursor > 2 && code[cursor - 1].opcode == SetLocal)
+    {
+        const size_t store = cursor - 1;
+        cursor = store;
+        if (!draw_operand_start(code, call, fvm_pen::None, cursor, 0, true) ||
+            cursor == 0 || call + 1 - cursor > FVM_JIT_POLL_MASK)
+        {
+            break;
+        }
+        for (size_t pc = target; !used && pc < call; ++pc)
+        {
+            used = code[pc].opcode == GetLocal && code[pc].index == code[store].index;
+        }
+        if (used && cursor + 1 < store)
+        {
+            first = cursor;
+        }
+    }
+    return first;
 }
 
 
@@ -201,10 +229,140 @@ static bool plan_local_arguments(const FVM_AVM2Movie &movie, const Instruction *
     {
         return false;
     }
+    const size_t first = call_temporary_start(code, target, pc);
+    if (first == target && !arguments.numeric)
+    {
+        return false;
+    }
     arguments.target = static_cast<unsigned int>(target);
     const size_t exit = consumer_exit(code, pc, length, discard);
-    site = RegisterDirectSite(target, pc, exit, exit == pc + 1 ? 0 : pc + 1);
+    site = RegisterDirectSite(first, pc, exit, exit == pc + 1 ? 0 : pc + 1);
     return true;
+}
+
+
+/* EN: Select property operations whose result can be committed to a local.
+ * RU: Выбирать операции со свойствами, результат которых можно записать в локальный слот. */
+static bool property_stage(Opcode op)
+{
+    return op == GetProperty || op == GetPublicLate || op == CallProperty || op == CallPublicLate;
+}
+
+
+/* EN: Trace a call operand back through the simple stores between producers.
+ * RU: Проследить операнд вызова через простые записи между источниками. */
+static bool chain_uses_result(const Instruction *code, size_t first, size_t start, size_t call)
+{
+    for (size_t pc = start; pc < call; ++pc)
+    {
+        if (code[pc].opcode != GetLocal)
+        {
+            continue;
+        }
+        size_t local = code[pc].index;
+        for (size_t at = start; at > first + 1;)
+        {
+            --at;
+            if (code[at].opcode == SetLocal && code[at].index == local)
+            {
+                const Instruction &source = code[at - 1];
+                if (source.opcode == GetLocal)
+                {
+                    local = source.index;
+                }
+                else
+                {
+                    if (property_stage(source.opcode))
+                    {
+                        return true;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+
+/* EN: Find several effectful property operations connected by local stores.
+ * Stop at the first consumer of that chain within the same poll interval.
+ * RU: Найти несколько операций со свойствами, связанных локальными записями.
+ * Остановиться на первом потребителе цепочки в том же интервале опроса. */
+static bool plan_property_chain(const FVM_AVM2Movie &movie, const Instruction *code, size_t pc, size_t length,
+                                RegisterDirectSite &site, RegisterCallArguments &plan, RegisterPropertyStage *stages)
+{
+    size_t first;
+    bool span;
+    if (!property_stage(code[pc].opcode) || code[pc + 1].opcode != SetLocal ||
+        !invoke_sources(code, pc, 1, first, span))
+    {
+        return false;
+    }
+    const size_t limit = std::min(length, first + FVM_JIT_POLL_MASK);
+    const fvm_detail::vector<RegisterLoopGate> no_gates;
+    size_t source = first;
+    while (pc + 2 < limit && code[pc + 1].opcode == SetLocal && property_stage(code[pc].opcode))
+    {
+        RegisterPropertyStage &stage = stages[plan.stages++];
+        stage.first = static_cast<unsigned int>(source);
+        stage.call = static_cast<unsigned int>(pc);
+        stage.span = span;
+        const size_t start = transfer_end(code, pc + 2, limit, no_gates);
+        pc = start;
+        while (pc < limit && invoke_load(code[pc].opcode))
+        {
+            ++pc;
+        }
+        if (pc >= limit || pc + 1 >= length)
+        {
+            return false;
+        }
+        const Opcode op = code[pc].opcode;
+        const bool discard = op == CallPropVoid || op == CallPublicLateVoid;
+        if ((!discard && !property_stage(op)) || !generic_consumer(movie, code[pc]) ||
+            !invoke_sources(code, pc, start, source, span) || source != start)
+        {
+            return false;
+        }
+        if (plan.stages >= 2 && (op == CallProperty || op == CallPublicLate || discard) &&
+            chain_uses_result(code, first, source, pc))
+        {
+            const size_t exit = consumer_exit(code, pc, length, discard);
+            site = RegisterDirectSite(first, pc, exit, exit == pc + 1 ? 0 : pc + 1);
+            site.argument_stages = plan.stages;
+            plan.target = static_cast<unsigned int>(source);
+            plan.producer = span ? FVM_INVOKE_SPAN : 0U;
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* EN: Append the descriptor and optional stage records to the shared mapping.
+ * RU: Добавить описание и записи источников в общий буфер метода. */
+static void save_call_arguments(FVM_JitCode &parent, FVM_JitCode *&group, RegisterDirectSite &site,
+                                RegisterCallArguments &plan, const RegisterPropertyStage *stages = 0)
+{
+    if (!group)
+    {
+        parent.blocks.push_back(FVM_JitBlock(0, site.first));
+        group = new FVM_JitCode;
+        parent.blocks.back().code = group;
+    }
+    plan.first = static_cast<unsigned int>(site.first);
+    plan.call = static_cast<unsigned int>(site.call);
+    const size_t offset = group->source.size();
+    const size_t stage_bytes = plan.stages * sizeof(RegisterPropertyStage);
+    group->source.resize(offset + sizeof(plan) + stage_bytes);
+    unsigned char *const record = group->source.begin() + offset;
+    std::memcpy(record, &plan, sizeof(plan));
+    if (stage_bytes)
+    {
+        std::memcpy(record + sizeof(plan), stages, stage_bytes);
+    }
+    site.arguments = static_cast<unsigned int>(offset + 1);
 }
 
 
@@ -221,8 +379,21 @@ static bool record_call_arguments(FVM_JitCode &parent, FVM_JitCode *&group, regi
     const unsigned char store[] = {0xf2, 0x0f, 0x11, 0x46}; /* movsd [rsi+disp8],xmm0 */
     const unsigned char done[] = {0xb8, 1, 0, 0, 0, FVM_JIT_RET}; /* mov eax,1; ret */
     append(bytes, entry);
-    const RegisterDrawLeaf values = {};
+    RegisterDrawLeaf values = {};
     DrawRegisters regs = {};
+    if (!plan.producer && site.first < plan.target)
+    {
+        values.first = static_cast<unsigned int>(site.first);
+        values.receiver = plan.target;
+        values.call = static_cast<unsigned int>(site.call);
+        size_t cursor = site.first;
+        if (!draw_registers(regs, values, code) ||
+            !draw_expression(bytes, code, cursor, plan.target, regs, values, true, false, 0, true))
+        {
+            bytes.resize(at);
+            return false;
+        }
+    }
     const size_t count = code[site.call].arguments;
     for (size_t i = 0; i < count; ++i)
     {
@@ -239,25 +410,20 @@ static bool record_call_arguments(FVM_JitCode &parent, FVM_JitCode *&group, regi
             bytes.push_back(static_cast<unsigned char>(i * sizeof(double)));
         }
     }
+    for (unsigned int i = 0; i < values.stores; ++i)
+    {
+        plan.targets[i] = values.targets[i];
+        draw_store_high(bytes, i, offsetof(RegisterDrawOutput, locals) + i * sizeof(double));
+    }
+    plan.stores = values.stores;
     append(bytes, done);
     if (bytes.size() > FVM_JIT_MAX_CODE_BYTES)
     {
         bytes.resize(at);
         return false;
     }
-    if (!group)
-    {
-        parent.blocks.push_back(FVM_JitBlock(0, site.first));
-        group = new FVM_JitCode;
-        parent.blocks.back().code = group;
-    }
-    plan.first = static_cast<unsigned int>(site.first);
-    plan.call = static_cast<unsigned int>(site.call);
     plan.entry = static_cast<unsigned int>(at);
-    const size_t offset = group->source.size();
-    group->source.resize(offset + sizeof(plan));
-    std::memcpy(group->source.begin() + offset, &plan, sizeof(plan));
-    site.arguments = static_cast<unsigned int>(offset + 1);
+    save_call_arguments(parent, group, site, plan);
     return true;
 }
 
@@ -320,19 +486,36 @@ static void fill_receiver_calls(const FVM_AVM2Movie &movie, const Method &method
         }
         RegisterDirectSite site;
         RegisterCallArguments arguments = {};
-        if (!plan_receiver_call(movie, code, pc, method.length, gates, site, arguments))
+        RegisterPropertyStage stages[FVM_JIT_POLL_MASK];
+        if (plan_property_chain(movie, code, pc, method.length, site, arguments, stages) &&
+            site.routes() <= FVM_JIT_MAX_ACTIONS - actions &&
+            invoke_keeps_gates(gates, site.first, site.exit, site.first, site.call))
         {
-            RegisterCallArguments fresh = {};
+            save_call_arguments(parent, group, site, arguments, stages);
+            actions += site.routes();
+            longer.push_back(site);
+            continue;
+        }
+        const RegisterCallArguments fresh = {};
+        arguments = fresh;
+        bool numeric_leaf = false;
+        if (plan_receiver_call(movie, code, pc, method.length, gates, site, arguments))
+        {
+            numeric_leaf = arguments.numeric != 0;
+        }
+        else
+        {
             arguments = fresh;
             if (!plan_local_arguments(movie, code, pc, method.length, site, arguments))
             {
                 continue;
             }
+            numeric_leaf = true;
         }
-        const size_t operand = arguments.numeric ? arguments.loads[0] : 0;
+        const size_t operand = numeric_leaf ? (arguments.producer ? arguments.loads[0] : site.first) : 0;
         if (invoke_keeps_gates(gates, site.first, site.exit, operand, site.call) &&
             site.routes() <= FVM_JIT_MAX_ACTIONS - actions &&
-            (!arguments.numeric || record_call_arguments(parent, group, bytes, code, site, arguments)))
+            (!numeric_leaf || record_call_arguments(parent, group, bytes, code, site, arguments)))
         {
             actions += site.routes();
             longer.push_back(site);
@@ -358,7 +541,7 @@ static void fill_receiver_calls(const FVM_AVM2Movie &movie, const Method &method
     }
     if (!longer.empty())
     {
-        std::sort(longer.begin(), longer.end(), starts_before);
+        std::stable_sort(longer.begin(), longer.end(), starts_before);
         fvm_detail::vector<RegisterDirectSite> merged(longer.size() + sites.size());
         std::merge(longer.begin(), longer.end(), sites.begin(), sites.end(), merged.begin(), starts_before);
         sites.swap(merged);

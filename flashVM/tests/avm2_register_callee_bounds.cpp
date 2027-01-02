@@ -291,6 +291,14 @@ int main(int argc, char **argv)
     {
         return benchmark_receiver_argument(ReceiverExpression) ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-call-temporaries") == 0)
+    {
+        return benchmark_receiver_argument(ReceiverTemporaries) ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-property-chain") == 0)
+    {
+        return benchmark_receiver_argument(ReceiverChain) ? 0 : 1;
+    }
     if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-calls") == 0)
     {
         const bool skipped = std::strcmp(argv[2], "skipped") == 0;

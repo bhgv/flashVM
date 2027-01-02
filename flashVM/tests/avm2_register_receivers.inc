@@ -32,13 +32,37 @@ enum ReceiverCase
     ReceiverExpressionThrow, /* The consumer raises after the numeric leaf. */
     ReceiverExpressionDirect, /* The computed receiver itself has no temporary slot. */
     ReceiverExpressionLocal, /* Numeric arguments with an ordinary local receiver. */
+    ReceiverTemporaries, /* Arithmetic and an overwritten slot precede the consumer loads. */
+    ReceiverTemporariesGuard, /* A user conversion resumes before any numeric assignments. */
+    ReceiverChain, /* Two getters and the dynamic call share one entry. */
+    ReceiverChainObserveFirst, /* The first getter installs a checkpoint observer. */
+    ReceiverChainObserveSecond, /* The second getter installs a checkpoint observer. */
+    ReceiverChainThrowSecond, /* The original handler catches an exception from the second getter. */
     ReceiverCount      /* Number of scenarios. */
 };
 
 
+bool receiver_chain(ReceiverCase scenario)
+{
+    return scenario >= ReceiverChain && scenario <= ReceiverChainThrowSecond;
+}
+
+
+bool receiver_temporaries(ReceiverCase scenario)
+{
+    return scenario == ReceiverTemporaries || scenario == ReceiverTemporariesGuard;
+}
+
+
+bool receiver_conversion(ReceiverCase scenario)
+{
+    return scenario == ReceiverExpressionGuard || scenario == ReceiverTemporariesGuard;
+}
+
+
 bool receiver_numeric(ReceiverCase scenario)
 {
-    return scenario >= ReceiverExpression && scenario <= ReceiverExpressionLocal;
+    return scenario >= ReceiverExpression && scenario <= ReceiverTemporariesGuard;
 }
 
 
@@ -79,12 +103,13 @@ FVM_Result receiver_finish(FVM_Context *context, FVM_Object *self, unsigned int 
     {
         probe.regions_between = context->execution_mode.abc_register_regions - probe.regions_before;
     }
-    const bool mixed = receiver_numeric(probe.scenario);
+    const bool mixed = receiver_numeric(probe.scenario) || receiver_chain(probe.scenario);
     if (self != probe.target || argc != (mixed ? 2U : probe.transient ? 0U : 1U))
     {
         return FVM_ERROR;
     }
-    if (probe.scenario == ReceiverExpressionObserved && context->execution_mode.breakpoint_probe != idle_probe)
+    if ((probe.scenario == ReceiverExpressionObserved || probe.scenario == ReceiverChainObserveFirst ||
+            probe.scenario == ReceiverChainObserveSecond) && context->execution_mode.breakpoint_probe != idle_probe)
     {
         return FVM_ERROR;
     }
@@ -133,17 +158,39 @@ FVM_Result receiver_produce(FVM_Context *context, FVM_Object *, unsigned int arg
     }
     ++probe.reads;
     probe.regions_before = context->execution_mode.abc_register_regions;
+    if (receiver_chain(probe.scenario))
+    {
+        const bool first = (probe.reads % 2) != 0;
+        if ((first && probe.scenario == ReceiverChainObserveFirst) ||
+            (!first && probe.scenario == ReceiverChainObserveSecond))
+        {
+            fvm_debug_set_checkpoint_probe(context, idle_probe, 0);
+        }
+        if (first)
+        {
+            fvm_value_boolean(out, 1);
+        }
+        else
+        {
+            fvm_value_number(out, probe.scenario == ReceiverChainThrowSecond ? 42 : 41);
+            if (probe.scenario == ReceiverChainThrowSecond)
+            {
+                return fvm_exception_raise(context, out);
+            }
+        }
+        return FVM_OK;
+    }
     if (probe.scenario == ReceiverPrimitive)
     {
         return fvm_value_string(out, "X");
     }
-    if (receiver_argument(probe.scenario))
+    if (receiver_argument(probe.scenario) || receiver_temporaries(probe.scenario))
     {
         if (probe.scenario == ReceiverArgumentObserved || probe.scenario == ReceiverExpressionObserved)
         {
             fvm_debug_set_checkpoint_probe(context, idle_probe, 0);
         }
-        if (probe.scenario == ReceiverExpressionGuard)
+        if (receiver_conversion(probe.scenario))
         {
             fvm_value_undefined(out);
             out->type = FVM_VALUE_OBJECT;
@@ -286,7 +333,7 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
         }
         return movie(abc, 0);
     }
-    if (scenario == ReceiverExpressionGuard)
+    if (receiver_conversion(scenario))
     {
         const unsigned char methods[] = {2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 2};
         append(abc, methods);
@@ -298,7 +345,7 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
     }
     const unsigned char init[] = {0xd0, 0x30, 0x60, 2, 0xd5, 0x24, 0, 0xd7};
     Bytes code(init, init + sizeof(init));
-    if (scenario == ReceiverExpressionGuard)
+    if (receiver_conversion(scenario))
     {
         const unsigned char conversion[] = {0xd1, 0x40, 1, 0x61, 10};
         append(code, conversion);
@@ -309,6 +356,7 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
         append(code, start);
     }
     const size_t head = code.size();
+    size_t producer_throw = 0;
     if (scenario == ReceiverPrefix)
     {
         const unsigned char prefix[] = {0xd1, 0xd6, 0x24, 41, 0x63, 4, 0xd2, 0x62, 4, 0x46, 5, 1};
@@ -323,6 +371,24 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
     {
         const unsigned char read[] = {0xd1, 0x66, 3, 0x66, 5};
         append(code, read);
+    }
+    else if (receiver_chain(scenario))
+    {
+        const unsigned char first[] = {0xd1, 0x66, 3, 0xd6, 0xd2, 0x63, 4,
+            0xd1, 0x63, 2, 0x2c, 3, 0x63, 5, 0xd2, 0x62, 5};
+        const unsigned char second[] = {0x66, 8, 0x63, 5, 0xd1, 0x2c, 5, 0x62, 4, 0x62, 5, 0x46, 8, 2};
+        append(code, first);
+        if (scenario == ReceiverChainThrowSecond)
+        {
+            producer_throw = code.size();
+        }
+        append(code, second);
+    }
+    else if (receiver_temporaries(scenario))
+    {
+        const unsigned char temporaries[] = {0xd1, 0x66, 3, 0xd6, 0xd2, 0x24, 2, 0xa2, 0x63, 4,
+            0x62, 4, 0x24, 1, 0xa0, 0x63, 4, 0xd1, 0x2c, 5, 0x26, 0x62, 4, 0x46, 8, 2};
+        append(code, temporaries);
     }
     else if (receiver_numeric(scenario))
     {
@@ -385,23 +451,23 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
     const unsigned char result[] = {0x5d, 1, 0x62, 5, 0x4f, 1, 1, 0x47};
     append(code, result);
     const size_t handler = code.size();
-    if (receiver_throws(scenario))
+    if (receiver_throws(scenario) || producer_throw)
     {
         const unsigned char caught[] = {0x63, 5, 0xd0, 0x30, 0x5d, 1, 0x62, 5, 0x4f, 1, 1, 0x47};
         append(code, caught);
     }
-    body(abc, 0, receiver_numeric(scenario) ? 5 : 3, 6, 0, 1, &code[0], code.size());
-    if (scenario == ReceiverExpressionGuard)
+    body(abc, 0, receiver_numeric(scenario) || receiver_chain(scenario) ? 5 : 3, 6, 0, 1, &code[0], code.size());
+    if (receiver_conversion(scenario))
     {
         const unsigned char value_of[] = {0x5d, 1, 0x2c, 11, 0x4f, 1, 1, 0x24, 20, 0x48};
         body(abc, 1, 2, 1, 1, 1, value_of, sizeof(value_of));
     }
-    if (receiver_throws(scenario))
+    if (receiver_throws(scenario) || producer_throw)
     {
         abc.resize(abc.size() - 2);
         u30(abc, 1);
-        u30(abc, consumer);
-        u30(abc, consumer + 3);
+        u30(abc, producer_throw ? producer_throw : consumer);
+        u30(abc, producer_throw ? producer_throw + 2 : consumer + 3);
         u30(abc, handler);
         u30(abc, 0);
         u30(abc, 0);
@@ -426,22 +492,24 @@ bool verify_receivers(bool require)
         const bool boolean = scenario == ReceiverBooleanReturn || scenario == ReceiverBooleanFallback;
         const bool direct = !primitive && scenario != ReceiverResume && scenario != ReceiverReturnFallback &&
             scenario != ReceiverBooleanFallback;
-        const bool has_call = !primitive && scenario != ReceiverStaticReturn;
+        const bool has_call = !primitive && scenario != ReceiverStaticReturn && scenario != ReceiverChainThrowSecond;
         const bool has_getter = scenario != ReceiverPrefix && scenario != ReceiverReturn &&
             scenario != ReceiverReturnFallback && scenario != ReceiverStaticReturn &&
             scenario != ReceiverExpressionLocal && !boolean;
-        const bool observed_call = scenario == ReceiverArgumentObserved || scenario == ReceiverExpressionObserved;
-        const bool fallback = scenario == ReceiverExpressionGuard;
+        const bool observed_call = scenario == ReceiverArgumentObserved || scenario == ReceiverExpressionObserved ||
+            scenario == ReceiverChainObserveFirst || scenario == ReceiverChainObserveSecond;
+        const bool fallback = receiver_conversion(scenario) || scenario == ReceiverChainThrowSecond;
         const bool check_entry = !fallback && scenario != ReceiverExpressionObserved &&
             (receiver_argument(scenario) || scenario == ReceiverExpressionDirect);
         std::vector<std::string> expected;
-        if (fallback)
+        if (receiver_conversion(scenario))
         {
             expected.push_back("converted");
         }
         expected.push_back(primitive ? "88" : boolean ? "true" : "42");
         if (complete.status != FVM_OK || complete.lines != expected ||
-            effect.reads != (has_getter ? 1UL : 0UL) || effect.calls != (has_call ? 1UL : 0UL))
+            effect.reads != (receiver_chain(scenario) ? 2UL : has_getter ? 1UL : 0UL) ||
+            effect.calls != (has_call ? 1UL : 0UL))
         {
             std::fprintf(stderr, "receiver fixture %d status %d error %.0f work %lu reads %lu calls %lu\n",
                 id, complete.status, complete.error, complete.work, effect.reads, effect.calls);
@@ -484,13 +552,15 @@ bool benchmark_receiver_argument(ReceiverCase scenario = ReceiverArgument)
         ReceiverProbe effect = {scenario, 0, 0, 0, false, 0, 0};
         const Outcome out = play(swf, Modes[mode], 0, receiver_setup, &effect);
         if (out.status != FVM_OK || out.lines.size() != 2 || out.lines.front() != "start" || out.lines.back() != "42" ||
-            effect.reads != rounds || effect.calls != rounds || out.end <= out.start || (work && work != out.work))
+            effect.reads != rounds * (receiver_chain(scenario) ? 2 : 1) ||
+            effect.calls != rounds || out.end <= out.start || (work && work != out.work))
         {
             return false;
         }
         work = out.work;
         std::printf("%s %s %.4f ms work=%lu regions=%lu\n",
-            receiver_numeric(scenario) ? "numeric-arguments" : "property-argument",
+            receiver_chain(scenario) ? "property-chain" : receiver_temporaries(scenario) ? "call-temporaries" :
+                receiver_numeric(scenario) ? "numeric-arguments" : "property-argument",
             names[mode], out.end - out.start, out.work, out.regions);
     }
     return true;

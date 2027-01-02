@@ -13,9 +13,9 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3151
+## Remaining work after v0.3156
 
-1. Extend argument expressions to chains with multiple effectful producers.
+1. Extend combined calls to interleaved arithmetic and effectful producers.
    Preserve getters and user conversions. Carry inlined
    call state through loop checkpoints. Extend loops with changing receivers
    and dynamic accesses.
@@ -2250,6 +2250,61 @@ including setup.
 During a separate replay of 96 warm tab switches, the probe counted
 zero entries into the new numeric argument leaves. The release places
 the JIT changes on top of the v0.3150 Dis debugger update.
+
+### v0.3156 · Property chains and numeric call temporaries on x64
+
+A call can share one native entry with several preceding property reads
+or calls that save their results in locals. The plan applies temporary
+copies in ABC order and borrows call operands from the rooted frame. Each
+effectful operation receives its original PC and work charge. If a
+getter changes the debugger or work admission, its result is restored
+at the original store. Exception handling receives the PC of the
+operation that raised.
+
+A separate SSE2 path keeps closed numeric assignments in XMM registers
+through argument evaluation, then publishes the final locals before the
+dynamic call. A failed numeric guard resumes before the assignments.
+The longer call region can include an already generated scalar region
+that ends before the consumer. Its original entry is still available for
+jumps and guard exits.
+
+[Property and temporary selection](../src/avm2/register_jit/register_receiver_plan.inc) ·
+[Precise resume routes](../src/avm2/register_jit/register_direct_plan.inc) ·
+[Native entry order](../src/avm2/native.cpp) ·
+[Call execution](../src/avm2/register_jit/register_receiver_runtime.inc) ·
+[Cutoff fixtures](../tests/avm2_register_receivers.inc)
+
+On the v0.3154 base, the instrumented AS3 tab replay counted 768 property
+chain entries and 192 numeric temporary entries during 96 warm switches.
+The former included `beginDrag`, `endDrag` and `selectPane`.
+The latter included `boundPointer` and `selectPane`.
+
+The Release microbenchmarks alternated the original and updated JIT on
+the v0.3154 base. Each sample executed 8,192 calls. Each combination of
+build, benchmark and mode used 60 timed samples after an initial run.
+
+| Scenario | Interpreter, ms | Stack JIT, ms | Register JIT before → after, ms |
+| --- | ---: | ---: | ---: |
+| Two property producers and a call | 83.443 | 61.709 | 62.159 → 60.443 |
+| Arithmetic through temporary locals | 61.693 | 55.984 | 53.940 → 49.865 |
+
+Separate thread-CPU series gave register-mode medians of 70.546 →
+71.256 ms and 53.651 → 55.182 ms respectively. The release includes the
+v0.3155 stopped-worker notification update.
+
+The AS3 replay used the same IDE movie and DisVM for both builds on the
+v0.3154 base. Two runs of 800 warm switches per build and mode provided
+9,600 measurements.
+
+| Mode | Median before → after, ms | p95 before → after, ms |
+| --- | ---: | ---: |
+| Interpreter | 10.724 → 10.320 | 36.604 → 30.223 |
+| Stack JIT | 18.162 → 11.718 | 62.809 → 30.556 |
+| Register JIT | 11.695 → 13.345 | 48.046 → 45.129 |
+
+The register-mode median rose while its p95 fell. Its input-handling
+CPU median also rose from 4.467 to 4.989 ms. Control-mode times varied
+between replays.
 
 ## 2. Establish the shared porting contract
 

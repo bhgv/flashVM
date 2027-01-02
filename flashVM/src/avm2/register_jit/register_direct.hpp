@@ -26,6 +26,7 @@ struct RegisterDirectSite
     fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
     unsigned int arguments; /* One plus the numeric argument descriptor offset, or zero. */
     unsigned int argument_resume; /* Receiver reload after committed temporary stores. */
+    unsigned int argument_stages; /* Producer continuations in a property chain. */
 
 
     /* EN: Initialize an ordinary site before attaching any numeric arguments.
@@ -33,7 +34,7 @@ struct RegisterDirectSite
     RegisterDirectSite(size_t start = 0, size_t invoke = 0, size_t end = 0, size_t alternate = 0,
                        unsigned int flags = 0, fvm_pen::Operation operation = fvm_pen::None)
         : first(start), call(invoke), exit(end), branch(alternate), leaf(flags), pen(operation),
-          arguments(0), argument_resume(0)
+          arguments(0), argument_resume(0), argument_stages(0)
     {
     }
 
@@ -53,7 +54,7 @@ struct RegisterDirectSite
     {
         if (!branch)
         {
-            return 1;
+            return 1 + argument_stages;
         }
         if (call && (leaf & FVM_INVOKE_LOCAL) && (leaf & FVM_INVOKE_TEST))
         {
@@ -63,7 +64,8 @@ struct RegisterDirectSite
         {
             return (exit == call + 1 ? 2 : 3) + (argument_resume != 0);
         }
-        return !call && (leaf & FVM_READ_LOCAL) && (leaf & (FVM_READ_BRANCH | FVM_READ_EQUAL)) ? 3 : 2;
+        return ((!call && (leaf & FVM_READ_LOCAL) && (leaf & (FVM_READ_BRANCH | FVM_READ_EQUAL))) ? 3 : 2) +
+            argument_stages;
     }
 };
 
@@ -140,7 +142,20 @@ struct RegisterCallArguments
     unsigned int producer; /* Packed computed-receiver plan, zero for an ordinary call. */
     unsigned int entry; /* Machine code offset in the method's shared leaf mapping. */
     unsigned int numeric; /* Bit set for each argument evaluated by the leaf. */
+    unsigned int stages; /* Number of trailing property-stage descriptors. */
+    unsigned int stores; /* Numeric temporaries published after the leaf succeeds. */
     unsigned int loads[FVM_INVOKE_SCRATCH]; /* First instruction of each original argument. */
+    unsigned int targets[FVM_DRAW_SAVED]; /* Locals assigned by the numeric prefix. */
+};
+
+
+/* EN: A stored property result with its original operand loads and continuation.
+ * RU: Сохраняемый результат свойства с исходными загрузками и продолжением. */
+struct RegisterPropertyStage
+{
+    unsigned int first; /* First load preceding the property instruction. */
+    unsigned int call; /* Original property PC. Resume at call + 1 after an observer. */
+    bool span; /* Arguments occupy consecutive rooted locals. */
 };
 
 

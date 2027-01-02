@@ -130,7 +130,12 @@ struct RegisterLoopFrame
     /* [GC:] EN: Carry the receiver from its producer to the consuming property operation.
      * RU: Передать вычисленного получателя из источника в операцию-потребитель. */
     static FVM_Result invoke_receiver(Invocation &state, unsigned int plan,
-                                      const RegisterCallArguments *arguments = 0);
+                                      const RegisterCallArguments *arguments = 0, const unsigned char *stages = 0);
+
+    /* [GC:] EN: Call a producer using verified operands borrowed from the active frame.
+     * RU: Вызвать источник с проверенными операндами из удерживаемого кадра. */
+    static FVM_Result invoke_producer(Invocation &state, size_t pc, size_t first, bool span,
+                                      FVM_Value *scratch, FVM_Value &result);
 
 
     /* [GC:] EN: Execute a guarded callstatic with its consumer. Only output contains scratch data.

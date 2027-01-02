@@ -191,6 +191,15 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
         const Instruction &ins = operations[i];
         size_t index = labels[i];
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+        /* EN: Let a call that covers the scalar gate try the larger interval
+         * first. A guard miss falls through to the original gate at this PC.
+         * RU: Сначала пробовать вызов, включающий скалярный участок целиком.
+         * При отказе доступен исходный скалярный вход в той же позиции. */
+        while (!gates.empty() && gates[i].exit && direct < sites.size() && sites[direct].first == i &&
+               sites[direct].arguments && gates[i].exit <= sites[direct].call)
+        {
+            emit_direct_site(sites[direct++], code, labels, index);
+        }
         if (!gates.empty() && gates[i].exit)
         {
             FVM_JitAction &gate = code.actions[index];

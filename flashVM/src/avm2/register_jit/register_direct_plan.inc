@@ -205,7 +205,8 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     if (group)
     {
         group->bytes = bytes.size();
-        return fvm_port_code_create(bytes.begin(), group->bytes, &group->memory, &group->mapped) == FVM_OK;
+        return bytes.empty() ||
+            fvm_port_code_create(bytes.begin(), group->bytes, &group->memory, &group->mapped) == FVM_OK;
     }
     return true;
 }
@@ -268,7 +269,7 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
         taken.branch = FVM_JIT_REGISTER_ROUTE;
         taken.target = labels[site.branch];
         taken.register_pc = static_cast<unsigned int>(site.branch);
-        if (site.routes() - (site.argument_resume != 0) == 3)
+        if (site.routes() - site.argument_stages - (site.argument_resume != 0) == 3)
         {
             FVM_JitAction &test = code.actions[index];
             test.offset = index++;
@@ -284,5 +285,20 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
         resume.branch = FVM_JIT_REGISTER_ROUTE;
         resume.register_pc = site.argument_resume;
         resume.target = labels[site.argument_resume];
+    }
+    if (site.argument_stages)
+    {
+        const unsigned char *record = code.blocks.back().code->source.begin() + site.arguments - 1 +
+            sizeof(RegisterCallArguments);
+        for (size_t i = 0; i < site.argument_stages; ++i, record += sizeof(RegisterPropertyStage))
+        {
+            RegisterPropertyStage stage;
+            std::memcpy(&stage, record, sizeof(stage));
+            FVM_JitAction &resume = code.actions[index];
+            resume.offset = index++;
+            resume.branch = FVM_JIT_REGISTER_ROUTE;
+            resume.register_pc = stage.call + 1;
+            resume.target = labels[resume.register_pc];
+        }
     }
 }
