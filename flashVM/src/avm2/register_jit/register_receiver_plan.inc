@@ -4,12 +4,42 @@
  */
 
 
-/* EN: Match a receiver producer, its optional local alias, and a consumer with
- * simple operands. Leave specialized drawing and pane consumers to their gates.
- * RU: Найти источник получателя, необязательную локальную копию и потребителя
- * с простыми операндами. Графику и операции с панелями оставить их участкам. */
+/* EN: Trace a consumer load back through ordered local copies. A constant
+ * written over the slot ends the dependency on the producer.
+ * RU: Проследить загрузку потребителя через пересылки. Запись константы
+ * в прослеживаемый слот обрывает зависимость от источника. */
+static bool uses_call_result(const Instruction *code, size_t store, size_t start, size_t end)
+{
+    for (size_t pc = start; pc < end; ++pc)
+    {
+        if (code[pc].opcode != GetLocal)
+        {
+            continue;
+        }
+        size_t local = code[pc].index;
+        for (size_t copy = start - 1; copy > store; copy -= 2)
+        {
+            if (code[copy].index == local)
+            {
+                local = code[copy - 1].opcode == GetLocal ? code[copy - 1].index : NoRegisterValue;
+            }
+        }
+        if (local == code[store].index)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* EN: Match a property result used as a receiver, key or argument, with
+ * optional temporary copies. Leave drawing and pane consumers to their gates.
+ * RU: Найти результат свойства в получателе, ключе или аргументе,
+ * допуская временные копии. Графику и панели оставить их участкам. */
 static bool plan_receiver_call(const FVM_AVM2Movie &movie, const Instruction *code, size_t pc,
-                               size_t length, RegisterDirectSite &site)
+                               size_t length, const fvm_detail::vector<RegisterLoopGate> &gates,
+                               RegisterDirectSite &site)
 {
     const Opcode op = code[pc].opcode;
     if (op != GetProperty && op != GetPublicLate && op != CallProperty && op != CallPublicLate)
@@ -22,16 +52,9 @@ static bool plan_receiver_call(const FVM_AVM2Movie &movie, const Instruction *co
     {
         return false;
     }
-    size_t start = pc + 1;
-    if (code[start].opcode == SetLocal)
-    {
-        if (start + 2 >= length || code[start + 1].opcode != GetLocal ||
-            code[start + 1].index != code[start].index)
-        {
-            return false;
-        }
-        start += 2;
-    }
+    const size_t after = pc + 1;
+    const bool stored = code[after].opcode == SetLocal;
+    const size_t start = stored ? transfer_end(code, after + 1, length, gates) : after;
     size_t tail = start;
     while (tail + 1 < length && tail - first < FVM_JIT_POLL_MASK && invoke_load(code[tail].opcode))
     {
@@ -52,7 +75,9 @@ static bool plan_receiver_call(const FVM_AVM2Movie &movie, const Instruction *co
     }
     const size_t count = read ? 0 : access.arguments;
     bool span;
-    if (tail - start != count + late || !invoke_actuals(code, start + late, tail, span))
+    if (tail - start != count + late + stored ||
+        !invoke_actuals(code, tail - count, tail, span) ||
+        (stored && (code[start].opcode != GetLocal || !uses_call_result(code, after, start, tail))))
     {
         return false;
     }
@@ -128,7 +153,7 @@ static void fill_receiver_calls(const FVM_AVM2Movie &movie, const Method &method
     for (size_t pc = 2; pc + 2 < method.length && actions + 2 <= FVM_JIT_MAX_ACTIONS; ++pc)
     {
         RegisterDirectSite site;
-        if (plan_receiver_call(movie, code, pc, method.length, site) &&
+        if (plan_receiver_call(movie, code, pc, method.length, gates, site) &&
             invoke_keeps_gates(gates, site.first, site.exit) &&
             site.routes() <= FVM_JIT_MAX_ACTIONS - actions)
         {

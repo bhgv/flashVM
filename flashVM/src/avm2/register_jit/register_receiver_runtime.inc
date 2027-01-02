@@ -1,6 +1,6 @@
 /* Copyright (c) 2027 bhgv
- * [GC:] EN: Carry a computed property receiver through one x64 call-plan entry.
- * RU: Провести вычисленного получателя через один вход плана вызовов x64.
+ * [GC:] EN: Carry a computed property operand through one x64 call-plan entry.
+ * RU: Провести вычисленный операнд через один вход плана вызовов x64.
  */
 
 
@@ -49,21 +49,22 @@ FVM_Result RegisterLoopFrame::invoke_receiver(Invocation &state, unsigned int pl
         activation.stack_.push_back(receiver);
         return FVM_OK;
     }
+    const Instruction &consumer = code[tail];
+    const size_t count = invoke_read(consumer.opcode) ? 0 : consumer.arguments;
+    const size_t start = tail - count;
+    const bool key_load = invoke_late(consumer.opcode);
+    const size_t target = start - key_load - stored;
     if (stored)
     {
-        status = invoke_charge(state, producer + 1, activation.script_.work);
+        status = admitted_moves(state, producer + 1, target - (producer + 1), &receiver);
         if (status != FVM_OK)
         {
             return status;
         }
-        activation.store_local(alias.index, receiver);
     }
     FVM_ObjectRootScope root(stored ? 0 : state.context, stored ? 0 : receiver.object);
 
-    const Instruction &consumer = code[tail];
-    const size_t count = invoke_read(consumer.opcode) ? 0 : consumer.arguments;
-    const size_t start = tail - count;
-    if (invoke_late(consumer.opcode))
+    if (key_load)
     {
         invoke_operand(code[start - 1], locals, key);
     }
@@ -71,7 +72,7 @@ FVM_Result RegisterLoopFrame::invoke_receiver(Invocation &state, unsigned int pl
     ++state.context->execution_mode.stats.native_entries;
     ++state.context->execution_mode.abc_register_regions;
     FVM_Value result;
-    status = invoke_at(state, tail, receiver, key, args, result);
+    status = invoke_at(state, tail, stored ? locals[code[target].index] : receiver, key, args, result);
     if (status != FVM_OK || invoke_discards(consumer.opcode))
     {
         return status;

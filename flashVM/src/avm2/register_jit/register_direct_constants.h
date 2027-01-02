@@ -20,7 +20,7 @@
 #define FVM_INVOKE_PLAN 0x10000000U  /* Compiled method or Graphics continuation. */
 #define FVM_INVOKE_TEST 0x08000000U  /* Third route to the taken branch target. */
 #define FVM_INVOKE_SPAN 0x04000000U  /* All actual arguments occupy consecutive local slots. */
-#define FVM_INVOKE_RECEIVER 0x02000000U /* Two operations share a computed receiver. */
+#define FVM_INVOKE_RECEIVER 0x02000000U /* Two operations share a computed operand. */
 #define FVM_INVOKE_SOURCE_SPAN 0x01000000U /* The receiver producer also borrows its arguments. */
 #define FVM_INVOKE_PREFIX 0x00800000U /* Local transfers are included before the call's loads. */
 #define FVM_INVOKE_SCRATCH 8U        /* Larger scattered lists use ordinary operand loads. */

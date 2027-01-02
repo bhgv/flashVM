@@ -50,6 +50,16 @@ extern "C" FVM_Result fvm_abc_resume(FVM_JitInvocation *frame, unsigned int targ
 
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "register_jit/register_direct_plan.inc"
+
+/* EN: Route a fresh entry, exception or switch directly by its verified PC.
+ * RU: Направить обычный вход, исключение или switch прямо по проверенной позиции. */
+void native_resume(FVM_JitAction &action, size_t index, size_t pc, size_t target)
+{
+    action.offset = index;
+    action.branch = FVM_JIT_REGISTER_ROUTE;
+    action.target = target;
+    action.register_pc = static_cast<unsigned int>(pc);
+}
 #endif
 
 
@@ -92,6 +102,10 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     {
         prefix += resume[i];
     }
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+    const bool fresh_entry = registers && prefix && prefix < FVM_JIT_MAX_ACTIONS - method.length;
+    prefix += fresh_entry; /* Check fresh invocations before the cold routes when there is room. */
+#endif
     if (prefix > FVM_JIT_MAX_ACTIONS - method.length)
     {
         return FVM_UNSUPPORTED;
@@ -144,15 +158,32 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     direct = 0;
 #endif
     size_t next = 0;
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+    if (fresh_entry)
+    {
+        native_resume(code.actions[next], next, 0, labels[0]);
+        ++next;
+    }
+#endif
     for (size_t i = 1; i < resume.size(); ++i)
     {
         if (resume[i])
         {
             FVM_JitAction &action = code.actions[next];
-            action.offset = next++;
-            action.calls.push_back(FVM_JitCall(fvm_abc_resume, static_cast<unsigned int>(i)));
-            action.branch = FVM_JIT_CONDITIONAL;
-            action.target = labels[i];
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+            if (registers)
+            {
+                native_resume(action, next, i, labels[i]);
+            }
+            else
+#endif
+            {
+                action.offset = next;
+                action.calls.push_back(FVM_JitCall(fvm_abc_resume, static_cast<unsigned int>(i)));
+                action.branch = FVM_JIT_CONDITIONAL;
+                action.target = labels[i];
+            }
+            ++next;
         }
     }
     for (size_t i = 0; i < method.length; ++i)

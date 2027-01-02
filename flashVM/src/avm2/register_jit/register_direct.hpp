@@ -26,8 +26,8 @@ struct RegisterDirectSite
     fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
 
 
-    /* EN: Identify a computed receiver plan, whose first effect has a separate resume label.
-     * RU: Определить план с вычисленным получателем и отдельной меткой после первого эффекта. */
+    /* EN: Identify a computed property operand with its own resume label.
+     * RU: Определить вычисленный операнд с отдельной меткой продолжения. */
     bool computed_receiver() const
     {
         return call && (leaf & (FVM_INVOKE_LOCAL | FVM_INVOKE_PLAN | FVM_INVOKE_RECEIVER)) ==
@@ -111,9 +111,9 @@ struct RegisterInvokeDraw
 FVM_Result enter_register_invoke(FVM_JitInvocation *frame, unsigned int plan);
 
 
-/* [GC:] EN: Produce and then consume a computed receiver in frame. The plan
+/* [GC:] EN: Produce and then consume a computed operand in frame. The plan
  * encodes the producer PC, distance to the consumer and borrowed spans.
- * RU: Вычислить и использовать получателя в frame. План задаёт позицию
+ * RU: Вычислить и использовать операнд в frame. План задаёт позицию
  * источника, расстояние до потребителя и диапазоны заимствуемых аргументов. */
 FVM_Result enter_register_receiver(FVM_JitInvocation *frame, unsigned int plan);
 

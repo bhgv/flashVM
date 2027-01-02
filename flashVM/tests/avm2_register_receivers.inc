@@ -23,8 +23,23 @@ enum ReceiverCase
     ReceiverReturnComputed, /* A getter and its consumer share the Number return. */
     ReceiverStaticReturn, /* An ordinary static call returns to the outer frame. */
     ReceiverInputPrologue, /* Entry receiver goes straight into its scope during input. */
+    ReceiverArgument, /* Computed argument survives a local copy and overwrite. */
+    ReceiverArgumentObserved, /* A getter enables observation before the argument moves. */
+    ReceiverArgumentThrow, /* The consumer throws after using a computed argument. */
     ReceiverCount      /* Number of scenarios. */
 };
+
+
+bool receiver_argument(ReceiverCase scenario)
+{
+    return scenario == ReceiverArgument || scenario == ReceiverArgumentObserved || scenario == ReceiverArgumentThrow;
+}
+
+
+bool receiver_throws(ReceiverCase scenario)
+{
+    return scenario == ReceiverThrow || scenario == ReceiverArgumentThrow;
+}
 
 
 /* EN: Track host effects and receiver identity, including transient receivers.
@@ -36,6 +51,8 @@ struct ReceiverProbe
     unsigned long reads;    /* Successful getter or factory entries. */
     unsigned long calls;    /* Consumer entries. */
     bool transient;        /* Produce a receiver without a persistent root. */
+    unsigned long regions_before;  /* Register count when the getter begins. */
+    unsigned long regions_between; /* Register count added by the time the consumer begins. */
 };
 
 
@@ -46,6 +63,10 @@ FVM_Result receiver_finish(FVM_Context *context, FVM_Object *self, unsigned int 
 {
     ReceiverProbe &probe = *static_cast<ReceiverProbe *>(data);
     ++probe.calls;
+    if (receiver_argument(probe.scenario))
+    {
+        probe.regions_between = context->execution_mode.abc_register_regions - probe.regions_before;
+    }
     if (self != probe.target || argc != (probe.transient ? 0U : 1U))
     {
         return FVM_ERROR;
@@ -77,7 +98,7 @@ FVM_Result receiver_finish(FVM_Context *context, FVM_Object *self, unsigned int 
     {
         fvm_value_number(out, 42);
     }
-    return probe.scenario == ReceiverThrow ? fvm_exception_raise(context, out) : FVM_OK;
+    return receiver_throws(probe.scenario) ? fvm_exception_raise(context, out) : FVM_OK;
 }
 
 
@@ -95,6 +116,16 @@ FVM_Result receiver_produce(FVM_Context *context, FVM_Object *, unsigned int arg
     if (probe.scenario == ReceiverPrimitive)
     {
         return fvm_value_string(out, "X");
+    }
+    if (receiver_argument(probe.scenario))
+    {
+        probe.regions_before = context->execution_mode.abc_register_regions;
+        if (probe.scenario == ReceiverArgumentObserved)
+        {
+            fvm_debug_set_checkpoint_probe(context, idle_probe, 0);
+        }
+        fvm_value_number(out, 41);
+        return FVM_OK;
     }
     if (probe.transient)
     {
@@ -254,6 +285,12 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
         const unsigned char read[] = {0xd1, 0x66, 3, 0x66, 5};
         append(code, read);
     }
+    else if (receiver_argument(scenario))
+    {
+        const unsigned char argument[] = {0xd1, 0x2c, 3, 0x66, 8, 0xd6,
+            0xd2, 0x63, 4, 0x24, 0, 0xd6, 0xd1, 0x62, 4, 0x46, 5, 1};
+        append(code, argument);
+    }
     else
     {
         code.push_back(0xd1);
@@ -280,13 +317,13 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
     const unsigned char result[] = {0x5d, 1, 0x62, 5, 0x4f, 1, 1, 0x47};
     append(code, result);
     const size_t handler = code.size();
-    if (scenario == ReceiverThrow)
+    if (receiver_throws(scenario))
     {
         const unsigned char caught[] = {0x63, 5, 0xd0, 0x30, 0x5d, 1, 0x62, 5, 0x4f, 1, 1, 0x47};
         append(code, caught);
     }
     body(abc, 0, 3, 6, 0, 1, &code[0], code.size());
-    if (scenario == ReceiverThrow)
+    if (receiver_throws(scenario))
     {
         abc.resize(abc.size() - 2);
         u30(abc, 1);
@@ -310,7 +347,7 @@ bool verify_receivers(bool require)
         const ReceiverCase scenario = static_cast<ReceiverCase>(id);
         const bool transient = scenario == ReceiverField;
         const Bytes swf = receiver_movie(scenario, 1);
-        ReceiverProbe effect = {scenario, 0, 0, 0, transient};
+        ReceiverProbe effect = {scenario, 0, 0, 0, transient, 0, 0};
         const Outcome complete = play(swf, Modes[0], 0, receiver_setup, &effect);
         const bool primitive = scenario == ReceiverPrimitive;
         const bool boolean = scenario == ReceiverBooleanReturn || scenario == ReceiverBooleanFallback;
@@ -329,15 +366,17 @@ bool verify_receivers(bool require)
         }
         for (unsigned long limit = 0; limit <= complete.work; ++limit)
         {
-            ReceiverProbe reference = {scenario, 0, 0, 0, transient};
+            ReceiverProbe reference = {scenario, 0, 0, 0, transient, 0, 0};
             const Outcome ref = play(swf, Modes[0], limit, receiver_setup, &reference);
             for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
             {
-                ReceiverProbe observed = {scenario, 0, 0, 0, transient};
+                ReceiverProbe observed = {scenario, 0, 0, 0, transient, 0, 0};
                 const Outcome out = play(swf, Modes[mode], limit, receiver_setup, &observed);
                 if (out.status != ref.status || out.work != ref.work || out.lines != ref.lines ||
                     reference.reads != observed.reads || reference.calls != observed.calls ||
                     (require && !limit && mode == 2 && (direct != (out.regions != 0) ||
+                        (receiver_argument(scenario) &&
+                            observed.regions_between != (scenario == ReceiverArgumentObserved ? 0UL : 1UL)) ||
                         (scenario == ReceiverInputPrologue && out.regions < 2))))
                 {
                     std::fprintf(stderr, "receiver %d limit %lu mode %lu status %d/%d work %lu/%lu regions %lu\n",
@@ -347,6 +386,29 @@ bool verify_receivers(bool require)
                 }
             }
         }
+    }
+    return true;
+}
+
+
+bool benchmark_receiver_argument()
+{
+    const unsigned long rounds = 8192;
+    const Bytes swf = receiver_movie(ReceiverArgument, rounds);
+    const char *names[] = {"interpreter", "legacy", "register"};
+    unsigned long work = 0;
+    for (size_t mode = 0; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
+    {
+        ReceiverProbe effect = {ReceiverArgument, 0, 0, 0, false, 0, 0};
+        const Outcome out = play(swf, Modes[mode], 0, receiver_setup, &effect);
+        if (out.status != FVM_OK || out.lines.size() != 2 || out.lines.front() != "start" || out.lines.back() != "42" ||
+            effect.reads != rounds || effect.calls != rounds || out.end <= out.start || (work && work != out.work))
+        {
+            return false;
+        }
+        work = out.work;
+        std::printf("property-argument %s %.4f ms work=%lu regions=%lu\n",
+            names[mode], out.end - out.start, out.work, out.regions);
     }
     return true;
 }

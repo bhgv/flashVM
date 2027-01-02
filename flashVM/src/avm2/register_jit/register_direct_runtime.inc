@@ -89,11 +89,11 @@ FVM_Result RegisterLoopFrame::moves(Invocation &state, size_t first, size_t coun
 }
 
 
-/* [GC:] EN: Store into rooted locals in ABC order. Later copies may read earlier writes.
- * Charge the exact interval before writing. There is no guest reentry or poll.
- * RU: Записать в удерживаемые слоты в порядке ABC. Поздние копии могут читать ранние записи.
- * Учесть весь участок перед записью. Вызовов скрипта и опроса здесь нет. */
-FVM_Result RegisterLoopFrame::admitted_moves(Invocation &state, size_t first, size_t count)
+/* [GC:] EN: Publish an optional call result, then copy rooted locals in ABC
+ * order. Charge the admitted interval once before its stores.
+ * RU: Записать необязательный результат вызова, затем удерживаемые слоты
+ * в порядке ABC. Учесть уже проверенный интервал один раз перед записью. */
+FVM_Result RegisterLoopFrame::admitted_moves(Invocation &state, size_t first, size_t count, const FVM_Value *result)
 {
     Activation &activation = state.activation;
     const size_t exit = first + count;
@@ -105,6 +105,10 @@ FVM_Result RegisterLoopFrame::admitted_moves(Invocation &state, size_t first, si
     if (status != FVM_OK)
     {
         return status;
+    }
+    if (result)
+    {
+        activation.store_local(state.operations[first++].index, *result);
     }
     for (size_t pc = first; pc < exit; pc += 2)
     {

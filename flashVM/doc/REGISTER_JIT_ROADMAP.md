@@ -13,11 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3147
+## Remaining work after v0.3149
 
-1. Extend computed receivers to chains with computed arguments. Preserve getters and user conversions.
-   Carry inlined call state through loop checkpoints. Extend loops with
-   changing receivers and dynamic accesses. Measure cold compilation of hot methods.
+1. Extend dependent calls to numeric argument expressions and chains with
+   multiple producers. Preserve getters and user conversions. Carry inlined
+   call state through loop checkpoints. Extend loops with changing receivers
+   and dynamic accesses.
 2. Finish the common dispatcher exit route. Reuse the IR, allocator and
    leaf contract. Specify live reference maps before admitting mutable
    references held only in machine registers.
@@ -2135,6 +2136,79 @@ The register JIT tab median rose by 22%. A separate instrumented replay
 of 200 warm switches recorded zero entries into the new non-returning
 nested passages. The tab result and the nested-loop result measure
 different workloads. The cause of the tab change remains open.
+
+### v0.3149 · Dependent property operands and native x64 branches
+
+A property operation can supply a receiver, dynamic key or argument to a
+following call or property read. The call planner traces local copies from
+the consumer back to the producer, including copies made before a temporary
+slot is overwritten. The shared entry executes the producer once and checks
+the remaining interval again. If a getter installed an observer, the entry
+leaves the result on the operand stack and resumes at the original store.
+The admitted path charges the result store and temporary copies together,
+publishes them in order and borrows contiguous arguments from rooted slots.
+Dynamic property resolution keeps its original VM semantics.
+
+The Linux x64 backend reads the published branch flag and continuation PC
+directly from the invocation. Conditional branches save a helper call.
+Register-mode exceptions and switches route directly to the saved ABC
+position. When the method has room for an extra entry check, a fresh call
+can bypass the table of resume positions.
+
+[Operand selection](../src/avm2/register_jit/register_receiver_plan.inc) ·
+[Runtime and fallback](../src/avm2/register_jit/register_receiver_runtime.inc) ·
+[Branch encoding](../src/jit/x64.cpp) ·
+[Method entry and continuation](../src/avm2/native.cpp) ·
+[Budget, observer and exception fixture](../tests/avm2_register_receivers.inc)
+
+#### Release measurements on Linux x86-64
+
+Both measured builds use v0.3147 as their base, with these JIT changes
+applied to one build. The v0.3149 release applies the changes on top of
+the v0.3148 garbage collection and message lane update.
+
+The dependent argument fixture ran 8,192 getter and call pairs per sample.
+Each build and mode contributed 100 samples after an initial run. The two
+builds alternated on an AMD EPYC 9V74. All samples returned 42 and charged
+131,091 guest instructions, including the setup. The CPU columns come from
+a separate series with a clock on the executing thread.
+
+| Mode | v0.3147 elapsed, ms | JIT patch elapsed, ms | v0.3147 CPU, ms | JIT patch CPU, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreter | 28.332 | 29.030 | 28.596 | 26.283 |
+| Stack JIT | 24.434 | 26.181 | 27.609 | 25.537 |
+| Register JIT | 24.081 | 26.396 | 25.616 | 25.113 |
+
+With the patch, the register JIT ran 1.047× as fast as the interpreter and
+1.017× as fast as stack mode by thread CPU time. The elapsed median rose between builds.
+The interpreter also shifted between measurements. Repeat the fixture
+with `flashvm_tests_avm2_register_callee_bounds --benchmark-property-argument`.
+
+The source-tab replay alternated 1-line and 151-line AS3 sources with the
+same IDE SWF, DisVM and software SDL. Two runs of 800 warm switches per
+build and mode produced 9,600 switches.
+
+| Mode | v0.3147 median, ms | JIT patch median, ms | v0.3147 p95, ms | JIT patch p95, ms | Mode time / patched register JIT time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Interpreter | 11.484 | 11.692 | 29.204 | 40.386 | 1.111× |
+| Stack JIT | 12.148 | 11.329 | 35.323 | 35.995 | 1.076× |
+| Register JIT | 12.266 | 10.527 | 53.031 | 30.232 | 1.000× |
+
+In the instrumented run, the main native body of `beginDrag` went from
+27,052 to 26,375 bytes and `pressTab` went from 10,794 to 10,513 bytes.
+Tab latency includes input delivery, capture and presentation. Control
+modes also varied between runs. In register mode, input delivery p95
+went from 22.811 to 13.370 ms, and the longest displayed switch went from
+1,255.063 to 342.579 ms. These timings cover the complete replay.
+
+Three short, alternating instrumented replays per build measured the first
+compilation of these methods. Median CPU time was 0.591 → 0.452 ms for
+`beginDrag` and 0.218 → 0.545 ms for `pressTab`. The probe counted zero
+entries into the new dependent chains in these two methods during those
+replays.
+
+The Release suite passed 18 JIT and debugger tests. The dedicated native
+callee test also compared side effects and charged work at every cutoff.
 
 ## 2. Establish the shared porting contract
 
