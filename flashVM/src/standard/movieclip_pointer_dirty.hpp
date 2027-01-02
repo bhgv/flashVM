@@ -1,11 +1,13 @@
 /* Copyright (c) 2027 bhgv
- * EN: Notify a cached display layer on publication of a geometry or order edit.
- * RU: Уведомлять кэш слоя после публикации геометрии или порядка отрисовки.
+ * EN: Invalidate and query display layer data on the owner thread.
+ * RU: Сбрасывать и читать данные слоёв в потоке владельца.
  */
 #ifndef FVM_MOVIECLIP_POINTER_DIRTY_HPP
 #define FVM_MOVIECLIP_POINTER_DIRTY_HPP
 #include "../core/runtime.hpp"
 #include <cstring>
+
+class FVM_ExecutionWorkScope; /* Shared budget for native display traversal. */
 
 namespace fvm_pointer
 {
@@ -16,6 +18,13 @@ namespace fvm_pointer
  * RU: Сбросить порядок, состав и маски на потоке владельца. table — закрытая
  * таблица потомков. Без выделения памяти, вызова скрипта и ожидания. */
 void structure(FVM_Object &table);
+
+/* EN: Read a direct child's painter index when the layer has a verified order.
+ * Charge the original order and rank lookup work. NOT_FOUND requests a fresh read.
+ * RU: Получить индекс прямого потомка из проверенного порядка слоя.
+ * Учесть исходную работу поиска. NOT_FOUND требует прочитать порядок заново. */
+FVM_Result cached_child_index(FVM_Object &container, FVM_Object &child, FVM_Object &table,
+                              FVM_ExecutionWorkScope &work, size_t &index);
 
 
 /* EN: Return owner-side counters for a populated layer, for regression tests.

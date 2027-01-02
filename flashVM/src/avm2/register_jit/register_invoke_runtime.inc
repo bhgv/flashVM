@@ -31,21 +31,7 @@ static void invoke_operand(const Instruction &load, const FVM_Value *locals, FVM
 }
 
 
-/* EN: Charge an admitted interval ending at last, inclusive. Publish the
- * original PC before running code that may raise an exception.
- * RU: Учесть проверенный интервал до last включительно. Установить исходную
- * позицию перед выполнением кода, который может выдать исключение. */
-static FVM_Result invoke_charge(Invocation &state, size_t last, FVM_ExecutionWorkScope &work)
-{
-    const size_t count = last + 1 - state.next;
-    if (state.diagnostic)
-    {
-        state.diagnostic->locate(state.operations[last]);
-    }
-    state.next = last + 1;
-    state.steps += count;
-    return work.step(count);
-}
+#include "register_call_control.inc"
 
 
 /* EN: Test whether this property operation loads a result without arguments.
@@ -70,7 +56,6 @@ static bool invoke_discards(Opcode op)
 {
     return op == CallPropVoid || op == CallPublicLateVoid || op == CallSuperVoid;
 }
-
 
 /* [GC:] EN: Borrow count loads starting at first. Consecutive locals can be
  * passed by address. Otherwise copy into the caller's bounded scratch array.
@@ -397,8 +382,8 @@ FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
     }
     if (prefix)
     {
-        const FVM_Result moved = moves(state, first, prefix);
-        if (moved != FVM_OK || state.next != source)
+        const FVM_Result moved = admitted_moves(state, first, prefix);
+        if (moved != FVM_OK)
         {
             return moved;
         }
@@ -465,7 +450,20 @@ FVM_Result RegisterLoopFrame::invoke(Invocation &state, unsigned int plan)
         {
             decision = value;
         }
-        if (!test || (!decision.metatable && (decision.type == FVM_VALUE_BOOLEAN ||
+        if (sink.opcode == ReturnValue)
+        {
+            if (invoke_return_value(activation.method_.result, value))
+            {
+                status = invoke_return(state, pc + 1, value);
+                if (status == FVM_OK && !prefix)
+                {
+                    ++state.context->execution_mode.stats.native_entries;
+                    ++state.context->execution_mode.abc_register_regions;
+                }
+                return status;
+            }
+        }
+        else if (!test || (!decision.metatable && (decision.type == FVM_VALUE_BOOLEAN ||
             coerce(state.context, decision, BooleanType) == FVM_OK)))
         {
             status = invoke_charge(state, pc + 1, work);

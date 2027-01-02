@@ -1,5 +1,7 @@
 # Global project help
 
+**v0.3134 · x64 call returns and display order.** A property result can return directly from a register call. A child-index lookup can reuse the order already built for pointer input. [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Tab replay](../ide/as3/MEASURE.md).
+
 **0.3133 · 3D.** [Skinned GLB without image codecs](../flashVM/doc/STYX_TERMINAL_PREVIEW_MODEL_GLB.md). Keep geometry and motion when the optional image decoder is absent.
 
 **0.3132 · IDE.** [Shore crab and jumping spider](../ide/as3/models/README.md). Two eight-legged rigs add walking and defence clips. The viewer now collects temporary data before and after decoding a cached animation.

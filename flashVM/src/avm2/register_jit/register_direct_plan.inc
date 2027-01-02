@@ -258,7 +258,7 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
         entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_moves>, static_cast<unsigned int>(span)));
     }
     entry.branch = FVM_JIT_REGISTER_ROUTE;
-    entry.target = labels[site.exit];
+    entry.target = site.exit == labels.size() ? FVM_JIT_EXIT_LABEL : labels[site.exit];
     entry.register_pc = static_cast<unsigned int>(site.exit);
     if (site.branch)
     {

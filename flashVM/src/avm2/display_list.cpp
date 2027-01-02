@@ -26,6 +26,7 @@
 #include "timeline.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../standard/movieclip_order.hpp"
+#include "../standard/movieclip_pointer_dirty.hpp"
 #include "../standard/movieclip_scene.hpp"
 #include <cstring>
 
@@ -60,30 +61,7 @@ FVM_Object *at(const FVM_Object &children, const Order &order, size_t index)
 }
 
 
-/* EN: Resolve a direct child's order index, charging the scan to the calling frame.
- * RU: Найти индекс непосредственного потомка с учётом бюджета вызывающего кадра. */
-FVM_Result child_index(FVM_Object &clip, FVM_Object &child, const FVM_Object &table, const Order &order,
-                       FVM_ExecutionWorkScope &work, size_t &index)
-{
-    if (parent(&child) == &clip)
-    {
-        for (size_t i = 0; i < order.size(); ++i)
-        {
-            const FVM_Result status = work.step();
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            if (at(table, order, i) == &child)
-            {
-                index = i;
-                return FVM_OK;
-            }
-        }
-    }
-    return raise_error(clip.owner, NativeArgumentError, "DisplayObject is not a child of this container",
-        FVM_AVM2_DISPLAY_NOT_CHILD);
-}
+#include "display_index.inc"
 
 
 /* EN: Find the first name match in painter order. Preserve counted UTF-8 bytes.
@@ -351,6 +329,18 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
         return FVM_NOT_FOUND;
     }
     const Operation op = method->op;
+    if (op == GetIndex)
+    {
+        FVM_Value child = args[0];
+        const FVM_Result coerced = frame_.coerce_operand(child, DisplayObjectType, FVM_AVM2_NO_CLASS);
+        if (coerced != FVM_OK)
+        {
+            return coerced;
+        }
+        return child.type == FVM_VALUE_NULL ?
+            raise_error(context, NativeTypeError, "Display-list argument must not be null", FVM_AVM2_DISPLAY_NULL_ARGUMENT) :
+            read_child_index(clip, *child.object, frame_.script_.work, out);
+    }
     const Type types[] = {method->first, method->second};
     const size_t operands = range ? 2 : count;
     fvm_detail::vector<FVM_Value> values(operands);
@@ -470,11 +460,6 @@ FVM_Result DisplayOperation::call(FVM_Object &clip, const FVM_Value &name, size_
             out = fvm_movieclip_storage::object(child);
         }
         return status;
-    }
-    if (op == GetIndex)
-    {
-        fvm_value_number(&out, static_cast<double>(first));
-        return FVM_OK;
     }
     status = types[1] == IntType ? position(context, values[1], order.size(), false, second) :
         child_index(clip, *values[1].object, *table, order, work, second);

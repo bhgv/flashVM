@@ -26,19 +26,21 @@ static bool direct_interval(const Invocation &state, size_t count)
 #include "register_compare_runtime.inc"
 
 
-/* [GC:] EN: Use a rooted destination for each move, in program order so
- * later pairs can depend on earlier writes. No polling, allocation or guest
- * execution separates a read and its write. Charge the exact ABC count.
- * RU: Записывать корни по порядку, так как следующие пары могут читать
- * предыдущие результаты. Между чтением и записью нет опроса, аллокаций
- * и выполнения скрипта. Учитывать точное число команд ABC. */
+/* [GC:] EN: Admit and execute a standalone interval of local copies.
+ * RU: Проверить и выполнить самостоятельный участок локальных копий. */
 FVM_Result RegisterLoopFrame::moves(Invocation &state, size_t first, size_t count)
 {
     state.next = first;
-    if (!direct_interval(state, count))
-    {
-        return FVM_OK;
-    }
+    return direct_interval(state, count) ? admitted_moves(state, first, count) : FVM_OK;
+}
+
+
+/* [GC:] EN: Store into rooted locals in ABC order. Later copies may read earlier writes.
+ * Charge the exact interval before writing. There is no guest reentry or poll.
+ * RU: Записать в удерживаемые слоты в порядке ABC. Поздние копии могут читать ранние записи.
+ * Учесть весь участок перед записью. Вызовов скрипта и опроса здесь нет. */
+FVM_Result RegisterLoopFrame::admitted_moves(Invocation &state, size_t first, size_t count)
+{
     Activation &activation = state.activation;
     const size_t exit = first + count;
     if (state.diagnostic)

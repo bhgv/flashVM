@@ -193,9 +193,13 @@ bool pointer_bounds(FVM_Runtime *runtime)
     {
         FVM_ExecutionWorkScope work(context);
         fvm_scene_order::Order order;
+        size_t rank = 0;
         passed = fvm_scene_order::read(*children, order, work) == FVM_OK && order.size() == 2 &&
+            fvm_pointer::cached_child_index(*root, *group, *children, work, rank) == FVM_OK && rank == 1 &&
             fvm_scene_order::reorder(*children, order, 1, 0, work) == FVM_OK &&
+            fvm_pointer::cached_child_index(*root, *group, *children, work, rank) == FVM_NOT_FOUND &&
             pointer_at(context, *stage, 85, back) &&
+            fvm_pointer::cached_child_index(*root, *group, *children, work, rank) == FVM_OK && rank == 0 &&
             fvm_scene_order::reorder(*children, order, 0, 1, work) == FVM_OK &&
             pointer_at(context, *stage, 85, front) && fvm_pointer::counters(*children, partitions, changes) &&
             partitions == builds + 2;

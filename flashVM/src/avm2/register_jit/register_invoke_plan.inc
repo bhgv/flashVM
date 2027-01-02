@@ -214,7 +214,7 @@ static void fill_invoke_gaps(const FVM_AVM2Movie &movie, const Method &method, F
     size_t scan_left = FVM_JIT_MAX_ACTIONS;
     for (size_t i = 0; i <= sites.size(); ++i)
     {
-        const size_t end = i < sites.size() ? sites[i].first : length - 1;
+        const size_t end = i < sites.size() ? sites[i].first : length;
         for (size_t pc = floor + 1; pc < end && actions < FVM_JIT_MAX_ACTIONS; ++pc)
         {
             const Opcode op = code[pc].opcode;
@@ -241,6 +241,7 @@ static void fill_invoke_gaps(const FVM_AVM2Movie &movie, const Method &method, F
                 }
                 const Instruction &sink = code[pc + 1];
                 if (sink.opcode == SetLocal || sink.opcode == Pop ||
+                    (sink.opcode == ReturnValue && op != GetPublicLate && pc + 2 == length) ||
                     ((sink.opcode == IfTrue || sink.opcode == IfFalse) && sink.index > pc + 1 && sink.index < length))
                 {
                     site.branch = pc + 1;
@@ -249,7 +250,7 @@ static void fill_invoke_gaps(const FVM_AVM2Movie &movie, const Method &method, F
                     {
                         site.leaf |= FVM_INVOKE_TEST | static_cast<unsigned int>(sink.index);
                     }
-                    if (op == CallStatic)
+                    if (op == CallStatic && sink.opcode != ReturnValue)
                     {
                         plan_inline_result(movie, method, parent, group, bytes, code, site, scan_left);
                     }
@@ -258,6 +259,10 @@ static void fill_invoke_gaps(const FVM_AVM2Movie &movie, const Method &method, F
                 {
                     continue;
                 }
+            }
+            if (site.exit == length && code[length - 1].opcode != ReturnValue)
+            {
+                continue;
             }
             if (site.routes() <= FVM_JIT_MAX_ACTIONS - actions)
             {

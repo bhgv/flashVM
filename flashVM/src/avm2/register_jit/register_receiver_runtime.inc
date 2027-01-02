@@ -77,8 +77,13 @@ FVM_Result RegisterLoopFrame::invoke_receiver(Invocation &state, unsigned int pl
         return status;
     }
     const Instruction &sink = code[tail + 1];
-    if (tail + 2 < activation.method_.length && (sink.opcode == SetLocal || sink.opcode == Pop) &&
-        direct_interval(state, 1))
+    const size_t length = activation.method_.length;
+    if (tail + 2 == length && sink.opcode == ReturnValue &&
+        invoke_return_value(activation.method_.result, result) && direct_interval(state, 1))
+    {
+        return invoke_return(state, tail + 1, result);
+    }
+    if (tail + 2 < length && (sink.opcode == SetLocal || sink.opcode == Pop) && direct_interval(state, 1))
     {
         status = invoke_charge(state, tail + 1, activation.script_.work);
         if (status == FVM_OK && sink.opcode == SetLocal)

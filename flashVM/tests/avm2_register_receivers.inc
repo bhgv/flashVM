@@ -16,6 +16,10 @@ enum ReceiverCase
     ReceiverPrefix,    /* Ordinary call after ordered copies to temporary locals. */
     ReceiverResume,    /* The getter enables observation before the consuming call. */
     ReceiverField,     /* A second getter uses a temporary receiver. */
+    ReceiverReturn,    /* A Number result returns directly from the final call. */
+    ReceiverReturnFallback, /* A String result resumes at the Number conversion. */
+    ReceiverReturnComputed, /* A getter and its consumer share the Number return. */
+    ReceiverStaticReturn, /* An ordinary static call returns to the outer frame. */
     ReceiverCount      /* Number of scenarios. */
 };
 
@@ -58,7 +62,14 @@ FVM_Result receiver_finish(FVM_Context *context, FVM_Object *self, unsigned int 
             return FVM_ERROR;
         }
     }
-    fvm_value_number(out, 42);
+    if (probe.scenario == ReceiverReturnFallback)
+    {
+        fvm_value_string(out, "42");
+    }
+    else
+    {
+        fvm_value_number(out, 42);
+    }
     return probe.scenario == ReceiverThrow ? fvm_exception_raise(context, out) : FVM_OK;
 }
 
@@ -148,7 +159,8 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
 {
     const unsigned char version[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(version, version + sizeof(version));
-    const char *names[] = {"trace", "StyxTerminal", "computed", "previewPaneDrag", "recv", "charCodeAt", "start", "flashvm"};
+    const char *names[] = {"trace", "StyxTerminal", "computed", "previewPaneDrag", "recv", "charCodeAt", "start", "flashvm",
+        "Number"};
     const unsigned int names_count = sizeof(names) / sizeof(*names);
     u30(abc, names_count + 1);
     for (unsigned int i = 0; i < names_count; ++i)
@@ -158,12 +170,44 @@ Bytes receiver_movie(ReceiverCase scenario, unsigned long rounds)
     const unsigned char spaces[] = {3, 0x16, 0, 0x16, 8, 2, 1, 1};
     append(abc, spaces);
     u30(abc, names_count + 1);
-    for (unsigned int i = 1; i < names_count; ++i)
+    for (unsigned int i = 1; i < names_count - 1; ++i)
     {
         const unsigned char qname[] = {7, static_cast<unsigned char>(i == 2 ? 2 : 1), static_cast<unsigned char>(i)};
         append(abc, qname);
     }
-    const unsigned char tail[] = {0x1b, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1};
+    const unsigned char pool_tail[] = {0x1b, 1, 7, 1, 9};
+    append(abc, pool_tail);
+    if (scenario == ReceiverStaticReturn)
+    {
+        const unsigned char methods[] = {3, 0, 0, 0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 0, 1, 0, 0, 3};
+        const unsigned char entry[] = {0xd0, 0x30, 0x5d, 1, 0x40, 1, 0xd0, 0x41, 0, 0x4f, 1, 1, 0x47};
+        const unsigned char outer[] = {0x02, 0xd0, 0x44, 2, 0, 0x48};
+        const unsigned char inner[] = {0x24, 42, 0x48};
+        append(abc, methods);
+        body(abc, 0, 3, 1, 0, 1, entry, sizeof(entry));
+        body(abc, 1, 1, 1, 1, 1, outer, sizeof(outer));
+        body(abc, 2, 1, 1, 1, 1, inner, sizeof(inner));
+        return movie(abc, 0);
+    }
+    if (scenario == ReceiverReturn || scenario == ReceiverReturnFallback || scenario == ReceiverReturnComputed)
+    {
+        const unsigned char methods[] = {2, 0, 0, 0, 0, 1, 9, 0, 0, 0, 0, 0, 1, 0, 0, 2};
+        const unsigned char entry[] = {0xd0, 0x30, 0x5d, 1, 0x40, 1, 0xd0, 0x60, 2, 0x41, 1, 0x4f, 1, 1, 0x47};
+        const unsigned char returned[] = {0x02, 0xd1, 0x24, 41, 0x46, 5, 1, 0x48};
+        const unsigned char computed[] = {0x02, 0xd1, 0x66, 3, 0x24, 41, 0x46, 5, 1, 0x48};
+        append(abc, methods);
+        body(abc, 0, 4, 1, 0, 1, entry, sizeof(entry));
+        if (scenario == ReceiverReturnComputed)
+        {
+            body(abc, 1, 2, 2, 1, 1, computed, sizeof(computed));
+        }
+        else
+        {
+            body(abc, 1, 2, 2, 1, 1, returned, sizeof(returned));
+        }
+        return movie(abc, 0);
+    }
+    const unsigned char tail[] = {1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1};
     append(abc, tail);
     const unsigned char init[] = {0xd0, 0x30, 0x60, 2, 0xd5, 0x24, 0, 0xd7};
     Bytes code(init, init + sizeof(init));
@@ -247,10 +291,13 @@ bool verify_receivers(bool require)
         ReceiverProbe effect = {scenario, 0, 0, 0, transient};
         const Outcome complete = play(swf, Modes[0], 0, receiver_setup, &effect);
         const bool primitive = scenario == ReceiverPrimitive;
-        const bool direct = !primitive && scenario != ReceiverResume;
+        const bool direct = !primitive && scenario != ReceiverResume && scenario != ReceiverReturnFallback;
+        const bool has_call = !primitive && scenario != ReceiverStaticReturn;
+        const bool has_getter = scenario != ReceiverPrefix && scenario != ReceiverReturn &&
+            scenario != ReceiverReturnFallback && scenario != ReceiverStaticReturn;
         const std::string expected = primitive ? "88" : "42";
         if (complete.status != FVM_OK || complete.lines != std::vector<std::string>(1, expected) ||
-            effect.reads != (scenario == ReceiverPrefix ? 0UL : 1UL) || effect.calls != (primitive ? 0UL : 1UL))
+            effect.reads != (has_getter ? 1UL : 0UL) || effect.calls != (has_call ? 1UL : 0UL))
         {
             std::fprintf(stderr, "receiver fixture %d status %d error %.0f work %lu reads %lu calls %lu\n",
                 id, complete.status, complete.error, complete.work, effect.reads, effect.calls);

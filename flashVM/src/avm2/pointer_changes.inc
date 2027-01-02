@@ -26,6 +26,37 @@ void structure(FVM_Object &table)
     }
 }
 
+/* EN/RU: See movieclip_pointer_dirty.hpp. / См. movieclip_pointer_dirty.hpp. */
+FVM_Result cached_child_index(FVM_Object &container, FVM_Object &child, FVM_Object &table,
+                              FVM_ExecutionWorkScope &work, size_t &index)
+{
+    const fvm_avm2::PointerLayer *layer = fvm_avm2::pointer_layer(table);
+    if (!layer || !layer->valid || !layer->work || layer->keys.size() != table.indexed.size() ||
+        parent(&child) != &container)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Object *owner_data = 0, *child_data = 0;
+    long depth;
+    unsigned long key;
+    if (state(&container, owner_data) != FVM_OK || state(&child, child_data) != FVM_OK ||
+        depth_field(child_data, depth) != FVM_OK || slot_key(owner_data, depth, key) != FVM_OK)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const fvm_detail::map<unsigned long, size_t>::const_iterator rank = layer->by_key.find(key);
+    if (rank == layer->by_key.end() || layer->child(table, rank->second) != &child)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const FVM_Result charged = work.step(layer->work + rank->second + 1);
+    if (charged == FVM_OK)
+    {
+        index = rank->second;
+    }
+    return charged;
+}
+
 
 /* EN/RU: See movieclip_pointer_dirty.hpp. / См. movieclip_pointer_dirty.hpp. */
 void membership(FVM_Object &child)

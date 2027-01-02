@@ -67,7 +67,8 @@ static bool plan_receiver_call(const FVM_AVM2Movie &movie, const Instruction *co
         }
     }
     const Opcode sink = code[tail + 1].opcode;
-    const bool consume = !discard && tail + 2 < length && (sink == SetLocal || sink == Pop);
+    const bool consume = !discard && ((tail + 2 < length && (sink == SetLocal || sink == Pop)) ||
+        (tail + 2 == length && sink == ReturnValue));
     const unsigned int flags = FVM_INVOKE_LOCAL | FVM_INVOKE_RECEIVER |
         (span ? FVM_INVOKE_SPAN : 0U) | (source_span ? FVM_INVOKE_SOURCE_SPAN : 0U);
     site.first = first;

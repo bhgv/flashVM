@@ -2178,6 +2178,33 @@ Both builds use FlashVM v0.3120, the same DisVM and one prebuilt IDE SWF with th
 
 Times are in ms. There were no compilations in the retained samples. The register-mode native entry counter increased by 123761 across 2,380 switches. The counter includes the new regions. The previous/current full median ratio was 0.956×.
 
+## v0.3134 · Window order and x64 call returns
+
+The [replay](../tests/check_as3_source_tabs.py) alternated /Entry.as3 (151 lines) and /tools/scale.as3 (one line). Linux x64 Release, software SDL, one logical CPU per process, NO_MEDIA and STEPcode disabled. A uses the v0.3128 source. B adds lookup from cached window order and terminal x64 call results. Both use the same DisVM and IDE SWF. Four A B B A passes of 3,660 clicks verified 14,640 images. After warmup, each build and mode contributes 2,412 observations, evenly divided between the two directions. Times are in ms.
+
+| Build | Mode | Full median | p95 | p99 | MouseDown median | MouseDown CPU median | MouseDown p95 | MouseDown max | Interpreter / mode |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A | Interpreter | 8.202 | 39.993 | 104.503 | 0.562 | 0.549 | 3.823 | 132.454 | 1.000× |
+| A | Stack | 8.494 | 38.747 | 107.585 | 0.580 | 0.565 | 3.785 | 67.077 | 0.966× |
+| A | Register | 8.560 | 44.737 | 116.272 | 0.594 | 0.577 | 4.042 | 63.017 | 0.958× |
+| B | Interpreter | 7.303 | 23.722 | 44.680 | 0.381 | 0.369 | 2.564 | 262.423 | 1.000× |
+| B | Stack | 7.446 | 24.392 | 48.974 | 0.390 | 0.380 | 2.657 | 119.358 | 0.981× |
+| B | Register | 7.428 | 23.203 | 42.312 | 0.399 | 0.387 | 2.499 | 142.404 | 0.983× |
+
+The measured warm clicks produced no new compilations. The register switch median dropped from 8.560 to 7.428 ms. Within B, the interpreter median was 0.125 ms lower. A verification build was running on other cores during part of the final A pass. Across the first pair of passes, the register full median changed from 7.595 to 7.393 ms and MouseDown CPU time from 0.414 to 0.386 ms.
+
+A separate A run recorded a MouseDown at 498.086 ms with 87.502 ms of thread CPU and 43 involuntary context switches. A detailed trace of another click recorded 110.309 ms of delivery and 42.361 ms of CPU. The window order check in `canDeferTabShelf` used 73.771 ms of exclusive wall time and 18.747 ms of CPU. VM polls in that click used 0.056 ms. The [child-index query](../../flashVM/src/avm2/display_index.inc#L35) can now use [the order from pointer picking](../../flashVM/src/avm2/pointer_changes.inc#L30).
+
+A different MouseDown in B took 142.404 ms, including 124.744 ms recorded by the GC capture timer. The earlier 277.537 ms sample recorded 277.409 ms in event delivery and zero recorded GC time. A separate CPU measurement was unavailable for that sample.
+
+The final source tree passed another 3,660 switches with the same SWF. This series includes the terminal `callstatic` correction and strict return fixture. Each mode contributes 1,206 warm observations.
+
+| Mode | Full median, ms | p95, ms | MouseDown median, ms | MouseDown max, ms | Interpreter / mode |
+|---|---:|---:|---:|---:|---:|
+| Interpreter | 7.138 | 20.013 | 0.417 | 356.775 | 1.000× |
+| Stack | 7.538 | 20.014 | 0.435 | 25.227 | 0.947× |
+| Register | 7.304 | 19.855 | 0.439 | 91.261 | 0.977× |
+
 ## Device checks
 
 In a graphical session without the probe, open the same SVG with

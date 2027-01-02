@@ -13,7 +13,7 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3125
+## Remaining work after v0.3134
 
 1. Extend computed receivers to chains with computed arguments. Preserve getters and user conversions.
    Carry inlined call state through loop checkpoints and extend mixed regions
@@ -2065,6 +2065,12 @@ First compilation of the single ABC method was measured separately from plan sel
 | String fallback | 0.0271 → 0.0279 | 0.0555 → 0.0616 |
 
 [IDE tab replay](../../ide/as3/MEASURE.md).
+
+### v0.3134 · Return values and cached display order
+
+An x64 property call or computed receiver can deliver its terminal result directly to the caller. Untyped results and already typed Boolean or Number results can use this path. If a call consumes the budget, enables observation, or requires another conversion, execution resumes at the original return with its operand rooted. A call including temporary local copies admits the whole interval once. [Return path](../src/avm2/register_jit/register_call_control.inc#L36) · [Call setup](../src/avm2/register_jit/register_invoke_runtime.inc#L385) · [Work limits and conversion](../tests/avm2_register_receivers.inc).
+
+A direct child-index query can borrow the live order and index from pointer picking. The VM checks the child against the live slot, charges the original work budget, and reads the order afresh after a structural edit until the cached layer is rebuilt. [Lookup](../src/avm2/display_index.inc#L35) · [Order cache](../src/avm2/pointer_changes.inc#L30) · [Tab replay measurements](../../ide/as3/MEASURE.md).
 
 ## 2. Establish the shared porting contract
 

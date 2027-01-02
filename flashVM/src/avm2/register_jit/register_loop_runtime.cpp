@@ -76,6 +76,10 @@ struct RegisterLoopFrame
      * RU: Выполнить count проверенных команд от first с записью корней в state. */
     static FVM_Result moves(Invocation &state, size_t first, size_t count);
 
+    /* [GC:] EN: Publish ordered copies after the caller has admitted their ABC interval.
+     * RU: Записать копии по порядку после проверки участка команд ABC вызывающим кодом. */
+    static FVM_Result admitted_moves(Invocation &state, size_t first, size_t count);
+
 
     /* [GC:] EN: Apply flags at first in state and resume on the selected edge.
      * On a guard miss leave the frame unchanged and resume at first.
@@ -105,6 +109,10 @@ struct RegisterLoopFrame
     /* [GC:] EN: Borrow call operands from state. Plan encodes a PC or a drawing continuation.
      * RU: Заимствовать операнды вызова в state. Plan задаёт позицию либо продолжение рисования. */
     static FVM_Result invoke(Invocation &state, unsigned int plan);
+
+    /* [GC:] EN: Finish a checked primitive or untyped return without an operand stack entry.
+     * RU: Завершить проверенный примитивный либо нетипизированный возврат без записи в стек. */
+    static FVM_Result invoke_return(Invocation &state, size_t pc, FVM_Value &value);
 
 
     /* [GC:] EN: Charge and dispatch the property instruction at pc in state.
