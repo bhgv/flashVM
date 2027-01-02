@@ -2182,6 +2182,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS` | build define | [CMakeLists.txt:90](../CMakeLists.txt#L90) |
+| `FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS` | build define | [CMakeLists.txt:91](../CMakeLists.txt#L91) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 <!-- source-links:end -->

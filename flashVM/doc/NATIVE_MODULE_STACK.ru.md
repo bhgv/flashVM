@@ -1,5 +1,7 @@
 # Нативные модули с состоянием (R55)
 
+[Операции точной геометрии CAD](CAD_MODULE.ru.md).
+
 [English](NATIVE_MODULE_STACK.md) · [C API](NATIVE_API.ru.md) · [План AIR](AIR_COMPATIBILITY_ROADMAP.ru.md)
 
 Загрузчик доверенных локальных библиотек принимает неизменяемый символ данных

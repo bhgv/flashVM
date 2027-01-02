@@ -62,13 +62,13 @@ with explicit bounds and no input file reopening. The schema generator emits
 C99 descriptor images and small C++ runtime bindings. This is not a CAD
 modeler, complete EXPRESS conformance, a secure guest API or a scene importer.
 
-**Deferred optional CAD kernel: OCCT (Open CASCADE Technology)**,
-[upstream source](https://github.com/Open-Cascade-SAS/OCCT).
-Evaluate only the necessary geometry/topology, solid modeling, Boolean,
-fillet/chamfer and tessellation source dependency closure when an editor
-actually needs CAD operations. Do not import OCCT now, or import its full
-GUI, samples, tools or binary builds. STEPcode performs exchange but does
-not replace algorithms for evaluating, changing and tessellating surfaces.
+**Optional CAD kernel: OCCT (Open CASCADE Technology)** is now included
+as a selected source subset in [external/occt](../../../external/occt/README.md).
+The [native stack module](../../../flashVM/doc/CAD_MODULE.md) performs exact
+BRep geometry, solid modeling, Boolean, fillet/chamfer and tessellation.
+No upstream GUI, samples, tools or binary builds are included. STEPcode
+performs exchange but does not replace the geometry kernel; converting its
+STEP entities into precise OCCT shapes remains a separate task.
 
 A hand-written Part 21 syntax parser alone would not implement a geometric
 modeler or certified STEP export. Select an explicit interchange profile

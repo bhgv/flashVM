@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3140 · R55.** [Exact CAD native module](../flashVM/doc/CAD_MODULE.md). Optional vendored OCCT; exact BRep modeling, sweeps, loft, surface offsets, Boolean, fillets, chamfers, smoothed display mesh.
+
 **0.3139 · R55.** [Stateful stack modules](../flashVM/doc/NATIVE_MODULE_STACK.md). Trusted local V2 stack exports with per-open state and revocation; V1 compatibility.
 
 **v0.3138 · Window input, GC, and x64.** The worker builds heap identity tables from published pages. Native input defers automatic capture and acceptance. The register JIT can publish the entry scope directly. [GC](../flashVM/doc/GC_BACKGROUND.md) · [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Measurements](../ide/as3/MEASURE.md).

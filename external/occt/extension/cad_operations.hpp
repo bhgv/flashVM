@@ -1,0 +1,31 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Modeling operation callbacks using the common stack adapter.
+ * RU: Операции моделирования через общий адаптер стека.
+ */
+#ifndef FVM_CAD_OPERATIONS_HPP
+#define FVM_CAD_OPERATIONS_HPP
+#include "cad_state.hpp"
+namespace fvm_cad
+{
+int box(Call &call);      /* Rectangular solid / Параллелепипед. */
+int wire(Call &call);     /* Polygonal wire / Ломаная. */
+int curve(Call &call);    /* Smooth interpolating path / Гладкая кривая. */
+int face(Call &call);     /* Planar face / Плоская грань. */
+int face_at(Call &call);  /* Face by ordinal / Грань по номеру. */
+int surface(Call &call);  /* B-spline surface / B-сплайн поверхность. */
+int extrude(Call &call);  /* Linear prism / Прямая протяжка. */
+int revolve(Call &call);  /* Axis rotation / Вращение. */
+int sweep(Call &call);    /* Along a wire / Вдоль линии. */
+int loft(Call &call);     /* Through sections / По сечениям. */
+int offset(Call &call);   /* Normal surface shift / Смещение поверхности. */
+int thicken(Call &call);  /* Build a solid from a surface / Толщина поверхности. */
+int prism_limit(Call &call); /* Prism feature with limits / Призма до границ. */
+int fuse(Call &call);     /* Union / Объединение. */
+int cut(Call &call);      /* Difference / Разность. */
+int common(Call &call);   /* Intersection / Пересечение. */
+int fillet(Call &call);   /* Round edges / Скруглить рёбра. */
+int chamfer(Call &call);  /* Bevel edges / Фаски. */
+int volume(Call &call);   /* Solid volume / Объём тела. */
+int mesh(Call &call);     /* Tessellation as OBJ / Сетка OBJ. */
+}
+#endif

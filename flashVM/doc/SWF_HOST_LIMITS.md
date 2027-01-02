@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.3140 · CAD.** [Exact modeling](CAD_MODULE.md) admits 128 live shapes per open, 512 input points, 50,000 unique subshapes per accepted result, 300,000 mesh vertices, 200,000 triangles and 16 MiB OBJ. These are not hard native heap/CPU limits; calls are local and synchronous.
+
 **0.3136 · [FRENewObject](FRENEWOBJECT.md).** An AIR callback can construct a public Object subclass already initialized in the calling movie.
 
 **0.3135 · [FRE](FRECALLOBJECTMETHOD.md).** Public AS3 methods, slots and accessors on local Object subclasses share the AIR execution budget.

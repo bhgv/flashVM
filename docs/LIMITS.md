@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3140 · CAD.** [Exact modeling](../flashVM/doc/CAD_MODULE.md) admits 128 live shapes per open, 512 input points, 50,000 unique subshapes per accepted result, 300,000 mesh vertices, 200,000 triangles and 16 MiB OBJ. These are not hard native heap/CPU limits; calls are local and synchronous.
+
 **0.3137 · [GC](../ide/as3/FILE_DIALOG.md).** The Clip+ test checks successful full collection calls. It does not measure total process or GPU memory.
 
 **0.3136 · [FRENewObject](../flashVM/doc/FRENEWOBJECT.md).** An AIR callback can construct a public Object subclass already initialized in the calling movie.
