@@ -8,6 +8,31 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3161 · Crash revision bridge and repeated viewer GC / Ревизия аварий и GC просмотрщика
+
+AVM2 now admits the registered `crashReportRevision()` terminal method. The
+AS3 report window checks its available flag before the native call so that a
+normal event can no longer terminate the desktop on this missing bridge.
+The paired motion regression compares retained managed objects and string
+bytes for the same model kind, same loading stage and same clip ordinal;
+its bounded tolerances detect sustained growth instead of merely printing
+statistics. Three successive SMD/MD5Anim basset-hound loads on Linux x64
+passed in each mode: JIT live objects 13850–13862, string bytes 5711496–5711549;
+interpreter 13850, 5711496–5711497. These are managed-heap observations, not
+native geometry, total process memory or GPU acceptance.
+
+В AVM2 допущен зарегистрированный метод терминала `crashReportRevision()`.
+Окно отчётов AS3 проверяет доступность перед нативным вызовом, устраняя
+отказ IDE по этому отсутствовавшему мосту. Парный тест движений теперь
+сравнивает остаточные управляемые объекты и память строк для одного вида
+модели, этапа загрузки и номера клипа; ограниченный допуск выявляет рост,
+а не только печатает статистику. По три последовательные загрузки бассета
+SMD/MD5Anim на Linux x64 прошли в обоих режимах: JIT 13850–13862 объекта,
+5711496–5711549 байт строк; интерпретатор 13850, 5711496–5711497 байт.
+Это не измерения нативной геометрии, всего процесса или физического GPU.
+
+[File dialogue / Диалог файлов](../../ide/as3/FILE_DIALOG.ru.md) · [GC metrics checks](../../ide/tests/test_viewer_gc_metrics.py)
+
 ## v0.3160 · Local debugger publications / Публикации локального отладчика
 
 Local movie debug guests notify the native terminal owner when a new stop,

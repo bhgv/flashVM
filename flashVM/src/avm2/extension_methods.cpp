@@ -159,7 +159,7 @@ size_t extension_method_arity(FVM_Context *context, FVM_Object *object, const FV
         {"pointMoviePreview", 4}, {"moviePreviewClock", 0},
         {"previewGLB", 2}, {"previewModelGLB", 2}, {"previewMotionGLB", 3},
         {"previewSTL", 2}, {"previewPLY", 2}, {"editorClipboard", 1}, {"readHelpFile", 1},
-        {"readCrashReport", 0}, {"dismissCrashReport", 1}, {"readCrashSource", 2}, {"resolveCrashNativeFrame", 2},
+        {"readCrashReport", 0}, {"crashReportRevision", 0}, {"dismissCrashReport", 1}, {"readCrashSource", 2}, {"resolveCrashNativeFrame", 2},
         {"transcodeSourceHex", 2}};
     const size_t terminal_arity = extension_arity(name, terminal);
     FVM_Value port;

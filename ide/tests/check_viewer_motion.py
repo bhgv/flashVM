@@ -13,15 +13,34 @@ from tempfile import TemporaryDirectory
 from check_as3_desktop_open import ROOT, paired_exchange
 
 
+# [GC:] EN: Compare like-for-like snapshots, not SMD against GLB or one clip
+# against another. Permit small bounded owner/UI variance, never linear growth.
+# RU: Сравнить одинаковые этапы, не SMD с GLB и не разные клипы. Допустить
+# небольшой ограниченный разброс владельца/UI, но не линейный рост.
+def check_plateau(samples, phases, alternate):
+    baselines = {}
+    for i, current in enumerate(samples):
+        round_index, phase = divmod(i, phases)
+        key = (round_index % 2 if alternate else 0, phase)
+        first = baselines.setdefault(key, current)
+        objects, strings = first
+        object_margin = max(256, objects // 100)
+        string_margin = max(65536, strings // 100)
+        if current[0] > objects + object_margin or current[1] > strings + string_margin:
+            raise RuntimeError(f"retained viewer GC growth: round {round_index + 1}, phase {phase}, "
+                               f"baseline={first}, actual={current}")
+
+
 # [GC:] EN: Count model loading and individual motion selections separately.
 # Ignore earlier sessions appended to the same log.
 # RU: Отдельно проверять загрузку сетки и каждую смену движения.
 # Пропустить старые записи в том же файле.
-def check_gc(path, offset, rounds, switches):
+def check_gc(path, offset, rounds, switches, alternate=False):
     playbacks = 0
     passes = 0
     loads = 0
     final = []
+    samples = []
     with path.open("rb") as source:
         source.seek(offset)
         for row in source:
@@ -33,6 +52,7 @@ def check_gc(path, offset, rounds, switches):
                     raise RuntimeError("incomplete playback sequence before reload")
                 if passes < 2:
                     raise RuntimeError("missing full GC pair while loading a model")
+                samples.append(last)
                 loads += 1
                 playbacks = passes = 0
             elif fields[0] == b"failed_gc":
@@ -49,10 +69,12 @@ def check_gc(path, offset, rounds, switches):
                 if not loads or passes < 2:
                     raise RuntimeError("missing full GC pair for motion (link the GC test wrapper)")
                 final.append(last)
+                samples.append(last)
                 playbacks += 1
                 passes = 0
     if loads != rounds or playbacks != switches + 1 or len(final) != rounds * (switches + 1):
         raise RuntimeError("missing GC playback measurements")
+    check_plateau(samples, switches + 2, alternate)
     print("PASS viewer GC", loads, "loads,", len(final), "playbacks, live objects", min(x for x,_ in final),
           max(x for x,_ in final), "string bytes", min(x for _,x in final), max(x for _,x in final))
 
@@ -226,7 +248,7 @@ def main():
                         "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         markers,timeout=args.timeout)
         if args.check_gc:
-            check_gc(args.metrics,offset,args.rounds,args.switches if args.next_glb else 0)
+            check_gc(args.metrics,offset,args.rounds,args.switches if args.next_glb else 0,args.alternate)
         print("PASS",mode,args.sample,model,args.clip,args.format,flush=True)
 
 

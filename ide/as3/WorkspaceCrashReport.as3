@@ -105,7 +105,7 @@ package desktop {
         // RU: Читать по публикации отчёта (или при штатном пробуждении без наблюдателя ОС).
         public function turn():Number {
             var port:* = this.port;
-            var revision:Number = port.crashReportRevision == null ? -1 : port.crashReportRevision();
+            var revision:Number = -1;
             var incoming:* = null;
             var pages:* = null;
             var offset:Number = 0;
@@ -114,6 +114,7 @@ package desktop {
             if (!this.available) {
                 return -1;
             }
+            revision = port.crashReportRevision();
             if (revision >= 0 && revision == this.revision) {
                 return -1;
             }
