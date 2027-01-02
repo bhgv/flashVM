@@ -57,6 +57,8 @@ def tracks(path,metadata,binary):
         names = ["walk","bow"]
     if path.name.startswith("bactrian-camel-"):
         names = ["walk","kneel"]
+    if path.name.startswith("emperor-penguin-"):
+        names = ["waddle","dive"]
     if [clip["name"] for clip in clips] != names:
         raise ValueError(f"{path}: wrong animation table")
 

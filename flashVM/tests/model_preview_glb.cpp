@@ -18,12 +18,14 @@
 #endif
 #include "../src/core/object_root_scope.hpp"
 #include "flashvm/model_preview.h"
+#include "flashvm/gc.h"
 #include "flashvm/stage3d_renderer.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <fstream>
 
 #define CHECK(test) do { if (!(test)) { std::fprintf(stderr,"GLB preview:%d: %s\n",__LINE__,#test); return false; } } while (0)
 
@@ -349,7 +351,6 @@ bool wire_limit(FVM_Context &context, FVM_Object &image)
     return true;
 }
 
-
 #endif
 
 /* [GC:] EN: Import into a rooted same-context image, test failure and empty
@@ -457,19 +458,32 @@ bool run(FVM_Context &context, FVM_Context &other)
     return true;
 #endif
 }
+
+#include "model_preview_generated.inc"
 }
 
 
 /* EN: Create independent owners with ordinary runtime configuration.
  * RU: Создать независимые контексты с обычной настройкой runtime. */
-int main()
+int main(int argc, char **argv)
 {
+    if (argc != 1 && (argc != 6 || std::strcmp(argv[1],"--generated")))
+    {
+        std::fprintf(stderr,"Usage: %s [--generated model.glb model.gltf faces bones]\n",argv[0]);
+        return EXIT_FAILURE;
+    }
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     FVM_Context *context = 0, *other = 0;
     const bool ready = fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config,&runtime) == FVM_OK &&
         fvm_context_create(runtime,&context) == FVM_OK && fvm_context_create(runtime,&other) == FVM_OK;
-    const bool success = ready && run(*context,*other);
+    bool success = ready && argc == 1 && run(*context,*other);
+#ifdef FVM_MODEL_PREVIEW_MODELIO
+    if (ready && argc == 6)
+    {
+        success = generated(*context,argv[2],argv[3],std::strtoul(argv[4],0,10),std::strtoul(argv[5],0,10));
+    }
+#endif
     if (other)
     {
         fvm_context_destroy(other);

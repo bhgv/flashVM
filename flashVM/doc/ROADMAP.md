@@ -8,6 +8,44 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3184 · Penguin and repeated rig import / Пингвин и повторный импорт
+
+[Models](../../ide/as3/models/README.md#penguin-03184) add an original upright
+emperor penguin in its own directory: a single connected closed mesh,
+10,708 vertices, 21,412 triangles, 16 bones, alternating waddle and articulated
+dive. Both two-second loops are exported as BVH, SMD, AMC, MD5Anim, IQE and
+text X; GLB and embedded glTF include two clips (linear and cubic).
+The viewer harness uses the central model registry rather than a duplicated
+sample/clip list. All high-resolution catalog tests passed, including
+cross-format motion and topology of the existing models. A full offline
+regeneration with --high and the layout/migration check passed (367 files).
+After the concurrent x64 change, all 49 GC/timer/register CTests and the
+OCCT CAD module regression passed. With ModelIO
+enabled the native importer [reload test](../tests/model_preview_generated.inc)
+alternated GLB/glTF eight times, loaded both animation tables on each pass
+and collected temporary results: three objects reclaimed per round, 114
+remaining, string counts/bytes stable. Default native preview fixture passed.
+The full production AS3 desktop compiles with DisVM. Interactive dialog and
+physical GPU tests are not implied by native import or source compilation.
+
+[Модели](../../ide/as3/models/README.ru.md#пингвин-03184): собственная папка
+авторского императорского пингвина, одна связная замкнутая сетка, 10 708
+вершин, 21 412 треугольников, 16 костей, чередующаяся ходьба и подвижный
+нырок. Два двухсекундных цикла в BVH, SMD, AMC, MD5Anim, IQE и текстовом X;
+GLB и glTF со встроенными данными содержат линейное и кубическое движения.
+Проверяющий сценарий просмотрщика использует общий реестр имён и клипов.
+Прошли все проверки каталога с высокой детализацией, включая прежние
+сетки и соответствие движений в разных форматах. Полная автономная
+генерация с --high и проверка раскладки/миграции прошли (367 файлов).
+После параллельного изменения x64 прошли 49 тестов GC/таймеров/регистров
+и регрессия CAD с OCCT. При включённом ModelIO
+[нативная регрессия](../tests/model_preview_generated.inc) восемь раз
+чередовала GLB/glTF, читала обе таблицы движения и освобождала временные
+результаты: три объекта за цикл, 114 оставались, счётчик и байты строк
+возвращались к исходным. Штатный нативный тест просмотра прошёл. Полный
+производственный AS3-проект IDE компилируется DisVM. Это не проверка
+интерактивного диалога или физической видеокарты.
+
 ## v0.3183 · Manual GC retirement / Ручное освобождение GC
 
 [GC](GC_BACKGROUND.md#manual-retirement-03183) submits detached objects,

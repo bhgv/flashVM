@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3184 · 3D samples.** [Emperor penguin](../ide/as3/models/README.md#penguin-03184): original upright rig, waddle/dive clips, grouped mesh and all matched motion formats; repeated native GLB/glTF/GC regression.
+
 **0.3183 · GC.** [Explicit retirement receipt](../flashVM/doc/GC_BACKGROUND.md#manual-retirement-03183): full GC waits for native physical release; automatic collection stays nonblocking.
 
 **0.3181 · R55.** [Width along straight rails](../flashVM/doc/CAD_CADSWEEPSECTIONS.md#straight-guide-as-a-width-boundary-03181): exact ruled geometry, expanding and shrinking sections, open shells.

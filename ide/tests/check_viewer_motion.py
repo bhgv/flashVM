@@ -12,7 +12,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from check_as3_desktop_open import ROOT, paired_exchange
 sys.path.insert(0,str(ROOT/"ide/as3/models"))
-from model_layout import model_folder, family
+from model_layout import RIGS, model_folder, family
 
 
 # [GC:] EN: Compare like-for-like snapshots, not SMD against GLB or one clip
@@ -87,7 +87,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm","player","movie","font"):
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
-    parser.add_argument("--sample",choices=("woman","cow","scorpion","stag-beetle","shore-crab","jumping-spider","snowy-owl","flying-fox","orca","hammerhead","manta-ray","hawksbill","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high","giraffe","bactrian-camel"),
+    parser.add_argument("--sample",choices=tuple(RIGS),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--gltf",action="store_true",help="Use a self-contained glTF model in JSON form")
@@ -96,7 +96,7 @@ def main():
     parser.add_argument("--cycle-external",action="store_true",
                         help="Play both GLB, glTF, X or IQE motions on an SMD with one dialog and Clip+")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
-    parser.add_argument("--clip",choices=("walk","defend","hop","sniff","wave","swim","dive","flap","bank"))
+    parser.add_argument("--clip",choices=sorted({clip for clips in RIGS.values() for clip in clips}))
     parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","x","iqe","glb","gltf","amc"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
@@ -145,16 +145,7 @@ def main():
         args.switches = 1
     elif not 1 <= args.switches <= 50 or not args.next_glb:
         parser.error("--switches needs a multi-clip test and a count in 1..50")
-    sea = args.sample in ("orca","hammerhead","manta-ray","hawksbill")
-    air = args.sample in ("snowy-owl","flying-fox")
-    primary = "flap" if air else "swim" if sea else "hop" if args.sample == "hare" else "walk"
-    second = "bank" if air else "dive" if sea else "wave" if args.sample.startswith("woman") else "sniff"
-    if args.sample in ("scorpion","stag-beetle","shore-crab","jumping-spider"):
-        second = "defend"
-    if args.sample == "giraffe":
-        second = "bow"
-    if args.sample == "bactrian-camel":
-        second = "kneel"
+    primary,second = RIGS[args.sample]
     args.clip = args.clip or primary
     if args.clip not in (primary,second):
         parser.error("this model has no such clip")

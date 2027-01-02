@@ -1,5 +1,34 @@
 # 3D test assets and independent motion examples
 
+## Penguin (0.3184)
+
+The original emperor penguin uses the offline [implicit rig generator](penguin_rig.py):
+10,708 vertices, 21,412 triangles, 16 bones with independent hip/foot and
+three-segment flipper chains. Open
+`models/emperor-penguin/emperor-penguin-rigged.glb` and select waddle/dive;
+or open `emperor-penguin.smd` and attach a matching standalone clip.
+The waddle alternates feet and rolls the torso, the dive pitches it while
+mirrored fin tips lag the strokes. Both authored clips loop for two seconds,
+with linear waddle and cubic embedded dive. In addition to GLB and embedded
+glTF, clips are available as SMD, BVH, AMC, MD5Anim, IQE and text DirectX X;
+IQE/X also have combined motion files.
+
+The [asset oracle](../../tests/check_rig_assets.py) checks closed topology,
+joint hierarchy, mirrored moves and matched clips. To exercise repeated
+native import and explicit GC (not interactive timing), after generating the
+catalog run the CMake-built test with ModelIO enabled:
+
+```sh
+flashvm_tests_model_preview_glb --generated \
+  /tmp/flashvm-models/emperor-penguin/emperor-penguin-rigged.glb \
+  /tmp/flashvm-models/emperor-penguin/emperor-penguin-rigged.gltf 21412 16
+```
+
+The test alternates both input containers eight times in one context. It
+imports both motion tables, checks mesh revision and retained bitmap, drops
+the returned arrays and forces traced GC; live objects and string storage
+must return to the original counts after every round.
+
 ## Layout by model
 
 The IDE installation and `generate_rigs.py OUTPUT --high` now put all
@@ -180,6 +209,7 @@ python3 ide/as3/models/generate_rigs.py /tmp/flashvm-models --high
 | hare | Original long-eared hare | hop, sniff | 20,552 triangles / 19 bones |
 | giraffe | Original giraffe with a four-segment neck | walk, bow | 24,520 triangles / 23 bones |
 | bactrian-camel | Original two-humped camel with a jointed jaw and knees | walk, kneel | 20,580 triangles / 22 bones |
+| emperor-penguin | Original upright biped with articulated flippers and webbed feet | waddle, dive | 21,412 triangles / 16 bones |
 | woman-detailed | CC0 MakeHuman-derived detailed adult female | walk, wave | 27,432 triangles / 17 bones |
 | woman-high | Four-way subdivision of detailed mesh for stress testing | walk, wave | 109,728 triangles / 17 bones |
 

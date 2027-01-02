@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3184 · 3D regression.** The [generated model check](../flashVM/tests/model_preview_generated.inc) alternates two embedded GLB/glTF variants for eight rounds under a 128 MiB explicit native import budget; input fixture files are at most 32 MiB each. It checks mesh, two motion tables, revision and GC object/string counts, not display timing, process RSS or video memory.
+
 **0.3183 · GC.** [Explicit collection](../flashVM/doc/GC_MODES.md) requires native worker startup and a retirement batch (OUT_OF_MEMORY on failure, no owner-side freeing fallback). It waits on its own FIFO completion receipt. Live-edge validation, finalizers and arbitrary resource callbacks are owner-affine; teardown of still-live objects is unchanged.
 
 **0.3181 · CAD.** [Straight-rail width](../flashVM/doc/CAD_CADSWEEPSECTIONS.md): guide contact 2 admits one section and two single open straight edges, perpendicular end planes, nonzero codirectional radial offsets and an end scale in [1e-6, 1e6]. Placement flags are zero. Admission is in [cad_rail_width.cpp](../external/occt/extension/cad_rail_width.cpp) and [sweep_sections](../external/occt/extension/cad_sweeps.cpp); invalid combinations return INVALID_ARGUMENT. [Regression](../flashVM/tests/native_module/cad_guided_sweeps.inc).

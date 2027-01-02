@@ -18,7 +18,7 @@ RIGS = {
     "giraffe": ("walk","bow"), "bactrian-camel": ("walk","kneel"),
     "orca": ("swim","dive"), "hammerhead": ("swim","dive"),
     "manta-ray": ("swim","dive"), "hawksbill": ("swim","dive"),
-    "snowy-owl": ("flap","bank"), "flying-fox": ("flap","bank"),
+    "emperor-penguin": ("waddle","dive"), "snowy-owl": ("flap","bank"), "flying-fox": ("flap","bank"),
     "stag-beetle": ("walk","defend"), "scorpion": ("walk","defend"),
     "shore-crab": ("walk","defend"), "jumping-spider": ("walk","defend")
 }

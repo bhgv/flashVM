@@ -18,9 +18,10 @@ from arthropods import build as arthropod, gait
 from shore_rigs import build as shore, motion
 from giraffe_rig import anatomy as giraffe, pose as giraffe_pose, STEP as GIRAFFE_STEP
 from camel_rig import anatomy as camel, pose as camel_pose, STEP as CAMEL_STEP
+from penguin_rig import anatomy as penguin, pose as penguin_pose, STEP as PENGUIN_STEP
 from human_rig import load
 from generate import BONES
-from model_layout import model_folder
+from model_layout import RIGS, model_folder
 from check_model_layout import check_layout
 from rig_asset_geometry import topology, glb
 
@@ -184,7 +185,9 @@ def direct_x(directory,stem,bones,kinds):
 # EN: Verify sparse motion tracks against their model, including the loop seam.
 # RU: Проверить разреженные дорожки по модели, включая стык цикла.
 def motions(directory,stem,bones,second):
-    first = "flap" if second=="bank" else "swim" if second=="dive" else "hop" if stem=="hare" else "walk"
+    first,expected_second = RIGS[stem]
+    if second != expected_second:
+        raise ValueError(f"{stem}: invalid second clip {second}")
     iqe(directory,stem,bones,(first,second))
     direct_x(directory,stem,bones,(first,second))
     for kind in (first,second):
@@ -243,6 +246,43 @@ def check_giraffe(directory):
     print("PASS giraffe 24520 triangles",flush=True)
 
 
+# EN: Verify the new upright biped, articulated flippers, alternating feet,
+# dive pitch and delayed mirrored stroke; verify every paired file format.
+# RU: Проверить вертикального двуногого, звенья ласт, чередование лап,
+# наклон нырка и задержанный зеркальный гребок; проверить все форматы.
+def check_penguin(directory):
+    stem = "emperor-penguin"
+    directory = model_folder(directory,stem)
+    parts,bones = penguin()
+    points,indices = surface(parts,PENGUIN_STEP)
+    topology(points,indices,10708)
+    if len(indices)!=21412 or len(bones)!=16:
+        raise ValueError("unexpected penguin sample")
+    if max(p[1] for p in points) < 1.48 or min(p[1] for p in points) > .07:
+        raise ValueError("unexpected upright body")
+    names = {name:i for i,(name,_,_) in enumerate(bones)}
+    for side in ("L","R"):
+        if (bones[names["mid_"+side]][1]!=names["flipper_"+side] or
+                bones[names["tip_"+side]][1]!=names["mid_"+side] or
+                bones[names["foot_"+side]][1]!=names["hip_"+side]):
+            raise ValueError("missing penguin limb hierarchy")
+    for phase in (math.pi/2,3*math.pi/2):
+        left = penguin_pose("waddle","foot_L",phase)[0][1]
+        right = penguin_pose("waddle","foot_R",phase)[0][1]
+        if max(left,right)<.03 or min(left,right)!=0:
+            raise ValueError("missing alternating foot lift")
+    left = penguin_pose("dive","flipper_L",.25)[1][2]
+    right = penguin_pose("dive","flipper_R",.25)[1][2]
+    tip = penguin_pose("dive","tip_L",.25)[1][2]
+    if left < 20 or left != -right or tip >= 0:
+        raise ValueError("missing flipper stroke and delayed tip")
+    if penguin_pose("dive","root",math.pi)[1][0]<65:
+        raise ValueError("missing dive pitch")
+    motions(directory,stem,bones,"dive")
+    glb(directory/f"{stem}-rigged.glb",21412,bones)
+    print("PASS",stem,21412,"triangles",flush=True)
+
+
 # EN: Check both humps, jaw parent and articulated load-bearing limbs and motions.
 # RU: Проверить оба горба, родителя челюсти, опорные конечности и движения.
 def check_camel(directory):
@@ -290,6 +330,7 @@ def main():
     acclaim_axes()
     check_giraffe(args.generated)
     check_camel(args.generated)
+    check_penguin(args.generated)
     motions(model_folder(args.generated,"woman"),"woman",BONES,"wave")
     animals = (("vietnamese-pot-bellied-pig",anatomy(True),.078,4472,8940,18),
                ("cow",anatomy(False),.09,4608,9212,18),
