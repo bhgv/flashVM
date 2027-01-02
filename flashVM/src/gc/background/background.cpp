@@ -79,22 +79,28 @@ static unsigned long allocation_threshold(FVM_Context *context)
 }
 
 
-/* [GC:] EN: Amortize full-heap capture over allocations or possible reference losses.
- * RU: Распределить цену копирования кучи по выделениям либо возможным потерям ссылок. */
-static bool due(FVM_Context *context)
+/* [GC:] EN: At a quiet host turn, admit even one possible object loss. Hot
+ * execution retains the allocation/loss budget until it yields to the host.
+ * RU: В свободном проходе хоста принять даже одну возможную потерю объекта.
+ * При исполнении сохранять бюджет выделений/потерь до возврата хосту. */
+static bool due(FVM_Context *context, bool quiet)
 {
     if (context->gc_mode == FVM_GC_SUSPENDED)
     {
         return false;
     }
     const FVM_GCBackground &background = context->gc_background;
-    if (background.remark_depth)
+    if (background.remark_depth || background.retry_requested)
     {
         return true;
     }
     if (!context->gc_allocations && !background.loss_debt)
     {
         return false;
+    }
+    if (quiet && background.loss_debt)
+    {
+        return true;
     }
     const unsigned long threshold = allocation_threshold(context);
     return context->gc_allocations >= threshold || background.loss_debt >= threshold;
@@ -155,7 +161,7 @@ extern "C" FVM_Result fvm_gc_collect_if_imminent(FVM_Context *context, double im
 /* [GC:] EN/RU: See background.h. / См. background.h. */
 extern "C" int fvm_gc_background_idle(FVM_Context *context)
 {
-    return !context->gc_background.graph && !context->gc_background.retirement && !due(context);
+    return !context->gc_background.graph && !context->gc_background.retirement && !due(context, true);
 }
 
 
@@ -187,7 +193,7 @@ static bool can_defer(FVM_Context *context)
 
 /* [GC:] EN: Advance an owner pass with optional certification and pressure.
  * RU: Продвинуть проход с необязательным допуском и признаком давления. */
-static FVM_Result background_step(FVM_Context *context, int *more, const void *frame, bool urgent);
+static FVM_Result background_step(FVM_Context *context, int *more, const void *frame, bool urgent, bool quiet);
 
 
 /* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
@@ -207,7 +213,9 @@ extern "C" double fvm_gc_background_capture_ms(const FVM_Context *context)
 /* [GC:] EN/RU: See interactive.h. / См. interactive.h. */
 extern "C" int fvm_gc_background_slice_allowed(FVM_Context *context)
 {
-    return context->gc_background.input || fvm_gc_background_idle(context) || can_defer(context);
+    const FVM_GCBackground &background = context->gc_background;
+    return background.input || (!background.graph && !background.retirement && !due(context, false)) ||
+        can_defer(context);
 }
 
 
@@ -230,7 +238,7 @@ extern "C" FVM_Result fvm_gc_background_interactive(FVM_Context *context, int *m
         }
         return FVM_OK;
     }
-    return background_step(context, more, 0, true);
+    return background_step(context, more, 0, true, false);
 }
 
 
@@ -238,7 +246,7 @@ extern "C" FVM_Result fvm_gc_background_interactive(FVM_Context *context, int *m
  * can only disappear until the caller revokes it. A general owner turn revokes it.
  * RU: Продвинуть автоматическую сборку. При ненулевом frame ссылки могут
  * только исчезать до отзыва допуска. Обычный проход отзывает допуск. */
-static FVM_Result background_step(FVM_Context *context, int *more, const void *frame, bool urgent)
+static FVM_Result background_step(FVM_Context *context, int *more, const void *frame, bool urgent, bool quiet)
 {
     if (more)
     {
@@ -285,11 +293,11 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
         FVM_Result result = fvm_gc_commit_snapshot(context, graph, certified);
         if (result == FVM_OK && more)
         {
-            *more = background.retirement || due(context);
+            *more = background.retirement || due(context, quiet);
         }
         return result;
     }
-    if (!background.graph && !due(context))
+    if (!background.graph && !due(context, quiet))
     {
         return FVM_OK;
     }
@@ -333,6 +341,7 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
                 }
             }
             background.graph->ends.reserve(background.graph->count);
+            background.retry_requested = false;
         }
         FVM_GCGraph &graph = *background.graph;
         graph.exact = graph.exact && background.frame;
@@ -349,7 +358,9 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
             background.workers = fvm_gc_runtime_workers(context->runtime);
             if (!background.workers)
             {
-                return fvm_gc_collect(context, 0);
+                /* [GC:] No worker means no automatic full pass on the owner.
+                 * RU: Без потока не запускать полный обход у владельца. */
+                return FVM_OUT_OF_MEMORY;
             }
         }
         graph.wake = background.wake;
@@ -366,9 +377,13 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
     }
     catch (const std::bad_alloc &)
     {
-        /* [GC:] A failed snapshot has not changed the live heap. Recover
-         * progress with the existing precise pass. */
-        return fvm_gc_collect(context, 0);
+        /* [GC:] A failed snapshot has not changed the live heap. Abandon
+         * the incomplete copy, retain debt, and report a retryable failure.
+         * RU: Снимок не изменил кучу; отбросить неполную копию, сохранить
+         * долг и сообщить об ошибке. Не сканировать в потоке владельца. */
+        fvm_gc_background_cancel(context);
+        background.retry_requested = true;
+        return FVM_OUT_OF_MEMORY;
     }
 }
 
@@ -376,7 +391,7 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
 /* [GC:] EN/RU: See background.h. / См. background.h. */
 extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
 {
-    return background_step(context, more, 0, false);
+    return background_step(context, more, 0, false, true);
 }
 
 
@@ -410,7 +425,7 @@ extern "C" FVM_Result fvm_gc_background_activation(FVM_Context *context, const v
         publish_retirement(context->gc_background);
         return FVM_OK;
     }
-    return background_step(context, 0, frame, true);
+    return background_step(context, 0, frame, true, false);
 }
 
 
@@ -439,7 +454,7 @@ extern "C" void fvm_gc_background_stats(const FVM_Context *context, FVM_GCBackgr
         *out = background.stats;
         out->workers = background.workers ? 2 : 0;
         out->released = background.workers ? fvm_gc_workers_released(background.workers) : 0;
-        out->pending = background.graph || background.remark_depth;
+        out->pending = background.graph || background.remark_depth || background.retry_requested;
     }
 }
 
@@ -450,6 +465,7 @@ void fvm_gc_background_cancel(FVM_Context *context)
     FVM_GCBackground &background = context->gc_background;
     background.frame = 0;
     background.remark_depth = 0;
+    background.retry_requested = false;
     background.remark_slots.clear();
     FVM_GCGraph *graph = background.graph;
     if (!graph)

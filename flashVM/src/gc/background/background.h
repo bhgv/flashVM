@@ -49,9 +49,11 @@ typedef struct FVM_GCBackgroundStats
 
 /* [GC:] EN: Advance automatic GC at a rooted safe point of context. Optional
  * more becomes nonzero if another owner turn can continue snapshot capture.
+ * A quiet host turn admits even one possible reference loss.
  * Completed workers notify separately. Return the finalization status, if any.
  * RU: Продвинуть автоматический GC в безопасной точке context. Необязательный
  * more получает ненулевое значение, если владелец может продолжить копирование.
+ * Свободный проход хоста принимает даже одну возможную потерю ссылки.
  * Завершение потока будит отдельно. Вернуть статус финализации, если она была. */
 FVM_Result fvm_gc_background_step(FVM_Context *context, int *more);
 

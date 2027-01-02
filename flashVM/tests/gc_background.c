@@ -266,7 +266,7 @@ static void exercise(Probe *probe)
     for (turn = 0; turn < 3000 && stats.released < stats.detached; ++turn)
     {
         fvm_port_thread_sleep_us(1000);
-        REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
+        REQUIRE(fvm_gc_background_interactive(context, NULL) == FVM_OK);
         fvm_gc_background_stats(context, &stats);
     }
     REQUIRE(stats.released >= stats.detached);

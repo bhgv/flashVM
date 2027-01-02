@@ -3,6 +3,8 @@
  * RU: Собирать при потере ссылок без выделений и без обхода на чистых тактах.
  */
 #include "../src/core/runtime.hpp"
+#include "../src/gc/background/accept.hpp"
+#include "../src/gc/background/work.hpp"
 #include "flashvm/gc.h"
 #include "flashvm/property.h"
 #include "../ports/thread_port.h"
@@ -101,7 +103,26 @@ int main()
     fvm_gc_background_stats(context, &after);
     CHECK(before.submitted == after.submitted && before.completed == after.completed);
     CHECK(fvm_gc_unpin(context, parent) == FVM_OK && context->gc_background.loss_debt == 1);
-    CHECK(fvm_gc_collect(context, 0) == FVM_OK && context->gc_background.loss_debt == 0);
+    CHECK(!fvm_gc_background_idle(context));
+    const size_t before_failure = context->objects.size();
+    FVM_GCGraph *failed = new FVM_GCGraph(before_failure, parent->gc_slot, 0, 0, false);
+    failed->lost = 1;
+    failed->result = FVM_OUT_OF_MEMORY;
+    CHECK(fvm_gc_commit_snapshot(context, failed, false) == FVM_OUT_OF_MEMORY);
+    CHECK(context->objects.size() == before_failure && context->gc_background.loss_debt == 1 &&
+        context->gc_background.retry_requested);
+    /* [GC:] A single loss, far below the adaptive threshold, is enough on
+     * the quiet owner turn. / Одной потери ниже порога достаточно в простое. */
+    fvm_gc_background_stats(context, &before);
+    for (unsigned int turn = 0; turn < 3000 && !fvm_gc_background_idle(context); ++turn)
+    {
+        CHECK(fvm_gc_background_step(context, 0) == FVM_OK);
+        fvm_port_thread_sleep_us(1000);
+    }
+    fvm_gc_background_stats(context, &after);
+    CHECK(fvm_gc_background_idle(context) && context->gc_background.loss_debt == 0 &&
+        context->objects.size() + 1 == before_failure && after.submitted == before.submitted + 1 &&
+        after.completed == before.completed + 1 && after.workers == 2);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     puts("PASS allocation-free reference loss, suspension and clean turns");

@@ -8,6 +8,25 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3153 · Prompt loss admission / Быстрый допуск потерь ссылок
+
+FlashVM admits a nonzero reference-loss debt on quiet host turns, without
+waiting for the adaptive allocation threshold. Hot execution retains its
+bounded pressure policy. Automatic snapshot and worker errors no longer
+invoke a synchronous full collection; debt remains pending for retry.
+A candidate-oriented concurrent collector, complete reference barriers and
+owner-side validation/finalizer removal remain open.
+
+FlashVM принимает ненулевой долг потерь ссылок в свободном проходе хоста,
+не ожидая адаптивного порога выделений. При исполнении сохраняется
+ограниченная политика давления. Ошибка автоматического снимка или
+фонового потока больше не вызывает синхронную полную сборку; долг
+сохраняется для повторной попытки. Инкрементальный конкурентный GC
+кандидатов, полное покрытие барьеров ссылок и вынос проверки/финализаторов
+из потока владельца остаются открыты.
+
+[GC / Сборка](GC_BACKGROUND.ru.md) · [Regression](../tests/gc_loss_debt.cpp)
+
 ## v0.3152 · Scoped local Dis notifications / События локального отладчика Dis
 
 The local debugger now publishes a launch-scoped revision and waits on a

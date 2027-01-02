@@ -27,6 +27,7 @@ struct FVM_GCBackground
     unsigned long loss_debt;       /* Owner-side possible loss of object roots or edges. */
     unsigned remark_depth;        /* Callback verification requested for a subsequent capture. */
     fvm_detail::vector<size_t> remark_slots; /* Original unresolved heap slots, stable until commit. */
+    bool retry_requested;        /* A failed automatic snapshot still needs work. */
     bool input;                  /* Native input is invoking guest code on this owner. */
     bool defer_remarks;           /* Event-driven owner can return between callback and verification. */
     FVM_GCBackgroundStats stats; /* Counters touched only by the owner. */
@@ -35,7 +36,7 @@ struct FVM_GCBackground
     /* [GC:] EN: Start without worker admission, pending work or a host wake.
      * RU: Начать без допуска к потокам, заданий и сигнала хоста. */
     FVM_GCBackground() : graph(0), retirement(0), frame(0), workers(0), wake(0), wake_state(0),
-        loss_debt(0), remark_depth(0), input(false), defer_remarks(false), stats()
+        loss_debt(0), remark_depth(0), retry_requested(false), input(false), defer_remarks(false), stats()
     {
     }
 };

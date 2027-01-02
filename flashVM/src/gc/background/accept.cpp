@@ -53,8 +53,10 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
     FVM_GCBackground &background = context->gc_background;
     if (graph->result != FVM_OK)
     {
+        const FVM_Result failure = graph->result;
         delete graph;
-        return fvm_gc_collect(context, 0);
+        background.retry_requested = true;
+        return failure;
     }
     if (certified && graph->exact)
     {
@@ -65,7 +67,8 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
     if (!batch)
     {
         delete graph;
-        return fvm_gc_collect(context, 0);
+        background.retry_requested = true;
+        return FVM_OUT_OF_MEMORY;
     }
     if (graph->retirement)
     {
@@ -73,6 +76,10 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
         graph->retirement->replacement = 0;
     }
     FVM_Result result = fvm_gc_run(context, graph, batch, 0);
+    if (result == FVM_OUT_OF_MEMORY)
+    {
+        background.retry_requested = true;
+    }
     graph->published.swap(batch->published);
     batch->snapshot = graph;
     if (!fvm_gc_workers_retire(background.workers, batch))

@@ -23,18 +23,23 @@ than that entry limit is left for owner validation. The final turn publishes
 retained root versions and copies roots without versions. The worker traces while ActionScript
 can keep running. A paired player wakes when the candidate list is ready.
 
-**Reference-loss scheduling (0.3148).** A checked named or indexed property
+**Reference-loss scheduling (0.3153).** A checked named or indexed property
 replacement/deletion, an AVM2 local overwrite (including Kill), a PopScope,
 or the removal of the final native pin charges one possible loss of an
 object/metatable reference. Storing an unchanged reference or a plain
-primitive does not charge it. Neither counter triggers a scan below the
-adaptive threshold; an empty safe point needs no heap walk. Each snapshot
+primitive does not charge it. A quiet host turn may admit one loss immediately;
+hot execution still uses the adaptive threshold for pressure. An empty safe
+point needs no heap walk. Each snapshot
 consumes only the allocation and loss debt sampled at capture start.
 Suspending automatic collection preserves both counters; explicit full GC
 clears them. Legacy raw mutable maps, other native containers, strings and
 every temporary frame exit are not yet uniformly covered by loss tracking;
 their reachability checks remain unchanged. A single large retired graph
-can still need an explicit full collection, rather than one walk per loss.
+can still need an explicit full collection. This is still a coalesced graph
+snapshot, not a fully incremental candidate collector. Failed automatic
+capture/trace or retirement admission reports an error without a synchronous
+whole-heap fallback, retaining work for retry. Explicit full GC and owner
+validation/callbacks have not yet been moved off the owner.
 [Regression](../tests/gc_loss_debt.cpp).
 
 The owner publishes a stable prefix of heap handles and slot identities by
