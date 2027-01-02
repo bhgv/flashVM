@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3129 · R55.** [Calling ActionScript from an extension](FRECALLOBJECTMETHOD.md). A synchronous AIR call can invoke an explicit ABC closure on its Object argument. The callback shares the script instruction limit.
+
 **0.3128 · R55.** [Vector operations for native extensions](FRECALLOBJECTMETHOD.md). Copy and concatenate typed vectors. Grow and reorder numeric batches with validation before the first write.
 
 **0.3127 · R55.** [Typed vectors in native extensions](FRENEWOBJECT.md). Allocate vertex buffers in a callback, fill them by index and pass them to Matrix3D.

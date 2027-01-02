@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3129 · FRE.** Для синхронного [вызова из AIR](FRECALLOBJECTMETHOD.ru.md) нужно собственное поле обычного Object с замыканием ABC. Поиск в прототипах и удалённые токены пока не поддерживаются.
+
 **0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md#vector) поддерживает slice и concat для типизированных векторов, а также push, unshift, pop, shift и reverse для чисел.
 
 **0.3127.** [FRENewObject](FRENEWOBJECT.ru.md#vector) создаёт типизированные векторы. Чтение и запись length и fixed доступны через свойства. При fixed=true длина защищена, существующие элементы можно менять.

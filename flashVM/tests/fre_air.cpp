@@ -33,10 +33,11 @@ enum Slot
 {
     Factory = 1, IsContext, Use, Release, Save, Extract, Bound, Watch, Note, Retire, Fail, Activate, Named, Indirect,
     Inspect, Typed, GetLoaded, GetDynamicInfo, GetAppDescriptor, GetIdentity, GetVersionText, GetNameText,
-    GetDescription, GetCopyright, LoadInfo, BoundLoad, Overwrite, HasFlag, InFlag, End
+    GetDescription, GetCopyright, LoadInfo, BoundLoad, Overwrite, HasFlag, InFlag,
+    Bridge, Payload, Compute, ThrowValue, StoreValue, End
 };
 const unsigned char arity[] = {0, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 2, 2, 2,
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1}; /* Arguments / Аргументы. */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1}; /* Arguments / Аргументы. */
 unsigned int starts; /* Native initializations / Инициализации. */
 unsigned int stops;  /* Finalizers / Финализаторы. */
 FREContext token;    /* Last live identity / Последний токен. */
@@ -56,7 +57,8 @@ Bytes film(unsigned char version, bool force_info = false)
         "extract", "bound", "watch", "note", "retire", "fail", "activate", "named", "indirect",
         "testInspect", "testTyped", "testGetLoaded", "testGetDynamicInfo", "testGetAppDescriptor",
         "testGetIdentity", "testGetVersionText", "testGetNameText", "testGetDescription", "testGetCopyright",
-        "testLoadInfo", "testBoundLoad", "testOverwrite", "testHasFlag", "testInFlag", "flash.external"};
+        "testLoadInfo", "testBoundLoad", "testOverwrite", "testHasFlag", "testInFlag",
+        "bridge", "payload", "compute", "throwValue", "storeValue", "flash.external"};
     const unsigned char package = sizeof(names) / sizeof(*names);
     const unsigned char header[] = {16,0,46,0,0,0,0,package+1};
     Bytes abc(header, header + sizeof(header));
@@ -121,23 +123,32 @@ Bytes film(unsigned char version, bool force_info = false)
     const unsigned char opOverwrite[] = {0xd1,0x26,0x61,Loaded,0x47};
     const unsigned char opHasFlag[] = {0xd1,0x2c,Loaded,0x46,Own,1,0x48};
     const unsigned char opInFlag[] = {0x2c,Loaded,0xd1,0xb4,0x48};
+    const unsigned char bridge[] = {0xd1,0x2c,FirstSlot+Bridge-1,0xd2,0x46,Call,2,0x48};
+    const unsigned char payload[] = {0x2c,MethodName,0xd1,0x2c,Code,0xd2,0x55,2,0x48};
+    const unsigned char compute[] = {0xd0,0x66,Code,0xd1,0xa0,0x48};
+    const unsigned char throwValue[] = {0xd1,0x03};
+    const unsigned char storeValue[] = {0xd0,0xd1,0x61,Code,0x47};
     const unsigned char *code[] = {make,is,use,release,save,extract,bound,watch,note,retire,fail,activate,named,indirect,
         opInspect,opTyped,opGetLoaded,opGetDynamicInfo,opGetAppDescriptor,
         opGetIdentity,opGetVersionText,opGetNameText,opGetDescription,opGetCopyright,
-        opLoadInfo,opBoundLoad,opOverwrite,opHasFlag,opInFlag};
+        opLoadInfo,opBoundLoad,opOverwrite,opHasFlag,opInFlag,bridge,payload,compute,throwValue,storeValue};
     const size_t sizes[] = {sizeof(make),sizeof(is),sizeof(use),sizeof(release),
         sizeof(save),sizeof(extract),sizeof(bound),sizeof(watch),sizeof(note),sizeof(retire),sizeof(fail),
         sizeof(activate),sizeof(named),sizeof(indirect),
         sizeof(opInspect),sizeof(opTyped),sizeof(opGetLoaded),sizeof(opGetDynamicInfo),
         sizeof(opGetAppDescriptor),sizeof(opGetIdentity),sizeof(opGetVersionText),sizeof(opGetNameText),
         sizeof(opGetDescription),sizeof(opGetCopyright),sizeof(opLoadInfo),sizeof(opBoundLoad),
-        sizeof(opOverwrite),sizeof(opHasFlag),sizeof(opInFlag)};
+        sizeof(opOverwrite),sizeof(opHasFlag),sizeof(opInFlag),
+        sizeof(bridge),sizeof(payload),sizeof(compute),sizeof(throwValue),sizeof(storeValue)};
     for (unsigned char i = 1; i < End; ++i)
     {
-        body(abc, i, 3, arity[i]+1, 1, 1, code[i-1], sizes[i-1]);
+        body(abc, i, 4, arity[i]+1, 1, 1, code[i-1], sizes[i-1]);
     }
     return movie(abc, 0, false, version);
 }
+
+
+#include "fre_air_guest.inc"
 
 
 /* EN: Fetch the script value in the bound callback, without arguments.
@@ -165,11 +176,12 @@ void start(void *, const uint8_t *type, FREContext context, uint32_t *count, con
 {
     static const FRENamedFunction entries[] = {
         {reinterpret_cast<const uint8_t *>("read"), 0, read_slot},
-        {reinterpret_cast<const uint8_t *>("invalid"), 0, invalid_result}
+        {reinterpret_cast<const uint8_t *>("invalid"), 0, invalid_result},
+        {reinterpret_cast<const uint8_t *>("bridge"), 0, guest_bridge}
     };
     ++starts;
     token = context;
-    *count = 2;
+    *count = 3;
     *table = !type || !*type || !std::strcmp(reinterpret_cast<const char *>(type), "demo") ? entries : 0;
 }
 
@@ -371,6 +383,7 @@ bool exercise(FVM_Runtime *runtime, FVM_ExecutionMode mode, unsigned char versio
         CHECK(fvm_value_string(&key, "read") == FVM_OK);
         CHECK(run(root, Extract, target, saved) == FVM_OK && saved.type == FVM_VALUE_OBJECT);
         FVM_ObjectRootScope pin(owner, saved.object);
+        CHECK(guest_calls(root,target[0],saved.object));
         FVM_Value call[2];
         call[0] = saved;
         CHECK(fvm_value_string(call + 1, "read") == FVM_OK);

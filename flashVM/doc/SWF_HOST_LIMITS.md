@@ -1,5 +1,7 @@
 # FlashVM roadmap: limitations, access and evidence ledger
 
+**0.3129 · FRE.** A synchronous [AIR callback](FRECALLOBJECTMETHOD.md) requires an own ABC closure on a plain Object. General prototype dispatch and remote handles remain open.
+
 **0.3115 · Plain Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.md) can create own fields on an Object constructed by FRENewObject during this callback. Previously existing writable data remains replaceable on input objects.
 
 **0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md) supports readObject() and writeObject(value) on a private complete ByteArray with objectEncoding 3. No ActionScript serialization callbacks are invoked. Failed calls leave both cursor and data unchanged.

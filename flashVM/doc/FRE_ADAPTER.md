@@ -1,5 +1,7 @@
 # Passing an FRE function to FlashVM
 
+**0.3129 · FRE.** A synchronous [AIR callback](FRECALLOBJECTMETHOD.md) requires an own ABC closure on a plain Object. General prototype dispatch and remote handles remain open.
+
 **0.3128.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.md#vector) supports slice and concat for typed vectors plus push, unshift, pop, shift and reverse for numeric elements.
 
 **0.3127.** [FRENewObject](FRENEWOBJECT.md#vector) creates typed vectors. Read and write length and fixed through properties. When fixed is true, the length is protected and existing elements remain writable.

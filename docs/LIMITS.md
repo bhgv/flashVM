@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3129 · FRE.** A synchronous [AIR callback](../flashVM/doc/FRECALLOBJECTMETHOD.md) requires an own ABC closure on a plain Object. General prototype dispatch and remote handles remain open.
+
 **0.3128 · FRE.** [FRECallObjectMethod](../flashVM/doc/FRECALLOBJECTMETHOD.md#vector) accepts matching vector types for concat in AIR argument order. In-place sequence methods support int, uint and Number only. No user coercion or comparison callbacks run.
 
 **0.3127 · FRE.** [FRENewObject](../flashVM/doc/FRENEWOBJECT.md#vector) supports eight element types and seven nested forms. Callback limits bound dense storage. Guest-defined types, implicit argument conversions and nested BitmapData are unsupported.

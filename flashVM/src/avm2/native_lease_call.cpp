@@ -2,6 +2,7 @@
  * [GC:] EN: Pass verified AVM2 arguments through the existing native lease gate.
  * RU: Передавать проверенные аргументы AVM2 через существующий шлюз lease.
  */
+#include "../capi/fre_air_caller.hpp"
 #include "native_lease_call.hpp"
 #include "fre_status.hpp"
 #include "host_bindings.hpp"
@@ -10,6 +11,8 @@
 #include "../core/execution_work_scope.hpp"
 #include "flashvm/function.h"
 #include <climits>
+
+FVM_FRE_TLS fvm_fre::AirCaller *fvm_fre::AirCaller::current = 0; /* Per-thread caller / Вызывающий кадр потока. */
 
 namespace fvm_avm2
 {
@@ -70,8 +73,13 @@ FVM_Result invoke_native_lease(FVM_Context *context, FVM_Object *function,
      * receiver follows the existing C API's global-receiver convention.
      * RU: Общий вход C удерживает args/function/receiver и anchor, проверяет
      * результат. Null-получатель следует существующему правилу глобального. */
+    fvm_fre::AirCaller caller(air_call ? function : 0,work,available-(count+1)*sizeof(FVM_Value),depth);
     const FVM_Result status = fvm_function_invoke(context, function, self,
         static_cast<unsigned int>(count), args, &out);
+    if (caller.failure != FVM_OK)
+    {
+        return caller.failure;
+    }
     if (air_call && status == FVM_NOT_FOUND)
     {
         return raise_error(context, NativeArgumentError, "Unknown native function", 0);

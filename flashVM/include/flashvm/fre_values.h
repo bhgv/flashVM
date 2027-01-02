@@ -269,7 +269,15 @@ FVM_API FREResult FREGetObjectProperty(FREObject object, const uint8_t *property
 FVM_API FREResult FRESetObjectProperty(FREObject object, const uint8_t *propertyName,
     FREObject value, FREObject *thrownException);
 
-/* [GC:] EN: Call a native geometry, Vector, Date, ByteArray or BitmapData method on a
+/* [GC:] EN: During an AIR call a plain Object may expose an own ABC closure.
+ * Invoke it with the same execution quota. A thrown script value can be
+ * returned in thrownException with FRE_ACTIONSCRIPT_ERROR. Script writes
+ * survive failure. Return a null result token for undefined.
+ * RU: При вызове из AIR выполнить собственное замыкание ABC обычного Object
+ * с общим бюджетом. Брошенное скриптом значение можно получить через
+ * thrownException при FRE_ACTIONSCRIPT_ERROR. Записи скрипта сохраняются
+ * при отказе. Для undefined вернуть нулевой токен.
+ * EN: Call a native geometry, Vector, Date, ByteArray or BitmapData method on a
  * complete owner-local object. Exact UTF-8 methodName with NUL; argc/argv
  * are current callback tokens. No guest code or coercion. result is
  * optional. Geometry calls return a rooted object, Number, Boolean or null.

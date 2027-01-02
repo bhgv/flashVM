@@ -1,5 +1,7 @@
 # Роадмап FlashVM: журнал ограничений, доступа и доказательств
 
+**0.3129 · FRE.** Для синхронного [вызова из AIR](FRECALLOBJECTMETHOD.ru.md) нужно собственное поле обычного Object с замыканием ABC. Поиск в прототипах и удалённые токены пока не поддерживаются.
+
 **0.3115 · Обычный Object.** [FRESetObjectProperty](FRESETOBJECTPROPERTY.ru.md) создаёт собственные поля в Object, созданном FRENewObject в текущем вызове. У входных объектов сохраняется возможность заменить уже имеющееся записываемое поле.
 
 **0.3114 · ByteArray.** [FRECallObjectMethod](FRECALLOBJECTMETHOD.ru.md) поддерживает readObject() и writeObject(value) на полном локальном ByteArray с objectEncoding 3. При сериализации гостевые обработчики не запускаются. При отказе позиция и данные сохраняются.
