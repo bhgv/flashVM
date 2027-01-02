@@ -207,6 +207,73 @@ FVM_Result enter_register_read(FVM_JitInvocation *frame, unsigned int plan)
 {
     Invocation &state = *static_cast<Invocation *>(frame);
     const unsigned int first = plan % FVM_READ_PCS;
+    if (plan & FVM_READ_TYPED)
+    {
+        return RegisterLoopFrame::copy_typed(state, first);
+    }
     return plan & FVM_READ_EQUAL ? RegisterLoopFrame::read_index_equal(state, first) :
         RegisterLoopFrame::read(state, first, plan & ~(FVM_READ_PCS - 1U));
+}
+
+
+/* [GC:] EN: Test whether coercion of this value is callback-free. Class and
+ * reference checks only inspect the existing type and may reject the guard.
+ * RU: Проверить, выполняется ли приведение без обратных вызовов. Проверки
+ * классов и ссылок читают существующий тип и могут отклонить вход. */
+static bool direct_coercion(Type type, const FVM_Value &value)
+{
+    if (value.metatable)
+    {
+        return false;
+    }
+    switch (type)
+    {
+    case NumberType: case IntType: case UIntType:
+        return value.type == FVM_VALUE_NUMBER;
+    case BooleanType:
+        return value.type == FVM_VALUE_BOOLEAN;
+    case StringType:
+        return value.type == FVM_VALUE_STRING || value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED;
+    default:
+        return true;
+    }
+}
+
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+FVM_Result RegisterLoopFrame::typed_store(Invocation &state, size_t cast, FVM_Value value, bool load)
+{
+    const size_t work = load ? 3 : 2;
+    const Instruction &conversion = state.operations[cast];
+    const Type type = static_cast<Type>(conversion.index);
+    Activation &activation = state.activation;
+    if (!direct_interval(state, work) || !direct_coercion(type, value) ||
+        coerce_linked(activation.script_.movie, value, type, conversion.arguments) != FVM_OK)
+    {
+        return FVM_OK;
+    }
+    const FVM_Result status = activation.script_.work.step(work);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    const Instruction &store = state.operations[cast + 1];
+    if (state.diagnostic)
+    {
+        state.diagnostic->locate(store);
+    }
+    activation.store_local(store.index, value);
+    state.steps += work;
+    state.next = cast + 2;
+    ++state.context->execution_mode.stats.native_entries;
+    ++state.context->execution_mode.abc_register_regions;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+FVM_Result RegisterLoopFrame::copy_typed(Invocation &state, size_t first)
+{
+    state.next = first;
+    return typed_store(state, first + 1, state.activation.locals_[state.operations[first].index], true);
 }

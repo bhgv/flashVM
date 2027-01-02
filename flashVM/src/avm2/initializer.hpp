@@ -87,6 +87,7 @@ struct Method
     size_t result_class;   /* Authored class index or external type's Property index. */
     FVM_JitCode *native;   /* Owned original call-plan code, built on first legacy entry. */
     FVM_JitCode *register_native; /* Owned code with register entry gates, built independently. */
+    FVM_JitCode *register_stack_native; /* Owned loop-header plans keyed by live operand layout. */
     bool arguments_object; /* Materialize actual arguments and arguments.callee. */
     bool sets_dxns;        /* The method may change its default XML namespace. */
     bool rest;             /* Collect surplus actual arguments in a new local Array. */

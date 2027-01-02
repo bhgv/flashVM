@@ -28,6 +28,7 @@ FVM_AVM2Movie::~FVM_AVM2Movie()
     {
         delete methods[i].native;
         delete methods[i].register_native;
+        delete methods[i].register_stack_native;
     }
 }
 
@@ -325,9 +326,25 @@ FVM_Result select_native(FVM_AVM2Movie &movie, Method &method, const Instruction
 
 /* [GC:] EN: Execute or resume a single rooted invocation using its selected engine.
  * RU: Выполнить или продолжить один кадр с корнями в выбранном режиме. */
-FVM_Result run_body(Invocation &state, EntryPoint entry, FVM_Value &out)
+FVM_Result run_body(Invocation &state, EntryPoint entry, FVM_Value &out, bool stack_resume)
 {
     FVM_ExecutionStats &stats = state.context->execution_mode.stats;
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+    if (stack_resume)
+    {
+        const FVM_Result resumed = resume_register_stack(state);
+        if (resumed != FVM_OK)
+        {
+            if (state.diagnostic)
+            {
+                fvm_crash_failure(state.context, resumed);
+            }
+            return resumed;
+        }
+    }
+#else
+    (void)stack_resume;
+#endif
     if (!entry)
     {
         ++stats.interpreter_entries;
@@ -436,12 +453,13 @@ FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *a
             ++stats.fallbacks;
         }
     }
+    const bool stack_resume = resume && resume->at_header && resume->operand_count;
     if (!DebugFrame::enabled(context))
     {
-        return run_body(state, entry, out);
+        return run_body(state, entry, out, stack_resume);
     }
     DebugFrame diagnostic(context, script_.movie, method_, locals_.begin(), argc, argv, state.code);
     state.diagnostic = diagnostic.active() ? &diagnostic : 0;
-    return run_body(state, entry, out);
+    return run_body(state, entry, out, stack_resume);
 }
 }

@@ -100,6 +100,16 @@ struct RegisterLoopFrame
      * геттер потратил бюджет или включил отладчик, возобновить с записи. */
     static FVM_Result read(Invocation &state, size_t first, unsigned int flags);
 
+    /* [GC:] EN: Admit and commit a typed copy from a local or a completed call.
+     * On a guard miss, resume before the first unexecuted instruction.
+     * RU: Проверить и записать типизированную копию локальной или результата.
+     * При отказе продолжить с первой неисполненной команды. */
+    static FVM_Result typed_store(Invocation &state, size_t cast, FVM_Value value, bool load);
+
+    /* [GC:] EN: Copy the rooted local at first through its verified coercion.
+     * RU: Скопировать удерживаемый локальный слот first через проверенное приведение. */
+    static FVM_Result copy_typed(Invocation &state, size_t first);
+
     /* [GC:] EN: Read an indexed value and publish its alias and comparison.
      * Resume after the read or its store when the longer passage cannot run.
      * RU: Прочитать значение по индексу и записать копию и сравнение.
@@ -200,6 +210,10 @@ struct RegisterLoopFrame
      * RU: Восстановить активный кадр AVM2 перед опросом и продолжением его цикла. */
     static FVM_Result resume_nested(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                                     const double *words, size_t index);
+
+    /* [GC:] EN: Resume a loop using the active frame's rooted operand stack.
+     * RU: Продолжить цикл со стеком операндов активного кадра под корнями. */
+    static FVM_Result resume_stack(Invocation &state);
 
     /* [GC:] EN: Initialize cells and check inputs. On refresh, reload only
      * container views and fields invalidated by a host checkpoint.
@@ -394,6 +408,7 @@ static unsigned long register_work_left(const FVM_Context &context)
 #include "register_direct_runtime.inc"
 #include "register_invoke_runtime.inc"
 #include "register_receiver_runtime.inc"
+#include "register_stack_runtime.inc"
 
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */

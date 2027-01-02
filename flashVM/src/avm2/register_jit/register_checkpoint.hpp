@@ -7,6 +7,8 @@
 
 #include "register_loop.hpp"
 #define FVM_AVM2_REGISTER_POLL_WORK 4096UL /* Guest-work scheduling quantum for an observed native loop. */
+#define FVM_AVM2_REGISTER_STACK_LIMIT 8U /* Largest live stack accepted by a resumed loop. */
+#define FVM_AVM2_REGISTER_STACK_PLANS 4U /* Successful and rejected stack layouts retained per method. */
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 
 namespace fvm_avm2
@@ -16,6 +18,13 @@ namespace fvm_avm2
 /* EN: Check whether this verified region can execute without skipping an active stop.
  * RU: Проверить, допускает ли проверенный участок исполнение без пропуска активной остановки. */
 bool register_slice_allowed(const Invocation &state, const RegisterLoopHeader &header, size_t first);
+
+
+/* [GC:] EN: Try a bounded loop passage over the restored operands in state.
+ * A miss leaves the current ABC frame ready for ordinary dispatch.
+ * RU: Попробовать ограниченный проход по восстановленным операндам state.
+ * При отказе текущий кадр ABC готов к штатному исполнению. */
+FVM_Result resume_register_stack(Invocation &state);
 
 
 /* [GC:] EN: Admit a leaf that preserves the copied reference graph. Return

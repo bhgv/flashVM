@@ -97,11 +97,12 @@ struct RegisterInstruction
     double literal;
 };
 
-/* EN: Source of a transferred cell. Only locals and fields can be written back.
- * RU: Источник переносимой ячейки. Запись разрешена лишь в локальные слоты и поля. */
+/* EN: Source of a transferred cell. Only visible frame slots and fields are published.
+ * RU: Источник переносимой ячейки. Публикуются только видимые слоты кадра и поля. */
 enum RegisterSource
 {
     LocalSource,      /* Ordinary local or the final stack output. */
+    StackSource,      /* Existing Number operand on a restored stack. */
     InlineSource,     /* Numeric local shared by the paths of an inlined frame. */
     InlineReceiverSource, /* [GC:] Root ordinal shared by mutually exclusive inline return paths. */
     NestedSource,     /* Private transfer cell for a materialized callee. */

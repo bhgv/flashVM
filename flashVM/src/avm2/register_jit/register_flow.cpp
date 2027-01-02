@@ -318,7 +318,7 @@ bool lower_stored_predicate(RegisterLowering &state, const Instruction *code, Op
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
-                          bool branch, RegisterCondition &condition, Opcode terminal, size_t step)
+                          bool branch, RegisterCondition &condition, Opcode terminal, size_t step, bool preserve_stack)
 {
     condition.left = condition.right = NoRegisterValue;
     size_t limit = end;
@@ -375,7 +375,7 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
         pc += consumed ? consumed : 1;
     }
     state.suspend_call = NoRegisterValue;
-    return branch ? take_register_branch(state, condition) :
+    return branch ? take_register_branch(state, condition, preserve_stack) :
         terminal == Nop ? state.stack.empty() : lower_register_return(state, terminal);
 }
 

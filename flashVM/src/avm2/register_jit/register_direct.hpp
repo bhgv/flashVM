@@ -211,6 +211,25 @@ FVM_Result enter_register_test(FVM_JitInvocation *frame, unsigned int plan);
 FVM_Result enter_register_read(FVM_JitInvocation *frame, unsigned int plan);
 
 
+/* EN: Match an admitted coercion followed by a local store with a remaining continuation.
+ * RU: Найти допустимое приведение перед записью локальной и последующим продолжением. */
+inline bool register_typed_store(const Instruction *code, size_t pc, size_t end)
+{
+    if (pc + 2 >= end || code[pc].opcode != Coerce || code[pc + 1].opcode != SetLocal)
+    {
+        return false;
+    }
+    switch (code[pc].index)
+    {
+    case AnyType: case ObjectType: case ClassInstanceType: case ClassType: case ArrayType: case FunctionType:
+    case NumberType: case IntType: case UIntType: case BooleanType: case StringType:
+        return true;
+    default:
+        return false;
+    }
+}
+
+
 /* [GC:] EN: Execute the transfer run encoded in span on the calling frame.
  * RU: Выполнить серию пересылок из span на текущем кадре frame. */
 FVM_Result enter_register_moves(FVM_JitInvocation *frame, unsigned int span);

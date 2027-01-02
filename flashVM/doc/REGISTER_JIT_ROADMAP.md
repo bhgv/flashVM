@@ -13,13 +13,13 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3185
+## Remaining work after v0.3190
 
 1. Extend combined arithmetic and calls to dynamic accesses with more general
-   control flow. Extend resumable chains to wrappers with several guest calls
-   and to changing reference operands at joins. Resume in native code with
-   live operands on the loop stack. Pass Number values in registers through
-   more typed calls and measure native coverage of dynamic tab lookups.
+   control flow. Extend machine resumption with live stack operands to
+   multi-block loops and changing reference sources. Pass Number values
+   in registers through more typed calls and cover dynamic argument and
+   receiver expressions used by the tab workload.
 2. Finish the common dispatcher exit route. Reuse the IR, allocator and
    leaf contract. Specify live reference maps before admitting mutable
    references held only in machine registers.
@@ -2411,6 +2411,33 @@ A separate instrumented AS3 tabs replay recorded 36,478 accepted traces
 covering 187,031 ABC instructions over 128 warm switches. The tab replay
 did not use the deep inline exits. The three-frame fixture exercises them
 with collection, cancellation and exact work cutoffs.
+
+### v0.3190 · Re-enter x64 loops with live stack operands
+
+A restored activation can enter a register loop directly at its conditional
+back-edge destination. The entry validates up to eight live stack slots.
+Numbers become read-write transfer cells and reference operands borrow the
+unchanged receiver in local zero. Each method caches up to four layouts
+or rejected attempts. A linear body executes in passages of up to 4096
+guest instructions, publishes its locals, fields and Number operands,
+and polls before the next passage. A failed guard resumes ordinary ABC
+from the published frame.
+
+Acyclic inline wrappers with several potential guest calls split into
+blocks at each call's successor. A suspension restores only the active
+call. A completed call's effects and result remain available at the next
+checkpoint. The compiler verifies that the caller roots used by the
+reconstructed frames remain invariant.
+
+The x64 call plan can move a dynamic return or property result through a
+checked coercion directly into a local. When the coercion may run guest
+code, rejects the type, or needs a poll, the result is rooted on the stack
+and dispatch resumes at the original coercion. Local copies with a checked
+coercion use the same path.
+[Stack compiler](../src/avm2/register_jit/register_stack_compile.inc) ·
+[Stack dispatcher](../src/avm2/register_jit/register_stack_runtime.inc) ·
+[Resumption tests](../tests/avm2_register_live_stack.inc) ·
+[Typed store tests](../tests/avm2_register_typed_store.inc)
 
 ## 2. Establish the shared porting contract
 

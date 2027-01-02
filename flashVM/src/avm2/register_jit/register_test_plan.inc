@@ -110,6 +110,11 @@ static bool plan_local_read(const Instruction *code, size_t first, size_t length
     {
         return false;
     }
+    if (register_typed_store(code, first + 1, length))
+    {
+        site = RegisterDirectSite(first, 0, first + 3, 0, FVM_READ_LOCAL | FVM_READ_TYPED);
+        return true;
+    }
     const bool indexed = code[first + 1].opcode == GetLocal && code[first + 2].opcode == GetPublicLate;
     const size_t store = first + (indexed ? 3 : 2);
     if ((!indexed && code[first + 1].opcode != GetProperty) || store + 1 >= length || code[store].opcode != SetLocal)

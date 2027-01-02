@@ -4,6 +4,7 @@
  */
 #include "register_lowering.hpp"
 #include "register_budget.hpp"
+#include "register_checkpoint.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "../class_layout.hpp"
 #include "../core_members.hpp"
@@ -145,8 +146,19 @@ bool take_register_branch(RegisterLowering &state, RegisterCondition &condition,
 }
 
 
-/* EN: Keep every guarded receiver invariant across the entire graph.
- * RU: Сохранять неизменными всех проверенных получателей графа. */
+/* [GC:] EN: Check that the root used at a transfer still names its original
+ * value after publishing the machine caller's locals.
+ * RU: Убедиться, что корень переноса хранит исходное значение после
+ * публикации локальных слотов машинного вызывающего кадра. */
+static bool original_register_root(const RegisterLowering &state, size_t root)
+{
+    const size_t home = state.by_local[root];
+    return home == NoRegisterValue || !state.loop.homes[home].written;
+}
+
+
+/* [GC:] EN: Keep guarded receivers and the roots of materialized frames invariant across the graph.
+ * RU: Сохранять проверенных получателей и корни восстанавливаемых кадров на всём графе. */
 bool stable_register_inputs(const RegisterLowering &state)
 {
     const RegisterLoop &loop = state.loop;
@@ -154,8 +166,26 @@ bool stable_register_inputs(const RegisterLowering &state)
     {
         const size_t receiver = i < loop.fields.size() ? loop.fields[i].receiver :
             loop.calls[i - loop.fields.size()].receiver;
-        const size_t home = state.by_local[receiver];
-        if (home != NoRegisterValue && loop.homes[home].written)
+        if (!original_register_root(state, receiver))
+        {
+            return false;
+        }
+    }
+    for (size_t i = 0; i < loop.nested_locals.size(); ++i)
+    {
+        const RegisterNestedValue &value = loop.nested_locals[i];
+        if (value.selector)
+        {
+            const fvm_detail::vector<size_t> &roots = state.receiver_choices.find(value.root)->second;
+            for (size_t j = 0; j < roots.size(); ++j)
+            {
+                if (!original_register_root(state, roots[j]))
+                {
+                    return false;
+                }
+            }
+        }
+        else if (!value.cell && value.root != NoRegisterValue && !original_register_root(state, value.root))
         {
             return false;
         }
@@ -259,7 +289,7 @@ void assign_word_homes(RegisterLoop &loop)
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         RegisterHome &home = loop.homes[i];
-        home.word = home.written && home.source != DirectFieldSource;
+        home.word = home.written && home.source != DirectFieldSource && home.source != StackSource;
         word_input[i] = home.source == LocalSource && home.slot != NoRegisterValue &&
             count_inputs.find(home.slot) != count_inputs.end();
     }
@@ -322,6 +352,8 @@ void register_publications(const RegisterLoop &loop, fvm_detail::vector<Register
 #include "register_region_emit.inc"
 
 #include "register_loop_selection.inc"
+
+#include "register_stack_compile.inc"
 
 }
 #endif

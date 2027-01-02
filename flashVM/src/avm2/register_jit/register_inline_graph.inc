@@ -7,7 +7,7 @@
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t start,
-                        const fvm_detail::vector<RegisterOperand> &operands, bool discard, bool wrapper,
+                        const fvm_detail::vector<RegisterOperand> &operands, bool discard, size_t wrapper_calls,
                         RegisterOperand &result)
 {
     RegisterLoop &loop = state.loop;
@@ -15,7 +15,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
     fvm_detail::vector<size_t> labels(limit - start + 1);
     std::fill(labels.begin(), labels.end(), NoRegisterValue);
     fvm_detail::vector<size_t> starts;
-    if (!leaders(code, start, limit, labels, starts))
+    if (!leaders(code, start, limit, labels, starts, wrapper_calls > 1))
     {
         return false;
     }
@@ -30,8 +30,9 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
     }
     loop.binary64 = true;
     fvm_detail::vector<InlineLocalUse> uses(state.frame->locals.size());
-    wrapper = wrapper && cycles.empty();
+    const bool wrapper = wrapper_calls && cycles.empty();
     const bool resumable = wrapper || needs_nested_exit(state, start, starts, cycles);
+    const bool preserve_stack = resumable || !cycles.empty();
     seed_homes(state, code, start, loop.bounded_calls || !cycles.empty(), uses);
     if (resumable && uses[0].writes)
     {
@@ -50,7 +51,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
     {
         blocks[i].label = loop.inline_labels++;
     }
-    if (!merge(state, blocks[0], resumable) || !join_inline_stack(state, blocks[0], resumable))
+    if (!merge(state, blocks[0], resumable) || !join_inline_stack(state, blocks[0], preserve_stack))
     {
         return false;
     }
@@ -155,13 +156,13 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
             returned = true;
         }
         else if (block.taken >= count ||
-                 (conditional && (block.next >= count || !take_register_branch(state, condition, resumable))) ||
+                 (conditional && (block.next >= count || !take_register_branch(state, condition, preserve_stack))) ||
                  !(repeat ? repeat_locals(state, blocks[block.taken]) : merge(state, blocks[block.taken], resumable)) ||
-                 !join_inline_stack(state, blocks[block.taken], resumable) ||
+                 !join_inline_stack(state, blocks[block.taken], preserve_stack) ||
                  (cycle && cycle->range.top_tested && i + 1 == cycle->header &&
-                  (!merge(state, blocks[cycle->header], resumable) || !join_inline_stack(state, blocks[cycle->header], resumable))) ||
+                  (!merge(state, blocks[cycle->header], resumable) || !join_inline_stack(state, blocks[cycle->header], preserve_stack))) ||
                  (conditional && block.taken != block.next &&
-                  (!merge(state, blocks[block.next], resumable) || !join_inline_stack(state, blocks[block.next], resumable))))
+                  (!merge(state, blocks[block.next], resumable) || !join_inline_stack(state, blocks[block.next], preserve_stack))))
         {
             return false;
         }

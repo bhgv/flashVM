@@ -24,6 +24,7 @@
 #define FVM_INVOKE_RECEIVER 0x02000000U /* Two operations share a computed operand. */
 #define FVM_INVOKE_SOURCE_SPAN 0x01000000U /* The receiver producer also borrows its arguments. */
 #define FVM_INVOKE_PREFIX 0x00800000U /* Local transfers are included before the call's loads. */
+#define FVM_INVOKE_TYPED 0x00400000U  /* A guarded coercion and local store consume the call result. */
 #define FVM_INVOKE_SCRATCH 8U        /* Larger scattered lists use ordinary operand loads. */
 
 #define FVM_CHAIN_SCATTERED 0U    /* Arguments copied from scattered locals or literals. */
@@ -35,6 +36,7 @@
 #define FVM_READ_PCS 65536U         /* Low 16 bits hold a verified PC, the rest hold flags. */
 #define FVM_READ_COPY 0x20000000U  /* A second store consumes the same result. */
 #define FVM_READ_EQUAL 0x08000000U /* Compare the indexed result with a local and store the Boolean. */
+#define FVM_READ_TYPED 0x04000000U /* Coerce a copied local before overwriting its destination. */
 
 #define FVM_TEST_EQUAL 1U   /* Compare two rooted locals and save the Boolean. */
 #define FVM_TEST_NOT 2U     /* Invert the decision before the branch. */

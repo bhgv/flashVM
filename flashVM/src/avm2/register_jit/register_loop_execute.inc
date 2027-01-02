@@ -118,7 +118,8 @@ bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, con
             continue;
         }
         const bool field = home.source == FieldSource || home.source == DirectFieldSource;
-        const FVM_Value &value = field ? *fields[home.slot].value : locals[home.slot];
+        const FVM_Value &value = field ? *fields[home.slot].value :
+            home.source == StackSource ? stack[home.slot] : locals[home.slot];
         if (home.source == LengthSource)
         {
             size_t bytes, units;
@@ -270,6 +271,10 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         else if (home.source == FieldSource)
         {
             *fields[home.slot].value = value;
+        }
+        else if (home.source == StackSource)
+        {
+            stack.set(home.slot, value);
         }
         else
         {

@@ -75,7 +75,7 @@ struct InlineBlock
 /* EN: Mark block boundaries and reject external and computed branches.
  * RU: Найти границы блоков и отклонить внешние и вычисляемые переходы. */
 bool leaders(const Instruction *code, size_t first, size_t limit,
-             fvm_detail::vector<size_t> &labels, fvm_detail::vector<size_t> &starts)
+             fvm_detail::vector<size_t> &labels, fvm_detail::vector<size_t> &starts, bool split_calls)
 {
     labels[0] = 0;
     for (size_t i = first; i < limit; ++i)
@@ -94,7 +94,7 @@ bool leaders(const Instruction *code, size_t first, size_t limit,
             labels[ins.index - first] = 0;
             labels[i + 1 - first] = 0;
         }
-        else if (ins.opcode == ReturnValue || ins.opcode == ReturnVoid)
+        else if (ins.opcode == ReturnValue || ins.opcode == ReturnVoid || (split_calls && register_wrapper_call(ins.opcode)))
         {
             labels[i + 1 - first] = 0;
         }
@@ -115,9 +115,9 @@ bool leaders(const Instruction *code, size_t first, size_t limit,
  * homes. A carried reference must keep the same rooted identity on every edge.
  * RU: Слить входной стек block и записать числа в общие ячейки. Каждый
  * переносимый ссылочный операнд сохраняет один удерживаемый источник. */
-bool join_inline_stack(RegisterLowering &state, InlineBlock &block, bool resumable)
+bool join_inline_stack(RegisterLowering &state, InlineBlock &block, bool preserve_stack)
 {
-    if (!resumable)
+    if (!preserve_stack)
     {
         return state.stack.empty();
     }

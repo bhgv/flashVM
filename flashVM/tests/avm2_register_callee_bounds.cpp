@@ -31,6 +31,7 @@ namespace
 #include "avm2_register_selected_receivers.inc"
 #include "avm2_register_selected_classes.inc"
 #include "avm2_register_nested_suspend.inc"
+#include "avm2_register_live_stack.inc"
 #include "avm2_register_field_exits.inc"
 #include "avm2_register_sliced_indices.inc"
 #include "avm2_register_sliced_words.inc"
@@ -109,6 +110,7 @@ FVM_Result install_source_probe(FVM_Context *context, void *)
 #include "avm2_register_resume_paths.inc"
 #include "avm2_register_receivers.inc"
 #include "avm2_register_move_trace.inc"
+#include "avm2_register_typed_store.inc"
 
 
 /* EN: Inspect the frame between two dependent assignments and before the
@@ -345,11 +347,15 @@ int main(int argc, char **argv)
     {
         return verify_nested_suspend(true) && verify_nested_value(true) && verify_nested_wrapper(true) &&
             verify_nested_live_stack(true) && verify_nested_live_stack(true, true) &&
-            verify_nested_live_stack(true, true, true) ? 0 : 1;
+            verify_nested_live_stack(true, true, true) && verify_nested_live_stack(true, true, true, true) ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--require-register-move-trace") == 0)
     {
         return verify_move_trace(true) ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--require-register-typed-store") == 0)
+    {
+        return verify_typed_store(true) ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-nested-suspend") == 0)
     {
@@ -383,7 +389,8 @@ int main(int argc, char **argv)
         !verify_sliced_callees(require) || !verify_selected_receivers(require) || !verify_selected_classes(require) ||
         !verify_call_passage_split(require) || !verify_nested_suspend(require) || !verify_nested_value(require) ||
         !verify_nested_wrapper(require) || !verify_nested_live_stack(require) || !verify_nested_live_stack(require, true) ||
-        !verify_nested_live_stack(require, true, true) || !verify_move_trace(require) ||
+        !verify_nested_live_stack(require, true, true) || !verify_nested_live_stack(require, true, true, true) ||
+        !verify_move_trace(require) || !verify_typed_store(require) ||
         !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
         !verify_forward_calls(DependentPens, 7, false, "2", require) ||

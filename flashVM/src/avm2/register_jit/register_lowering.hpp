@@ -289,8 +289,16 @@ void register_inline_receiver_guard(RegisterLoop &loop, size_t selector, size_t 
 /* EN: Translate an inlined method with bounded control flow and merge its returns.
  * RU: Перевести встроенный метод с ограниченным потоком и объединить его возвраты. */
 bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t start,
-                        const fvm_detail::vector<RegisterOperand> &operands, bool discard, bool wrapper,
+                        const fvm_detail::vector<RegisterOperand> &operands, bool discard, size_t wrapper_calls,
                         RegisterOperand &result);
+
+
+/* EN: Identify operations that can enter another guest method inside a wrapper.
+ * RU: Выделить операции обёртки, способные войти в другой гостевой метод. */
+inline bool register_wrapper_call(Opcode opcode)
+{
+    return opcode == CallPropVoid || opcode == CallProperty || opcode == GetProperty;
+}
 
 
 /* EN: Lower one ordinary statement or arithmetic instruction inside a loop.
@@ -303,7 +311,17 @@ bool lower_register_operation(RegisterLowering &state, const Instruction &ins);
  * задан. Снять операнды перехода или заключительного возврата по запросу. */
 bool lower_register_block(RegisterLowering &state, const Instruction *operations, size_t first, size_t end,
                           bool branch, RegisterCondition &condition, Opcode terminal = Nop,
-                          size_t step = NoRegisterValue);
+                          size_t step = NoRegisterValue, bool preserve_stack = false);
+
+
+/* [GC:] EN: Compile a loop at first over depth existing operands. A set bit
+ * in aliases borrows rooted local zero and a clear bit consumes a Number.
+ * Emit a child owned by parent, within code_left, or leave parent unchanged.
+ * RU: Собрать цикл first с depth готовыми операндами. Бит aliases обозначает
+ * ссылку из корня 0, сброшенный бит обозначает число. Выпустить дочерний код
+ * в parent в пределах code_left либо оставить parent без изменений. */
+void compile_register_stack(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
+                            FVM_JitCode &parent, size_t first, size_t depth, unsigned int aliases, size_t code_left);
 
 
 /* EN: Lower a numeric or bare return into the current method's result cell.

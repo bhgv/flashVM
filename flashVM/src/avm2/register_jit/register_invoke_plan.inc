@@ -241,7 +241,13 @@ static void fill_invoke_gaps(const FVM_AVM2Movie &movie, const Method &method, F
                 }
                 const Instruction &sink = code[pc + 1];
                 const size_t returned = end == length && op != GetPublicLate ? call_return_pc(code, pc + 1, length) : 0;
-                if (sink.opcode == SetLocal || sink.opcode == Pop || returned ||
+                if (register_typed_store(code, pc + 1, end))
+                {
+                    site.branch = pc + 1;
+                    site.exit = pc + 3;
+                    site.leaf |= FVM_INVOKE_TYPED;
+                }
+                else if (sink.opcode == SetLocal || sink.opcode == Pop || returned ||
                     ((sink.opcode == IfTrue || sink.opcode == IfFalse) && sink.index > pc + 1 && sink.index < length))
                 {
                     site.branch = pc + 1;
