@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3132.** Try [shore-crab.smd](../ide/as3/models/README.md) with shore-crab-motions.x or jumping-spider-rigged.glb with its own clips. Each Clip+ selection collects before parsing and again after the temporary parser arrays go out of scope. Normal playback and pause do not force a collection.
+
 **0.3131 · IDE.** The [DirectX X reader](../ide/tutorials/viewer-motion.md) accepts synchronized rigid matrices on an existing rig. No X geometry, binary X or compressed X.
 
 **0.3130 · FRE.** [AVM2 errors](../flashVM/doc/FREGETOBJECTPROPERTY.md) expose three read-only fields to native code. Script subclasses and remote handles are outside this profile.

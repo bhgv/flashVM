@@ -1,5 +1,7 @@
 # Shared file dialog
 
+**0.3132.** The [paired test](../tests/check_viewer_motion.py) accepts `--switches 1..50` for repeated selections on one model. Try `--sample shore-crab --format x --cycle-external --switches 3 --rounds 2` or `--sample jumping-spider --gltf --embedded --switches 4 --mode no-jit`. Each interval must show three or more viewport changes. The test measures visible changes, without certifying a hardware frame rate.
+
 **0.3131 · [DirectX X](../tutorials/viewer-motion.md).** Choose Motion and open cow-motions.x on cow.smd. Test both sets with `--sample cow --format x --cycle-external --rounds 2`.
 
 **0.3123 · [IQE](../tutorials/viewer-motion.md).** For the paired viewer test use `--sample cow --format iqe --cycle-external`.

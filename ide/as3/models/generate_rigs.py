@@ -11,6 +11,7 @@ from flight_rigs import generate_flight
 from marine_rigs import generate_marine
 from reef_rigs import generate_reef
 from arthropods import generate_arthropods
+from shore_rigs import generate_shore
 from human_rig import generate as human
 from rig_assets import human_clips
 from generate import BONES
@@ -34,6 +35,7 @@ def main():
     generate_marine(args.output)
     generate_reef(args.output)
     generate_arthropods(args.output)
+    generate_shore(args.output)
     generate_flight(args.output)
     human(args.output)
     if args.high:

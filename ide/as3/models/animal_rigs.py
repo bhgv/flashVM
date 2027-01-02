@@ -11,25 +11,38 @@ from rig_assets import weights, write_x, write_iqe, write_smd, write_bvh, write_
 
 
 # EN/RU: Cube corners and a consistent six-tetrahedron partition / Углы куба и разбиение.
+BLEND = .065  # EN/RU: Limb blend radius / Радиус сглаживания соединений.
 CORNERS = tuple(product((0,1), repeat=3))
 TETS = ((0,1,3,7),(0,3,2,7),(0,2,6,7),(0,6,4,7),(0,4,5,7),(0,5,1,7))
 
 
 # EN: Smooth minimum of signed distances a and b. Blend radius k joins limbs to body.
 # RU: Сглаженный минимум расстояний a и b; радиус k соединяет конечности с туловищем.
-def union(a, b, k=.065):
+def union(a, b, k=BLEND):
     h = max(0, k-abs(a-b))/k
     return min(a,b)-h*h*k*.25
 
 
-# EN: Convert an ellipsoid list into a continuous distance field sampled at p.
-# RU: Преобразовать список эллипсоидов в непрерывное поле расстояний в p.
-def field(parts,p):
-    x,y,z = p
+# EN: Cache normalized squared coordinates separately on each axis. A column
+# combines x and y once. The original component order matters for smooth union.
+# RU: Кэшировать квадраты нормированных координат отдельно по каждой оси.
+# В столбце сложить X и Y один раз. Сохранить порядок сглаживания деталей.
+def grid_axes(parts,lo,size,step):
+    return [([[((lo[i]+j*step-center[i])/radii[i])**2 for j in range(size[i]+1)]
+              for i in range(3)],min(radii)) for center,radii in parts]
+
+
+# EN: Evaluate a column at height z. Outside the blend radius the smooth
+# minimum is exactly the smaller value, with no interpolation needed.
+# RU: Вычислить поле столбца на высоте z. Вне радиуса сглаживания результат
+# точно совпадает с меньшим значением, интерполяция не требуется.
+def field(column,z):
     result = 5.0
-    for (cx,cy,cz),(rx,ry,rz) in parts:
-        d = math.sqrt(((x-cx)/rx)**2+((y-cy)/ry)**2+((z-cz)/rz)**2)-1
-        result = union(result,d*min(rx,ry,rz))
+    for xy,heights,radius in column:
+        d = (math.sqrt(xy+heights[z])-1)*radius
+        if d-result >= BLEND:
+            continue
+        result = d if result-d >= BLEND else union(result,d)
     return result
 
 
@@ -41,6 +54,8 @@ def surface(parts, step):
     lo = [min(c[i]-r[i] for c,r in parts)-step*3 for i in range(3)]
     hi = [max(c[i]+r[i] for c,r in parts)+step*3 for i in range(3)]
     size = [math.ceil((hi[i]-lo[i])/step) for i in range(3)]
+    axes = grid_axes(parts,lo,size,step)
+    columns = {}
     nodes = {}
     points, faces, edges = [], [], {}
 
@@ -49,7 +64,10 @@ def surface(parts, step):
     def sample(key):
         if key not in nodes:
             p = tuple(lo[i]+key[i]*step for i in range(3))
-            nodes[key] = (p,field(parts,p))
+            x,y,z = key
+            if (x,y) not in columns:
+                columns[x,y] = [(a[0][x]+a[1][y],a[2],r) for a,r in axes]
+            nodes[key] = (p,field(columns[x,y],z))
         return nodes[key]
 
     # EN: Return shared edge vertex index between opposite signs at a,b.
@@ -75,6 +93,8 @@ def surface(parts, step):
             faces.append(ids)
 
     for x,y,z in product(*(range(n) for n in size)):
+        if y == 0 and z == 0:
+            columns.clear()
         keys = [(x+dx,y+dy,z+dz) for dx,dy,dz in CORNERS]
         inside = [sample(k)[1] < 0 for k in keys]
         if all(inside) or not any(inside):

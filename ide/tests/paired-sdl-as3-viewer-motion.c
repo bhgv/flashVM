@@ -162,6 +162,7 @@ static void motion(SDL_Renderer *renderer)
     static int step, saw_loading, repeated;
     static unsigned int round; /* EN/RU: Finished model load cycles / завершённые загрузки. */
     const char *limit = getenv("FVM_TEST_ASSET_ROUNDS");
+    const char *next = getenv("FVM_TEST_ASSET_NEXT"); /* EN/RU: Clip changes / Смены клипа. */
     const char *alternate = getenv("FVM_TEST_ASSET_ALTERNATE");
     const char *model = getenv("FVM_TEST_ASSET_MODEL");
     static unsigned long prior;
@@ -244,9 +245,13 @@ static void motion(SDL_Renderer *renderer)
     case 8:
         /* EN: Use Clip+ for a snapshot or reopen the clip file to test a fresh VFS read.
          * RU: «Клип+» берёт снимок. Повторный выбор проверяет чтение из VFS. */
-        if (!repeated && getenv("FVM_TEST_ASSET_NEXT"))
+        if (repeated)
         {
-            repeated = 1;
+            puts("PASS next clip playback");
+        }
+        if (next && (unsigned int)repeated < strtoul(next,NULL,10) && repeated < 50)
+        {
+            ++repeated;
             changes = 0;
             if (embedded || getenv("FVM_TEST_ASSET_CYCLE"))
             {

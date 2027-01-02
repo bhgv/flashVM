@@ -1,5 +1,16 @@
 # 3D test assets and independent motion examples
 
+## 0.3132 · Shore crab and jumping spider
+
+The [generator](shore_rigs.py) builds two original models. Each has a continuous weighted mesh, eight two-segment legs and two 49-key clips at 24 Hz, including the loop seam. Their alternating support groups follow authored keyframes. There is no foot contact solver.
+
+| Model | Triangles | Joints | Actions |
+| --- | ---: | ---: | --- |
+| shore-crab | 30,924 | 25 | Sidestep, raise and close pincers, tilt eye stalks |
+| jumping-spider | 26,572 | 20 | Walk, lift the front legs, turn the head and wave the palps |
+
+Run `python3 ide/as3/models/generate_rigs.py build/models`. Open shore-crab.smd and attach shore-crab-motions.x, or open jumping-spider-rigged.gltf and use Play. Clip+ switches between walk and defend. GLB and glTF embed linear walking keys and cubic defence keys. [Tests](../../tests/check_rig_assets.py) check closed surfaces, mirrored joints, skin weights and independent motion records. The surface sampler caches axis distances and skips smoothing outside the blend radius.
+
 **0.3131 · [DirectX X](../../tutorials/viewer-motion.md).** The generator also writes Y-up DirectX matrix animations. Use the individual *-walk.x or *-swim.x files, or the two sets in *-motions.x. The [test](../../tests/check_rig_assets.py) compares every matrix against the IQE translation and transformed basis vectors.
 
 ## 0.3124 · Arthropods

@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3132 · IDE.** [Shore crab and jumping spider](../../ide/as3/models/README.md). Two eight-legged rigs add walking and defence clips. The viewer now collects temporary data before and after decoding a cached animation.
+
 **0.3131 · IDE.** [DirectX X motion files](../../ide/tutorials/viewer-motion.md). Play rigid matrix keys from text AnimationSets on an existing rig. Select another clip from the same file with Clip+.
 
 **0.3130 · R55.** [Structured AVM2 exceptions](FREGETOBJECTPROPERTY.md). Inspect a thrown Error inside an extension. Construct built-in error objects with a counted UTF-8 message and a signed 32-bit code.

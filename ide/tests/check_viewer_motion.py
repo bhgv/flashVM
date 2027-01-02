@@ -19,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("disvm","player","movie","font"):
         parser.add_argument("--"+name,type=lambda s:Path(s).resolve(),required=True)
-    parser.add_argument("--sample",choices=("woman","cow","scorpion","stag-beetle","snowy-owl","flying-fox","orca","hammerhead","manta-ray","hawksbill","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
+    parser.add_argument("--sample",choices=("woman","cow","scorpion","stag-beetle","shore-crab","jumping-spider","snowy-owl","flying-fox","orca","hammerhead","manta-ray","hawksbill","red-fox","hare","basset-hound","vietnamese-pot-bellied-pig","woman-detailed","woman-high"),
                         default="woman")
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--gltf",action="store_true",help="Use a self-contained glTF model in JSON form")
@@ -39,6 +39,8 @@ def main():
     parser.add_argument("--metrics",type=lambda s:Path(s).resolve(),help="Optional observed load and frame count")
     parser.add_argument("--pad-bytes",type=int,default=0,
                         help="Prefix the input with one hash comment of this many bytes")
+    parser.add_argument("--switches",type=int,
+                        help="Additional clip selections per model with --embedded, --cycle-external or --next-glb")
     parser.add_argument("--rounds",type=int,default=1,
                         help="Reload the mesh and play again in one viewer, 1..50")
     parser.add_argument("--alternate",action="store_true",
@@ -61,17 +63,23 @@ def main():
         if not (args.glb or args.gltf) or args.clip:
             parser.error("--embedded requires --glb or --gltf and no external clip")
         args.format = "gltf" if args.gltf else "glb"
+        if args.switches is not None:
+            args.next_glb = True
     if args.cycle_external:
         if args.glb or args.gltf or args.format not in ("glb","gltf","x","iqe") or args.embedded:
             parser.error("--cycle-external requires an SMD model and --format glb, gltf, x or iqe")
         args.next_glb = True
     if args.next_glb and args.format not in ("glb","gltf","x","iqe"):
         parser.error("--next-glb requires --format glb, gltf, x or iqe")
+    if args.switches is None:
+        args.switches = 1
+    elif not 1 <= args.switches <= 50 or not args.next_glb:
+        parser.error("--switches needs a multi-clip test and a count in 1..50")
     sea = args.sample in ("orca","hammerhead","manta-ray","hawksbill")
     air = args.sample in ("snowy-owl","flying-fox")
     primary = "flap" if air else "swim" if sea else "hop" if args.sample == "hare" else "walk"
     second = "bank" if air else "dive" if sea else "wave" if args.sample.startswith("woman") else "sniff"
-    if args.sample in ("scorpion","stag-beetle"):
+    if args.sample in ("scorpion","stag-beetle","shore-crab","jumping-spider"):
         second = "defend"
     args.clip = args.clip or primary
     if args.clip not in (primary,second):
@@ -145,7 +153,7 @@ def main():
             if args.cycle_external:
                 environment.append("FVM_TEST_ASSET_CYCLE=1")
             if args.next_glb:
-                environment.append("FVM_TEST_ASSET_NEXT=1")
+                environment.append("FVM_TEST_ASSET_NEXT="+str(args.switches))
             if args.shot:
                 environment.append("FVM_TEST_ASSET_SHOT="+str(args.shot))
             if args.metrics:
@@ -162,6 +170,7 @@ def main():
         markers *= args.rounds
         if args.next_glb:
             markers += ("PASS repeated multi-clip motion selection and playback",)*args.rounds
+            markers += ("PASS next clip playback",)*(args.rounds*args.switches)
         paired_exchange(workspace,player,desktop,
                         "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         markers,timeout=args.timeout)

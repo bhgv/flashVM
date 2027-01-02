@@ -1,5 +1,7 @@
 # Общий файловый диалог
 
+**0.3132.** [Парный тест](../tests/check_viewer_motion.py) принимает `--switches 1..50` для повторного выбора клипов на одной модели. Примеры запуска с параметрами `--sample shore-crab --format x --cycle-external --switches 3 --rounds 2` и `--sample jumping-spider --gltf --embedded --switches 4 --mode no-jit`. На каждом интервале изображение должно измениться не менее трёх раз. По этим изменениям нельзя судить о частоте кадров физического GPU.
+
 **0.3131 · [DirectX X](../tutorials/viewer-motion.ru.md).** Для cow.smd выберите cow-motions.x в диалоге «Движение». Проверка двух клипов запускается с `--sample cow --format x --cycle-external --rounds 2`.
 
 **0.3123 · [IQE](../tutorials/viewer-motion.ru.md).** Для парной проверки используйте `--sample cow --format iqe --cycle-external`.

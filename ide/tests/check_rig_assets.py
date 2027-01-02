@@ -18,6 +18,7 @@ from flight_rigs import anatomy as flying, flight
 from marine_rigs import anatomy as marine, swimming
 from reef_rigs import manta, turtle, stroke
 from arthropods import build as arthropod, gait
+from shore_rigs import build as shore, motion
 from human_rig import load
 from generate import BONES
 
@@ -63,7 +64,7 @@ def tracks(path,metadata,binary):
         names = ["swim","dive"]
     if path.name.startswith(("snowy-owl-","flying-fox-")):
         names = ["flap","bank"]
-    if path.name.startswith(("stag-beetle-","scorpion-")):
+    if path.name.startswith(("stag-beetle-","scorpion-","shore-crab-","jumping-spider-")):
         names = ["walk","defend"]
     if [clip["name"] for clip in clips] != names:
         raise ValueError(f"{path}: wrong animation table")
@@ -368,6 +369,8 @@ def main():
                ("hare",hare(),.042,10278,20552,19),
                ("stag-beetle",arthropod(False),.051,15142,30280,16),
                ("scorpion",arthropod(True),.051,17886,35768,30),
+               ("shore-crab",shore(True),.057,15462,30924,25),
+               ("jumping-spider",shore(False),.057,13288,26572,20),
                ("manta-ray",manta(),.051,17066,34128,13),
                ("hawksbill",turtle(),.051,14618,29232,12),
                ("orca",marine(False),.058,14198,28392,13),
@@ -379,7 +382,20 @@ def main():
         reef = stem in ("manta-ray","hawksbill")
         air = stem in ("snowy-owl","flying-fox")
         legs = stem in ("stag-beetle","scorpion")
-        motions(args.generated,stem,bones,"defend" if legs else "bank" if air else "dive" if sea or reef else "sniff")
+        coastal = stem in ("shore-crab","jumping-spider")
+        motions(args.generated,stem,bones,"defend" if legs or coastal else "bank" if air else "dive" if sea or reef else "sniff")
+        if coastal:
+            crab = stem == "shore-crab"
+            for t in (0,1.57079632679):
+                lifted = [name for name,_,_ in bones if name.startswith("hip") and
+                          abs(motion(crab,"walk",name,t)[1][2])>1]
+                if len(lifted)!=4 or any((f"hip{i}_L" in lifted)==(f"hip{i}_R" in lifted) for i in range(4)):
+                    raise ValueError(f"{stem}: invalid support pattern")
+            part = "finger" if crab else "palp"
+            left = motion(crab,"defend",part+"_L",3.14159)[1][1]
+            right = motion(crab,"defend",part+"_R",3.14159)[1][1]
+            if left < 10 or left != -right:
+                raise ValueError(f"{stem}: invalid defence pose")
         if legs:
             pairs = 4 if stem=="scorpion" else 3
             for phase in (0,1.57079632679):

@@ -1,5 +1,7 @@
 # Load motions and switch clips in the 3D viewer
 
+**0.3132.** Try [shore-crab.smd](../as3/models/README.md) with shore-crab-motions.x or jumping-spider-rigged.glb with its own clips. Each Clip+ selection collects before parsing and again after the temporary parser arrays go out of scope. Normal playback and pause do not force a collection.
+
 ## 0.3131 · DirectX X text animations
 
 Open cow.smd from the [sample set](../as3/models/README.md). In Motion choose cow-motions.x, then Play. Clip+ switches between walk and sniff without another read. For just one clip use cow-sniff.x. When a GLB or glTF model contains its own clips, Clip+ still selects those clips.

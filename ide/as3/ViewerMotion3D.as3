@@ -3,6 +3,7 @@
  * RU: Часы воспроизведения и компактные кнопки общего 3D-просмотрщика IDE.
  */
 package desktop {
+    import flash.system.System;
     import flashvm.StyxTerminal;
 
 
@@ -40,16 +41,22 @@ package desktop {
         }
 
 
-        // EN: On Play or Clip+, decode the model or the GLB or IQE attached to an SMD.
+        // EN: On Play or Clip+, decode the embedded or attached set.
         // Failed selection keeps the previous clip and clock. The file picker
         // still reads a fresh VFS snapshot even for this same path.
-        // RU: При первом Пуске или по «Клип+» взять движение модели или GLB либо IQE для SMD.
+        // RU: При первом Пуске или по «Клип+» взять встроенный или подключённый набор.
         // При ошибке сохранить прежний клип и часы. Диалог файлов всегда
         // читает свежую копию из VFS, даже при совпадении пути.
         public function command(index:Number,mesh:*,ru:Boolean,surface:*,label:*):Boolean {
             var resume:Boolean = this.playing;
             if (this.snapshot != "" && (index == 13 || (index == 12 && this.name == ""))) {
+                // [GC:] EN: No picker runs here. Sweep before allocating a candidate
+                // and again once attach has dropped parser scratch and the old clip.
+                // RU: Здесь нет диалога. Собрать мусор до создания кандидата и
+                // после выхода из attach, когда временные массивы уже не нужны.
+                System.gc();
                 var error:String = this.attach(mesh,this.modelName,this.snapshot,this.format,ru,surface,this.clipPath);
+                System.gc();
                 if (error != "") {
                     label.textColor = 0xffb49a;
                     label.text = error;
