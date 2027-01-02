@@ -19,6 +19,7 @@ int box(Call &call);      /* Rectangular solid / Параллелепипед. *
 int wire(Call &call);     /* Polygonal wire / Ломаная. */
 int curve(Call &call);    /* Smooth interpolating path / Гладкая кривая. */
 int face(Call &call);     /* Planar face / Плоская грань. */
+int edge_path(Call &call); /* Exact edge as wire / Точное ребро как проволока. */
 int face_at(Call &call);  /* Face by ordinal / Грань по номеру. */
 int surface(Call &call);  /* B-spline surface / B-сплайн поверхность. */
 int extrude(Call &call);  /* Linear prism / Прямая протяжка. */

@@ -17,7 +17,7 @@ static const FVM_NativeModuleExportV2 entries[] = {
     CAD_ENTRY("cut",cut), CAD_ENTRY("common",common), CAD_ENTRY("fillet",fillet),
     CAD_ENTRY("chamfer",chamfer), CAD_ENTRY("volume",volume), CAD_ENTRY("mesh",mesh),
     CAD_ENTRY("drop",drop), CAD_ENTRY("clear",clear),
-    CAD_ENTRY("faceAt",face_at), CAD_ENTRY("prismLimit",prism_limit),
+    CAD_ENTRY("faceAt",face_at), CAD_ENTRY("edgePath",edge_path), CAD_ENTRY("prismLimit",prism_limit),
     CAD_ENTRY("circle",circle), CAD_ENTRY("ellipse",ellipse), CAD_ENTRY("arc",arc),
     CAD_ENTRY("bezier",bezier), CAD_ENTRY("join",join), CAD_ENTRY("translate",translate),
     CAD_ENTRY("rotate",rotate), CAD_ENTRY("scale",scale)

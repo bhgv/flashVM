@@ -14,12 +14,16 @@
 #include <gp_Ax1.hxx>
 #include <gp_Ax2.hxx>
 #include <TopoDS_Wire.hxx>
+#include <TopoDS_Edge.hxx>
 #include <gp_Dir.hxx>
 #include <gp_Vec.hxx>
 #include <TopoDS.hxx>
 #include <BRepFeat_MakePrism.hxx>
 #include <BRepLib.hxx>
 #include <TopoDS_Solid.hxx>
+#include <TopExp.hxx>
+#include <TopTools_IndexedMapOfShape.hxx>
+#include <BRep_Tool.hxx>
 
 namespace fvm_cad
 {
@@ -95,13 +99,14 @@ static bool direction(Call &call,int first,gp_Dir &out)
  * с выбором репера и размещения. Проверить все входы до построения. */
 int sweep_sections(Call &call)
 {
-    enum Frame { CorrectedFrenet, Frenet, Discrete, FixedBinormal, Parallel };
+    enum Frame { CorrectedFrenet, Frenet, Discrete, FixedBinormal, Parallel, Guide, Support };
+    enum GuideContact { GuideOrientation, GuideTouch };
     const unsigned int section_limit=16;
     const TopoDS_Shape *path=call.count()>=6 ? call.shape(1) : 0;
     bool solid=false,contact=false,orthogonal=false;
     double frame;
     if (!path || path->ShapeType()!=TopAbs_WIRE || !call.flag(2,solid) ||
-        !call.number(3,frame) || frame<CorrectedFrenet || frame>Parallel ||
+        !call.number(3,frame) || frame<CorrectedFrenet || frame>Support ||
         frame!=std::floor(frame) || !call.flag(4,contact) || !call.flag(5,orthogonal))
     {
         return FVM_INVALID_ARGUMENT;
@@ -109,6 +114,9 @@ int sweep_sections(Call &call)
     const int mode=static_cast<int>(frame);
     unsigned int first=6;
     gp_Dir axis(0,0,1),xdir(1,0,0);
+    const TopoDS_Shape *guide=0,*support=0;
+    bool length_ratio=false;
+    double guide_contact=0;
     if (mode==FixedBinormal || mode==Parallel)
     {
         if (call.count()<9 || !direction(call,6,axis))
@@ -124,6 +132,40 @@ int sweep_sections(Call &call)
             return FVM_INVALID_ARGUMENT;
         }
         first+=3;
+    }
+    if (mode==Guide)
+    {
+        guide=call.count()>=9 ? call.shape(6) : 0;
+        if (!guide || guide->ShapeType()!=TopAbs_WIRE || guide->IsSame(*path) ||
+            !call.flag(7,length_ratio) || !call.number(8,guide_contact) ||
+            (guide_contact!=GuideOrientation && guide_contact!=GuideTouch))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        first+=3;
+    }
+    if (mode==Support)
+    {
+        support=call.count()>=7 ? call.shape(6) : 0;
+        if (!support || support->ShapeType()!=TopAbs_FACE)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        // EN: Require actual shared topology. A planar geometric projection is
+        // not permission to move a disconnected spine onto its support.
+        // RU: Требовать именно общие рёбра. Не считать проекцию на плоскость
+        // разрешением перенести постороннюю траекторию на опорную грань.
+        TopTools_IndexedMapOfShape support_edges,path_edges;
+        TopExp::MapShapes(*support,TopAbs_EDGE,support_edges);
+        TopExp::MapShapes(*path,TopAbs_EDGE,path_edges);
+        for (int i=1;i<=path_edges.Extent();++i)
+        {
+            if (!support_edges.Contains(path_edges(i)) || BRep_Tool::Degenerated(TopoDS::Edge(path_edges(i))))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        ++first;
     }
     if (call.count()<first || call.count()-first+1>section_limit)
     {
@@ -156,6 +198,16 @@ int sweep_sections(Call &call)
             break;
         case Parallel:
             op.SetMode(gp_Ax2(gp_Pnt(0,0,0),axis,xdir));
+            break;
+        case Guide:
+            op.SetMode(TopoDS::Wire(*guide),length_ratio,
+                guide_contact==GuideTouch ? BRepFill_Contact : BRepFill_NoContact);
+            break;
+        case Support:
+            if (!op.SetMode(*support))
+            {
+                return FVM_ERROR;
+            }
             break;
     }
     for (size_t i=0;i<sections.size();++i)

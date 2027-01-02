@@ -15,6 +15,7 @@
 #include <TColgp_HArray1OfPnt.hxx>
 #include <TColgp_Array2OfPnt.hxx>
 #include <TopoDS.hxx>
+#include <TopoDS_Edge.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepTools.hxx>
 #include <BRep_Tool.hxx>
@@ -216,4 +217,32 @@ int face_at(Call &call)
     TopExp::MapShapes(*shape,TopAbs_FACE,faces);
     return index<=faces.Extent() ? call.publish(faces(static_cast<int>(index))) : FVM_NOT_FOUND;
 }
+
+/* EN: Select an existing topological edge and wrap it as a one-edge wire.
+ * Retain its geometry and surface representation; no reconstruction or mesh.
+ * RU: Выбрать существующее топологическое ребро и обернуть в проволоку.
+ * Сохранить геометрию и представление на поверхности, без новой кривой/сетки. */
+int edge_path(Call &call)
+{
+    const TopoDS_Shape *shape=call.count()==2 ? call.shape(1) : 0;
+    double index;
+    if (!shape || !call.number(2,index) || index<1 || std::floor(index)!=index)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    TopTools_IndexedMapOfShape edges;
+    TopExp::MapShapes(*shape,TopAbs_EDGE,edges);
+    if (index>edges.Extent())
+    {
+        return FVM_NOT_FOUND;
+    }
+    const TopoDS_Edge &edge=TopoDS::Edge(edges(static_cast<int>(index)));
+    if (BRep_Tool::Degenerated(edge))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    BRepBuilderAPI_MakeWire op(edge);
+    return op.IsDone() ? call.publish(op.Wire()) : FVM_ERROR;
+}
+
 }

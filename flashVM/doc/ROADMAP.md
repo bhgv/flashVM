@@ -8,6 +8,33 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3178 · Guide and surface frames / Реперы направляющей и опоры
+
+[CAD.sweepSections](CAD_CADSWEEPSECTIONS.md) now supports a second guide
+wire with relative-length/normal-plane correspondence and optional contact,
+and a frame based on one existing support face. [CAD.edgePath](CAD_CADEDGEPATH.md)
+retains the underlying topological edge and surface representation. The
+support must share the nondegenerate spine edges; no hidden projection.
+Linux x64, CMake 3.10.3, bundled OCCT 7.6.3: both VM modes passed straight
+and tapered guided sweeps, circular-section contact, a planar support and a
+torus along the circular edge of a cylindrical face (volume 1.5*pi*pi),
+mesh export and malformed/foreign arguments. The square contact profile's
+initial volume was 19.86538445 instead of 20; contact accuracy for arbitrary
+profiles is not certified. Guide-as-boundary width variation, multi-face
+support and STEP-to-BRep remain open.
+
+[CAD.sweepSections](CAD_CADSWEEPSECTIONS.ru.md): вторая направляющая с
+сопоставлением по доле длины или нормальной плоскости, необязательный
+контакт и репер по одной исходной грани. [CAD.edgePath](CAD_CADEDGEPATH.ru.md)
+сохраняет точное ребро и его представление на поверхности. Нужны общие
+невырожденные рёбра, без скрытой проекции. Linux x64, CMake 3.10.3, OCCT 7.6.3:
+в обоих режимах ВМ прошли прямой и переменный проход по направляющей,
+контакт круглого сечения, плоская опора, тор по окружности цилиндрической
+грани (объём 1,5*pi*pi), экспорт сетки и неверные аргументы. В первоначальной
+пробе контакта квадратного сечения получен объём 19,86538445 вместо 20;
+точность для произвольных профилей не сертифицирована. Изменение ширины по
+границе-направляющей, многоопорная протяжка и преобразование STEP в BRep открыты.
+
 ## v0.3176 · Model families / Раскладка по моделям
 
 The [sample layout](../../ide/as3/models/README.md#layout-by-model) keeps

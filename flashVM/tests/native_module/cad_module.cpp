@@ -233,6 +233,9 @@ bool section_sweeps(FVM_Context *context,const std::string &box)
 }
 
 
+#include "cad_guided_sweeps.inc"
+
+
 /* EN: Exact conics, composite arcs, Bezier, holes and rigid/scale placement.
  * RU: Точные коники, составные дуги, Безье, отверстия и преобразования. */
 bool curves(FVM_Context *context,const std::string &box)
@@ -399,7 +402,7 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
     CHECK(fvm_movieclip_advance(context,root,1)==FVM_OK);
     CHECK(fvm_native_module_open(context,path,0,&module)==FVM_OK);
     size_t count=0;
-    CHECK(fvm_native_module_export_count(module,&count)==FVM_OK && count==31);
+    CHECK(fvm_native_module_export_count(module,&count)==FVM_OK && count==32);
     FVM_Object *cad=0,*cad_other=0;
     CHECK(fvm_native_module_object(module,&cad)==FVM_OK);
     CHECK(fvm_native_extension_publish(context,"CAD",3,cad)==FVM_OK);
@@ -413,6 +416,7 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
     CHECK(solids(context,box));
     CHECK(profiles(context));
     CHECK(section_sweeps(context,box));
+    CHECK(guided_sweeps(context,box));
     CHECK(limit(context,box));
     CHECK(curves(context,box));
     CHECK(string_result(context,"mesh",Args()<<box<<0.1<<0.3,obj));

@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3178 · R55.** [Guided and support-surface sweeps](../flashVM/doc/CAD_CADSWEEPSECTIONS.md): second guide wire with two correspondence modes, contact and existing surface-edge orientation. [CAD.edgePath](../flashVM/doc/CAD_CADEDGEPATH.md) keeps the edge geometry and its surface representation.
+
 **0.3148 · Event-driven exchange and GC.** [Adaptive lane deadlines](../lib/styxrpc/MESSAGE_LANES.md), [object-reference loss scheduling](../flashVM/doc/GC_BACKGROUND.md), and [DisVM debugger notifications](../disVM/runtime/debugger/debug-events.md).
 
 **0.3147 · x64 register JIT.** [Nested loops](../flashVM/doc/REGISTER_JIT_ROADMAP.md) use bounded machine passages inside ordinary AVM2 methods. The leaf contract and allocator are shared porting components.

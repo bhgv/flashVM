@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3178 · CAD.** [Support and guide frames](../flashVM/doc/CAD_CADSWEEPSECTIONS.md) retain the existing maximum of 16 sections. A support must be one face sharing nondegenerate spine edges; guide contact flags 0/1 only. Invalid modes/geometry admission return INVALID_ARGUMENT; the kernel can still reject geometrically incompatible inputs. [Native test](../flashVM/tests/native_module/cad_guided_sweeps.inc).
+
 **0.3144 · R55.** Object export and extension publication names are nonempty counted WTF-8 names in bytes; numeric indices, `__proto__`, and (for exports) duplicate keys are rejected. Current SWF casing rules apply. Enforcement: `native_module_object.inc`, test `flashvm_tests_native_module_object`; rejection preserves prior published names and leases.
 
 **0.3140 · CAD.** [Exact modeling](../flashVM/doc/CAD_MODULE.md) admits 128 live shapes per open, 512 input points, 50,000 unique subshapes per accepted result, 300,000 mesh vertices, 200,000 triangles and 16 MiB OBJ. These are not hard native heap/CPU limits; calls are local and synchronous.
