@@ -288,6 +288,24 @@ static FVM_Result dismiss_report(FVM_Context *context, FVM_Object *receiver, uns
 }
 
 
+/* EN: Read the local publication sequence without filesystem I/O.
+ * RU: Прочитать номер публикации без файлового ввода-вывода. */
+static FVM_Result report_revision(FVM_Context *context, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    (void)context;
+    (void)receiver;
+    (void)args;
+    (void)state;
+    if (count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_value_number(out, fvm_player_crash_watch_revision());
+    return FVM_OK;
+}
+
+
 /* EN/RU: See player_crash_reports.h. / См. player_crash_reports.h. */
 FVM_Result fvm_player_crash_reports_install(FVM_Context *context, FVM_Object *host, int terminal)
 {
@@ -296,6 +314,10 @@ FVM_Result fvm_player_crash_reports_install(FVM_Context *context, FVM_Object *ho
     if (terminal || ide_report_path(path, IDE_REPORT_FLASH))
     {
         result = fvm_object_define_method_rooted(context, host, "readCrashReport", read_report, NULL, NULL);
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, host, "crashReportRevision", report_revision, NULL, NULL);
+        }
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, host, "dismissCrashReport", dismiss_report, NULL, NULL);

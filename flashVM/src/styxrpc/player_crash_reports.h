@@ -16,6 +16,13 @@
 FVM_Result fvm_player_crash_reports_install(FVM_Context *context, FVM_Object *host, int terminal);
 
 
+/* EN: Watch report publication until stop. A negative revision means OS watch unavailable.
+ * RU: Следить за публикацией отчётов до stop. Отрицательная ревизия — нет наблюдателя ОС. */
+void fvm_player_crash_watch_start(void (*notify)(void *), void *state);
+void fvm_player_crash_watch_stop(void);
+double fvm_player_crash_watch_revision(void);
+
+
 /* EN: Read a fixed state slot into bytes with limit bytes available.
  * RU: Прочитать фиксированный файл отчёта в bytes ёмкостью limit байт. */
 size_t fvm_player_read_report_slot(const char *slot, char *bytes, size_t limit);

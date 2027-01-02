@@ -37,8 +37,10 @@ check matched thread retirement and `NATIVEDISPATCH active=0 migrated=0`.
 `--gc-event-cycles` records nonfinal ownership losses after decrementing the retained count.
 The Fast queue still requests service only when work is pending. Cycles keeps
 requesting bounded passes until three tracing epochs have completed since
-the last recorded loss. Clean scheduler requests then skip the cycle pass,
-with a fallback every 256 requests for paths outside the loss hook.
+the last recorded loss. Clean admission checks in the retained serial tracing path skip the cycle pass indefinitely,
+including before the first loss. There is no periodic fallback in event mode.
+The current dedicated guest profile uses the committed cycle candidate queue
+and wakes native collectors upon publication instead of running this legacy path.
 The collector still takes stopped-world admission for tracing.
 
 Use `--gc-idle-cycles` to run Cycles on its own OS thread without asking

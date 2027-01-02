@@ -45,6 +45,18 @@ the font in the DesktopIDE assets. F10 opens or closes **Files**. In an open
 menu, Up and Down cycle through available commands, Enter or Space runs the
 highlighted command and Escape closes the menu.
 
+**Help → Help** on the right shelf, the welcome Help button and F1 open
+the installed bilingual global index directly in the existing reader
+(with search, links, and examples). **Tutorials** remains the course list.
+
+An idle desktop does not request crash files or DisVM input periodically.
+On Linux, report publication wakes the player through the existing owner
+notification lane; the first owner turn still reads saved reports. Without
+an OS directory watch, reports are checked on existing owner activity only.
+The DisVM input reader signals admission, records and retirement through the
+same lane. Active media, animation, and actual deadlines retain their clocks.
+
+
 The **Scene**, movie preview, output, Watch, compiled source, tutorials,
 breakpoint condition, crash report and crash source occupy the shared
 desktop. Drag a title to move its window or click the dash to minimize it.

@@ -35,7 +35,7 @@ package desktop {
             signature.x = 233;
             signature.width = 52;
             this.addChild(signature);
-            this.codes = ["00000001", "00000011", "00000006", "0000001d", "0000001e", "0000001f", "0000001c", "tutorials"];
+            this.codes = ["00000001", "00000011", "global-index", "0000001d", "0000001e", "0000001f", "0000001c", "tutorials"];
             var title:* = this.heading("Recently saved", 142);
             this.addChild(title);
             this.recentTitle = title;

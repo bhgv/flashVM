@@ -42,11 +42,14 @@ static void dispose_movie(FVM_Context *context, FVM_StyxRpcMovies *movies, FVM_S
 
 /* EN: Wake the player's wait from a detached worker without touching VM state.
  * RU: Разбудить ожидание плеера из фонового потока без доступа к VM. */
-static void wake_task_owner(void *state)
+void fvm_styxrpc_playback_wake_worker(void *state)
 {
     FVM_StyxRpcPlayback *playback = state;
     __atomic_add_fetch(&playback->worker_revision, 1, __ATOMIC_RELEASE);
-    phywake(playback->wake_lane);
+    if (playback->wake_lane)
+    {
+        phywake(playback->wake_lane);
+    }
 }
 
 
@@ -209,7 +212,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
                 FVM_AsyncWorkerSetup setup = {0};
                 setup.install = fvm_styxrpc_worker_vfs;
                 setup.state = playback;
-                setup.notify = playback->wake_lane ? wake_task_owner : NULL;
+                setup.notify = playback->wake_lane ? fvm_styxrpc_playback_wake_worker : NULL;
                 setup.capture = 0;
                 setup.mode = playback->spec.mode;
                 setup.record_codec = playback->named ? &fvm_styxrpc_worker_record_codec : NULL;

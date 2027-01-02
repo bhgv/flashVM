@@ -22,7 +22,7 @@ static int drained;                      /* Genuine Fast/collector service reach
 static int sampled;                      /* Final counter captured before any callback returns. */
 static unsigned long before;             /* Stable pre-request count, after real GC drain. */
 static unsigned long before_cycle_skips; /* Event skips after actual quiescent color rotations. */
-static unsigned expected_cycle_skips;    /* Remaining clean-request allowance before fallback. */
+static unsigned expected_cycle_skips;    /* All clean requests must skip tracing. */
 static unsigned long observed;           /* Actual empty-skip delta at the final milestone. */
 
 
@@ -81,10 +81,10 @@ void __wrap_Sys_werrstr(void *frame)
             }
             else
             {
-                require(gcepochs - dvm_gc_runtime.cycle_epoch >= 3 && dvm_gc_runtime.clean_requests < 256,
+                require(!dvm_gc_runtime.cycle_losses || gcepochs - dvm_gc_runtime.cycle_epoch >= 3,
                         "real idle tracing completes color rotations before event burst");
                 before_cycle_skips = dvm_gc_runtime.cycle_skips;
-                expected_cycle_skips = 255 - dvm_gc_runtime.clean_requests;
+                expected_cycle_skips = 32000;
             }
             fvm_port_registry_unlock();
         }
@@ -117,7 +117,7 @@ void __wrap_Sys_werrstr(void *frame)
         {
             fvm_port_registry_lock();
             require(dvm_gc_runtime.cycle_skips - before_cycle_skips == expected_cycle_skips,
-                    "real clean event requests coalesce until the bounded fallback request");
+                    "all clean event requests skip tracing without fallback");
             fprintf(stderr,
                     "GC_EVENT_COUNTER observed=%lu expected=%u\n",
                     dvm_gc_runtime.cycle_skips - before_cycle_skips,

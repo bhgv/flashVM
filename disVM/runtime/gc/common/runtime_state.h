@@ -21,8 +21,7 @@ typedef struct RuntimeGC
     unsigned int idle_cycle_passes;   /* Bound work per idle request. */
     unsigned long cycle_losses;     /* Managed owner losses observed under world admission. */
     unsigned long cycle_skips;      /* Clean requests that avoided a heap pass. */
-    unsigned long cycle_epoch;      /* Epoch at the last loss or fallback scan. */
-    unsigned int clean_requests;    /* Bounded fallback request counter. */
+    unsigned long cycle_epoch;      /* Epoch at the last owner loss. */
     unsigned long snapshots;         /* Stopped active register snapshots. */
 } RuntimeGC;
 

@@ -15,7 +15,7 @@ package desktop {
         public static function common(section:String, ru:Boolean, recent:*, focused:Boolean, editable:Boolean,
                                       runnable:Boolean, debugging:Boolean, attached:Boolean):* {
             if (section == "help") {
-                return [[ru ? "Справка" : "Help", "00000006", true],
+                return [[ru ? "Справка" : "Help", "global-index", true],
                         [ru ? "Уроки" : "Tutorials", "tutorials", true],
                         [ru ? "Свои расширения C" : "Native C", "native-c-start", true],
                         [ru ? "API своих расширений C" : "Native C API", "native-c-api-callback", true],

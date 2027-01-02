@@ -67,7 +67,7 @@ if(FVM_ENABLE_STYXRPC)
     if(UNIX AND NOT ANDROID AND TARGET Styx::bidir)
         add_executable(flashvm_styx_player src/styxrpc/player_main.c src/styxrpc/player_view.c
             src/styxrpc/player_terminal.c src/styxrpc/player_terminal_avm2.cpp src/styxrpc/player_peer.c src/styxrpc/player_loop.c
-            src/styxrpc/player_backtrace.c src/styxrpc/player_crash_reports.c src/styxrpc/player_crash_symbols.c
+            src/styxrpc/player_backtrace.c src/styxrpc/player_crash_reports.c src/styxrpc/player_crash_watch.c src/styxrpc/player_crash_symbols.c
             src/styxrpc/player_help_history.c
             src/styxrpc/player_pcm_capture.c src/styxrpc/player_pcm_resample.c src/styxrpc/player_microphone.c src/styxrpc/player_audio.c src/styxrpc/player_audio_script.c src/styxrpc/player_audio_child.c
             src/styxrpc/player_camera.c src/styxrpc/player_camera_capture.c
@@ -205,6 +205,12 @@ if(FVM_ENABLE_STYXRPC)
                 set_tests_properties(flashvm_tests_paired_sdl_wire PROPERTIES TIMEOUT 25)
             endif()
             if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+                add_executable(flashvm_tests_paired_crash_watch tests/styxrpc/player-crash-watch.c
+                    src/styxrpc/player_crash_watch.c)
+                target_link_libraries(flashvm_tests_paired_crash_watch PRIVATE flashvm_styxrpc)
+                set_property(TARGET flashvm_tests_paired_crash_watch PROPERTY C_STANDARD 99)
+                add_test(NAME flashvm_tests_paired_crash_watch COMMAND flashvm_tests_paired_crash_watch)
+                set_tests_properties(flashvm_tests_paired_crash_watch PROPERTIES TIMEOUT 10)
                 include(CheckIncludeFile)
                 check_include_file(linux/input.h FLASHVM_TEST_HAVE_EVDEV)
                 if(FLASHVM_TEST_HAVE_EVDEV)

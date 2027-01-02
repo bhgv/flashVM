@@ -7,6 +7,7 @@
 #include "../swf_scene.cpp"
 #include "../../src/styxrpc/player_input.h"
 #include "../../src/styxrpc/playback_internal.h"
+#include "../../src/styxrpc/playback_clock.h"
 #include "flashvm/execution_mode.h"
 #include "flashvm/input.h"
 #include "flashvm/mouse.h"
@@ -177,6 +178,11 @@ static void run(FVM_ExecutionMode mode)
         poll_input(input, p);
     }
     CHECK(oracle.next == 11 && input.admitted && !input.unavailable && !input.delivery.primary && !input.delivery.middle);
+    CHECK(fvm_styxrpc_playback_worker_revision(&p) >= 12);
+    int idle = -1;
+    int changed = 0;
+    CHECK(fvm_paired_input_poll(&input, &p, &idle, &changed) == FVM_OK && idle == -1 && !changed);
+
     unsigned long contacts = 16;
     CHECK(fvm_input_get_max_touch_points(p.context, &contacts) == FVM_OK && !contacts);
     FVM_ExecutionStats stats;

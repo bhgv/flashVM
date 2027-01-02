@@ -276,6 +276,9 @@ package desktop {
             if (debuggerCode != "") {
                 return debuggerCode;
             }
+            if (code == 112 && !ctrl) {
+                return "global-index";
+            }
             if (code == 118 || code == 119) {
                 return code == 118 ? "00000003" : "0000002f";
             }

@@ -80,7 +80,7 @@ def main():
                         event_counter and event_counter[1] != event_counter[2]
                     ):
                         raise RuntimeError(
-                            "real event coalescing/fallback proof missing\n" + text[-12000:]
+                            "real event-only coalescing proof missing\n" + text[-12000:]
                         )
                     if not re.search(r"NATIVEGC collector=worker passes=\d+ snapshots=0 ", text):
                         raise RuntimeError(
@@ -105,7 +105,7 @@ def main():
                         )
     print(
         "PASS rooted GC request bursts: 160 permanent residents, 640000 real requests, "
-        "native rooted drain, private graphs, five GC profiles, exact event coalescing/fallback, no tracing park, C/JIT and both polls"
+        "native rooted drain, private graphs, five GC profiles, exact event-only coalescing, no tracing park, C/JIT and both polls"
     )
 
 

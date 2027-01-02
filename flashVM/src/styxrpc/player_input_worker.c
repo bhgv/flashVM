@@ -25,6 +25,8 @@ struct FVM_PairedInputWorker
     StyxRpcInputEvent fifo[FVM_PAIRED_INPUT_QUEUE]; /* Ordered complete copies. */
     unsigned head; /* First occupied slot. */
     unsigned count; /* Occupied count under lock. */
+    void (*notify)(void *); /* Wake owner after publication. */
+    void *state; /* Borrowed until worker join. */
     int stop; /* Atomic cancellation flag. */
     int admitted; /* Atomic verification of data open. */
     int finished; /* Atomic exit publication. */
@@ -95,6 +97,17 @@ static int control_ready(FVM_PairedInputWorker *worker)
 }
 
 
+/* EN: Notify without holding the FIFO lock.
+ * RU: Уведомить без удержания блокировки FIFO. */
+static void notify_owner(FVM_PairedInputWorker *worker)
+{
+    if (worker->notify)
+    {
+        worker->notify(worker->state);
+    }
+}
+
+
 /* EN: Wait without dropping any records. The owner never waits on the reader.
  * RU: Ожидать без потерь записей. Владелец никогда не ждёт читателя. */
 static int publish(FVM_PairedInputWorker *worker, const StyxRpcInputEvent *event)
@@ -112,6 +125,10 @@ static int publish(FVM_PairedInputWorker *worker, const StyxRpcInputEvent *event
         accepted = 1;
     }
     pthread_mutex_unlock(&worker->lock);
+    if (accepted)
+    {
+        notify_owner(worker);
+    }
     return accepted;
 }
 
@@ -129,6 +146,7 @@ static void *read_events(void *state)
         styxrpc_vfs_open(worker->session, worker->source.data, STYXRPC_FILE_READ, &file) == STYXRPC_IO_OK)
     {
         __atomic_store_n(&worker->admitted, 1, __ATOMIC_RELEASE);
+        notify_owner(worker);
         while (!cancelled(worker) && STYXRPC_INPUT_BYTES <= UINT64_MAX - position)
         {
             unsigned char bytes[STYXRPC_INPUT_BYTES];
@@ -149,12 +167,14 @@ static void *read_events(void *state)
         styxrpc_vfs_close(file, 0);
     }
     __atomic_store_n(&worker->finished, 1, __ATOMIC_RELEASE);
+    notify_owner(worker);
     return NULL;
 }
 
 
 /* EN/RU: Contract in player_input.h. / Контракт в player_input.h. */
-FVM_PairedInputWorker *fvm_paired_input_start(struct StyxClient *session, const FVM_PairedInputSource *source)
+FVM_PairedInputWorker *fvm_paired_input_start(struct StyxClient *session, const FVM_PairedInputSource *source,
+    void (*notify)(void *), void *state)
 {
     FVM_PairedInputWorker *worker;
     if (!session || !source || !source->data || !source->control ||
@@ -180,6 +200,8 @@ FVM_PairedInputWorker *fvm_paired_input_start(struct StyxClient *session, const 
     }
     worker->session = session;
     worker->source = *source;
+    worker->notify = notify;
+    worker->state = state;
     if (pthread_create(&worker->thread, NULL, read_events, worker))
     {
         pthread_cond_destroy(&worker->space);
@@ -201,6 +223,7 @@ void fvm_paired_input_stop(FVM_PairedInputWorker *worker)
         worker->count = 0;
         pthread_cond_signal(&worker->space);
         pthread_mutex_unlock(&worker->lock);
+        notify_owner(worker);
     }
 }
 

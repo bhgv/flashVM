@@ -17,7 +17,7 @@ package desktop {
         private var pages:*; // EN/RU: Page starts in the exact report / начала страниц в исходном отчёте.
         private var page:Number = 0; // EN/RU: Active report page / активная страница.
         private var available:Boolean = true; // EN/RU: Host has a report directory / каталог отчётов доступен.
-        private var due:Number = 0; // EN/RU: Earliest next report check in milliseconds / время следующей проверки в мс.
+        private var revision:Number = -2; // EN/RU: Last report publication / последняя публикация отчёта.
 
 
         // EN: Create the fixed report surface and its visible commands on the display owner.
@@ -101,32 +101,33 @@ package desktop {
         }
 
 
-        // EN: Poll the retained report at most once per 1200 ms and admit a changed copy.
-        // RU: Проверять отчёт с интервалом от 1200 мс и принимать изменённый текст.
+        // EN: Read only on a report publication (or existing owner activity without an OS watch).
+        // RU: Читать по публикации отчёта (или при штатном пробуждении без наблюдателя ОС).
         public function turn():Number {
             var port:* = this.port;
-            var now:Number = port.moviePreviewClock == null ? this.due : port.moviePreviewClock();
+            var revision:Number = port.crashReportRevision == null ? -1 : port.crashReportRevision();
             var incoming:* = null;
-            var pages:* = [0];
+            var pages:* = null;
             var offset:Number = 0;
             var edge:Number = 0;
             var code:Number = 0;
             if (!this.available) {
                 return -1;
             }
-            if (now < this.due) {
-                return this.due - now + 1;
+            if (revision >= 0 && revision == this.revision) {
+                return -1;
             }
-            this.due = now + 1200;
+            this.revision = revision;
             incoming = port.readCrashReport();
             if (incoming === null) {
                 this.available = false;
                 return -1;
             }
             if (incoming == null || incoming == "" || incoming == this.text) {
-                return 1200;
+                return -1;
             }
             this.text = incoming;
+            pages = [0];
             while (offset < incoming.length) {
                 edge = Math.min(offset + 3600, incoming.length);
                 if (edge < incoming.length) {

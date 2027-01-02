@@ -248,6 +248,7 @@ static int run(int fd, FVM_ExecutionMode mode, int renderer, FVM_PairedView *vie
             {
                 fvm_paired_view_notify(view, wake_raster_owner, lane);
                 fvm_paired_view_watch(view, mux, serve_lane, lane);
+                fvm_player_crash_watch_start(fvm_styxrpc_playback_wake_worker, playback);
             }
             if (profile && !strcmp(profile, "1"))
             {
@@ -311,6 +312,7 @@ static int run(int fd, FVM_ExecutionMode mode, int renderer, FVM_PairedView *vie
     {
         fputs("flashvm_styx_player: cannot attach the paired session\n", stderr);
     }
+    fvm_player_crash_watch_stop();
     fvm_paired_view_watch(view, NULL, 0, NULL);
     fvm_paired_view_notify(view, NULL, NULL);
     if (renderer >= 0 && playback)
@@ -318,6 +320,11 @@ static int run(int fd, FVM_ExecutionMode mode, int renderer, FVM_PairedView *vie
         report_mesh(playback->context);
     }
     fvm_styxrpc_playback_retire_movie(playback);
+    /* EN: Join the input notifier before releasing its playback state or wake lane.
+     * RU: Дождаться уведомителя ввода до освобождения playback или канала пробуждения. */
+    fvm_paired_input_stop(host.input.worker);
+    styxclientshutdown(root);
+    fvm_paired_input_destroy(host.input.worker);
     report_diagnostics(server);
     styxrpc_server_destroy(server);
     fvm_styxrpc_player_peer_close(&channels);
@@ -325,10 +332,8 @@ static int run(int fd, FVM_ExecutionMode mode, int renderer, FVM_PairedView *vie
     fvm_styxrpc_player_programs_close(&programs);
     styxrpc_exchange_destroy(host.exchange);
     fvm_runtime_destroy(runtime);
-    styxclientshutdown(root);
     fvm_paired_mic_destroy(host.microphone.worker);
     fvm_paired_camera_destroy(host.camera.worker);
-    fvm_paired_input_destroy(host.input.worker);
     fvm_paired_audio_destroy(&host.audio);
     styxclientfree(root);
     phybidirfree(mux);

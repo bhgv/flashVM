@@ -10,7 +10,7 @@ package desktop {
         // RU: Хранить идентификаторы действий независимо от порядка и подписей меню.
         public function ShelfActions() {
             this.tools = [
-                ["open", 1], ["save", 2], ["build", 3], ["help", 6], ["quit", 7], ["close", 8],
+                ["open", 1], ["save", 2], ["build", 3], ["quit", 7], ["close", 8],
                 ["show-all", 10], ["maximize", 11], ["copy", 14], ["cut", 15], ["paste", 16],
                 ["new-svg", 17], ["group", 18], ["detach", 19], ["undo", 23], ["redo", 24],
                 ["find", 25], ["replace", 26],
@@ -26,6 +26,9 @@ package desktop {
         // EN: Return a DesktopCommands tool ID or a named local action.
         // RU: Вернуть номер команды DesktopCommands или имя локального действия.
         public function tool(name:String):String {
+            if (name == "help") {
+                return "global-index";
+            }
             var commands:* = this.tools;
             var entry:* = null;
             for (var index:Number = 0; index < commands.length; index = index + 1) {
@@ -47,7 +50,7 @@ package desktop {
         // EN: Accept only these Help commands, identified by the first lesson.
         // RU: Разрешить только эти команды справки по ключу первого урока.
         public static function learning(name:String):Boolean {
-            return name == "tutorials" ||
+            return name == "global-index" || name == "tutorials" ||
                 name == "native-c-start" || name == "native-c-api-callback" ||
                 name == "fre-c-start" || name == "fre-c-api-context" ||
                 name == "flash-3d-start" || name == "flash-3d-api-camera";

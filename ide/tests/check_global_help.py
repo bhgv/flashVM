@@ -72,6 +72,11 @@ def check_learning_routes(directory, sections, lessons, read):
                 for entry in shelf.findall("./menu[@label='Help']/command")}
     files = {entry.get("action"): (entry.get("label"), entry.get("label_ru"))
              for entry in shelf.findall("./menu[@label='Files']/command")}
+    if commands.get("global-index") != ("Help", "Справ.") or "help" in commands:
+        raise RuntimeError("shelf Help must open the installed global index")
+    for lang in ("en", "ru"):
+        if not read(f"global/{lang}/index.md").startswith("# "):
+            raise RuntimeError(f"missing global Help landing page for {lang}")
     if "viewer-3d" in commands or files.get("viewer-3d") != ("3D viewer", "Просмотр 3D"):
         raise RuntimeError("3D viewer must be in Files, not Help")
     expected = {"native-c-start": 6, "native-c-api-callback": 3,

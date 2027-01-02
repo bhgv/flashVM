@@ -142,7 +142,8 @@ FVM_Result fvm_paired_input_reset_local(FVM_Context *context, FVM_PairedInputDel
 
 /* EN: Start a copied grant on a worker; no VM pointers. NULL on failure.
  * RU: Запустить worker с копией разрешения, без VM. NULL при ошибке. */
-FVM_PairedInputWorker *fvm_paired_input_start(struct StyxClient *, const FVM_PairedInputSource *);
+FVM_PairedInputWorker *fvm_paired_input_start(struct StyxClient *, const FVM_PairedInputSource *,
+    void (*notify)(void *), void *state);
 
 
 /* EN: Request cancellation without joining; NULL accepted.

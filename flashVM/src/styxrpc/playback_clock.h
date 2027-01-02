@@ -5,6 +5,9 @@
 #ifndef FVM_STYXRPC_PLAYBACK_CLOCK_H
 #define FVM_STYXRPC_PLAYBACK_CLOCK_H
 #include "flashvm/styxrpc_playback.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 
 /* EN: Return 1 and copy the running period in milliseconds and deadline revision.
@@ -25,8 +28,15 @@ typedef FVM_Result (*FVM_PlaybackDispatch)(FVM_Context *, FVM_Object *, void *);
  * RU: Вызвать обработчик в работающем контексте, разрешая остановки отладчика. */
 FVM_Result fvm_styxrpc_playback_dispatch(FVM_StyxRpcPlayback *, FVM_PlaybackDispatch, void *);
 
+/* EN: Publish and wake from a worker joined before playback/lane destruction.
+ * RU: Опубликовать сигнал из потока, завершённого до уничтожения playback/канала. */
+void fvm_styxrpc_playback_wake_worker(void *playback);
+
 /* EN: Read the detached worker publication sequence without borrowing its VM.
  * RU: Прочитать номер сигнала потока без доступа к его VM. */
 unsigned long fvm_styxrpc_playback_worker_revision(const FVM_StyxRpcPlayback *);
 
+#ifdef __cplusplus
+}
+#endif
 #endif

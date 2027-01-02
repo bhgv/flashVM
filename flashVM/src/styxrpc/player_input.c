@@ -10,8 +10,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#define INPUT_OWNER_POLL_MS 10 /* Idle wait with live worker. */
-
 
 /* EN/RU: Contract in player_input.h. / Контракт в player_input.h. */
 unsigned fvm_paired_input_kinds(const char *text)
@@ -194,7 +192,8 @@ FVM_Result fvm_paired_input_poll(FVM_PairedInput *input, FVM_StyxRpcPlayback *pl
     }
     if (running && !input->unavailable && !input->worker)
     {
-        input->worker = fvm_paired_input_start(input->session, &input->source);
+        input->worker = fvm_paired_input_start(input->session, &input->source,
+            fvm_styxrpc_playback_wake_worker, playback);
         if (!input->worker)
         {
             fail_input(input);
@@ -206,10 +205,6 @@ FVM_Result fvm_paired_input_poll(FVM_PairedInput *input, FVM_StyxRpcPlayback *pl
     if (!input->worker)
     {
         return FVM_OK;
-    }
-    if (*wait_ms < 0 || *wait_ms > INPUT_OWNER_POLL_MS)
-    {
-        *wait_ms = INPUT_OWNER_POLL_MS;
     }
     if (!running || input->retiring || !fvm_paired_input_admitted(input->worker))
     {

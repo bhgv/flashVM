@@ -201,7 +201,6 @@ void dvm_runtime_gc_owner_lost(void)
         fvm_port_registry_lock();
         dvm_gc_runtime.cycle_losses++;
         dvm_gc_runtime.cycle_epoch = gcepochs;
-        dvm_gc_runtime.clean_requests = 0;
         fvm_port_registry_unlock();
     }
 }
@@ -247,16 +246,13 @@ int dvm_runtime_gc_request(void)
     if (dvm_runtime_event_cycles)
     {
         fvm_port_registry_lock();
-        if (gcepochs - dvm_gc_runtime.cycle_epoch >= 3)
+        /* EN: A clean admission check is not a potential lost owner.
+         * RU: Чистая проверка допуска не означает потери владельца. */
+        if (!dvm_gc_runtime.cycle_losses || gcepochs - dvm_gc_runtime.cycle_epoch >= 3)
         {
-            if (++dvm_gc_runtime.clean_requests < 256)
-            {
-                dvm_gc_runtime.cycle_skips++;
-                fvm_port_registry_unlock();
-                return 1;
-            }
-            dvm_gc_runtime.clean_requests = 0;
-            dvm_gc_runtime.cycle_epoch = gcepochs;
+            dvm_gc_runtime.cycle_skips++;
+            fvm_port_registry_unlock();
+            return 1;
         }
         fvm_port_registry_unlock();
     }

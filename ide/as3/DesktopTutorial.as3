@@ -103,6 +103,12 @@ package desktop {
             this.prepare(port);
             var catalog:* = this.assets;
             this.section = catalog.sectionFor(key);
+            if (key == "global-index") {
+                this.address = catalog.lessonPath(key, this.locale);
+                if (this.section >= 0) {
+                    this.lesson = Number(catalog.sections[this.section][2]);
+                }
+            }
             this.article = null;
             this.symbolExample = false;
             this.referenceEdition = 0;
@@ -295,8 +301,8 @@ package desktop {
                 return action;
             }
             if (target == contents && contents.visible) {
-                this.choose(assets.sectionFor("global-index"), sections);
-                this.choose(0, sections);
+                this.open(port, "global-index");
+                return "handled";
             } else if (target == bar[0]) {
                 if (visits.length > 0) {
                     this.address = visits.pop();

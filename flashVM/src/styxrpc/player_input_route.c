@@ -8,8 +8,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#define INPUT_HANDOVER_POLL_MS 10 /* Idle recheck during worker retirement. */
-
 
 /* EN: Canonical route spelling for commands and status.
  * RU: Каноническое имя маршрута для команд и состояния. */
@@ -163,10 +161,6 @@ FVM_Result fvm_paired_route_poll(FVM_PairedInput *input, FVM_PairedView *view,
     {
         if (input->worker && !fvm_paired_input_finished(input->worker))
         {
-            if (*wait_ms < 0 || *wait_ms > INPUT_HANDOVER_POLL_MS)
-            {
-                *wait_ms = INPUT_HANDOVER_POLL_MS;
-            }
             return FVM_OK;
         }
         fvm_paired_input_destroy(input->worker);
