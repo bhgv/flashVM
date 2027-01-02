@@ -342,11 +342,15 @@ int main(int argc, char **argv)
     }
     if (argc == 2 && std::strcmp(argv[1], "--require-register-nested-suspend") == 0)
     {
-        return verify_nested_suspend(true) ? 0 : 1;
+        return verify_nested_suspend(true) && verify_nested_value(true) && verify_nested_wrapper(true) ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-nested-suspend") == 0)
     {
         return measure_sliced_calls(nested_suspend_movie(true), "2830") ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-nested-wrapper") == 0)
+    {
+        return measure_sliced_calls(nested_wrapper_movie(), "28") ? 0 : 1;
     }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-selected-classes") == 0)
     {
@@ -366,7 +370,7 @@ int main(int argc, char **argv)
         !verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_nested_fields(require) ||
         !verify_sliced_callees(require) || !verify_selected_receivers(require) || !verify_selected_classes(require) ||
-        !verify_call_passage_split(require) || !verify_nested_suspend(require) ||
+        !verify_call_passage_split(require) || !verify_nested_suspend(require) || !verify_nested_value(require) || !verify_nested_wrapper(require) ||
         !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
         !verify_forward_calls(DependentPens, 7, false, "2", require) ||

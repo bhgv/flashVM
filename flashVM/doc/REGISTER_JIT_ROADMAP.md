@@ -13,11 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3177
+## Remaining work after v0.3182
 
 1. Extend combined arithmetic and calls to dynamic accesses with more general
-   control flow. Extend inline continuations to dynamic loop bounds, multiple
-   active inline frames and checkpoints with live operand stacks. Pass Number
+   control flow. Extend inline continuations to chains deeper than two
+   active inline frames, branching wrappers and live operands at checkpoints
+   inside the loop itself. Pass Number
    values in registers through more typed calls.
 2. Finish the common dispatcher exit route. Reuse the IR, allocator and
    leaf contract. Specify live reference maps before admitting mutable
@@ -2363,6 +2364,28 @@ machine exit before a standalone callee plan compiles.
 [Lowering](../src/avm2/register_jit/register_nested_lowering.inc) ·
 [Frame restoration](../src/avm2/register_jit/register_nested_resume.inc) ·
 [Fixture](../tests/avm2_register_nested_suspend.inc)
+
+### v0.3182 · Resume two inlined frames on x64
+
+Checkpoints inside a call cover counted loops with input-dependent bounds,
+top or bottom tests and conditional bodies. Induction uses the original
+ABC arithmetic. Each checkpoint reserves work through the next check or
+return, including short inlined helpers. Successor blocks recheck the
+remaining guest budget after a call that can spend this reserve.
+
+The exit map captures locals and operands beneath the call. A suspension
+through one straight wrapper restores two active inline frames. The VM
+publishes Numbers and rooted references before the GC poll. It puts returned
+values back on the caller's stack and refunds unexecuted instruction suffixes.
+The inner frame resumes at the loop header. The wrapper continues at the ABC
+instruction following the call when the inner frame returns.
+
+`--require-register-nested-suspend` checks fractional Number bounds, zero
+visits on a top test, getters, partial stores, exact work limits, cancellation
+and GC. The two-frame scenario preserves live operands in the original
+caller and the getter. [Exit map](../src/avm2/register_jit/register_nested_lowering.inc) ·
+[Frame restoration](../src/avm2/register_jit/register_nested_resume.inc) ·
+[x64 tests](../tests/avm2_register_nested_suspend.inc)
 
 ## 2. Establish the shared porting contract
 

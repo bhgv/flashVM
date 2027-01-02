@@ -99,7 +99,7 @@ void IndexExits::finish(Bytes &bytes, size_t writeback) const
          * miss from a budget stop at exactly the same ABC position.
          * RU: Старшая половина результата отличает отказ индекса от
          * исчерпания бюджета на той же позиции ABC. */
-        const unsigned char miss[] = {0xc6, 0x47, RegisterLeafIndexMissOffset, RegisterLeafIndexMiss}; /* mov byte [rdi+4],1 */
+        const unsigned char miss[] = {0xc6, 0x47, RegisterLeafDetailOffset, RegisterLeafIndexMiss}; /* mov byte [rdi+4],1 */
         append(bytes, miss);
         work_immediate(bytes, 0xc6, static_cast<uint32_t>(exit.refund)); /* add rsi */
         if (exit.calls)

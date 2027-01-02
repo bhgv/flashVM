@@ -231,8 +231,13 @@ void Flow::nested_exit(size_t index)
     {
         work_immediate(bytes_, 0xc6, static_cast<uint32_t>(exit.refund)); /* add rsi,imm */
     }
+    const size_t inline_refund = exit.refund_calls + exit.refund_frame;
+    if (inline_refund)
+    {
+        work_immediate(bytes_, 0xed, static_cast<uint32_t>(inline_refund)); /* sub rbp,imm */
+    }
     publish_outcome(bytes_, register_leaf_resume(exit.next));
-    const unsigned char marker[] = {0xc7, 0x47, RegisterLeafIndexMissOffset}; /* mov dword [rdi+4],imm32 */
+    const unsigned char marker[] = {0xc7, 0x47, RegisterLeafDetailOffset}; /* mov dword [rdi+4],imm32 */
     append(bytes_, marker);
     word(bytes_, static_cast<uint32_t>(index + RegisterLeafNestedBase));
     connect(jump(bytes_), loop_.blocks.size() + 2);

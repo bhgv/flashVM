@@ -129,7 +129,7 @@ FVM_Result RegisterLoopFrame::run_sliced(Invocation &state, const FVM_JitCode &c
         {
             uint32_t marker;
             const unsigned char *const outcome = reinterpret_cast<const unsigned char *>(words);
-            std::memcpy(&marker, outcome + RegisterLeafIndexMissOffset, sizeof(marker));
+            std::memcpy(&marker, outcome + RegisterLeafDetailOffset, sizeof(marker));
             if (marker >= RegisterLeafNestedBase)
             {
                 return resume_nested(state, child, header, reinterpret_cast<const double *>(words),
@@ -146,7 +146,7 @@ FVM_Result RegisterLoopFrame::run_sliced(Invocation &state, const FVM_JitCode &c
         }
         const FVM_Result status = register_slice_checkpoint(state, state.next, gc_frame);
         const unsigned char *outcome = reinterpret_cast<const unsigned char *>(words);
-        const bool missed = header.indexed && outcome[RegisterLeafIndexMissOffset] == RegisterLeafIndexMiss;
+        const bool missed = header.indexed && outcome[RegisterLeafDetailOffset] == RegisterLeafIndexMiss;
         if (status != FVM_OK || missed || !register_slice_allowed(state, header, first) ||
             (header.forward_calls && (context.avm2_trace_level || fvm_sampler_active(context))))
         {

@@ -105,7 +105,7 @@ Bytes sliced_field_body(SlicedFieldWrite shape)
  * геттер получает следующий номер имени и метода. */
 Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned int mask, double remaining,
                          const Bytes *custom_run = 0, bool indexed = false, const Bytes *custom_bump = 0,
-                         size_t run_locals = 5, const Bytes *getter = 0)
+                         size_t run_locals = 5, const Bytes *getter = 0, size_t run_stack = 3)
 {
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 2};
     Bytes abc(pools, pools + sizeof(pools));
@@ -238,7 +238,7 @@ Bytes sliced_field_movie(SlicedFieldWrite shape, bool alias, unsigned int mask, 
     const Bytes bump = custom_bump ? *custom_bump : sliced_field_callee(shape == SlicedBranchCall);
     body(abc, 3, 3, custom_bump ? 3 : 2, 3, 4, &bump[0], bump.size());
     const Bytes run = custom_run ? *custom_run : sliced_field_body(shape);
-    body(abc, 4, indexed ? 4 : 3, std::max<size_t>(run_locals, indexed ? 6 : 5), 3, 4, &run[0], run.size());
+    body(abc, 4, indexed ? 4 : run_stack, std::max<size_t>(run_locals, indexed ? 6 : 5), 3, 4, &run[0], run.size());
     if (getter)
     {
         body(abc, 5, 3, 1, 3, 4, &(*getter)[0], getter->size());

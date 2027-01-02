@@ -370,21 +370,44 @@ FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *a
     FVM_Context *context = script_.context;
     const Instruction *operations = script_.movie.instructions.begin() + method_.first;
     Invocation state(*this, context, operations);
+    const InlineContinuation *const child = resume ? resume->child : 0;
     if (resume)
     {
         state.next = resume->pc;
         state.steps = resume->steps;
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
-        const FVM_Result checkpoint = register_slice_checkpoint(state, state.next, 0);
-        if (checkpoint != FVM_OK)
+        if (child)
         {
-            return checkpoint;
+            /* [GC:] EN: Keep this caller and its operand stack rooted while
+             * the inner frame reaches its checkpoint and completes.
+             * RU: Удерживать вызывающий кадр и его стек, пока вложенный
+             * кадр проходит контрольную точку и завершает исполнение. */
+            FVM_Value value;
+            const Method &callee = script_.movie.methods[child->method];
+            const FVM_Result status = invoke(script_, child->method, child->locals[0], callee.parameter_count,
+                child->locals + 1, available_, depth_ + 1, value, 0, 0, child);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            if (!child->discard)
+            {
+                stack_.push_back(value);
+            }
+        }
+        else
+        {
+            const FVM_Result checkpoint = register_slice_checkpoint(state, state.next, 0);
+            if (checkpoint != FVM_OK)
+            {
+                return checkpoint;
+            }
         }
 #endif
     }
     FVM_ExecutionStats &stats = context->execution_mode.stats;
     EntryPoint entry = 0;
-    if (fvm_execution_effective_mode(context) == FVM_EXECUTION_JIT)
+    if (!child && fvm_execution_effective_mode(context) == FVM_EXECUTION_JIT)
     {
         bool registers = false;
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS

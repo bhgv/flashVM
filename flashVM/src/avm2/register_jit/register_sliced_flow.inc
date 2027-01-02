@@ -249,6 +249,34 @@ void sliced_writes(RegisterLowering &state, const fvm_detail::vector<size_t> &wr
 }
 
 
+/* EN: Mark successors that need a new reservation after a call used more
+ * than the minimum work reserved at its parent's entry.
+ * RU: Отметить преемников для нового резерва после вызова, который мог
+ * израсходовать больше минимальной работы, учтённой на входе. */
+void mark_call_successors(RegisterLoop &loop, const fvm_detail::vector<size_t> &leaders)
+{
+    const size_t count = loop.blocks.size();
+    for (size_t i = 0; i < count; ++i)
+    {
+        const RegisterBlock &block = loop.blocks[i];
+        if (!block.suspends_call)
+        {
+            continue;
+        }
+        const size_t targets[] = {block.taken, block.condition.left != NoRegisterValue ? block.next : count};
+        for (size_t edge = 0; edge < 2; ++edge)
+        {
+            const size_t target = targets[edge];
+            if (target < count)
+            {
+                loop.slices[target].pc = static_cast<unsigned int>(leaders[target]);
+                loop.slices[target].work = 1;
+            }
+        }
+    }
+}
+
+
 /* EN: Put a checkpoint at a forward successor whose longest remaining
  * passage would exceed the native work quantum. Later checkpoints may
  * shorten a reservation already computed for another predecessor. Backward
@@ -263,6 +291,7 @@ bool reserve_fixed_passages(RegisterLoop &loop, const fvm_detail::vector<size_t>
     fvm_detail::vector<size_t> forward(count + 1);
     loop.slices.clear();
     loop.slices.resize(count);
+    mark_call_successors(loop, leaders);
     for (size_t i = count; i; --i)
     {
         const size_t index = i - 1;
@@ -349,6 +378,7 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
     const size_t count = loop.blocks.size();
     fvm_detail::vector<RegisterWork> forward(count + 1);
     loop.slices.resize(count);
+    mark_call_successors(loop, leaders);
     bool cyclic = false;
     for (size_t i = count; i; --i)
     {

@@ -120,6 +120,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         {
             RegisterNestedExit &site = loop.nested_exits[exit];
             site.refund = end + 1 - site.next;
+            site.refund_calls = loop.inline_work - site.refund_calls;
         }
         block.end = loop.instructions.size();
         block.taken = returning ? count : branches ? labels[last.index - first] : i + 1;
@@ -127,6 +128,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         block.inline_work = loop.inline_work - before_calls;
         block.work = end + 1 - leaders[i] + block.inline_work;
         block.extra_work = loop.routed_work;
+        block.suspends_call = before_nested != loop.nested_exits.size();
         if (loop.returns)
         {
             if (!returning && (block.taken == count || (conditional && block.next == count)))

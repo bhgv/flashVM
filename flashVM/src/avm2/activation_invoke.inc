@@ -69,6 +69,10 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         {
             activation.store_local(i, resume->locals[i]);
         }
+        for (size_t i = 0; i < resume->operand_count; ++i)
+        {
+            activation.stack_.push_back(resume->operands[i]);
+        }
         activation.scopes_.push_back(receiver);
     }
     else

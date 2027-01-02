@@ -117,7 +117,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     const size_t publications = publication_map.size() * sizeof(RegisterPublication);
     const size_t nested_offset = publication_offset + publications;
     const size_t exits = loop.nested_exits.size() * sizeof(RegisterNestedExit);
-    const size_t nested_locals = loop.nested_locals.size() * sizeof(RegisterNestedLocal);
+    const size_t nested_locals = loop.nested_locals.size() * sizeof(RegisterNestedValue);
     const size_t resume_offset = nested_offset + exits + nested_locals;
     header.publication_offset = static_cast<unsigned int>(publication_offset);
     header.publications = static_cast<unsigned int>(publication_map.size());

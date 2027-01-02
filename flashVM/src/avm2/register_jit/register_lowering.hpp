@@ -38,6 +38,9 @@ struct RegisterInlineFrame
     bool routed; /* Charge this frame with internal work instructions. */
     size_t bytes; /* Logical frame memory through this call. */
     size_t depth; /* Call depth relative to the real activation. */
+    const fvm_detail::vector<RegisterOperand> *caller_operands; /* Saved prefix of the caller's stack. */
+    size_t call_pc;     /* Current call inside a resumable straight wrapper. */
+    bool discard_result; /* This frame's caller discards the result. */
 
 
     /* EN: Prepare isolated locals and account for the original frame and its callers.
@@ -47,7 +50,7 @@ struct RegisterInlineFrame
           routed(branching || (caller && caller->routed)),
           bytes((caller ? caller->bytes : 0) + sizeof(Activation) +
                 (callee.locals + callee.stack + callee.scopes) * sizeof(FVM_Value)),
-          depth(caller ? caller->depth + 1 : 1)
+          depth(caller ? caller->depth + 1 : 1), caller_operands(0), call_pc(NoRegisterValue), discard_result(false)
     {
     }
 };
@@ -112,7 +115,7 @@ struct RegisterLowering
     const unsigned char *forward_receivers; /* Receiver loads in a pure forward caller region, or null. */
     size_t forward_first; /* ABC index corresponding to forward_receivers[0]. */
     const RegisterClassVersion *specialization; /* Optional exact entry classes of invariant roots. */
-    size_t suspend_call; /* Caller ABC position of an eligible stack-neutral void call. */
+    size_t suspend_call; /* Caller ABC position of a call eligible for an inline exit. */
 
     /* EN: Start a candidate with reusable local lookup and analysis budget.
      * RU: Начать разбор участка с общим поиском локальных мест и бюджетом анализа. */
@@ -283,7 +286,7 @@ void register_inline_receiver_guard(RegisterLoop &loop, size_t selector, size_t 
 /* EN: Translate an inlined method with bounded control flow and merge its returns.
  * RU: Перевести встроенный метод с ограниченным потоком и объединить его возвраты. */
 bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t start,
-                        bool discard, RegisterOperand &result);
+                        const fvm_detail::vector<RegisterOperand> &operands, bool discard, RegisterOperand &result);
 
 
 /* EN: Lower one ordinary statement or arithmetic instruction inside a loop.

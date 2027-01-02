@@ -73,6 +73,7 @@ struct RegisterBlock
     unsigned int resume_pc;   /* Taken ABC destination of a split predicate, zero for an internal edge. */
     bool resume_jump;         /* The resume edge also executes the adjacent ABC jump. */
     bool inverted;            /* Taken means the stored Boolean is false. */
+    bool suspends_call;       /* The block can spend its remaining budget within a callee. */
 };
 
 /* EN: A bounded passage that starts at an ABC back-edge target.
@@ -264,9 +265,9 @@ struct RegisterIndexExit
 };
 
 
-/* [GC:] EN: One local to restore in a suspended inlined activation.
- * RU: Один локальный слот для восстановления остановленного встроенного кадра. */
-struct RegisterNestedLocal
+/* [GC:] EN: One local or operand to restore from a suspended inline call.
+ * RU: Одна локальная или операнд для восстановления остановленного вызова. */
+struct RegisterNestedValue
 {
     size_t cell; /* One-based Number cell, or zero. */
     size_t root; /* Rooted caller local, or NoRegisterValue. Both absent denotes undefined. */
@@ -274,16 +275,21 @@ struct RegisterNestedLocal
 };
 
 
-/* EN: Resume the callee at pc and the caller at next after its void return.
- * RU: Продолжить вызываемый метод с pc, а вызывающий с next после возврата void. */
+/* EN: Resume the callee at pc and the caller at next after its return.
+ * RU: Продолжить вызываемый метод с pc, а вызывающий с next после возврата. */
 struct RegisterNestedExit
 {
-    size_t method;
-    size_t pc;
-    size_t next;
-    size_t refund;    /* Precharged caller operations following the call. */
-    size_t work_cell; /* Transfer cell containing the inline debit before this call. */
-    size_t locals;   /* Beginning of this activation's local map. */
+    size_t method;        /* Callee in the verified movie. */
+    size_t pc;            /* Callee ABC instruction at the checkpoint or after its active call. */
+    size_t next;          /* Caller ABC instruction following the call. */
+    size_t refund;        /* Precharged caller operations following the call. */
+    size_t refund_calls;  /* Precharged inline work for calls following this one. */
+    size_t work_cell;     /* Cell containing this activation's executed ABC instructions. */
+    size_t locals;        /* Start of the callee locals followed by caller operands. */
+    size_t operands;      /* Caller operands beneath the receiver and arguments. */
+    size_t parent;        /* Suspended wrapper descriptor, or NoRegisterValue. */
+    size_t refund_frame;  /* Unexecuted wrapper instructions included in the inline debit. */
+    bool discard;        /* A void call discards the restored result. */
 };
 
 
@@ -317,7 +323,7 @@ struct RegisterLoop
     fvm_detail::vector<RegisterWorkExpression> work_expressions; /* Dynamic work graph in evaluation order. */
     fvm_detail::vector<RegisterIndexExit> index_exits; /* Ordered in-region fallback points. */
     fvm_detail::vector<RegisterNestedExit> nested_exits;
-    fvm_detail::vector<RegisterNestedLocal> nested_locals;
+    fvm_detail::vector<RegisterNestedValue> nested_locals;
     bool indexed;        /* Uses guarded numeric indexing. */
     bool once;           /* A forward fragment without an internal back edge. */
     bool returns;        /* Every reachable exit returns from the current method. */

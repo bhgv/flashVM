@@ -364,7 +364,7 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
             else
             {
                 state.suspend_call = state.loop.sliced && !state.loop.indexed && !state.forward_receivers &&
-                    pc + 1 == limit && operation->opcode == CallPropVoid && state.stack.size() == operation->arguments + 1 ?
+                    (operation->opcode == CallPropVoid || operation->opcode == CallProperty || operation->opcode == GetProperty) ?
                     pc : NoRegisterValue;
                 if (!lower_register_operation(state, *operation))
                 {

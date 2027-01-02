@@ -11,16 +11,16 @@ namespace fvm_avm2
 {
 
 
-/* EN: Cell zero begins with the result word. A binary64 buffer also has
- * a byte for an index miss at the same ABC position as a possible poll.
- * RU: Нулевая ячейка начинается со слова результата. В буфере binary64
- * есть также байт отказа индекса, который может совпасть с позицией опроса. */
+/* EN: Cell zero begins with the result word. Its upper word in a binary64
+ * buffer distinguishes an index miss or suspended call from an ordinary poll.
+ * RU: Нулевая ячейка начинается со слова результата. Старшее слово binary64
+ * отличает отказ индекса или остановку вызова от обычного опроса. */
 enum RegisterLeafOutcome
 {
     RegisterLeafSuspend = 0, /* Incomplete passage at the original entry. */
     RegisterLeafComplete = 1, /* Normal exit at the region's recorded end. */
     RegisterLeafResumeBase = 2, /* Add the verified method-relative ABC instruction number. */
-    RegisterLeafIndexMissOffset = sizeof(uint32_t), /* Used only in an eight-byte cell. */
+    RegisterLeafDetailOffset = sizeof(uint32_t), /* Offset of exit details in an eight-byte cell. */
     RegisterLeafIndexMiss = 1, /* Nonzero index miss, cleared before each native entry. */
     RegisterLeafNestedBase = 2 /* Add the ordinal of an active nested exit in the upper word. */
 };

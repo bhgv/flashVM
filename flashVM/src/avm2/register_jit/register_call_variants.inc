@@ -6,6 +6,32 @@
 namespace
 {
 
+/* EN: A straight wrapper can precharge its own ABC when it enters exactly
+ * one guest call. Its original scope receiver must remain in local zero.
+ * RU: Прямой метод может заранее учесть свои команды, если он входит
+ * ровно в один вызов. Исходный получатель области остаётся в локальном 0. */
+bool single_wrapper_call(const Instruction *code, size_t first, size_t terminal)
+{
+    bool found = false;
+    for (size_t pc = first; pc < terminal; ++pc)
+    {
+        const Instruction &ins = code[pc];
+        if (ins.opcode == CallPropVoid || ins.opcode == CallProperty || ins.opcode == GetProperty)
+        {
+            if (found)
+            {
+                return false;
+            }
+            found = true;
+        }
+        else if (ins.opcode == CallStatic || (ins.opcode == SetLocal && !ins.index))
+        {
+            return false;
+        }
+    }
+    return found;
+}
+
 
 /* EN: Inline one resolved target and charge its actual path. Routed straight
  * calls debit at their machine site instead of their containing block.
@@ -60,6 +86,8 @@ bool lower_resolved_call(RegisterLowering &state, size_t target, size_t argument
     state.stack.resize(base);
     fvm_detail::vector<RegisterOperand> outer;
     outer.swap(state.stack);
+    frame.caller_operands = &outer;
+    frame.discard_result = discard;
     state.frame = &frame;
     size_t start = 0;
     if (callee.length > 2 && code[0].opcode == GetLocal && !code[0].index && code[1].opcode == PushScope)
@@ -68,18 +96,31 @@ bool lower_resolved_call(RegisterLowering &state, size_t target, size_t argument
     }
     RegisterOperand result;
     bool accepted = true;
+    const bool wrapper = !frame.parent && !branching && !bounded && start == 2 &&
+        state.suspend_call != NoRegisterValue && callee.length <= FVM_AVM2_REGISTER_POLL_WORK &&
+        single_wrapper_call(code, start, callee.length - 1);
+    const size_t nested_before = state.loop.nested_exits.size();
+    const size_t wrapper_debit = state.loop.instructions.size();
+    if (wrapper)
+    {
+        register_inline_control(state.loop, RegisterInlineDebit, 0);
+    }
     if (bounded && !branching)
     {
         register_inline_control(state.loop, RegisterInlineDebit, callee.length);
     }
     if (branching)
     {
-        accepted = lower_inline_graph(state, code, start, discard, result);
+        accepted = lower_inline_graph(state, code, start, outer, discard, result);
     }
     else
     {
         for (size_t i = start; i + 1 < callee.length && accepted; ++i)
         {
+            if (wrapper)
+            {
+                frame.call_pc = i;
+            }
             accepted = lower_register_operation(state, code[i]);
         }
         accepted = accepted && (terminal == ReturnVoid ? state.stack.empty() : state.stack.size() == 1);
@@ -94,7 +135,16 @@ bool lower_resolved_call(RegisterLowering &state, size_t target, size_t argument
     outer.swap(state.stack);
     if (accepted)
     {
-        if (!branching && !bounded)
+        if (wrapper && state.loop.nested_exits.size() != nested_before)
+        {
+            state.loop.instructions[wrapper_debit].home = callee.length;
+            const RegisterWork work = {callee.length, 0};
+            if (!combine_register_work(state.loop, WorkAdd, state.loop.routed_work, work))
+            {
+                return false;
+            }
+        }
+        else if (!branching && !bounded)
         {
             if (frame.routed)
             {

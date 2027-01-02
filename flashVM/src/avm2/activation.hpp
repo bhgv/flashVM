@@ -18,13 +18,18 @@ namespace fvm_avm2
 struct Invocation; /* Shared interpreter and native instruction state. */
 
 
-/* [GC:] EN: Stack-neutral continuation of a previously inlined class method.
- * RU: Продолжение ранее встроенного метода класса с пустым стеком. */
+/* [GC:] EN: Rooted continuation of a previously inlined class method.
+ * RU: Удерживаемое продолжение ранее встроенного метода класса. */
 struct InlineContinuation
 {
-    const FVM_Value *locals; /* Caller-rooted snapshot of all callee locals. */
-    size_t pc;               /* Verified backward destination after PushScope. */
-    unsigned long steps;     /* Callee instructions already executed natively. */
+    const FVM_Value *locals;         /* Caller-rooted snapshot of all callee locals. */
+    size_t pc;                       /* Verified resume position after PushScope. */
+    unsigned long steps;             /* Callee instructions already executed natively. */
+    const FVM_Value *operands;       /* Rooted operands before the pending call returns. */
+    size_t operand_count;            /* Number of operands in the restored stack. */
+    const InlineContinuation *child; /* Active nested call to finish before pc, or null. */
+    size_t method;                   /* Class method ordinal in the same movie. */
+    bool discard;                   /* Parent discards this frame's return value. */
 };
 
 

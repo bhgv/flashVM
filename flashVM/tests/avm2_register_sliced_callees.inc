@@ -117,9 +117,12 @@ bool verify_sliced_counted_callee(bool alias, bool ordinary_return, bool dynamic
         {
             for (unsigned long limit = after - 4; limit <= after + 48; ++limit)
             {
-                if (!general_same_outcome(play(swf, Modes[0], limit), play(swf, Modes[mode], limit)))
+                const Outcome reference = play(swf, Modes[0], limit);
+                const Outcome limited = play(swf, Modes[mode], limit);
+                if (!general_same_outcome(reference, limited))
                 {
-                    std::fprintf(stderr, "sliced callee budget mode %d limit %lu\n", Modes[mode], limit);
+                    std::fprintf(stderr, "sliced callee budget mode %d limit %lu dynamic %d work %lu/%lu status %d/%d\n",
+                        Modes[mode], limit, dynamic, limited.work, reference.work, limited.status, reference.status);
                     return false;
                 }
             }
@@ -143,11 +146,11 @@ bool verify_sliced_counted_callee(bool alias, bool ordinary_return, bool dynamic
 }
 
 
-/* EN: Over-quantum callees must use ordinary checkpoints. Budget cutoffs
- * inside them still charge the same bytecode as the interpreter.
- * RU: Методы длиннее кванта используют штатные контрольные точки.
- * При отсечке внутри них учёт команд совпадает с интерпретатором. */
-bool verify_sliced_callee_rejection(bool require)
+/* EN: Admit a long input-dependent callee and charge the same bytecode as
+ * the interpreter when the budget expires before or inside it.
+ * RU: Допустить длинный метод с входной границей и сверить учёт команд
+ * при исчерпании бюджета до входа и внутри метода. */
+bool verify_long_sliced_callee(bool require)
 {
     const Bytes run = sliced_counted_caller(false, true);
     const Bytes bump = sliced_counted_callee(true);
@@ -159,7 +162,7 @@ bool verify_sliced_callee_rejection(bool require)
         for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
         {
             const Outcome out = play(swf, Modes[mode], limits[i]);
-            if (!general_same_outcome(base, out) || (require && mode == 2 && out.regions > 1))
+            if (!general_same_outcome(base, out) || (require && mode == 2 && i == 0 && out.regions < 2))
             {
                 std::fprintf(stderr, "sliced callee over quantum mode %d limit %lu regions %lu\n",
                     Modes[mode], limits[i], out.regions);
@@ -181,7 +184,7 @@ bool verify_sliced_callees(bool require)
         verify_sliced_counted_callee(true, true, false, require) &&
         verify_sliced_counted_callee(false, false, true, require) &&
         verify_sliced_counted_callee(true, true, true, require) &&
-        verify_sliced_callee_rejection(require);
+        verify_long_sliced_callee(require);
 }
 
 

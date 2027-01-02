@@ -225,7 +225,7 @@ bool body(const Instruction *operations, size_t first, size_t last, RegisterLowe
         if (accepted && (loop.routed_work.fixed || loop.routed_work.expression))
         {
             const RegisterBlock block = {loop.instructions.size(), loop.condition, 0, 1,
-                last + 1 - first + loop.inline_work, loop.routed_work, loop.inline_work, 0, 0, false, false};
+                last + 1 - first + loop.inline_work, loop.routed_work, loop.inline_work, 0, 0, false, false, false};
             loop.blocks.push_back(block);
             for (size_t i = 0; i < loop.homes.size(); ++i)
             {

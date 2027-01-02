@@ -37,7 +37,20 @@ bool InlineFlow::emit(const RegisterInstruction &ins)
         return true;
     }
     case RegisterInlineDebit:
+        if (!ins.home)
+        {
+            return true;
+        }
         work_immediate(bytes_, 0xc5, static_cast<uint32_t>(ins.home)); /* add rbp,imm */
+        if (ins.literal)
+        {
+            /* EN: A resumable frame counts its own ABC separately from its helpers.
+             * RU: Возобновляемый кадр считает свои команды отдельно от подвызываемых методов. */
+            const unsigned char own[] = {0x48, 0x81, 0x87}; /* add qword [rdi+disp32],imm32 */
+            append(bytes_, own);
+            word(bytes_, static_cast<uint32_t>(ins.literal * sizeof(double)));
+            word(bytes_, static_cast<uint32_t>(ins.home));
+        }
         if (bounded_)
         {
             const unsigned char compare[] = {0x48, 0x39, 0xf5}; /* cmp rbp,rsi */
@@ -47,9 +60,10 @@ bool InlineFlow::emit(const RegisterInstruction &ins)
         return true;
     case RegisterInlineMark:
     {
-        const unsigned char store[] = {0x48, 0x89, 0xaf}; /* mov [rdi+disp32],rbp */
+        const unsigned char store[] = {0x48, 0xc7, 0x87}; /* mov qword [rdi+disp32],0 */
         append(bytes_, store);
         word(bytes_, static_cast<uint32_t>(ins.home * sizeof(double)));
+        word(bytes_, 0);
         return true;
     }
     case RegisterInlineBudget:

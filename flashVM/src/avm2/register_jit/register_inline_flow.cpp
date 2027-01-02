@@ -59,6 +59,7 @@ struct InlineBlock
 {
     size_t first_ir; /* IR instruction where this block starts. */
     size_t label; /* Register label emitted at the first operation. */
+    size_t checkpoint; /* One-based IR index of the budget check, or zero. */
     RegisterWork cost; /* Original instructions plus the longest nested call paths in this block. */
     size_t taken; /* Main successor, or block count for a return. */
     size_t next;  /* Second successor, or block count for a single edge. */
@@ -155,7 +156,7 @@ void seed_homes(RegisterLowering &state, const Instruction *code, size_t start, 
 
 /* EN: Keep a local available only when every incoming path supplies a compatible value.
  * RU: Оставить слот доступным, если все входящие пути дают совместимые значения. */
-bool merge(RegisterLowering &state, InlineBlock &block)
+bool merge(RegisterLowering &state, InlineBlock &block, bool exact)
 {
     const RegisterInlineFrame &frame = *state.frame;
     if (frame.locals.size() > state.scan_left)
@@ -181,6 +182,10 @@ bool merge(RegisterLowering &state, InlineBlock &block)
         if (joined.word != other.word || joined.receiver != other.receiver || joined.selector != other.selector ||
             joined.text != other.text)
         {
+            if (exact)
+            {
+                return false;
+            }
             joined = RegisterOperand();
         }
     }
