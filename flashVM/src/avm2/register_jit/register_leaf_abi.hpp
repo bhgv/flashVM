@@ -21,7 +21,8 @@ enum RegisterLeafOutcome
     RegisterLeafComplete = 1, /* Normal exit at the region's recorded end. */
     RegisterLeafResumeBase = 2, /* Add the verified method-relative ABC instruction number. */
     RegisterLeafIndexMissOffset = sizeof(uint32_t), /* Used only in an eight-byte cell. */
-    RegisterLeafIndexMiss = 1 /* Nonzero index miss, cleared before each native entry. */
+    RegisterLeafIndexMiss = 1, /* Nonzero index miss, cleared before each native entry. */
+    RegisterLeafNestedBase = 2 /* Add the ordinal of an active nested exit in the upper word. */
 };
 
 

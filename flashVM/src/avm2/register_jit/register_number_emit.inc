@@ -62,6 +62,10 @@ static bool emit_number_body(const RegisterLoop &loop, Bytes &bytes, size_t &wor
                 const RegisterInlineEdge &edge = loop.inline_edges[op.home];
                 inlined.branch(edge, compare(bytes, edge.condition, registers));
             }
+            else if (op.opcode == RegisterInlineSuspend)
+            {
+                flow.nested_exit(op.home);
+            }
             else if (!inlined.emit(op))
             {
                 instruction(bytes, op, registers, loop, exits.branches);

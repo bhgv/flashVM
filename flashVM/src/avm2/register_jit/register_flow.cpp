@@ -361,13 +361,20 @@ bool lower_register_block(RegisterLowering &state, const Instruction *operations
                 receiver.receiver = operation->index;
                 state.stack.push_back(receiver);
             }
-            else if (!lower_register_operation(state, *operation))
+            else
             {
-                return false;
+                state.suspend_call = state.loop.sliced && !state.loop.indexed && !state.forward_receivers &&
+                    pc + 1 == limit && operation->opcode == CallPropVoid && state.stack.size() == operation->arguments + 1 ?
+                    pc : NoRegisterValue;
+                if (!lower_register_operation(state, *operation))
+                {
+                    return false;
+                }
             }
         }
         pc += consumed ? consumed : 1;
     }
+    state.suspend_call = NoRegisterValue;
     return branch ? take_register_branch(state, condition) :
         terminal == Nop ? state.stack.empty() : lower_register_return(state, terminal);
 }

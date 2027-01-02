@@ -151,4 +151,6 @@ if(target STREQUAL "flashvm_tests_avm2_register_callee_bounds" AND
              COMMAND ${target} --require-register-selected-receivers)
     add_test(NAME flashvm_tests_avm2_register_selected_classes_native
              COMMAND ${target} --require-register-selected-classes)
+    add_test(NAME flashvm_tests_avm2_register_nested_suspend_native
+             COMMAND ${target} --require-register-nested-suspend)
 endif()

@@ -45,6 +45,22 @@ bool InlineFlow::emit(const RegisterInstruction &ins)
             failures_.push_back(conditional(bytes_, 0x87)); /* ja bailout */
         }
         return true;
+    case RegisterInlineMark:
+    {
+        const unsigned char store[] = {0x48, 0x89, 0xaf}; /* mov [rdi+disp32],rbp */
+        append(bytes_, store);
+        word(bytes_, static_cast<uint32_t>(ins.home * sizeof(double)));
+        return true;
+    }
+    case RegisterInlineBudget:
+    {
+        const unsigned char remaining[] = {0x48, 0x89, 0xf0, 0x48, 0x29, 0xe8}; /* mov rax,rsi; sub rax,rbp */
+        append(bytes_, remaining);
+        work_immediate(bytes_, 0xf8, static_cast<uint32_t>(ins.literal)); /* cmp rax,imm */
+        const Link enough = {conditional(bytes_, 0x83), ins.home}; /* jae */
+        links_.push_back(enough);
+        return true;
+    }
     default:
         return false;
     }

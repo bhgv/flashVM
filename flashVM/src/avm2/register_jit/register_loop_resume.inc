@@ -125,6 +125,17 @@ FVM_Result RegisterLoopFrame::run_sliced(Invocation &state, const FVM_JitCode &c
         const unsigned long previous = context.avm1_steps;
         const unsigned long budget = std::min(remaining, FVM_AVM2_REGISTER_POLL_WORK);
         RegisterLoopFrame::execute(state, child, header, words, fields, 0, budget, 0, resume);
+        if (header.nested_exits)
+        {
+            uint32_t marker;
+            const unsigned char *const outcome = reinterpret_cast<const unsigned char *>(words);
+            std::memcpy(&marker, outcome + RegisterLeafIndexMissOffset, sizeof(marker));
+            if (marker >= RegisterLeafNestedBase)
+            {
+                return resume_nested(state, child, header, reinterpret_cast<const double *>(words),
+                    marker - RegisterLeafNestedBase);
+            }
+        }
         if (state.returned)
         {
             return context.worker ? register_slice_checkpoint(state, state.next, gc_frame) : FVM_OK;

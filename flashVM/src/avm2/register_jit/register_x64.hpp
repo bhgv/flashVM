@@ -108,6 +108,10 @@ public:
      * RU: Связать пару условных переходов либо безусловное назначение. */
     void edge(size_t index, const PredicateJumps &jumps);
 
+    /* EN: Publish an outer PC and an active callee exit before ordinary writeback.
+     * RU: Записать внешний PC и выход вложенного кадра перед штатным переносом. */
+    void nested_exit(size_t index);
+
     /* EN: Emit exit accounting and return its entry for partial index exits.
      * RU: Выпустить учёт работы при выходе и вернуть его начало для отказов индекса. */
     size_t finish();

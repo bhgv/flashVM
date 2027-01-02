@@ -13,11 +13,12 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3163
+## Remaining work after v0.3177
 
 1. Extend combined arithmetic and calls to dynamic accesses with more general
-   control flow. Carry inlined call state through native loop checkpoints when
-   receivers change. Pass Number values in registers through more typed calls.
+   control flow. Extend inline continuations to dynamic loop bounds, multiple
+   active inline frames and checkpoints with live operand stacks. Pass Number
+   values in registers through more typed calls.
 2. Finish the common dispatcher exit route. Reuse the IR, allocator and
    leaf contract. Specify live reference maps before admitting mutable
    references held only in machine registers.
@@ -2342,6 +2343,26 @@ getter changing the input state before the next numeric interval.
 [Admission](../src/avm2/register_jit/register_direct_runtime.inc) ·
 [Call exits](../src/avm2/register_jit/register_receiver_runtime.inc) ·
 [Poll boundary tests](../tests/avm2_register_receivers.inc)
+
+### v0.3177 · Resume inside a long x64 call
+
+A sliced machine region can combine a `callpropvoid` with arithmetic and
+field writes inside the callee loop. When the remaining work cannot cover
+the next iteration and return, the leaf exports scalar locals and caller
+root ordinals. The dispatcher publishes completed writes, refunds the
+unexecuted caller block suffix and recreates the active AVM2 frame at the
+callee loop header. The checkpoint sees that frame. The caller resumes
+after the call once the callee returns.
+
+The exit handles one active inline frame with a `getlocal0; pushscope`
+prologue, a proved constant bound and a single loop block entered with an
+empty operand stack. `--require-register-nested-suspend` checks fixed and
+alternating receivers, 132 budget cutoffs per scenario, cancellation, GC
+and a host field write during the partial call. The test observes the first
+machine exit before a standalone callee plan compiles.
+[Lowering](../src/avm2/register_jit/register_nested_lowering.inc) ·
+[Frame restoration](../src/avm2/register_jit/register_nested_resume.inc) ·
+[Fixture](../tests/avm2_register_nested_suspend.inc)
 
 ## 2. Establish the shared porting contract
 

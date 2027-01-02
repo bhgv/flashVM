@@ -29,7 +29,8 @@ enum RegisterOpcode
     RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall, RegisterAsciiChar,
     RegisterIndexRead, RegisterIndexWrite,
     RegisterSelectedRead, RegisterSelectedWrite,
-    RegisterInlineLabel, RegisterInlineJump, RegisterInlineBranch, RegisterInlineDebit
+    RegisterInlineLabel, RegisterInlineJump, RegisterInlineBranch, RegisterInlineDebit,
+    RegisterInlineMark, RegisterInlineBudget, RegisterInlineSuspend
 };
 
 enum RegisterPredicate
@@ -102,6 +103,7 @@ enum RegisterSource
     LocalSource,      /* Ordinary local or the final stack output. */
     InlineSource,     /* Numeric local shared by the paths of an inlined frame. */
     InlineReceiverSource, /* [GC:] Root ordinal shared by mutually exclusive inline return paths. */
+    NestedSource,     /* Private transfer cell for a materialized callee. */
     FieldSource,      /* Numeric field with one working copy in the region. */
     DirectFieldSource, /* Numeric field that can alias another receiver's field. */
     LengthSource,     /* UTF-16 length of an invariant string. */
@@ -262,6 +264,29 @@ struct RegisterIndexExit
 };
 
 
+/* [GC:] EN: One local to restore in a suspended inlined activation.
+ * RU: Один локальный слот для восстановления остановленного встроенного кадра. */
+struct RegisterNestedLocal
+{
+    size_t cell; /* One-based Number cell, or zero. */
+    size_t root; /* Rooted caller local, or NoRegisterValue. Both absent denotes undefined. */
+    bool selector; /* Cell contains the one-based ordinal of a rooted caller local. */
+};
+
+
+/* EN: Resume the callee at pc and the caller at next after its void return.
+ * RU: Продолжить вызываемый метод с pc, а вызывающий с next после возврата void. */
+struct RegisterNestedExit
+{
+    size_t method;
+    size_t pc;
+    size_t next;
+    size_t refund;    /* Precharged caller operations following the call. */
+    size_t work_cell; /* Transfer cell containing the inline debit before this call. */
+    size_t locals;   /* Beginning of this activation's local map. */
+};
+
+
 /* EN: Numeric IR, shared homes and control edges for one native region.
  * RU: Числовое представление, общие слоты и переходы машинного участка. */
 struct RegisterLoop
@@ -291,6 +316,8 @@ struct RegisterLoop
     fvm_detail::vector<RegisterCountRange> count_ranges; /* Invariant endpoints read during admission. */
     fvm_detail::vector<RegisterWorkExpression> work_expressions; /* Dynamic work graph in evaluation order. */
     fvm_detail::vector<RegisterIndexExit> index_exits; /* Ordered in-region fallback points. */
+    fvm_detail::vector<RegisterNestedExit> nested_exits;
+    fvm_detail::vector<RegisterNestedLocal> nested_locals;
     bool indexed;        /* Uses guarded numeric indexing. */
     bool once;           /* A forward fragment without an internal back edge. */
     bool returns;        /* Every reachable exit returns from the current method. */
@@ -366,6 +393,8 @@ struct RegisterLoopHeader
     bool forward_calls;        /* Pure caller graph with native-call and polling guards. */
     bool root_writes;           /* A passage may publish a reference copy to the activation. */
     RegisterClassVersion specialization;
+    unsigned int nested_offset; /* Offset of exits followed by their local maps. */
+    unsigned int nested_exits;
 };
 
 /* EN: Fold AVM2 literal word operands before assigning machine locations in loop.

@@ -153,7 +153,8 @@ void Flow::record_write(const RegisterInstruction &op)
     }
     const RegisterSource source = loop_.homes[op.home].source;
     const bool field_exit = source == FieldSource && (loop_.indexed || loop_.inline_labels);
-    if (field_exit || source == ReceiverSource || (loop_.indexed && source == TrueLocalSource))
+    if (field_exit || source == ReceiverSource ||
+        ((loop_.indexed || !loop_.nested_exits.empty()) && source == TrueLocalSource))
     {
         store_predicate(bytes_, loop_.write_predicates[op.home] * stride_, true);
     }
@@ -196,7 +197,7 @@ void Flow::begin(size_t index)
     {
         work_immediate(bytes_, 0xc5, static_cast<uint32_t>(block.inline_work)); /* add rbp */
     }
-    if (!loop_.write_predicates.empty() && !loop_.indexed)
+    if (!loop_.write_predicates.empty() && !loop_.indexed && loop_.nested_exits.empty())
     {
         /* EN: Emit one store per flag for straight-line effects. Fields
          * written within an inlined branch keep a flag at the actual write.
@@ -219,6 +220,22 @@ void Flow::begin(size_t index)
             }
         }
     }
+}
+
+
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void Flow::nested_exit(size_t index)
+{
+    const RegisterNestedExit &exit = loop_.nested_exits[index];
+    if (exit.refund)
+    {
+        work_immediate(bytes_, 0xc6, static_cast<uint32_t>(exit.refund)); /* add rsi,imm */
+    }
+    publish_outcome(bytes_, register_leaf_resume(exit.next));
+    const unsigned char marker[] = {0xc7, 0x47, RegisterLeafIndexMissOffset}; /* mov dword [rdi+4],imm32 */
+    append(bytes_, marker);
+    word(bytes_, static_cast<uint32_t>(index + RegisterLeafNestedBase));
+    connect(jump(bytes_), loop_.blocks.size() + 2);
 }
 
 

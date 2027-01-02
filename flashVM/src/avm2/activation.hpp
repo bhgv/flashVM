@@ -18,6 +18,16 @@ namespace fvm_avm2
 struct Invocation; /* Shared interpreter and native instruction state. */
 
 
+/* [GC:] EN: Stack-neutral continuation of a previously inlined class method.
+ * RU: Продолжение ранее встроенного метода класса с пустым стеком. */
+struct InlineContinuation
+{
+    const FVM_Value *locals; /* Caller-rooted snapshot of all callee locals. */
+    size_t pc;               /* Verified backward destination after PushScope. */
+    unsigned long steps;     /* Callee instructions already executed natively. */
+};
+
+
 /* [GC:] EN: A method's locals and stacks root all live values between calls.
  * RU: Локальные ячейки и стеки метода удерживают значения между вызовами. */
 class Activation
@@ -107,7 +117,7 @@ class Activation
 
     /* EN: Run the method through the current execution policy.
      * RU: Исполнить метод согласно текущему режиму исполнения. */
-    FVM_Result run(FVM_Value &out, unsigned int argc, const FVM_Value *argv);
+    FVM_Result run(FVM_Value &out, unsigned int argc, const FVM_Value *argv, const InlineContinuation *resume = 0);
 
 
     /* [GC:] EN: Convert receiver through public valueOf/toString and write a primitive to out.
@@ -469,7 +479,7 @@ class Activation
      * outer заимствует внешние области. active заимствует удерживаемый объект Function. */
     static FVM_Result invoke(Script &script, size_t index, const FVM_Value &receiver, size_t count,
                              const FVM_Value *args, size_t available, unsigned int depth, FVM_Value &out,
-                             const FVM_Value *outer = 0, FVM_Object *active = 0);
+                             const FVM_Value *outer = 0, FVM_Object *active = 0, const InlineContinuation *resume = 0);
 };
 }
 #endif

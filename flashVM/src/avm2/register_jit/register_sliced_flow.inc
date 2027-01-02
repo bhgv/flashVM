@@ -242,7 +242,7 @@ void sliced_writes(RegisterLowering &state, const fvm_detail::vector<size_t> &wr
         {
             /* EN: A guard miss can split two stores in the same block.
              * RU: Отказ проверки может разделить две записи одного блока. */
-            guard_register_local(loop, i, loop.indexed ? NoRegisterValue : writers[i], block_flags);
+            guard_register_local(loop, i, loop.indexed || !loop.nested_exits.empty() ? NoRegisterValue : writers[i], block_flags);
         }
     }
     loop.write_predicates.resize(loop.homes.size());

@@ -194,6 +194,11 @@ struct RegisterLoopFrame
     static FVM_Result run_sliced(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                                  size_t first, const void *gc_frame);
 
+    /* [GC:] EN: Restore one active AVM2 frame before polling and resuming its loop.
+     * RU: Восстановить активный кадр AVM2 перед опросом и продолжением его цикла. */
+    static FVM_Result resume_nested(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
+                                    const double *words, size_t index);
+
     /* [GC:] EN: Initialize cells and check inputs. On refresh, reload only
      * container views and fields invalidated by a host checkpoint.
      * RU: Инициализировать ячейки и проверить входы. При refresh обновлять
@@ -382,6 +387,7 @@ static unsigned long register_work_left(const FVM_Context &context)
 }
 
 
+#include "register_nested_resume.inc"
 #include "register_loop_resume.inc"
 #include "register_direct_runtime.inc"
 #include "register_invoke_runtime.inc"

@@ -90,6 +90,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         }
         const size_t before_calls = loop.inline_work;
         const size_t before_exits = loop.index_exits.size();
+        const size_t before_nested = loop.nested_exits.size();
         loop.routed_work = RegisterWork();
         const bool raw_conditions = loop.returns || loop.sliced || state.forward_receivers;
         const bool materialized = stored_predicate && (explicit_arms ? conditional &&
@@ -114,6 +115,11 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
             RegisterIndexExit &site = loop.index_exits[exit];
             site.refund = end + 1 - site.pc;
             site.calls = loop.inline_work - site.calls;
+        }
+        for (size_t exit = before_nested; exit < loop.nested_exits.size(); ++exit)
+        {
+            RegisterNestedExit &site = loop.nested_exits[exit];
+            site.refund = end + 1 - site.next;
         }
         block.end = loop.instructions.size();
         block.taken = returning ? count : branches ? labels[last.index - first] : i + 1;

@@ -12,6 +12,7 @@
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "core_members.hpp"
 #include "register_jit/register_direct.hpp"
+#include "register_jit/register_checkpoint.hpp"
 #include "register_jit/register_x64.hpp"
 #include "register_jit/register_lowering.hpp"
 #include <algorithm>
@@ -85,7 +86,12 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
         if (registers && i + 1 < method.length)
         {
-            register_loops = register_loops || (i && is_relative_branch(ins.opcode) && ins.index < i);
+            const bool backward = i && is_relative_branch(ins.opcode) && ins.index < i;
+            register_loops = register_loops || backward;
+            if (backward && ins.index > 1 && method.klass != FVM_AVM2_NO_CLASS)
+            {
+                resume[ins.index] = 1;
+            }
             register_regions = register_regions || register_region_candidate(movie, ins);
         }
 #endif
@@ -359,11 +365,23 @@ FVM_Result run_body(Invocation &state, EntryPoint entry, FVM_Value &out)
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
-FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *argv)
+FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *argv, const InlineContinuation *resume)
 {
     FVM_Context *context = script_.context;
     const Instruction *operations = script_.movie.instructions.begin() + method_.first;
     Invocation state(*this, context, operations);
+    if (resume)
+    {
+        state.next = resume->pc;
+        state.steps = resume->steps;
+#ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+        const FVM_Result checkpoint = register_slice_checkpoint(state, state.next, 0);
+        if (checkpoint != FVM_OK)
+        {
+            return checkpoint;
+        }
+#endif
+    }
     FVM_ExecutionStats &stats = context->execution_mode.stats;
     EntryPoint entry = 0;
     if (fvm_execution_effective_mode(context) == FVM_EXECUTION_JIT)
@@ -372,8 +390,12 @@ FVM_Result Activation::run(FVM_Value &out, unsigned int argc, const FVM_Value *a
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
         registers = context->execution_mode.mode != FVM_EXECUTION_LEGACY_JIT;
 #endif
-        FVM_Result selected = select_native(script_.movie, method_, operations, context, registers, state.code);
-        if (selected == FVM_OK && registers && !state.code)
+        FVM_Result selected = FVM_OK;
+        if (!resume || registers)
+        {
+            selected = select_native(script_.movie, method_, operations, context, registers, state.code);
+        }
+        if (selected == FVM_OK && registers && !state.code && !resume)
         {
             selected = select_native(script_.movie, method_, operations, context, false, state.code);
         }

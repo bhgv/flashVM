@@ -112,13 +112,15 @@ struct RegisterLowering
     const unsigned char *forward_receivers; /* Receiver loads in a pure forward caller region, or null. */
     size_t forward_first; /* ABC index corresponding to forward_receivers[0]. */
     const RegisterClassVersion *specialization; /* Optional exact entry classes of invariant roots. */
+    size_t suspend_call; /* Caller ABC position of an eligible stack-neutral void call. */
 
     /* EN: Start a candidate with reusable local lookup and analysis budget.
      * RU: Начать разбор участка с общим поиском локальных мест и бюджетом анализа. */
     RegisterLowering(const FVM_AVM2Movie &owner, const Method &caller, RegisterLoop &result,
                      fvm_detail::vector<size_t> &locals, size_t &budget)
         : movie(owner), method(caller), loop(result), by_local(locals), scan_left(budget),
-          store_receiver(NoRegisterValue), frame(0), forward_receivers(0), forward_first(0), specialization(0) {}
+          store_receiver(NoRegisterValue), frame(0), forward_receivers(0), forward_first(0), specialization(0),
+          suspend_call(NoRegisterValue) {}
 };
 
 /* EN: Select the declared class of this or a typed formal receiver.
