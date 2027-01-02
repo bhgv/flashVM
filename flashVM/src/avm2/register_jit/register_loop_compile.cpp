@@ -280,7 +280,34 @@ void assign_word_homes(RegisterLoop &loop)
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
         RegisterHome &home = loop.homes[i];
-        home.word = home.source == ReceiverSource || word_input[i] || (home.word && word_update[i]);
+        home.word = home.source == ReceiverSource || home.source == InlineReceiverSource ||
+            word_input[i] || (home.word && word_update[i]);
+    }
+}
+
+
+/* [GC:] EN: Record observable writes in home order, with execution flags
+ * for path-dependent values. Temporary inline homes stay in machine storage.
+ * RU: Записать наблюдаемые записи по порядку слотов с флагами исполнения
+ * для условных значений. Временные слоты остаются в машинном буфере. */
+void register_publications(const RegisterLoop &loop, fvm_detail::vector<RegisterPublication> &map)
+{
+    if (loop.returns && !loop.sliced)
+    {
+        return;
+    }
+    for (size_t i = 0; i < loop.homes.size(); ++i)
+    {
+        const RegisterHome &home = loop.homes[i];
+        if (!home.written || home.source == DirectFieldSource || home.source == InlineSource ||
+            home.source == InlineReceiverSource || (loop.sliced && home.slot == NoRegisterValue))
+        {
+            continue;
+        }
+        const bool conditional = home.source == TrueLocalSource || home.source == FalseLocalSource ||
+            (loop.sliced && (home.source == FieldSource || home.source == ReceiverSource));
+        const RegisterPublication entry = {static_cast<uint32_t>(i + 1), conditional ? loop.write_predicates[i] : 0};
+        map.push_back(entry);
     }
 }
 
@@ -348,7 +375,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, deferred_calls,
                                  loop.returns, loop.return_cell, loop.texts.size(),
                                  !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size(),
-                                 0, 0, loop.indexed, 0, loop.sliced, 0, state.forward_receivers != 0,
+                                 0, 0, loop.indexed, 0, 0, loop.sliced, 0, state.forward_receivers != 0,
                                  !state.receiver_choices.empty()};
     /* EN: Verification appends marks in body order. An inherited line has no stop
      * at this opcode. A debugfile change may clear the source before the region ends.
@@ -385,13 +412,13 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     const size_t ranges = loop.count_ranges.size() * sizeof(RegisterCountRange);
     const size_t prices = loop.work_expressions.size() * sizeof(RegisterWorkExpression);
     const size_t fixed = sizeof(header) + homes + fields + uses + calls + borrows + texts;
-    const size_t guard_offset = fixed + ranges + prices;
-    const size_t guards = loop.write_predicates.size() * sizeof(unsigned int);
-    const size_t resume_offset = guard_offset + guards;
-    if (guards)
-    {
-        header.write_guards = static_cast<unsigned int>(guard_offset);
-    }
+    fvm_detail::vector<RegisterPublication> publication_map;
+    register_publications(loop, publication_map);
+    const size_t publication_offset = fixed + ranges + prices;
+    const size_t publications = publication_map.size() * sizeof(RegisterPublication);
+    const size_t resume_offset = publication_offset + publications;
+    header.publication_offset = static_cast<unsigned int>(publication_offset);
+    header.publications = static_cast<unsigned int>(publication_map.size());
     child->source.resize(resume_offset + resumes * sizeof(unsigned int));
     unsigned char *const source = child->source.begin();
     std::memcpy(source, &header, sizeof(header));
@@ -427,9 +454,9 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     {
         std::memcpy(source + fixed + ranges, loop.work_expressions.begin(), prices);
     }
-    if (guards)
+    if (publications)
     {
-        std::memcpy(source + guard_offset, loop.write_predicates.begin(), guards);
+        std::memcpy(source + publication_offset, publication_map.begin(), publications);
     }
     if (resumes)
     {

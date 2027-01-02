@@ -149,4 +149,6 @@ if(target STREQUAL "flashvm_tests_avm2_register_callee_bounds" AND
              COMMAND ${target} --require-register-sliced-callees)
     add_test(NAME flashvm_tests_avm2_register_selected_receivers_native
              COMMAND ${target} --require-register-selected-receivers)
+    add_test(NAME flashvm_tests_avm2_register_selected_classes_native
+             COMMAND ${target} --require-register-selected-classes)
 endif()

@@ -35,6 +35,15 @@ unsigned long hash_key(const RegisterFieldUse &use)
 
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+unsigned long hash_key(const RegisterCall &call)
+{
+    return fvm_detail::hash_key(static_cast<unsigned long>(call.receiver)) +
+        fvm_detail::hash_key(static_cast<unsigned long>(call.callee)) +
+        fvm_detail::hash_key(static_cast<unsigned long>(call.property + call.getter));
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 size_t register_receiver_class(const FVM_AVM2Movie &movie, const Method &method, size_t receiver)
 {
     if (!receiver)
@@ -190,164 +199,7 @@ bool coerce_register_operand(RegisterLowering &state, RegisterOperand &operand, 
 }
 
 
-/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
-bool lower_register_call(RegisterLowering &state, const Instruction &ins)
-{
-    const bool discard = ins.opcode == CallPropVoid;
-    const bool getter = ins.opcode == GetProperty;
-    const size_t arguments = getter ? 0 : ins.arguments;
-    if (arguments >= state.stack.size())
-    {
-        return false;
-    }
-    const size_t base = state.stack.size() - arguments - 1;
-    const RegisterOperand receiver = state.stack[base];
-    const fvm_detail::vector<size_t> *const roots = selected_roots(state, receiver);
-    const bool exact = ins.opcode == CallStatic;
-    size_t klass = FVM_AVM2_NO_CLASS, lexical = FVM_AVM2_NO_CLASS, target = ins.index;
-    if (exact)
-    {
-        /* EN: A pure nested call can reuse the checked receiver of its caller.
-         * RU: Чистый вложенный вызов может использовать проверенный this вызывающего. */
-        const Method &callee = state.movie.methods[target];
-        if ((!state.loop.bounded_calls && !state.forward_receivers) || receiver.receiver == NoRegisterValue || roots ||
-            (state.frame && receiver.receiver != state.frame->locals[0].receiver) ||
-            callee.klass != FVM_AVM2_NO_CLASS || callee.entry != state.method.entry ||
-            callee.outer || callee.outer_required || callee.handler_count || callee.rest ||
-            callee.arguments_object || callee.sets_dxns || arguments != callee.parameter_count ||
-            (!numeric(callee.result) && callee.result != AnyType))
-        {
-            return false;
-        }
-    }
-    else
-    {
-        klass = member_class(state, receiver, roots);
-        if (klass == FVM_AVM2_NO_CLASS || state.movie.classes[klass].base != NativeObject)
-        {
-            return false;
-        }
-        lexical = state.frame ? state.frame->method.lexical_class : state.method.lexical_class;
-        const ClassMember *member = register_public_member(state.movie, klass, lexical, ins.index, false);
-        if (!member || member->binding != (getter ? GetterBinding : MethodBinding) ||
-            !leaf(state.movie.methods[member->target], state.method, arguments, discard))
-        {
-            return false;
-        }
-        target = member->target;
-    }
-    const Method &callee = state.movie.methods[target];
-    if (!callee.length || callee.length > state.scan_left || (exact && callee.length > FVM_AVM2_REGISTER_POLL_WORK))
-    {
-        return false;
-    }
-    for (const RegisterInlineFrame *frame = state.frame; frame; frame = frame->parent)
-    {
-        if (&frame->method == &callee || frame->depth + 1 >= FVM_AVM1_MAX_SCRIPT_DEPTH)
-        {
-            return false;
-        }
-    }
-    if (&callee == &state.method)
-    {
-        return false;
-    }
-    state.scan_left -= callee.length;
-    const Instruction *code = state.movie.instructions.begin() + callee.first;
-    const Opcode terminal = code[callee.length - 1].opcode;
-    bool branching = false;
-    for (size_t i = 0; i + 1 < callee.length && !branching; ++i)
-    {
-        branching = is_relative_branch(code[i].opcode) || code[i].opcode == ReturnValue ||
-            code[i].opcode == ReturnVoid;
-    }
-    if (!branching && terminal != ReturnValue && !(terminal == ReturnVoid && discard &&
-        (callee.result == VoidType || callee.result == AnyType)))
-    {
-        return false;
-    }
-    const bool bounded = state.loop.bounded_calls;
-    RegisterInlineFrame frame(callee, state.frame, bounded || branching);
-    frame.locals[0] = state.stack[base];
-    for (size_t i = 0; i < arguments; ++i)
-    {
-        const Parameter &parameter = state.movie.parameters[callee.parameters + i];
-        frame.locals[i + 1] = state.stack[base + 1 + i];
-        if (!coerce_register_operand(state, frame.locals[i + 1], parameter.type, parameter.klass))
-        {
-            return false;
-        }
-    }
-    state.stack.resize(base);
-    fvm_detail::vector<RegisterOperand> outer;
-    outer.swap(state.stack);
-    state.frame = &frame;
-    size_t start = 0;
-    if (callee.length > 2 && code[0].opcode == GetLocal && !code[0].index && code[1].opcode == PushScope)
-    {
-        start = 2;
-    }
-    RegisterOperand result;
-    bool accepted = true;
-    if (bounded && !branching)
-    {
-        register_inline_control(state.loop, RegisterInlineDebit, callee.length);
-    }
-    if (branching)
-    {
-        accepted = lower_inline_graph(state, code, start, discard, result);
-    }
-    else
-    {
-        for (size_t i = start; i + 1 < callee.length && accepted; ++i)
-        {
-            accepted = lower_register_operation(state, code[i]);
-        }
-        accepted = accepted && (terminal == ReturnVoid ? state.stack.empty() : state.stack.size() == 1);
-        if (accepted && terminal == ReturnValue)
-        {
-            result = state.stack.back();
-            accepted = (discard && callee.result == VoidType) ||
-                coerce_register_operand(state, result, callee.result, callee.result_class);
-        }
-    }
-    state.frame = frame.parent;
-    outer.swap(state.stack);
-    if (accepted)
-    {
-        if (!exact || state.loop.result_count || state.forward_receivers)
-        {
-            const size_t choices = roots ? roots->size() : 1;
-            for (size_t i = 0; i < choices; ++i)
-            {
-                const RegisterCall call = {roots ? (*roots)[i] : receiver.receiver, klass, target, ins.index, lexical, getter};
-                state.loop.calls.push_back(call);
-            }
-        }
-        if (!branching && !bounded)
-        {
-            if (frame.routed)
-            {
-                register_inline_control(state.loop, RegisterInlineDebit, callee.length);
-                const RegisterWork work = {callee.length, 0};
-                if (!combine_register_work(state.loop, WorkAdd, state.loop.routed_work, work))
-                {
-                    return false;
-                }
-            }
-            else
-            {
-                state.loop.inline_work += callee.length;
-            }
-        }
-        state.loop.inline_bytes = std::max(state.loop.inline_bytes, frame.bytes);
-        state.loop.inline_depth = std::max(state.loop.inline_depth, frame.depth);
-        if (!discard)
-        {
-            state.stack.push_back(result);
-        }
-    }
-    return accepted;
-}
+#include "register_call_variants.inc"
+
 }
 #endif

@@ -34,6 +34,17 @@ struct RegisterTextView
 };
 
 
+/* [GC:] EN: An exit publication names a transfer cell and its optional
+ * execution flag. The verified home describes where to publish the cell.
+ * RU: Запись карты выхода задаёт ячейку переноса и необязательный флаг
+ * исполнения. Проверенное описание слота задаёт место публикации. */
+struct RegisterPublication
+{
+    uint32_t cell;  /* One-based transfer cell, with its home at cell - 1. */
+    uint32_t guard; /* One-based write flag, or zero for an unconditional publication. */
+};
+
+
 /* EN: C calling convention at the dispatcher boundary. cells[0] carries
  * the outcome, the remaining cells carry checked scalars and scratch data.
  * work is a guest budget or an iteration count. auxiliary holds either the

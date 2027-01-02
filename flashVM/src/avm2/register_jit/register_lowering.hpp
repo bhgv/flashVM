@@ -18,7 +18,7 @@ struct ClassMember;
 struct RegisterOperand
 {
     size_t word;     /* Index in the virtual scalar values, or NoRegisterValue. */
-    size_t receiver; /* Rooted reference local, or NoRegisterValue. */
+    size_t receiver; /* Invariant root local, selector key, or NoRegisterValue. */
     size_t selector; /* SSA ordinal for a copied receiver, or NoRegisterValue for an invariant root. */
     bool text;      /* The reference denotes a String, subject to entry checks. */
 
@@ -75,6 +75,10 @@ unsigned long hash_key(const RegisterFieldKey &key);
  * RU: Хешировать параметры доступа для проверки поля. */
 unsigned long hash_key(const RegisterFieldUse &use);
 
+
+/* EN: Hash the guarded dispatch signature. / RU: Хешировать параметры проверки вызова. */
+unsigned long hash_key(const RegisterCall &call);
+
 /* [GC:] EN: A typed receiver copied from a parameter that is never reassigned.
  * RU: Типизированный получатель из неизменяемого параметра. */
 struct RegisterIndexAlias
@@ -95,12 +99,13 @@ struct RegisterLowering
     size_t &scan_left;                        /* Existing method-wide speculative action budget. */
     fvm_detail::vector<RegisterOperand> stack; /* Symbolic operand suffix. */
     fvm_detail::map<RegisterFieldUse, bool> used_fields; /* Deduplicated entry checks by operand. */
+    fvm_detail::map<RegisterCall, bool> used_calls; /* Deduplicated dispatch checks. */
     fvm_detail::map<RegisterFieldKey, size_t> by_field; /* Canonical home by receiver and slot. */
     fvm_detail::map<size_t, size_t> by_length; /* UTF-16 length home for each invariant string local. */
     fvm_detail::map<size_t, size_t> by_text; /* ASCII argument record for each rooted string local. */
     fvm_detail::map<size_t, bool> changed; /* Assigned locals. True means several definitions. */
     fvm_detail::map<size_t, RegisterIndexAlias> aliases; /* Single-assignment copies of container parameters. */
-    fvm_detail::map<size_t, fvm_detail::vector<size_t> > receiver_choices; /* Class-compatible roots by copied local. */
+    fvm_detail::map<size_t, fvm_detail::vector<size_t> > receiver_choices; /* Possible roots by copied local or inline result. */
     fvm_detail::map<size_t, size_t> computed; /* Receiver PC to getproperty for pure computed keys. */
     size_t store_receiver; /* First instruction of a computed store loop, if any. */
     RegisterInlineFrame *frame; /* Innermost inlined frame, or null in the real method. */
@@ -241,10 +246,30 @@ bool take_register_branch(RegisterLowering &state, RegisterCondition &condition)
 size_t register_inline_home(RegisterLoop &loop);
 
 
+/* [GC:] EN: Join one scalar or rooted result at a shared inline exit.
+ * RU: Объединить скалярный или удерживаемый результат на общем встроенном выходе. */
+bool join_register_result(RegisterLowering &state, const RegisterOperand &value, size_t &home, RegisterOperand &output);
+
+
+/* EN: Read the joined result after all incoming machine edges have been emitted.
+ * RU: Прочитать общий результат после выпуска всех входящих машинных рёбер. */
+void read_register_result(RegisterLowering &state, size_t home, RegisterOperand &output);
+
+
 /* EN: Emit an inline control instruction, with a work count, label or condition index.
  * RU: Добавить команду управления с объёмом работы, меткой либо номером условия. */
 void register_inline_control(RegisterLoop &loop, RegisterOpcode opcode, size_t operand,
                              size_t left = NoRegisterValue, size_t right = NoRegisterValue);
+
+
+/* EN: Emit an inline branch and keep its condition operands live through that edge.
+ * RU: Выпустить встроенный переход и сохранить операнды условия до его исполнения. */
+void register_inline_branch(RegisterLoop &loop, const RegisterCondition &condition, size_t target);
+
+
+/* EN: Skip one inline alternative when the selector names a different root.
+ * RU: Пропустить встроенную ветвь, если селектор указывает другой корень. */
+void register_inline_receiver_guard(RegisterLoop &loop, size_t selector, size_t root, size_t skip);
 
 
 /* EN: Translate an inlined method with bounded control flow and merge its returns.

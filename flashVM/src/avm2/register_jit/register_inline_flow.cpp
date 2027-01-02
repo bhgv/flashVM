@@ -28,6 +28,26 @@ void register_inline_control(RegisterLoop &loop, RegisterOpcode opcode, size_t o
 }
 
 
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+void register_inline_branch(RegisterLoop &loop, const RegisterCondition &condition, size_t target)
+{
+    const RegisterInlineEdge edge = {condition, target};
+    register_inline_control(loop, RegisterInlineBranch, loop.inline_edges.size(), condition.left, condition.right);
+    loop.inline_edges.push_back(edge);
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+void register_inline_receiver_guard(RegisterLoop &loop, size_t selector, size_t root, size_t skip)
+{
+    const RegisterInstruction ordinal = {RegisterLiteral, loop.values++, NoRegisterValue, NoRegisterValue,
+        0, static_cast<double>(root + 1)};
+    loop.instructions.push_back(ordinal);
+    const RegisterCondition condition = {selector, ordinal.output, RegisterNotEqual, false};
+    register_inline_branch(loop, condition, skip);
+}
+
+
 namespace
 {
 
@@ -295,15 +315,18 @@ bool join_return(RegisterLowering &state, Opcode terminal, bool discard, bool se
         }
         if (!discard)
         {
-            if (!seen && value.word != NoRegisterValue)
+            if (state.loop.sliced)
             {
-                home = register_inline_home(state.loop);
-            }
-            if (home != NoRegisterValue)
-            {
-                if (value.word == NoRegisterValue)
+                if (!join_register_result(state, value, home, result))
                 {
                     return false;
+                }
+            }
+            else if (value.word != NoRegisterValue && (!seen || home != NoRegisterValue))
+            {
+                if (!seen)
+                {
+                    home = register_inline_home(state.loop);
                 }
                 register_write(state, home, value.word);
             }
@@ -311,7 +334,7 @@ bool join_return(RegisterLowering &state, Opcode terminal, bool discard, bool se
             {
                 result = value;
             }
-            else if (value.word != NoRegisterValue || result.receiver != value.receiver ||
+            else if (home != NoRegisterValue || value.word != NoRegisterValue || result.receiver != value.receiver ||
                      result.selector != value.selector || result.text != value.text)
             {
                 return false;
@@ -445,9 +468,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
         }
         else if (conditional)
         {
-            const RegisterInlineEdge edge = {condition, blocks[block.taken].label};
-            register_inline_control(loop, RegisterInlineBranch, loop.inline_edges.size(), condition.left, condition.right);
-            loop.inline_edges.push_back(edge);
+            register_inline_branch(loop, condition, blocks[block.taken].label);
         }
         else if (branching)
         {
@@ -467,7 +488,7 @@ bool lower_inline_graph(RegisterLowering &state, const Instruction *code, size_t
     register_inline_control(loop, RegisterInlineLabel, exit);
     if (returned_home != NoRegisterValue)
     {
-        result = RegisterOperand(register_read(state, returned_home));
+        read_register_result(state, returned_home, result);
     }
     return true;
 }

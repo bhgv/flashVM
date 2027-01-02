@@ -17,9 +17,7 @@ static bool chain_branch(RegisterLowering &state, RegisterCondition &condition, 
     RegisterLoop &loop = state.loop;
     const size_t taken = loop.inline_labels++;
     const size_t done = loop.inline_labels++;
-    const RegisterInlineEdge edge = {condition, taken};
-    register_inline_control(loop, RegisterInlineBranch, loop.inline_edges.size(), condition.left, condition.right);
-    loop.inline_edges.push_back(edge);
+    register_inline_branch(loop, condition, taken);
     const RegisterInstruction no = {RegisterLiteral, loop.values++, NoRegisterValue, NoRegisterValue, 0, 0};
     loop.instructions.push_back(no);
     register_write(state, output, no.output);

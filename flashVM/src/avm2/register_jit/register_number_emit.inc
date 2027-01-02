@@ -99,7 +99,8 @@ static bool emit_number_body(const RegisterLoop &loop, Bytes &bytes, size_t &wor
         const bool output = i + 1 >= loop.return_cell && i + 1 - loop.return_cell < loop.result_count;
         const bool local = loop.bounded_calls && loop.result_count && value.source == LocalSource &&
             value.slot != NoRegisterValue;
-        if (value.written && value.source != InlineSource && home.reg != NoMachineRegister &&
+        if (value.written && value.source != InlineSource && value.source != InlineReceiverSource &&
+            home.reg != NoMachineRegister &&
             (!loop.returns || loop.sliced || i + 1 == loop.return_cell || output || local))
         {
             const Location memory = {NoMachineRegister, i + 1};

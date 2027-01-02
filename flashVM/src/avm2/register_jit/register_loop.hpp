@@ -101,6 +101,7 @@ enum RegisterSource
 {
     LocalSource,      /* Ordinary local or the final stack output. */
     InlineSource,     /* Numeric local shared by the paths of an inlined frame. */
+    InlineReceiverSource, /* [GC:] Root ordinal shared by mutually exclusive inline return paths. */
     FieldSource,      /* Numeric field with one working copy in the region. */
     DirectFieldSource, /* Numeric field that can alias another receiver's field. */
     LengthSource,     /* UTF-16 length of an invariant string. */
@@ -222,6 +223,14 @@ struct RegisterCall
     size_t property; /* Public property that resolved to this method. */
     size_t lexical;  /* Caller's declaring scope. */
     bool getter;     /* ReadMember invokes a getter rather than fetching a method closure. */
+
+
+    /* EN: Share one admission guard for identical dispatches. / RU: Объединить одинаковые проверки вызова. */
+    bool operator==(const RegisterCall &other) const
+    {
+        return receiver == other.receiver && klass == other.klass && callee == other.callee &&
+            property == other.property && lexical == other.lexical && getter == other.getter;
+    }
 };
 
 /* EN: A coercion that must preserve a reference borrowed from a real local.
@@ -332,7 +341,8 @@ struct RegisterLoopHeader
     unsigned int first_mark; /* First one-based debugline index in the region, zero if absent. */
     unsigned int last_mark;  /* Inclusive final mark, excluding the continuation. */
     bool indexed;            /* Indexed helpers can initialize owner-local lookup state. */
-    unsigned int write_guards; /* Byte offset of per-home Boolean guards before resume targets, or zero. */
+    unsigned int publication_offset; /* Byte offset of the exit publication map. */
+    unsigned int publications; /* Number of written, externally visible homes in the map. */
     bool sliced;               /* A partial passage restores executed locals before dispatch resumes. */
     unsigned int draw;         /* Optional numeric successor on a complete unobserved exit. */
     bool forward_calls;        /* Pure caller graph with native-call and polling guards. */
