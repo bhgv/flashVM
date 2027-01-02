@@ -13,6 +13,7 @@ from reef_rigs import generate_reef
 from arthropods import generate_arthropods
 from shore_rigs import generate_shore
 from giraffe_rig import generate_giraffe
+from camel_rig import generate_camel
 from human_rig import generate as human
 from rig_assets import human_clips
 from generate import BONES
@@ -38,6 +39,7 @@ def main():
     generate_arthropods(args.output)
     generate_shore(args.output)
     generate_giraffe(args.output)
+    generate_camel(args.output)
     generate_flight(args.output)
     human(args.output)
     if args.high:

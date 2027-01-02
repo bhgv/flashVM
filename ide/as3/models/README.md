@@ -32,6 +32,21 @@ Run `python3 ide/as3/models/generate_rigs.py build/models`. Open shore-crab.smd 
 
 **0.3131 · [DirectX X](../../tutorials/viewer-motion.md).** The generator also writes Y-up DirectX matrix animations. Use the individual *-walk.x or *-swim.x files, or the two sets in *-motions.x. The [test](../../tests/check_rig_assets.py) compares every matrix against the IQE translation and transformed basis vectors.
 
+## 0.3173 · Bactrian camel
+
+The [original procedural mesh](camel_rig.py) is a single closed connected
+surface: 20,580 triangles, 22 bones, two distinct humps, articulated neck,
+jaw, ears, knees, feet and tail. The two-second walk uses the lateral
+gait; kneel bends the joint chains while lowering and raising the body.
+These are keyframed examples, not motion capture or a physical contact solver.
+The generator outputs embedded GLB/glTF (LINEAR walk, CUBICSPLINE kneel)
+and separate BVH, SMD, AMC, MD5Anim, IQE and DirectX X motions.
+
+Open bactrian-camel-rigged.glb in the viewer, Play, then Clip+; or attach
+bactrian-camel-kneel.md5anim to bactrian-camel.smd via Motion.
+The [asset test](../../tests/check_rig_assets.py) checks both humps, closed
+topology, knee/foot parent links, lateral gait, loop seams and all exports.
+
 ## 0.3167 · Giraffe
 
 The [original mesh](giraffe_rig.py) is a single closed connected surface
@@ -120,6 +135,7 @@ python3 ide/as3/models/generate_rigs.py /tmp/flashvm-models --high
 | hammerhead | Hammerhead shark with unequal caudal lobes | swim, dive | 23,028 triangles / 13 bones |
 | hare | Original long-eared hare | hop, sniff | 20,552 triangles / 19 bones |
 | giraffe | Original giraffe with a four-segment neck | walk, bow | 24,520 triangles / 23 bones |
+| bactrian-camel | Original two-humped camel with a jointed jaw and knees | walk, kneel | 20,580 triangles / 22 bones |
 | woman-detailed | CC0 MakeHuman-derived detailed adult female | walk, wave | 27,432 triangles / 17 bones |
 | woman-high | Four-way subdivision of detailed mesh for stress testing | walk, wave | 109,728 triangles / 17 bones |
 

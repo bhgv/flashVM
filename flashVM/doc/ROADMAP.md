@@ -8,6 +8,20 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3173 · Original Bactrian camel / Авторский двугорбый верблюд
+
+[Procedural asset and two clips](../../ide/as3/models/README.md#03173--bactrian-camel):
+20,580 triangles, 22 joints, connected closed surface, lateral walk and
+articulated kneel; loop seam and all seven motion representations checked
+from locally generated files. ModelIO independently decodes both real GLB
+clips (49 keys, 2 seconds) and the skin. No binary model files committed.
+
+[Процедурная модель и два клипа](../../ide/as3/models/README.ru.md):
+20 580 треугольников, 22 кости, замкнутая связная поверхность, иноходь
+и опускание на колени; проверены стык циклов и семь форматов движения
+на локально созданных файлах. ModelIO независимо читает оба клипа GLB
+(49 ключей, 2 секунды) и сетку. Бинарные модели в Git не добавлены.
+
 ## v0.3171 · Local debugger event waits / Ожидание событий локального отладчика
 
 In-process Dis debugger returns ready revisions and one-shot checks without

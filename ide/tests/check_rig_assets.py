@@ -21,6 +21,7 @@ from reef_rigs import manta, turtle, stroke
 from arthropods import build as arthropod, gait
 from shore_rigs import build as shore, motion
 from giraffe_rig import anatomy as giraffe, pose as giraffe_pose, STEP as GIRAFFE_STEP
+from camel_rig import anatomy as camel, pose as camel_pose, STEP as CAMEL_STEP
 from human_rig import load
 from generate import BONES
 
@@ -70,6 +71,8 @@ def tracks(path,metadata,binary):
         names = ["walk","defend"]
     if path.name.startswith("giraffe-"):
         names = ["walk","bow"]
+    if path.name.startswith("bactrian-camel-"):
+        names = ["walk","kneel"]
     if [clip["name"] for clip in clips] != names:
         raise ValueError(f"{path}: wrong animation table")
 
@@ -88,7 +91,7 @@ def tracks(path,metadata,binary):
     for clip in clips:
         used = set()
         moving = False
-        cubic = clip["name"] in ("dive","bank","defend","bow")
+        cubic = clip["name"] in ("dive","bank","defend","bow","kneel")
         for channel in clip["channels"]:
             sampler = clip["samplers"][channel["sampler"]]
             target = channel["target"]
@@ -383,6 +386,42 @@ def check_giraffe(directory):
     print("PASS giraffe 24520 triangles",flush=True)
 
 
+# EN: Check both humps, jaw parent and articulated load-bearing limbs and motions.
+# RU: Проверить оба горба, родителя челюсти, опорные конечности и движения.
+def check_camel(directory):
+    parts,bones = camel()
+    points,indices = surface(parts,CAMEL_STEP)
+    topology(points,indices,10292)
+    if len(indices)!=20580 or len(bones)!=22:
+        raise ValueError("unexpected camel sample")
+    # EN/RU: Two separate high ridges / Две отдельные высокие вершины.
+    humps = [max(p[1] for p in points if abs(p[2]-z)<.1) for z in (-.39,.39)]
+    saddle = max(p[1] for p in points if abs(p[2])<.08)
+    if min(humps)<2.25 or min(humps)-saddle<.12:
+        raise ValueError("missing twin humps")
+    names = {name:i for i,(name,_,_) in enumerate(bones)}
+    if bones[names["jaw"]][1]!=names["head"]:
+        raise ValueError("missing jaw hierarchy")
+    for end in ("front","hind"):
+        l = camel_pose("walk",end+"_hip_L",math.pi/2)[1][0]
+        r = camel_pose("walk",end+"_hip_R",math.pi/2)[1][0]
+        if l<16 or l!=-r:
+            raise ValueError("invalid lateral gait")
+        for side in ("L","R"):
+            knee = names[end+"_knee_"+side]
+            if bones[knee][1]!=names[end+"_hip_"+side]:
+                raise ValueError("missing knee parent")
+            if bones[names[end+"_foot_"+side]][1]!=knee:
+                raise ValueError("missing foot parent")
+            if abs(camel_pose("kneel",end+"_knee_"+side,math.pi)[1][0])<90:
+                raise ValueError("invalid kneel")
+    if camel_pose("kneel","root",math.pi)[0][1]>-.5:
+        raise ValueError("missing descent")
+    motions(directory,"bactrian-camel",bones,"kneel")
+    glb(directory/"bactrian-camel-rigged.glb",20580,bones)
+    print("PASS bactrian camel 20580 triangles",flush=True)
+
+
 # EN/RU: All generated examples / Все сгенерированные примеры.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -391,6 +430,7 @@ def main():
     args = parser.parse_args()
     acclaim_axes()
     check_giraffe(args.generated)
+    check_camel(args.generated)
     motions(args.generated,"woman",BONES,"wave")
     animals = (("vietnamese-pot-bellied-pig",anatomy(True),.078,4472,8940,18),
                ("cow",anatomy(False),.09,4608,9212,18),
