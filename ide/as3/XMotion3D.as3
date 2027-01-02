@@ -1,0 +1,227 @@
+/* Copyright (c) 2027 bhgv
+ * EN: DirectX text animation sets with parent-local rigid matrix keys.
+ * RU: Текстовые клипы DirectX с локальными матрицами жёсткого движения.
+ */
+package desktop {
+
+
+    // EN: Read animation-only files against the already loaded skeleton.
+    // RU: Читать отдельные движения для уже загруженного скелета.
+    public final class XMotion3D {
+        private var source:String = ""; // EN: Borrowed input. RU: Входная строка.
+        private var at:Number = 0; // EN: Next token. RU: Начало следующей лексемы.
+
+
+        // EN: Skip whitespace and line comments outside matrix values. Preserve
+        // all punctuation and consume at most 128 characters per identifier.
+        // RU: Пропустить пробелы и комментарии вне матриц. Сохранить разделители,
+        // ограничить длину имени 128 символами.
+        private function take():String {
+            var s:String = this.source;
+            var i:Number = this.at;
+            var c:Number = 0;
+            while (i < s.length) {
+                c = s.charCodeAt(i);
+                if (c == 35 || (c == 47 && s.charCodeAt(i+1) == 47)) {
+                    i = s.indexOf("\n",i);
+                    if (i < 0) { i = s.length; }
+                } else if (c == 9 || c == 10 || c == 13 || c == 32) {
+                    i = i+1;
+                } else {
+                    break;
+                }
+            }
+            var begin:Number = i;
+            while (i < s.length) {
+                c = s.charCodeAt(i);
+                if (c <= 32 || c == 123 || c == 125 || c == 44 || c == 59 || c == 35 || c == 47) {
+                    if (i == begin) { i = i+1; }
+                    break;
+                }
+                i = i+1;
+                if (i-begin > 128) {
+                    this.at = s.length;
+                    return "!";
+                }
+            }
+            this.at = i;
+            return s.substring(begin,i);
+        }
+
+
+        // EN: Read an unsigned integer including its field delimiter.
+        // RU: Прочитать беззнаковое целое с конечным разделителем.
+        private function field():Number {
+            var token:String = this.take();
+            var value:Number = Number(token);
+            return token.length && value >= 0 && value <= 4294967295 && value == Math.floor(value) &&
+                this.take() == ";" ? value : -1;
+        }
+
+
+        // EN: Require an affine matrix with unit perpendicular X and Y rows.
+        // Z = X cross Y excludes reflections and scale. Convert DirectX row
+        // vectors to a unit quaternion, using the largest component near pi.
+        // RU: Проверить аффинную матрицу с перпендикулярными единичными X и Y.
+        // Векторное произведение X и Y должно дать Z. Найти кватернион из
+        // строк DirectX через наибольшую компоненту, в том числе при угле пи.
+        private function rigid(m:*):* {
+            var a:Number=m[0];
+            var b:Number=m[1];
+            var c:Number=m[2];
+            var d:Number=m[4];
+            var e:Number=m[5];
+            var f:Number=m[6];
+            var g:Number=m[8];
+            var h:Number=m[9];
+            var k:Number=m[10];
+            if (m[3] != 0 || m[7] != 0 || m[11] != 0 || m[15] != 1 ||
+                Math.abs(a*a+b*b+c*c-1) > .0002 || Math.abs(d*d+e*e+f*f-1) > .0002 ||
+                Math.abs(a*d+b*e+c*f) > .0002 || Math.abs(b*f-c*e-g) > .0002 ||
+                Math.abs(c*d-a*f-h) > .0002 || Math.abs(a*e-b*d-k) > .0002) {
+                return null;
+            }
+            var t:Number = a+e+k;
+            var x:Number = 0;
+            var y:Number = 0;
+            var z:Number = 0;
+            var w:Number = 0;
+            if (t > 0) {
+                w = 1+t; x = f-h; y = g-c; z = b-d;
+            } else if (a >= e && a >= k) {
+                x = 1+a-e-k; y = b+d; z = c+g; w = f-h;
+            } else if (e >= k) {
+                y = 1+e-a-k; x = b+d; z = f+h; w = g-c;
+            } else {
+                z = 1+k-a-e; x = c+g; y = f+h; w = b-d;
+            }
+            var n:Number = Math.sqrt(x*x+y*y+z*z+w*w);
+            return [m[12],m[13],m[14],x/n,y/n,z/n,w/n];
+        }
+
+
+        // EN: Decode the sixteen comma-separated components of a single key.
+        // RU: Прочитать шестнадцать чисел одного ключа через запятые.
+        private function matrix():* {
+            var s:String = this.source;
+            var end:Number = s.indexOf(";",this.at);
+            if (end < 0 || end-this.at > 1024) { return null; }
+            var line:String = s.substring(this.at,end);
+            var fields:* = line.split(",");
+            this.at = end+1;
+            if (fields.length != 16 || this.take() != ";") { return null; }
+            var token:String = "";
+            var value:Number = 0;
+            for (var i:Number=0;i<16;i=i+1) {
+                token = fields[i];
+                value = Number(token);
+                if (!token.length || !(Math.abs(value) <= 1000000) ||
+                    (value == 0 && token.indexOf("0") < 0)) { return null; }
+                fields[i] = value;
+            }
+            return this.rigid(fields);
+        }
+
+
+        // EN: Open an optionally named record. Reject misplaced delimiters.
+        // RU: Открыть запись с необязательным именем. Проверить разделители.
+        private function openBlock():Boolean {
+            var name:String = this.take();
+            return name == "{" || (name.length && name != "}" && name != "," && name != ";" &&
+                name != "!" && this.take() == "{");
+        }
+
+
+        // EN: Resolve a target once, in any order. Require complete synchronized
+        // tracks and transpose the selected set into the player's frame order.
+        // RU: Сопоставить цели в любом порядке. Проверить полноту и синхронность
+        // дорожек, разложить выбранный набор по кадрам проигрывателя.
+        private function clip(joints:*,rate:Number,result:*,limit:Number):Number {
+            if (!this.openBlock()) { return -1; }
+            var count:Number = joints.length;
+            var times:* = [];
+            var seen:* = [];
+            var total:Number = 0;
+            var id:Number = 0;
+            var name:String = "";
+            var kind:Number = 0;
+            var tick:Number = 0;
+            var pose:* = null;
+            var base:Number = 0;
+            var frames:Number = 0;
+            var stride:Number = 1+7*count;
+            var i:Number = 0;
+            var k:Number = 0;
+            for (var j:Number=0;j<count;j=j+1) {
+                if (this.take() != "Animation" || !this.openBlock() || this.take() != "{") { return -1; }
+                name = this.take();
+                id = 0;
+                while (id < count && joints[id][0] != name) { id = id+1; }
+                if (id == count || seen[id] || this.take() != "}" || this.take() != "AnimationKey" ||
+                    !this.openBlock()) { return -1; }
+                seen[id] = true;
+                kind = this.field();
+                frames = this.field();
+                if ((kind != 3 && kind != 4) || frames < 2 || frames > 256 ||
+                    (j && frames != times.length) || frames*count > limit) { return -1; }
+                for (i=0;i<frames;i=i+1) {
+                    tick = this.field();
+                    if ((i == 0 && tick != 0) || (i && tick <= times[i-1]) ||
+                        (j && tick != times[i]) || this.field() != 16) { return -1; }
+                    if (!j) { times.push(tick); }
+                    pose = this.matrix();
+                    if (pose == null || this.take() != (i == frames-1 ? ";" : ",")) { return -1; }
+                    if (result != null) {
+                        base = 3+count*2+i*stride;
+                        result[base] = tick/rate;
+                        base = base+1+id*7;
+                        for (k=0;k<7;k=k+1) { result[base+k] = pose[k]; }
+                    }
+                    total = total+1;
+                }
+                if (this.take() != "}" || this.take() != "}") { return -1; }
+            }
+            if (this.take() != "}") { return -1; }
+            if (result != null) { result[2] = frames; }
+            return total;
+        }
+
+
+        // EN: Validate all sets before publishing index. Local Y-up transforms
+        // must already use the target skeleton's units and handedness.
+        // RU: Проверить все наборы до выдачи index. Локальные матрицы Y вверх
+        // должны использовать единицы и ориентацию осей целевого скелета.
+        public function parse(text:String,joints:*,index:Number):* {
+            var n:Number = joints.length;
+            if (text.length > 2097152 || n < 1 || n > 64 || index < 0 || index != Math.floor(index)) {
+                return null;
+            }
+            this.source = text;
+            this.at = 0;
+            if (this.take() != "xof") { return null; }
+            var version:String = this.take();
+            var precision:String = this.take();
+            if ((version != "0303txt" && version != "0302txt") || (precision != "0032" && precision != "0064") ||
+                this.take() != "AnimTicksPerSecond" || !this.openBlock()) { return null; }
+            var rate:Number = this.field();
+            if (rate < 1 || rate > 1000000 || this.take() != "}") { return null; }
+            var result:* = [0,n,0];
+            for (var i:Number=0;i<n;i=i+1) {
+                result.push(joints[i][0],joints[i][1]);
+            }
+            var sets:Number = 0;
+            var remaining:Number = 32768;
+            var used:Number = 0;
+            var tag:String = this.take();
+            while (tag == "AnimationSet" && sets < 64) {
+                used = this.clip(joints,rate,sets == index ? result : null,remaining);
+                if (used < 0) { return null; }
+                remaining = remaining-used;
+                sets = sets+1;
+                tag = this.take();
+            }
+            result[0] = sets;
+            return tag == "" && index < sets ? result : null;
+        }
+    }
+}

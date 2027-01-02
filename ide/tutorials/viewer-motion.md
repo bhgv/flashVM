@@ -1,5 +1,13 @@
 # Load motions and switch clips in the 3D viewer
 
+## 0.3131 · DirectX X text animations
+
+Open cow.smd from the [sample set](../as3/models/README.md). In Motion choose cow-motions.x, then Play. Clip+ switches between walk and sniff without another read. For just one clip use cow-sniff.x. When a GLB or glTF model contains its own clips, Clip+ still selects those clips.
+
+The [reader](../as3/XMotion3D.as3) accepts xof 0302txt or 0303txt, precision 0032 or 0064, an explicit AnimTicksPerSecond from 1 to 1,000,000 and up to 64 AnimationSets. Each set needs one Animation per named joint, in any order, with one [AnimationKey](https://learn.microsoft.com/en-us/windows/win32/direct3d9/animationkey) of type 3 or the type 4 matrix variant. Use local Y-up row-vector matrices in the rig's units and handedness. The translation is in the last row. The viewer converts rotation to a unit quaternion before interpolation. It rejects scale, shear, reflection, projective transforms, duplicate targets, mismatched key times and incomplete sets. Failure preserves the current motion.
+
+Use the same 2–256 increasing integer ticks starting at zero for every joint of one set. Limits are 64 joints, 32,768 joint samples across all sets and 2,097,152 text units. This profile handles separate animation tracks. Binary or compressed X, meshes, Frame hierarchies, sparse tracks and separate scale or quaternion keys require export to the supported profile.
+
 **0.3124.** Open [scorpion.smd](../as3/models/README.md) and attach scorpion-motions.iqe. Press Play and use Clip+ to switch between walking and defence.
 
 ## 0.3123 · Inter-Quake Export (.iqe)

@@ -1,5 +1,7 @@
 # Shared file dialog
 
+**0.3131 · [DirectX X](../tutorials/viewer-motion.md).** Choose Motion and open cow-motions.x on cow.smd. Test both sets with `--sample cow --format x --cycle-external --rounds 2`.
+
 **0.3123 · [IQE](../tutorials/viewer-motion.md).** For the paired viewer test use `--sample cow --format iqe --cycle-external`.
 
 **0.3117.** The DisVM pool can reuse a released snapshot of the same aligned size across consecutive loads. See [arena search](../../disVM/runtime/METADATA-PROGRESS.md) and its [generation, split and merge tests](../../disVM/runtime/test_pool_search.c).

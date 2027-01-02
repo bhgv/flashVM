@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3131 · IDE.** [DirectX X motion files](../ide/tutorials/viewer-motion.md). Play rigid matrix keys from text AnimationSets on an existing rig. Select another clip from the same file with Clip+.
+
 **0.3130 · R55.** [Structured AVM2 exceptions](../flashVM/doc/FREGETOBJECTPROPERTY.md). Inspect a thrown Error inside an extension. Construct built-in error objects with a counted UTF-8 message and a signed 32-bit code.
 
 **0.3129 · R55.** [Calling ActionScript from an extension](../flashVM/doc/FRECALLOBJECTMETHOD.md). A synchronous AIR call can invoke an explicit ABC closure on its Object argument. The callback shares the script instruction limit.

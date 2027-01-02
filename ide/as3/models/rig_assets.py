@@ -183,6 +183,7 @@ def human_pose(kind, name, phase):
 def human_clips(directory, prefix, bones):
     from acclaim import write_amc
     write_iqe(directory,prefix,bones,("walk","wave"),human_pose)
+    write_x(directory,prefix,bones,("walk","wave"),human_pose)
     for kind in ("walk","wave"):
         write_bvh(directory/f"{prefix}-{kind}.bvh", bones, 2, 25,
                   lambda name, phase: human_pose(kind,name,phase))
@@ -279,3 +280,33 @@ def write_iqe(directory,stem,bones,kinds,pose):
         all_tracks.extend(track)
     path = directory/f"{stem}-motions.iqe"
     path.write_text("\n".join(all_tracks)+"\n",encoding="ascii")
+
+
+# EN: Bake the same local poses as IQE into DirectX row-vector transforms in
+# model units, Y up. Export one track per joint and a two-set companion.
+# RU: Запечь те же локальные позы, что в IQE, в матрицы DirectX для векторов-
+# строк, Y вверх. Записать дорожку каждой кости и общий файл с двумя клипами.
+def write_x(directory,stem,bones,kinds,pose):
+    header = ["xof 0303txt 0032","AnimTicksPerSecond { 24; }"]
+    all_sets = list(header)
+    for kind in kinds:
+        rows = [f"AnimationSet {kind} {{"]
+        for i,(name,parent,_) in enumerate(bones):
+            rows.extend([f"Animation {{ {{ {name} }}","AnimationKey { 3; 49;"])
+            for frame in range(49):
+                translation,angles = pose(kind,name,2*math.pi*(frame%48)/48)
+                position = offset(bones,i)
+                if parent < 0:
+                    position = tuple(a+b for a,b in zip(position,translation))
+                x,z,y = md5_rotation(angles)
+                z = -z
+                w = -math.sqrt(max(0,1-x*x-y*y-z*z))
+                matrix = (1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),0,
+                          2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x),0,
+                          2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),0)+position+(1,)
+                rows.append(f"{frame};16;"+",".join(map(number,matrix))+";;"+(";" if frame==48 else ","))
+            rows.append("} }")
+        rows.append("}")
+        (directory/f"{stem}-{kind}.x").write_text("\n".join(header+rows)+"\n",encoding="ascii")
+        all_sets.extend(rows)
+    (directory/f"{stem}-motions.x").write_text("\n".join(all_sets)+"\n",encoding="ascii")

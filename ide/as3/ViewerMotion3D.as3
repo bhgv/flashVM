@@ -162,10 +162,10 @@ package desktop {
                 (this.playing ? " " + this.fps + " fps" : (ru ? " Shift+колесо" : " Shift+wheel"));
         }
 
-        // EN: Keep at most one GLB, IQE or glTF snapshot. An embedded model always takes priority.
+        // EN: Keep at most one GLB, X, IQE or glTF snapshot. An embedded model always takes priority.
         // On an SMD, retain the last successful multi-clip source until a
         // different motion replaces it. Invalid selections never enter here.
-        // RU: Оставить один снимок GLB, IQE или glTF. Встроенные клипы модели имеют приоритет.
+        // RU: Оставить один снимок GLB, X, IQE или glTF. Встроенные клипы модели имеют приоритет.
         // Для SMD хранить последний принятый файл с несколькими клипами
         // до успешной замены движения. При ошибке этот метод не вызывается.
         private function remember(path:String,file:String,text:String,data:*,ext:String):void {
@@ -190,12 +190,18 @@ package desktop {
                 return ru ? "Сначала откройте SMD, glTF или GLB со скелетом." : "Open a skeletal SMD, glTF or GLB model first.";
             }
             if (ext == ".gltf") { ext = ".glb"; }
-            if (ext != ".glb" && ext != ".smd" && ext != ".bvh" && ext != ".bhv" && ext != ".md5anim" && ext != ".iqe" && ext != ".amc") {
-                return ru ? "Выберите анимацию IQE, AMC, glTF, GLB, SMD, BVH или MD5Anim." : "Choose IQE, AMC, glTF, GLB, SMD, BVH or MD5Anim motion.";
+            if (ext != ".glb" && ext != ".smd" && ext != ".bvh" && ext != ".bhv" && ext != ".md5anim" && ext != ".x" && ext != ".iqe" && ext != ".amc") {
+                return ru ? "Выберите анимацию X, IQE, AMC, glTF, GLB, SMD, BVH или MD5Anim." : "Choose X, IQE, AMC, glTF, GLB, SMD, BVH or MD5Anim motion.";
             }
             var data:* = null;
             var index:Number = this.source == path && this.name != "" ? this.nextClip : 0;
-            if (ext == ".iqe") {
+            if (ext == ".x") {
+                var direct:* = new XMotion3D();
+                data = direct.parse(text,mesh.joints,index);
+                if (data == null) {
+                    return ru ? "Ошибка DirectX X или несовместимый скелет." : "Invalid DirectX X or incompatible skeleton.";
+                }
+            } else if (ext == ".iqe") {
                 var iqe:* = new IqeMotion3D();
                 data = iqe.parse(text,mesh.joints,index);
                 if (data == null) {

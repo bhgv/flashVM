@@ -24,12 +24,12 @@ def main():
     parser.add_argument("--glb",action="store_true",help="Use the matching rigged GLB from the generator")
     parser.add_argument("--gltf",action="store_true",help="Use a self-contained glTF model in JSON form")
     parser.add_argument("--embedded",action="store_true",help="Use Play and Clip+ with only the GLB model in the workspace")
-    parser.add_argument("--next-glb",action="store_true",help="Reopen the same GLB, glTF or IQE to play its second clip")
+    parser.add_argument("--next-glb",action="store_true",help="Reopen the same GLB, glTF, X or IQE to play its second clip")
     parser.add_argument("--cycle-external",action="store_true",
-                        help="Play both GLB, glTF or IQE motions on an SMD with one dialog and Clip+")
+                        help="Play both GLB, glTF, X or IQE motions on an SMD with one dialog and Clip+")
     parser.add_argument("--mode",choices=("jit","no-jit"),default="jit")
     parser.add_argument("--clip",choices=("walk","defend","hop","sniff","wave","swim","dive","flap","bank"))
-    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","iqe","glb","gltf","amc"),default="bvh")
+    parser.add_argument("--format",choices=("bvh","smd","bhv","md5anim","x","iqe","glb","gltf","amc"),default="bvh")
     parser.add_argument("--generated",type=Path,help="Already generated asset directory")
     parser.add_argument("--shot",type=lambda s:Path(s).resolve(),help="Optional initial viewport BMP")
     parser.add_argument("--wait-shot",type=lambda s:Path(s).resolve(),
@@ -62,11 +62,11 @@ def main():
             parser.error("--embedded requires --glb or --gltf and no external clip")
         args.format = "gltf" if args.gltf else "glb"
     if args.cycle_external:
-        if args.glb or args.gltf or args.format not in ("glb","gltf","iqe") or args.embedded:
-            parser.error("--cycle-external requires an SMD model and --format glb, gltf or iqe")
+        if args.glb or args.gltf or args.format not in ("glb","gltf","x","iqe") or args.embedded:
+            parser.error("--cycle-external requires an SMD model and --format glb, gltf, x or iqe")
         args.next_glb = True
-    if args.next_glb and args.format not in ("glb","gltf","iqe"):
-        parser.error("--next-glb requires --format glb, gltf or iqe")
+    if args.next_glb and args.format not in ("glb","gltf","x","iqe"):
+        parser.error("--next-glb requires --format glb, gltf, x or iqe")
     sea = args.sample in ("orca","hammerhead","manta-ray","hawksbill")
     air = args.sample in ("snowy-owl","flying-fox")
     primary = "flap" if air else "swim" if sea else "hop" if args.sample == "hare" else "walk"
@@ -117,10 +117,10 @@ def main():
             shutil.copyfile(source,workspace/alternate)
         motion = "motion."+args.format
         suffix = "bvh" if args.format == "bhv" else args.format
-        if args.format == "iqe" and args.next_glb:
+        if args.format in ("iqe","x") and args.next_glb:
             if args.clip != primary:
-                parser.error("combined IQE starts with the first generated motion")
-            shutil.copyfile(samples/(args.sample+"-motions.iqe"),workspace/motion)
+                parser.error("a combined clip starts with the first generated motion")
+            shutil.copyfile(samples/(args.sample+"-motions."+args.format),workspace/motion)
         elif args.format in ("glb","gltf"):
             if args.sample == "woman" or args.clip != primary:
                 parser.error("GLB playback starts with the first generated motion")

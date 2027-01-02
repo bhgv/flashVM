@@ -9,6 +9,7 @@ package {
     import desktop.RigMesh3D;
     import desktop.ViewerMotion3D;
     import desktop.IqeMotion3D;
+    import desktop.XMotion3D;
     import desktop.Viewer3D;
     import desktop.MeshProjection;
     import desktop.ViewerModels;
@@ -17,6 +18,41 @@ package {
     // EN: A trace oracle using the prepared font without SDL or the editor service.
     // RU: Эталонный вывод со шрифтом без SDL и службы редактора.
     public final class DesktopView extends Sprite {
+
+
+        // EN: DirectX row vectors, reordered tracks, half turns, bad tails
+        // and invalid transforms. Keep the last valid clip after rejection.
+        // RU: Строки DirectX, порядок дорожек, поворот на 180 градусов,
+        // обрывы и неверные матрицы. Сохранить последний клип при отказе.
+        private function directX(mesh:*):void {
+            var reader:* = new XMotion3D();
+            var player:* = new ViewerMotion3D();
+            var header:String = "xof 0303txt 0032\r\n// clip\nAnimTicksPerSecond{4;}\n";
+            var start:String = "AnimationSet a { Animation { {tip} AnimationKey {4;2;0;16;";
+            var tip:String = "1,0,0,0,0,1,0,0,0,0,1,0,1,0,0,1";
+            var root:String = "1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1";
+            var turn:String = "0,1,0,0,-1,0,0,0,0,0,1,0,2,0,0,1";
+            var half:String = "-1,0,0,0,0,1,0,0,0,0,-1,0,0,0,0,1";
+            var mirror:String = "-1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1";
+            var mid:String = ";;,2;16;"+tip+";;;}} Animation arm {{root} AnimationKey {3;2;0;16;"+root+";;,";
+            var prefix:String = start+tip+mid;
+            var end:String = ";;;}}}";
+            var text:String = header+prefix+"2;16;"+turn+end+prefix+"2;16;"+half+end;
+            trace("x load " + (player.attach(mesh,"pair.x",text,".x",false,null,"pair.x") == "") + " " + mesh.duration);
+            mesh.selectFrame(1);
+            var pair:* = mesh.posedJoints;
+            trace("x axis " + (Math.abs(pair[1][0]-pair[0][0]) < 0.00001 && pair[1][1] > pair[0][1] && pair[0][0] > 0));
+            trace("x next " + player.command(13,mesh,false,null,{}) + " " + player.name);
+            mesh.selectFrame(1);
+            pair = mesh.posedJoints;
+            trace("x half " + (pair[1][0] < pair[0][0]));
+            trace("x reject " + (player.attach(mesh,"bad.x",text+"AnimationSet {",".x",false) != "") + " " +
+                (reader.parse(header+prefix+"2;16;"+mirror+end,mesh.joints,0) == null) + " " +
+                (reader.parse(header+prefix+"3;16;"+turn+end,mesh.joints,0) == null) + " " +
+                (reader.parse(header+prefix+"2;16;"+turn+",0"+end,mesh.joints,0) == null) + " " +
+                (reader.parse(text,mesh.joints,2) == null) + " " + mesh.frameTime + " " + player.name);
+            trace("x wrap " + player.command(13,mesh,false,null,{}) + " " + player.name);
+        }
 
 
         // EN: Check both clips, quaternion basis, rollback and hostile IQE rows.
@@ -45,6 +81,7 @@ package {
                 (reader.parse(header+start+"pq 1 0 0 0 0 0 1 1 2 1\npq 0 0 0 0 0 0 1\n",mesh.joints,0) == null) + " " +
                 (reader.parse(text,mesh.joints,2) == null) + " " + mesh.frameTime + " " + player.name);
             trace("iqe wrap " + player.command(13,mesh,false,null,{}) + " " + mesh.duration);
+            this.directX(mesh);
         }
 
 

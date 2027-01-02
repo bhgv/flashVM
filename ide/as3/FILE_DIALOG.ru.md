@@ -1,5 +1,7 @@
 # Общий файловый диалог
 
+**0.3131 · [DirectX X](../tutorials/viewer-motion.ru.md).** Для cow.smd выберите cow-motions.x в диалоге «Движение». Проверка двух клипов запускается с `--sample cow --format x --cycle-external --rounds 2`.
+
 **0.3123 · [IQE](../tutorials/viewer-motion.ru.md).** Для парной проверки используйте `--sample cow --format iqe --cycle-external`.
 
 **0.3117.** При повторном чтении DisVM может занять освобождённый блок снимка того же выровненного размера. См. [поиск в арене](../../disVM/runtime/METADATA-PROGRESS.md) и [проверки поколений, разделения и слияния](../../disVM/runtime/test_pool_search.c).

@@ -275,11 +275,54 @@ def iqe(directory,stem,bones,kinds):
         raise ValueError(f"{stem}: invalid IQE companion")
 
 
+# EN: Cross-check each row-vector transform with the independent IQE file
+# by rotating three unit basis vectors. Include the two-clip container.
+# RU: Сверить каждую матрицу с отдельным IQE поворотом трёх базисных
+# векторов. Проверить и общий файл с двумя клипами.
+def direct_x(directory,stem,bones,kinds):
+    header = ["xof 0303txt 0032","AnimTicksPerSecond { 24; }"]
+    combined = list(header)
+    for kind in kinds:
+        path = directory/f"{stem}-{kind}.x"
+        rows = path.read_text(encoding="ascii").splitlines()
+        keys = [list(map(float,row.split()[1:])) for row in
+                path.with_suffix(".iqe").read_text(encoding="ascii").splitlines() if row.startswith("pq ")]
+        if rows[:3] != header+[f"AnimationSet {kind} {{"] or rows[-1]!="}" or len(rows)!=4+52*len(bones):
+            raise ValueError(f"{path}: invalid X set")
+        combined.extend(rows[2:])
+        for i,(name,_,_) in enumerate(bones):
+            base = 3+52*i
+            if (rows[base:base+2]!=[f"Animation {{ {{ {name} }}","AnimationKey { 3; 49;"] or
+                    rows[base+51]!="} }"):
+                raise ValueError(f"{path}: invalid X track {i}")
+            for j in range(49):
+                time,count,key,_,end = rows[base+2+j].split(";",4)
+                if time!=str(j) or count!="16" or end!=(";" if j==48 else ","):
+                    raise ValueError(f"{path}: invalid X key {j}")
+                m = list(map(float,key.split(",")))
+                tx,tz,ty,x,z,y,w = keys[j*len(bones)+i]
+                q = (x,y,-z)
+                expected = []
+                for axis in range(3):
+                    a,b = (axis+1)%3,(axis+2)%3
+                    vector = [2*q[axis]*v for v in q]
+                    vector[axis] += w*w-sum(v*v for v in q)
+                    vector[a] += 2*w*q[b]
+                    vector[b] -= 2*w*q[a]
+                    expected.extend(vector+[0])
+                expected.extend([tx,ty,-tz,1])
+                if len(m)!=16 or not all(abs(v-e)<.00006 for v,e in zip(m,expected)):
+                    raise ValueError(f"{path}: X pose mismatch at {i}/{j}")
+    if (directory/f"{stem}-motions.x").read_text(encoding="ascii").splitlines()!=combined:
+        raise ValueError(f"{stem}: invalid X companion")
+
+
 # EN: Verify sparse motion tracks against their model, including the loop seam.
 # RU: Проверить разреженные дорожки по модели, включая стык цикла.
 def motions(directory,stem,bones,second):
     first = "flap" if second=="bank" else "swim" if second=="dive" else "hop" if stem=="hare" else "walk"
     iqe(directory,stem,bones,(first,second))
+    direct_x(directory,stem,bones,(first,second))
     for kind in (first,second):
         acclaim(directory/f"{stem}-{kind}.amc",bones)
         dense_clips(directory,stem,bones,kind)
@@ -306,7 +349,7 @@ def motions(directory,stem,bones,second):
         if (len(rows)!=49 or any(len(row)!=count for row in rows) or
                 len(set(rows))<2 or rows[0]!=rows[-1]):
             raise ValueError(f"{path}: invalid loop")
-        print("PASS",stem,kind,"IQE, AMC, BVH, SMD and MD5Anim,",count,"sparse components",flush=True)
+        print("PASS",stem,kind,"DirectX X, IQE, AMC, BVH, SMD and MD5Anim,",count,"sparse components",flush=True)
 
 
 # EN: Recompute synthetic surfaces and inspect authored body topology and generated exports.

@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3131 · IDE.** The [DirectX X reader](../ide/tutorials/viewer-motion.md) accepts synchronized rigid matrices on an existing rig. No X geometry, binary X or compressed X.
+
 **0.3130 · FRE.** [AVM2 errors](../flashVM/doc/FREGETOBJECTPROPERTY.md) expose three read-only fields to native code. Script subclasses and remote handles are outside this profile.
 
 **0.3129 · FRE.** A synchronous [AIR callback](../flashVM/doc/FRECALLOBJECTMETHOD.md) requires an own ABC closure on a plain Object. General prototype dispatch and remote handles remain open.

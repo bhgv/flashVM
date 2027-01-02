@@ -3,6 +3,12 @@ iqe axis true
 iqe next true 0.25 2/2 pair.iqe
 iqe reject true true true true 0.25 2/2 pair.iqe
 iqe wrap true 0.5
+x load true 0.5
+x axis true
+x next true 2/2 pair.x
+x half true
+x reject true true true true true 0.5 2/2 pair.x
+x wrap true 1/2 pair.x
 flat pitch 48
 normal pitch 14
 model 97 149 true

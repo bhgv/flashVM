@@ -1,5 +1,7 @@
 # 3D test assets and independent motion examples
 
+**0.3131 · [DirectX X](../../tutorials/viewer-motion.md).** The generator also writes Y-up DirectX matrix animations. Use the individual *-walk.x or *-swim.x files, or the two sets in *-motions.x. The [test](../../tests/check_rig_assets.py) compares every matrix against the IQE translation and transformed basis vectors.
+
 ## 0.3124 · Arthropods
 
 The [source](arthropods.py) builds a continuous surface, a skeleton and two two-second motions per model. The beetle walks with alternating tripods, raising its head and moving its mandibles in defence. The scorpion has eight legs, two-fingered pincers and a six-link tail with an independent sting.
