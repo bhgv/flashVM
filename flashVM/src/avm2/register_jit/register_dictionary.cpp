@@ -381,7 +381,8 @@ size_t lower_register_index(RegisterLowering &state, const Instruction *code, si
         return 1;
     }
     if (!state.loop.once && ins.opcode == SetPublicLate && state.stack.size() == 3 &&
-        state.stack[0].receiver != NoRegisterValue && register_scalar_operands(state, 2))
+        state.stack[0].receiver != NoRegisterValue && state.stack[0].selector == NoRegisterValue &&
+        register_scalar_operands(state, 2))
     {
         const size_t slot = state.stack[0].receiver;
         if (state.changed.find(slot) != state.changed.end())

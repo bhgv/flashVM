@@ -10,7 +10,8 @@ void reset_register_locals(const RegisterLoop &loop, fvm_detail::vector<size_t> 
 {
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
-        if (register_local_home(loop.homes[i].source) && loop.homes[i].slot != NoRegisterValue)
+        if ((register_local_home(loop.homes[i].source) || loop.homes[i].source == ReceiverSource) &&
+            loop.homes[i].slot != NoRegisterValue)
         {
             by_local[loop.homes[i].slot] = NoRegisterValue;
         }

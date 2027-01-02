@@ -28,6 +28,7 @@ enum RegisterOpcode
     RegisterShiftUnsigned, RegisterUnsignedWord, RegisterNumberAdd, RegisterNumberSubtract,
     RegisterNumberMultiply, RegisterNumberDivide, RegisterNumberNegate, RegisterMathCall, RegisterAsciiChar,
     RegisterIndexRead, RegisterIndexWrite,
+    RegisterSelectedRead, RegisterSelectedWrite,
     RegisterInlineLabel, RegisterInlineJump, RegisterInlineBranch, RegisterInlineDebit
 };
 
@@ -107,6 +108,7 @@ enum RegisterSource
     MovingKeySource,  /* Rooted receiver passed to a typed lookup. */
     StoreKeySource,   /* Rooted mutable Array or Vector with stable storage. */
     IndexAliasSource, /* [GC:] Executed copy of a rooted container parameter into a real local. */
+    ReceiverSource,   /* [GC:] One-based ordinal of an invariant root selected by a real local. */
     DenseKeySource,   /* [GC:] Borrowed Vector.<Number> buffer, followed by its length. */
     DenseSizeSource,  /* Unsigned bound in elements for the preceding dense buffer. */
     BooleanSource,    /* Output cell containing a materialized predicate. */
@@ -163,6 +165,24 @@ struct RegisterField
 };
 
 
+/* [GC:] EN: One guarded field address for a selected receiver. All roots stay in the activation.
+ * RU: Один проверенный адрес поля выбранного получателя. Все корни остаются в кадре. */
+struct RegisterFieldChoice
+{
+    size_t root; /* Actual local ordinal, also used to encode the selector. */
+    size_t home; /* DirectFieldSource containing the borrowed address in this passage. */
+};
+
+
+/* EN: Consecutive field alternatives for one machine read or write.
+ * RU: Последовательные варианты поля для одного машинного чтения или записи. */
+struct RegisterFieldSelection
+{
+    size_t first;
+    size_t count;
+};
+
+
 /* EN: One public-name or positional use validated against the actual class.
  * RU: Именованный или позиционный доступ, проверяемый для фактического класса. */
 enum RegisterFieldAccess
@@ -201,6 +221,7 @@ struct RegisterCall
     size_t callee;   /* Expected invoked method. */
     size_t property; /* Public property that resolved to this method. */
     size_t lexical;  /* Caller's declaring scope. */
+    bool getter;     /* ReadMember invokes a getter rather than fetching a method closure. */
 };
 
 /* EN: A coercion that must preserve a reference borrowed from a real local.
@@ -240,6 +261,8 @@ struct RegisterLoop
     fvm_detail::vector<RegisterHome> homes;
     fvm_detail::vector<RegisterField> fields; /* The field homes borrowed for this region. */
     fvm_detail::vector<RegisterFieldUse> field_uses; /* Original access sites for inherited layouts. */
+    fvm_detail::vector<RegisterFieldChoice> field_choices; /* Checked sources for selected fields. */
+    fvm_detail::vector<RegisterFieldSelection> field_selections;
     fvm_detail::vector<RegisterCall> calls;
     fvm_detail::vector<RegisterBlock> blocks; /* Empty for the constant-work linear loop. */
     fvm_detail::vector<RegisterText> texts;   /* Invariant string locals passed as prepared views. */
@@ -313,6 +336,7 @@ struct RegisterLoopHeader
     bool sliced;               /* A partial passage restores executed locals before dispatch resumes. */
     unsigned int draw;         /* Optional numeric successor on a complete unobserved exit. */
     bool forward_calls;        /* Pure caller graph with native-call and polling guards. */
+    bool root_writes;           /* A passage may publish a reference copy to the activation. */
 };
 
 /* EN: Fold AVM2 literal word operands before assigning machine locations in loop.

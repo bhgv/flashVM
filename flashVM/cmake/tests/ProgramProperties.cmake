@@ -147,4 +147,6 @@ if(target STREQUAL "flashvm_tests_avm2_register_callee_bounds" AND
     # RU: Потребовать машинное исполнение между последовательными точками опроса.
     add_test(NAME flashvm_tests_avm2_register_sliced_callees_native
              COMMAND ${target} --require-register-sliced-callees)
+    add_test(NAME flashvm_tests_avm2_register_selected_receivers_native
+             COMMAND ${target} --require-register-selected-receivers)
 endif()

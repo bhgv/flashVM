@@ -146,6 +146,31 @@ void ascii_character(Bytes &bytes, size_t text)
     relocate(bytes, finish, bytes.size());
 }
 
+/* [GC:] EN: Select among guarded field addresses in the current passage.
+ * Every possible selector originates in a verified local copy.
+ * RU: Выбрать проверенный адрес поля текущей порции. Каждый возможный
+ * селектор происходит из проверенной записи локального слота. */
+void selected_address(Bytes &bytes, const RegisterInstruction &ins, const MixedRegisters &registers,
+                      const RegisterLoop &loop)
+{
+    const RegisterFieldSelection &selection = loop.field_selections[ins.home];
+    const RegisterFieldChoice *const choices = loop.field_choices.begin() + selection.first;
+    field_address(bytes, choices[0].home + 1);
+    if (selection.count > 1)
+    {
+        read_word(bytes, AccumulatorWord, registers, ins.left);
+    }
+    for (size_t i = 1; i < selection.count; ++i)
+    {
+        bytes.push_back(0x3d); /* cmp eax,imm32 */
+        word(bytes, static_cast<uint32_t>(choices[i].root + 1));
+        const unsigned char select[] = {0x48, 0x0f, 0x44, 0x97}; /* cmove rdx,[rdi+disp32] */
+        append(bytes, select);
+        word(bytes, static_cast<uint32_t>((choices[i].home + 1) * sizeof(double)));
+    }
+}
+
+
 /* EN: Lower one numeric instruction, preserving the original order of operands.
  * RU: Понизить одну числовую команду с сохранением исходного порядка операндов. */
 void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegisters &registers,
@@ -177,15 +202,23 @@ void instruction(Bytes &bytes, const RegisterInstruction &ins, const MixedRegist
         }
         return;
     }
-    if ((ins.opcode == RegisterRead || ins.opcode == RegisterWrite) &&
-        loop.homes[ins.home].source == DirectFieldSource)
+    const bool selected = ins.opcode == RegisterSelectedRead || ins.opcode == RegisterSelectedWrite;
+    if (selected || ((ins.opcode == RegisterRead || ins.opcode == RegisterWrite) &&
+        loop.homes[ins.home].source == DirectFieldSource))
     {
-        const bool store = ins.opcode == RegisterWrite;
+        const bool store = ins.opcode == RegisterWrite || ins.opcode == RegisterSelectedWrite;
         if (store)
         {
-            read_number(bytes, left, registers, ins.left);
+            read_number(bytes, left, registers, selected ? ins.right : ins.left);
         }
-        field_address(bytes, ins.home + 1);
+        if (selected)
+        {
+            selected_address(bytes, ins, registers, loop);
+        }
+        else
+        {
+            field_address(bytes, ins.home + 1);
+        }
         slot_number(bytes, store);
         if (!store)
         {

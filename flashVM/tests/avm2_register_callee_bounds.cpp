@@ -28,6 +28,7 @@ namespace
 #include "avm2_register_general_returns.inc"
 #include "avm2_register_nested_fields.inc"
 #include "avm2_register_sliced_callees.inc"
+#include "avm2_register_selected_receivers.inc"
 #include "avm2_register_field_exits.inc"
 #include "avm2_register_sliced_indices.inc"
 #include "avm2_register_sliced_words.inc"
@@ -325,6 +326,14 @@ int main(int argc, char **argv)
     {
         return benchmark_sliced_callees() ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--require-register-selected-receivers") == 0)
+    {
+        return verify_selected_receivers(true) ? 0 : 1;
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-selected-receivers") == 0)
+    {
+        return benchmark_selected_receivers() ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-observed") == 0)
     {
         return benchmark(install_idle_probe) ? 0 : 1;
@@ -338,7 +347,7 @@ int main(int argc, char **argv)
         !verify_dependent_invokes(require) || !verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
         !verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_nested_fields(require) ||
-        !verify_sliced_callees(require) ||
+        !verify_sliced_callees(require) || !verify_selected_receivers(require) ||
         !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
         !verify_forward_calls(DependentPens, 7, false, "2", require) ||

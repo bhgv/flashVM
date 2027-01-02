@@ -102,10 +102,16 @@ bool check_call(Script &script, const RegisterCall &call, const FVM_Value &recei
     {
         return false;
     }
+    bool synthetic;
+    if (call.getter && extension_method_arity(script.context, receiver.object,
+        movie.properties[call.property].member, synthetic) != FVM_AVM2_NO_METHOD)
+    {
+        return false;
+    }
     if (target.index != call.klass)
     {
         const ClassMember *member = register_public_member(movie, target.index, call.lexical, call.property, false);
-        if (!member || member->binding != MethodBinding || member->target != call.callee)
+        if (!member || member->binding != (call.getter ? GetterBinding : MethodBinding) || member->target != call.callee)
         {
             return false;
         }

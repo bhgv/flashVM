@@ -39,13 +39,16 @@ struct RegisterTextView
  * work is a guest budget or an iteration count. auxiliary holds either the
  * admitted work for an unsliced loop or the encoded continuation of a passage.
  * A dependent passage reads its admitted work from the tail of cells, just
- * before the optional callee debit. The leaf returns the unused part of work.
+ * before the optional callee debit. A copied receiver cell contains a
+ * one-based ordinal of a rooted activation local, with a separate write flag.
+ * The leaf returns the unused part of work.
  * RU: Соглашение C на границе диспетчера. cells[0] содержит результат,
  * остальные ячейки содержат проверенные скаляры и временные данные.
  * work хранит бюджет гостя или число итераций. auxiliary хранит резерв
  * цикла без порций либо код продолжения порции. Порция с переменной границей
  * читает резерв в конце cells перед необязательным счётчиком работы вызовов.
- * Возвращается остаток work. */
+ * Копия получателя хранит номер удерживаемого слота кадра от единицы
+ * и отдельный флаг записи. Возвращается остаток work. */
 template <class Cell>
 struct RegisterLeaf
 {

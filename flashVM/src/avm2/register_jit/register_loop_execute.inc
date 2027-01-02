@@ -215,8 +215,8 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                 }
                 continue;
             }
-            const bool field_store = header.sliced && home.source == FieldSource;
-            if (field_store || home.source == TrueLocalSource || home.source == FalseLocalSource)
+            const bool sliced_store = header.sliced && (home.source == FieldSource || home.source == ReceiverSource);
+            if (sliced_store || home.source == TrueLocalSource || home.source == FalseLocalSource)
             {
                 unsigned int cell;
                 unsigned char predicate;
@@ -227,12 +227,21 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                 {
                     continue;
                 }
-                if (field_store)
+                if (sliced_store)
                 {
                     /* EN: A later passage can skip this store after a host mutation.
                      * RU: После изменения хостом следующий проход может обойти запись. */
                     words[cell] = 0;
                 }
+            }
+            if (home.source == ReceiverSource)
+            {
+                /* [GC:] EN: Materialize just the executed copy through the rooted-local setter.
+                 * RU: Опубликовать только исполненную копию через учёт корней локального слота. */
+                int32_t ordinal;
+                std::memcpy(&ordinal, words + i + 1, sizeof(ordinal));
+                state.activation.store_local(home.slot, locals[ordinal - 1]);
+                continue;
             }
             FVM_Value value;
             if (home.source == BooleanSource)

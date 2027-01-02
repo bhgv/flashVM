@@ -157,7 +157,8 @@ bool merge(RegisterLowering &state, InlineBlock &block)
         {
             continue;
         }
-        if (joined.word != other.word || joined.receiver != other.receiver || joined.text != other.text)
+        if (joined.word != other.word || joined.receiver != other.receiver || joined.selector != other.selector ||
+            joined.text != other.text)
         {
             joined = RegisterOperand();
         }
@@ -207,7 +208,8 @@ bool repeat_locals(RegisterLowering &state, const InlineBlock &header)
         {
             return false;
         }
-        if (first.receiver != NoRegisterValue && (first.receiver != next.receiver || first.text != next.text))
+        if (first.receiver != NoRegisterValue && (first.receiver != next.receiver ||
+            first.selector != next.selector || first.text != next.text))
         {
             return false;
         }
@@ -309,7 +311,8 @@ bool join_return(RegisterLowering &state, Opcode terminal, bool discard, bool se
             {
                 result = value;
             }
-            else if (value.word != NoRegisterValue || result.receiver != value.receiver || result.text != value.text)
+            else if (value.word != NoRegisterValue || result.receiver != value.receiver ||
+                     result.selector != value.selector || result.text != value.text)
             {
                 return false;
             }

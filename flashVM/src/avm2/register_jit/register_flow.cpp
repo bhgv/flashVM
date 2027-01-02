@@ -113,12 +113,14 @@ bool serial_explicit_blocks(const RegisterLoop &loop)
 bool scalar_explicit_arms(const RegisterLowering &state)
 {
     const RegisterLoop &loop = state.loop;
-    if ((!loop.sliced && (!loop.fields.empty() || loop.indexed || !loop.inline_cycles.empty())) ||
-        !loop.borrows.empty() || !loop.texts.empty() || loop.unary || loop.binary)
+    if ((!loop.sliced && (!loop.fields.empty() || loop.indexed || !loop.inline_cycles.empty() || !loop.borrows.empty())) ||
+        !loop.texts.empty() || loop.unary || loop.binary)
     {
         return false;
     }
-    fvm_detail::vector<unsigned char> receivers(loop.calls.empty() && loop.fields.empty() ? 0 : state.by_local.size());
+    const bool uses_receivers = !loop.calls.empty() || !loop.fields.empty() || !loop.borrows.empty() ||
+        !state.receiver_choices.empty();
+    fvm_detail::vector<unsigned char> receivers(uses_receivers ? state.by_local.size() : 0);
     for (size_t i = 0; i < loop.fields.size(); ++i)
     {
         receivers[loop.fields[i].receiver] = 1;
@@ -126,6 +128,24 @@ bool scalar_explicit_arms(const RegisterLowering &state)
     for (size_t i = 0; i < loop.calls.size(); ++i)
     {
         receivers[loop.calls[i].receiver] = 1;
+    }
+    for (size_t i = 0; i < loop.borrows.size(); ++i)
+    {
+        receivers[loop.borrows[i].local] = 1;
+    }
+    for (fvm_detail::map<size_t, fvm_detail::vector<size_t> >::const_iterator alias = state.receiver_choices.begin();
+         alias != state.receiver_choices.end(); ++alias)
+    {
+        for (size_t i = 0; i < alias->second.size(); ++i)
+        {
+            const size_t root = alias->second[i];
+            const size_t home = state.by_local[root];
+            if (home != NoRegisterValue && loop.homes[home].written)
+            {
+                return false;
+            }
+            receivers[root] = 1;
+        }
     }
     for (fvm_detail::map<size_t, RegisterIndexAlias>::const_iterator alias = state.aliases.begin();
          alias != state.aliases.end(); ++alias)

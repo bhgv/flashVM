@@ -45,8 +45,10 @@ bool has_offset_point(const Invocation &state, size_t first, size_t exit)
 const void *register_gc_frame(const Invocation &state, const RegisterLoopHeader &header)
 {
     /* [GC:] Number-only fields and invariant string borrows preserve the epoch.
-     * RU: Числовые поля и неизменяемые строковые операнды сохраняют допуск. */
-    return !header.indexed && !header.calls && !header.math ? state.gc_frame() : 0;
+     * Publishing a receiver local changes the rooted frame.
+     * RU: Числовые поля и неизменяемые строки сохраняют допуск.
+     * Публикация локального получателя меняет удерживаемый кадр. */
+    return !header.indexed && !header.calls && !header.math && !header.root_writes ? state.gc_frame() : 0;
 }
 
 

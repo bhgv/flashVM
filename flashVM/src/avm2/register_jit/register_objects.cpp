@@ -16,6 +16,8 @@
 namespace fvm_avm2
 {
 
+#include "register_receiver_choices.inc"
+
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 unsigned long hash_key(const RegisterFieldKey &key)
 {
@@ -101,18 +103,6 @@ namespace
 {
 
 
-/* EN: Find a fixed field using the same lexical visibility as ordinary bytecode.
- * RU: Найти фиксированное поле по тем же правилам видимости, что у штатного байткода. */
-size_t field_slot(const RegisterLowering &state, const Instruction &ins, size_t klass, size_t lexical, bool write)
-{
-    if (ins.opcode == GetSlot || ins.opcode == SetSlot)
-    {
-        return typed_instance_slot(state.movie, klass, lexical, ins.index);
-    }
-    const ClassMember *member = register_public_member(state.movie, klass, lexical, ins.index, write);
-    return member && member->binding == SlotBinding ? member->target : FVM_AVM2_NO_SLOT;
-}
-
 /* EN: Admit exact numeric coercions only. / RU: Допустить только точные числовые приведения. */
 bool numeric(Type type)
 {
@@ -131,76 +121,8 @@ bool leaf(const Method &callee, const Method &caller, size_t argc, bool discard)
 }
 }
 
-/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
-bool lower_register_field(RegisterLowering &state, const Instruction &ins)
-{
-    const bool write = ins.opcode == SetSlot || ins.opcode == SetProperty;
-    const size_t count = write ? 2 : 1;
-    if (state.stack.size() < count || (write && !register_scalar_operands(state, 1)))
-    {
-        return false;
-    }
-    const size_t base = state.stack.size() - count;
-    const size_t receiver = state.stack[base].receiver;
-    const size_t klass = register_receiver_class(state.movie, state.method, receiver);
-    if (klass == FVM_AVM2_NO_CLASS)
-    {
-        return false;
-    }
-    const bool positional = ins.opcode == GetSlot || ins.opcode == SetSlot;
-    const GlobalNative base_class = state.movie.classes[klass].base;
-    if (base_class != NativeObject && !(positional && (base_class == NativeSprite || base_class == NativeMovieClip)))
-    {
-        return false;
-    }
-    const size_t lexical = state.frame ? state.frame->method.lexical_class : state.method.lexical_class;
-    const size_t slot = field_slot(state, ins, klass, lexical, write);
-    if (slot == FVM_AVM2_NO_SLOT)
-    {
-        return false;
-    }
-    const Slot &definition = state.movie.fields[slot].slot;
-    if (!numeric(definition.type) || (write && definition.constant))
-    {
-        return false;
-    }
-    const RegisterFieldAccess access = positional ? RegisterSlotAccess :
-        (write ? RegisterFieldWrite : RegisterFieldRead);
-    const RegisterFieldKey key = {receiver, slot};
-    const fvm_detail::map<RegisterFieldKey, size_t>::iterator existing = state.by_field.find(key);
-    size_t home;
-    if (existing == state.by_field.end())
-    {
-        home = state.loop.homes.size();
-        const RegisterField field = {receiver, klass, slot, home};
-        const RegisterHome initial = {state.loop.fields.size(), false, false, false, FieldSource};
-        state.loop.fields.push_back(field);
-        state.loop.homes.push_back(initial);
-        state.by_field[key] = home;
-    }
-    else
-    {
-        home = existing->second;
-    }
-    const RegisterFieldUse use = {state.loop.homes[home].slot, ins.index, lexical, access};
-    if (state.used_fields.find(use) == state.used_fields.end())
-    {
-        state.used_fields[use] = true;
-        state.loop.field_uses.push_back(use);
-    }
-    state.loop.binary64 = true;
-    const size_t value = write ? state.stack.back().word : NoRegisterValue;
-    state.stack.resize(base);
-    if (write)
-    {
-        register_write(state, home, register_coerce(state.loop, value, definition.type));
-    }
-    else
-    {
-        state.stack.push_back(register_read(state, home));
-    }
-    return true;
-}
+#include "register_selected_members.inc"
+
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 bool coerce_register_operand(RegisterLowering &state, RegisterOperand &operand, Type type, size_t klass)
@@ -237,16 +159,33 @@ bool coerce_register_operand(RegisterLowering &state, RegisterOperand &operand, 
     {
         return false;
     }
-    const RegisterBorrow borrow = {operand.receiver, type, klass};
+    const fvm_detail::vector<size_t> *const roots = selected_roots(state, operand);
+    const size_t count = roots ? roots->size() : 1;
     fvm_detail::vector<RegisterBorrow> &borrows = state.loop.borrows;
-    for (size_t i = 0; i < borrows.size(); ++i)
+    for (size_t choice = 0; choice < count; ++choice)
     {
-        if (borrows[i].local == borrow.local && borrows[i].type == type && borrows[i].klass == klass)
+        if (roots)
         {
-            return true;
+            if (borrows.size() >= state.scan_left)
+            {
+                return false;
+            }
+            state.scan_left -= borrows.size() + 1;
+        }
+        const RegisterBorrow borrow = {roots ? (*roots)[choice] : operand.receiver, type, klass};
+        size_t i = 0;
+        for (; i < borrows.size(); ++i)
+        {
+            if (borrows[i].local == borrow.local && borrows[i].type == type && borrows[i].klass == klass)
+            {
+                break;
+            }
+        }
+        if (i == borrows.size())
+        {
+            borrows.push_back(borrow);
         }
     }
-    borrows.push_back(borrow);
     return true;
 }
 
@@ -255,12 +194,15 @@ bool coerce_register_operand(RegisterLowering &state, RegisterOperand &operand, 
 bool lower_register_call(RegisterLowering &state, const Instruction &ins)
 {
     const bool discard = ins.opcode == CallPropVoid;
-    if (ins.arguments >= state.stack.size())
+    const bool getter = ins.opcode == GetProperty;
+    const size_t arguments = getter ? 0 : ins.arguments;
+    if (arguments >= state.stack.size())
     {
         return false;
     }
-    const size_t base = state.stack.size() - ins.arguments - 1;
-    const size_t receiver = state.stack[base].receiver;
+    const size_t base = state.stack.size() - arguments - 1;
+    const RegisterOperand receiver = state.stack[base];
+    const fvm_detail::vector<size_t> *const roots = selected_roots(state, receiver);
     const bool exact = ins.opcode == CallStatic;
     size_t klass = FVM_AVM2_NO_CLASS, lexical = FVM_AVM2_NO_CLASS, target = ins.index;
     if (exact)
@@ -268,11 +210,11 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
         /* EN: A pure nested call can reuse the checked receiver of its caller.
          * RU: Чистый вложенный вызов может использовать проверенный this вызывающего. */
         const Method &callee = state.movie.methods[target];
-        if ((!state.loop.bounded_calls && !state.forward_receivers) || receiver == NoRegisterValue ||
-            (state.frame && receiver != state.frame->locals[0].receiver) ||
+        if ((!state.loop.bounded_calls && !state.forward_receivers) || receiver.receiver == NoRegisterValue || roots ||
+            (state.frame && receiver.receiver != state.frame->locals[0].receiver) ||
             callee.klass != FVM_AVM2_NO_CLASS || callee.entry != state.method.entry ||
             callee.outer || callee.outer_required || callee.handler_count || callee.rest ||
-            callee.arguments_object || callee.sets_dxns || ins.arguments != callee.parameter_count ||
+            callee.arguments_object || callee.sets_dxns || arguments != callee.parameter_count ||
             (!numeric(callee.result) && callee.result != AnyType))
         {
             return false;
@@ -280,15 +222,15 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     }
     else
     {
-        klass = register_receiver_class(state.movie, state.method, receiver);
+        klass = member_class(state, receiver, roots);
         if (klass == FVM_AVM2_NO_CLASS || state.movie.classes[klass].base != NativeObject)
         {
             return false;
         }
         lexical = state.frame ? state.frame->method.lexical_class : state.method.lexical_class;
         const ClassMember *member = register_public_member(state.movie, klass, lexical, ins.index, false);
-        if (!member || member->binding != MethodBinding ||
-            !leaf(state.movie.methods[member->target], state.method, ins.arguments, discard))
+        if (!member || member->binding != (getter ? GetterBinding : MethodBinding) ||
+            !leaf(state.movie.methods[member->target], state.method, arguments, discard))
         {
             return false;
         }
@@ -327,7 +269,7 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     const bool bounded = state.loop.bounded_calls;
     RegisterInlineFrame frame(callee, state.frame, bounded || branching);
     frame.locals[0] = state.stack[base];
-    for (size_t i = 0; i < ins.arguments; ++i)
+    for (size_t i = 0; i < arguments; ++i)
     {
         const Parameter &parameter = state.movie.parameters[callee.parameters + i];
         frame.locals[i + 1] = state.stack[base + 1 + i];
@@ -375,8 +317,12 @@ bool lower_register_call(RegisterLowering &state, const Instruction &ins)
     {
         if (!exact || state.loop.result_count || state.forward_receivers)
         {
-            const RegisterCall call = {receiver, klass, target, ins.index, lexical};
-            state.loop.calls.push_back(call);
+            const size_t choices = roots ? roots->size() : 1;
+            for (size_t i = 0; i < choices; ++i)
+            {
+                const RegisterCall call = {roots ? (*roots)[i] : receiver.receiver, klass, target, ins.index, lexical, getter};
+                state.loop.calls.push_back(call);
+            }
         }
         if (!branching && !bounded)
         {

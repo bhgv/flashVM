@@ -97,7 +97,9 @@ bool lower_register_operation(RegisterLowering &state, const Instruction &ins)
     }
     switch (ins.opcode)
     {
-    case GetSlot: case SetSlot: case GetProperty: case SetProperty:
+    case GetProperty:
+        return lower_register_field(state, ins) || (state.loop.sliced && lower_register_call(state, ins));
+    case GetSlot: case SetSlot: case SetProperty:
         return lower_register_field(state, ins);
     case CallProperty: case CallPropVoid:
         return lower_register_call(state, ins);
@@ -277,7 +279,8 @@ void assign_word_homes(RegisterLoop &loop)
     }
     for (size_t i = 0; i < loop.homes.size(); ++i)
     {
-        loop.homes[i].word = word_input[i] || (loop.homes[i].word && word_update[i]);
+        RegisterHome &home = loop.homes[i];
+        home.word = home.source == ReceiverSource || word_input[i] || (home.word && word_update[i]);
     }
 }
 
@@ -345,7 +348,8 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                                  !loop.blocks.empty(), loop.once, loop.unary || loop.binary, deferred_calls,
                                  loop.returns, loop.return_cell, loop.texts.size(),
                                  !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size(),
-                                 0, 0, loop.indexed, 0, loop.sliced, 0, state.forward_receivers != 0};
+                                 0, 0, loop.indexed, 0, loop.sliced, 0, state.forward_receivers != 0,
+                                 !state.receiver_choices.empty()};
     /* EN: Verification appends marks in body order. An inherited line has no stop
      * at this opcode. A debugfile change may clear the source before the region ends.
      * RU: Верификатор добавляет метки по порядку тела. Наследование строки не создаёт

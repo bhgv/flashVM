@@ -153,7 +153,7 @@ void Flow::record_write(const RegisterInstruction &op)
     }
     const RegisterSource source = loop_.homes[op.home].source;
     const bool field_exit = source == FieldSource && (loop_.indexed || loop_.inline_labels);
-    if (field_exit || (loop_.indexed && source == TrueLocalSource))
+    if (field_exit || source == ReceiverSource || (loop_.indexed && source == TrueLocalSource))
     {
         store_predicate(bytes_, loop_.write_predicates[op.home] * stride_, true);
     }

@@ -82,7 +82,8 @@ bool scan_sliced_locals(RegisterLowering &state, size_t index, size_t width, siz
     for (size_t i = start; i < block.end; ++i)
     {
         const RegisterInstruction &op = loop.instructions[i];
-        if ((op.opcode == RegisterRead || op.opcode == RegisterWrite) && loop.homes[op.home].source == LocalSource)
+        if ((op.opcode == RegisterRead || op.opcode == RegisterWrite) &&
+            (loop.homes[op.home].source == LocalSource || loop.homes[op.home].source == ReceiverSource))
         {
             size_t &bits = defined[op.home / DefinitionWordBits];
             const size_t bit = static_cast<size_t>(1) << (op.home % DefinitionWordBits);
@@ -233,6 +234,10 @@ void sliced_writes(RegisterLowering &state, const fvm_detail::vector<size_t> &wr
                 append_register_write_flag(loop, i);
             }
         }
+        else if (home.source == ReceiverSource && home.written)
+        {
+            append_register_write_flag(loop, i);
+        }
         else if (home.source == LocalSource && home.slot != NoRegisterValue && home.written)
         {
             /* EN: A guard miss can split two stores in the same block.
@@ -307,6 +312,17 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
     if (!sliced_inputs(state, writers))
     {
         return false;
+    }
+    /* [GC:] EN: No selector enters from an unverified ABC local. A resumed
+     * passage only sees ordinals proved and stored by an earlier passage.
+     * RU: Селектор не поступает из непроверенного слота ABC. При продолжении
+     * используются только номера, доказанные и записанные предыдущей порцией. */
+    for (size_t i = 0; i < loop.homes.size(); ++i)
+    {
+        if (loop.homes[i].source == ReceiverSource && loop.homes[i].read_before_write)
+        {
+            return false;
+        }
     }
     if (state.forward_receivers)
     {

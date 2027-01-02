@@ -13,16 +13,18 @@ namespace fvm_avm2
 struct Instance;
 struct ClassMember;
 
-/* EN: An operand refers to an SSA value or an invariant receiver local.
- * RU: Операнд указывает на значение SSA или неизменяемого локального получателя. */
+/* EN: An operand refers to an SSA value or a receiver retained by rooted locals.
+ * RU: Операнд указывает на значение SSA или получателя из удерживаемых слотов. */
 struct RegisterOperand
 {
     size_t word;     /* Index in the virtual scalar values, or NoRegisterValue. */
     size_t receiver; /* Rooted reference local, or NoRegisterValue. */
+    size_t selector; /* SSA ordinal for a copied receiver, or NoRegisterValue for an invariant root. */
     bool text;      /* The reference denotes a String, subject to entry checks. */
 
     /* EN: Make a scalar stack operand. / RU: Создать скалярный операнд стека. */
-    RegisterOperand(size_t value = NoRegisterValue) : word(value), receiver(NoRegisterValue), text(false) {}
+    RegisterOperand(size_t value = NoRegisterValue)
+        : word(value), receiver(NoRegisterValue), selector(NoRegisterValue), text(false) {}
 };
 
 /* EN: Track an inlined method's symbolic locals and cumulative frame costs.
@@ -98,6 +100,7 @@ struct RegisterLowering
     fvm_detail::map<size_t, size_t> by_text; /* ASCII argument record for each rooted string local. */
     fvm_detail::map<size_t, bool> changed; /* Assigned locals. True means several definitions. */
     fvm_detail::map<size_t, RegisterIndexAlias> aliases; /* Single-assignment copies of container parameters. */
+    fvm_detail::map<size_t, fvm_detail::vector<size_t> > receiver_choices; /* Class-compatible roots by copied local. */
     fvm_detail::map<size_t, size_t> computed; /* Receiver PC to getproperty for pure computed keys. */
     size_t store_receiver; /* First instruction of a computed store loop, if any. */
     RegisterInlineFrame *frame; /* Innermost inlined frame, or null in the real method. */
@@ -115,6 +118,16 @@ struct RegisterLowering
 /* EN: Select the declared class of this or a typed formal receiver.
  * RU: Определить объявленный класс this либо типизированного формального параметра. */
 size_t register_receiver_class(const FVM_AVM2Movie &movie, const Method &method, size_t receiver);
+
+
+/* [GC:] EN: Record candidate copies from class-compatible entry roots in a sliced graph.
+ * RU: Записать возможные копии из совместимых входных корней в графе с порциями. */
+void register_receiver_inputs(RegisterLowering &state, const Instruction *code, size_t first, size_t limit);
+
+
+/* [GC:] EN: Lower a read or a write of a known receiver home to an ordinal transfer.
+ * RU: Перевести чтение или запись известного слота получателя в перенос номера корня. */
+bool lower_receiver_local(RegisterLowering &state, const Instruction &ins);
 
 /* [GC:] EN: Borrow ordinary instance storage or verified display slot storage in this movie.
  * RU: Заимствовать обычное хранилище экземпляра или проверенные ячейки объекта сцены этого фильма. */

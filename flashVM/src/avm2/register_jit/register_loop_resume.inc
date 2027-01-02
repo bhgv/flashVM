@@ -15,7 +15,7 @@ bool refresh_sliced_members(Invocation &state, const FVM_JitCode &child, const R
                             Cell *words, RegisterBoundField *fields)
 try
 {
-    if ((header.fields || header.calls) && !RegisterLoopFrame::admit(state, child, header, fields))
+    if ((header.fields || header.calls || header.borrows) && !RegisterLoopFrame::admit(state, child, header, fields))
     {
         return false;
     }
@@ -82,7 +82,7 @@ FVM_Result RegisterLoopFrame::run_sliced(Invocation &state, const FVM_JitCode &c
     RegisterBoundField local_fields[RegisterLoopInlineFields];
     fvm_detail::vector<RegisterBoundField> expanded_fields;
     RegisterBoundField *fields = local_fields;
-    const bool members = header.fields || header.calls;
+    const bool members = header.fields || header.calls || header.borrows;
     try
     {
         if (header.words > RegisterLoopInlineWords)

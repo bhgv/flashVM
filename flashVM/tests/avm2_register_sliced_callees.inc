@@ -187,13 +187,10 @@ bool verify_sliced_callees(bool require)
 
 /* EN: Time complete isolated playback of the same SWF in alternating modes.
  * RU: Измерить полное изолированное исполнение одного SWF в чередующихся режимах. */
-bool benchmark_sliced_callees()
+bool measure_sliced_calls(const Bytes &swf, const char *answer)
 {
-    const Bytes run = sliced_counted_caller(false, true);
-    const Bytes bump = sliced_counted_callee(true);
-    const Bytes swf = sliced_field_movie(SlicedLinearCall, false, 3, 2000, &run, false, &bump);
     const Outcome base = play(swf, Modes[0], 0);
-    if (base.status != FVM_OK || base.lines.size() != 3 || base.lines.front() != "18030")
+    if (base.status != FVM_OK || base.lines.size() != 3 || base.lines.front() != answer)
     {
         return false;
     }
@@ -233,4 +230,14 @@ bool benchmark_sliced_callees()
             last[mode].work, last[mode].native, last[mode].regions);
     }
     return true;
+}
+
+
+/* EN: Benchmark a counted method at each of two call sites.
+ * RU: Измерить счётный метод в двух точках вызова. */
+bool benchmark_sliced_callees()
+{
+    const Bytes run = sliced_counted_caller(false, true);
+    const Bytes bump = sliced_counted_callee(true);
+    return measure_sliced_calls(sliced_field_movie(SlicedLinearCall, false, 3, 2000, &run, false, &bump), "18030");
 }

@@ -20,6 +20,10 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     {
         return false;
     }
+    if (loop.sliced && repeats)
+    {
+        register_receiver_inputs(state, operations, first, limit);
+    }
     if (stored_predicate && !explicit_arms)
     {
         if (!loop.once || leaders[1] != first + 6)
