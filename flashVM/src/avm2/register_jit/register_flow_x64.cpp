@@ -8,15 +8,12 @@ namespace fvm_avm2
 {
 namespace register_x64
 {
-namespace
+/* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
+void publish_outcome(Bytes &bytes, uint32_t outcome)
 {
-/* EN: Set the ordinary exit flag in transfer cell zero.
- * RU: Записать признак штатного выхода в нулевую ячейку переноса. */
-void complete(Bytes &bytes)
-{
-    const unsigned char marker[] = {0xc7, 0x07, 1, 0, 0, 0}; /* mov dword [rdi],1 */
+    const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi],imm32 */
     append(bytes, marker);
-}
+    word(bytes, outcome);
 }
 
 
@@ -51,14 +48,14 @@ void debit_iteration(Bytes &bytes)
 void complete_region(Bytes &bytes)
 {
     debit_iteration(bytes);
-    complete(bytes);
+    publish_outcome(bytes, RegisterLeafComplete);
 }
 
 /* EN/RU: See register_x64.hpp. / См. register_x64.hpp. */
 void linear_back_edge(Bytes &bytes, const RegisterCondition &condition, const PredicateJumps &jumps, size_t start)
 {
     const size_t fallthrough = bytes.size();
-    complete(bytes);
+    publish_outcome(bytes, RegisterLeafComplete);
     const size_t exit = jump(bytes);
     const size_t repeat = bytes.size();
     if (jumps.unordered != NoRegisterValue)
@@ -114,7 +111,7 @@ Flow::Flow(Bytes &bytes, const RegisterLoop &loop, size_t &words, size_t stride)
             {
                 const unsigned char compare[] = {0x81, 0xf9}; /* cmp ecx,imm32 */
                 append(bytes_, compare);
-                word(bytes_, loop.slices[i].pc + 2);
+                word(bytes_, register_leaf_resume(loop.slices[i].pc));
                 connect(conditional(bytes_, 0x84), i);
             }
         }
@@ -152,7 +149,8 @@ void Flow::record_write(const RegisterInstruction &op)
         return;
     }
     const RegisterSource source = loop_.homes[op.home].source;
-    if (source == FieldSource || (loop_.indexed && source == TrueLocalSource))
+    const bool field_exit = source == FieldSource && (loop_.indexed || loop_.inline_labels);
+    if (field_exit || (loop_.indexed && source == TrueLocalSource))
     {
         store_predicate(bytes_, loop_.write_predicates[op.home] * stride_, true);
     }
@@ -173,9 +171,7 @@ void Flow::begin(size_t index)
         }
         work_immediate(bytes_, calls ? 0xf8 : 0xfe, static_cast<uint32_t>(slice.work)); /* cmp rax or rsi */
         const size_t enough = conditional(bytes_, 0x83); /* jae passage */
-        const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi],pc+2 */
-        append(bytes_, marker);
-        word(bytes_, slice.pc + 2);
+        publish_outcome(bytes_, register_leaf_resume(slice.pc));
         connect(jump(bytes_), loop_.blocks.size() + 2);
         relocate(bytes_, enough, bytes_.size());
     }
@@ -190,15 +186,16 @@ void Flow::begin(size_t index)
     }
     if (!loop_.write_predicates.empty() && !loop_.indexed)
     {
-        /* EN: Scalar blocks complete without side exits. Emit one store per
-         * flag on this path, even if several writes share it.
-         * RU: Скалярные блоки исполняются без боковых выходов. Выпускать
-         * одну запись каждого флага, даже если его делят несколько записей. */
+        /* EN: Emit one store per flag for straight-line effects. Fields
+         * written within an inlined branch keep a flag at the actual write.
+         * RU: Однократно записать флаг для прямолинейных эффектов. Поля
+         * внутри встроенной ветви отмечать на фактической записи. */
         const size_t first = index ? loop_.blocks[index - 1].end : 0;
         for (size_t i = first; i < block.end; ++i)
         {
             const RegisterInstruction &ins = loop_.instructions[i];
-            if (ins.opcode != RegisterWrite || loop_.homes[ins.home].source == FieldSource)
+            if (ins.opcode != RegisterWrite ||
+                (loop_.inline_labels && loop_.homes[ins.home].source == FieldSource))
             {
                 continue;
             }
@@ -244,9 +241,7 @@ void Flow::materialize(const RegisterBlock &block, const PredicateJumps &jumps)
     {
         debit_iteration(bytes_);
     }
-    const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi],pc+2 */
-    append(bytes_, marker);
-    word(bytes_, block.resume_pc + 2);
+    publish_outcome(bytes_, register_leaf_resume(block.resume_pc));
     connect(jump(bytes_), loop_.blocks.size() + 2);
 }
 
@@ -331,9 +326,9 @@ size_t Flow::finish()
 {
     const size_t count = loop_.blocks.size();
     labels_[count + 1] = bytes_.size();
-    const size_t suspend = loop_.once ? NoRegisterValue : repeat();
+    const size_t suspend = loop_.once || loop_.sliced ? NoRegisterValue : repeat();
     labels_[count] = bytes_.size();
-    complete(bytes_);
+    publish_outcome(bytes_, RegisterLeafComplete);
     if (suspend != NoRegisterValue)
     {
         relocate(bytes_, suspend, bytes_.size());

@@ -94,14 +94,12 @@ void IndexExits::finish(Bytes &bytes, size_t writeback) const
             ++site;
         }
         while (site < ends_.size() && exits_[site].pc == exit.pc);
-        const unsigned char marker[] = {0xc7, 0x07}; /* mov dword [rdi], pc+2 */
-        append(bytes, marker);
-        word(bytes, static_cast<uint32_t>(exit.pc + 2));
+        publish_outcome(bytes, register_leaf_resume(exit.pc));
         /* EN: The high half of the 64-bit outcome distinguishes an index
          * miss from a budget stop at exactly the same ABC position.
          * RU: Старшая половина результата отличает отказ индекса от
          * исчерпания бюджета на той же позиции ABC. */
-        const unsigned char miss[] = {0xc6, 0x47, sizeof(uint32_t), 1}; /* mov byte [rdi+4],1 */
+        const unsigned char miss[] = {0xc6, 0x47, RegisterLeafIndexMissOffset, RegisterLeafIndexMiss}; /* mov byte [rdi+4],1 */
         append(bytes, miss);
         work_immediate(bytes, 0xc6, static_cast<uint32_t>(exit.refund)); /* add rsi */
         if (exit.calls)

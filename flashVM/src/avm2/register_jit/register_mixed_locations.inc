@@ -125,9 +125,9 @@ void assign_mixed(const RegisterLoop &loop, MixedRegisters &registers, size_t &w
         }
     }
     words = loop.homes.size() + 1;
-    allocate(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.homes.begin(), registers.values,
+    allocate_register_values(loop, Temporaries, calls ? 0 : sizeof(Temporaries) / sizeof(*Temporaries), registers.homes.begin(), registers.values,
              words, registers.word.begin(), 0);
     const size_t words_available = sizeof(WordTemporaries) / sizeof(*WordTemporaries) - !loop.texts.empty();
-    allocate(loop, WordTemporaries, words_available, registers.homes.begin(), registers.values,
+    allocate_register_values(loop, WordTemporaries, words_available, registers.homes.begin(), registers.values,
              words, registers.word.begin(), 1);
 }

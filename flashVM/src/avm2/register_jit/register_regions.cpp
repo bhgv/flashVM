@@ -300,7 +300,7 @@ bool emit_staged_update(const FVM_AVM2Movie &movie, const Method &method, const 
 
 /* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
 void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
-                              FVM_JitCode &parent, fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions)
+                              FVM_JitCode &parent, fvm_detail::vector<RegisterLoopGate> &gates, size_t &available_actions)
 {
     size_t code_left = FVM_JIT_MAX_CODE_BYTES - fvm_jit_retained_bytes(&parent);
     size_t scan_left = FVM_JIT_MAX_ACTIONS;

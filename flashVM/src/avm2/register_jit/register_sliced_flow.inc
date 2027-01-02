@@ -181,7 +181,7 @@ bool sliced_inputs(RegisterLowering &state, fvm_detail::vector<size_t> &writers)
         {
             queue_sliced_definitions(block.taken, defined.begin(), width, incoming, seen, queued, pending);
         }
-        if (block.condition.left != NoRegisterValue)
+        if (block.condition.left != NoRegisterValue && block.next < count)
         {
             queue_sliced_definitions(block.next, defined.begin(), width, incoming, seen, queued, pending);
         }

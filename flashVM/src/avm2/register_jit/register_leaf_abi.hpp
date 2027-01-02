@@ -1,0 +1,63 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Shared transfer and continuation contract for native AVM2 leaves.
+ * RU: Общий договор обмена и продолжений для машинных участков AVM2.
+ */
+#ifndef FVM_AVM2_REGISTER_LEAF_ABI_HPP
+#define FVM_AVM2_REGISTER_LEAF_ABI_HPP
+#include <stddef.h>
+#include <stdint.h>
+
+namespace fvm_avm2
+{
+
+
+/* EN: Cell zero begins with the result word. A binary64 buffer also has
+ * a byte for an index miss at the same ABC position as a possible poll.
+ * RU: Нулевая ячейка начинается со слова результата. В буфере binary64
+ * есть также байт отказа индекса, который может совпасть с позицией опроса. */
+enum RegisterLeafOutcome
+{
+    RegisterLeafSuspend = 0, /* Incomplete passage at the original entry. */
+    RegisterLeafComplete = 1, /* Normal exit at the region's recorded end. */
+    RegisterLeafResumeBase = 2, /* Add the verified method-relative ABC instruction number. */
+    RegisterLeafIndexMissOffset = sizeof(uint32_t), /* Used only in an eight-byte cell. */
+    RegisterLeafIndexMiss = 1 /* Nonzero index miss, cleared before each native entry. */
+};
+
+
+/* EN: Immutable views borrowed only for the current machine passage.
+ * RU: Неизменяемые представления, заимствованные на один машинный проход. */
+struct RegisterTextView
+{
+    const char *data; /* ASCII data, rooted in the current activation. */
+    size_t bytes;     /* Bounds in bytes, equal to UTF-16 units for admitted views. */
+};
+
+
+/* EN: C calling convention at the dispatcher boundary. cells[0] carries
+ * the outcome, the remaining cells carry checked scalars and scratch data.
+ * work is a guest budget or an iteration count. auxiliary holds either the
+ * admitted work for a fixed loop or the encoded continuation of a passage.
+ * The leaf returns the unused part of work.
+ * RU: Соглашение C на границе диспетчера. cells[0] содержит результат,
+ * остальные ячейки содержат проверенные скаляры и временные данные.
+ * work хранит бюджет гостя или число итераций. auxiliary хранит резерв
+ * фиксированного цикла либо код продолжения порции. Возвращается остаток work. */
+template <class Cell>
+struct RegisterLeaf
+{
+    typedef unsigned long (*Entry)(Cell *cells, unsigned long work, const RegisterTextView *views,
+                                   size_t auxiliary);
+};
+
+
+/* EN: Encode a verified instruction position as a native continuation.
+ * RU: Закодировать проверенную позицию команды как машинное продолжение. */
+inline uint32_t register_leaf_resume(size_t pc)
+{
+    return static_cast<uint32_t>(pc + RegisterLeafResumeBase);
+}
+
+
+}
+#endif

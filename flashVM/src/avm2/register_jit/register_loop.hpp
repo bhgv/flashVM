@@ -7,11 +7,14 @@
 #include "../handlers.hpp"
 #include "../math_values.hpp"
 #include "register_budget.hpp"
+#include "register_leaf_abi.hpp"
 #include <stdint.h>
 
 #if defined(FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS) && defined(__linux__) && defined(__x86_64__) && !defined(__ILP32__)
 #define FVM_AVM2_NATIVE_REGISTER_LOOPS 1 /* The current leaf uses the Linux AMD64 ABI. */
+#endif
 
+#ifdef FVM_EXPERIMENTAL_AVM2_REGISTER_LOOPS
 namespace fvm_avm2
 {
 
@@ -148,13 +151,6 @@ struct RegisterText
     size_t reads; /* Byte charges for this many charCodeAt evaluations per passage. */
 };
 
-/* EN: Borrowed immutable slice passed as the third argument to an AMD64 leaf.
- * RU: Заимствованный неизменяемый буфер, передаваемый третьим аргументом блоку AMD64. */
-struct RegisterTextView
-{
-    const char *data;
-    size_t bytes;
-};
 /* EN: A field owned by one exact instance class in the current movie.
  * RU: Поле экземпляра точного класса текущего фильма. */
 struct RegisterField
@@ -313,7 +309,7 @@ struct RegisterLoopHeader
     unsigned int last_mark;  /* Inclusive final mark, excluding the continuation. */
     bool indexed;            /* Indexed helpers can initialize owner-local lookup state. */
     unsigned int write_guards; /* Byte offset of per-home Boolean guards before resume targets, or zero. */
-    bool sliced;               /* A partial return restores locals before dispatch resumes. */
+    bool sliced;               /* A partial passage restores executed locals before dispatch resumes. */
     unsigned int draw;         /* Optional numeric successor on a complete unobserved exit. */
     bool forward_calls;        /* Pure caller graph with native-call and polling guards. */
 };
@@ -335,12 +331,12 @@ bool emit_number_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &word
  * RU: Скомпилировать проверенные обратные переходы и назначить входы в пределах бюджетов JIT. */
 void compile_register_loops(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
                             FVM_JitCode &parent,
-                            fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions);
+                            fvm_detail::vector<RegisterLoopGate> &gates, size_t &available_actions);
 
 /* EN: Compile forward scalar fragments between control entries and incompatible guest instructions.
  * RU: Скомпилировать прямые скалярные участки между входами управления и неподдерживаемыми командами. */
 void compile_register_regions(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
-                              FVM_JitCode &parent, fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions);
+                              FVM_JitCode &parent, fvm_detail::vector<RegisterLoopGate> &gates, size_t &available_actions);
 
 /* EN: Identify methods for which a forward region is worth looking for.
  * RU: Определить методы, в которых может быть полезен прямой регистровый участок. */

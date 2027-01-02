@@ -36,7 +36,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         }
     }
     const size_t count = leaders.size() - 1;
-    if (explicit_arms && (!stored_predicate || !loop.once))
+    if (explicit_arms && (!stored_predicate || (!loop.once && !loop.sliced)))
     {
         return false;
     }
@@ -51,8 +51,8 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
     {
         top_entries[cycles[i].header - 1] = cycles[i].range.top_tested;
     }
-    fvm_detail::vector<unsigned char> live(loop.returns ? count + 1 : 0);
-    if (loop.returns)
+    fvm_detail::vector<unsigned char> live(loop.returns || loop.sliced ? count + 1 : 0);
+    if (!live.empty())
     {
         live[0] = 1;
         if (loop.sliced)
@@ -71,7 +71,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const bool branches = is_relative_branch(last.opcode);
         const bool conditional = branches && last.opcode != Jump;
         RegisterBlock block = RegisterBlock();
-        if (loop.returns && !live[i])
+        if (!live.empty() && !live[i])
         {
             block.end = loop.instructions.size();
             block.condition.left = block.condition.right = NoRegisterValue;
@@ -87,7 +87,7 @@ bool lower_register_flow(RegisterLowering &state, const Instruction *operations,
         const size_t before_calls = loop.inline_work;
         const size_t before_exits = loop.index_exits.size();
         loop.routed_work = RegisterWork();
-        const bool raw_conditions = loop.returns || state.forward_receivers;
+        const bool raw_conditions = loop.returns || loop.sliced || state.forward_receivers;
         const bool materialized = stored_predicate && (explicit_arms ? conditional &&
             (!raw_conditions || stored_predicate_at(operations, leaders[i], end)) : i == 0);
         if (materialized && explicit_arms &&

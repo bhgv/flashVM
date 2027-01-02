@@ -13,20 +13,20 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3138
+## Remaining work after v0.3147
 
 1. Extend computed receivers to chains with computed arguments. Preserve getters and user conversions.
-   Carry inlined call state through loop checkpoints and extend mixed regions
-   with loops and field operations. Measure cold compilation of hot methods.
-2. Share checked IR and exit descriptions between emitters. Specify the
-   dispatcher ABI, spill layout and live reference maps before admitting
-   mutable references held only in machine registers.
+   Carry inlined call state through loop checkpoints. Extend loops with
+   changing receivers and dynamic accesses. Measure cold compilation of hot methods.
+2. Finish the common dispatcher exit route. Reuse the IR, allocator and
+   leaf contract. Specify live reference maps before admitting mutable
+   references held only in machine registers.
 3. Implement and verify the remaining emitters in order, starting with ARM64
    Int32 branches and loops. Require actual register entry on each target.
 
 The GC track still includes moving owner liveness checks, finalization and
 reclamation to background execution. Measure owner work independently of
-total application latency. [Register entry guard](../src/avm2/register_jit/register_loop.hpp#L12) · [GC and latency](#gc-and-latency-as-the-jit-expands)
+total application latency. [Register entry guard](../src/avm2/register_jit/register_loop.hpp#L14) · [GC and latency](#gc-and-latency-as-the-jit-expands)
 
 ## Baseline at v0.2928
 
@@ -2077,6 +2077,64 @@ A direct child-index query can borrow the live order and index from pointer pick
 The x64 method entry can publish the receiver directly to its scope during native window input. The first two verified operations share one entry and preserve the original work budget. Debugging and worker checkpoints use the original operations. A terminal call can also consume an explicit conversion of an already Boolean result. [Scope entry](../src/avm2/register_jit/register_direct_runtime.inc) · [Return](../src/avm2/register_jit/register_call_control.inc).
 
 Window input defers automatic collection throughout guest dispatch. The tracing worker materializes published heap handles and identities. The owner still publishes or reads roots and edges between input turns. [GC scheduling and publication](GC_BACKGROUND.md) · [Tab replay](../../ide/as3/MEASURE.md).
+
+### v0.3147 · Nested x64 loops inside ordinary methods
+
+A loop reached through a verified backward target can use the general
+bounded-passage lowering even when ordinary ABC follows it. Multiple internal
+headers, branches and typed numeric fields can share one machine region.
+Existing linear loops still use their single-reservation entry. Each bounded
+passage accounts for the executed blocks and publishes the completed writes
+before a checkpoint. Admission at an internal header rechecks guarded
+receivers and reloads changed fields. A failed admission or exhausted budget
+resumes at the recorded ABC position. The enclosing JIT uses one action
+budget for ordinary entry gates and all internal continuation routes.
+
+The [leaf contract](../src/avm2/register_jit/register_leaf_abi.hpp) defines the
+transfer cells, work argument and continuation markers independently of x64
+instruction encoding. The [allocator](../src/avm2/register_jit/register_allocate.cpp)
+accepts a register bank from its caller. The x64 emitters use both. ARM64 still
+needs the guarded dispatcher route, AAPCS64 emitter and native execution
+acceptance. [Loop selection](../src/avm2/register_jit/register_loop_selection.inc)
+· [Control-flow lowering](../src/avm2/register_jit/register_cfg_lowering.inc)
+· [Nested field and cutoff checks](../tests/avm2_register_nested_fields.inc)
+· [IDE tabs](../../ide/as3/MEASURE.md).
+
+The Linux x86-64 Release comparison used two builds based on v0.3145 and 31 alternating pairs per mode.
+Each process measured 23 warm calls after one warm-up, 30,001 outer
+iterations and 75,002 inner iterations per call. Every mode produced
+1125090002 and charged 795,026 guest commands through the first trace.
+The register JIT needed 195 native entries per call, down from 30,001
+entries into only the inner loop.
+
+| Mode | v0.3145, ms | v0.3147, ms | Relative to v0.3147 register JIT |
+| --- | ---: | ---: | ---: |
+| Interpreter | 32.345 | 31.758 | 186.81× |
+| Stack JIT | 29.165 | 28.129 | 165.46× |
+| Register JIT | 10.327 | 0.170 | 1.00× |
+
+Use `flashvm_tests_avm2_register_flow --benchmark-nested` to repeat the
+workload. The speedup over the preceding register JIT was 60.75× for this
+loop. The field checks compare normal exits and use a checkpoint to change a
+guarded field before execution resumes.
+
+A separate instrumented series of 13 alternating pairs measured cold compilation of the 32-instruction loop method from plan selection to insertion in the native cache. The register median was 0.0779 → 0.0854 ms. This measurement excludes execution.
+
+The source-tab replay alternated the 1-line and 151-line AS3 tabs with
+the same SWF, DisVM and software SDL. Two runs of 1,200 warm switches per
+build and mode produced 14,400 measurements. Both builds used v0.3145
+as the base so the comparison isolated the JIT changes.
+
+| Mode | Previous median, ms | Updated median, ms | Previous p95, ms | Updated p95, ms | Interpreter / updated mode |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Interpreter | 10.518 | 9.630 | 23.650 | 27.860 | 1.000× |
+| Stack JIT | 9.092 | 9.455 | 20.161 | 23.578 | 1.019× |
+| Register JIT | 10.226 | 12.479 | 22.132 | 34.878 | 0.772× |
+
+The register JIT tab median rose by 22%. A separate instrumented replay
+of 200 warm switches recorded zero entries into the new non-returning
+nested passages. The tab result and the nested-loop result measure
+different workloads. The cause of the tab change remains open.
 
 ## 2. Establish the shared porting contract
 

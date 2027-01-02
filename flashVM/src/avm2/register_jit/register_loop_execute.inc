@@ -146,10 +146,9 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
     FVM_GCValueBuffer &stack = state.activation.stack_;
     const unsigned char *const homes = child.source.begin() + sizeof(header);
-    typedef unsigned long (*LoopLeaf)(Cell *, unsigned long, const RegisterTextView *, size_t);
-    LoopLeaf leaf;
+    typename RegisterLeaf<Cell>::Entry leaf;
     std::memcpy(&leaf, &child.memory, sizeof(leaf));
-    words[0] = 0;
+    words[0] = RegisterLeafSuspend;
     const unsigned long left = leaf(words, budget, texts, admission);
     if (left == budget)
     {
@@ -183,12 +182,12 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
     ++mode.stats.native_entries;
     mode.abc_register_regions += header.once;
     uint32_t outcome;
-    std::memcpy(&outcome, words, sizeof(outcome)); /* Zero for suspension, one for exit, or a resume PC plus two. */
-    if (header.math && outcome == 1)
+    std::memcpy(&outcome, words, sizeof(outcome));
+    if (header.math && outcome == RegisterLeafComplete)
     {
         stack.pop_back();
     }
-    const bool returned = header.returns && outcome == 1;
+    const bool returned = header.returns && outcome == RegisterLeafComplete;
     /* EN: A final return discards the frame but still commits its field effects.
      * RU: При возврате кадр исчезает, но выполненные записи полей остаются. */
     const size_t writebacks = header.returns && (!header.sliced || (returned && !header.fields)) ? 0 : header.homes;
@@ -292,13 +291,13 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
         }
         state.returned = true;
     }
-    state.condition = outcome == 1;
+    state.condition = outcome == RegisterLeafComplete;
     if (state.condition)
     {
         state.next = header.exit;
     }
-    else if (outcome > 1)
+    else if (outcome >= RegisterLeafResumeBase)
     {
-        state.next = outcome - 2;
+        state.next = outcome - RegisterLeafResumeBase;
     }
 }

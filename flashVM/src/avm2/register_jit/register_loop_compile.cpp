@@ -436,58 +436,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     gate.child = child_index;
 }
 
-/* EN: Clear only the scratch entries this candidate touched.
- * RU: Очистить только рабочие слоты, которыми пользовался участок. */
-void reset_register_locals(const RegisterLoop &loop, fvm_detail::vector<size_t> &by_local)
-{
-    for (size_t i = 0; i < loop.homes.size(); ++i)
-    {
-        if (register_local_home(loop.homes[i].source) && loop.homes[i].slot != NoRegisterValue)
-        {
-            by_local[loop.homes[i].slot] = NoRegisterValue;
-        }
-    }
-}
-
-/* EN/RU: See register_loop.hpp. / См. register_loop.hpp. */
-void compile_register_loops(const FVM_AVM2Movie &movie, const Method &method, const Instruction *operations,
-                            FVM_JitCode &parent,
-                            fvm_detail::vector<RegisterLoopGate> &gates, size_t available_actions)
-{
-    if (!available_actions || method.length < 3)
-    {
-        return;
-    }
-    size_t scan_left = FVM_JIT_MAX_ACTIONS;
-    size_t code_left = FVM_JIT_MAX_CODE_BYTES;
-    fvm_detail::vector<size_t> by_local(method.locals);
-    std::fill(by_local.begin(), by_local.end(), NoRegisterValue);
-    // EN: Prefer the whole loop over an earlier conditional continue to the same header.
-    // RU: Предпочесть целый цикл более раннему continue к тому же заголовку.
-    for (size_t branch = method.length - 2; branch && available_actions && scan_left; --branch)
-    {
-        const Instruction &end = operations[branch];
-        const size_t first = end.index;
-        if (!is_relative_branch(end.opcode) || first >= branch || gates[first].exit)
-        {
-            continue;
-        }
-        const size_t work = branch + 1 - first;
-        if (work > scan_left)
-        {
-            continue;
-        }
-        scan_left -= work;
-        RegisterLoop loop = RegisterLoop();
-        RegisterLowering state(movie, method, loop, by_local, scan_left);
-        const bool accepted = body(operations, first, branch, state);
-        reset_register_locals(loop, by_local);
-        if (accepted)
-        {
-            emit_register_region(state, parent, gates[first], first, branch + 1, available_actions, code_left);
-        }
-    }
-}
+#include "register_loop_selection.inc"
 
 }
 #endif

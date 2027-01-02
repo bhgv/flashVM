@@ -14,9 +14,11 @@ namespace fvm_avm2
 namespace
 {
 /* EN: Identify block boundaries inside [first, limit]. Returning regions
- * prove any back edge before lowering. Ordinary loops repeat at first.
+ * prove any back edge before lowering. Sliced passages can resume at
+ * internal loop headers. Unsliced ordinary loops repeat at first.
  * RU: Найти границы блоков в [first, limit]. На участке с возвратом доказать
- * обратные переходы до перевода. Обычные циклы повторяются с first. */
+ * обратные переходы до перевода. Порции могут продолжиться с внутренних
+ * заголовков. Обычные циклы без порций повторяются с first. */
 bool find_leaders(const Instruction *operations, size_t first, size_t limit, const RegisterLoop &loop,
                   fvm_detail::vector<size_t> &labels, fvm_detail::vector<size_t> &leaders, bool &repeats)
 {
@@ -29,7 +31,7 @@ bool find_leaders(const Instruction *operations, size_t first, size_t limit, con
         {
             const bool back = ins.index <= i;
             if (ins.index < first || ins.index > limit ||
-                (back && !loop.returns && (loop.once || ins.index != first)))
+                (back && !loop.sliced && !loop.returns && (loop.once || ins.index != first)))
             {
                 return false;
             }

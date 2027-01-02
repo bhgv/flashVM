@@ -121,7 +121,7 @@ FVM_Result run_sliced_region(Invocation &state, const FVM_JitCode &child, const 
         }
         const FVM_Result status = register_slice_checkpoint(state, state.next, gc_frame);
         const unsigned char *outcome = reinterpret_cast<const unsigned char *>(words);
-        const bool missed = header.indexed && outcome[sizeof(uint32_t)] != 0;
+        const bool missed = header.indexed && outcome[RegisterLeafIndexMissOffset] == RegisterLeafIndexMiss;
         if (status != FVM_OK || missed || !register_slice_allowed(state, header, first) ||
             (header.forward_calls && (context.avm2_trace_level || fvm_sampler_active(context))))
         {
@@ -132,6 +132,6 @@ FVM_Result run_sliced_region(Invocation &state, const FVM_JitCode &child, const 
         {
             return FVM_OK;
         }
-        resume = state.next + 2;
+        resume = register_leaf_resume(state.next);
     }
 }

@@ -25,6 +25,7 @@ namespace
 #include "avm2_register_method_returns.inc"
 #include "avm2_register_counted_returns.inc"
 #include "avm2_register_general_returns.inc"
+#include "avm2_register_nested_fields.inc"
 #include "avm2_register_field_exits.inc"
 #include "avm2_register_sliced_indices.inc"
 #include "avm2_register_sliced_words.inc"
@@ -305,7 +306,8 @@ int main(int argc, char **argv)
     if (!verify_receivers(require) || !verify_resumed_paths(require) || !verify_forward_paths(require) ||
         !verify_dependent_invokes(require) || !verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
         !verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
-        !verify_counted_returns(require) || !verify_general_returns(require) || !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
+        !verify_counted_returns(require) || !verify_general_returns(require) || !verify_nested_fields(require) ||
+        !verify_indexed_vector(require) || !verify_indexed_calls(require) ||
         !verify_sliced_words(require) || !verify_field_exits(require) || !verify_field_rebind(require) ||
         !verify_forward_calls(DependentPens, 7, false, "2", require) ||
         !verify_forward_calls(DependentPens, 7, true, 0, false) ||

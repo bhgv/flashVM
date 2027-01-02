@@ -99,19 +99,16 @@ FVM_Result lower_native(const FVM_AVM2Movie &movie, const Method &method,
     size_t actions = prefix + method.length;
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
     fvm_detail::vector<RegisterLoopGate> gates(register_loops || register_regions ? method.length : 0);
+    size_t available = FVM_JIT_MAX_ACTIONS - actions;
     if (register_loops)
     {
-        compile_register_loops(movie, method, operations, code, gates, FVM_JIT_MAX_ACTIONS - actions);
+        compile_register_loops(movie, method, operations, code, gates, available);
     }
-    if (register_regions && code.blocks.size() < FVM_JIT_MAX_ACTIONS - actions)
+    if (register_regions && available)
     {
-        compile_register_regions(movie, method, operations, code, gates, FVM_JIT_MAX_ACTIONS - actions - code.blocks.size());
+        compile_register_regions(movie, method, operations, code, gates, available);
     }
-    actions += code.blocks.size();
-    for (size_t i = 0; i < gates.size(); ++i)
-    {
-        actions += gates[i].resumes;
-    }
+    actions = FVM_JIT_MAX_ACTIONS - available;
     fvm_detail::vector<RegisterDirectSite> sites;
     if (registers)
     {

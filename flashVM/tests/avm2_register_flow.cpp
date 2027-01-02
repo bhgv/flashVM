@@ -7,6 +7,7 @@
 #include "flashvm/gc.h"
 #include "../ports/monotonic_port.h"
 #include "../src/core/runtime.hpp"
+#include "../src/avm2/register_jit/register_checkpoint.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <limits>
@@ -20,7 +21,7 @@ const FVM_ExecutionMode Modes[] = {FVM_EXECUTION_INTERPRETER, FVM_EXECUTION_LEGA
 const unsigned long BenchmarkIterations = 30001;
 const size_t SampleCount = 24;
 enum Scenario { Integer, MixedNaN, MixedOrdered, ShiftWord, ShiftMixed, ShiftVariant, NegateMixed,
-    OverwrittenHome, OverwrittenBranch };
+    OverwrittenHome, OverwrittenBranch, NestedLoop };
 
 template <size_t Size>
 void append(Bytes &bytes, const unsigned char (&op)[Size])
@@ -176,6 +177,25 @@ void overwritten_branch(Bytes &code)
 }
 
 
+/* EN: Add the outer counter between one and four times per iteration.
+ * The loop ends before the two trace calls and has an internal back edge.
+ * RU: Прибавлять внешний счётчик от одного до четырёх раз за итерацию.
+ * Цикл заканчивается перед trace и содержит внутреннее обратное ребро. */
+void nested_loop(Bytes &code)
+{
+    const size_t outer = code.size();
+    const unsigned char setup[] = {0xd1, 0x24, 3, 0xa8, 0x24, 1, 0xc5, 0xd7};
+    append(code, setup); /* j = (i & 3) + 1 */
+    const size_t inner = code.size();
+    const unsigned char visit[] = {0xd2, 0xd1, 0xc5, 0xd6, 0xc3, 3, 0xd3};
+    append(code, visit); /* sum += i; --j */
+    patch(code, jump(code, 0x11), inner);
+    const unsigned char next[] = {0xc3, 1, 0xd1}; /* --i */
+    append(code, next);
+    patch(code, jump(code, 0x11), outer);
+}
+
+
 void number(Bytes &abc, double value)
 {
     uint64_t bits;
@@ -243,6 +263,10 @@ Bytes image(Scenario scenario, unsigned long iterations, size_t calls)
     else if (scenario == OverwrittenBranch)
     {
         overwritten_branch(code);
+    }
+    else if (scenario == NestedLoop)
+    {
+        nested_loop(code);
     }
     else
     {
@@ -365,6 +389,37 @@ bool verify(Scenario scenario, bool require, unsigned long count, unsigned long 
     return true;
 }
 
+/* EN: Check both leaves and partial progress around the first native quantum.
+ * RU: Проверить переходы и частичное выполнение около первого машинного кванта. */
+bool verify_nested_cutoffs(bool require)
+{
+    const Bytes swf = image(NestedLoop, BenchmarkIterations, 1);
+    const unsigned long limits[] = {150, FVM_AVM2_REGISTER_POLL_WORK + 60,
+        2 * FVM_AVM2_REGISTER_POLL_WORK + 100};
+    for (size_t sample = 0; sample < sizeof(limits) / sizeof(*limits); ++sample)
+    {
+        Result baseline = Result();
+        if (play(swf, Modes[0], limits[sample], baseline) != FVM_ERROR || baseline.total_work != limits[sample])
+        {
+            return false;
+        }
+        for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
+        {
+            Result actual = Result();
+            const FVM_Result status = play(swf, Modes[mode], limits[sample], actual);
+            if (status != FVM_ERROR || actual.total_work != baseline.total_work || actual.lines != baseline.lines ||
+                (require && mode == 2 && actual.total_native <= actual.native_at_start))
+            {
+                std::fprintf(stderr, "nested loop cutoff %lu mode %d work %lu entries %lu\n",
+                    limits[sample], Modes[mode], actual.total_work, actual.total_native - actual.native_at_start);
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+
 bool benchmark(Scenario scenario, unsigned long work, const char *answer, const char *preserved)
 {
     const Bytes swf = image(scenario, BenchmarkIterations, SampleCount);
@@ -374,7 +429,7 @@ bool benchmark(Scenario scenario, unsigned long work, const char *answer, const 
         Result result = Result();
         if (play(swf, Modes[mode], 0, result) != FVM_OK || result.lines.size() != SampleCount * 2 ||
             result.milliseconds.size() != SampleCount || result.work != std::vector<unsigned long>(SampleCount, work) ||
-            result.native != std::vector<unsigned long>(SampleCount, mode == 2 ? 1 : 0))
+            (scenario != NestedLoop && result.native != std::vector<unsigned long>(SampleCount, mode == 2 ? 1 : 0)))
         {
             return false;
         }
@@ -387,7 +442,7 @@ bool benchmark(Scenario scenario, unsigned long work, const char *answer, const 
         }
         std::sort(result.milliseconds.begin() + 1, result.milliseconds.end());
         const char *labels[] = {"Int32", "mixed", "mixed-ordered", "shift-Int32", "shift-Number",
-            "shift-variant", "negate-mixed", "overwritten-home", "overwritten-branch"};
+            "shift-variant", "negate-mixed", "overwritten-home", "overwritten-branch", "nested-loop"};
         std::printf("%s %s %.3f ms work=%lu result=%s native=%lu\n", labels[scenario],
             names[mode], result.milliseconds[SampleCount / 2], work, answer, result.native.back());
     }
@@ -399,6 +454,20 @@ int main(int argc, char **argv)
 {
     const bool measure = argc == 2 && std::strcmp(argv[1], "--benchmark") == 0;
     const bool require = argc == 2 && std::strcmp(argv[1], "--require-register-flow") == 0;
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-nested") == 0)
+    {
+        unsigned long sum = 0, visits = 0;
+        for (unsigned long i = 1; i <= BenchmarkIterations; ++i)
+        {
+            const unsigned long inner = (i & 3) + 1;
+            sum += i * inner;
+            visits += inner;
+        }
+        char answer[32];
+        std::sprintf(answer, "%lu", sum);
+        return fvm_jit_available() &&
+            benchmark(NestedLoop, 9 * BenchmarkIterations + 7 * visits + 3, answer, "0") ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--benchmark-shifts") == 0)
     {
         return fvm_jit_available() && benchmark(ShiftWord, 300013, "-2", "0") &&
@@ -431,7 +500,8 @@ int main(int argc, char **argv)
         !verify(NegateMixed, require, 5, 0, "-2147482748", "3") ||
         !verify(OverwrittenHome, require, 5, 0, "15", "0") ||
         !verify(OverwrittenBranch, require, 5, 0, "3", "0") ||
-        !verify(OverwrittenBranch, require, 6, 0, "-3", "0"))
+        !verify(OverwrittenBranch, require, 6, 0, "-3", "0") ||
+        !verify(NestedLoop, require, 5, 0, "34", "0") || !verify_nested_cutoffs(require))
     {
         return 1;
     }

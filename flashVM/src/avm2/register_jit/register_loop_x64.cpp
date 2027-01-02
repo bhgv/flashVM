@@ -99,7 +99,7 @@ bool emit_register_loop(const RegisterLoop &loop, FVM_JitCode &child, size_t &wo
     const unsigned int *temporaries = loop.once ? ForwardTemporaries : Temporaries;
     const size_t count = loop.once ? sizeof(ForwardTemporaries) / sizeof(*ForwardTemporaries) :
         sizeof(Temporaries) / sizeof(*Temporaries);
-    allocate(loop, temporaries, count, locations.begin(), values, words);
+    allocate_register_values(loop, temporaries, count, locations.begin(), values, words);
     Bytes bytes;
     const WordSaves saved(values, 0, loop.once);
     const unsigned char entry[] = {FVM_JIT_ENDBR_0, FVM_JIT_ENDBR_1, FVM_JIT_ENDBR_2, FVM_JIT_ENDBR_3};

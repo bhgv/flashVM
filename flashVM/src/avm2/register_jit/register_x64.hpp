@@ -5,6 +5,7 @@
 #ifndef FVM_AVM2_REGISTER_X64_HPP
 #define FVM_AVM2_REGISTER_X64_HPP
 #include "register_loop.hpp"
+#include "register_allocate.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
 #include "../../core/numeric_constants.h"
 #define FVM_AVM2_X64_PUSH_REG_BASE 0x50U /* AMD64 push r64 opcode plus the low register bits. */
@@ -17,15 +18,8 @@ namespace register_x64
 {
 
 typedef fvm_detail::vector<unsigned char> Bytes;
-const unsigned int NoMachineRegister = 16; /* One past the largest AMD64 register ordinal. */
-
-/* EN: A scalar occupies a physical register or one transfer-cell offset.
- * RU: Скаляр находится в машинном регистре либо в ячейке переноса. */
-struct Location
-{
-    unsigned int reg; /* Machine ordinal or NoMachineRegister. */
-    size_t slot;      /* Scratch cell for spilled values. */
-};
+typedef RegisterLocation Location;
+const unsigned int NoMachineRegister = NoAssignedRegister; /* An operand lives in its transfer slot. */
 
 
 /* EN: Track physical locations and lane membership for mixed scalar values.
@@ -76,6 +70,11 @@ void slot_number(Bytes &bytes, bool store);
 /* EN: Load the field address from cell into rdx before a direct slot operation.
  * RU: Загрузить адрес поля из cell в rdx перед прямым доступом к ячейке. */
 void field_address(Bytes &bytes, size_t cell);
+
+
+/* EN: Set the outcome at the start of the caller's transfer buffer.
+ * RU: Установить результат в начале буфера обмена вызывающего. */
+void publish_outcome(Bytes &bytes, uint32_t outcome);
 
 
 /* EN: Displacements emitted for a condition before its destinations are known.
@@ -336,15 +335,6 @@ void word_operand(Bytes &bytes, unsigned int opcode, unsigned int reg, Location 
 PredicateJumps word_condition(Bytes &bytes, const RegisterCondition &condition,
     const Location *values, size_t stride);
 
-/* EN: Assign explicit virtual values to temporaries or growing spill slots.
- * Physical homes may supply reads directly when their value stays unchanged
- * through the last use. Optional lanes selects one physical register bank.
- * RU: Поместить виртуальные значения во временные регистры либо расширяемые слоты.
- * Стабильный до последнего чтения физический локальный регистр можно
- * использовать напрямую. Необязательный lanes выбирает банк регистров. */
-void allocate(const RegisterLoop &loop, const unsigned int *temporaries, size_t count,
-              const Location *homes, fvm_detail::vector<Location> &values, size_t &words, const unsigned char *lanes = 0,
-              unsigned char lane = 0);
 }
 }
 #endif
