@@ -311,8 +311,15 @@ init()
             upload(files, "/debug-display/.upload");
             display = "/debug-display/.state";
         }
-        target = ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0,
-            sys->open("/.fd/10", Sys->OREAD), "", nil);
+        commands := sys->open("/.fd/8", Sys->OWRITE);
+        repliesfd := sys->open("/.fd/9", Sys->OREAD);
+        # A command pair without notifications must not establish an IDE session.
+        # Без уведомлений пара командных дескрипторов не создаёт сессию IDE.
+        rejected := send(Idedebug->Attach, ref Target.Dis(commands, repliesfd, 0, nil, "", nil),
+            display, nil);
+        require(!rejected.attached && rejected.status == Idedebug->Refused &&
+            rejected.diagnostic != nil, "external attach without event stream");
+        target = ref Target.Dis(commands, repliesfd, 0, sys->open("/.fd/10", Sys->OREAD), "", nil);
     }
     answer := send(Idedebug->Attach, target, display, nil);
     require(answer.attached && answer.status == Idedebug->Ok, "attach: " + answer.source);

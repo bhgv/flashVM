@@ -216,11 +216,11 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         pendingticks := desktop.quietticks;
         pendingevents := desktop.quietticks;
         if (desktop.debugattached && !desktop.debugbusy && desktop.debuganswer == nil) {
-            # EN: Read either notifications or legacy status ticks, never both.
-            # RU: Читать уведомления либо старые такты опроса, но не оба сразу.
+            # Only current Flash and in-process Dis providers still lack notifications.
+            # Уведомления пока отсутствуют только у текущих Flash и внутрипроцессного Dis.
             if (desktop.debugevents != nil) {
                 pendingevents = desktop.debugevents;
-            } else {
+            } else if (desktop.debugtick != nil) {
                 pendingticks = desktop.debugtick;
             }
         }
@@ -228,10 +228,11 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         changed := <-pendingevents =>
             if (changed <= 0) {
                 stopdebugmonitor(desktop);
-                desktop.debugstride = 0;
-                desktop.debugskip = 0;
+                requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers,
+                    Idetools->DebugDetach, "", nil, nil);
+            } else {
+                requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil, nil);
             }
-            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil, nil);
             desktop.debugbusy = 1;
         <-pendingticks =>
             if (desktop.debugskip > 0) {
@@ -280,8 +281,15 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 desktop.debugattached = sample.attached;
                 if (!sample.attached) {
                     stopdebugmonitor(desktop);
-                } else if (sample.id == Idetools->DebugDis && sample.status == Idedebug->Ok && sample.events != nil) {
-                    startdebugmonitor(desktop, sample.events);
+                    stopdebugtimer(desktop);
+                } else if (sample.status == Idedebug->Ok &&
+                    (sample.id == Idetools->DebugDis || sample.id == Idetools->DebugFlash)) {
+                    if (sample.events != nil) {
+                        stopdebugtimer(desktop);
+                        startdebugmonitor(desktop, sample.events);
+                    } else {
+                        startdebugtimer(desktop);
+                    }
                 }
                 if (sample.changed) {
                     desktop.debugstride = debugpollstride(desktop.sys, sample);

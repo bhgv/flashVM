@@ -8,6 +8,30 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3150 · External Dis debugger notifications / Уведомления внешнего отладчика Dis
+
+External IDE attachments now require the Dis change stream. Missing streams
+are refused; closure detaches instead of enabling a timer. The desktop no
+longer starts its temporary observation timer at startup or for external Dis.
+The FlashVM control-file and in-process Dis providers still require actual
+notification interfaces before their remaining observation timers can be
+removed. These are development gaps, not legacy server compatibility.
+The Limbo modules compile and missing-stream refusal was exercised with both
+engines on the available prior runtime; full mounted IDE acceptance remains.
+
+Для внешнего подключения IDE к Dis обязателен поток изменений. Отсутствие
+потока отклоняет подключение; закрытие завершает сеанс, не включая таймер.
+Стол не запускает временный таймер наблюдения при старте или при внешней
+отладке Dis. Текущим отладчикам FlashVM через файл управления и
+внутрипроцессному Dis ещё нужны собственные уведомления для устранения
+оставшихся таймеров. Это незавершённая разработка, а не совместимость со
+старыми серверами. Модули Limbo компилируются; отказ при отсутствии потока
+проверен в обоих режимах на доступной предыдущей сборке runtime. Полная
+приёмка IDE с монтированием остаётся.
+
+[Debugger notifications](../../disVM/runtime/debugger/debug-events.md) ·
+[Уведомления](../../disVM/runtime/debugger/debug-events.ru.md)
+
 ## v0.3148 · Event-driven idle and GC / Событийный простой и GC
 
 The mounted adaptive exchange now waits on its eventfd with no idle tick;

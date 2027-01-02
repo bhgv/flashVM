@@ -90,6 +90,16 @@
 
 ## Event-driven IDE rendering
 
+- FlashVM is in development, not a released product with legacy debugger hosts.
+  Do not add polling fallbacks for hypothetical older versions. Complete the
+  missing notification interfaces of current providers rather than preserving
+  polling as a compatibility policy. A lost external notification connection
+  ends that attachment.
+- RU: Первая версия ещё разрабатывается; не добавлять режимы опроса ради
+  гипотетических старых отладчиков. Доработать отсутствующие уведомления
+  текущих реализаций. Закрытие внешнего канала уведомлений завершает подключение.
+
+
 - IDE input, mutations, raster submission and presentation are event-driven.
   SWF frame events are reserved for compatibility. A presentation shows a
   completed revision and does not schedule another pass by itself.

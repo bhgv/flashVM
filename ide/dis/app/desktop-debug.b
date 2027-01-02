@@ -168,6 +168,30 @@ debugtimer(sys: Sys, tick, stop: chan of int)
 }
 
 
+# EN: Start a temporary observation worker only for current providers without events.
+# RU: Запустить временного наблюдателя только для текущих реализаций без событий.
+startdebugtimer(desktop: ref DesktopState)
+{
+    if (desktop.debugtick == nil) {
+        desktop.debugtick = chan of int;
+        desktop.debugclockstop = chan[1] of int;
+        spawn debugtimer(desktop.sys, desktop.debugtick, desktop.debugclockstop);
+    }
+}
+
+
+# EN: Signal the temporary worker, then discard its private channels.
+# RU: Остановить временного наблюдателя и больше не использовать его каналы.
+stopdebugtimer(desktop: ref DesktopState)
+{
+    if (desktop.debugclockstop != nil) {
+        desktop.debugclockstop <-= 1;
+        desktop.debugclockstop = nil;
+        desktop.debugtick = nil;
+    }
+}
+
+
 # EN: Forward stream readiness without interpreting it as a stopped snapshot.
 # This child waits on the delegated file or on the desktop, and can be cancelled in both places.
 # RU: Передать готовность потока, не считая её снимком остановки.

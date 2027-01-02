@@ -332,7 +332,7 @@ including when names collide.
 | Menu item | Capability supplied by the host |
 | --- | --- |
 | **Flash** | A Styx mount of a separate player at `/debug-target`. The IDE opens `/debug-target/.state`. |
-| **Dis** | Two connected streams to an external DisVM started with `--debug-fds`. Pass the IDE's ends as `--fd 8 CONTROL --fd 9 REPLIES` before the mounted launch separator. A delegated mount can supply the streams at `/debug-target/commands` and `/debug-target/replies`. The IDE selects the first available PID. |
+| **Dis** | Three connected streams to an external DisVM started with `--debug-fds` and `--debug-events`. Pass the IDE's ends as `--fd 8 CONTROL --fd 9 REPLIES --fd-wait 10 EVENTS` before the mounted launch separator. A delegated mount can supply the streams at `/debug-target/commands` and `/debug-target/replies`, `/debug-target/events`. The IDE selects the first available PID. |
 
 For an external FlashVM player, select **Flash** and then **Cont.**. Attaching
 for the first time pauses the timeline. **Pause** requests a stop at the next
@@ -361,7 +361,7 @@ With debugger descriptors supplied by the launcher, the commands are:
 ```sh
 flashvm_styx_player --listen 127.0.0.1 7475 --window
 disvm --styx-mount-tcp 127.0.0.1 7475 --at /screen --debug-display -- \
-  --debug-fds CONTROL REPLIES --jit example.dis
+  --debug-fds CONTROL REPLIES --debug-events EVENTS --jit example.dis
 ```
 
 The target supplies the output movie to `/screen/.upload` using the ordinary
@@ -374,11 +374,14 @@ presentation connection at `/rpc` uses its independent clock.
 
 **Pause** parks presentation ticks. **Continue** resumes them when Dis is
 running. **Step**, **Next** and **Step out** leave the display parked while
-the selected Dis frame advances. To observe automatic stops without waiting for the poll timer,
-add `--debug-events FD` to the target VM and grant the receiving end as
+the selected Dis frame advances. For external Dis attachment, supply
+`--debug-events FD` to the target VM and grant the receiving end as
 `--fd-wait 10 FD` to the IDE. A breakpoint or fault wakes the IDE for a fresh
-snapshot. The IDE parks the display after it confirms the Dis stop. With
-two descriptors the IDE learns about automatic stops by polling.
+snapshot. The IDE parks the display after it confirms the Dis stop. Without
+the event stream the attachment is refused; closure ends the attachment.
+The current in-process Dis and FlashVM debugger providers still need
+notification interfaces; their temporary observation timers are not
+compatibility modes for older servers.
 The status pane shows the last acknowledged display mode. The player continues
 to serve the application's Styx requests while its frame clock is paused.
 

@@ -124,7 +124,15 @@ attach(target: ref Target, display: string, generation: int): ref Endpoint
             return nil;
         }
     Dis =>
+        # External interactive targets must provide their own notifications.
+        # Внешняя интерактивная цель обязана предоставлять уведомления.
+        if (route.localkey == "" && route.events == nil) {
+            return nil;
+        }
         if (!disattach(endpoint, route.commands, route.results, route.pid)) {
+            return nil;
+        }
+        if (route.localkey == "" && !endpoint.disevents) {
             return nil;
         }
         endpoint.display = disdisplaypath(display);
@@ -233,6 +241,14 @@ serve(epoch: int, requests: chan of Request)
                 result.status = Unsupported;
             } else if (endpoint != nil || (endpoint = attach(request.target, request.point, generation)) == nil) {
                 result.status = Refused;
+                if (request.target != nil) {
+                    pick target := request.target {
+                    Dis =>
+                        if (target.localkey == "" && target.events == nil) {
+                            result.diagnostic = "DisVM attachment requires a change notification stream.";
+                        }
+                    }
+                }
             }
         } else if (request.operation == Detach || request.operation == Shutdown) {
             if (endpoint != nil) {

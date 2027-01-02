@@ -140,10 +140,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.debughead = 0;
     desktop.debugcount = 0;
     desktop.debugqueuedpoint = ""; # Source path and caret line captured for that command.
-    desktop.debugtick = chan of int; # Timer waits when the application is disconnected.
-    desktop.debugclockstop = chan[1] of int; # Retire the helper even if no tick is accepted.
-    desktop.quietticks = chan of int; # No sender while periodic observation is disabled.
-    spawn debugtimer(desktop.sys, desktop.debugtick, desktop.debugclockstop);
+    desktop.quietticks = chan of int; # Disabled observation channel; no sender.
     desktop.profileanswers = chan[1] of Idedebug->Reply; # Holds one result without blocking the debugger.
     desktop.profilepending = 0; # One outstanding read per desktop.
     desktop.clipboard = desktop.clips->start();
@@ -262,7 +259,7 @@ stopdesktop(desktop: ref DesktopState)
 {
     residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.actionsPid,
         desktop.sceneLinkPid, desktop.debugStatePid};
-    desktop.debugclockstop <-= 1;
+    stopdebugtimer(desktop);
     stopdebugmonitor(desktop);
     cancelleddebug := desktop.debugbusy || desktop.profilepending;
     if (cancelleddebug) {

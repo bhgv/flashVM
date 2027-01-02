@@ -117,8 +117,8 @@ DesktopState: adt
     debugcount: int;                              # Pending slot count / число ожидающих команд.
     debugstride: int;                            # Extra ticks skipped while stopped and idle.
     debugskip: int;                              # Pending skips before the next status read.
-    debugtick: chan of int;                       # Debugger polling ticks / Такты опроса отладчика.
-    debugevents: chan of int;                     # Live notice stream, nil for poll-only targets.
+    debugtick: chan of int;                       # Temporary ticks for current Flash/local Dis only.
+    debugevents: chan of int;                     # External Dis notification stream, nil when not attached.
     debugeventpid: int;                           # Owned cancellable reader for the attached target.
     debugclockstop: chan of int;                  # Timer shutdown signal / Сигнал остановки таймера.
     quietticks: chan of int;                      # Idle tick source while detached / Канал без отправителя вне сеанса отладки.

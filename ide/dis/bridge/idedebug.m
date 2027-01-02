@@ -52,7 +52,7 @@ Idedebug: module
             commands: ref Sys->FD; # Output to the native debugger.
             results: ref Sys->FD; # Input from the same debugger.
             pid: int; # Exact resident PID, or zero to select the first resident once.
-            events: ref Sys->FD; # Optional change stream from the same grant as the command pair.
+            events: ref Sys->FD; # Required external change stream; nil only for in-process Dis.
             localkey: string; # Private in-VM session key when no descriptor pair is used.
             localrun: chan of LocalRequest; # Console owner, nil for an independent target.
         }
