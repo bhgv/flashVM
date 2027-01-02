@@ -8,6 +8,32 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3148 · Event-driven idle and GC / Событийный простой и GC
+
+The mounted adaptive exchange now waits on its eventfd with no idle tick;
+only queued burst gathering and concrete controller deadlines can shorten
+that wait. The DisVM debugger uses its subscribed change stream without
+duplicating it with status polls. FlashVM has a separate possible object
+reference-loss counter independent of allocation counts. Automatic GC still
+uses bounded capture and background trace/retirement; explicit full GC remains
+available. Further work covers loss barriers in legacy containers and frame
+teardown, event-only debugger providers without a change stream, and actual
+device/window CPU and latency acceptance.
+
+Владелец адаптивного обмена ждёт eventfd без периодического такта простоя;
+ожидание ограничивают лишь непустой собираемый пакет и конкретные сроки
+контроллера. DisVM-отладчик использует подписку без дублирующих запросов.
+FlashVM учитывает возможные потери объектных ссылок независимо от выделений;
+сборка по-прежнему готовит снимок порциями, обходит и освобождает в фоновых
+потоках. Явная полная сборка сохраняется. Остались барьеры потери в старых
+контейнерах и при закрытии всех кадров, событийная схема для целей без потока
+уведомлений и приёмка CPU/задержек на реальных устройствах.
+
+[Exchange / Обмен](../../lib/styxrpc/MESSAGE_LANES.md) ·
+[GC / Сборка](GC_BACKGROUND.ru.md) ·
+[Debugger / Отладчик](../../disVM/runtime/debugger/debug-events.ru.md)
+
+
 ## SWF 9 playback and AVM2 / Воспроизведение SWF 9 и AVM2
 
 The [AVM2 roadmap](AVM2_ROADMAP.md) tracks document class startup, ABC and SWF

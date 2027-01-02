@@ -18,7 +18,7 @@ selects 1. Collection occurs only when the current pressure exceeds the
 normalized threshold. The function returns no value.
 
 FlashVM uses its own collector rather than Adobe's incremental marking
-algorithm. Pressure is the native allocation debt divided by the current
+algorithm. Pressure is the larger of the native allocation and possible reference-loss debts divided by the current
 background scheduling threshold, capped at 1. The threshold is shared with
 the actual background scheduler, including its live-heap growth allowance.
 This is a documented compatibility approximation, not Adobe's internal

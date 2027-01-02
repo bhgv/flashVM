@@ -132,16 +132,16 @@ typedef struct FVM_GCStringStats
 FVM_API FVM_Result fvm_gc_string_stats(FVM_Context *, FVM_GCStringStats *);
 
 
-/* [GC:] EN: At an owner-thread safe point, collect if allocation pressure
+/* [GC:] EN: At an owner-thread safe point, collect if allocation or reference-loss pressure
  * exceeds imminence. Normalize NaN to .75, negative to .25 and above 1 to 1.
- * Pressure is debt divided by the current background scheduling threshold,
+ * Pressure is the larger debt divided by the current background scheduling threshold,
  * capped at 1. This is a scheduler hint, not a byte-memory limit or a
  * forced collection. A suspended or busy collector does nothing.
  * Optional collected and reclaimed receive zero for a no-op, otherwise
  * one and the number of freed objects on success; unchanged on error.
- * RU: В безопасной точке владельца собрать, если давление выделений
+ * RU: В безопасной точке владельца собрать, если давление выделений или потерь ссылок
  * превышает imminence. NaN заменить на .75, отрицательное на .25,
- * выше 1 на 1. Давление — долг к текущему порогу фонового планировщика,
+ * выше 1 на 1. Давление — больший долг к текущему порогу фоновой сборки,
  * не более 1. Это подсказка планировщику, а не предел памяти в байтах
  * или принудительная сборка. Приостановленный или занятый GC бездействует.
  * Необязательные collected и reclaimed получают нули без сборки, иначе

@@ -216,9 +216,12 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         pendingticks := desktop.quietticks;
         pendingevents := desktop.quietticks;
         if (desktop.debugattached && !desktop.debugbusy && desktop.debuganswer == nil) {
-            pendingticks = desktop.debugtick;
+            # EN: Read either notifications or legacy status ticks, never both.
+            # RU: Читать уведомления либо старые такты опроса, но не оба сразу.
             if (desktop.debugevents != nil) {
                 pendingevents = desktop.debugevents;
+            } else {
+                pendingticks = desktop.debugtick;
             }
         }
         alt {
@@ -282,9 +285,6 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 }
                 if (sample.changed) {
                     desktop.debugstride = debugpollstride(desktop.sys, sample);
-                    if (desktop.debugevents != nil) {
-                        desktop.debugstride = 3;
-                    }
                     desktop.debugskip = desktop.debugstride;
                     desktop.debuganswer = ref sample;
                 }

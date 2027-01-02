@@ -7,7 +7,7 @@
 #include "styxrpc/message_lanes.h"
 
 #define DVM_LANES_DEFAULT_TAG UINT32_C(1)     /* Ordered stream for unlisted values. / Общий порядок. */
-#define DVM_LANES_TICK_MS 20                  /* Maximum timer wait while the exchange is open. / Таймер. */
+#define DVM_LANES_HIGH_AGE_MS 20              /* Queued record age trigger, not a polling tick. / Порог возраста записи. */
 #define DVM_LANES_COPY_BYTES (2U * STYXRPC_MESSAGE_PAYLOAD_MAX) /* Native outbound memory budget. / Бюджет. */
 
 typedef struct DvmPairedLanesConfig

@@ -4,6 +4,7 @@
  */
 #include "message_lanes_internal.h"
 #include <arpa/inet.h>
+#include <limits.h>
 #include <openssl/crypto.h>
 #include <stdlib.h>
 #include <string.h>
@@ -277,6 +278,74 @@ StyxRpcStatus styxrpc_message_lanes_step(StyxRpcMessageLanes *lanes, StyxRpcMess
         return STYXRPC_INVALID;
     }
     return control == STYXRPC_OK || scheduled == STYXRPC_OK ? STYXRPC_OK : STYXRPC_MORE;
+}
+
+
+/* EN: Keep the earliest future timeout; an expired action was tried by step.
+ * RU: Сохранить ближайший будущий срок; истёкший уже обработан в step. */
+static void future_delay(int *delay, uint64_t now, uint64_t at, uint64_t interval)
+{
+    uint64_t end = at > UINT64_MAX - interval ? UINT64_MAX : at + interval;
+    if (end > now)
+    {
+        uint64_t left = end - now;
+        int ms = left > INT_MAX ? INT_MAX : (int)left;
+        if (*delay < 0 || ms < *delay)
+        {
+            *delay = ms;
+        }
+    }
+}
+
+
+/* EN/RU: See message_lanes.h. / См. message_lanes.h. */
+int styxrpc_message_lanes_next_delay(const StyxRpcMessageLanes *lanes, uint64_t now_ms)
+{
+    int delay = -1;
+    if (!lanes || lanes->failed)
+    {
+        return delay;
+    }
+    for (size_t i = 0; i < lanes->capacity; ++i)
+    {
+        const LaneEpoch *tx = &lanes->tx[i];
+        if (tx->id && !tx->tcp && tx->reply != LANE_READY && tx->reply != LANE_REFUSE)
+        {
+            future_delay(&delay, now_ms, tx->offered_ms, (uint64_t)lanes->config.idle_ms);
+        }
+    }
+    if (lanes->probing && !lanes->probe_echoed)
+    {
+        future_delay(&delay, now_ms, lanes->probe_since, (uint64_t)lanes->config.idle_ms);
+    }
+    else if (!lanes->probing && !lanes->echo_pending && lanes->config.high_rtt_ms &&
+             lanes->queued_records && lanes->probe_id != UINT64_MAX)
+    {
+        future_delay(&delay, now_ms, lanes->probe_next, 0);
+    }
+    size_t peer_capacity = lanes->advertised ? lanes->send_limit : 1;
+    if (lanes->queued_records && lanes->tx_active < lanes->capacity &&
+        lanes->tx_active < peer_capacity && lanes->outbound_id <= UINT64_MAX - 2)
+    {
+        for (size_t i = 0; i < lanes->config.tag_count; ++i)
+        {
+            const LaneTag *tag = &lanes->tags[i];
+            if (!tag->head || tag->tx || tag->replay)
+            {
+                continue;
+            }
+            if (lanes->config.high_age_ms)
+            {
+                future_delay(&delay, now_ms, tag->head->queued_ms, lanes->config.high_age_ms);
+            }
+            if (lanes->config.high_age_ms || lanes->config.high_records ||
+                lanes->config.high_rtt_ms || lanes->high_bytes)
+            {
+                future_delay(&delay, now_ms, tag->retry_after, 0);
+            }
+        }
+    }
+    return delay;
 }
 
 

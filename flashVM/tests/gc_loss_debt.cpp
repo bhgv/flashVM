@@ -1,0 +1,109 @@
+/* Copyright (c) 2027 bhgv
+ * [GC:] EN: Collect on object-edge loss without new allocations or clean-turn scans.
+ * RU: Собирать при потере ссылок без выделений и без обхода на чистых тактах.
+ */
+#include "../src/core/runtime.hpp"
+#include "flashvm/gc.h"
+#include "flashvm/property.h"
+#include "../ports/thread_port.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+#define CHECK(condition) do { if (!(condition)) { fprintf(stderr, "GC loss line %d: %s\n", __LINE__, #condition); exit(EXIT_FAILURE); } } while (0)
+
+/* EN: Return one live object from the owner. / RU: Получить объект у владельца. */
+static FVM_Object *object(FVM_Context *context)
+{
+    FVM_Object *out = 0;
+    CHECK(fvm_object_create(context, &out) == FVM_OK);
+    return out;
+}
+
+/* EN: Root children in own named entries and drop them without allocating.
+ * RU: Удержать детей в свойствах и снять ссылки без новых выделений. */
+int main()
+{
+    FVM_Config cfg;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    CHECK(fvm_config_init(&cfg) == FVM_OK && fvm_runtime_create(&cfg, &runtime) == FVM_OK);
+    CHECK(fvm_context_create(runtime, &context) == FVM_OK);
+    CHECK(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
+    FVM_Object *parent = object(context);
+    CHECK(fvm_gc_pin(context, parent) == FVM_OK);
+    const unsigned int count = 1700;
+    FVM_Object *last = 0;
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        char name[32];
+        sprintf(name, "child%u", i);
+        last = object(context);
+        FVM_Value v;
+        fvm_value_undefined(&v);
+        v.type = FVM_VALUE_OBJECT;
+        v.object = last;
+        CHECK(fvm_object_set(context, parent, name, &v) == FVM_OK);
+    }
+    FVM_Value number;
+    fvm_value_number(&number, 3);
+    CHECK(fvm_object_set(context, parent, "plain", &number) == FVM_OK);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    const size_t initial = context->objects.size();
+    CHECK(fvm_gc_mode(context, 100) == FVM_OK);
+    FVM_Value same;
+    fvm_value_undefined(&same);
+    same.type = FVM_VALUE_OBJECT;
+    same.object = last;
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        CHECK(fvm_object_set(context, parent, "child1699", &same) == FVM_OK);
+        CHECK(fvm_object_set(context, parent, "plain", &number) == FVM_OK);
+        CHECK(fvm_gc_background_idle(context));
+        CHECK(fvm_gc_background_step(context, 0) == FVM_OK);
+    }
+    CHECK(context->gc_background.loss_debt == 0);
+    FVM_Value nil;
+    fvm_value_undefined(&nil);
+    nil.type = FVM_VALUE_NULL;
+    CHECK(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        char name[32];
+        sprintf(name, "child%u", i);
+        if (i & 1)
+        {
+            int deleted = 0;
+            CHECK(fvm_object_delete(context, parent, name, &deleted) == FVM_OK && deleted);
+        }
+        else
+        {
+            CHECK(fvm_object_set(context, parent, name, &nil) == FVM_OK);
+        }
+    }
+    CHECK(context->gc_allocations == 0 && context->gc_background.loss_debt == count);
+    CHECK(fvm_gc_background_idle(context));
+    CHECK(fvm_gc_step(context, 0) == FVM_OK && context->objects.size() == initial);
+    CHECK(fvm_gc_mode(context, 100) == FVM_OK && !fvm_gc_background_idle(context));
+    for (unsigned int turn = 0; turn < 3000 && !fvm_gc_background_idle(context); ++turn)
+    {
+        CHECK(fvm_gc_background_step(context, 0) == FVM_OK);
+        fvm_port_thread_sleep_us(1000);
+    }
+    CHECK(fvm_gc_background_idle(context));
+    CHECK(context->objects.size() + count == initial);
+    CHECK(context->gc_background.loss_debt == 0);
+    FVM_GCBackgroundStats before, after;
+    fvm_gc_background_stats(context, &before);
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        CHECK(fvm_gc_background_step(context, 0) == FVM_OK);
+    }
+    fvm_gc_background_stats(context, &after);
+    CHECK(before.submitted == after.submitted && before.completed == after.completed);
+    CHECK(fvm_gc_unpin(context, parent) == FVM_OK && context->gc_background.loss_debt == 1);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK && context->gc_background.loss_debt == 0);
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+    puts("PASS allocation-free reference loss, suspension and clean turns");
+    return EXIT_SUCCESS;
+}

@@ -29,6 +29,7 @@ public:
 private:
     Map values_;                             /* Accessed only by the VM owner. */
     FVM_GCReferencePages *references_;        /* Allocated on the first managed store. */
+    unsigned long *losses_;                  /* Borrowed owner-local object-reference loss counter. */
     mutable bool exposed_;                   /* A raw mutable entry or table may have escaped. */
 
 
@@ -44,17 +45,27 @@ private:
         return address >= origin ? (address - origin) * 2 : (origin - address) * 2 - 1;
     }
 
+    /* [GC:] EN: Count one possible loss, never a repeated store of the same handles.
+     * RU: Считать возможную потерю, но не повторную запись тех же объектов. */
+    void record_loss(const FVM_Value &before, const FVM_Value *after)
+    {
+        if (losses_)
+        {
+            fvm_gc_note_loss(*losses_, before, after);
+        }
+    }
+
 public:
 
     /* [GC:] EN: Start with no references and no escaped mutable borrows.
      * RU: Начать без ссылок и без выданных изменяемых адресов. */
-    FVM_GCPropertyValues() : references_(0), exposed_(false) {}
+    FVM_GCPropertyValues() : references_(0), losses_(0), exposed_(false) {}
 
 
     /* [GC:] EN: Copy values without reusing the source's address-indexed projection.
      * RU: Скопировать значения без повторного использования индекса их адресов. */
     FVM_GCPropertyValues(const FVM_GCPropertyValues &source)
-        : values_(source.values_), references_(0), exposed_(!source.empty()) {}
+        : values_(source.values_), references_(0), losses_(0), exposed_(!source.empty()) {}
 
 
     /* [GC:] EN: Release the owner's projection; published views may still retain pages.
@@ -120,13 +131,17 @@ public:
      * RU: Удалить key и очистить ссылку в будущих версиях до повторного использования адреса. */
     bool erase(const Key &key)
     {
-        if (references_ && !exposed_)
+        if ((references_ && !exposed_) || (losses_ && exposed_))
         {
             iterator found = values_.find(key);
-            if (found != values_.end() && fvm_gc_has_reference(found->second))
+            if (found != values_.end())
             {
-                const FVM_GCReferences empty = {0, 0, 0};
-                references_->store(key_slot(&found->second), empty);
+                record_loss(found->second, 0);
+                if (references_ && !exposed_ && fvm_gc_has_reference(found->second))
+                {
+                    const FVM_GCReferences empty = {0, 0, 0};
+                    references_->store(key_slot(&found->second), empty);
+                }
             }
         }
         return values_.erase(key);
@@ -208,6 +223,11 @@ public:
     }
 
 
+    /* [GC:] EN: Attach only live owner stores to the context counter.
+     * RU: Связать записи живого объекта со счётчиком контекста. */
+    void track_losses(unsigned long *counter) { losses_ = counter; }
+
+
     /* EN: Share insertion ordering with the owning Array's other map.
      * RU: Использовать общий порядок вставки с другой таблицей массива-владельца. */
     void track_insertions(uint64_t *counter) { values_.track_insertions(counter); }
@@ -229,6 +249,7 @@ public:
     void set(const Key &key, const FVM_Value &value)
     {
         FVM_Value &slot = values_[key];
+        record_loss(slot, &value);
         if (!exposed_ && !references_ && fvm_gc_has_reference(value))
         {
             references_ = new (std::nothrow) FVM_GCReferencePages;

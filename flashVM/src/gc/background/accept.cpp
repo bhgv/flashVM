@@ -18,6 +18,7 @@ static void accept_exact(FVM_Context *context, FVM_GCGraph *graph)
 {
     FVM_GCBackground &background = context->gc_background;
     context->gc_allocations -= graph->debt;
+    background.loss_debt -= graph->lost;
     ++background.stats.completed;
     ++background.stats.exact;
     if (graph->retirement)

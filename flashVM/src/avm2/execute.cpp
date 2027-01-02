@@ -40,6 +40,7 @@ Activation::Activation(Script &script, Method &method, const FVM_Value *outer, s
 /* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
 void Activation::store_local(size_t index, const FVM_Value &value)
 {
+    fvm_gc_note_loss(script_.context->gc_background.loss_debt, locals_[index], &value);
     fvm_gc_store_ref(local_references_, index, locals_[index], value);
 }
 
@@ -59,6 +60,7 @@ FVM_Result Activation::stack(const Instruction &ins)
         {
             with_scopes_.pop_back();
         }
+        fvm_gc_note_loss(script_.context->gc_background.loss_debt, scopes_.back(), 0);
         scopes_.pop_back();
         {
             const FVM_GCReferences empty = {0, 0, 0};

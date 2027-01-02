@@ -126,7 +126,7 @@ static int drive(DvmPairedLanes *owner, uint64_t now, int *progress, int *delay)
         owner->queued_records < DVM_LANES_HIGH_RECORDS;
     if (batching)
     {
-        *delay = DVM_LANES_GATHER_MS;
+        *delay = (int)(DVM_LANES_GATHER_MS - (now - owner->gather_from));
     }
     while (owner->head && !batching)
     {
@@ -155,6 +155,11 @@ static int drive(DvmPairedLanes *owner, uint64_t now, int *progress, int *delay)
     StyxRpcStatus step = input == STYXRPC_INVALID ? input :
         styxrpc_message_lanes_step(owner->lanes, owner->port, now);
     *progress |= input == STYXRPC_OK || step == STYXRPC_OK;
+    int deadline = styxrpc_message_lanes_next_delay(owner->lanes, now);
+    if (deadline >= 0 && (*delay < 0 || deadline < *delay))
+    {
+        *delay = deadline;
+    }
     return step != STYXRPC_INVALID && styxrpc_messages_flush(owner->port) != STYXRPC_INVALID;
 }
 
@@ -168,7 +173,7 @@ static void *run(void *context)
     while (good && !__atomic_load_n(&owner->stopping, __ATOMIC_ACQUIRE))
     {
         int progress = 0;
-        int delay = DVM_LANES_TICK_MS;
+        int delay = -1;
         struct timespec time;
         pthread_mutex_lock(&owner->lock);
         good = !clock_gettime(CLOCK_MONOTONIC, &time) &&
@@ -178,10 +183,19 @@ static void *run(void *context)
         if (good && !progress)
         {
             struct pollfd ready = {.fd = owner->wake, .events = POLLIN};
-            if (poll(&ready, 1, delay) > 0)
+            int waited = poll(&ready, 1, delay);
+            if (waited > 0 && (ready.revents & POLLIN))
             {
                 eventfd_t sample;
                 eventfd_read(owner->wake, &sample);
+            }
+            else if ((waited < 0 && errno != EINTR) ||
+                     (waited > 0 && (ready.revents & (POLLERR | POLLHUP | POLLNVAL))))
+            {
+                pthread_mutex_lock(&owner->lock);
+                owner->failed = 1;
+                pthread_mutex_unlock(&owner->lock);
+                good = 0;
             }
         }
     }
@@ -239,7 +253,7 @@ DvmPairedLanes *dvm_paired_lanes_open(struct StyxClient *client)
         .tags = input.tags, .tag_count = input.count, .queue_bytes = DVM_LANES_COPY_BYTES,
         .batch_bytes = STYXRPC_MESSAGE_PAYLOAD_MAX, .batch_records = DVM_LANES_BATCH_RECORDS,
         .reorder_window = DVM_LANES_BATCH_RECORDS, .high_records = input.base_only ? 0 : DVM_LANES_HIGH_RECORDS,
-        .high_age_ms = input.base_only ? 0 : DVM_LANES_TICK_MS,
+        .high_age_ms = input.base_only ? 0 : DVM_LANES_HIGH_AGE_MS,
         .high_rtt_ms = input.base_only ? 0 : DVM_LANES_HIGH_RTT_MS,
         .probe_interval_ms = DVM_LANES_PROBE_MS, .retry_ms = DVM_LANES_RETRY_MS,
         .io_buffer_bytes = STYXRPC_MESSAGE_PAYLOAD_MAX, .idle_ms = DVM_LANES_IDLE_MS,

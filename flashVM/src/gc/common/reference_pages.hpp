@@ -6,6 +6,7 @@
 #define FVM_GC_REFERENCE_PAGES_HPP /* Private sparse reference storage. */
 
 #include "flashvm/value.h"
+#include <climits>
 
 struct FVM_GCReferencePage;
 struct FVM_GCVisitor;
@@ -53,6 +54,22 @@ inline FVM_GCReferences fvm_gc_references(const FVM_Value &value)
     const FVM_GCReferences refs = {value.type == FVM_VALUE_OBJECT ? value.object : 0,
         value.metatable, value.type == FVM_VALUE_STRING ? value.string : 0};
     return refs;
+}
+
+
+/* [GC:] EN: Charge a real removal/replacement of an object edge, not a primitive
+ * store or a repeated reference. This is only possible death, not a proof.
+ * RU: Учесть удаление или замену ссылки на объект, но не запись примитива или
+ * повтор той же ссылки. Это возможная смерть, а не доказанная недостижимость. */
+inline void fvm_gc_note_loss(unsigned long &debt, const FVM_Value &before, const FVM_Value *after)
+{
+    if (((before.type == FVM_VALUE_OBJECT && before.object &&
+          (!after || after->type != FVM_VALUE_OBJECT || after->object != before.object)) ||
+         (before.metatable && (!after || after->metatable != before.metatable))) &&
+        debt != ULONG_MAX)
+    {
+        ++debt;
+    }
 }
 
 

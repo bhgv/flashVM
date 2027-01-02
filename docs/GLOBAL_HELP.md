@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3148 · Event-driven exchange and GC.** [Adaptive lane deadlines](../lib/styxrpc/MESSAGE_LANES.md), [object-reference loss scheduling](../flashVM/doc/GC_BACKGROUND.md), and [DisVM debugger notifications](../disVM/runtime/debugger/debug-events.md).
+
 **0.3147 · x64 register JIT.** [Nested loops](../flashVM/doc/REGISTER_JIT_ROADMAP.md) use bounded machine passages inside ordinary AVM2 methods. The leaf contract and allocator are shared porting components.
 
 **0.3145 · IDE.** [Directory patterns](../ide/as3/FILE_DIALOG.md) compile once for each snapshot. Admitted entries enter a native AVL tree directly from the open DisVM VFS cursor.

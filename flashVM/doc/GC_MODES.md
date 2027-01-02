@@ -9,7 +9,9 @@ At the threshold, AVM1, JIT and player safe points schedule
 [background collection](GC_BACKGROUND.md). Explicit
 [`fvm_gc_step`](../include/flashvm/gc.h#L116) checks the threshold and performs
 a synchronous pass when due. It reports the objects collected by that call.
-Objects and buffers in traced-string mode count towards the threshold.
+Objects and buffers in traced-string mode count as allocations. The same
+threshold is also checked against a separate possible object-reference loss
+counter; neither counter is a time-based interval.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

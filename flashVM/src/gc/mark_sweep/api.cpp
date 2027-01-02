@@ -93,6 +93,10 @@ FVM_Result fvm_gc_unpin(FVM_Context *context, FVM_Object *object)
     {
         const FVM_GCReferences empty = {0, 0, 0};
         context->gc_background.pins.store(reinterpret_cast<size_t>(object), empty);
+        if (context->gc_background.loss_debt != ULONG_MAX)
+        {
+            ++context->gc_background.loss_debt;
+        }
     }
     return FVM_OK;
 }
@@ -196,7 +200,7 @@ FVM_Result fvm_gc_step(FVM_Context *context, unsigned long *reclaimed)
     }
     unsigned long threshold = 0;
     fvm_gc_threshold(context, &threshold);
-    if (context->gc_allocations < threshold)
+    if (context->gc_allocations < threshold && context->gc_background.loss_debt < threshold)
     {
         return FVM_OK;
     }

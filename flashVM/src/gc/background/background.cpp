@@ -79,12 +79,25 @@ static unsigned long allocation_threshold(FVM_Context *context)
 }
 
 
-/* [GC:] EN: Amortize full-heap capture and validation over allocations.
- * RU: Распределить цену копирования и проверки кучи по новым выделениям. */
+/* [GC:] EN: Amortize full-heap capture over allocations or possible reference losses.
+ * RU: Распределить цену копирования кучи по выделениям либо возможным потерям ссылок. */
 static bool due(FVM_Context *context)
 {
-    return context->gc_mode != FVM_GC_SUSPENDED &&
-        (context->gc_background.remark_depth || context->gc_allocations >= allocation_threshold(context));
+    if (context->gc_mode == FVM_GC_SUSPENDED)
+    {
+        return false;
+    }
+    const FVM_GCBackground &background = context->gc_background;
+    if (background.remark_depth)
+    {
+        return true;
+    }
+    if (!context->gc_allocations && !background.loss_debt)
+    {
+        return false;
+    }
+    const unsigned long threshold = allocation_threshold(context);
+    return context->gc_allocations >= threshold || background.loss_debt >= threshold;
 }
 
 
@@ -113,7 +126,9 @@ extern "C" FVM_Result fvm_gc_collect_if_imminent(FVM_Context *context, double im
     if (!context->destroying && !context->gc_collecting && !context->gc_releasing &&
         !context->gc_native_depth && context->gc_mode != FVM_GC_SUSPENDED)
     {
-        const double ratio = static_cast<double>(context->gc_allocations) / allocation_threshold(context);
+        const unsigned long lost = context->gc_background.loss_debt;
+        const unsigned long debt = context->gc_allocations > lost ? context->gc_allocations : lost;
+        const double ratio = static_cast<double>(debt) / allocation_threshold(context);
         const double pressure = ratio < 1 ? ratio : 1;
         if (pressure > imminence)
         {
@@ -153,7 +168,8 @@ extern "C" int fvm_gc_background_idle(FVM_Context *context)
 static bool can_defer(FVM_Context *context)
 {
     const FVM_GCBackground &background = context->gc_background;
-    if (!background.wake || context->gc_allocations == ULONG_MAX || context->gc_mode == FVM_GC_SUSPENDED)
+    if (!background.wake || context->gc_allocations == ULONG_MAX ||
+        background.loss_debt == ULONG_MAX || context->gc_mode == FVM_GC_SUSPENDED)
     {
         return false;
     }
@@ -163,7 +179,9 @@ static bool can_defer(FVM_Context *context)
     }
     const unsigned long threshold = allocation_threshold(context);
     const unsigned long start = background.graph ? background.graph->debt : threshold;
-    return context->gc_allocations < start || context->gc_allocations - start < threshold;
+    const unsigned long lost = background.graph ? background.graph->lost : threshold;
+    return (context->gc_allocations < start || context->gc_allocations - start < threshold) &&
+        (background.loss_debt < lost || background.loss_debt - lost < threshold);
 }
 
 
@@ -291,6 +309,7 @@ static FVM_Result background_step(FVM_Context *context, int *more, const void *f
             background.frame = exact ? frame : 0;
             background.graph->urgent = urgent;
             FVM_GCGraph &graph = *background.graph;
+            graph.lost = background.loss_debt;
             graph.remark_depth = background.remark_depth;
             graph.remark_slots.swap(background.remark_slots);
             background.remark_depth = 0;

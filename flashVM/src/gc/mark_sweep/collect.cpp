@@ -201,6 +201,7 @@ static void mark_live(FVM_Context *context, FVM_StringGCPlan &strings, size_t ne
 static void finish_background_pass(FVM_Context *context, const FVM_GCGraph &graph, unsigned long detached)
 {
     context->gc_allocations -= graph.debt;
+    context->gc_background.loss_debt -= graph.lost;
     ++context->gc_background.stats.completed;
     context->gc_background.stats.detached += detached;
 }
@@ -426,6 +427,7 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     else
     {
         context->gc_allocations = 0;
+        context->gc_background.loss_debt = 0;
     }
     return status;
 }

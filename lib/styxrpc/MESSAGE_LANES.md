@@ -44,8 +44,10 @@ discards duplicates of already admitted packets.
    and monotonic timestamp. After `MORE`, retry it when queue space is
    available. [Step](reference/message_lanes_step.md) on the port owner
    and continue the existing UniBus event loop. Step after a transport
-   notification or readiness event, and arrange a timer for a pending
-   age threshold, probe or invitation deadline. Callbacks run on the port owner.
+   notification or readiness event. After MORE use
+   [next_delay](reference/message_lanes_next_delay.md) to arm only the
+   earliest future deadline, or wait indefinitely when it returns -1.
+   Callbacks run on the port owner.
    Workers signal readiness through the optional `notify` callback.
    The callback can be invoked concurrently.
 5. On port shutdown retire the registrations and [close](reference/message_lanes_close.md)

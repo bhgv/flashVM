@@ -22,6 +22,8 @@ for one readable chunk on that socket, and guest process cancellation interrupts
 the wait. Use `--fd 8 FD` for commands and `--fd 9 FD` for replies, with their
 usual nonblocking stream I/O. The IDE can also read a delegated blocking event
 file at `/debug-target/events` when using the matching mounted command pair.
-If the stream is absent or closes, the IDE uses periodic status reads.
+While the stream is open, the IDE uses notifications instead of periodic
+status reads. If the stream is absent or closes, the legacy fallback uses
+periodic status reads.
 
 [Transport implementation](pipe_transport.c) · [Two-process test](../../../ide/tests/check_attached_reload.py)

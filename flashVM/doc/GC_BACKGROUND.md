@@ -10,8 +10,9 @@ on the same runtime submit independent jobs to the two queues.
 
 ## Collection on the owner
 
-The allocation threshold starts a snapshot at a safe point in AVM1, JIT or
-the player. Automatic collection raises the threshold with the heap size. It
+Either allocation debt or possible object-reference loss debt starts a snapshot
+at a safe point in AVM1, AVM2/JIT or the player. Automatic collection raises
+the threshold with the heap size. It
 uses half the current object and traced-string records, bounded between the
 configured threshold and sixteen times that value. This amortizes repeated
 owner traversals of a large display tree. The explicit collection policy is
@@ -21,6 +22,20 @@ object rows and copies the references from up to [`FVM_GC_CAPTURE_ENTRY_LIMIT`](
 than that entry limit is left for owner validation. The final turn publishes
 retained root versions and copies roots without versions. The worker traces while ActionScript
 can keep running. A paired player wakes when the candidate list is ready.
+
+**Reference-loss scheduling (0.3148).** A checked named or indexed property
+replacement/deletion, an AVM2 local overwrite (including Kill), a PopScope,
+or the removal of the final native pin charges one possible loss of an
+object/metatable reference. Storing an unchanged reference or a plain
+primitive does not charge it. Neither counter triggers a scan below the
+adaptive threshold; an empty safe point needs no heap walk. Each snapshot
+consumes only the allocation and loss debt sampled at capture start.
+Suspending automatic collection preserves both counters; explicit full GC
+clears them. Legacy raw mutable maps, other native containers, strings and
+every temporary frame exit are not yet uniformly covered by loss tracking;
+their reachability checks remain unchanged. A single large retired graph
+can still need an explicit full collection, rather than one walk per loss.
+[Regression](../tests/gc_loss_debt.cpp).
 
 The owner publishes a stable prefix of heap handles and slot identities by
 retaining one descriptor page. The tracing worker materializes its tables
@@ -47,11 +62,10 @@ that scope, including under allocation pressure. The dispatch loop can
 advance GC after the scope closes. The owner still reads unpublished roots
 and edges when it prepares a bounded slice.
 
-Continuous allocations can still force a safe point outside that scope. Before a snapshot
+Continuous allocations or reference losses can still force a safe point outside that scope. Before a snapshot
 starts the fallback threshold is twice the current automatic threshold.
-Once capture starts, one additional threshold of allocations above the
-recorded debt permits mandatory progress. The limit counts allocations,
-not bytes. Hosts without a wake retain their ordinary checkpoint policy.
+Once capture starts, one additional threshold of either counter above the
+recorded debt permits mandatory progress. The limit counts events, not bytes. Hosts without a wake retain their ordinary checkpoint policy.
 With `FVM_PAIRED_FRAME_TIMING=1`, `FVM_PAIRED_GC_CAPTURE` and
 `FVM_PAIRED_GC_ACCEPT` report the increases in owner capture and acceptance
 time since the preceding dispatch sample. The flags describe the dispatch

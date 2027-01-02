@@ -94,11 +94,22 @@ StyxRpcStatus styxrpc_message_lanes_send(StyxRpcMessageLanes *lanes, uint32_t ta
 
 /* EN: Advance the controller from the base port owner, outside callbacks, at monotonic now_ms.
  * OK means local work progressed, MORE means wait or drive the port, INVALID is terminal.
- * Drive the normal message port separately. No wire wait. Call again by the age threshold.
+ * Drive the normal message port separately. No wire wait. Use next_delay after MORE.
  * RU: Продвинуть обмен из владельца port вне колбэков с монотонным now_ms. OK — продвижение,
  * MORE — ожидание или обработка порта, INVALID — сбой. Цикл порта работает отдельно. */
 StyxRpcStatus styxrpc_message_lanes_step(StyxRpcMessageLanes *lanes, StyxRpcMessagePort *port,
     uint64_t now_ms);
+
+
+/* EN: After step returns MORE, get milliseconds until the next future controller
+ * deadline, or -1 to wait exclusively for port, worker or application notification.
+ * A deadline already attempted by step is not a polling interval: blocked output
+ * must wait for credit. Owner only; use the same monotonic clock as step.
+ * RU: После MORE получить миллисекунды до ближайшего будущего срока контроллера
+ * или -1 для ожидания только сигнала порта, работника либо приложения.
+ * Уже обработанный срок не становится интервалом опроса: при заполнении
+ * выхода ждать кредита. Только владелец, те же монотонные часы, что в step. */
+int styxrpc_message_lanes_next_delay(const StyxRpcMessageLanes *lanes, uint64_t now_ms);
 
 
 /* EN: Retire port registrations first, then consume lanes and join its data workers. NULL is harmless.
