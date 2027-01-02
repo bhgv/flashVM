@@ -37,7 +37,7 @@ static bool test_tail(const Instruction *code, size_t first, size_t pc, size_t l
     {
         return false;
     }
-    const RegisterDirectSite branch = {first, 0, pc + 1, code[pc].index, flags, fvm_pen::None};
+    const RegisterDirectSite branch(first, 0, pc + 1, code[pc].index, flags, fvm_pen::None);
     site = branch;
     return true;
 }
@@ -94,7 +94,7 @@ static bool plan_index_equal(const Instruction *code, size_t first, size_t store
         return false;
     }
     const unsigned int flags = FVM_READ_LOCAL | FVM_READ_EQUAL | static_cast<unsigned int>(store + 1);
-    const RegisterDirectSite read = {first, 0, compare + 4, store, flags, fvm_pen::None};
+    const RegisterDirectSite read(first, 0, compare + 4, store, flags, fvm_pen::None);
     site = read;
     return true;
 }
@@ -126,13 +126,13 @@ static bool plan_local_read(const Instruction *code, size_t first, size_t length
     {
         const unsigned int flags = FVM_READ_LOCAL | FVM_READ_BRANCH |
             (test.leaf * FVM_READ_PCS) | static_cast<unsigned int>(test.branch);
-        const RegisterDirectSite read = {first, 0, test.exit, store, flags, fvm_pen::None};
+        const RegisterDirectSite read(first, 0, test.exit, store, flags, fvm_pen::None);
         site = read;
         return true;
     }
     const bool copy = store + 3 < length && test_reload(code, store + 1) && code[store + 2].opcode == SetLocal;
     const unsigned int flags = FVM_READ_LOCAL | (copy ? FVM_READ_COPY : 0U);
-    const RegisterDirectSite read = {first, 0, store + (copy ? 3 : 1), store, flags, fvm_pen::None};
+    const RegisterDirectSite read(first, 0, store + (copy ? 3 : 1), store, flags, fvm_pen::None);
     site = read;
     return true;
 }

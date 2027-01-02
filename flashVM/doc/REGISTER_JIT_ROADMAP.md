@@ -13,10 +13,10 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3149
+## Remaining work after v0.3151
 
-1. Extend dependent calls to numeric argument expressions and chains with
-   multiple producers. Preserve getters and user conversions. Carry inlined
+1. Extend argument expressions to chains with multiple effectful producers.
+   Preserve getters and user conversions. Carry inlined
    call state through loop checkpoints. Extend loops with changing receivers
    and dynamic accesses.
 2. Finish the common dispatcher exit route. Reuse the IR, allocator and
@@ -2209,6 +2209,47 @@ replays.
 
 The Release suite passed 18 JIT and debugger tests. The dedicated native
 callee test also compared side effects and charged work at every cutoff.
+
+### v0.3151 · Numeric arguments to ordinary x64 calls
+
+The x64 call plan evaluates ordered Number expressions in an SSE2 leaf
+for property calls with a local or computed receiver. Simple operands keep
+their original types, including a runtime key and arguments shared with
+non-numeric code. The leaf handles guarded numeric loads, arithmetic,
+negation and Number coercion. It packs results when the dynamic VM call
+requires the ordinary argument ABI.
+
+A guard miss enters the original method at the first unpublished
+operation. When the property producer already ran, execution resumes
+with its saved result or at the receiver reload after committed local
+copies. A scalar region wholly inside the arguments can be folded into
+the call leaf. Its independent entry remains available for jumps and
+guard exits. User conversions and the consuming call execute in the original
+order. Tests run branch, throw and observation paths with a guest work
+limit at each instruction boundary.
+
+[Argument selection and SSE2 leaf](../src/avm2/register_jit/register_receiver_plan.inc) ·
+[Precise continuations](../src/avm2/register_jit/register_direct_plan.inc) ·
+[Runtime argument handling](../src/avm2/register_jit/register_receiver_runtime.inc) ·
+[AVM2 fixtures](../tests/avm2_register_receivers.inc)
+
+#### Release measurements on Linux x86-64
+
+The fixture runs 8,192 getter and dynamic call pairs with Boolean and
+numeric arguments. Each build and mode provided 100 alternating samples
+after a warm-up. Both builds use v0.3149, with these JIT changes on one
+side. All runs returned 42 and charged 172,051 guest instructions
+including setup.
+
+| Mode | v0.3149 median, ms | JIT changes median, ms |
+| --- | ---: | ---: |
+| Interpreter | 64.258 | 63.904 |
+| Stack JIT | 49.799 | 51.923 |
+| Register JIT | 49.918 | 44.379 |
+
+During a separate replay of 96 warm tab switches, the probe counted
+zero entries into the new numeric argument leaves. The release places
+the JIT changes on top of the v0.3150 Dis debugger update.
 
 ## 2. Establish the shared porting contract
 

@@ -244,7 +244,7 @@ static void fill_invoke_chains(const FVM_AVM2Movie &movie, const Method &method,
                 latest = previous;
                 previous = previous_invoke(code, floor, latest);
             }
-            RegisterDirectSite site = {};
+            RegisterDirectSite site;
             if (previous && sink - previous < FVM_JIT_POLL_MASK &&
                 plan_invoke_chain(movie, method, code, floor, sink, end, scan_left, bytes, parent, group, site, extend))
             {

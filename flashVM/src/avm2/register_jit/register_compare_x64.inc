@@ -240,7 +240,7 @@ static bool plan_compare_leaf(FVM_JitCode &parent, FVM_JitCode *&group, register
         {
             return false;
         }
-        const RegisterDirectSite direct = {first, 0, pc + 1, code[pc].index, plan.flags, fvm_pen::None};
+        const RegisterDirectSite direct(first, 0, pc + 1, code[pc].index, plan.flags, fvm_pen::None);
         site = direct;
     }
     else

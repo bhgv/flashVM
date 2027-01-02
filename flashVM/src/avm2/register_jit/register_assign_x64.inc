@@ -82,7 +82,7 @@ static void fill_assignment_gaps(FVM_JitCode &parent, FVM_JitCode *&group, regis
             plan.flags = FVM_COMPARE_STORES;
             plan.values.first = static_cast<unsigned int>(pc);
             plan.values.receiver = plan.values.call = static_cast<unsigned int>(exit);
-            RegisterDirectSite site = {pc, 0, exit, 0, 0, fvm_pen::None};
+            RegisterDirectSite site(pc, 0, exit, 0, 0, fvm_pen::None);
             if (append_scalar(parent, group, bytes, code, plan, site))
             {
                 result.push_back(site);

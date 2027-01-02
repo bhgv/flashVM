@@ -231,8 +231,8 @@ static void fill_invoke_gaps(const FVM_AVM2Movie &movie, const Method &method, F
             {
                 continue;
             }
-            RegisterDirectSite site = {first, pc, pc + 1, 0,
-                FVM_INVOKE_LOCAL | (span ? FVM_INVOKE_SPAN : 0U), fvm_pen::None};
+            RegisterDirectSite site(first, pc, pc + 1, 0,
+                FVM_INVOKE_LOCAL | (span ? FVM_INVOKE_SPAN : 0U), fvm_pen::None);
             if (!discard)
             {
                 if (pc + 1 >= end || actions + 2 > FVM_JIT_MAX_ACTIONS)

@@ -24,6 +24,18 @@ struct RegisterDirectSite
     size_t branch;  /* Optional second continuation, zero when absent. */
     unsigned int leaf;  /* Draw descriptor offset or local predicate flags. */
     fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
+    unsigned int arguments; /* One plus the numeric argument descriptor offset, or zero. */
+    unsigned int argument_resume; /* Receiver reload after committed temporary stores. */
+
+
+    /* EN: Initialize an ordinary site before attaching any numeric arguments.
+     * RU: Инициализировать участок перед подключением числовых аргументов. */
+    RegisterDirectSite(size_t start = 0, size_t invoke = 0, size_t end = 0, size_t alternate = 0,
+                       unsigned int flags = 0, fvm_pen::Operation operation = fvm_pen::None)
+        : first(start), call(invoke), exit(end), branch(alternate), leaf(flags), pen(operation),
+          arguments(0), argument_resume(0)
+    {
+    }
 
 
     /* EN: Identify a computed property operand with its own resume label.
@@ -49,7 +61,7 @@ struct RegisterDirectSite
         }
         if (computed_receiver())
         {
-            return exit == call + 1 ? 2 : 3;
+            return (exit == call + 1 ? 2 : 3) + (argument_resume != 0);
         }
         return !call && (leaf & FVM_READ_LOCAL) && (leaf & (FVM_READ_BRANCH | FVM_READ_EQUAL)) ? 3 : 2;
     }
@@ -116,6 +128,25 @@ FVM_Result enter_register_invoke(FVM_JitInvocation *frame, unsigned int plan);
  * RU: Вычислить и использовать операнд в frame. План задаёт позицию
  * источника, расстояние до потребителя и диапазоны заимствуемых аргументов. */
 FVM_Result enter_register_receiver(FVM_JitInvocation *frame, unsigned int plan);
+
+
+/* EN: Describe a guarded SSE2 argument leaf and its original ABC operands.
+ * RU: Описать проверяемую SSE2-функцию аргументов и исходные операнды ABC. */
+struct RegisterCallArguments
+{
+    unsigned int first; /* Original entry before any effect. */
+    unsigned int call; /* Consumer instruction. */
+    unsigned int target; /* Receiver load, or first suffix PC for a produced receiver. */
+    unsigned int producer; /* Packed computed-receiver plan, zero for an ordinary call. */
+    unsigned int entry; /* Machine code offset in the method's shared leaf mapping. */
+    unsigned int numeric; /* Bit set for each argument evaluated by the leaf. */
+    unsigned int loads[FVM_INVOKE_SCRATCH]; /* First instruction of each original argument. */
+};
+
+
+/* [GC:] EN: Evaluate guarded arguments and consume them using their ordinary call semantics.
+ * RU: Вычислить проверенные аргументы и передать их по штатной семантике вызова. */
+FVM_Result enter_register_arguments(FVM_JitInvocation *frame, unsigned int descriptor);
 
 
 /* [GC:] EN: Private unboxed output. Discard the whole record on a guard miss.

@@ -105,7 +105,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         const size_t end = transfer_end(code, pc, method.length, gates);
         if (end - pc >= 2 * FVM_AVM2_MOVE_MIN_PAIRS)
         {
-            const RegisterDirectSite run = {pc, 0, end, 0, 0, fvm_pen::None};
+            const RegisterDirectSite run(pc, 0, end, 0, 0, fvm_pen::None);
             sites.push_back(run);
             ++actions;
             pc = end - 1;
@@ -138,7 +138,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
         {
             continue;
         }
-        RegisterDirectSite site = {first, pc, pc + 1, 0, 0, pen};
+        RegisterDirectSite site(first, pc, pc + 1, 0, 0, pen);
         if (ins.opcode == CallProperty)
         {
             const Instruction &sink = code[pc + 1];
@@ -195,7 +195,7 @@ bool plan_direct_sites(const FVM_AVM2Movie &movie, const Method &method, const I
     sites.swap(expressions);
     fill_invoke_gaps(movie, method, parent, group, bytes, code, sites, actions);
     fill_assignment_gaps(parent, group, bytes, code, method.length, gates, sites, actions);
-    fill_receiver_calls(movie, method, code, gates, sites, actions);
+    fill_receiver_calls(movie, method, code, gates, sites, actions, parent, group, bytes);
     if (!extended.empty())
     {
         fvm_detail::vector<RegisterDirectSite> ordered(extended.size() + sites.size());
@@ -220,12 +220,13 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
 {
     FVM_JitAction &entry = code.actions[index];
     entry.offset = index++;
-    if (site.computed_receiver())
+    if (site.arguments)
     {
-        const unsigned int plan = static_cast<unsigned int>(site.branch - 1) |
-            (static_cast<unsigned int>(site.call + 1 - site.branch) * FVM_READ_PCS) |
-            (site.leaf & (FVM_INVOKE_SPAN | FVM_INVOKE_SOURCE_SPAN));
-        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_receiver>, plan));
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_arguments>, site.arguments - 1));
+    }
+    else if (site.computed_receiver())
+    {
+        entry.calls.push_back(FVM_JitCall(fvm_jit_safe<enter_register_receiver>, receiver_operand(site)));
     }
     else if (site.call && (site.leaf & FVM_INVOKE_LOCAL))
     {
@@ -267,7 +268,7 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
         taken.branch = FVM_JIT_REGISTER_ROUTE;
         taken.target = labels[site.branch];
         taken.register_pc = static_cast<unsigned int>(site.branch);
-        if (site.routes() == 3)
+        if (site.routes() - (site.argument_resume != 0) == 3)
         {
             FVM_JitAction &test = code.actions[index];
             test.offset = index++;
@@ -275,5 +276,13 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
             test.register_pc = site.leaf % FVM_READ_PCS;
             test.target = labels[test.register_pc];
         }
+    }
+    if (site.argument_resume)
+    {
+        FVM_JitAction &resume = code.actions[index];
+        resume.offset = index++;
+        resume.branch = FVM_JIT_REGISTER_ROUTE;
+        resume.register_pc = site.argument_resume;
+        resume.target = labels[site.argument_resume];
     }
 }

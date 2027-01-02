@@ -8,7 +8,8 @@
  * guarded Numbers reach convert_d, so this conversion needs no machine code.
  * RU: Найти целое постфиксное выражение в интервале опроса. До convert_d
  * доходят только проверенные Number, поэтому преобразование не требует кода. */
-bool draw_operand_start(const Instruction *code, size_t pc, fvm_pen::Operation pen, size_t &cursor, size_t producer = 0)
+bool draw_operand_start(const Instruction *code, size_t pc, fvm_pen::Operation pen, size_t &cursor,
+                        size_t producer = 0, bool numeric = false)
 {
     size_t needed = 1;
     while (needed)
@@ -24,11 +25,11 @@ bool draw_operand_start(const Instruction *code, size_t pc, fvm_pen::Operation p
         }
         const Instruction &ins = code[--cursor];
         const unsigned int op = ins.opcode;
-        if (draw_source(ins, pen))
+        if (draw_source(ins, pen) || (numeric && number_literal(op)))
         {
             --needed;
         }
-        else if (pen == fvm_pen::None)
+        else if (pen == fvm_pen::None && !numeric)
         {
             return false;
         }
