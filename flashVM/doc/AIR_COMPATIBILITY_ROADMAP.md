@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3139 · R55.** [Stateful stack modules](NATIVE_MODULE_STACK.md). Trusted local V2 stack exports with per-open state and revocation; V1 compatibility.
+
 **0.3136 · R55.** [Constructing an AS3 class](FRENEWOBJECT.md). Create an instance of a public initialized class in the calling movie and capture constructor exceptions.
 
 **0.3135 · R55.** [Public ABC members](FRECALLOBJECTMETHOD.md). Call a public method, read a typed field or use a getter and setter on the same AS3 instance inside an AIR callback.

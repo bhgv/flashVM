@@ -1,5 +1,7 @@
 # FlashVM: SWF 10–51, Stage3D, Flash Player 32 and AIR roadmap
 
+**0.3139 · R55.** [Stateful stack modules](NATIVE_MODULE_STACK.md). Trusted local V2 stack exports with per-open state and revocation; V1 compatibility.
+
 **0.3137 · IDE.** [Full collections during Clip+](../../ide/as3/FILE_DIALOG.md). The paired viewer test can now check both full collection passes and report retained objects and string bytes.
 
 **0.3136 · R55.** [Constructing an AS3 class](FRENEWOBJECT.md). Create an instance of a public initialized class in the calling movie and capture constructor exceptions.

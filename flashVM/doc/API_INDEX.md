@@ -740,7 +740,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:21](../include/flashvm/movieclip.h#L21) |
 | `fvm_native_lease_create` | function | [include/flashvm/native_lease.h:38](../include/flashvm/native_lease.h#L38) |
-| `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../include/flashvm/native_module.h#L123) |
+| `fvm_native_module_function` | function | [include/flashvm/native_module.h:175](../include/flashvm/native_module.h#L175) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |

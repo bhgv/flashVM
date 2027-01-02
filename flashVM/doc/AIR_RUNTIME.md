@@ -1,5 +1,7 @@
 # Standalone AIR movies
 
+[Stateful stack modules](NATIVE_MODULE_STACK.md).
+
 [fvm_fre_context_object](FVM_FRE_CONTEXT_OBJECT.md) · [fvm_fre_context_dispatcher](FVM_FRE_CONTEXT_DISPATCHER.md)
 
 [fvm_fre_extension_open_ane](FVM_FRE_EXTENSION_OPEN_ANE.md) binds the verified ANE library pair to host callbacks.
@@ -328,10 +330,10 @@ The [C89 host interface](../include/flashvm/native_module.h) reuses the negotiat
 
 | Host operation | Contract |
 | --- | --- |
-| [`fvm_native_module_open`](../include/flashvm/native_module.h#L84) | Open an explicitly authorized absolute UTF-8 path. Validate descriptor size/version and core/table ABI before registering anything. |
-| [`fvm_native_module_export_count`](../include/flashvm/native_module.h#L96) / [`fvm_native_module_export_name`](../include/flashvm/native_module.h#L97) | Inspect counted names, by index; borrowed metadata is valid during module lifetime only. |
-| [`fvm_native_module_register`](../include/flashvm/native_module.h#L113) | Register an export by index with optional rooted capture. Reserve the lease ledger slot before the registration. Each replacement has a separate lease. |
-| [`fvm_native_module_close`](../include/flashvm/native_module.h#L144) | Atomically revoke all tracked registrations; only then unload. An active callback prevents the whole close. Saved Functions fail without jumping into module code. If OS close fails, retain the handle for retry, with registrations revoked. |
+| [`fvm_native_module_open`](../include/flashvm/native_module.h#L136) | Open an explicitly authorized absolute UTF-8 path. Validate descriptor size/version and core/table ABI before registering anything. |
+| [`fvm_native_module_export_count`](../include/flashvm/native_module.h#L148) / [`fvm_native_module_export_name`](../include/flashvm/native_module.h#L149) | Inspect counted names, by index; borrowed metadata is valid during module lifetime only. |
+| [`fvm_native_module_register`](../include/flashvm/native_module.h#L165) | Register an export by index with optional rooted capture. Reserve the lease ledger slot before the registration. Each replacement has a separate lease. |
+| [`fvm_native_module_close`](../include/flashvm/native_module.h#L196) | Atomically revoke all tracked registrations; only then unload. An active callback prevents the whole close. Saved Functions fail without jumping into module code. If OS close fails, retain the handle for retry, with registrations revoked. |
 
 For a no-link module, callback userdata is a borrowed [`FVM_NativeModuleCallV1`](../include/flashvm/native_module.h#L61) containing the host-owned v3 function table and caller-supplied application userdata. The callback still receives its opaque local `FVM_Context*` in the first argument. See [module source](../tests/native_module/module.c) and [host source](../tests/native_module/host.c), built by CMake 3.10 as independent shared module and linked host. Minimal host sequence (error-handling and context creation omitted):
 
@@ -362,7 +364,7 @@ The [public C ABI](../include/flashvm/native_module.h) is unchanged. The owner t
 
 - A live owner still uses atomic group revocation before unloading.
 - Nested destruction is refused during load/register/unload. Module operations are blocked throughout owner teardown.
-- After completed destruction, metadata access and registration return [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) with unchanged outputs. Only [`fvm_native_module_close`](../include/flashvm/native_module.h#L144) on the former owner thread is allowed; the host remains responsible for quiescing external entry points and userdata lifetime.
+- After completed destruction, metadata access and registration return [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) with unchanged outputs. Only [`fvm_native_module_close`](../include/flashvm/native_module.h#L196) on the former owner thread is allowed; the host remains responsible for quiescing external entry points and userdata lifetime.
 - Multiple contexts can open the same DSO independently. Closing one handle neither revokes another's functions nor unloads the library while the OS retains other references. This is not a remote session or cross-process manager.
 
 The [C89 regression](../tests/native_module/host.c) covers owner-first teardown, removal from the middle of the list, an empty handle, a capture finalizer attempting nested close, unchanged error outputs, execution by the independent owner and actual unloading after the last close on Linux. Context destruction deliberately does not automatically unload native code because the host may have external users of the library. ANE/FRE, independent target-platform testing, remote contexts and G8 remain open.
@@ -567,16 +569,16 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_native_lease_register` | function | [include/flashvm/native_lease.h:26](../include/flashvm/native_lease.h#L26) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:48](../include/flashvm/native_lease.h#L48) |
 | `fvm_native_lease_revoke_many` | function | [include/flashvm/native_lease.h:61](../include/flashvm/native_lease.h#L61) |
-| `fvm_native_module_close` | function | [include/flashvm/native_module.h:144](../include/flashvm/native_module.h#L144) |
-| `fvm_native_module_export_count` | function | [include/flashvm/native_module.h:96](../include/flashvm/native_module.h#L96) |
-| `fvm_native_module_export_name` | function | [include/flashvm/native_module.h:97](../include/flashvm/native_module.h#L97) |
-| `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../include/flashvm/native_module.h#L123) |
-| `fvm_native_module_open` | function | [include/flashvm/native_module.h:84](../include/flashvm/native_module.h#L84) |
-| `fvm_native_module_register` | function | [include/flashvm/native_module.h:113](../include/flashvm/native_module.h#L113) |
+| `fvm_native_module_close` | function | [include/flashvm/native_module.h:196](../include/flashvm/native_module.h#L196) |
+| `fvm_native_module_export_count` | function | [include/flashvm/native_module.h:148](../include/flashvm/native_module.h#L148) |
+| `fvm_native_module_export_name` | function | [include/flashvm/native_module.h:149](../include/flashvm/native_module.h#L149) |
+| `fvm_native_module_function` | function | [include/flashvm/native_module.h:175](../include/flashvm/native_module.h#L175) |
+| `fvm_native_module_open` | function | [include/flashvm/native_module.h:136](../include/flashvm/native_module.h#L136) |
+| `fvm_native_module_register` | function | [include/flashvm/native_module.h:165](../include/flashvm/native_module.h#L165) |
 | `FVM_NativeApiV2` | struct | [include/flashvm/native_lease.h:66](../include/flashvm/native_lease.h#L66) |
 | `FVM_NativeApiV3` | struct | [include/flashvm/native_lease.h:89](../include/flashvm/native_lease.h#L89) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
-| `FVM_NativeModule` | struct | [src/capi/native_module.cpp:12](../src/capi/native_module.cpp#L12) |
+| `FVM_NativeModule` | struct | [src/capi/native_module.cpp:20](../src/capi/native_module.cpp#L20) |
 | `FVM_NativeModuleCallV1` | struct | [include/flashvm/native_module.h:61](../include/flashvm/native_module.h#L61) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |

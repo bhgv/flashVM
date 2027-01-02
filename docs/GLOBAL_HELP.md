@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3139 · R55.** [Stateful stack modules](../flashVM/doc/NATIVE_MODULE_STACK.md). Trusted local V2 stack exports with per-open state and revocation; V1 compatibility.
+
 **v0.3138 · Window input, GC, and x64.** The worker builds heap identity tables from published pages. Native input defers automatic capture and acceptance. The register JIT can publish the entry scope directly. [GC](../flashVM/doc/GC_BACKGROUND.md) · [Roadmap](../flashVM/doc/REGISTER_JIT_ROADMAP.md) · [Measurements](../ide/as3/MEASURE.md).
 
 **0.3137 · IDE.** [Full collections during Clip+](../ide/as3/FILE_DIALOG.md). The paired viewer test can now check both full collection passes and report retained objects and string bytes.

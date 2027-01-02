@@ -16,6 +16,10 @@ FVM_Result open(const char *path, void *&handle);
  * RU: Заимствовать неизменяемый дескриптор загруженной библиотеки. */
 const FVM_NativeModuleDescriptorV1 *descriptor(void *handle);
 
+/* EN: Borrow an optional stack descriptor. RU: Заимствовать дескриптор стека. */
+const FVM_NativeModuleDescriptorV2 *stack_descriptor(void *handle);
+
+
 /* EN: Dispose of an OS handle; non-success leaves it owned by caller.
  * RU: Освободить handle ОС; при ошибке владельцем остаётся вызывающий. */
 FVM_Result close(void *handle);

@@ -9,6 +9,14 @@
 #include "../details/vector.hpp"
 #include <new>
 
+/* EN: Stable entry for the lease trampoline. RU: Стабильная запись lease. */
+struct StackBinding
+{
+    FVM_NativeModuleStackCall callback; /* Module code / Код модуля. */
+    const FVM_NativeModuleCallV2 *call; /* Owner-local record / Запись владельца. */
+};
+
+
 struct FVM_NativeModule
 {
     FVM_Context *context; /* Borrowed until teardown, then null / До закрытия владельца. */
@@ -16,6 +24,10 @@ struct FVM_NativeModule
     FVM_NativeModule *next;     /* Next live-owner handle / Следующий handle владельца. */
     void *handle;        /* OS library / Библиотека ОС. */
     const FVM_NativeModuleDescriptorV1 *descriptor; /* Borrowed until close / До выгрузки. */
+    const FVM_NativeModuleDescriptorV2 *stack_descriptor; /* Optional version 2 / Версия 2. */
+    FVM_NativeModuleCallV2 stack_call; /* Stable state / Запись состояния. */
+    fvm_detail::vector<StackBinding> bindings; /* Fixed after open / Не меняется после open. */
+    bool state_open; /* Paired destructor pending / Ожидается очистка. */
     FVM_NativeApiV3 api;  /* Stable copied table / Стабильная копия таблицы. */
     FVM_NativeModuleCallV1 call; /* Stable callback record / Стабильная запись callback. */
     fvm_detail::vector<FVM_NativeLease> leases; /* All tracked registrations / Все учтённые регистрации. */
@@ -25,16 +37,22 @@ struct FVM_NativeModule
 
     /* EN: Prepare an owner-local empty handle. RU: Подготовить пустой локальный handle. */
     FVM_NativeModule(FVM_Context *owner, void *userdata) :
-        context(owner), previous(0), next(0), handle(0), descriptor(0), busy(false), revoked(false)
+        context(owner), previous(0), next(0), handle(0), descriptor(0), stack_descriptor(0), state_open(false), busy(false), revoked(false)
     {
         api.struct_size = sizeof(api);
         call.api = &api;
         call.userdata = userdata;
+        stack_call.api = &api;
+        stack_call.userdata = userdata;
+        stack_call.state = 0;
     }
 };
 
 namespace
 {
+#include "native_module_stack.inc"
+
+
 /* EN: Check the owner state before mutating leases. RU: Проверить состояние владельца до изменения регистраций. */
 bool available(FVM_Context *context)
 {
@@ -128,6 +146,7 @@ void fvm_native_module_context_detach(FVM_Context *context)
     {
         FVM_NativeModule *module = context->native_modules;
         unlink(*module);
+        close_state(*module);
         module->context = 0;
         module->revoked = true;
         module->leases.clear();
@@ -152,17 +171,7 @@ extern "C" FVM_Result fvm_native_module_open(FVM_Context *context, const char *p
     FVM_Result status = fvm_native_module_platform::open(path, module->handle);
     if (status == FVM_OK)
     {
-        module->descriptor = fvm_native_module_platform::descriptor(module->handle);
-        const FVM_NativeModuleDescriptorV1 *d = module->descriptor;
-        if (!d || d->struct_size != sizeof(*d) || d->version != FVM_NATIVE_MODULE_VERSION_1 ||
-            (d->export_count && !d->exports))
-        {
-            status = FVM_UNSUPPORTED;
-        }
-        else
-        {
-            status = fvm_native_api_query_v3(d->api_version, d->core_abi, &module->api);
-        }
+        status = prepare_descriptor(*module);
         if (status != FVM_OK)
         {
             fvm_native_module_platform::close(module->handle);
@@ -186,7 +195,7 @@ extern "C" FVM_Result fvm_native_module_export_count(const FVM_NativeModule *mod
     {
         return FVM_INVALID_ARGUMENT;
     }
-    *out = module->descriptor->export_count;
+    *out = exports(*module);
     return FVM_OK;
 }
 
@@ -196,9 +205,20 @@ extern "C" FVM_Result fvm_native_module_export_name(const FVM_NativeModule *modu
     const char **name, size_t *length)
 {
     if (!module || module->busy || module->revoked || !available(module->context) ||
-        index >= module->descriptor->export_count || !name || !length)
+        index >= exports(*module) || !name || !length)
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (module->stack_descriptor)
+    {
+        const FVM_NativeModuleExportV2 &entry = module->stack_descriptor->exports[index];
+        if (!entry.name || !entry.name_length || !entry.call)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        *name = entry.name;
+        *length = entry.name_length;
+        return FVM_OK;
     }
     const FVM_NativeModuleExportV1 &entry = module->descriptor->exports[index];
     if (!entry.name || !entry.name_length || !entry.call)
@@ -223,7 +243,10 @@ static FVM_Result bind_export(FVM_NativeModule *module, size_t index,
     {
         return checked;
     }
-    const FVM_NativeModuleExportV1 &entry = module->descriptor->exports[index];
+    const FVM_NativeFunction callback = module->stack_descriptor ? invoke_stack :
+        module->descriptor->exports[index].call;
+    void *data = module->stack_descriptor ? static_cast<void *>(&module->bindings[index]) :
+        static_cast<void *>(&module->call);
     /* EN: Reserve a ledger slot before any registration can succeed.
      * RU: Выделить запись реестра до возможного успеха регистрации. */
     try
@@ -237,9 +260,9 @@ static FVM_Result bind_export(FVM_NativeModule *module, size_t index,
     OwnerOperation operation(module->context);
     module->busy = true;
     const FVM_Result status = function ? fvm_native_lease_create(module->context,
-        entry.call, &module->call, capture, function, &module->leases.back()) :
+        callback, data, capture, function, &module->leases.back()) :
         fvm_native_lease_register(module->context, name, length,
-            entry.call, &module->call, capture, &module->leases.back());
+            callback, data, capture, &module->leases.back());
     if (status != FVM_OK)
     {
         module->leases.pop_back();
@@ -286,6 +309,7 @@ extern "C" FVM_Result fvm_native_module_close(FVM_NativeModule *module)
     }
     if (status == FVM_OK)
     {
+        close_state(*module);
         status = fvm_native_module_platform::close(module->handle);
         if (status == FVM_OK)
         {

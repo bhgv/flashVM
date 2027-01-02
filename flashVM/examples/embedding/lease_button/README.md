@@ -58,7 +58,7 @@ receives exactly one number. It returns the number plus 100 using the
 negotiated v3 table; there is no link-time dependency on FlashVM in the DSO.
 
 The host first opens the trusted, absolute shared-library path with
-[fvm_native_module_open](../../../include/flashvm/native_module.h#L84).
+[fvm_native_module_open](../../../include/flashvm/native_module.h#L136).
 Then it uses [fvm_native_module_function](../../../doc/FVM_NATIVE_MODULE_FUNCTION.md)
 to obtain the export at index zero as a private Function object rather than
 installing an AS global. This simplified fragment assumes the module is
@@ -138,7 +138,7 @@ block a UI event loop on an unbounded operation.
 Do this on the owning VM thread, outside collection and teardown. Before
 retiring a provider, switch the UI to a different Function or pass an
 [FVM_VALUE_NULL](../../../include/flashvm/value.h#L17) through setHandler. Close the local library with
-[fvm_native_module_close](../../../include/flashvm/native_module.h#L144), or
+[fvm_native_module_close](../../../include/flashvm/native_module.h#L196), or
 unload the remote proxy with
 [fvm_styxrpc_module_unload](../../../doc/FVM_STYXRPC_MODULE_UNLOAD.md).
 The latter revokes its Function bindings; a single remote binding can also
@@ -239,9 +239,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_native_lease_revoke` | function | [include/flashvm/native_lease.h:48](../../../include/flashvm/native_lease.h#L48) |
-| `fvm_native_module_close` | function | [include/flashvm/native_module.h:144](../../../include/flashvm/native_module.h#L144) |
-| `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../../../include/flashvm/native_module.h#L123) |
-| `fvm_native_module_open` | function | [include/flashvm/native_module.h:84](../../../include/flashvm/native_module.h#L84) |
+| `fvm_native_module_close` | function | [include/flashvm/native_module.h:196](../../../include/flashvm/native_module.h#L196) |
+| `fvm_native_module_function` | function | [include/flashvm/native_module.h:175](../../../include/flashvm/native_module.h#L175) |
+| `fvm_native_module_open` | function | [include/flashvm/native_module.h:136](../../../include/flashvm/native_module.h#L136) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../../../src/core/runtime.hpp#L235) |
 | `fvm_styxrpc_module_lease` | function | [include/flashvm/styxrpc_module.h:90](../../../include/flashvm/styxrpc_module.h#L90) |

@@ -78,6 +78,21 @@ const FVM_NativeModuleDescriptorV1 *descriptor(void *handle)
 
 
 /* EN/RU: See native_module_platform.hpp. / См. native_module_platform.hpp. */
+const FVM_NativeModuleDescriptorV2 *stack_descriptor(void *handle)
+{
+#if defined(_WIN32)
+    return reinterpret_cast<const FVM_NativeModuleDescriptorV2 *>(
+        GetProcAddress(static_cast<HMODULE>(handle), FVM_NATIVE_MODULE_SYMBOL_V2));
+#elif defined(__unix__) || defined(__APPLE__) || defined(__ANDROID__)
+    return static_cast<const FVM_NativeModuleDescriptorV2 *>(dlsym(handle,FVM_NATIVE_MODULE_SYMBOL_V2));
+#else
+    (void)handle;
+    return 0;
+#endif
+}
+
+
+/* EN/RU: See native_module_platform.hpp. / См. native_module_platform.hpp. */
 FVM_Result close(void *handle)
 {
 #if defined(_WIN32)

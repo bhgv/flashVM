@@ -65,6 +65,58 @@ typedef struct FVM_NativeModuleCallV1
 } FVM_NativeModuleCallV1;
 
 
+#define FVM_NATIVE_MODULE_VERSION_2 2UL /* Stack exports / Экспорты стека. */
+#define FVM_NATIVE_MODULE_SYMBOL_V2 "flashvm_native_module_v2" /* Data export / Экспорт данных. */
+
+
+/* [GC:] EN: Stable per-open state and the existing process-local C table.
+ * Context belongs to the stack's owner. Only host userdata is borrowed.
+ * RU: Состояние одного открытия и прежняя локальная таблица C.
+ * Контекст принадлежит владельцу стека. Userdata хоста заимствовано. */
+typedef struct FVM_NativeModuleCallV2
+{
+    const FVM_NativeApiV3 *api; /* Copied host table / Копия таблицы хоста. */
+    void *userdata;            /* Host data / Данные хоста. */
+    void *state;               /* Module-owned state / Состояние модуля. */
+} FVM_NativeModuleCallV2;
+
+
+/* [GC:] EN: Arguments at 1..n on a rooted owner-local stack. Return 0 or 1
+ * result (top), or a negative FVM_Result. No longjmp or cross-ABI exceptions.
+ * RU: Аргументы 1..n на удерживаемом локальном стеке. Вернуть 0 или 1
+ * результат (верх стека) либо отрицательный FVM_Result. Без longjmp и исключений. */
+typedef int (*FVM_NativeModuleStackCall)(FVM_Context *, FVM_Stack *, const FVM_NativeModuleCallV2 *);
+
+
+/* EN: One immutable stack export. RU: Неизменяемый экспорт стека. */
+typedef struct FVM_NativeModuleExportV2
+{
+    const char *name;                /* Counted name / Имя с длиной. */
+    size_t name_length;              /* Bytes excluding NUL / Байты без нуля. */
+    FVM_NativeModuleStackCall call;  /* Stack callback / Callback стека. */
+} FVM_NativeModuleExportV2;
+
+
+/* EN: One optional state constructor paired with a destructor. Called only
+ * after descriptor and API negotiation. On failure constructor owns cleanup.
+ * Destruction occurs once after revocation or owner detach, before unload;
+ * neither hook may call VM APIs or retain handles into the owner.
+ * RU: Необязательная парная инициализация/очистка состояния после проверки ABI.
+ * При ошибке инициализатор освобождает свои ресурсы. Очистка один раз после
+ * отзыва или отсоединения владельца до выгрузки. Хуки не входят в API ВМ. */
+typedef struct FVM_NativeModuleDescriptorV2
+{
+    size_t struct_size;       /* Exact size / Точный размер. */
+    unsigned long version;   /* FVM_NATIVE_MODULE_VERSION_2. */
+    unsigned long core_abi;  /* FVM_ABI_VERSION. */
+    unsigned long api_version; /* FVM_NATIVE_API_VERSION_3. */
+    size_t export_count;      /* Count / Число экспортов. */
+    const FVM_NativeModuleExportV2 *exports; /* Immutable entries / Записи. */
+    FVM_Result (*open_state)(void *userdata, void **state); /* Allocate / Создать. */
+    void (*close_state)(void *state); /* Release once / Освободить один раз. */
+} FVM_NativeModuleDescriptorV2;
+
+
 /* EN: Load an explicitly authorized absolute UTF-8 filesystem path on the
  * context's owner thread; OS loader handles architecture and dependencies.
  * Only trusted native code: library initialization can run before validation.

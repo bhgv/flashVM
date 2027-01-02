@@ -13,10 +13,10 @@ FVM_Result fvm_native_module_function(FVM_NativeModule *module, size_t export_in
 Link with flashvm. Use only on the context owner thread, outside collection and teardown. No flags or default arguments.
 
 Take a private Function from an open trusted module. Use a zero-based export_index
-below [fvm_native_module_export_count](../include/flashvm/native_module.h#L96). The optional capture must belong to the
+below [fvm_native_module_export_count](../include/flashvm/native_module.h#L148). The optional capture must belong to the
 module owner. Pass a writable function slot. Root its result before GC. Existing
 globals keep their values. The module tracks this registration alongside named
-ones through [fvm_native_module_close](../include/flashvm/native_module.h#L144). The host receives no individual token.
+ones through [fvm_native_module_close](../include/flashvm/native_module.h#L196). The host receives no individual token.
 
 [FVM_OK](../include/flashvm/flashvm.h#L44) creates one independent Function. [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) covers missing,
 detached or busy handles, invalid exports, a foreign capture or missing output.
@@ -56,10 +56,10 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_native_module_close` | function | [include/flashvm/native_module.h:144](../include/flashvm/native_module.h#L144) |
-| `fvm_native_module_export_count` | function | [include/flashvm/native_module.h:96](../include/flashvm/native_module.h#L96) |
-| `fvm_native_module_function` | function | [include/flashvm/native_module.h:123](../include/flashvm/native_module.h#L123) |
-| `FVM_NativeModule` | struct | [src/capi/native_module.cpp:12](../src/capi/native_module.cpp#L12) |
+| `fvm_native_module_close` | function | [include/flashvm/native_module.h:196](../include/flashvm/native_module.h#L196) |
+| `fvm_native_module_export_count` | function | [include/flashvm/native_module.h:148](../include/flashvm/native_module.h#L148) |
+| `fvm_native_module_function` | function | [include/flashvm/native_module.h:175](../include/flashvm/native_module.h#L175) |
+| `FVM_NativeModule` | struct | [src/capi/native_module.cpp:20](../src/capi/native_module.cpp#L20) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
