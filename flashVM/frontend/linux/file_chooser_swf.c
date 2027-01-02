@@ -82,6 +82,7 @@ struct FVM_FileWindow
     const FVM_FileFilterSpec *filters; /* Borrowed globs / Шаблоны. */
     unsigned int filter_count; /* Number of filters / Число шаблонов. */
     unsigned int first;        /* First visible row / Начало страницы. */
+    long cursor;               /* Selected row, or -1 / Курсор списка или -1. */
     unsigned int next_preview; /* Next visible icon / Следующий видимый значок. */
     unsigned int page_rows;    /* Layout page capacity / Вместимость вида. */
     unsigned int sort;         /* 0 name, 1 type, 2 size, 3 date / Ключ сортировки. */
@@ -368,9 +369,13 @@ static FVM_Result key_down(FVM_FileWindow *panel, const SDL_KeyboardEvent *key)
     {
         return command(panel, "back", "");
     }
-    if (code == SDLK_PAGEUP || code == SDLK_PAGEDOWN)
+    if (code == SDLK_PAGEUP || code == SDLK_PAGEDOWN || code == SDLK_HOME || code == SDLK_END ||
+        code == SDLK_LEFT || code == SDLK_UP || code == SDLK_RIGHT || code == SDLK_DOWN)
     {
-        return command(panel, code == SDLK_PAGEUP ? "previous" : "next", "");
+        const char *move = code == SDLK_PAGEUP ? "33" : code == SDLK_PAGEDOWN ? "34" :
+            code == SDLK_END ? "35" : code == SDLK_HOME ? "36" : code == SDLK_LEFT ? "37" :
+            code == SDLK_UP ? "38" : code == SDLK_RIGHT ? "39" : "40";
+        return command(panel, "cursorKey", move);
     }
     if (key->keysym.mod & KMOD_CTRL)
     {

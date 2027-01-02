@@ -151,7 +151,7 @@ package desktop {
                 return null;
             }
             for (var i:Number = start; i >= 0 && i < rows.length && i < start+page; i = i+1) {
-                row = rows[i];
+                row = rows.at(i);
                 if (!row[4] && row.length == 6) {
                     kind = row[1].toLowerCase();
                     size = Number(row[2]);

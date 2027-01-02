@@ -69,6 +69,7 @@ package desktop {
             var picker:* = null;
             if (!this.standalone) {
                 picker = new WorkspaceFiles(this.loadFile);
+                picker.repaint = this.repaintOwner;
                 this.picker = picker;
                 this.addChild(picker);
             }

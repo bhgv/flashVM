@@ -5,6 +5,7 @@
 package {
     import desktop.WorkspaceFiles;
     import desktop.WorkspaceFileReply;
+    import desktop.WorkspaceFileJob;
     import flashvm.Channel;
     import desktop.WorkspaceDialog;
     import flash.display.Sprite;
@@ -24,6 +25,7 @@ package {
             super();
             this.cancelFull();
             this.stall();
+            this.longDirectory();
             var dialog:* = new WorkspaceFiles(this.loaded);
             this.addChild(dialog);
             dialog.open(false);
@@ -141,6 +143,9 @@ package {
             dialog.turn();
             ui.command("pattern","*.obj");
             folder.dispatchEvent(new Event("click"));
+            var selected:* = dialog.snapshot();
+            trace("folder selected " + selected[0] + " " + selected[4][0][5]);
+            folder.dispatchEvent(new Event("doubleClick"));
             ui.command("layout","1");
             this.flush(dialog);
             var data:* = dialog.snapshot();
@@ -149,6 +154,38 @@ package {
             dialog.turn();
             this.click(dialog,13);
             trace("cancel pending " + dialog.visible + " " + dialog.turn());
+            this.removeChild(dialog);
+        }
+
+
+        // EN: Cross the former 60-row boundary in both directions and move
+        // the cursor through its viewport, with no new service request.
+        // RU: Пересечь прежнюю границу 60 записей в обе стороны и сдвинуть
+        // курсор за край списка без новых обращений к службе.
+        private function longDirectory():void {
+            var dialog:* = new WorkspaceFiles(this.loaded);
+            this.addChild(dialog);
+            dialog.open(false);
+            this.flush(dialog);
+            var ui:* = dialog.view;
+            ui.command("history","/many");
+            this.flush(dialog);
+            var prior:Number = WorkspaceFileJob.listings;
+            var rows:* = ui.rows;
+            var overlap:* = rows[1];
+            ui.command("scroll","1");
+            trace("reuse " + (rows[0] === overlap));
+            ui.command("position","77");
+            var state:* = dialog.snapshot();
+            trace("bottom " + state[2] + " " + state[3] + " " + state[4][0][0]);
+            ui.dispatchEvent(new KeyboardEvent("keyDown",true,true,0,35));
+            ui.dispatchEvent(new KeyboardEvent("keyDown",true,true,0,38));
+            state = dialog.snapshot();
+            trace("cursor " + state[0] + " " + state[4][8][5]);
+            ui.command("position","0");
+            state = dialog.snapshot();
+            trace("top " + state[3] + " rereads " + (WorkspaceFileJob.listings-prior));
+            dialog.close();
             this.removeChild(dialog);
         }
 

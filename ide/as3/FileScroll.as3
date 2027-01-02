@@ -14,6 +14,7 @@ package desktop {
         private var extent:Number;      // EN/RU: Track height / высота дорожки.
         private var maximum:Number = 0; // EN/RU: Last first row / последнее начало.
         private var thumb:Number = 0;   // EN/RU: Thumb height / высота бегунка.
+        private var slider:*;          // EN/RU: Cached thumb sprite / спрайт бегунка.
         private var top:Number = 0;     // EN/RU: Thumb top / верх бегунка.
         private var grab:Number = 0;    // EN/RU: Grab offset / смещение захвата.
         private var capture:* = null;   // EN/RU: Stage while held / сцена при захвате.
@@ -27,6 +28,14 @@ package desktop {
             super();
             this.host = owner;
             this.extent = h;
+            var ink:* = this.graphics;
+            ink.beginFill(0xe4ebf1);
+            ink.drawRect(0,0,16,h);
+            ink.endFill();
+            var slider:* = new Sprite();
+            slider.mouseEnabled = false;
+            this.slider = slider;
+            this.addChild(slider);
             this.addEventListener("mouseDown",this.press);
             if (embedded) {
                 owner.addEventListener("mouseWheel",this.wheel);
@@ -41,17 +50,23 @@ package desktop {
         // EN: Map the window of page entries into the total sorted result.
         // RU: Отобразить окно page записей в полном отсортированном результате.
         public function update(first:Number, count:Number, page:Number):void {
-            this.maximum = Math.max(0,count-page);
-            this.thumb = count > page ? Math.max(22,this.extent*page/count) : this.extent;
-            this.top = this.maximum > 0 ? (this.extent-this.thumb)*first/this.maximum : 0;
-            var ink:* = this.graphics;
-            ink.clear();
-            ink.beginFill(0xe4ebf1);
-            ink.drawRect(0,0,16,this.extent);
-            ink.endFill();
-            ink.beginFill(this.maximum > 0 ? 0x718da6 : 0xc4d1dc);
-            ink.drawRect(3,this.top+2,10,this.thumb-4);
-            ink.endFill();
+            var maximum:Number = Math.max(0,count-page);
+            var thumb:Number = count > page ? Math.max(22,this.extent*page/count) : this.extent;
+            var top:Number = maximum > 0 ? (this.extent-thumb)*first/maximum : 0;
+            var slider:* = this.slider;
+            if (thumb != this.thumb || (maximum > 0) != (this.maximum > 0)) {
+                var ink:* = slider.graphics;
+                ink.clear();
+                ink.beginFill(maximum > 0 ? 0x718da6 : 0xc4d1dc);
+                ink.drawRect(3,2,10,thumb-4);
+                ink.endFill();
+            }
+            if (top != this.top) {
+                slider.y = top;
+            }
+            this.maximum = maximum;
+            this.thumb = thumb;
+            this.top = top;
         }
 
 

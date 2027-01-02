@@ -43,11 +43,11 @@ def main():
     parser.add_argument("--compiler", required=True)
     parser.add_argument("--interface", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--module", default="Proxyhost", choices=("Proxyhost", "Proxygc", "Vfsnative", "Vfsexport", "Launchcontext", "Filebytes"))
+    parser.add_argument("--module", default="Proxyhost", choices=("Proxyhost", "Proxygc", "Vfsnative", "Vfsexport", "Launchcontext", "Filebytes", "Dirnotify"))
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="builtin-interface-", dir=args.output) as directory:
         interface = str(Path(args.interface).resolve())
-        if args.module == "Vfsexport":
+        if args.module in ("Vfsexport", "Dirnotify"):
             wrapper = Path(directory) / "interface.m"
             escaped = interface.replace('\\', '\\\\').replace('"', '\\"')
             wrapper.write_text('include "sys.m";\ninclude "' + escaped + '";\n')

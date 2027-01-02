@@ -185,6 +185,15 @@ FVM_Result fvm_port_directory_open(const char *path, FVM_PortDirectory **output)
 }
 
 
+#if defined(__linux__)
+/* EN/RU: See filesystem_native.h. / См. filesystem_native.h. */
+int fvm_fs_native_directory_fd(FVM_PortDirectory *directory)
+{
+    return directory && directory->stream ? dirfd(directory->stream) : -1;
+}
+#endif
+
+
 /* Read the actual open directory identity, including after renaming its path. */
 FVM_Result fvm_port_directory_info(FVM_PortDirectory *directory, FVM_FileInfo *output)
 {

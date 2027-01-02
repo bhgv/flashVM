@@ -23,6 +23,18 @@ add_custom_target(disvm_filebytes_sources DEPENDS "${view}/filebytes_decl.h" "${
 add_dependencies(disvm disvm_filebytes_sources)
 target_sources(disvm PRIVATE filebytes.c)
 
+# EN: Register the ordinary VFS directory notification adapter.
+# RU: Подключить адаптер уведомлений от обычного каталога VFS.
+add_custom_command(OUTPUT "${view}/dirnotify_decl.h" "${view}/dirnotify_table.h"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${view}"
+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_proxyhost.py"
+        --module Dirnotify --compiler "$<TARGET_FILE:limbo_dis>"
+        --interface "${root}/disVM/module/dirnotify.m" --output "${view}"
+    DEPENDS limbo_dis prepare_proxyhost.py "${root}/disVM/module/dirnotify.m" "${u}/module/sys.m" VERBATIM)
+add_custom_target(disvm_dirnotify_sources DEPENDS "${view}/dirnotify_decl.h" "${view}/dirnotify_table.h")
+add_dependencies(disvm disvm_dirnotify_sources)
+target_sources(disvm PRIVATE directory_notify.c)
+
 list(APPEND module_names vfsctl vfspublish terminal styxscalar scalarowner styxmodule)
 list(APPEND module_sources "${root}/disVM/limbo/vfsctl.b" "${root}/disVM/limbo/vfspublish.b" "${root}/disVM/limbo/terminal.b"
     "${root}/disVM/limbo/styxscalar.b" "${root}/disVM/limbo/scalarowner.b" "${root}/disVM/limbo/styxmodule.b")

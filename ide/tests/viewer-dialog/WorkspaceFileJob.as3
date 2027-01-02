@@ -6,46 +6,100 @@ package desktop {
     public final class WorkspaceFileJob {
 
 
-        // EN: Send one page through the same local channel. Unknown requests fail.
-        // RU: Передать страницу по штатному локальному каналу. Неизвестный запрос отклонить.
-        public static function run(reply:*, reading:Boolean, path:String, offset:Number, lane:Number, cancelToken:*):* {
-            var stalled:* = null;
+        private static var command:String = ""; // EN/RU: Latest test subscription / тестовая подписка.
+        public static var listings:Number = 0; // EN/RU: Directory requests / запросы каталога.
+
+
+        // EN: Acknowledge a folder subscription without a kernel watch in this fixture.
+        // RU: Подтвердить подписку без наблюдателя ядра в этом тесте.
+        public static function subscribe(lane:Number, value:String):* {
+            WorkspaceFileJob.command = value;
+            var reply:* = new WorkspaceFileJob();
+            reply.value = true;
+            return reply;
+        }
+
+
+        // EN: Return unsupported, while allowing every explicit listing.
+        // RU: Сообщить об отсутствии событий, оставив доступными явные запросы.
+        public static function nextChange(lane:Number):* {
+            var reply:* = new WorkspaceFileJob();
+            var token:String = WorkspaceFileJob.command;
+            reply.value = "U"+token.substr(0,8);
+            return reply;
+        }
+
+
+        // EN: Supply a complete directory as a completed worker task.
+        // RU: Передать весь каталог через результат рабочей задачи.
+        public static function directory(path:String, lane:Number, cancelToken:*):* {
+            var result:* = new WorkspaceFileJob();
+            WorkspaceFileJob.listings = WorkspaceFileJob.listings+1;
             if (path.indexOf("wait.*") >= 0) {
-                stalled = new WorkspaceFileJob();
                 trace("pending " + lane);
-                stalled.blocked = true;
-                return stalled;
+                result.blocked = true;
+            } else {
+                result.value = "revision\n"+WorkspaceFileJob.answer(false,path,0,lane);
             }
+            return result;
+        }
+
+
+        // EN: Use the counted local path for files and previews.
+        // RU: Передать файлы и миниатюры через счётные локальные записи.
+        public static function run(reply:*, reading:Boolean, path:String, offset:Number, lane:Number, cancelToken:*):* {
+            reply.send("#00000001");
+            reply.send(WorkspaceFileJob.answer(reading,path,offset,lane));
+            reply.close();
+            return new WorkspaceFileJob();
+        }
+
+
+        // EN: Respond to stable fixture paths, masks and sort keys.
+        // RU: Ответить на штатные пути, маски и ключи сортировки теста.
+        private static function answer(reading:Boolean, path:String, offset:Number, lane:Number):String {
             var response:String = "!";
             var i:Number = 0;
             if (reading && path == "/models/Space name.OBJ") {
                 response = "kmesh";
             } else if (reading && path == "/sample0.obj") {
                 response = "kv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
-            } else if (path == "@0*.{obj,stl,smd,glb,gltf,ply}\n/" && offset == 0) {
+            } else if (path == "=0*.{obj,stl,smd,glb,gltf,ply}\n/" && offset == 0) {
                 response = "12\nmodels/\t/\t-\t2024-02-29 12:34\nnext.stl\tstl\t456\t2024-03-01 10:11\n";
                 for (i = 0; i < 10; i = i+1) {
                     response = response + "sample" + i + ".obj\tobj\t1000\t2024-02-25 16:43\n";
                 }
-            } else if (path == "@4*.{obj,stl,smd,glb,gltf,ply}\n/" || path == "@5*.{obj,stl,smd,glb,gltf,ply}\n/") {
+            } else if (path == "=0*.{obj,stl,smd,glb,gltf,ply}\n/many") {
+                response = "87\n";
+                for (i = 0; i < 87; i = i+1) {
+                    response += "item"+i+".obj\tobj\t1\t-\n";
+                }
+            } else if (path == "=4*.{obj,stl,smd,glb,gltf,ply}\n/" || path == "=5*.{obj,stl,smd,glb,gltf,ply}\n/") {
                 response = "1\n" + path.charAt(1) + ".smd\tsmd\t17\t-\n";
-            } else if (path == "@5s[ae]t?/mesh*.{obj,smd}\n/models") {
+            } else if (path == "=5s[ae]t?/mesh*.{obj,smd}\n/models") {
                 response = "1\nset1/mesh.smd\tsmd\t888\t-\n";
-            } else if (path == "@5**/*.obj\n/models") {
+            } else if (path == "=5**/*.obj\n/models") {
                 response = "1\nchild/boat.obj\tobj\t888\t-\n";
-            } else if (path == "@5*.obj\n/models") {
+            } else if (path == "=5*.obj\n/models") {
                 response = "1\nSpace name.OBJ\tobj\t1234\t2024-02-29 12:34\n";
-            } else if (path == "@0*.obj\n/models" && lane == 1) {
+            } else if (path == "=0*.obj\n/models" && lane == 1) {
                 response = "1\nentered.obj\tobj\t12\t-\n";
-            } else if (path == "@5*.obj\n/" || path.indexOf("@0") == 0) {
+            } else if (path == "=5*.obj\n/" || path.indexOf("=0") == 0) {
                 response = "0\n";
             }
-            // EN: Follow the counted local protocol for directory, thumbnail and file replies.
-            // RU: Передать счётчик локальных записей для каталога, миниатюры и файла.
-            reply.send("#00000001");
-            reply.send(response);
-            reply.close();
-            return new WorkspaceFileJob();
+            return response;
+        }
+
+
+        public var value:*; // EN/RU: Copied completion / результат задачи.
+
+
+        // EN: Deliver a completed fixture result, or hold the deliberately stalled request.
+        // RU: Доставить готовый результат либо удержать намеренно зависший запрос.
+        public function onDone(callback:*):void {
+            if (!this.blocked) {
+                callback({done:true,status:0,value:this.value});
+            }
         }
 
 

@@ -17,6 +17,19 @@ include "desktop-file-edit.b";
 include "desktop-viewer-files.b";
 
 
+# EN: Remove the VFS identity header from a successful complete reply.
+# RU: Отделить заголовок идентичности VFS от успешного полного ответа.
+body(reply: string): string
+{
+    for (i := 0; i < len reply; i++) {
+        if (reply[i] == '\n' && i > 0) {
+            return reply[i+1:];
+        }
+    }
+    return "!";
+}
+
+
 # EN: Check both page flags and complete snapshots in the injected test directory.
 # RU: Сверить флаги страниц и полные снимки во временном каталоге теста.
 init(nil: ref Draw->Context, nil: list of string)
@@ -36,8 +49,9 @@ init(nil: ref Draw->Context, nil: list of string)
     names := array[] of {"", "a", "abc", "ab3 c", "ёжик.OBJ", "Space name.OBJ", "x[", "船船.obj", "ALLAAB", "ё", "Z", "😀"};
     for (p := 0; p < len patterns; p++) {
         alternatives := viewermasks(patterns[p]);
+        prepared := filemaskbytes(blocks, alternatives);
         for (m := 0; m < len names; m++) {
-            if (viewermatchfast(blocks, alternatives, names[m]) != viewermatch(alternatives, names[m])) {
+            if (viewermatchfast(blocks, prepared, alternatives, names[m]) != viewermatch(alternatives, names[m])) {
                 raise "fail: native wildcard parity";
             }
         }
@@ -88,6 +102,10 @@ init(nil: ref Draw->Context, nil: list of string)
                 raise "fail: ranked page";
             }
         }
+        if ("k" + body(viewerlist(sys, "=" + query[1:], 0)) !=
+            viewerread(sys, files, "@BASE@/expected/" + string order + "--1")) {
+            raise "fail: complete ranked snapshot";
+        }
     }
     if (viewerlist(sys, "@8*\n@BASE@/ranked", 0) != "!" ||
         viewerlist(sys, "@0{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}\n@BASE@/ranked", 0) != "!" ||
@@ -124,7 +142,11 @@ init(nil: ref Draw->Context, nil: list of string)
     if (viewerlist(sys, "@1*.smd\n@BASE@/overflow", 256) != "257\npart000.SMD\tsmd\t0\t2024-02-29 12:34\n") {
         raise "fail: heap overflow fallback";
     }
-    sys->print("PASS 45 sorted VFS pages, byte counts, UTC, masks and query bounds\n");
+    if ("k" + body(viewerlist(sys, "=1*.smd\n@BASE@/overflow", 0)) != viewerread(sys, files, "@BASE@/expected/overflow") ||
+        viewerlist(sys, "=0*\n@BASE@/ranked", 1) != "!") {
+        raise "fail: complete snapshot using heap or nonzero offset";
+    }
+    sys->print("PASS 45 sorted VFS pages and ten complete snapshots, byte counts, UTC, masks and query bounds\n");
     nested := viewerlist(sys, "@0**/sh?p.{obj,stl}\n@MODEL_DIR@", 0);
     if (nested != "2\nchild/deeper/ship.OBJ\tobj\t7\t2024-02-29 12:34\nchild/ship.obj\tobj\t7\t2024-02-29 12:34\n" ||
         viewerread(sys, files, "@MODEL_DIR@/child/deeper/ship.OBJ") != "kv 1 2 3") {

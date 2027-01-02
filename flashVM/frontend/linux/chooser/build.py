@@ -31,7 +31,7 @@ def main():
     sys.path.insert(0, str(args.sdk.resolve()))
     from movie import compile_movie
     dependencies = [(name, (args.controls / name).read_text(encoding="utf-8"))
-                    for name in ("FileRowView.as3", "FileScroll.as3", "FileDialog.as3")]
+                    for name in ("FileRowView.as3", "FileScroll.as3", "FileTable.as3", "FileDialog.as3")]
     with tempfile.TemporaryDirectory() as work:
         data = compile_movie(args.compiler, Path(work), "FileWindow", source(), dependencies, 820, 560)
     args.output.mkdir(parents=True, exist_ok=True)

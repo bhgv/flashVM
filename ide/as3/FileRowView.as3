@@ -16,6 +16,7 @@ package desktop {
     // EN: Retain the four cell labels across sorting and view changes.
     // RU: Сохранять четыре подписи при смене сортировки и вида.
     public final class FileRowView extends Sprite {
+        public var index:Number;    // EN/RU: Current visible index / текущая позиция строки.
         private var preview:* = null; // EN/RU: Borrowed thumbnail view / миниатюра файла.
         private var labels:* = [];  // EN/RU: Name, type, size, date / имя, тип, размер, дата.
         private var painted:* = null; // EN/RU: Last visual values / показанные поля.
@@ -137,7 +138,9 @@ package desktop {
             }
             var pixels:* = view == 2 && row.length > 6 ? row[6] : null;
             var prev:* = this.painted;
-            this.visible = true;
+            if (!this.visible) {
+                this.visible = true;
+            }
             if (prev != null && prev[0] == name && prev[1] == kind && prev[2] == row[2] &&
                 prev[3] == stamp && prev[4] == folder && prev[5] == marked && prev[6] === pixels &&
                 prev[7] == view && prev[8] == w && prev[9] == h && prev[10] == stripe && prev[11] == full) {

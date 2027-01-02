@@ -228,7 +228,7 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
                 reply = status;
             }
             partsize := TextPart;
-            if (job.apply != ViewerList) {
+            if (job.apply != ViewerList || (len job.source > 0 && job.source[0] == '=')) {
                 partsize = ViewerReplyPart;
             }
             textanswerparts(codec, port, 0, 0, 0, 0, reply, partsize);
@@ -269,19 +269,26 @@ textserve(codec: Uibridge, control: Processctl, commands: chan of ref PairedText
 }
 
 
+include "desktop-file-watch.b";
+
+
 # EN: One analyzer per editor plus two independent read ports for each
 # chooser. Keep all PIDs in the existing desktop shutdown list.
 # RU: По анализатору на редактор и два порта чтения на каждый диалог.
 # Все PID входят в штатный список завершения рабочего стола.
-startanalysis(codec: Uibridge, control: Processctl, slots: int): array of int
+startanalysis(codec: Uibridge, control: Processctl, slots: int, stops: array of chan of int): array of int
 {
     ready := chan of int;
-    pids := array[slots+4] of int;
+    pids := array[slots+4+len stops] of int;
     for (index := 0; index < len pids; index++) {
         if (index < slots) {
             spawn analysisserve(codec, control, index + 1, ready);
-        } else {
+        } else if (index < slots+4) {
             spawn textserve(codec, control, nil, ready, index-slots);
+        } else {
+            lane := index-slots-4;
+            stops[lane] = chan of int;
+            spawn filewatchserve(control, ready, lane, stops[lane]);
         }
         pids[index] = <-ready;
         if (pids[index] == 0) {

@@ -30,4 +30,10 @@ void *fvm_fs_native_open(const char *path, const char *mode);
  * or NULL/errno, no parent pathname lookup. Открыть relative binary stream от
  * anchor; свой FILE либо NULL/errno, без поиска parent по имени. */
 void *fvm_fs_native_open_at(FVM_PortAnchor *parent, const char *relative, const char *mode);
+#if defined(__linux__)
+/* EN: Borrow the open POSIX directory descriptor while its cursor is pinned.
+ * RU: Заимствовать файловый дескриптор, пока удерживается открытый каталог. */
+int fvm_fs_native_directory_fd(FVM_PortDirectory *directory);
+#endif
+
 #endif

@@ -15,7 +15,9 @@ FileBatch: con 60; # Cached rows per request / Строк в окне кэша.
 fileendpoint(name: string): int
 {
     if (name == ".channels" || name == ".execctl" || name == ".varref" ||
-        name == "rpc/" || name == "ide-assets/" || name == "fonts/") {
+        name == "rpc/" || name == "ide-assets/" || name == "fonts/" ||
+        name == "ide-dir-sub-0" || name == "ide-dir-sub-1" ||
+        name == "ide-dir-event-0" || name == "ide-dir-event-1") {
         return 1;
     }
     if (len name == 11 && name[:10] == "ide-files-" && name[10] >= '0' && name[10] <= '3') {
@@ -49,85 +51,7 @@ ViewerItem: adt
 };
 
 
-# EN: Compare exact names to break ties. Keep folders first even in
-# descending order. The low bit reverses the requested primary column.
-# RU: При равенстве сравнивать имена. Каталоги всегда идут первыми.
-# Младший бит меняет направление основного столбца.
-viewerearlier(a, b: ref ViewerItem, order: int): int
-{
-    if (a.folder != b.folder) {
-        return a.folder;
-    }
-    reverse := order & 1;
-    case order >> 1 {
-    0 =>
-        if (a.name != b.name) {
-            return (a.name < b.name) != reverse;
-        }
-    1 =>
-        if (a.kind != b.kind) {
-            return (a.kind < b.kind) != reverse;
-        }
-    2 =>
-        if (!a.folder && a.size != b.size) {
-            return (a.size < b.size) != reverse;
-        }
-    3 =>
-        if (a.stamp != b.stamp) {
-            return (a.stamp < b.stamp) != reverse;
-        }
-    }
-    return a.name < b.name;
-}
-
-
-# EN: Restore the max heap after replacing its root with item.
-# Only the first count elements belong to this request.
-# RU: Восстановить кучу после замены корня элементом item.
-# Текущему запросу принадлежат первые count элементов.
-viewersift(heap: array of ref ViewerItem, count, order: int, item: ref ViewerItem)
-{
-    pos := 0;
-    for (;;) {
-        child := 2*pos+1;
-        if (child >= count) {
-            break;
-        }
-        if (child+1 < count && viewerearlier(heap[child], heap[child+1], order)) {
-            child++;
-        }
-        if (!viewerearlier(item, heap[child], order)) {
-            break;
-        }
-        heap[pos] = heap[child];
-        pos = child;
-    }
-    heap[pos] = item;
-}
-
-
-# EN: Keep the smallest len heap entries from all batches, returning new count.
-# RU: Сохранить первые len heap записей из всех порций, вернуть новое число.
-viewerretain(heap: array of ref ViewerItem, count, order: int, item: ref ViewerItem): int
-{
-    if (count == len heap) {
-        if (viewerearlier(item, heap[0], order)) {
-            viewersift(heap, count, order, item);
-        }
-        return count;
-    }
-    pos := count;
-    while (pos > 0) {
-        parent := (pos-1)/2;
-        if (!viewerearlier(heap[parent], item, order)) {
-            break;
-        }
-        heap[pos] = heap[parent];
-        pos = parent;
-    }
-    heap[pos] = item;
-    return count+1;
-}
+include "desktop-file-rank.b";
 
 
 # EN: Format positive Sys->Dir timestamps as UTC minutes without a host
@@ -230,7 +154,7 @@ viewerkeys(item: ref ViewerItem, column: int): string
 # original heap can process the same rows without another VFS read.
 # RU: Упорядочить небольшой снимок за один вызов. При отказе вернуть пустую
 # строку для передачи тех же записей в кучу без повторного обращения к VFS.
-viewerordered(sys: Sys, blocks: Filebytes, items: array of ref ViewerItem, offset, order: int): string
+viewerordered(sys: Sys, blocks: Filebytes, items: array of ref ViewerItem, offset, order, limit: int): string
 {
     if (offset >= len items) {
         return string len items + "\n";
@@ -249,7 +173,7 @@ viewerordered(sys: Sys, blocks: Filebytes, items: array of ref ViewerItem, offse
     page := string len items + "\n";
     date := "";
     stamp := 0;
-    for (i = offset; i < len items && i-offset < FileBatch; i++) {
+    for (i = offset; i < len items && i-offset < limit; i++) {
         item := items[int indices[i]];
         if (date == "" || stamp != item.stamp) {
             stamp = item.stamp;
@@ -279,26 +203,54 @@ viewerflush(heap, items: array of ref ViewerItem, order: int): int
 # имена от типа, 64-битного размера в байтах и даты UTC.
 viewerpage(sys: Sys, heap: array of ref ViewerItem, count, offset, order, total: int): string
 {
-    page := "";
+    if (count <= offset) {
+        return string total + "\n";
+    }
+    parts := array[(count-offset+FileBatch-1)/FileBatch] of string;
+    date := "";
+    stamp := 0;
     while (count > offset) {
         item := heap[0];
         count--;
-        page = viewerrow(item, viewerdate(sys, item.stamp)) + page;
+        if (date == "" || stamp != item.stamp) {
+            stamp = item.stamp;
+            date = viewerdate(sys, stamp);
+        }
+        block := (count-offset)/FileBatch;
+        parts[block] = viewerrow(item, date) + parts[block];
         if (count > offset) {
             viewersift(heap, count, order, heap[count]);
         }
     }
-    return string total + "\n" + page;
+    for (stride := 1; stride < len parts; stride *= 2) {
+        for (i := 0; i+stride < len parts; i += 2*stride) {
+            parts[i] += parts[i+stride];
+            parts[i+stride] = "";
+        }
+    }
+    return string total + "\n" + parts[0];
 }
 
 
-# EN: Parse @, one sort digit, optional name mask, newline and the
-# absolute directory. Reject malformed or incomplete enumerations.
-# RU: Разобрать @, цифру сортировки, маску имени, перевод строки и
-# абсолютный каталог. Отклонить ошибки протокола и неполное чтение.
+# EN: Form a best-effort revision from the VFS directory identity and timestamps.
+# The AS client also requests an unconditional refresh after the snapshot ages.
+# RU: Сформировать версию по идентичности и времени каталога в VFS.
+# Клиент AS также запрашивает полное чтение по истечении возраста снимка.
+viewerrevision(sys: Sys, info: Sys->Dir): string
+{
+    return sys->sprint("%d:%bd:%d:%d:%bd", info.dev, info.qid.path, info.qid.vers, info.mtime, info.length);
+}
+
+
+# EN: Rank a legacy @ page or a complete = snapshot with a VFS identity header.
+# RU: Упорядочить страницу @ либо полный снимок = с метаданными каталога.
 viewerranked(sys: Sys, query: string, offset: int): string
 {
     if (len query < 4 || query[1] < '0' || query[1] > '7' || offset < 0 || offset > ViewerMaxOffset) {
+        return "!";
+    }
+    complete := query[0] == '=';
+    if (complete && offset != 0) {
         return "!";
     }
     order := query[1]-'0';
@@ -309,6 +261,7 @@ viewerranked(sys: Sys, query: string, offset: int): string
     if (end == len query || end-2 > ViewerMaskLimit+3) {
         return "!";
     }
+    stamp := "";
     path := query[end+1:];
     if (!chooserpath(path)) {
         return "!";
@@ -322,6 +275,10 @@ viewerranked(sys: Sys, query: string, offset: int): string
     blocks := load Filebytes Filebytes->PATH;
     if (masks == nil) {
         return "!";
+    }
+    patterns := array[len masks] of list of array of byte;
+    for (i := 0; i < len masks; i++) {
+        patterns[i] = filemaskbytes(blocks, masks[i]);
     }
     heap := array[offset+FileBatch] of ref ViewerItem;
     small: array of ref ViewerItem;
@@ -356,6 +313,9 @@ viewerranked(sys: Sys, query: string, offset: int): string
             }
             continue;
         }
+        if (complete && prefix == "") {
+            stamp = viewerrevision(sys, info) + "\n";
+        }
         if (recursive && !below && info.qid.path != big 0) {
             visited := 0;
             for (prior := seen; prior != nil; prior = tl prior) {
@@ -370,6 +330,8 @@ viewerranked(sys: Sys, query: string, offset: int): string
             }
             seen = (info.dev, info.qid.path) :: seen;
         }
+        extensions := fileextensions(masks[depth]);
+        base := len path + len prefix + (path != "/");
         for (;;) {
             if (remaining <= 0) {
                 return "!";
@@ -388,12 +350,12 @@ viewerranked(sys: Sys, query: string, offset: int): string
                     continue;
                 }
                 folder := name[len name-1] == '/';
-                if (below && (!folder || !viewermatchfast(blocks, masks[depth], name[:len name-1]))) {
+                if (below && (!folder || !viewermatchfast(blocks, patterns[depth], masks[depth], name[:len name-1]))) {
                     continue;
                 }
                 if ((below || recursive) && folder) {
                     next := prefix + name;
-                    if (len chooserjoin(path, next) <= 256) {
+                    if (base + len name <= 256) {
                         if (scheduled == ViewerMaxBatches) {
                             return "!";
                         }
@@ -402,13 +364,27 @@ viewerranked(sys: Sys, query: string, offset: int): string
                     }
                     continue;
                 }
-                if ((!folder && !viewermatchfast(blocks, masks[depth], name)) ||
-                    len chooserjoin(path, prefix + name) > 256 || (folder && len masks > 1)) {
+                if (base + len name > 256 || (folder && len masks > 1)) {
                     continue;
                 }
                 kind := "";
-                if (!folder && (order >> 1) == 1) {
-                    kind = viewerkind(name);
+                if (!folder) {
+                    if (extensions != nil) {
+                        kind = viewerextension(extensions, name);
+                        if (kind == "") {
+                            continue;
+                        }
+                        if (len kind+1 == len name) {
+                            kind = "";
+                        }
+                    } else {
+                        if (!viewermatchfast(blocks, patterns[depth], masks[depth], name)) {
+                            continue;
+                        }
+                        if ((order >> 1) == 1) {
+                            kind = viewerkind(name);
+                        }
+                    }
                 }
                 total++;
                 if (total > ViewerMaxOffset) {
@@ -420,8 +396,20 @@ viewerranked(sys: Sys, query: string, offset: int): string
                         small[total-1] = item;
                         continue;
                     }
+                    if (complete) {
+                        heap = array[2*len small] of ref ViewerItem;
+                    }
                     count = viewerflush(heap, small, order);
                     small = nil;
+                }
+                if (complete && count == len heap) {
+                    capacity := 2*count;
+                    if (capacity > ViewerMaxOffset) {
+                        capacity = ViewerMaxOffset;
+                    }
+                    larger := array[capacity] of ref ViewerItem;
+                    larger[:] = heap;
+                    heap = larger;
                 }
                 count = viewerretain(heap, count, order, item);
             }
@@ -429,11 +417,18 @@ viewerranked(sys: Sys, query: string, offset: int): string
         fd = nil;
     }
     if (small != nil) {
-        page := viewerordered(sys, blocks, small[:total], offset, order);
+        limit := FileBatch;
+        if (complete) {
+            limit = total;
+        }
+        page := viewerordered(sys, blocks, small[:total], offset, order, limit);
         if (page != "") {
-            return page;
+            return stamp + page;
+        }
+        if (complete) {
+            heap = array[total] of ref ViewerItem;
         }
         count = viewerflush(heap, small[:total], order);
     }
-    return viewerpage(sys, heap, count, offset, order, total);
+    return stamp + viewerpage(sys, heap, count, offset, order, total);
 }

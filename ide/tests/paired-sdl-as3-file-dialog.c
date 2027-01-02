@@ -187,6 +187,7 @@ static void viewer(SDL_Renderer *renderer)
          * При новом запросе закрыть диалог, открыть снова и вернуться в корень. */
         click(540, 179);
         click(270, 243);
+        click(270, 243);
         step = 13;
         return;
     case 13:

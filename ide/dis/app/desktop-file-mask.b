@@ -203,16 +203,78 @@ filecomponents(mask: string): array of list of string
 }
 
 
-# EN: Try the native scalar matcher for each expanded alternative. The fallback
-# retains exact behavior with old hosts, long names and unsupported snapshots.
-# RU: Сопоставить раскрытые варианты нативно. Старый хост, длинные имена
-# и недоступные снимки обрабатывает прежний разбор Limbo.
-viewermatchfast(blocks: Filebytes, masks: list of string, name: string): int
+# EN: Convert expanded patterns to UTF-8 once per query. Each bytes array
+# belongs to the query and may be reused across directories and VFS batches.
+# RU: Один раз преобразовать раскрытые маски в UTF-8. Массивы принадлежат
+# запросу и повторно используются для каталогов и порций VFS.
+filemaskbytes(blocks: Filebytes, masks: list of string): list of array of byte
 {
-    if (blocks != nil) {
+    prepared: list of array of byte;
+    if (blocks != nil && masks != nil && (hd masks != "*" || tl masks != nil)) {
+        for (; masks != nil; masks = tl masks) {
+            prepared = (array of byte (hd masks)) :: prepared;
+        }
+    }
+    return prepared;
+}
+
+
+# EN: Recognize simple extension lists once. Other glob syntax uses the general matcher.
+# RU: Один раз распознать список простых расширений. Остальные маски обрабатывает общий путь.
+fileextensions(masks: list of string): list of string
+{
+    result: list of string;
+    for (; masks != nil; masks = tl masks) {
+        value := hd masks;
+        if (len value < 3 || value[:2] != "*.") {
+            return nil;
+        }
+        for (i := 2; i < len value; i++) {
+            c := value[i];
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) {
+                return nil;
+            }
+        }
+        result = value[2:] :: result;
+    }
+    return result;
+}
+
+
+# EN: Return the matched lowercase extension without one native call per alternative.
+# A leading dot may match *.ext, but is still excluded from the displayed file type.
+# RU: Вернуть подходящее расширение без нативного вызова на каждый вариант.
+# Начальная точка допускается в маске *.ext, но не образует тип файла в таблице.
+viewerextension(extensions: list of string, name: string): string
+{
+    for (i := len name-1; i >= 0; i--) {
+        if (name[i] == '.') {
+            suffix := viewerfold(name[i+1:]);
+            for (; extensions != nil; extensions = tl extensions) {
+                if (suffix == hd extensions) {
+                    return suffix;
+                }
+            }
+            break;
+        }
+    }
+    return "";
+}
+
+
+# EN: Match one basename against its prepared alternatives. Unsupported native
+# input uses the exact Limbo fallback on the original patterns.
+# RU: Сопоставить имя с готовыми вариантами. При недоступности нативного
+# пути исходные маски обрабатывает штатный разбор Limbo.
+viewermatchfast(blocks: Filebytes, prepared: list of array of byte, masks: list of string, name: string): int
+{
+    if (hd masks == "*" && tl masks == nil) {
+        return 1;
+    }
+    if (prepared != nil) {
         bytes := array of byte name;
-        for (prior := masks; prior != nil; prior = tl prior) {
-            result := blocks->matchName(array of byte (hd prior), bytes);
+        for (; prepared != nil; prepared = tl prepared) {
+            result := blocks->matchName(hd prepared, bytes);
             if (result == 1) {
                 return 1;
             }

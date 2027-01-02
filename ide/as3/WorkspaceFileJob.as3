@@ -3,7 +3,39 @@
  * RU: Читать копии данных VFS вне потока интерфейса через отдельный порт чтения.
  */
 package desktop {
+    import flashvm.Channel;
+
     public final class WorkspaceFileJob {
+
+
+        // EN: Receive and validate the directory on an isolated worker. This
+        // exchange drains its named reply even when the owner discards the result.
+        // RU: Принять и проверить каталог в отдельном потоке. Ответ именованного
+        // канала дочитывается даже при отказе владельца от результата.
+        public static asinc function directory(path:String, lane:Number, cancelToken:*):* {
+            var header:String = "D0000000000000000000000000000000000000000";
+            var wire:String = SourceExchange.exchange(header,path,"/ide-files-"+lane);
+            return wire.length < 41 || cancelToken.pending() != 0 ? null : WorkspaceDirectory.checked(wire.substr(41));
+        }
+
+
+        // EN: Send one subscription command without involving the interface.
+        // RU: Передать команду подписки вне потока интерфейса.
+        public static asinc function subscribe(lane:Number, command:String):void {
+            var port:* = Channel.open("/ide-dir-sub-"+lane);
+            port.send(command);
+            port.close();
+        }
+
+
+        // EN: Wait for an acknowledgement or change. No polling or timeout.
+        // RU: Блокирующе ждать подтверждения или изменения без опроса.
+        public static asinc function nextChange(lane:Number):* {
+            var port:* = Channel.open("/ide-dir-event-"+lane);
+            var message:* = port.recv();
+            port.close();
+            return message;
+        }
 
 
         // EN: Send one request without an editor identity. Reply owns a copy of the

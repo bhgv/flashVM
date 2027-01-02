@@ -1,0 +1,106 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Lay out only the visible file cells. A row reuses its sprite while
+ * it scrolls within the page, preserving its labels, graphics and thumbnail.
+ * RU: Размещать только видимые ячейки. Запись при прокрутке внутри страницы
+ * сохраняет свой спрайт, подписи, графику и миниатюру.
+ */
+package desktop {
+    import flash.display.Sprite;
+
+    public final class FileTable extends Sprite {
+        public var rows:* = [];     // EN/RU: Sprites in visible order / спрайты в видимом порядке.
+        private var cells:* = [];   // EN/RU: Reusable sprites keyed by index modulo capacity / пул по остатку индекса.
+        private var start:Number;   // EN/RU: First baseline / начало списка.
+        private var widthList:Number; // EN/RU: Total list width / общая ширина списка.
+        private var large:Boolean;  // EN/RU: Standalone size / отдельное окно.
+
+
+        // EN: Allocate one page of cells and bind selection and activation.
+        // RU: Выделить страницу ячеек и подключить выделение и открытие.
+        public function FileTable(standalone:Boolean, y:Number, w:Number, choose:*) {
+            super();
+            this.large = standalone;
+            this.start = y;
+            this.widthList = w;
+            var cells:* = this.cells;
+            var rows:* = this.rows;
+            var cell:* = null;
+            for (var i:Number = 0; i < (standalone ? 30 : 20); i = i+1) {
+                cell = new FileRowView();
+                cell.doubleClickEnabled = true;
+                cell.addEventListener("click",choose);
+                cell.addEventListener("doubleClick",choose);
+                cells.push(cell);
+                rows.push(cell);
+                this.addChild(cell);
+            }
+        }
+
+
+        // EN: Compute the number of columns matching the selected layout.
+        // RU: Вернуть число колонок выбранного вида.
+        public function columns(mode:Number):Number {
+            return mode == 2 ? (this.large ? 6 : 5) : mode == 1 ? 2 : 1;
+        }
+
+
+        // EN: Compute the number of visual lines in one column.
+        // RU: Вернуть число видимых строк одной колонки.
+        public function lines(mode:Number):Number {
+            return mode == 2 ? (this.large ? 4 : 3) : (this.large ? 15 : 10);
+        }
+
+
+        // EN: Convert one wheel or pan unit from pixels for this layout.
+        // RU: Вернуть шаг жеста прокрутки в пикселях для данного вида.
+        public function heightFor(mode:Number):Number {
+            return mode == 2 ? (this.large ? 75 : 80) : (this.large ? 20 : 24);
+        }
+
+
+        // EN: Convert arrows, Home, End and Page keys into sorted-list moves.
+        // RU: Перевести стрелки, Home, End и Page в смещения по общему списку.
+        public function keyMove(mode:Number, code:Number):String {
+            var columns:Number = this.columns(mode);
+            var lines:Number = this.lines(mode);
+            var delta:Number = code == 33 || code == 34 ? columns*lines :
+                code == 37 || code == 39 ? (mode == 1 ? lines : 1) :
+                (mode == 2 ? columns : 1);
+            return code == 36 ? "first" : code == 35 ? "last" :
+                String(code == 33 || code == 37 || code == 38 ? -delta : delta);
+        }
+
+
+        // EN: Keep overlapping entries in their cells. Only entering or changed
+        // entries paint new contents. Coordinates are local to the dialog.
+        // RU: Сохранить ячейки общих записей. Содержимое рисуют только новые
+        // или изменившиеся ячейки. Координаты локальны для диалога.
+        public function update(entries:*, first:Number, mode:Number, full:Boolean):void {
+            var cells:* = this.cells;
+            var rows:* = this.rows;
+            var columns:Number = this.columns(mode);
+            var lines:Number = this.lines(mode);
+            var h:Number = this.heightFor(mode);
+            var w:Number = this.widthList/columns;
+            var index:Number = 0;
+            var x:Number = 0;
+            var y:Number = 0;
+            var row:* = null;
+            for (var i:Number = 0; i < cells.length; i = i+1) {
+                index = first+i;
+                row = cells[index%cells.length];
+                rows[i] = row;
+                if (i < entries.length && i < columns*lines && entries[i][0] != "") {
+                    row.index = i;
+                    x = 12+w*(mode == 1 ? Math.floor(i/lines) : i%columns);
+                    y = this.start+h*(mode == 1 ? i%lines : Math.floor(i/columns));
+                    if (row.x != x) { row.x = x; }
+                    if (row.y != y) { row.y = y; }
+                    row.show(entries[i],mode,w,h,index%2 == 1,full);
+                } else if (row.visible) {
+                    row.visible = false;
+                }
+            }
+        }
+    }
+}

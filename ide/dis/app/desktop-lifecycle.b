@@ -213,6 +213,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.textjobs = chan of ref PairedText;
     desktop.textpid = 0;
     desktop.analysispids = nil;
+    desktop.filewatchstops = nil;
     desktop.actionsPid = 0;
     desktop.sceneLinkPid = 0;
     desktop.debugStatePid = 0;
@@ -225,7 +226,9 @@ startdesktop(paired: int): ref DesktopState
         desktop.snapshotmode = desktopsnapshotmode(desktop.sys);
         (desktop.textjobs, desktop.textpid) = starttext(desktop.codec, desktop.scriptcontrol);
         if (desktop.snapshotmode == "paired-as3") {
-            desktop.analysispids = startanalysis(desktop.codec, desktop.scriptcontrol, desktop.desk->MaxWindows);
+            desktop.filewatchstops = array[2] of chan of int;
+            desktop.analysispids = startanalysis(desktop.codec, desktop.scriptcontrol,
+                desktop.desk->MaxWindows, desktop.filewatchstops);
         }
         desktop.actionsPid = startframecompiler(desktop.scriptcontrol);
         desktop.sceneLinkPid = startscenelinker(desktop.scriptcontrol);
@@ -269,6 +272,11 @@ stopdesktop(desktop: ref DesktopState)
         if (residents[index] != 0) {
             desktop.scriptcontrol->kill(residents[index]);
         }
+    }
+    for (index = 0; index < len desktop.filewatchstops; index++) {
+        stop := desktop.filewatchstops[index];
+        stop <-= 1;
+        <-stop;
     }
     for (index = 0; index < len desktop.analysispids; index++) {
         desktop.scriptcontrol->kill(desktop.analysispids[index]);

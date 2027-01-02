@@ -13,6 +13,7 @@ package desktop {
     // EN: Coalesce user requests before the next owner turn.
     // RU: Объединять команды до очередного прохода владельца.
     public final class WorkspaceFiles extends Sprite {
+        public var repaint:*;                  // EN/RU: Scoped native repaint / локальная перерисовка.
         public var view:* = null;             // EN/RU: Shared widget / общий виджет.
         private var done:*;                   // EN/RU: Owner completion / ответ владельцу.
         private var operation:Number;         // EN/RU: Caller file ticket mode / режим билета.
@@ -26,13 +27,14 @@ package desktop {
         private var layout:String = "0";       // EN/RU: Last layout / последний вид.
         private var shortDate:Boolean = false; // EN/RU: Date preference / вид даты.
         private var page:Number = 10;         // EN/RU: Visible rows / видимые записи.
-        private var rows:* = [];              // EN/RU: Sorted window / окно записей.
-        private var offset:Number = 0;        // EN/RU: Cache start / начало кэша.
-        private var first:Number = 0;         // EN/RU: First visible index / начало выдачи.
-        private var count:Number = 0;         // EN/RU: Total matches / число совпадений.
+        private var watch:*;                  // EN/RU: Directory notification subscription / подписка каталога.
+        private var invalidated:String = "";  // EN/RU: Most recent change hint / последний сигнал изменения.
+        private var catalog:*;                 // EN/RU: Complete sorted snapshot / весь список.
+        private var cursor:Number = -1;        // EN/RU: Selected entry index / номер выделенной записи.
         private var selected:String = "";     // EN/RU: Exact selected path / выбранный путь.
         private var notice:String = "";       // EN/RU: Pending operation or failure / запрос или отказ.
-        private var retiring:* = null; // EN/RU: Draining request / завершающийся запрос.
+        private var retiring:* = null; // EN/RU: Draining request and kind / завершающийся запрос и его вид.
+        private var published:Boolean; // EN/RU: One presentation after asynchronous delivery / показ после доставки.
         private var lane:Number = 0; // EN/RU: Current private port / текущий частный порт.
         private var closed:Boolean = false; // EN/RU: One final repaint / последний показ.
         private var task:* = null;            // EN/RU: Current worker / текущий поток.
@@ -48,6 +50,7 @@ package desktop {
         public function WorkspaceFiles(callback:*) {
             super();
             this.done = callback;
+            this.watch = new WorkspaceFileWatch(this.changedDirectory);
             this.visible = false;
         }
 
@@ -60,19 +63,14 @@ package desktop {
             this.close();
             this.closed = false;
             this.ru = russian;
+            this.catalog = new WorkspaceDirectory(russian);
             this.operation = mode;
             this.page = 10;
             this.recursive = false;
             this.editingMask = false;
-            this.pattern = motion ? "*.{smd,bvh,bhv,md5anim,iqe,x,glb,gltf,amc,bip}" : mode == 0 ? "*.{obj,stl,smd,glb,gltf,ply}" : mode == 18 ? "*.{png,jpg,jpeg,gif}" :
-                mode == 16 || mode == 17 ? "*.{as,as2}" : mode == 8 ? "*.swf" : "";
-            var action:String = mode == 2 || mode == 17 ? (russian ? "Сохранить" : "Save") :
-                mode == 8 ? (russian ? "Экспорт" : "Export") : mode == 18 ? (russian ? "Импорт" : "Import") :
-                (russian ? "Открыть" : "Open");
-            var caption:String = motion ? (russian ? "Анимации" : "Motions") : mode == 0 ? (russian ? "3D-модели" : "3D models") :
-                mode == 18 ? (russian ? "Изображения" : "Images") : mode == 8 ? "SWF" :
-                mode == 16 || mode == 17 ? "AS2" : (russian ? "Файлы" : "Files");
-            var dialog:* = new FileDialog(this,false,russian,action,caption);
+            var prompt:* = WorkspaceDirectory.prompt(mode,motion,russian);
+            this.pattern = prompt[0];
+            var dialog:* = new FileDialog(this,false,russian,prompt[1],prompt[2]);
             this.view = dialog;
             this.addChild(dialog);
             this.visible = true;
@@ -82,7 +80,7 @@ package desktop {
             } else {
                 this.path = this.child("");
             }
-            this.list(this.folder,0);
+            this.list(this.folder);
             if (this.layout != "0") {
                 dialog.command("layout",this.layout);
             }
@@ -92,7 +90,7 @@ package desktop {
             dialog.refresh();
             var screen:* = this.stage;
             if (screen != null) {
-                screen.focus = dialog.address;
+                screen.focus = initial == "" ? dialog : dialog.address;
             }
         }
 
@@ -101,6 +99,9 @@ package desktop {
         // RU: Снять фокус и отсоединить чтение до удаления виджета.
         public function close():void {
             var dialog:* = this.view;
+            var watch:* = this.watch;
+            watch.close();
+            this.invalidated = "";
             if (dialog != null) {
                 this.closed = true;
                 dialog.release();
@@ -111,11 +112,10 @@ package desktop {
             this.epoch = this.epoch + 1;
             this.retire();
             this.queued = null;
-            this.rows = [];
+            this.catalog = null;
+            this.published = false;
             this.selected = "";
-            this.count = 0;
-            this.first = 0;
-            this.offset = 0;
+            this.cursor = -1;
         }
 
 
@@ -133,65 +133,61 @@ package desktop {
         }
 
 
-        // EN: Issue a sorted query with a small backward cache for wheel reversals.
-        // RU: Запросить сортировку с запасом предыдущих строк для обратной прокрутки.
-        private function list(folder:String, first:Number):void {
+        // EN: Schedule one complete sorted snapshot for a folder, filter and order.
+        // RU: Запросить весь отсортированный каталог для папки, маски и порядка.
+        private function list(folder:String, watching:Boolean = false):void {
             var transfer:* = this.transfer;
             var mask:String = (this.recursive ? "**/" : "") + this.pattern;
             this.epoch = this.epoch + 1;
             transfer.delay(0);
-            this.queued = [false,folder,Math.max(0,first-15),"@" + this.order + mask + "\n" + folder,this.epoch,first];
-            this.notice = this.ru ? "Чтение каталога…" : "Reading folder…";
+            this.queued = [false,folder,0,"=" + this.order + mask + "\n" + folder,this.epoch,watching];
+            if (!watching) {
+                var watch:* = this.watch;
+                this.notice = this.ru ? "Чтение каталога…" : "Reading folder…";
+                watch.select(folder,this.operation == 0 ? 0 : 1);
+            }
         }
 
 
-        // EN: Submit a literal name, navigate a directory or split off a basename
-        // mask. A selected real file may itself contain wildcard characters.
-        // RU: Передать точное имя, войти в папку или выделить маску из адреса.
-        // Выбранный файл сам может содержать символы маски.
+        // EN: Open the resolved folder, model or editor path once.
+        // RU: Открыть распознанный каталог, модель или редактор выбранного файла.
         private function submit(navigate:Boolean):void {
-            var transfer:* = this.transfer;
             var dialog:* = this.view;
             var input:* = dialog.address;
             var value:String = input.text;
-            var end:Number = value.lastIndexOf("/");
-            var leaf:String = value.substr(end+1);
-            var split:Number = 0;
-            var mark:String = "";
-            var wildcard:Boolean = false;
-            var mask:String = "";
-            var callback:* = this.done;
-            if (value.length < 1 || value.length > 256 || value.charAt(0) != "/") {
-                this.problem(this.ru ? "Введите абсолютный путь в VFS." : "Enter an absolute VFS path.");
+            var route:* = WorkspaceDirectory.target(value,this.selected,navigate);
+            if (route[0] == 0 || route[0] == 1) {
+                this.problem(route[0] == 0 ? (this.ru ? "Введите абсолютный путь в VFS." : "Enter an absolute VFS path.") :
+                    (this.ru ? "Маска длиннее 128 символов." : "Mask exceeds 128 characters."));
                 return;
             }
             this.path = value;
-            for (var i:Number = 1; i < value.length && !wildcard; i = i+1) {
-                mark = value.charAt(i);
-                if (mark == "/") {
-                    split = i;
-                }
-                wildcard = mark == "*" || mark == "?" || mark == "[" || mark == "{";
-            }
-            if (value != this.selected && wildcard) {
-                mask = value.substr(split+1);
-                this.recursive = mask.substr(0,3) == "**/";
-                mask = this.recursive ? mask.substr(3) : mask;
-                if (mask.length > 128) {
-                    this.problem(this.ru ? "Маска длиннее 128 символов." : "Mask exceeds 128 characters.");
-                    return;
-                }
-                this.pattern = mask;
-                this.navigate(split == 0 ? "/" : value.substr(0,split));
-            } else if (leaf == "" || navigate) {
-                this.navigate(leaf == "" ? this.parentPath(value) : value);
+            if (route[0] == 2) {
+                this.pattern = route[2];
+                this.recursive = route[3];
+                this.navigate(route[1]);
+            } else if (route[0] == 3) {
+                this.navigate(route[1]);
             } else if (this.operation == 0) {
-                this.epoch = this.epoch + 1;
+                var transfer:* = this.transfer;
+                this.epoch = this.epoch+1;
                 transfer.delay(0);
-                this.queued = [true,value,0,value,this.epoch,0];
+                this.queued = [true,value,0,value,this.epoch,false];
                 this.notice = this.ru ? "Чтение модели…" : "Reading model…";
             } else {
+                var callback:* = this.done;
                 callback(value,null);
+            }
+        }
+
+
+        // EN: Coalesce push notifications while an earlier snapshot is in flight.
+        // RU: Объединить уведомления, пока ещё выполняется предыдущее чтение.
+        private function changedDirectory(folder:String, changed:Boolean):void {
+            var watch:* = this.watch;
+            var rows:* = this.catalog;
+            if (this.visible && (changed || watch.changedAtArm(this.folder,rows.version))) {
+                this.invalidated = folder;
             }
         }
 
@@ -200,32 +196,35 @@ package desktop {
         private function navigate(folder:String):void {
             this.path = folder == "/" ? "/" : folder + "/";
             this.selected = "";
-            this.list(folder,0);
+            this.list(folder);
         }
 
 
-        // EN: Clamp the visible window. Use cached rows until a boundary is crossed.
-        // RU: Ограничить положение окна. Использовать кэш до пересечения его границы.
-        private function position(index:Number):void {
-            var rows:* = this.rows;
-            var job:* = this.queued == null ? this.active : this.queued;
-            if (job != null && job[4] == this.epoch && job.length == 6 &&
-                (job[0] || job[1] != this.folder)) { return; }
-            this.first = Math.max(0,Math.min(index,this.count-this.page));
-            if (this.first < this.offset || Math.min(this.first+this.page,this.count) > this.offset+rows.length) {
-                this.list(this.folder,this.first);
+        // EN: Select an absolute row in the displayed snapshot and keep it visible.
+        // Return false for a missing row. Opening is an independent command.
+        // RU: Выделить запись по номеру в текущем снимке и показать её.
+        // Вернуть false, если записи нет. Открытие выполняется отдельной командой.
+        private function select(index:Number):Boolean {
+            var rows:* = this.catalog;
+            if (index < 0 || index >= rows.length) {
+                return false;
             }
+            var item:* = rows.at(index);
+            this.cursor = index;
+            this.selected = this.child(item[0]);
+            this.path = this.selected;
+            this.editingMask = false;
+            rows.reveal(index,this.page);
+            return true;
         }
 
 
         // EN: Receive commands from the common SWF view, never native OS widgets.
         // RU: Обработать команды общего виджета SWF в потоке интерфейса.
-        public function edit(key:String, value:String):void {
+        public function edit(key:String, value:String):Boolean {
             var transfer:* = this.transfer;
-            var rows:* = this.rows;
-            var index:Number = this.first-this.offset+Number(value);
-            var row:* = null;
-            var name:String = "";
+            var rows:* = this.catalog;
+            var index:Number = rows.first+Number(value);
             var callback:* = this.done;
             if (key == "cancel") {
                 if (this.operation == 0) {
@@ -238,6 +237,7 @@ package desktop {
             } else if (key == "path") {
                 this.path = value;
                 this.selected = "";
+                this.cursor = -1;
                 this.editingMask = false;
             } else if (key == "focus") {
                 this.editingMask = value == "mask";
@@ -251,20 +251,21 @@ package desktop {
                 this.recursive = key == "pattern" && (this.recursive || value.substr(0,3) == "**/");
                 this.pattern = value.substr(0,3) == "**/" ? value.substr(3) : value;
                 this.selected = "";
-                this.list(this.folder,0);
+                this.cursor = -1;
+                this.list(this.folder);
                 if (key == "pattern") {
                     transfer.delay(120);
                 }
             } else if (key == "recursive") {
                 this.recursive = !this.recursive;
-                this.list(this.folder,0);
+                this.list(this.folder);
             } else if (key == "sort") {
                 this.order = this.order == 2*Number(value) ? this.order+1 : 2*Number(value);
-                this.list(this.folder,0);
+                this.list(this.folder);
             } else if (key == "layout") {
                 this.layout = value;
                 this.page = value == "0" ? 10 : value == "1" ? 20 : 15;
-                this.position(this.first);
+                rows.position(rows.first,this.page);
             } else if (key == "dateFormat") {
                 this.shortDate = value == "short";
             } else if (key == "history") {
@@ -272,22 +273,20 @@ package desktop {
             } else if (key == "parent" || key == "root") {
                 this.navigate(key == "root" ? "/" : this.parentPath(this.folder));
             } else if (key == "scroll" || key == "position") {
-                this.position(key == "position" ? Number(value) : this.first+Number(value));
-            } else if (key == "row" && this.visible &&
-                index >= 0 && index < rows.length) {
-                this.notice = "";
-                row = rows[index];
-                name = row[0];
-                if (row[4]) {
-                    this.navigate(this.child(name.substr(0,name.length-1)));
-                } else if (this.selected == this.child(name)) {
-                    this.submit(false);
-                } else {
-                    this.path = this.child(name);
-                    this.selected = this.path;
-                    this.editingMask = false;
+                return rows.position(key == "position" ? Number(value) : rows.first+Number(value),this.page);
+            } else if (key == "cursor") {
+                index = value == "first" ? 0 : value == "last" ? rows.length-1 :
+                    this.cursor < 0 ? rows.first : this.cursor+Number(value);
+                return rows.length > 0 && this.select(Math.max(0,Math.min(rows.length-1,index)));
+            } else if (key == "row") {
+                return this.select(index);
+            } else if (key == "openRow") {
+                if (this.cursor != index) {
+                    return this.select(index);
                 }
+                this.submit(false);
             }
+            return true;
         }
 
 
@@ -296,33 +295,13 @@ package desktop {
         // RU: Передать виджету только видимые записи. Точные пути хранить здесь.
         // Служба DisVM сообщает время в UTC.
         public function snapshot():* {
-            var entries:* = [];
-            var rows:* = this.rows;
-            var row:* = null;
-            var text:String = this.notice;
-            var j:Number = 0;
-            if (text == "") {
-                text = this.count == 0 ? (this.ru ? "Нет совпадений" : "No matches") :
-                    (this.ru ? "Записей " : "Entries ") + this.count + "   ·   UTC";
-                if (this.selected != "") {
-                    for (j = 0; j < rows.length; j = j+1) {
-                        row = rows[j];
-                        if (this.selected == this.child(row[0])) {
-                            text = row[2] + (this.ru ? " байт   ·   " : " bytes   ·   ") +
-                                (this.shortDate ? row[3].substr(0,10) : row[3]) + " UTC   ·   " + row[0];
-                            break;
-                        }
-                    }
-                }
-            }
-            for (var i:Number = this.first-this.offset; i >= 0 && i < rows.length && entries.length < this.page; i = i+1) {
-                row = rows[i];
-                row[5] = this.selected == this.child(row[0]);
-                entries.push(row);
-            }
+            var rows:* = this.catalog;
+            var window:* = rows.window(this.page,this.cursor,this.notice,this.ru,this.shortDate);
             var active:* = this.active;
-            var pending:Boolean = this.queued != null || (active != null && active[4] == this.epoch && active.length == 6);
-            return [this.path,this.pattern,this.count,this.first,entries,this.order,this.recursive,text,this.editingMask,
+            var queued:* = this.queued;
+            var pending:Boolean = queued != null && !queued[5] ||
+                (active != null && active[4] == this.epoch && active.length == 6 && !active[5]);
+            return [this.path,this.pattern,rows.length,rows.first,window[0],this.order,this.recursive,window[1],this.editingMask,
                 pending ? "" : this.folder];
         }
 
@@ -338,41 +317,48 @@ package desktop {
         }
 
 
-        // EN: Validate every record before changing the current cache. Older
-        // host replies cannot accidentally become filenames with metadata.
-        // RU: Проверить все записи до замены кэша. Ответы старой службы не
-        // могут ошибочно превратиться в имена с метаданными.
-        private function publish(data:String, job:*):Boolean {
-            var lines:* = data.split("\n");
-            var total:Number = Number(lines[0]);
-            var fields:* = null;
-            var rows:* = [];
-            var name:String = "";
-            if (lines.length < 2 || lines.length > 62 || lines[lines.length-1] != "" ||
-                !(total >= 0 && total <= 65536 && Math.floor(total) == total) ||
-                lines.length-2 != Math.max(0,Math.min(60,total-job[2]))) {
-                return false;
+        // EN: Publish only the current directory worker's reply. Background
+        // refresh preserves the first row and selection by their original names.
+        // RU: Принять только ответ текущего запроса. При фоновом обновлении
+        // сохранить верхнюю запись и выделение по их исходным именам.
+        private function directoryDone(handle:*, job:*, result:*):void {
+            var retired:* = this.retiring;
+            if (retired != null && retired[0] === handle) {
+                this.retiring = null;
             }
-            for (var i:Number = 1; i < lines.length-1; i = i+1) {
-                fields = lines[i].split("\t");
-                if (fields.length != 4 || fields[0].length == 0) {
-                    return false;
-                }
-                name = fields[0];
-                fields.push(name.charAt(name.length-1) == "/");
-                if (fields[4]) {
-                    fields[1] = this.ru ? "Папка" : "Folder";
-                }
-                fields.push(false);
-                rows.push(fields);
+            if (this.task !== handle) {
+                return;
             }
-            this.rows = rows;
-            this.folder = job[1];
-            this.offset = job[2];
-            this.count = total;
-            this.notice = "";
-            this.position(job[5]);
-            return true;
+            this.task = null;
+            this.active = null;
+            if (!this.visible || job[4] != this.epoch) {
+                return;
+            }
+            var rows:* = this.catalog;
+            var watching:Boolean = job[5];
+            var head:String = watching && rows.first > 0 ? rows.at(rows.first)[0] : "";
+            var picked:String = watching && this.cursor >= 0 ? rows.at(this.cursor)[0] : "";
+            var changed:Number = rows.install(result.value,watching);
+            var watch:* = this.watch;
+            if (changed > 0) {
+                this.folder = job[1];
+                this.cursor = rows.find(picked);
+                this.selected = this.cursor >= 0 ? this.child(picked) : "";
+                if (head != "") {
+                    rows.position(Math.max(0,rows.find(head)),this.page);
+                } else {
+                    rows.first = 0;
+                }
+                this.notice = "";
+                if (watch.changedAtArm(this.folder,rows.version)) { this.invalidated = this.folder; }
+            } else if (changed < 0 && !watching) {
+                this.notice = this.ru ? "Проверьте путь и маску." : "Check the path and mask.";
+            }
+            if (changed > 0 || changed < 0 && !watching) {
+                var dialog:* = this.view;
+                dialog.refresh();
+                this.published = true;
+            }
         }
 
 
@@ -383,11 +369,11 @@ package desktop {
         private function retire():void {
             var transfer:* = this.transfer;
             var task:* = this.task;
-            var mailbox:* = this.mailbox;
-            transfer.cancel(mailbox);
+            transfer.cancel(this.mailbox);
             if (task != null && this.retiring == null) {
                 this.lane = 1-this.lane;
-                this.retiring = task;
+                var job:* = this.active;
+                this.retiring = [task,job[0]];
                 this.task = null;
                 this.mailbox = null;
                 this.active = null;
@@ -404,11 +390,15 @@ package desktop {
                 this.closed = false;
                 return 0;
             }
+            if (this.published) {
+                this.published = false;
+                return 0;
+            }
             var retired:* = this.retiring;
             var prior:* = this.active;
             var status:* = null;
-            if (retired != null) {
-                status = retired.poll();
+            if (retired != null && retired[1]) {
+                status = retired[0].poll();
                 if (status.done) { this.retiring = null; }
             }
             if (prior != null && prior[4] != this.epoch) { this.retire(); }
@@ -417,15 +407,18 @@ package desktop {
             var transfer:* = this.transfer;
             var data:* = null;
             var job:* = this.active;
-            var rows:* = this.rows;
+            var rows:* = this.catalog;
             var row:* = null;
             var callback:* = this.done;
             var dialog:* = this.view;
             var previousNotice:* = null;
             if (task != null) {
+                if (!job[0]) {
+                    return -1;
+                }
                 data = transfer.receive(task,mailbox,job[0] && job.length == 6);
                 if (data == null) {
-                    return job[0] && job.length == 6 && job[4] == this.epoch && transfer.paint(dialog,this.ru) ? 0 : 35;
+                    return job.length == 6 && job[4] == this.epoch && transfer.paint(dialog,this.ru) ? 0 : 35;
                 }
                 if (job[0] && job.length == 6 && job[4] == this.epoch && transfer.modelOk() && transfer.stage(data)) {
                     dialog.loading(-1,this.ru ? "Разбор и подготовка 3D…" : "Parsing and preparing 3D…");
@@ -437,8 +430,8 @@ package desktop {
                 if (this.visible && job[4] == this.epoch) {
                     if (job.length > 6) {
                         row = job[6];
-                        if (this.page == 15 && rows[job[7]] === row && job[7] >= this.first-this.offset &&
-                            job[7] < this.first-this.offset+this.page) {
+                        if (this.page == 15 && job[7] < rows.length && rows.at(job[7]) === row && job[7] >= rows.first &&
+                            job[7] < rows.first+this.page) {
                             row.push(MeshViewRenderer.preview(job,data));
                             dialog.refresh();
                         }
@@ -455,40 +448,52 @@ package desktop {
                         if (this.notice == previousNotice) {
                             this.notice = this.ru ? "Ошибка чтения модели." : "Invalid model.";
                         }
-                    } else if (job[0] || !this.publish(data,job)) {
+                    } else {
                         this.notice = this.ru ? "Проверьте путь, маску и размер файла." : "Check the path, mask and size.";
                     }
                     dialog.refresh();
                     return 0;
                 }
             }
-            if (this.visible) {
-                if (this.queued != null && transfer.wait() > 0) {
-                    return transfer.wait();
+            if (this.queued == null && this.invalidated != "") {
+                if (this.invalidated == this.folder) {
+                    this.list(this.folder,true);
                 }
-                job = this.queued == null ? MeshViewRenderer.previewJob(rows,this.first-this.offset,
-                    this.page,this.notice,this.folder,this.epoch) : this.queued;
-                if (job == null) {
-                    return -1;
-                }
-                this.queued = null;
-                transfer.reset();
-                // [GC:] EN: Reclaim playback debris before a full viewer read, never per directory or thumbnail.
-                // RU: Собрать мусор до чтения файла просмотра, без сборок на каталогах и миниатюрах.
-                if (job[0] && job.length == 6) {
-                    System.gc();
-                }
-                mailbox = new Channel("local",8);
-                this.mailbox = mailbox;
-                this.active = job;
-                this.task = WorkspaceFileJob.run(mailbox,job[0],job[3],job[2],
-                    this.lane + (this.operation == 0 ? 0 : 2),transfer.signal(new Channel("local",1)));
-                if (job[0] && job.length == 6 && transfer.paint(dialog,this.ru)) {
-                    return 0;
-                }
-                return 35;
+                this.invalidated = "";
             }
-            return -1;
+            if (this.queued != null && transfer.wait() > 0) {
+                return transfer.wait();
+            }
+            job = this.queued == null ? MeshViewRenderer.previewJob(rows,rows.first,
+                this.page,this.notice,this.folder,this.epoch) : this.queued;
+            if (job == null) {
+                return -1;
+            }
+            this.queued = null;
+            transfer.reset();
+            if (!job[0]) {
+                var finish:* = this.directoryDone;
+                task = WorkspaceFileJob.directory(job[3],this.lane+(this.operation == 0 ? 0 : 2),
+                    transfer.signal(new Channel("local",1)));
+                this.active = job;
+                this.task = task;
+                task.onDone(function(result:*):void { finish(task,job,result); });
+                return -1;
+            }
+            // [GC:] EN: Reclaim playback debris before a full viewer read, never per directory or thumbnail.
+            // RU: Собрать мусор до чтения файла просмотра, без сборок на каталогах и миниатюрах.
+            if (job[0] && job.length == 6) {
+                System.gc();
+            }
+            mailbox = new Channel("local",8);
+            this.mailbox = mailbox;
+            this.active = job;
+            this.task = WorkspaceFileJob.run(mailbox,job[0],job[3],job[2],
+                this.lane + (this.operation == 0 ? 0 : 2),transfer.signal(new Channel("local",1)));
+            if (job[0] && job.length == 6 && transfer.paint(dialog,this.ru)) {
+                return 0;
+            }
+            return 35;
         }
     }
 }

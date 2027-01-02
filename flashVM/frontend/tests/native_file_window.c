@@ -386,7 +386,7 @@ static int history_case(FVM_DesktopWindow *view, FVM_Context *context, int forwa
 {
     FVM_FileWindow *prompt = fvm_file_window_open(view, context, 0, 0, 0, 0, 0, 0);
     Uint32 id = prompt ? prompt_id() : 0;
-    if (!id || !click(prompt, id, 42, 184) || !click(prompt, id, 24, 55) ||
+    if (!id || !click(prompt, id, 42, 184) || !click(prompt, id, 42, 184) || !click(prompt, id, 24, 55) ||
         (forward && !click(prompt, id, 62, 55)))
     {
         fvm_file_window_close(prompt);

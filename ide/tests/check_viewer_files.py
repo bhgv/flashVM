@@ -4,9 +4,11 @@
 import argparse
 from datetime import datetime, timezone
 import os
+import selectors
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 
@@ -42,12 +44,38 @@ def ranked_pages(base):
         else:
             selected.sort(key=lambda row: row[order // 2], reverse=bool(order % 2))
         selected.sort(key=lambda row: not row[4])
-        for offset in (0, 30, 60, 90, 150):
+        for offset in (0, 30, 60, 90, 150, -1):
             page = [str(len(selected))]
-            for name, kind, size, stamp, directory in selected[offset:offset+60]:
+            for name, kind, size, stamp, directory in (selected if offset < 0 else selected[offset:offset+60]):
                 date = datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%d %H:%M")
                 page.append("\t".join((name, "/" if directory else kind, "-" if directory else str(size), date)))
             (answers / ("%d-%d" % (order, offset))).write_bytes(("\n".join(page) + "\n").encode("utf-8"))
+
+
+# EN: Arm a local Linux VFS watch, write from outside DisVM and observe a push.
+# RU: Подписаться на локальный каталог Linux, записать файл извне и проверить событие.
+def notifications(base, options, runtime, root):
+    (base / "watched").mkdir()
+    module = base / "directory-notify.dis"
+    subprocess.run([options.limbo.resolve(), "-I", root / "disVM/upstream/module",
+                    "-I", root / "disVM/module", "-o", module,
+                    root / "ide/dis/tests/directory-notify.b"], check=True)
+    for mode in ("--jit", "--no-jit"):
+        with subprocess.Popen([runtime, "--native-spawn", mode, module], cwd=base,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as guest:
+            try:
+                with selectors.DefaultSelector() as ready:
+                    ready.register(guest.stdout, selectors.EVENT_READ)
+                    if not ready.select(15) or guest.stdout.readline() != b"ready directory watch\n":
+                        raise RuntimeError(f"{mode}: Directory watch did not arm")
+                (base / "watched" / mode).write_text("external change", encoding="utf-8")
+                output, _ = guest.communicate(timeout=15)
+                if guest.returncode or b"PASS external directory change notification" not in output:
+                    raise RuntimeError(f"{mode}: {output.decode(errors='replace')}")
+                print(mode, "PASS external directory change notification", flush=True)
+            finally:
+                if guest.poll() is None:
+                    guest.kill()
 
 
 # EN: Stage the shipped models and verify read-only access from both DisVM execution modes.
@@ -67,6 +95,8 @@ def main():
         for i in range(257):
             (overflow / f"part{i:03d}.SMD").touch()
             os.utime(overflow / f"part{i:03d}.SMD", (1709210096, 1709210096))
+        overflow_rows = (f"part{i:03d}.SMD\tsmd\t0\t2024-02-29 12:34\n" for i in range(256, -1, -1))
+        (base / "expected" / "overflow").write_text("257\n" + "".join(overflow_rows), encoding="utf-8")
         (base / "limit.glb").write_bytes(b"\x00\xff\x80" * 262144)
         (base / "over.glb").write_bytes(b"x" * 786433)
         (base / "short.glb").write_bytes(b"\x00\xff")
@@ -102,6 +132,8 @@ def main():
                         "-o", module, source], check=True)
         for mode in ("--no-jit", "--jit"):
             subprocess.run([runtime, mode, module], cwd=base, check=True, timeout=620)
+        if sys.platform.startswith("linux") and Path("/proc/self/fd").is_dir():
+            notifications(base, options, runtime, root)
 
 if __name__ == "__main__":
     main()

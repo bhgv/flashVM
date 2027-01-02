@@ -91,6 +91,7 @@ static void sort_rows(FVM_FileWindow *panel)
     };
     qsort(panel->rows, panel->count, sizeof(FileRow), comparators[2U * panel->sort + panel->descending]);
     panel->first = 0;
+    panel->cursor = -1;
 }
 
 

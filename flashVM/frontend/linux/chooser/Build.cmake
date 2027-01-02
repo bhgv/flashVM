@@ -21,7 +21,7 @@ add_custom_command(OUTPUT "${chooser_dir}/file_window.inc" "${chooser_dir}/FileW
     --controls "${chooser_root}" --sdk "${chooser_sdk}"
   DEPENDS "${CMAKE_CURRENT_LIST_DIR}/build.py" "${CMAKE_CURRENT_LIST_DIR}/FileWindow.as"
     "${chooser_root}/FileRowView.as3" "${chooser_root}/FileScroll.as3"
-    "${chooser_root}/FileDialog.as3"
+    "${chooser_root}/FileDialog.as3" "${chooser_root}/FileTable.as3"
     "${chooser_sdk}/movie.py" "${chooser_compiler}" ${chooser_compiler_target} VERBATIM)
 add_custom_target(fvm_file_window DEPENDS "${chooser_dir}/file_window.inc" "${chooser_dir}/FileWindow.swf")
 add_dependencies(flashvm_player_host fvm_file_window)

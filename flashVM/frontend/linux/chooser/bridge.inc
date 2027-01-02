@@ -58,6 +58,27 @@ static void scroll_to(FVM_FileWindow *panel, long requested)
 }
 
 
+/* EN: Set the cursor to a checked snapshot index, reveal it and return its row.
+ * RU: Установить курсор на допустимую запись, показать и вернуть её. */
+static FileRow *select_row(FVM_FileWindow *panel, unsigned int index)
+{
+    FileRow *row = panel->rows + index;
+    panel->cursor = index;
+    strcpy(panel->path, panel->directory);
+    strcat(panel->path, row->name);
+    panel->edit_mask = 0;
+    if (index < panel->first)
+    {
+        scroll_to(panel, index);
+    }
+    else if (index - panel->first >= panel->page_rows)
+    {
+        scroll_to(panel, index - panel->page_rows + 1U);
+    }
+    return row;
+}
+
+
 /* EN: Switch address and mask editing, including UTF-8 scalar deletion.
  * RU: Редактировать адрес или маску, удаляя целый символ UTF-8. */
 static void edit_text(FVM_FileWindow *panel, const char *key, const char *value)
@@ -91,6 +112,7 @@ static void edit_text(FVM_FileWindow *panel, const char *key, const char *value)
         return;
     }
     unmark(panel);
+    panel->cursor = -1;
     if (panel->edit_mask)
     {
         reload_search(panel);
@@ -166,21 +188,54 @@ static int edit(FVM_FileWindow *panel, const char *key, const char *value)
         panel->page_rows = number == 0 ? PAGE_ROWS : number == 1 ? MAX_PAGE_ROWS : 24U;
         scroll_to(panel, panel->first);
     }
-    else if (!strcmp(key, "row") && valid_number && number >= 0 && number < (long)panel->page_rows)
+    else if (!strcmp(key, "cursor") && panel->count)
+    {
+        unsigned int prior = panel->first;
+        long index = panel->cursor < 0 ? (long)prior : panel->cursor;
+        if (!strcmp(value, "first"))
+        {
+            index = 0;
+        }
+        else if (!strcmp(value, "last"))
+        {
+            index = panel->count - 1U;
+        }
+        else if (valid_number && number >= -(long)MAX_ENTRIES && number <= MAX_ENTRIES && panel->cursor >= 0)
+        {
+            index += number;
+        }
+        select_row(panel, index < 0 ? 0U : index >= (long)panel->count ? panel->count - 1U : (unsigned int)index);
+        return prior == panel->first;
+    }
+    else if ((!strcmp(key, "row") || !strcmp(key, "openRow")) && valid_number &&
+        number >= 0 && number < (long)panel->page_rows)
     {
         i = panel->first + (unsigned int)number;
         if (i < panel->count)
         {
-            FileRow *row = panel->rows + i;
-            strcpy(panel->path, panel->directory);
-            strcat(panel->path, row->name);
-            panel->edit_mask = 0;
-            if (row->folder)
+            int current = panel->cursor == (long)i;
+            FileRow *row = select_row(panel, i);
+            if (!strcmp(key, "openRow"))
             {
-                navigate(panel);
+                if (!current)
+                {
+                    return 1;
+                }
+                if (row->folder)
+                {
+                    navigate(panel);
+                }
+                else
+                {
+                    if (panel->multiple && !row->marked)
+                    {
+                        mark(panel, row);
+                    }
+                    submit(panel);
+                }
                 return 0;
             }
-            if (panel->multiple)
+            if (panel->multiple && !row->folder)
             {
                 mark(panel, row);
                 if (!panel->marked)
@@ -248,13 +303,7 @@ static FVM_Result row_cell(FVM_FileWindow *panel, unsigned int index, const char
     const FileRow *row = panel->rows + (index < panel->count ? index : 0);
     if (!strcmp(name, "marked"))
     {
-        int selected = index < panel->count && row->marked;
-        if (index < panel->count && !panel->multiple && !row->folder)
-        {
-            size_t prefix = strlen(panel->directory);
-            selected = !strncmp(panel->path, panel->directory, prefix) &&
-                !strcmp(panel->path + prefix, row->name);
-        }
+        int selected = index < panel->count && (row->marked || (long)index == panel->cursor);
         fvm_value_boolean(out, selected);
         return FVM_OK;
     }

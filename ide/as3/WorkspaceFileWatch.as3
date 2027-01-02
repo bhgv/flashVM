@@ -1,0 +1,117 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Observe a single directory subscription through named StyxRPC records.
+ * RU: Получать события одной подписки каталога через именованные записи StyxRPC.
+ */
+package desktop {
+    public final class WorkspaceFileWatch {
+        private static var sequence:Number = 0; // EN/RU: Monotonic control token / номер команды.
+        private var token:String = "";     // EN/RU: Current subscription / текущая подписка.
+        private var folder:String = "";    // EN/RU: Watched VFS folder / каталог VFS.
+        private var lane:Number = 0;       // EN/RU: Dialog channel / канал диалога.
+        private var armedVersion:String = ""; // EN/RU: Once-only initial consistency check / проверка согласованности.
+        private var task:* = null;         // EN/RU: Blocked event receiver / получатель событий.
+        private var update:*;             // EN/RU: UI callback / обработчик интерфейса.
+
+
+        // EN: Callback receives (folder, changed), on the owner only.
+        // RU: Передать обработчику (каталог, изменён) в потоке владельца.
+        public function WorkspaceFileWatch(callback:*) {
+            this.update = callback;
+        }
+
+
+        // EN: Replace a subscription only when the directory changes.
+        // RU: Заменить подписку только при изменении каталога.
+        public function select(folder:String, lane:Number):void {
+            if (this.folder != folder) {
+                this.lane = lane;
+                this.folder = folder;
+                this.armedVersion = "";
+                this.send(folder);
+                this.listen();
+            }
+        }
+
+
+        // EN: Compare the revision captured at registration once. An initial
+        // read may finish before the subscription acknowledgement arrives.
+        // RU: Один раз сравнить версию при подписке. Первое чтение может
+        // закончиться до подтверждения регистрации.
+        public function changedAtArm(folder:String, version:String):Boolean {
+            if (this.folder != folder || version == "" || this.armedVersion == "") {
+                return false;
+            }
+            var changed:Boolean = version != this.armedVersion;
+            this.armedVersion = "";
+            return changed;
+        }
+
+
+        // EN: Cancel at the source. Its final acknowledgement releases the
+        // outstanding receiver even if no filesystem event ever occurs.
+        // RU: Отменить подписку у источника. Подтверждение разблокирует получателя,
+        // даже если каталог ни разу не изменится.
+        public function close():void {
+            if (this.folder != "") {
+                this.folder = "";
+                if (this.task != null) {
+                    this.send("");
+                }
+            }
+        }
+
+
+        // EN: Register an increasing token and send one copied control record.
+        // RU: Присвоить возрастающий номер и передать управляющую запись.
+        private function send(folder:String):void {
+            WorkspaceFileWatch.sequence = WorkspaceFileWatch.sequence+1;
+            var token:String = SourceExchange.word(WorkspaceFileWatch.sequence);
+            this.token = token;
+            WorkspaceFileJob.subscribe(this.lane,token+folder);
+        }
+
+
+        // EN: Sleep in a worker's blocking recv. Restart only on completion.
+        // RU: Ждать через блокирующий recv рабочего потока и продолжать по событию.
+        private function listen():void {
+            if (this.task != null) {
+                return;
+            }
+            var receive:* = this.received;
+            var task:* = WorkspaceFileJob.nextChange(this.lane);
+            this.task = task;
+            task.onDone(function(result:*):void { receive(task,result.value); });
+        }
+
+
+        // EN: Ignore obsolete generations. Acknowledge registration before
+        // starting a listing. Unsupported and closed watches remain idle.
+        // RU: Игнорировать старые поколения. Начать чтение после подтверждения.
+        // При отказе и закрытии новых ожиданий нет.
+        private function received(task:*, message:*):void {
+            if (this.task !== task) {
+                return;
+            }
+            this.task = null;
+            if (message == null || message == "") {
+                return;
+            }
+            if (message.substr(1,8) != this.token) {
+                this.listen();
+                return;
+            }
+            var kind:String = message.charAt(0);
+            if (kind == "X" || this.folder == "") {
+                return;
+            }
+            if (kind == "A") {
+                this.armedVersion = message.substr(9);
+            }
+            if (kind != "U") {
+                this.listen();
+            }
+            var callback:* = this.update;
+            callback(this.folder,kind == "C");
+        }
+    }
+}

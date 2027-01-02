@@ -20,7 +20,7 @@ ViewerBase64Bytes: con ((2147483647 - 6) / 4) * 3;
 viewerentry(entry: Sys->Dir): string
 {
     name := entry.name;
-    if (name == "" || name == "." || name == ".." || len array of byte name > 255) {
+    if (name == "" || name == "." || name == ".." || (len name > 63 && len array of byte name > 255)) {
         return "";
     }
     for (i := 0; i < len name; i++) {
@@ -47,7 +47,7 @@ include "desktop-file-page.b";
 # Смещение считает принятые записи, включая каталоги.
 viewerlist(sys: Sys, path: string, offset: int): string
 {
-    if (len path > 0 && path[0] == '@') {
+    if (len path > 0 && (path[0] == '@' || path[0] == '=')) {
         return viewerranked(sys, path, offset);
     }
     if (!chooserpath(path) || offset < 0 || offset > ViewerMaxOffset) {

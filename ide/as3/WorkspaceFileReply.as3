@@ -35,9 +35,9 @@ package desktop {
         // затем дать место единственной уже начатой передаче после проверки.
         public function cancel(mailbox:*):void {
             var token:* = this.cancelToken;
-            if (token != null && mailbox != null) {
+            if (token != null) {
                 token.send(true,1);
-                if (mailbox.pending() > 0) { mailbox.recv(1); }
+                if (mailbox != null && mailbox.pending() > 0) { mailbox.recv(1); }
                 this.cancelToken = null;
             }
         }
@@ -160,7 +160,7 @@ package desktop {
                 this.reset();
                 return "!";
             }
-            if (this.expected > 1 && !this.ready) {
+            if (model && this.expected > 1 && !this.ready) {
                 this.ready = true;
                 return null;
             }

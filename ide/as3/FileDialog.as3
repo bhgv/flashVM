@@ -17,14 +17,16 @@ package desktop {
     public final class FileDialog extends Sprite {
         public var address:*;            // EN/RU: Path editor / поле пути.
         public var filterBox:*;          // EN/RU: Live pattern / маска при наборе.
-        public var rows:* = [];          // EN/RU: Reusable cells / повторно используемые ячейки.
+        public var rows:*;               // EN/RU: Visible cells / видимые ячейки.
         public var actions:* = [];       // EN/RU: Command buttons / кнопки команд.
+        private var activeButtons:* = []; // EN/RU: Last button styles / показанные стили.
+        private var headings:*;          // EN/RU: Fixed column captions / заголовки колонок.
         private var labels:* = [];       // EN/RU: Button captions / подписи команд.
         private var keys:* = [];         // EN/RU: Command names / имена команд.
         private var host:*;              // EN/RU: Data provider / поставщик данных.
         private var note:*;              // EN/RU: Status or error / статус или ошибка.
         private var meter:*;             // EN/RU: Loading phase / фаза загрузки.
-        private var title:*;             // EN/RU: Operation / операция.
+        private var viewport:*;             // EN/RU: Visible list / видимый список.
         private var bar:*;               // EN/RU: Scroll gestures / жесты прокрутки.
         private var large:Boolean;       // EN/RU: Standalone size / отдельное окно.
         private var ru:Boolean;          // EN/RU: Locale / язык.
@@ -35,15 +37,10 @@ package desktop {
         private var cursor:Number = -1;   // EN/RU: History position / позиция в истории.
         private var seeking:Number = -1;  // EN/RU: Pending jump / запрошенный переход.
         private var updating:Boolean;    // EN/RU: Programmatic text / установка текста из кода.
-        private var widthList:Number;     // EN/RU: Table width / ширина таблицы.
-        private var start:Number;         // EN/RU: First row Y / начало списка.
-        private var line:Number;          // EN/RU: Row height / высота строки.
 
 
-        // EN: Compose one set of controls for owner. The 820x560 standalone
-        // host delegates editing to SDL. The 620x438 IDE uses TextField input.
-        // RU: Собрать общий набор элементов. Отдельное окно 820x560 получает
-        // текст от SDL, IDE 620x438 редактирует его через TextField.
+        // EN: Compose the controls; standalone text input comes from SDL.
+        // RU: Собрать элементы; отдельное окно получает ввод текста из SDL.
         public function FileDialog(owner:*, standalone:Boolean, russian:Boolean, action:String, caption:String, upload:Boolean = false) {
             super();
             this.host = owner;
@@ -53,17 +50,17 @@ package desktop {
             var h:Number = standalone ? 560 : 438;
             var y:Number = standalone ? 42 : 10;
             var ink:* = this.graphics;
-            this.widthList = w - 40;
-            this.start = standalone ? 176 : 114;
-            this.line = standalone ? 20 : 24;
+            var widthList:Number = w-40;
+            var start:Number = standalone ? 176 : 114;
+            this.headings = russian ? ["Имя","Тип","Байты","Изменён"] : ["Name","Type","Bytes","Modified"];
             ink.beginFill(0xeaf0f6);
             ink.drawRect(0,0,w,h);
             ink.endFill();
             ink.beginFill(0xb9c9d8);
-            ink.drawRect(11,this.start-28,w-22,standalone ? 330 : 270);
+            ink.drawRect(11,start-28,w-22,standalone ? 330 : 270);
             ink.endFill();
             ink.beginFill(0xffffff);
-            ink.drawRect(12,this.start,w-24,standalone ? 300 : 240);
+            ink.drawRect(12,start,w-24,standalone ? 300 : 240);
             ink.endFill();
             if (standalone) {
                 this.text(this,caption,12,8,w-24,0x183955,14);
@@ -86,22 +83,21 @@ package desktop {
             this.button("details",russian ? "Таблица" : "Details",standalone ? w-277 : w-229,y,standalone ? 87 : 72);
             this.button("compact",russian ? "Колонки" : "Columns",standalone ? w-190 : w-157,y,standalone ? 90 : 74);
             this.button("icons",russian ? "Значки" : "Icons",standalone ? w-100 : w-83,y,standalone ? 88 : 71);
-            this.button("name","",12,this.start-27,this.widthList-332);
-            this.button("type","",w-360,this.start-27,79);
-            this.button("size","",w-281,this.start-27,111);
-            this.button("date","",w-170,this.start-27,142);
-            var list:* = this.rows;
-            var row:* = null;
-            for (var i:Number = 0; i < (standalone ? 30 : 20); i = i + 1) {
-                row = new FileRowView();
-                row.addEventListener("click",this.selectRow);
-                list.push(row);
-                this.addChild(row);
+            this.button("name","",12,start-27,widthList-332);
+            this.button("type","",w-360,start-27,79);
+            this.button("size","",w-281,start-27,111);
+            this.button("date","",w-170,start-27,142);
+            var viewport:* = new FileTable(standalone,start,widthList,this.selectRow);
+            this.viewport = viewport;
+            this.rows = viewport.rows;
+            this.addChild(viewport);
+            if (!standalone) {
+                this.addEventListener("keyDown",this.key);
             }
             var scroll:* = new FileScroll(this,standalone ? 300 : 240,!standalone);
             this.bar = scroll;
             scroll.x = w - 28;
-            scroll.y = this.start;
+            scroll.y = start;
             this.addChild(scroll);
             this.note = this.text(this,"",12,h-77,w-24,0x324f6b,12);
             var meter:* = new Sprite();
@@ -113,7 +109,7 @@ package desktop {
             this.addChild(meter);
             this.button("precision",russian ? "Дата и время" : "Date and time",12,h-40,126);
             this.button("unfilter",russian ? "Все файлы" : "All files",145,h-40,106);
-            this.title = this.text(this,standalone ? "" : caption,258,h-36,w-490,0x38536a,11);
+            this.text(this,standalone ? "" : caption,258,h-36,w-490,0x38536a,11);
             this.button("cancel",russian ? "Отмена" : "Cancel",w-224,h-40,94);
             this.button("accept",action,w-123,h-40,111);
             this.button("back","←",12,toolbar,32);
@@ -156,7 +152,6 @@ package desktop {
                 field.selectable = true;
                 field.maxChars = mask ? 128 : 256;
                 field.addEventListener("change",this.changed);
-                field.addEventListener("keyDown",this.key);
             }
             field.addEventListener("click",this.focusField);
             return field;
@@ -185,6 +180,11 @@ package desktop {
         // EN: Paint one button and a clear selected state.
         // RU: Нарисовать кнопку и видимое состояние выбора.
         private function highlight(index:Number, active:Boolean):void {
+            var painted:* = this.activeButtons;
+            if (painted[index] === active) {
+                return;
+            }
+            painted[index] = active;
             var actions:* = this.actions;
             var labels:* = this.labels;
             var label:* = labels[index];
@@ -231,12 +231,14 @@ package desktop {
                 }
                 this.seeking = -1;
             }
-            back.alpha = this.cursor > 0 && this.seeking < 0 ? 1 : 0.45;
-            forward.alpha = this.cursor+1 < trail.length && this.seeking < 0 ? 1 : 0.45;
+            var before:Number = this.cursor > 0 && this.seeking < 0 ? 1 : 0.45;
+            var after:Number = this.cursor+1 < trail.length && this.seeking < 0 ? 1 : 0.45;
+            if (back.alpha != before) { back.alpha = before; }
+            if (forward.alpha != after) { forward.alpha = after; }
         }
 
 
-        // EN: Update the status and meter alone; do not rebuild the file table.
+        // EN: Update the status and meter alone; do not rebuild the file viewport.
         // Negative means indeterminate (no invented numerical progress).
         // RU: Обновить лишь индикатор и статус, не всю таблицу.
         // Отрицательное значение означает неизвестный ход, без выдуманного процента.
@@ -247,7 +249,7 @@ package desktop {
                 return;
             }
             note.text = phase;
-            var w:Number = this.widthList+16;
+            var w:Number = this.large ? 796 : 596;
             var ink:* = meter.graphics;
             meter.visible = true;
             ink.clear();
@@ -277,16 +279,8 @@ package desktop {
             var note:* = this.note;
             var labels:* = this.labels;
             var label:* = null;
-            var list:* = this.rows;
-            var entries:* = data[4];
-            var scroll:* = this.bar;
-            var row:* = null;
-            var headings:* = this.ru ? ["Имя","Тип","Байты","Изменён"] : ["Name","Type","Bytes","Modified"];
+            var headings:* = this.headings;
             var selected:Number = Math.floor(data[5]/2);
-            var columns:Number = this.mode == 2 ? (this.large ? 6 : 5) : this.mode == 1 ? 2 : 1;
-            var lines:Number = this.mode == 2 ? (this.large ? 4 : 3) : (this.large ? 15 : 10);
-            var h:Number = this.mode == 2 ? (this.large ? 75 : 80) : this.line;
-            var w:Number = this.widthList / columns;
             if (path == null) {
                 note.height = 390;
                 note.multiline = true;
@@ -306,35 +300,42 @@ package desktop {
             this.updating = false;
             var meter:* = this.meter;
             if (meter == null || !meter.visible || data[7] != (this.ru ? "Чтение модели…" : "Reading model…")) {
-                note.text = data[7];
-                if (meter != null) {
+                if (note.text != data[7]) {
+                    note.text = data[7];
+                }
+                if (meter != null && meter.visible) {
                     meter.visible = false;
                 }
             }
-            mask.borderColor = data[8] ? 0x2269ae : 0xa2b9cb;
-            path.borderColor = data[8] ? 0xa2b9cb : 0x2269ae;
+            var maskColor:Number = data[8] ? 0x2269ae : 0xa2b9cb;
+            var pathColor:Number = data[8] ? 0xa2b9cb : 0x2269ae;
+            if (mask.borderColor != maskColor) { mask.borderColor = maskColor; }
+            if (path.borderColor != pathColor) { path.borderColor = pathColor; }
             this.highlight(3,data[6]);
             this.highlight(11,this.full);
             this.highlight(12,data[1] == "");
+            var title:String = "";
             for (var i:Number = 0; i < 4; i = i + 1) {
                 label = labels[7+i];
-                label.text = headings[i] + (i == selected ? (data[5]%2 == 0 ? " ↑" : " ↓") : "");
+                title = headings[i] + (i == selected ? (data[5]%2 == 0 ? " ↑" : " ↓") : "");
+                if (label.text != title) { label.text = title; }
                 this.highlight(7+i,i == selected);
                 if (i < 3) {
                     this.highlight(4+i,i == this.mode);
                 }
             }
-            for (i = 0; i < list.length; i = i + 1) {
-                row = list[i];
-                if (i < entries.length && i < columns*lines && entries[i][0] != "") {
-                    row.x = 12 + w * (this.mode == 1 ? Math.floor(i/lines) : i%columns);
-                    row.y = this.start + h * (this.mode == 1 ? i%lines : Math.floor(i/columns));
-                    row.show(entries[i],this.mode,w,h,i%2 == 1,this.full);
-                } else {
-                    row.visible = false;
-                }
-            }
-            scroll.update(data[3],data[2],columns*lines);
+            this.refreshRows(data);
+        }
+
+
+        // EN: Update the local viewport and thumb without touching the toolbar.
+        // RU: Обновить локальный список и бегунок, сохранив панель команд.
+        private function refreshRows(data:*):void {
+            var viewport:* = this.viewport;
+            var scroll:* = this.bar;
+            var mode:Number = this.mode;
+            viewport.update(data[4],data[3],mode,this.full);
+            scroll.update(data[3],data[2],viewport.columns(mode)*viewport.lines(mode));
         }
 
 
@@ -342,7 +343,9 @@ package desktop {
         // RU: Объединить жесты SDL и SWF, сохранять неполную строку движения.
         public function command(key:String, value:String):void {
             var owner:* = this.host;
-            var step:Number = this.mode == 2 ? (this.large ? 75 : 80) : this.line;
+            var viewport:* = this.viewport;
+            var repaint:* = this.large ? null : owner.repaint;
+            var step:Number = viewport == null ? 0 : viewport.heightFor(this.mode);
             var delta:Number = 0;
             var trail:* = this.history;
             if (key == "back" || key == "forward") {
@@ -367,6 +370,10 @@ package desktop {
             if (key == "scroll" && this.mode == 2) {
                 value = String(Number(value)*(this.large ? 6 : 5));
             }
+            if (key == "cursorKey") {
+                value = viewport.keyMove(this.mode,Number(value));
+                key = "cursor";
+            }
             if (key == "layout") {
                 this.mode = Number(value);
                 this.pan = 0;
@@ -377,10 +384,17 @@ package desktop {
                     owner.edit("dateFormat",this.full ? "full" : "short");
                 }
             } else {
-                owner.edit(key,value);
+                if (owner.edit(key,value) === false) {
+                    return;
+                }
             }
             if (this.visible && key != "cancel") {
-                this.refresh();
+                if (key == "scroll" || key == "position") {
+                    this.refreshRows(owner.snapshot());
+                    if (repaint != null) { repaint(); }
+                } else {
+                    this.refresh();
+                }
             }
         }
 
@@ -405,8 +419,12 @@ package desktop {
         // EN: Send the visible index, never a shortened display string.
         // RU: Передать индекс строки, не сокращённую подпись.
         private function selectRow(event:*):void {
-            var list:* = this.rows;
-            this.command("row",String(list.indexOf(event.currentTarget)));
+            var target:* = event.currentTarget;
+            var screen:* = this.stage;
+            if (screen != null && !this.large) {
+                screen.focus = this;
+            }
+            this.command(event.type == "doubleClick" ? "openRow" : "row",String(target.index));
             event.stopPropagation();
         }
 
@@ -428,39 +446,42 @@ package desktop {
         }
 
 
-        // EN: Enter applies a path or a filter. Escape cancels the caller's request.
-        // RU: Enter применяет путь или маску. Escape отменяет запрос владельца.
+        // EN: Preserve text editing in address/mask fields. On the list,
+        // arrows follow the active layout and Enter activates the selected path.
+        // RU: Сохранить редактирование пути и маски. В списке стрелки следуют
+        // раскладке, а Enter открывает выбранный путь.
         private function key(event:*):void {
+            var item:* = event.target;
             var screen:* = this.stage;
             var target:* = null;
             var code:Number = event.keyCode;
-            var mask:Boolean = event.currentTarget == this.filterBox;
+            var mask:Boolean = item == this.filterBox;
+            var editing:Boolean = mask || item == this.address;
             if (event.altKey && (code == 37 || code == 39 || code == 38)) {
                 this.command(code == 38 ? "parent" : code == 37 ? "back" : "forward","");
-                event.preventDefault();
-                event.stopPropagation();
             } else if (event.ctrlKey && code >= 49 && code <= 51) {
                 this.command("layout",String(code-49));
-                event.preventDefault();
-                event.stopPropagation();
             } else if (code == 9 || (event.ctrlKey && (code == 70 || code == 76))) {
-                mask = code == 9 ? !mask : code == 70;
-                target = mask ? this.filterBox : this.address;
+                if (code == 9) {
+                    target = event.shiftKey ? (mask ? this.address : editing ? this : this.filterBox) :
+                        (mask ? this : editing ? this.filterBox : this.address);
+                } else {
+                    target = code == 70 ? this.filterBox : this.address;
+                }
                 screen.focus = target;
-                target.setSelection(0,target.text.length);
-                this.command("focus",mask ? "mask" : "address");
-                event.preventDefault();
-                event.stopPropagation();
-            } else if (code == 33 || code == 34) {
-                this.command("scroll",String((code == 33 ? -1 : 1)*(this.mode == 2 ? 3 : this.mode == 1 ? 20 : 10)));
-                event.preventDefault();
-                event.stopPropagation();
+                if (target != this) {
+                    target.setSelection(0,target.text.length);
+                }
+                this.command("focus",target == this.filterBox ? "mask" : "address");
             } else if (code == 13 || code == 27) {
-                this.command(event.keyCode == 27 ? "cancel" : event.currentTarget == this.filterBox ? "pattern" : "accept",
-                    event.currentTarget.text);
-                event.preventDefault();
-                event.stopPropagation();
+                this.command(code == 27 ? "cancel" : mask ? "pattern" : "accept",mask ? item.text : "");
+            } else if (!editing && code >= 33 && code <= 40) {
+                this.command("cursorKey",String(code));
+            } else {
+                return;
             }
+            event.preventDefault();
+            event.stopPropagation();
         }
 
 
@@ -468,7 +489,7 @@ package desktop {
         public function release():void {
             var scroll:* = this.bar;
             var screen:* = this.stage;
-            if (screen != null && (screen.focus == this.address || screen.focus == this.filterBox)) {
+            if (screen != null && (screen.focus == this || screen.focus == this.address || screen.focus == this.filterBox)) {
                 screen.focus = null;
             }
             if (scroll != null) {

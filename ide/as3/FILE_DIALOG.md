@@ -1,5 +1,13 @@
 # Shared file dialog
 
+The dialog receives one complete sorted directory on a background worker. The wheel, thumb and cursor operate on that snapshot. Rows that remain visible keep their sprites as they scroll. The toolbar retains its existing paint.
+
+DisVM registers [Dirnotify](../../disVM/runtime/DIRNOTIFY.md) for a supported directory and delivers an invalidation on StyxRPC. Changing or closing the folder cancels the subscription. A worker validates the next listing and the interface keeps the current one available until the result is ready. Generation checks discard late results. Providers without notifications still support explicit navigation and mask changes. Linux notifications cover immediate entries. Run the search again to refresh deeper recursive matches.
+
+**0.3143 · Directory scrolling.** The paired SDL player opened 87 model files. Each series moved Columns between the two ends of the list 48 times. The probe measured elapsed time from SDL input enqueue to the expected pixels. The JIT median decreased from 789.955 to 50.340 ms and p95 from 1940.377 to 143.622 ms. The old player displayed a blank list on all 48 moves. The new player kept rows visible on all 48, with a 84.431 ms interpreter median. Each move in the two new runs used the viewer's independent pane. The paired test also observed an externally created file and exited with the chooser open.
+
+A separately instrumented open spent 2 ms reading VFS directory batches, 212 ms preparing and filtering records, 102 ms in the remaining service work including ordering, and 12 ms sending the completed reply. This trace preceded the simple extension mask fast path. First open and refresh after an event include request startup and presentation.
+
 **0.3142 · Static CAD/large SMD replacement.** [The paired probe](../tests/check_viewer_static.py) alternates two different files in one live viewer and requires a full GC pair and an actual changed viewport for every load. Linux x64, CPU window path, four consecutive loads per mode: flange/woman-high/flange/woman-high. JIT load milliseconds: 7074 / 24423 / 8414 / 18009. Interpreter: 5487 / 22314 / 11337 / 17616. After the final full pass for each load, both modes report live object counts 14213 / 9771 / 14217 / 9771 and string bytes 288374 / 27727843 / 288375 / 27727843. These are observed GC string figures, not total process or GPU memory. Use `--model ide/as3/models/cad-flange.obj --alternate generated/woman-high.smd --rounds 4` with the normal GC-linked SDL probe.
 
 **0.3137 · Clip+ and full GC.** Add [the optional C99 wrapper](../tests/paired-sdl-as3-viewer-gc.c) to the paired SDL player test, compile with `-IflashVM/include` from the repository root and add `-Wl,--wrap=fvm_gc_collect` alongside the existing SDL_RenderPresent wrapper on GNU-compatible linkers. Leave this object out of production players.
@@ -50,11 +58,11 @@ Press **Ctrl+O** to open or **Ctrl+Shift+S** to save under a different name. In 
 
 ## Selecting a file
 
-1. Click a folder or type an absolute directory and press **Go**. **Up** opens the parent and **Root** returns to the VFS root.
+1. Double-click a folder or type an absolute directory and press **Go**. **Up** opens the parent and **Root** returns to the VFS root.
 2. Type a mask to update the results as you type. **Subfolders** extends the search down the tree. **All files** resets user filtering and recursion. The caller still enforces its format checks.
 3. Choose **Details**, **Columns** or **Icons**. Click a heading to sort all matches by name, type, byte count or modification time. Click again to reverse. Directories stay first. Toggle **Date and time** to show just the date. IDE dates are UTC. The Linux player uses local time.
-4. Scroll with the wheel, thumb, middle mouse drag, two fingers or Page Up / Page Down. In the IDE **Ctrl+L** and **Ctrl+F** select the address and mask text. **Tab** switches fields.
-5. Click an entry to see its complete path even when its label is shortened. Confirm the operation. For a new file, type the full path. **Esc** cancels.
+4. Scroll with the wheel, thumb, middle mouse drag, two fingers or Page Up / Page Down. In the IDE **Ctrl+L** and **Ctrl+F** select the address and mask text. **Tab** cycles the list, address and mask. **Shift+Tab** reverses the order.
+5. Single-click a file or folder to place the cursor there. Arrow keys move the cursor in the current layout. Home and End take it to either end. Page Up and Page Down move by a page. Enter or double-click activates the entry. For a new file, type the full path. **Esc** cancels.
 
 | IDE example | Matches |
 | --- | --- |
@@ -69,11 +77,11 @@ Masks match the whole name, folding ASCII and Russian letters. A leading `**/` e
 
 ## Reusing the control
 
-[WorkspaceFiles](WorkspaceFiles.as3) sends [read requests](WorkspaceFileJob.as3) over [dedicated DisVM ports](../dis/app/desktop-text.b). The viewer uses `/ide-files-0` and `/ide-files-1`, the editor uses numbers 2 and 3. The [service](../dis/app/desktop-file-page.b) sorts records and reports the match count. During search a visible folder click takes precedence over scrolling and layout changes. Each dialog keeps one active and one latest queued request. One obsolete reply can finish on the other port. Closing discards late results and stops polling after repaint. An existing VFS scan may still finish. The [SDL test](../tests/paired-sdl-as3-file-dialog.c) covers search, navigation, cancellation and reopening. Editor operations keep the original ticket and receive the exact path. The viewer requests a copied model at that path. The root listing omits IDE endpoints and service mounts. A mount path can still be entered directly.
+[WorkspaceFiles](WorkspaceFiles.as3) sends [read requests](WorkspaceFileJob.as3) over [dedicated DisVM ports](../dis/app/desktop-text.b). The viewer uses `/ide-files-0` and `/ide-files-1`, the editor uses numbers 2 and 3. The [service](../dis/app/desktop-file-page.b) sorts records and reports the match count. During search opening a visible folder takes precedence over scrolling and layout changes. Each dialog keeps one active and one latest queued request. One obsolete reply can finish on the other port. Closing cancels the subscription and discards late results. An existing VFS scan may finish on the worker. The [SDL test](../tests/paired-sdl-as3-file-dialog.c) covers search, navigation, cancellation and reopening. Editor operations keep the original ticket and receive the exact path. The viewer requests a copied model at that path. The root listing omits IDE endpoints and service mounts. A mount path can still be entered directly.
 
 The [Linux adapter](../../flashVM/frontend/linux/chooser/FileWindow.as) forwards commands to the private host. New callers provide a snapshot through `snapshot()` and an `edit(key,value)` handler. The layout, [rows](FileRowView.as3) and [scrolling](FileScroll.as3) are shared. The separate IDE presentation explicitly started with `--as2` still uses its legacy AVM1 code.
 
-Rebuild and install `desktop-ide.dis` and `desktop-view-as3.swf` together. The AS3 installer names this movie `desktop-view.swf`. The Linux player embeds its movie during the build.
+Rebuild and install DisVM, `desktop-ide.dis` and `desktop-view-as3.swf` together. The AS3 installer names this movie `desktop-view.swf`. The Linux player embeds its movie during the build.
 
 ## Verification
 

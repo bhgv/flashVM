@@ -181,6 +181,7 @@ DesktopState: adt
     snapshotmode: string;                               # Paired or native pane snapshot format / Формат снимка окна для парного или локального режима.
     textjobs: chan of ref PairedText;                   # Text actor mailbox / Очередь сообщений текстового процесса.
     textpid: int;                                       # Text actor PID / PID текстового процесса.
+    filewatchstops: array of chan of int;                 # Stop and acknowledge watchers / остановка подписок.
     analysispids: array of int;                         # Analysis and file readers / анализ и чтение каталогов.
     actionsPid: int;                                    # Frame compiler actor PID / PID процесса компиляции кадров.
     debugStatePid: int;                        # State file owner / Владелец файла состояния.

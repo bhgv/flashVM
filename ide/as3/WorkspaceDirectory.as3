@@ -1,0 +1,195 @@
+/* Copyright (c) 2027 bhgv
+ * EN: Own the confirmed local directory and lazily materialize visible rows.
+ * RU: Хранить подтверждённый каталог и разбирать только видимые строки.
+ */
+package desktop {
+    public final class WorkspaceDirectory {
+        public var version:String = "";  // EN/RU: Snapshot revision hint / версия снимка.
+        public var first:Number = 0;     // EN/RU: First visible row / начало списка.
+        public var length:Number = 0;    // EN/RU: Confirmed entry count / число записей.
+        private var entries:* = [];     // EN/RU: Exact wire lines / исходные строки.
+        private var cells:* = [];       // EN/RU: Parsed/previewed visible rows / разобранные строки.
+        private var last:String = "";   // EN/RU: Confirmed listing for exact comparison / прежний список.
+        private var folderLabel:String;  // EN/RU: Localized folder type / подпись папки.
+
+
+        // EN: Start without a confirmed snapshot in the requested language.
+        // RU: Начать без снимка, сохранить подпись для нужного языка.
+        public function WorkspaceDirectory(russian:Boolean) {
+            this.folderLabel = russian ? "Папка" : "Folder";
+        }
+
+
+        // EN: Clamp first to the current viewport without issuing a request.
+        // RU: Ограничить начало текущим списком без обращения к VFS.
+        public function position(index:Number,page:Number):Boolean {
+            var next:Number = Math.max(0,Math.min(index,this.length-page));
+            if (next == this.first) {
+                return false;
+            }
+            this.first = next;
+            return true;
+        }
+
+
+        // EN: Reveal a checked cursor within the local viewport.
+        // RU: Показать допустимую позицию курсора в локальном списке.
+        public function reveal(index:Number,page:Number):void {
+            if (index < this.first || index >= this.first+page) {
+                this.position(index < this.first ? index : index-page+1,page);
+            }
+        }
+
+
+        // EN: Return only visible values and a cheap count or selection notice.
+        // RU: Вернуть только видимые строки и статус счётчика или выделения.
+        public function window(page:Number, cursor:Number, notice:String, russian:Boolean, shortDate:Boolean):* {
+            var entries:* = [];
+            var row:* = null;
+            if (notice == "" || cursor >= 0 && notice == (russian ? "Чтение каталога…" : "Reading folder…")) {
+                notice = this.length == 0 ? (russian ? "Нет совпадений" : "No matches") :
+                    (russian ? "Записей " : "Entries ") + this.length + "   ·   UTC";
+                if (cursor >= 0) {
+                    row = this.at(cursor);
+                    notice = row[4] ? row[0] : row[2] + (russian ? " байт   ·   " : " bytes   ·   ") +
+                        (shortDate ? row[3].substr(0,10) : row[3]) + " UTC   ·   " + row[0];
+                }
+            }
+            for (var i:Number = this.first; i < this.length && entries.length < page; i = i+1) {
+                row = this.at(i);
+                row[5] = i == cursor;
+                entries.push(row);
+            }
+            return [entries,notice];
+        }
+
+
+        // EN: Pick the mask and translated captions for the caller's operation.
+        // RU: Выбрать маску и переведённые подписи операции вызывающего кода.
+        public static function prompt(mode:Number, motion:Boolean, russian:Boolean):* {
+            var pattern:String = motion ? "*.{smd,bvh,bhv,md5anim,iqe,x,glb,gltf,amc,bip}" :
+                mode == 0 ? "*.{obj,stl,smd,glb,gltf,ply}" : mode == 18 ? "*.{png,jpg,jpeg,gif}" :
+                mode == 16 || mode == 17 ? "*.{as,as2}" : mode == 8 ? "*.swf" : "";
+            var action:String = mode == 2 || mode == 17 ? (russian ? "Сохранить" : "Save") :
+                mode == 8 ? (russian ? "Экспорт" : "Export") : mode == 18 ? (russian ? "Импорт" : "Import") :
+                (russian ? "Открыть" : "Open");
+            var caption:String = motion ? (russian ? "Анимации" : "Motions") :
+                mode == 0 ? (russian ? "3D-модели" : "3D models") :
+                mode == 18 ? (russian ? "Изображения" : "Images") : mode == 8 ? "SWF" :
+                mode == 16 || mode == 17 ? "AS2" : (russian ? "Файлы" : "Files");
+            return [pattern,action,caption];
+        }
+
+
+        // EN: Accept a checked worker reply. Return -1 for failure, 0 for
+        // unchanged metadata and 1 for a replaced snapshot.
+        // RU: Принять ответ рабочего потока. Вернуть -1 при ошибке, 0 для
+        // прежней выдачи и 1 при замене снимка.
+        public function install(reply:*, watching:Boolean):Number {
+            if (reply == null) {
+                return -1;
+            }
+            var end:Number = reply.indexOf("\n");
+            this.version = reply.substr(0,end);
+            var list:String = reply.substr(end+1);
+            if (watching && list == this.last) {
+                return 0;
+            }
+            var lines:* = list.split("\n");
+            this.last = list;
+            this.entries = lines;
+            this.cells = [];
+            this.length = lines.length-2;
+            return 1;
+        }
+
+
+        // EN: Decode the visible record on first use and retain it for thumbnails.
+        // RU: Разобрать видимую запись при первом показе и хранить для миниатюры.
+        public function at(index:Number):* {
+            var cells:* = this.cells;
+            var entries:* = this.entries;
+            var row:* = cells[index];
+            if (row == null) {
+                row = entries[index+1].split("\t");
+                var name:* = row[0];
+                row.push(name.charAt(name.length-1) == "/");
+                if (row[4]) {
+                    row[1] = this.folderLabel;
+                }
+                row.push(false);
+                cells[index] = row;
+            }
+            return row;
+        }
+
+
+        // EN: Relocate a viewport anchor or cursor by its exact name after a refresh.
+        // RU: Найти прежнюю верхнюю запись или курсор по точному имени после обновления.
+        public function find(name:String):Number {
+            var entries:* = this.entries;
+            var prefix:String = name+"\t";
+            var i:Number = 0;
+            if (name != "") {
+                for (; i < this.length; i = i+1) {
+                    if (entries[i+1].indexOf(prefix) == 0) {
+                        return i;
+                    }
+                }
+            }
+            return -1;
+        }
+
+
+        // EN: Resolve an exact typed path into a file, folder or path mask.
+        // RU: Разобрать введённый путь как имя файла, папку или маску.
+        public static function target(path:String, selected:String, navigate:Boolean):* {
+            if (path.length < 1 || path.length > 256 || path.charAt(0) != "/") {
+                return [0];
+            }
+            var sep:Number = 0;
+            var mark:String = "";
+            var mask:String = "";
+            var recursive:Boolean = false;
+            var i:Number = 1;
+            if (path != selected) {
+                for (; i < path.length; i = i+1) {
+                    mark = path.charAt(i);
+                    if (mark == "/") {
+                        sep = i;
+                    } else if (mark == "*" || mark == "?" || mark == "[" || mark == "{") {
+                        mask = path.substr(sep+1);
+                        recursive = mask.substr(0,3) == "**/";
+                        mask = recursive ? mask.substr(3) : mask;
+                        return mask.length > 128 ? [1] : [2,sep == 0 ? "/" : path.substr(0,sep),mask,recursive];
+                    }
+                }
+            }
+            var end:Number = path.length-1;
+            return path.charAt(end) == "/" ? [3,end == 0 ? "/" : path.substr(0,end)] :
+                [navigate ? 3 : 4,path];
+        }
+
+
+        // EN: Check the entire counted service reply once on the directory
+        // worker. The UI can then decode only entries that it actually shows.
+        // RU: Один раз проверить ответ целиком в рабочем потоке. Интерфейс
+        // разбирает только те записи, которые действительно показывает.
+        public static function checked(data:String):* {
+            var lines:* = data.split("\n");
+            var count:Number = Number(lines[1]);
+            var row:* = null;
+            if (lines.length < 3 || lines[0] == "" || lines[lines.length-1] != "" ||
+                !(count >= 0 && count <= 65536 && Math.floor(count) == count) || lines.length != count+3) {
+                return null;
+            }
+            for (var i:Number = 2; i <= count+1; i = i+1) {
+                row = lines[i].split("\t");
+                if (row.length != 4 || row[0].length == 0) {
+                    return null;
+                }
+            }
+            return data;
+        }
+    }
+}
