@@ -241,7 +241,7 @@ FVM_Result cubic_curve_to(FVM_Context *c, FVM_Object *o, unsigned int n, const F
 void clear_drawing(FVM_Object *data, FVM_Object *paths)
 {
     /* Computation / Вычисление и обновление состояния. */
-    paths->indexed.clear();
+    fvm_gc_clear_owned_table(paths->owner, paths->indexed);
     data->properties.set("active", object(0));
     data->properties.set("cx", number(0));
     data->properties.set("cy", number(0));

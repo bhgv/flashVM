@@ -2,6 +2,7 @@
  * [GC:] EN: Initialize the native Array base and identify the authored slots.
  * RU: Инициализировать нативную базу Array и определять авторские поля.
  */
+#include "../gc/common/bulk_property_loss.hpp"
 #include "array_instance.hpp"
 #include "activation.hpp"
 #include "abc_ids.h"
@@ -168,7 +169,7 @@ FVM_Result initialize_array_base(Script &script, FVM_Object &array, size_t count
     result = packed_array(script.context, script.work, count, args, staged);
     if (result == FVM_OK)
     {
-        array.indexed.swap(staged.object->indexed);
+        fvm_gc_swap_owned_table(script.context, array.indexed, staged.object->indexed);
         fvm_value_number(&array.resource_result, length);
     }
     return result;

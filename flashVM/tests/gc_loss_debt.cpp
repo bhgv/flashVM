@@ -4,6 +4,7 @@
  */
 #include "../src/core/runtime.hpp"
 #include "../src/gc/background/accept.hpp"
+#include "../src/gc/common/bulk_property_loss.hpp"
 #include "../src/gc/background/work.hpp"
 #include "flashvm/gc.h"
 #include "flashvm/property.h"
@@ -21,6 +22,83 @@ static FVM_Object *object(FVM_Context *context)
     return out;
 }
 
+/* [GC:] EN: Retire a live map with a mixture of managed objects, traced
+ * text, borrowed strings and unchanged numeric slots. Replacement does not
+ * charge unchanged edges or another view of the same allocation. Check
+ * eventual worker reclamation after the last roots disappear.
+ * RU: Снять живую таблицу со смесью объектов, собираемого текста,
+ * заимствованных строк и чисел. Не учитывать сохранённые ссылки или другой
+ * срез того же буфера. Проверить освобождение после снятия корней. */
+static void bulk_tables(FVM_Runtime *runtime)
+{
+    FVM_Context *context = 0;
+    CHECK(fvm_context_create(runtime, &context) == FVM_OK);
+    CHECK(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
+    CHECK(fvm_gc_string_mode(context, FVM_GC_STRINGS_TRACED) == FVM_OK);
+    FVM_Object *parent = object(context);
+    CHECK(fvm_gc_pin(context, parent) == FVM_OK);
+    FVM_Value lost, same, text, view, scalar, foreign;
+    fvm_value_undefined(&lost);
+    fvm_value_undefined(&same);
+    lost.type = FVM_VALUE_OBJECT;
+    lost.object = object(context);
+    same.type = FVM_VALUE_OBJECT;
+    same.object = object(context);
+    const unsigned short units[] = {'a', 0, 'b'};
+    CHECK(fvm_value_string_utf16(context, units, 3, &text) == FVM_OK);
+    CHECK(fvm_value_string_bytes(&view, text.string + 1, 2) == FVM_OK);
+    CHECK(fvm_value_string(&foreign, "borrowed") == FVM_OK);
+    fvm_value_number(&scalar, 7);
+    parent->properties.set("lost", lost);
+    parent->properties.set("same", same);
+    parent->properties.set("text", text);
+    parent->properties.set("scalar", scalar);
+    parent->properties.set("foreign", foreign);
+    parent->indexed.set(1, same);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    const size_t initial = context->objects.size();
+    CHECK(fvm_gc_owned_text(context, text) == text.string);
+    FVM_GCPropertyValues<fvm_detail::string>::Map replacement;
+    replacement["same"] = same;
+    replacement["text"] = view;
+    replacement["scalar"] = scalar;
+    fvm_gc_swap_owned_table(context, parent->properties, replacement);
+    replacement.clear();
+    CHECK(context->gc_background.loss_debt == 1 && context->gc_allocations == 0);
+    FVM_GCPropertyValues<unsigned long> staged;
+    staged.set(1, same);
+    fvm_gc_swap_owned_table(context, parent->indexed, staged);
+    staged.clear();
+    CHECK(context->gc_background.loss_debt == 1);
+    fvm_gc_clear_owned_table(context, parent->properties);
+    CHECK(context->gc_background.loss_debt == 3 && parent->properties.empty());
+    fvm_gc_clear_owned_table(context, parent->properties);
+    fvm_gc_clear_owned_table(context, parent->indexed);
+    CHECK(context->gc_background.loss_debt == 4 && parent->indexed.empty());
+    CHECK(context->gc_allocations == 0 && fvm_gc_background_idle(context));
+    CHECK(fvm_gc_mode(context, 100) == FVM_OK);
+    FVM_GCBackgroundStats before, after;
+    fvm_gc_background_stats(context, &before);
+    for (unsigned int turn = 0; turn < 3000 && !fvm_gc_background_idle(context); ++turn)
+    {
+        CHECK(fvm_gc_background_step(context, 0) == FVM_OK);
+        fvm_port_thread_sleep_us(1000);
+    }
+    fvm_gc_background_stats(context, &after);
+    CHECK(fvm_gc_background_idle(context) && context->gc_background.loss_debt == 0);
+    CHECK(after.submitted == before.submitted + 1 && after.completed == before.completed + 1);
+    CHECK(context->objects.size() + 2 == initial && !fvm_gc_owned_text(context, text));
+    for (unsigned int i = 0; i < 256; ++i)
+    {
+        CHECK(fvm_gc_background_step(context, 0) == FVM_OK);
+    }
+    fvm_gc_background_stats(context, &before);
+    CHECK(before.submitted == after.submitted && before.completed == after.completed);
+    fvm_context_destroy(context);
+    puts("PASS bulk ownership loss, no clean-turn scan");
+}
+
+
 /* EN: Root children in own named entries and drop them without allocating.
  * RU: Удержать детей в свойствах и снять ссылки без новых выделений. */
 int main()
@@ -29,6 +107,7 @@ int main()
     FVM_Runtime *runtime = 0;
     FVM_Context *context = 0;
     CHECK(fvm_config_init(&cfg) == FVM_OK && fvm_runtime_create(&cfg, &runtime) == FVM_OK);
+    bulk_tables(runtime);
     CHECK(fvm_context_create(runtime, &context) == FVM_OK);
     CHECK(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
     FVM_Object *parent = object(context);

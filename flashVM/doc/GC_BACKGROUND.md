@@ -107,6 +107,18 @@ are still outstanding; no new periodic collection trigger is introduced.
 [Ownership index](../src/gc/common/string_ownership.hpp) ·
 [Regression](../tests/gc_string_loss.cpp).
 
+**Bulk owner table loss (0.3175).** Explicit clearing and staged replacement
+of live Array base slots, StyleSheet, remote SharedObject, game-controller
+identity caches, retained graphics paths/data and RTMP responders account
+for removed object/metatable and owned text references before publication.
+Replacement preserves unchanged references at the same key; repeated empty
+clear, foreign strings and scalar changes incur no debt. The owner examines
+only the table being retired, not the heap, and does not start collection or
+allocate in the accounting helper. Detached worker cleanup and uncommitted
+staging do not charge owner loss. Other raw replacement sites require audit.
+[Helper](../src/gc/common/bulk_property_loss.hpp) ·
+[Regression](../tests/gc_loss_debt.cpp).
+
 The owner publishes a stable prefix of heap handles and slot identities by
 retaining one descriptor page. The tracing worker materializes its tables
 from the prefix. Allocations append records, rollback restores the old prefix

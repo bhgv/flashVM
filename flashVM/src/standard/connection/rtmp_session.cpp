@@ -2,6 +2,7 @@
  * EN: Fence asynchronous RTMP events by context, application and play tickets.
  * RU: Разделять события RTMP по контексту, сессии приложения и номеру потока.
  */
+#include "../../gc/common/bulk_property_loss.hpp"
 #include "rtmp_session.hpp"
 #include "../shared/remote_shared.hpp"
 #include "../../core/native_call_guard.hpp"
@@ -50,7 +51,7 @@ FVM_Result transport_closed(FVM_Context *context, fvm_net::Connection &connectio
     FVM_ObjectRootScope stream_root(context, stream ? stream->object : 0);
     fvm_remote_shared::retire(connection);
     connection.rtmp_session = 0;
-    connection.storage->indexed.clear(); /* Retire all responders before status handlers can reconnect. */
+    fvm_gc_clear_owned_table(connection.storage->owner, connection.storage->indexed); /* Retire all responders before status handlers can reconnect. */
     connection.rtmp = connection.rtmp_open = false;
     ++connection.generation;
     unsigned long retired = 0;
@@ -112,7 +113,7 @@ void close_rtmp_session(FVM_Context *context, Connection &connection)
         if (!context->destroying && !context->gc_collecting && !context->gc_releasing)
         {
             fvm_remote_shared::retire(connection);
-            connection.storage->indexed.clear();
+            fvm_gc_clear_owned_table(connection.storage->owner, connection.storage->indexed);
         }
         send(context, FVM_AVM1_RTMP_CLOSE, session, 0, 0);
     }

@@ -2,6 +2,7 @@
  * [GC:] EN: Apply Player 9's typed local SharedObject properties and SOL format selection.
  * RU: Типизированные свойства локального SharedObject Player 9 и выбор формата SOL.
  */
+#include "../gc/common/bulk_property_loss.hpp"
 #include "activation.hpp"
 #include "amf3_ids.h"
 #include "abc_ids.h"
@@ -298,8 +299,8 @@ FVM_Result ServiceOperation::call_shared_remote(FVM_Object &target, const FVM_Va
         const FVM_Result result = close(*remote);
         if (result == FVM_OK)
         {
-            data(*remote)->properties.clear();
-            data(*remote)->indexed.clear();
+            fvm_gc_clear_owned_table(context, data(*remote)->properties);
+            fvm_gc_clear_owned_table(context, data(*remote)->indexed);
             fvm_value_undefined(&out);
         }
         return result;

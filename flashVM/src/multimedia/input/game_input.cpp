@@ -2,6 +2,7 @@
  * EN: Bounded copied game controller state for owner-thread host adapters.
  * RU: Ограниченные копии состояния игровых контроллеров для адаптеров потока владельца.
  */
+#include "../../gc/common/bulk_property_loss.hpp"
 #include "../../core/runtime.hpp"
 #include "../../core/game_input_registry.hpp"
 #include "flashvm/game_input.h"
@@ -170,7 +171,7 @@ extern "C" FVM_Result fvm_game_input_set_available(FVM_Context *context, int ava
              * RU: Удалить корни идентичностей без callback. */
             if (context->game_input_devices)
             {
-                context->game_input_devices->indexed.clear();
+                fvm_gc_clear_owned_table(context, context->game_input_devices->indexed);
             }
         }
     }

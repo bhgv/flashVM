@@ -2,6 +2,7 @@
  * [GC:] EN: Keep an owner-local CSS rule table with copied ActionScript style objects.
  * RU: Хранить таблицу CSS владельца с копиями объектов стилей ActionScript.
  */
+#include "../gc/common/bulk_property_loss.hpp"
 #include "activation.hpp"
 #include "core_members.hpp"
 #include "host_bindings.hpp"
@@ -315,7 +316,7 @@ FVM_Result parse(Activation &frame, Script &script, FVM_Object &sheet, const FVM
     }
     if (result == FVM_OK || result == FVM_EXCEPTION)
     {
-        sheet.properties.swap(staged->properties);
+        fvm_gc_swap_owned_table(sheet.owner, sheet.properties, staged->properties);
     }
     return result;
 }
@@ -385,7 +386,7 @@ FVM_Result call_styles(Activation &frame, Script &script, FVM_Object &sheet, con
     fvm_value_undefined(&out);
     if (!count)
     {
-        sheet.properties.clear();
+        fvm_gc_clear_owned_table(script.context, sheet.properties);
         return FVM_OK;
     }
     if (core_name(name, "transform"))

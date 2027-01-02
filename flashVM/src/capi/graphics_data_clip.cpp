@@ -2,6 +2,7 @@
  * [GC:] EN: Decode typed graphics data into private drawing state, then publish.
  * RU: Декодировать типизированные graphics data во временное состояние и публиковать.
  */
+#include "../gc/common/bulk_property_loss.hpp"
 #include "flashvm/graphics_data.h"
 #include "graphics_retained.hpp"
 #include "graphics_gradient_data.hpp"
@@ -305,8 +306,8 @@ try
      * RU: Обе исходные управляемые идентичности сохраняются; после замены
      * существующего поля paths и обмена подготовленных таблиц выделений нет. */
     staged_data->properties.find("paths")->second = object(paths);
-    paths->indexed.swap(staged_paths->indexed);
-    data->properties.swap(staged_data->properties);
+    fvm_gc_swap_owned_table(context, paths->indexed, staged_paths->indexed);
+    fvm_gc_swap_owned_table(context, data->properties, staged_data->properties);
     staged_paths->indexed.clear();
     staged_data->properties.clear();
     return FVM_OK;

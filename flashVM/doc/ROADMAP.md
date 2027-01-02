@@ -8,6 +8,24 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3175 · Bulk owner-table loss / Потеря ссылок при массовой очистке
+
+Account for real ownership loss at bulk clear and prepared replacement of
+Array base slots, StyleSheet, remote SharedObject, game-controller identities,
+retained drawing paths/data and RTMP responders. A possible loss is charged
+only from the owner transaction: not from retirement, not from a timer.
+The new [test](../tests/gc_loss_debt.cpp) checks mixed object/string/numeric
+slots, same-buffer interior views, unchanged swaps, suspension, one quiet
+worker submission and subsequent clean turns.
+
+Учёт реальных возможных потерь при массовой очистке и подготовленной
+замене слотов базы Array, StyleSheet, удалённого SharedObject, идентичностей
+игровых контроллеров, контуров и данных рисования, ответчиков RTMP.
+Только транзакция владельца; не поток освобождения и не таймер.
+[Проверка](../tests/gc_loss_debt.cpp) охватывает смешанные ячейки,
+срезы строк, неизменённые ссылки, приостановку, единственную фоновую
+заявку в простое и последующие чистые такты.
+
 ## v0.3174 · Multi-section spine sweeps / Протяжка сечений по траектории
 
 [CAD.sweepSections](CAD_CADSWEEPSECTIONS.md) adds up to 16 wire sections,
