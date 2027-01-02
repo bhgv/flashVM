@@ -101,8 +101,10 @@ FVM_Result xml_name_entry(const FVM_Object &receiver, GlobalNative id, size_t cu
 void Activation::retire_enumeration(size_t slot)
 {
     enumerations_[slot].length = 0;
-    fvm_value_undefined(&enumeration_roots_[cursor_roots * slot]);
-    fvm_value_undefined(&enumeration_roots_[cursor_roots * slot + 1]);
+    FVM_Value empty;
+    fvm_value_undefined(&empty);
+    enumeration_roots_.set(cursor_roots * slot, empty);
+    enumeration_roots_.set(cursor_roots * slot + 1, empty);
 }
 
 
@@ -110,7 +112,7 @@ void Activation::retire_enumeration(size_t slot)
 FVM_Result Activation::snapshot_keys(size_t slot, const FVM_Value &receiver)
 {
     retire_enumeration(slot);
-    enumeration_roots_[cursor_roots * slot] = receiver;
+    enumeration_roots_.set(cursor_roots * slot, receiver);
     if (receiver.type != FVM_VALUE_OBJECT || !receiver.object || receiver.object->owner != script_.context)
     {
         return FVM_OK;
@@ -135,7 +137,7 @@ FVM_Result Activation::snapshot_keys(size_t slot, const FVM_Value &receiver)
         return FVM_OUT_OF_MEMORY;
     }
     enumerations_[slot].length = keys->indexed.size();
-    enumeration_roots_[cursor_roots * slot + 1] = fvm_movieclip_storage::object(keys);
+    enumeration_roots_.set(cursor_roots * slot + 1, fvm_movieclip_storage::object(keys));
     return FVM_OK;
 }
 

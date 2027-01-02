@@ -54,6 +54,18 @@ roots and string-only values remain open; the owner still admits snapshots
 rather than the workers processing exact candidate queues.
 [Root and dense-storage regression](../tests/gc_root_loss.cpp).
 
+**AVM2 activation root loss (0.3159).** Indexed locals, lexical scope slots
+and enumeration receiver/key snapshots now use the same write-time reference
+buffer as the operand stack. Parameter coercion keeps its input rooted
+across a nested call and publishes the converted value through the checked
+store. Scope clear on exception entry, cursor retirement and method return
+all account for lost object/metatable slots; frame unlink needs no traversal
+of its registers. Native x64 return/loop writebacks, including local aliases,
+use the same store as the interpreter. Scalar-only frames do not charge
+loss. Native/raw AVM1 frames, text-only loss and the candidate collector
+itself are separate outstanding work. [Activation roots](../src/avm2/activation_roots.inc)
+· [Regression](../tests/gc_root_loss.cpp).
+
 The owner publishes a stable prefix of heap handles and slot identities by
 retaining one descriptor page. The tracing worker materializes its tables
 from the prefix. Allocations append records, rollback restores the old prefix

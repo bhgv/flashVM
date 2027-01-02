@@ -3,9 +3,12 @@
  * RU: Проверить учёт снятия корней и фоновое освобождение без новых выделений.
  */
 #include "../src/core/runtime.hpp"
+#include "../src/avm2/activation.hpp"
 #include "../src/gc/common/value_buffer.hpp"
 #include "../ports/thread_port.h"
 #include "flashvm/gc.h"
+#include "flashvm/execution_mode.h"
+#include "flashvm/jit.h"
 #include "flashvm/gc_roots.h"
 #include "flashvm/stack.h"
 #include "flashvm/property.h"
@@ -55,6 +58,88 @@ static void check_buffer(const FVM_Value &a, const FVM_Value &b)
     CHECK(debt == 5);
     buffer.release_roots();
     CHECK(debt == 5);
+}
+
+
+/* EN: Append a normalized operation to an isolated verified-method fixture.
+ * RU: Добавить нормализованную команду изолированного метода. */
+static void instruction(FVM_AVM2Movie &movie, fvm_avm2::Opcode opcode, size_t index)
+{
+    fvm_avm2::Instruction ins = fvm_avm2::Instruction();
+    ins.opcode = opcode;
+    ins.index = index;
+    movie.instructions.push_back(ins);
+}
+
+
+/* EN: Call methods without allocating managed objects. Check local and scope
+ * retirement in the selected actual execution engine. The caller keeps the
+ * arguments pinned, so loss charges are possible death, not proven death.
+ * RU: Вызвать методы без новых управляемых объектов. Проверить снятие
+ * локальных корней и областей в реально выбранном движке. Аргументы
+ * закреплены вызывающим: учёт означает возможную, не доказанную смерть. */
+static void check_activation(FVM_Runtime *runtime, FVM_ExecutionMode mode)
+{
+    using namespace fvm_avm2;
+    FVM_Context *context = 0;
+    CHECK(fvm_context_create(runtime, &context) == FVM_OK);
+    CHECK(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
+    CHECK(fvm_execution_set_mode(context, mode, 0) == FVM_OK);
+    const FVM_Value a = object(context);
+    const FVM_Value b = object(context);
+    CHECK(fvm_gc_pin(context, a.object) == FVM_OK);
+    CHECK(fvm_gc_pin(context, b.object) == FVM_OK);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    {
+        FVM_AVM2Movie movie;
+        movie.entries.resize(1);
+        Parameter parameter = Parameter();
+        parameter.type = AnyType;
+        parameter.klass = FVM_AVM2_NO_CLASS;
+        movie.parameters.push_back(parameter);
+        Method method = Method();
+        method.klass = FVM_AVM2_NO_CLASS;
+        method.enclosing = FVM_AVM2_NO_METHOD;
+        method.lexical_class = FVM_AVM2_NO_CLASS;
+        method.result = VoidType;
+        method.result_class = FVM_AVM2_NO_CLASS;
+        method.parameter_count = 1;
+        method.required = 1;
+        method.locals = 2;
+        method.length = 1;
+        movie.methods.push_back(method);
+        instruction(movie, ReturnVoid, 0);
+        method.first = 1;
+        method.length = 3;
+        method.stack = 1;
+        method.scopes = 1;
+        movie.methods.push_back(method);
+        instruction(movie, GetLocal, 1);
+        instruction(movie, PushScope, 0);
+        instruction(movie, ReturnVoid, 0);
+
+        FVM_ExecutionWorkScope work(context);
+        Script script(context, movie, 0, a.object, work);
+        FVM_Value out;
+        FVM_Value number;
+        fvm_value_number(&number, 3);
+        const size_t available = 1024UL * 1024UL;
+        CHECK(Activation::invoke(script, 0, a, 1, &b, available, 0, out) == FVM_OK);
+        CHECK(context->gc_background.loss_debt == 2);
+        CHECK(Activation::invoke(script, 0, number, 1, &number, available, 0, out) == FVM_OK);
+        CHECK(context->gc_background.loss_debt == 2);
+        CHECK(Activation::invoke(script, 1, a, 1, &b, available, 0, out) == FVM_OK);
+        CHECK(context->gc_background.loss_debt == 6);
+        CHECK(context->gc_allocations == 0);
+        FVM_ExecutionStats stats;
+        stats.struct_size = sizeof(stats);
+        CHECK(fvm_execution_get_stats(context, &stats) == FVM_OK);
+        CHECK(!stats.fallbacks);
+        CHECK(mode == FVM_EXECUTION_JIT ?
+            stats.native_entries && !stats.interpreter_entries :
+            stats.interpreter_entries && !stats.native_entries);
+    }
+    fvm_context_destroy(context);
 }
 
 
@@ -122,6 +207,11 @@ int main()
     fvm_gc_background_stats(context, &after);
     CHECK(before.submitted == after.submitted && before.completed == after.completed);
     fvm_context_destroy(context);
+    check_activation(runtime, FVM_EXECUTION_INTERPRETER);
+    if (fvm_jit_available())
+    {
+        check_activation(runtime, FVM_EXECUTION_JIT);
+    }
     fvm_runtime_destroy(runtime);
     puts("PASS root and dense-buffer loss, cycle reclamation and clean owner turns");
     return EXIT_SUCCESS;

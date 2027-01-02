@@ -61,12 +61,10 @@ class Activation
     unsigned int depth_;                         /* Current bounded native call depth. */
     fvm_detail::string default_xml_uri_;          /* Owned counted default namespace for this activation. */
     FVM_Object *initial_receiver_;               /* Constructor receiver retained by the caller. */
-    fvm_detail::vector<FVM_Value> locals_;        /* [GC:] Indexed registers. */
+    FVM_GCValueBuffer locals_;                   /* [GC:] Indexed registers and root loss. */
     FVM_GCValueBuffer stack_;                     /* [GC:] Operands with write-time reference publication. */
-    fvm_detail::vector<FVM_Value> scopes_;        /* [GC:] Local scope entries. */
+    FVM_GCValueBuffer scopes_;                   /* [GC:] Local scope entries and root loss. */
     fvm_detail::vector<size_t> with_scopes_;      /* One-based depths of local dynamic entries. */
-    FVM_GCReferencePages local_references_;       /* [GC:] Reference projection of active locals_. */
-    FVM_GCReferencePages scope_references_;       /* [GC:] Reference projection of active scopes_. */
     FVM_ValueVectorRootScope local_roots_;         /* [GC:] Roots for locals_. */
     FVM_ValueVectorRootScope operand_roots_;       /* [GC:] Roots for stack_. */
     FVM_ValueVectorRootScope scope_roots_;         /* [GC:] Roots for scopes_. */
@@ -79,7 +77,7 @@ class Activation
     };
 
     fvm_detail::vector<Enumeration> enumerations_; /* Each active loop owns a distinct cursor. */
-    fvm_detail::vector<FVM_Value> enumeration_roots_; /* [GC:] Receiver and key snapshot per cursor slot. */
+    FVM_GCValueBuffer enumeration_roots_;         /* [GC:] Receiver and key snapshot per cursor slot. */
     FVM_ValueVectorRootScope enum_roots_;         /* [GC:] Roots for enumeration_roots_. */
 
 

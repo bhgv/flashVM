@@ -235,7 +235,7 @@ FVM_Result Activation::class_operation(const Instruction &ins)
         return result;
     }
     FVM_Value klass;
-    const FVM_Result result = script_.new_class(ins.index, stack_.back(), outer_, outer_count_, scopes_,
+    const FVM_Result result = script_.new_class(ins.index, stack_.back(), outer_, outer_count_, scopes_.values(),
                                                available_, depth_ + 1, klass);
     if (result == FVM_OK)
     {

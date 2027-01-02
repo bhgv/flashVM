@@ -39,7 +39,7 @@ template <class Cell>
 bool RegisterLoopFrame::capture(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                                Cell *words, const RegisterBoundField *fields, bool refresh)
 {
-    fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
+    const FVM_GCValueBuffer &locals = state.activation.locals_;
     FVM_GCValueBuffer &stack = state.activation.stack_;
     const unsigned char *const homes = child.source.begin() + sizeof(header);
     if (header.math && (stack.empty() || !intrinsic_receiver(state.context, stack.back()) ||
@@ -143,7 +143,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                                 Cell *words, const RegisterBoundField *fields, const RegisterTextView *texts,
                                 unsigned long budget, unsigned long text_work, size_t admission)
 {
-    fvm_detail::vector<FVM_Value> &locals = state.activation.locals_;
+    const FVM_GCValueBuffer &locals = state.activation.locals_;
     FVM_GCValueBuffer &stack = state.activation.stack_;
     const unsigned char *const homes = child.source.begin() + sizeof(header);
     typename RegisterLeaf<Cell>::Entry leaf;
@@ -210,7 +210,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
                 const size_t root = static_cast<size_t>(words[i + 1]);
                 if (root)
                 {
-                    fvm_gc_store_ref(state.activation.local_references_, home.slot, locals[home.slot], locals[root]);
+                    state.activation.store_local(home.slot, locals[root]);
                     words[i + 1] = 0;
                 }
                 continue;
@@ -265,7 +265,7 @@ void RegisterLoopFrame::execute(Invocation &state, const FVM_JitCode &child, con
             }
             else
             {
-                fvm_gc_store_ref(state.activation.local_references_, home.slot, locals[home.slot], value);
+                state.activation.store_local(home.slot, value);
             }
         }
     }

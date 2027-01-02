@@ -25,32 +25,7 @@ namespace fvm_avm2
 {
 
 
-/* EN/RU: See activation.hpp. / См. activation.hpp. */
-Activation::Activation(Script &script, Method &method, const FVM_Value *outer, size_t outer_count,
-                       size_t available, unsigned int depth)
-    : script_(script), method_(method), outer_(outer), outer_count_(outer_count), available_(available), depth_(depth), initial_receiver_(0), locals_(method.locals),
-      local_roots_(script.context, locals_), operand_roots_(script.context, stack_.values()), scope_roots_(script.context, scopes_),
-      enum_roots_(script.context, enumeration_roots_)
-{
-    stack_.track_losses(&script.context->gc_background.loss_debt);
-    stack_.reserve(method.stack);
-    scopes_.reserve(method.scopes);
-}
-
-
-/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
-Activation::~Activation()
-{
-    stack_.release_roots();
-}
-
-
-/* [GC:] EN/RU: See activation.hpp. / См. activation.hpp. */
-void Activation::store_local(size_t index, const FVM_Value &value)
-{
-    fvm_gc_note_loss(script_.context->gc_background.loss_debt, locals_[index], &value);
-    fvm_gc_store_ref(local_references_, index, locals_[index], value);
-}
+#include "activation_roots.inc"
 
 
 /* EN/RU: See activation.hpp. / См. activation.hpp. */
@@ -68,12 +43,7 @@ FVM_Result Activation::stack(const Instruction &ins)
         {
             with_scopes_.pop_back();
         }
-        fvm_gc_note_loss(script_.context->gc_background.loss_debt, scopes_.back(), 0);
         scopes_.pop_back();
-        {
-            const FVM_GCReferences empty = {0, 0, 0};
-            scope_references_.store(scopes_.size(), empty);
-        }
         break;
     case PushWith:
     case PushScope:
@@ -95,7 +65,6 @@ FVM_Result Activation::stack(const Instruction &ins)
             with_scopes_.push_back(scopes_.size() + 1);
         }
         scopes_.push_back(receiver);
-        scope_references_.store(scopes_.size() - 1, fvm_gc_references(receiver));
         stack_.pop_back();
         break;
     }
@@ -398,9 +367,21 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
     for (size_t i = 0; i < method.parameter_count; ++i)
     {
         const Parameter &parameter = script.movie.parameters[method.parameters + i];
-        FVM_Value &local = activation.locals_[i + 1];
-        local = i < count ? args[i] : parameter.initial;
-        FVM_Result result = i >= count && parameter.namespace_initial ? namespace_constant(script.context, local) : FVM_OK;
+        FVM_Value local = i < count ? args[i] : parameter.initial;
+        /* [GC:] EN: Keep the pre-coercion operand rooted across any nested guest
+         * call. Publish the result after coercion, not through an untracked alias.
+         * RU: Удержать аргумент до преобразования при вложенном вызове.
+         * Опубликовать результат после преобразования, без необёрнутой записи. */
+        activation.store_local(i + 1, local);
+        FVM_Result result = FVM_OK;
+        if (i >= count && parameter.namespace_initial)
+        {
+            result = namespace_constant(script.context, local);
+            if (result == FVM_OK)
+            {
+                activation.store_local(i + 1, local);
+            }
+        }
         if (result == FVM_OK)
         {
             result = activation.coerce_operand(local, parameter.type, parameter.klass);
@@ -409,7 +390,7 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
         {
             return result;
         }
-        activation.local_references_.store(i + 1, fvm_gc_references(local));
+        activation.store_local(i + 1, local);
     }
     if (method.arguments_object)
     {
@@ -423,17 +404,18 @@ FVM_Result Activation::invoke(Script &script, size_t index, const FVM_Value &rec
     {
         const size_t extra = count > method.parameter_count ? count - method.parameter_count : 0;
         const size_t slot = 1 + method.parameter_count;
-        const FVM_Result result = activation.copy_arguments(extra, extra ? args + method.parameter_count : 0,
-            activation.locals_[slot]);
+        FVM_Value rest;
+        const FVM_Result result = activation.copy_arguments(extra, extra ? args + method.parameter_count : 0, rest);
         if (result != FVM_OK)
         {
             return result;
         }
-        activation.local_references_.store(slot, fvm_gc_references(activation.locals_[slot]));
+        activation.store_local(slot, rest);
     }
-    activation.local_roots_.publish(activation.local_references_);
+    activation.local_roots_.publish(activation.locals_.references());
     activation.operand_roots_.publish(activation.stack_.references());
-    activation.scope_roots_.publish(activation.scope_references_);
+    activation.scope_roots_.publish(activation.scopes_.references());
+    activation.enum_roots_.publish(activation.enumeration_roots_.references());
     if (fvm_sampler_active(*script.context) && method.invocations != static_cast<unsigned long>(-1))
     {
         ++method.invocations;

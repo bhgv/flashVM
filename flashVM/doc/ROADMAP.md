@@ -8,6 +8,26 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3159 · AVM2 frame exit / Выход из кадра AVM2
+
+Indexed locals, lexical scopes and cursor snapshots participate in reference
+loss accounting, including parameter coercion, exception scope clear and
+constant-time frame exit. Native register-loop writebacks and local aliases
+share the checked interpreter store. Tests call methods without managed
+allocations in both execution modes and check object-bearing versus numeric
+frame exits. Raw native/AVM1 frames, string loss and independent candidate
+processing remain open.
+
+Локальные регистры, лексические области и снимки курсоров учитывают потерю
+ссылок при преобразовании аргументов, сбросе областей в обработчике
+исключения и выходе из кадра за постоянное время. Машинные записи регистров
+и копирование локальных ссылок используют проверенный store интерпретатора.
+Тесты вызывают методы без новых управляемых выделений в обоих режимах и
+проверяют объектные и чисто числовые кадры. Сырые нативные/AVM1-кадры,
+потеря строк и независимая обработка кандидатов остаются открыты.
+
+[GC / Сборка](GC_BACKGROUND.ru.md) · [Regression](../tests/gc_root_loss.cpp)
+
 ## v0.3158 · Dense root loss / Потеря плотных корней
 
 Dense value buffers now record possible object/metatable loss at the write,

@@ -64,7 +64,6 @@ FVM_Result RegisterLoopFrame::scope_entry(Invocation &state)
         state.diagnostic->locate(state.operations[1]);
     }
     activation.scopes_.push_back(receiver);
-    activation.scope_references_.store(activation.scopes_.size() - 1, fvm_gc_references(receiver));
     state.steps += 2;
     state.next = 2;
     ++context.execution_mode.stats.native_entries;
