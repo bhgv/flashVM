@@ -43,5 +43,6 @@ static void stop_local_job(const char *key)
         }
     }
     fvm_port_sync_unlock(dvm_debug_service.lock);
+    dvm_debug_local_events_close(key);
     dvm_debug_local_module_drop(key);
 }

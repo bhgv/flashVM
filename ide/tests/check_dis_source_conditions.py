@@ -104,7 +104,7 @@ def verify(args, work, mode, image, marker):
             stream.close()
         result = subprocess.run(
             [runtime, "--styx-mount-fd", str(client.fileno()), "--at", "/presentation",
-             "--fd", "8", str(command_out.fileno()), "--fd", "9", str(reply_in.fileno()),
+             "--fd", "8", str(command_out.fileno()), "--fd-wait", "9", str(reply_in.fileno()),
              "--fd-wait", "10", str(events_in.fileno()), "--", mode, "check.dis"],
             cwd=work, pass_fds=(client.fileno(), command_out.fileno(), reply_in.fileno(), events_in.fileno()),
             capture_output=True, text=True, timeout=20,

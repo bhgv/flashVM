@@ -19,3 +19,5 @@ private key directly, requests termination of the run and releases its
 copied catalog. Call from a resident with access to the key. Commands return
 copied snapshots and pause, step and termination are acknowledged separately
 from their completion at an instruction boundary.
+
+[Wait for a change](LIMBOSCRIPT-DEBUGRECV.md) instead of polling snapshots.

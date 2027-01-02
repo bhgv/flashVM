@@ -8,6 +8,29 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3152 · Scoped local Dis notifications / События локального отладчика Dis
+
+The local debugger now publishes a launch-scoped revision and waits on a
+cancellable native condition with independent cursors, including reload and
+scope closure. The desktop uses this channel without an idle observation
+timer. External supervisor idle waits and reply reads are blocking and
+cancellable. Bounded external control-command completion and the FlashVM
+control-file provider still require event-driven completion. The native
+local debugger fixture covers two stopped targets, idle/scope isolation,
+source reload, Watch and steps in both execution modes.
+
+Локальный отладчик публикует ревизию запуска и ждёт на отменяемом нативном
+условии с независимыми курсорами, в том числе при перезагрузке и закрытии.
+Стол не использует таймер наблюдения для этой цели. Внешний супервизор в
+простое и чтение ответа блокируются с возможностью отмены. Ограниченное
+ожидание завершения внешней команды и отладчик FlashVM через управляющий
+файл ещё требуют событийного завершения. Штатный тест локального отладчика
+проверяет две остановленные задачи, изоляцию уведомлений, перезагрузку,
+Watch и шаги в обоих режимах.
+
+[Debugger notifications](../../disVM/runtime/debugger/debug-events.md) ·
+[Уведомления](../../disVM/runtime/debugger/debug-events.ru.md)
+
 ## v0.3150 · External Dis debugger notifications / Уведомления внешнего отладчика Dis
 
 External IDE attachments now require the Dis change stream. Missing streams

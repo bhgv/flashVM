@@ -60,6 +60,6 @@ static void admit_step(DebugTarget *target, const char *verb, const char *suffix
     target->migration_requested = 0;
     target->state = DebugRunning;
     fvm_port_sync_signal_all(target->wake);
-    dvm_debug_notice();
+    dvm_debug_notice_key(target->local_key);
     snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
 }

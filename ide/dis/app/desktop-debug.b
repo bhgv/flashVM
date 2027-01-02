@@ -222,6 +222,39 @@ startdebugmonitor(desktop: ref DesktopState, fd: ref Sys->FD)
 }
 
 
+# EN: Wait for private local launch revisions, copying only a ready/closed indication.
+# RU: Ждать ревизии локального запуска, передавая только готовность/закрытие.
+localdebugmonitor(control: Processctl, key: string, changed, ready: chan of int)
+{
+    ready <-= control->pid();
+    runner := load Limboscript Limboscript->PATH;
+    if (runner == nil) {
+        changed <-= 0;
+        return;
+    }
+    cursor := big 0;
+    for (;;) {
+        cursor = runner->debugrecv(key, cursor, -1);
+        changed <-= cursor > big 0;
+        if (cursor <= big 0) {
+            return;
+        }
+    }
+}
+
+
+# EN: Start a cancellable scoped reader; no timer or foreign target status reads.
+# RU: Запустить отменяемого читателя области без таймера и чтения чужих задач.
+startlocaldebugmonitor(desktop: ref DesktopState, key: string)
+{
+    changed := chan of int;
+    ready := chan of int;
+    spawn localdebugmonitor(desktop.scriptcontrol, key, changed, ready);
+    desktop.debugeventpid = <-ready;
+    desktop.debugevents = changed;
+}
+
+
 # EN: Retire the exact reader before reusing its debugger route.
 # RU: Завершить этот читатель до повторного использования отладочного маршрута.
 stopdebugmonitor(desktop: ref DesktopState)

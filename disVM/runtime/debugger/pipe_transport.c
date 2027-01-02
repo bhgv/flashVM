@@ -186,7 +186,7 @@ int dvm_debug_start_fds(int input, int output, int events)
     if (dvm_debug_service.input < 0 || dvm_debug_service.output < 0 || !dvm_debug_service.lock ||
         fcntl(dvm_debug_service.input, F_SETFL, O_NONBLOCK) < 0 ||
         fcntl(dvm_debug_service.output, F_SETFL, O_NONBLOCK) < 0 ||
-        pthread_create(&dvm_debug_service.thread, NULL, dvm_debug_transport, NULL))
+        !dvm_debug_transport_open_wake() || pthread_create(&dvm_debug_service.thread, NULL, dvm_debug_transport, NULL))
     {
         if (dvm_debug_service.input >= 0)
         {
@@ -204,6 +204,7 @@ int dvm_debug_start_fds(int input, int output, int events)
         {
             close(dvm_debug_service.events);
         }
+        dvm_debug_transport_close_wake();
         memset(&dvm_debug_service, 0, sizeof(dvm_debug_service));
         return 0;
     }
@@ -225,6 +226,14 @@ void dvm_debug_notice(void)
             sent = send(dvm_debug_service.events, "!", 1, MSG_DONTWAIT | MSG_NOSIGNAL);
         } while (sent < 0 && errno == EINTR);
     }
+}
+
+
+/* EN/RU: See internal.h. / См. internal.h. */
+void dvm_debug_notice_key(const char *key)
+{
+    dvm_debug_notice();
+    dvm_debug_local_events_notice(key);
 }
 
 
@@ -272,21 +281,21 @@ void dvm_debug_pipe_loop(void)
     char output[4096];
     size_t used = 0;
     int discard = 0;
-    while (!__atomic_load_n(&dvm_debug_service.stopping, __ATOMIC_ACQUIRE))
+    while (dvm_debug_transport_wait(dvm_debug_service.input))
     {
         char chunk[256];
-        struct pollfd wait = {dvm_debug_service.input, POLLIN, 0};
-        ssize_t count;
+        ssize_t count = read(dvm_debug_service.input, chunk, sizeof(chunk));
         ssize_t index;
-        if (poll(&wait, 1, 25) <= 0)
+        if (count < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
         {
             continue;
         }
-        count = read(dvm_debug_service.input, chunk, sizeof(chunk));
         if (count <= 0)
         {
-            fvm_port_thread_sleep_us(25000);
-            continue;
+            /* EOF cannot become readable again on a private command stream.
+             * Retain stopped owners until the independent shutdown signal. */
+            dvm_debug_transport_wait(-1);
+            break;
         }
         for (index = 0; index < count; index++)
         {

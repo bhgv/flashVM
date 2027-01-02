@@ -10,6 +10,9 @@
 #include "internal.h"
 #include "mounted_reload.h"
 #include <sys/socket.h>
+#include <sys/eventfd.h>
+#include <fcntl.h>
+#include <stdint.h>
 #include <sys/un.h>
 #include <sys/stat.h>
 #include <poll.h>
@@ -18,6 +21,51 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+
+
+/* EN/RU: See internal.h. / См. internal.h. */
+int dvm_debug_transport_open_wake(void)
+{
+    int fd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (fd >= 0 && fd < 3)
+    {
+        int copy = fcntl(fd, F_DUPFD_CLOEXEC, 3);
+        close(fd);
+        fd = copy;
+    }
+    if (fd < 0)
+    {
+        return 0;
+    }
+    dvm_debug_service.stop_fd = fd;
+    return 1;
+}
+
+
+/* EN/RU: See internal.h. / См. internal.h. */
+void dvm_debug_transport_close_wake(void)
+{
+    if (dvm_debug_service.stop_fd)
+    {
+        close(dvm_debug_service.stop_fd);
+        dvm_debug_service.stop_fd = 0;
+    }
+}
+
+
+/* EN/RU: See internal.h. / См. internal.h. */
+int dvm_debug_transport_wait(int fd)
+{
+    struct pollfd waits[2] = {{fd, POLLIN, 0}, {dvm_debug_service.stop_fd, POLLIN, 0}};
+    int ready;
+    do
+    {
+        ready = poll(waits, 2, -1);
+    } while (ready < 0 && errno == EINTR &&
+        !__atomic_load_n(&dvm_debug_service.stopping, __ATOMIC_ACQUIRE));
+    return ready > 0 && !waits[1].revents && (waits[0].revents & (POLLIN | POLLHUP)) &&
+        !__atomic_load_n(&dvm_debug_service.stopping, __ATOMIC_ACQUIRE);
+}
 
 
 /* EN/RU: Remove only this service's original socket inode, never a replacement.
@@ -70,12 +118,13 @@ int dvm_debug_start(const char *path)
         dvm_debug_service.inode = identity.st_ino;
     }
     if (!bound || !dvm_debug_service.inode || listen(dvm_debug_service.listener, 8) ||
-        pthread_create(&dvm_debug_service.thread, NULL, dvm_debug_transport, NULL))
+        !dvm_debug_transport_open_wake() || pthread_create(&dvm_debug_service.thread, NULL, dvm_debug_transport, NULL))
     {
         if (dvm_debug_service.listener >= 0)
         {
             close(dvm_debug_service.listener);
         }
+        dvm_debug_transport_close_wake();
         remove_socket();
         fvm_port_sync_destroy(dvm_debug_service.lock);
         memset(&dvm_debug_service, 0, sizeof(dvm_debug_service));
@@ -166,15 +215,9 @@ void *dvm_debug_transport(void *argument)
         dvm_debug_inspector_stop();
         return NULL;
     }
-    while (!__atomic_load_n(&dvm_debug_service.stopping, __ATOMIC_ACQUIRE))
+    while (dvm_debug_transport_wait(dvm_debug_service.listener))
     {
-        struct pollfd wait = {dvm_debug_service.listener, POLLIN, 0};
-        int client;
-        if (poll(&wait, 1, 25) <= 0)
-        {
-            continue;
-        }
-        client = accept4(dvm_debug_service.listener, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
+        int client = accept4(dvm_debug_service.listener, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
         if (client >= 0)
         {
             client_command(client);
@@ -206,9 +249,16 @@ void dvm_debug_quiesce(void)
         fvm_port_sync_unlock(target->wake);
     }
     fvm_port_sync_unlock(dvm_debug_service.lock);
+    dvm_debug_local_events_shutdown();
     __atomic_store_n(&dvm_debug_service.stopping, 1, __ATOMIC_RELEASE);
     if (dvm_debug_service.started)
     {
+        uint64_t wake = 1;
+        ssize_t sent;
+        do
+        {
+            sent = write(dvm_debug_service.stop_fd, &wake, sizeof(wake));
+        } while (sent < 0 && errno == EINTR);
         pthread_join(dvm_debug_service.thread, NULL);
         dvm_debug_service.started = 0;
     }
@@ -248,6 +298,7 @@ void dvm_debug_destroy(void)
     {
         close(dvm_debug_service.events);
     }
+    dvm_debug_transport_close_wake();
     remove_socket();
     dvm_debug_catalog_clear();
     fvm_port_sync_destroy(dvm_debug_service.lock);

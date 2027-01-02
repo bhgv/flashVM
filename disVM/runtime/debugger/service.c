@@ -99,7 +99,7 @@ int dvm_debug_bind(int pid, int migration_job, const char *key, int entry)
     fvm_port_sync_unlock(dvm_debug_service.lock);
     current = target;
     __atomic_fetch_add(&dvm_debug_service.made, 1, __ATOMIC_RELAXED);
-    dvm_debug_notice();
+    dvm_debug_notice_key(current->local_key);
     return 1;
 }
 
@@ -123,6 +123,7 @@ void dvm_debug_retire(void)
         *link = target->next;
     }
     fvm_port_sync_unlock(dvm_debug_service.lock);
+    dvm_debug_notice_key(target->local_key);
     current = NULL;
     dvm_migration_trace_clear(&target->migration);
     dvm_migration_grants_clear(&target->migration_grants);
@@ -131,7 +132,6 @@ void dvm_debug_retire(void)
     fvm_port_sync_destroy(target->wake);
     free(target);
     __atomic_fetch_add(&dvm_debug_service.freed, 1, __ATOMIC_RELAXED);
-    dvm_debug_notice();
 }
 
 
@@ -222,7 +222,7 @@ void dvm_debug_stop_refused(void)
         current->refused = 1;
         current->requested = 0;
         current->migration_requested = 0;
-        dvm_debug_notice();
+        dvm_debug_notice_key(current->local_key);
         fvm_port_sync_unlock(current->wake);
     }
 }
@@ -325,7 +325,7 @@ void dvm_debug_native_publish(Prog *process, const REG *registers)
             if (current->state != state)
             {
                 current->state = state;
-                dvm_debug_notice();
+                dvm_debug_notice_key(current->local_key);
             }
         }
         fvm_port_sync_unlock(current->wake);
@@ -358,7 +358,7 @@ static int native_gate(Prog *process, int idle, int reconsider)
         if (current->state != DebugRunning)
         {
             current->state = DebugRunning;
-            dvm_debug_notice();
+            dvm_debug_notice_key(current->local_key);
         }
         fvm_port_sync_unlock(current->wake);
     }

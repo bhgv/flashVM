@@ -4,6 +4,7 @@
 
 target_sources(disvm PRIVATE
     debugger/service.c
+    debugger/local_events.c
     debugger/modules.c
     debugger/condition_apply.c
     debugger/condition_parse.c

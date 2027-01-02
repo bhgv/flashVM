@@ -143,6 +143,7 @@ Idedebug: module
         catalog: string; # New SWD source generation and path/offset/size rows.
         events: ref Sys->FD; # Delegated change stream confirmed by the Dis supervisor.
         builderror: ref BuildError; # Located compile failure, independent of the target snapshot.
+        eventkey: string; # Private in-process change scope; only the IDE reader uses it.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges

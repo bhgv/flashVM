@@ -71,4 +71,11 @@ Limboscript: module
     # EN: Exchange a bounded debugger command for the supplied session key.
     # RU: Обменяться ограниченной командой отладчика по ключу сеанса.
     debugcmd: fn(key, command: string): string;
+
+    # EN: Wait for a scope revision newer than after (zero reads the initial
+    # revision). timeout is milliseconds, -1 blocks until change or cancellation.
+    # Return positive revision, -1 on timeout, zero on close/refusal/cancellation.
+    # RU: Ждать ревизию области после after (ноль читает начальную ревизию).
+    # timeout в мс, -1 ждёт изменения/отмены. Ревизия, -1 срок, 0 закрытие/отказ.
+    debugrecv: fn(key: string, after: big, timeout: int): big;
 };

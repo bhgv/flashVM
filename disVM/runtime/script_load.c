@@ -15,12 +15,14 @@
 #include "sblmap.h"
 #include "vfs/guest.h"
 #include "vfs/native_wait.h"
+#include "vfs/cancel.h"
 #include "vfs/launch/runtime.h"
 #include "runt.h"
 #include "launch_files.h"
 #include "shared_bytes.h"
 #include "sys_capture.h"
 #include <stdio.h>
+#include <limits.h>
 
 /* EN: Report the compiler's location in the caller's workspace. Copy native
  * result data before disposing the job. The shell reads the usual %r.
@@ -264,7 +266,7 @@ void Limboscript_rundebug(void *frame)
     char result[64] = "";
     if (symbols != H && D2H(symbols)->t == &Tarray && symbols->t && symbols->t != H &&
         symbols->t->size == 1 && symbols->t->np == 0 && symbols->len > 0 && symbols->len <= 2 * 1024 * 1024 &&
-        dvm_debug_local_key(key) && dvm_debug_local_key(label))
+        dvm_debug_local_key(key) && dvm_debug_local_key(label) && dvm_debug_local_events_open(key))
     {
         snprintf(path, sizeof(path), "/.ide-%s.dis", label);
         DraftLaunch draft = {.path = path, .debug_key = key, .symbols_size = symbols->len};
@@ -283,6 +285,10 @@ void Limboscript_rundebug(void *frame)
             dvm_launch_files_release(draft.files);
         }
         free(draft.symbols);
+        if (!result[0])
+        {
+            dvm_debug_local_events_close(key);
+        }
     }
     retstr(result[0] ? result : nil, call.ret);
 }
@@ -309,4 +315,39 @@ void Limboscript_debugcmd(void *frame)
         }
     }
     retstr(output[0] ? output : nil, call.ret);
+}
+
+
+/* [GC:] EN: Copy key and scalar arguments before leaving the heap, then wait
+ * in this resident's cancellable native scope. Publish only a scalar on reentry.
+ * RU: Копировать key и скаляры до выхода из кучи; ждать в отменяемой native
+ * области этой задачи. После возвращения публиковать только скаляр. */
+void Limboscript_debugrecv(void *frame)
+{
+    F_Limboscript_debugrecv call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_debugrecv, ret), sizeof(*call.ret));
+    String *key = dvm_sys_owner(&call.key);
+    LONG result = 0;
+    if (key != H && D2H(key)->t == &Tstring && key->len == 32 &&
+        call.after >= 0 && call.timeout >= -1 && call.timeout <= INT_MAX)
+    {
+        char grant[33];
+        memcpy(grant, string2c(key), sizeof(grant));
+        if (strspn(grant, "0123456789abcdef") == sizeof(grant) - 1)
+        {
+            DVM_VfsWait *wait = NULL;
+            int released = dvm_vfs_path_enter(&wait);
+            if (released >= 0)
+            {
+                result = dvm_debug_local_events_recv(grant, call.after, (int)call.timeout, dvm_cancel_current());
+                int cancelled = dvm_vfs_wait_end(wait);
+                dvm_runtime_gc_native_enter(released);
+                if (cancelled)
+                {
+                    result = 0;
+                }
+            }
+        }
+    }
+    dvm_sys_scalar_result(&result, call.ret, sizeof(result));
 }

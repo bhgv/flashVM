@@ -85,7 +85,7 @@ static void publish_module(const char *key, const char *previous, const Module *
         pthread_mutex_unlock(&catalog_lock);
         if (announce)
         {
-            dvm_debug_notice();
+            dvm_debug_notice_key(key);
         }
         return;
     }
@@ -129,7 +129,7 @@ static void publish_module(const char *key, const char *previous, const Module *
     }
     entry->revision = changed();
     pthread_mutex_unlock(&catalog_lock);
-    dvm_debug_notice();
+    dvm_debug_notice_key(key);
 }
 
 

@@ -13,6 +13,23 @@ if(DVM_RUNTIME_TESTS)
         set_tests_properties(${historical_tests} PROPERTIES DISABLED TRUE LABELS "archived")
     endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+        if(DVM_RUNTIME_COMPILER)
+            # EN/RU: Exercise the real scoped local debugger / Проверка штатного локального отладчика.
+            set(local_debug_image "${CMAKE_CURRENT_BINARY_DIR}/limbo-local-debug.dis")
+            add_custom_command(OUTPUT "${local_debug_image}"
+                COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${local_debug_image}"
+                    "${root}/ide/dis/tests/limbo_local_debug.b"
+                DEPENDS limbo_dis "${root}/ide/dis/tests/limbo_local_debug.b" ${module_headers}
+                VERBATIM)
+            add_custom_target(disvm_local_debug_fixture ALL DEPENDS "${local_debug_image}")
+            add_dependencies(disvm_local_debug_fixture disvm_native_modules)
+            foreach(mode no-jit jit)
+                add_test(NAME disvm_local_debug_events_${mode}
+                    COMMAND "$<TARGET_FILE:disvm>" "--${mode}" "${local_debug_image}")
+                set_tests_properties(disvm_local_debug_events_${mode} PROPERTIES
+                    WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" TIMEOUT 40 LABELS "native")
+            endforeach()
+        endif()
         add_test(NAME disvm_limbo_script COMMAND "${PYTHON_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_limbo_script.py" "$<TARGET_FILE:disvm>" "$<TARGET_FILE:limbo_dis>")
         set_tests_properties(disvm_limbo_script PROPERTIES TIMEOUT 65)

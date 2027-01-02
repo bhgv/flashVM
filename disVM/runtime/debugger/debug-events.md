@@ -19,12 +19,24 @@ their existing framing and session token rules.
 On Linux, pass the receiving end to the mounted IDE with `--fd-wait 10 FD` in
 the descriptor grants before `--`. It appears at `/.fd/10`. The grant waits
 for one readable chunk on that socket, and guest process cancellation interrupts
-the wait. Use `--fd 8 FD` for commands and `--fd 9 FD` for replies, with their
-usual nonblocking stream I/O. The IDE can also read a delegated blocking event
+the wait. Use `--fd 8 FD` for commands and `--fd-wait 9 FD` for replies. The reply reader blocks until data or cancellation. The IDE can also read a delegated blocking event
 file at `/debug-target/events` when using the matching mounted command pair.
 External Dis IDE attachment requires this stream. The IDE waits for its
 notifications without periodic status reads; missing streams are refused and
 EOF ends the attachment. No fallback to periodic polling is provided.
-The in-process Dis debugger still needs its own notification interface.
+## In-process debugger
+
+`Limboscript.debugrecv(key: string, after: big, timeout: int): big` is a
+scope-specific, cancellable wait. A positive result is the latest revision;
+pass it as the next cursor. Cursor zero obtains the initial revision.
+Timeout -1 waits without a deadline, zero checks once, and positive values
+are a single monotonic deadline in milliseconds. -1 reports timeout; zero
+reports a closed or invalid key, cancellation or failure. Concurrent readers
+have independent cursors. Reload closes the previous key; another local
+launch cannot wake this scope. Notifications contain no guest objects.
+
+The desktop uses this call instead of its observation timer. The external
+supervisor also waits on readiness and an explicit shutdown event rather
+than periodically checking the command pipe.
 
 [Transport implementation](pipe_transport.c) · [Two-process test](../../../ide/tests/check_attached_reload.py)

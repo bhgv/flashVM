@@ -5,6 +5,7 @@
 #ifndef DVM_DEBUGGER_H
 #define DVM_DEBUGGER_H
 #include <stddef.h>
+#include <stdint.h>
 
 extern int dvm_debug_enabled; /* Immutable while VM owners exist; no execution-mode change. */
 struct Prog;
@@ -38,6 +39,35 @@ int dvm_debug_local_key(char key[33]);
 /* EN: Dispatch a command from a managed caller for a single authorized local run.
  * RU: Выполнить команду managed-задачи для одного локального сеанса по его ключу. */
 void dvm_debug_local_command(const char *key, const char *line, char *output, size_t capacity);
+
+/* EN: Create one owned notice scope for a new local launch; return zero on refusal.
+ * RU: Создать область уведомлений нового запуска; ноль при отказе. */
+int dvm_debug_local_events_open(const char *key);
+
+/* EN: Return one while the provided key names a live notification scope.
+ * RU: Вернуть один для ключа открытой области уведомлений. */
+int dvm_debug_local_events_available(const char *key);
+
+/* EN: Advance the existing private key's revision, never wait for readers.
+ * RU: Продвинуть ревизию существующего ключа, не ожидая читателей. */
+void dvm_debug_local_events_notice(const char *key);
+
+/* EN: Revoke the supplied scope and wake its readers; late notices are ignored.
+ * RU: Закрыть область и разбудить читателей; поздние события игнорируются. */
+void dvm_debug_local_events_close(const char *key);
+
+/* EN: Close all remaining scopes at supervisor quiescence.
+ * RU: Закрыть все оставшиеся области при остановке супервизора. */
+void dvm_debug_local_events_shutdown(void);
+
+struct DVM_Cancel;
+/* EN: Outside the guest heap wait for a revision after the copied key/cursor.
+ * Positive revision on change, -1 on one-shot timeout (ms; -1 waits without a
+ * deadline), zero on revoke, invalid cursor or cancellation; cancel is borrowed.
+ * RU: Вне кучи ждать ревизию после key/after. Положительная при изменении,
+ * -1 при сроке timeout (мс; -1 бессрочно), ноль при закрытии/отмене/неверном key. */
+int64_t dvm_debug_local_events_recv(const char *key, int64_t after, int timeout, struct DVM_Cancel *cancel);
+
 
 
 /* EN/RU: Wake frozen continuations and join supervisor before collector shutdown.

@@ -132,7 +132,7 @@ attach(target: ref Target, display: string, generation: int): ref Endpoint
         if (!disattach(endpoint, route.commands, route.results, route.pid)) {
             return nil;
         }
-        if (route.localkey == "" && !endpoint.disevents) {
+        if (!endpoint.disevents) {
             return nil;
         }
         endpoint.display = disdisplaypath(display);
@@ -154,6 +154,8 @@ inspect(endpoint: ref Endpoint, result: ref Reply, poll: int)
     result.tasks = nil;
     result.taskflags = 0;
     result.changed = 1;
+    result.events = nil;
+    result.eventkey = nil;
     if (endpoint == nil) {
         result.source = "No target attached.";
         result.stack = "Attach FlashVM or DisVM to view its call stack.";
@@ -168,6 +170,7 @@ inspect(endpoint: ref Endpoint, result: ref Reply, poll: int)
         disinspect(endpoint, route.commands, route.results, result, poll);
         if (result.attached && endpoint.disevents) {
             result.events = route.events;
+            result.eventkey = route.localkey;
         }
     }
 }
@@ -209,6 +212,38 @@ control(endpoint: ref Endpoint, request: Request, result: ref Reply): int
 }
 
 
+# EN: Wait for an acknowledged local control's completion on its scoped cursor.
+# The reader and session owner can wait simultaneously because revisions are not consumed.
+# RU: Ждать завершения принятой локальной команды по курсору её области.
+# Читатель и владелец сессии ждут независимо, ревизия не потребляется.
+waitlocalstop(endpoint: ref Endpoint, result: ref Reply, operation: int, previous: string)
+{
+    runner := load Limboscript Limboscript->PATH;
+    if (runner == nil) {
+        return;
+    }
+    key := result.eventkey;
+    cursor := runner->debugrecv(key, big 0, 0);
+    started := sys->millisec();
+    while (cursor > big 0) {
+        # Capture cursor before inspecting: a later change remains observable.
+        if (endpoint.stop != nil && (operation == Pause || result.reloaded || endpoint.stop != previous)) {
+            return;
+        }
+        inspect(endpoint, result, 0);
+        if (result.status != Ok || !result.attached ||
+            (endpoint.stop != nil && (operation == Pause || result.reloaded || endpoint.stop != previous))) {
+            return;
+        }
+        remaining := 200 - (sys->millisec() - started);
+        if (remaining <= 0) {
+            break;
+        }
+        cursor = runner->debugrecv(key, cursor, remaining);
+    }
+}
+
+
 # EN: Serialize commands and retain their exact target until detach or shutdown.
 # RU: Сериализовать запросы и удерживать точную VM до отключения либо завершения.
 serve(epoch: int, requests: chan of Request)
@@ -221,7 +256,7 @@ serve(epoch: int, requests: chan of Request)
             continue;
         }
         result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil, nil,
-            0, nil, 0, nil, nil, 0, 0, nil, nil, nil, nil);
+            0, nil, 0, nil, nil, 0, 0, nil, nil, nil, nil, nil);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;
@@ -291,12 +326,16 @@ serve(epoch: int, requests: chan of Request)
             if (endpoint != nil && result.status == Ok &&
                 (request.operation == Pause || request.operation == Step || request.operation == Next ||
                  request.operation == Finish)) {
-                for (i := 0; i < 20 && (endpoint.stop == nil ||
-                    (request.operation != Pause && !result.reloaded && endpoint.stop == previous)); ++i) {
-                    sys->sleep(10);
-                    inspect(endpoint, result, 0);
-                    if (result.status != Ok) {
-                        break;
+                if (result.eventkey != nil) {
+                    waitlocalstop(endpoint, result, request.operation, previous);
+                } else {
+                    for (i := 0; i < 20 && (endpoint.stop == nil ||
+                        (request.operation != Pause && !result.reloaded && endpoint.stop == previous)); ++i) {
+                        sys->sleep(10);
+                        inspect(endpoint, result, 0);
+                        if (result.status != Ok) {
+                            break;
+                        }
                     }
                 }
             }

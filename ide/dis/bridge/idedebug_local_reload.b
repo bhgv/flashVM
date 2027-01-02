@@ -117,13 +117,7 @@ rebuildlocalrun(old: ref Endpoint, route: ref Target.Dis, request: Request, resu
     candidate := attach(ref Target.Dis(nil, nil, prepared.pid, nil, prepared.key, route.localrun), old.display, old.disgeneration);
     if (candidate != nil) {
         snapshot := ref Reply;
-        for (attempt := 0; attempt < 100; attempt++) {
-            inspect(candidate, snapshot, 0);
-            if (candidate.stop != nil && candidate.disrootimage != nil) {
-                break;
-            }
-            sys->sleep(5);
-        }
+        inspect(candidate, snapshot, 0); # attach already waits for the retained entry.
     }
     if (candidate == nil || candidate.stop == nil || candidate.disrootimage == nil) {
         localphase(route.localrun, AbortLocal, prepared.key, nil, nil);

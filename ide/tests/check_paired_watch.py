@@ -65,7 +65,7 @@ def paired(args, work, mode, environment, commands, replies, events):
             try:
                 result = subprocess.run(
                     [args.disvm / "disvm", "--styx-mount-fd", str(client.fileno()), "--at", "/rpc",
-                     "--assets", work, "--fd", "8", str(commands), "--fd", "9", str(replies),
+                     "--assets", work, "--fd", "8", str(commands), "--fd-wait", "9", str(replies),
                      "--fd-wait", "10", str(events),
                      "--", "--native-spawn", mode, "desktop-paired.dis"],
                     cwd=work, env=environment, pass_fds=(client.fileno(), commands, replies, events),

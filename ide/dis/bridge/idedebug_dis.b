@@ -32,14 +32,8 @@ disrpc(endpoint: ref Endpoint, commands, results: ref Sys->FD, command: string):
         return nil;
     }
     data := array[4096] of byte;
-    waits := 0;
     for (used := 0; used < len data;) {
         count := sys->read(results, data[used:], len data - used);
-        if (count < 0 && waits < 200 && sys->sprint("%r") == "native input temporarily unavailable") {
-            ++waits;
-            sys->sleep(10);
-            continue;
-        }
         if (count <= 0) {
             return nil;
         }
@@ -94,6 +88,33 @@ disfield(text, key: string): string
 }
 
 
+# EN: Read the retained local entry, waiting only for its own revision changes.
+# A one-second command deadline is not a periodic status timer.
+# RU: Прочитать остановленный локальный вход, ожидая изменения его ревизии.
+# Срок команды одна секунда, а не таймер опроса.
+localentry(endpoint: ref Endpoint, key, status: string): string
+{
+    runner := load Limboscript Limboscript->PATH;
+    if (runner == nil) {
+        return nil;
+    }
+    cursor := runner->debugrecv(key, big 0, 0);
+    started := sys->millisec();
+    while (cursor > big 0) {
+        verified := disrpc(endpoint, nil, nil, status);
+        if (disfield(verified, "retained") == "true") {
+            return verified;
+        }
+        remaining := 1000 - (sys->millisec() - started);
+        if (remaining <= 0) {
+            break;
+        }
+        cursor = runner->debugrecv(key, cursor, remaining);
+    }
+    return nil;
+}
+
+
 # EN: Establish the supervisor incarnation and bind an exact resident.
 # RU: Проверить поколение супервизора и закрепить точного резидента.
 disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
@@ -128,17 +149,12 @@ disattach(endpoint: ref Endpoint, commands, results: ref Sys->FD, pid: int): int
     verified := "";
     if (pid > 0) {
         status := "status " + string pid;
-        verified = disrpc(endpoint, commands, results, status);
         pick route := endpoint.target {
         Dis =>
             if (route.localkey != "") {
-                for (wait := 0; wait < 100 && disfield(verified, "retained") != "true"; wait++) {
-                    sys->sleep(10);
-                    verified = disrpc(endpoint, commands, results, status);
-                }
-                if (disfield(verified, "retained") != "true") {
-                    verified = nil;
-                }
+                verified = localentry(endpoint, route.localkey, status);
+            } else {
+                verified = disrpc(endpoint, commands, results, status);
             }
         }
     }

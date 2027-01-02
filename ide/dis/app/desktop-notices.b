@@ -216,8 +216,8 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         pendingticks := desktop.quietticks;
         pendingevents := desktop.quietticks;
         if (desktop.debugattached && !desktop.debugbusy && desktop.debuganswer == nil) {
-            # Only current Flash and in-process Dis providers still lack notifications.
-            # Уведомления пока отсутствуют только у текущих Flash и внутрипроцессного Dis.
+            # Only the current Flash control-file provider still lacks notifications.
+            # Уведомления пока отсутствуют только у текущего файлового провайдера Flash.
             if (desktop.debugevents != nil) {
                 pendingevents = desktop.debugevents;
             } else if (desktop.debugtick != nil) {
@@ -282,10 +282,15 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 if (!sample.attached) {
                     stopdebugmonitor(desktop);
                     stopdebugtimer(desktop);
-                } else if (sample.status == Idedebug->Ok &&
-                    (sample.id == Idetools->DebugDis || sample.id == Idetools->DebugFlash)) {
-                    if (sample.events != nil) {
+                } else if ((sample.status == Idedebug->Ok &&
+                    (sample.id == Idetools->DebugDis || sample.id == Idetools->DebugFlash)) || sample.reloaded) {
+                    if (sample.eventkey != nil) {
                         stopdebugtimer(desktop);
+                        stopdebugmonitor(desktop);
+                        startlocaldebugmonitor(desktop, sample.eventkey);
+                    } else if (sample.events != nil) {
+                        stopdebugtimer(desktop);
+                        stopdebugmonitor(desktop);
                         startdebugmonitor(desktop, sample.events);
                     } else {
                         startdebugtimer(desktop);

@@ -212,7 +212,7 @@ static void debug_command(const char *key, const char *line, char *output, size_
                  "{\"ok\":true,\"session\":\"%s\",\"host_pid\":%ld,\"reload_slot\":%d,\"display\":%s,\"events\":%s,\"tasks\":true,\"catalog\":true,\"conditions\":true}\n",
                  dvm_debug_service.session,
                  (long)getpid(), key ? -1 : dvm_debug_reload_slot(), !key && display ? "true" : "false",
-                 !key && dvm_debug_service.events ? "true" : "false");
+                 (key ? dvm_debug_local_events_available(key) : dvm_debug_service.events != 0) ? "true" : "false");
         return;
     }
     if (strlen(line) < 34 || line[0] != '@' || memcmp(line + 1, dvm_debug_service.session, 32) || line[33] != ' ')
@@ -365,7 +365,7 @@ static void debug_command(const char *key, const char *line, char *output, size_
             target->terminate |= terminate;
         }
         fvm_port_sync_signal_all(target->wake);
-        dvm_debug_notice();
+        dvm_debug_notice_key(target->local_key);
         wake = 1;
         snprintf(output, capacity, "{\"ok\":true,\"accepted\":true}\n");
     }

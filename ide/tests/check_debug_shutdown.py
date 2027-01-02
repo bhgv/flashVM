@@ -35,7 +35,7 @@ def check(args, work, movie, mode):
         gui.close()
         requester = subprocess.Popen(
             [args.disvm / "disvm", "--styx-mount-fd", str(dis.fileno()), "--at", "/rpc", "--assets", assets,
-             "--fd", "8", str(send_command.fileno()), "--fd", "9", str(read_reply.fileno()),
+             "--fd", "8", str(send_command.fileno()), "--fd-wait", "9", str(read_reply.fileno()),
              "--", "--native-spawn", mode, args.assets / "desktop-paired.dis"],
             cwd=work, pass_fds=(dis.fileno(), send_command.fileno(), read_reply.fileno()),
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

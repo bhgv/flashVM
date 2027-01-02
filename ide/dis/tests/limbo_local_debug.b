@@ -8,6 +8,7 @@ include "idecore.m";
 include "idedeskpane.m";
 include "idedebug.m";
 include "ideterminal.m";
+include "limboscript.m";
 
 LocalDebug: module { init: fn(); };
 
@@ -69,6 +70,29 @@ sourceline(answer: Idedebug->Reply): int
 }
 
 
+# EN: Read a source stop only on revision changes with one overall deadline.
+# RU: Читать остановку исходника по изменению ревизии и одному общему сроку.
+awaitline(sys: Sys, runner: Limboscript, owner: chan of Idedebug->Request,
+    answer: Idedebug->Reply, line: int): Idedebug->Reply
+{
+    key := answer.eventkey;
+    cursor := runner->debugrecv(key, big 0, 0);
+    started := sys->millisec();
+    while (cursor > big 0 && sourceline(answer) != line) {
+        answer = send(owner, Idedebug->Snapshot, nil, "");
+        if (sourceline(answer) == line) {
+            break;
+        }
+        remaining := 2000 - (sys->millisec() - started);
+        if (remaining <= 0) {
+            break;
+        }
+        cursor = runner->debugrecv(key, cursor, remaining);
+    }
+    return answer;
+}
+
+
 # EN: Compile a draft and exercise local attach, source breakpoints, stepping,
 # frozen inspection and scope isolation while the supervising client keeps running.
 # RU: Собрать черновик, проверить подключение, точки останова, шаг, снимок и
@@ -80,6 +104,7 @@ init()
     terminal := load Ideterminal Ideterminal->PATH;
     debugger := load Idedebug Idedebug->PATH;
     Target: import debugger;
+    runner := load Limboscript Limboscript->PATH;
     prefix := "include \"sys.m\";\n\nsys := load Sys Sys->PATH;\ncount := 41;\n";
     draft := prefix + "sys->print(\"ab12\\n\");\ncount++;\nsys->sleep(2000);\n";
     label := ref Uibridge->Message;
@@ -99,8 +124,17 @@ init()
     owner := debugger->start(1);
     target := ref Target.Dis(nil, nil, pid, nil, key, run);
     answer := send(owner, Idedebug->Attach, target, "");
-    if (answer.status != Idedebug->Ok || answer.watch == nil) {
+    if (answer.status != Idedebug->Ok || answer.watch == nil || answer.eventkey != key) {
         raise "fail: local attach: " + answer.source;
+    }
+    observer := debugger->start(1);
+    observed := send(observer, Idedebug->Attach, ref Target.Dis(nil, nil, other, nil, otherkey, nil), "");
+    if (observed.status != Idedebug->Ok || observed.eventkey != otherkey) {
+        raise "fail: other scoped entry";
+    }
+    othercursor := runner->debugrecv(otherkey, big 0, 0);
+    if (othercursor <= big 0 || runner->debugrecv(otherkey, othercursor, 40) != big -1) {
+        raise "fail: idle debugger produced notifications";
     }
     refused := send(owner, Idedebug->SelectTask, nil, string other);
     if (refused.status == Idedebug->Ok) {
@@ -111,12 +145,12 @@ init()
         raise "fail: local source point: " + point.diagnostic;
     }
     answer = send(owner, Idedebug->Continue, nil, "");
-    for (attempt := 0; attempt < 100 && sourceline(answer) != 5; attempt++) {
-        sys->sleep(5);
-        answer = send(owner, Idedebug->Snapshot, nil, "");
-    }
+    answer = awaitline(sys, runner, owner, answer, 5);
     if (sourceline(answer) != 5) {
         raise "fail: local breakpoint: " + answer.source;
+    }
+    if (runner->debugrecv(otherkey, othercursor, 40) != big -1) {
+        raise "fail: unrelated target woke a stopped scope";
     }
     edit := answer.watch.stop + " 0 636f756e74 30783239 3939";
     answer = send(owner, Idedebug->WatchEdit, nil, edit);
@@ -150,12 +184,12 @@ init()
         answer.catalog == nil) {
         raise "fail: replace and stop at new entry: " + answer.source;
     }
+    if (answer.eventkey == key || runner->debugrecv(key, big 0, 0) != big 0) {
+        raise "fail: reload did not retire the old notification scope";
+    }
     fresh := answer.taskid;
     answer = send(owner, Idedebug->Continue, nil, "");
-    for (attempt = 0; attempt < 100 && sourceline(answer) != 6; attempt++) {
-        sys->sleep(5);
-        answer = send(owner, Idedebug->Snapshot, nil, "");
-    }
+    answer = awaitline(sys, runner, owner, answer, 6);
     if (sourceline(answer) != 6) {
         raise "fail: relocated conditional breakpoint: " + answer.source;
     }
@@ -167,10 +201,7 @@ init()
     if (answer.status != Idedebug->Ok || !answer.reloaded || answer.taskid == fresh) {
         raise "fail: replace and continue: " + answer.source;
     }
-    for (attempt = 0; attempt < 100 && sourceline(answer) != 7; attempt++) {
-        sys->sleep(5);
-        answer = send(owner, Idedebug->Snapshot, nil, "");
-    }
+    answer = awaitline(sys, runner, owner, answer, 7);
     transcript := request(first, Idedeskpane->FetchSource, nil, nil).transfer;
     if (sourceline(answer) != 7 || transcript != "\n[Program restarted]\n\n[Program restarted]\n" ||
         sys->open("/Untitled1.b", Sys->OREAD) != nil) {
@@ -178,7 +209,11 @@ init()
     }
     send(owner, Idedebug->Shutdown, nil, "");
     request(first, Idedeskpane->Shutdown, nil, nil);
+    send(observer, Idedebug->Shutdown, nil, "");
     request(second, Idedeskpane->Shutdown, nil, nil);
+    if (runner->debugrecv(otherkey, othercursor, 0) != big 0) {
+        raise "fail: closed scope remained available";
+    }
     request(editor, Idedeskpane->Shutdown, nil, nil);
     sys->print("PASS in-process Limbo debugger: source point, stack, edit, step, isolated tasks and shutdown\n");
 }

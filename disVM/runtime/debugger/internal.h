@@ -109,7 +109,8 @@ typedef struct DebugService
     int output;                /* Owned pipe output, separate from guest stdout. */
     int events;                /* Owned change-notice socket, or zero when absent. */
     int listener;              /* Owned local socket; no ordinary guest FD use. */
-    int stopping;              /* Atomic stop hint for bounded transport poll. */
+    int stop_fd;               /* Owned native wake FD; zero when no transport. */
+    int stopping;              /* Atomic stop predicate paired with stop_fd. */
     unsigned long made;        /* Native cards allocated, atomic debug-only accounting. */
     unsigned long freed;       /* Native cards withdrawn/destroyed, atomic. */
     unsigned long unhandled;   /* Continued unhandled errors affect final application status. */
@@ -128,6 +129,22 @@ extern DebugService dvm_debug_service; /* Initialized before VM owners; freed af
 /* EN: Wake the subscriber to reread the registry. Never wait for the subscriber.
  * RU: Разбудить подписчика для чтения реестра. Не ждать подписчика. */
 void dvm_debug_notice(void);
+
+/* EN: Notify external observers and this exact local scope.
+ * RU: Уведомить внешних получателей и данную локальную область. */
+void dvm_debug_notice_key(const char *key);
+
+/* EN: Allocate/retire the private transport shutdown event before/after its thread.
+ * RU: Создать/удалить событие остановки транспорта до запуска/после join. */
+int dvm_debug_transport_open_wake(void);
+void dvm_debug_transport_close_wake(void);
+
+/* EN: Block for input on fd (negative: only shutdown), return one if ready,
+ * zero on stop or a poll error; no periodic deadlines.
+ * RU: Ждать вход fd (отрицательный: только остановку), один при готовности,
+ * ноль при остановке/ошибке; без периодических сроков. */
+int dvm_debug_transport_wait(int fd);
+
 
 
 /* EN: Copy catalog headers or a revision-checked byte page into native reply storage.

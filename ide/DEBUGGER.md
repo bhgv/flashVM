@@ -332,7 +332,7 @@ including when names collide.
 | Menu item | Capability supplied by the host |
 | --- | --- |
 | **Flash** | A Styx mount of a separate player at `/debug-target`. The IDE opens `/debug-target/.state`. |
-| **Dis** | Three connected streams to an external DisVM started with `--debug-fds` and `--debug-events`. Pass the IDE's ends as `--fd 8 CONTROL --fd 9 REPLIES --fd-wait 10 EVENTS` before the mounted launch separator. A delegated mount can supply the streams at `/debug-target/commands` and `/debug-target/replies`, `/debug-target/events`. The IDE selects the first available PID. |
+| **Dis** | Three connected streams to an external DisVM started with `--debug-fds` and `--debug-events`. Pass the IDE's ends as `--fd 8 CONTROL --fd-wait 9 REPLIES --fd-wait 10 EVENTS` before the mounted launch separator. A delegated mount can supply the streams at `/debug-target/commands` and `/debug-target/replies`, `/debug-target/events`. The IDE selects the first available PID. |
 
 For an external FlashVM player, select **Flash** and then **Cont.**. Attaching
 for the first time pauses the timeline. **Pause** requests a stop at the next
@@ -379,9 +379,9 @@ the selected Dis frame advances. For external Dis attachment, supply
 `--fd-wait 10 FD` to the IDE. A breakpoint or fault wakes the IDE for a fresh
 snapshot. The IDE parks the display after it confirms the Dis stop. Without
 the event stream the attachment is refused; closure ends the attachment.
-The current in-process Dis and FlashVM debugger providers still need
-notification interfaces; their temporary observation timers are not
-compatibility modes for older servers.
+The in-process Dis provider waits on its own launch revision with
+`Limboscript.debugrecv`. Only the FlashVM control-file provider still needs
+a change interface before its observation timer can be removed.
 The status pane shows the last acknowledged display mode. The player continues
 to serve the application's Styx requests while its frame clock is paused.
 
