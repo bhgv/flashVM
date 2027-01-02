@@ -11,7 +11,12 @@
 FVM_GCRetirement::~FVM_GCRetirement()
 {
     delete replacement;
-    delete snapshot;
+    while (snapshot)
+    {
+        FVM_GCGraph *next = snapshot->next;
+        delete snapshot;
+        snapshot = next;
+    }
 }
 
 
@@ -19,8 +24,9 @@ FVM_GCRetirement::~FVM_GCRetirement()
 void fvm_gc_prepare_replacement(FVM_GCGraph &graph, const fvm_detail::vector<unsigned char> &live,
                                 const fvm_detail::vector<unsigned char> &string_live)
 {
-    if (!graph.exact)
+    if (!graph.exact || !graph.allow_replacement)
     {
+        graph.exact = false;
         return;
     }
     for (size_t i = 0; i < graph.candidates.size(); ++i)

@@ -7,6 +7,7 @@
 #include "owner_phases.hpp"
 #include "strings.hpp"
 #include "../background/work.hpp"
+#include "../background/capture.hpp"
 #include "../common/edges.hpp"
 #include "../common/finalizer.hpp"
 #include "../common/leaf_release.hpp"
@@ -196,6 +197,9 @@ static void mark_live(FVM_Context *context, FVM_StringGCPlan &strings, size_t ne
 }
 
 
+#include "manual_marks.inc"
+
+
 /* [GC:] EN: Consume the sampled allocation debt, keeping later work due.
  * RU: Списать долг на момент снимка, сохранив более новые выделения. */
 static void finish_background_pass(FVM_Context *context, const FVM_GCGraph &graph, unsigned long detached)
@@ -285,6 +289,11 @@ static bool defer_remark(FVM_Context &context, FVM_GCGraph *graph, FVM_GCRetirem
 static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetirement *retired,
     unsigned long *reclaimed)
 {
+    FVM_GCGraph *manual = graph && graph->full ? graph : 0;
+    if (manual)
+    {
+        graph = 0;
+    }
     const size_t original_count = context->objects.size();
     const unsigned long reused_before = context->gc_background.stats.reused_versions;
     if (graph && graph->candidates.empty() && (!context->gc_strings_traced || context->strings.empty() ||
@@ -299,9 +308,17 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
     }
     const size_t slots = graph ? graph->candidates.size() : original_count;
     FVM_GCOwnerPhases phases(graph != 0);
-    FVM_StringGCPlan strings(context, graph ? &graph->ranges : 0, graph ? &graph->string_marks : 0);
+    FVM_GCGraph *seed = manual ? manual : graph;
+    FVM_StringGCPlan strings(context, seed ? &seed->ranges : 0, seed ? &seed->string_marks : 0);
     phases.done(FVM_GCOwnerPhases::StringIndex);
-    mark_live(context, strings, original_count, graph, false);
+    if (manual)
+    {
+        apply_manual_marks(context, *manual);
+    }
+    else
+    {
+        mark_live(context, strings, original_count, graph, false);
+    }
     if (retired)
     {
         retired->objects.reserve(slots);
@@ -337,11 +354,18 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
                 context->gc_background.remark_depth);
             return status;
         }
-        if (!graph)
+        if (manual)
         {
-            strings.reset();
+            manual_remark(context, strings, *retired, original_count, false);
         }
-        mark_live(context, strings, original_count, graph, graph != 0);
+        else
+        {
+            if (!graph)
+            {
+                strings.reset();
+            }
+            mark_live(context, strings, original_count, graph, graph != 0);
+        }
     }
     phases.done(FVM_GCOwnerPhases::Finalize);
 
@@ -401,7 +425,14 @@ static FVM_Result collect(FVM_Context *context, FVM_GCGraph *graph, FVM_GCRetire
             return status;
         }
         /* [GC:] Resource callbacks can publish new edges to released shells. */
-        mark_live(context, strings, original_count, graph, true);
+        if (manual)
+        {
+            manual_remark(context, strings, *retired, original_count, true);
+        }
+        else
+        {
+            mark_live(context, strings, original_count, graph, true);
+        }
     }
     phases.done(FVM_GCOwnerPhases::Remark);
 

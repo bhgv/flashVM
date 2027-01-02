@@ -97,24 +97,15 @@ FVM_Result fvm_gc_commit_manual(FVM_Context *context, FVM_GCRetirement *batch, u
     FVM_GCBackground &background = context->gc_background;
     FVM_GCGraph *graph = 0;
     FVM_Result result = FVM_OK;
-    if (!context->gc_weak_objects && !context->avm2_sampler && context->crash.blocks.empty())
+    try
     {
-        try
-        {
-            graph = fvm_gc_create_snapshot(context, true);
-            graph->full = true;
-            while (!graph->captured)
-            {
-                fvm_gc_capture_slice(context, *graph, 0);
-            }
-            fvm_gc_workers_trace_wait(background.workers, graph);
-            ++background.stats.manual_traces;
-            result = graph->result;
-        }
-        catch (const std::bad_alloc &)
-        {
-            result = FVM_OUT_OF_MEMORY;
-        }
+        const bool replace = !context->gc_weak_objects && !context->avm2_sampler && context->crash.blocks.empty();
+        graph = fvm_gc_trace_manual(context, replace, context->objects.size(), false);
+        result = graph->result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        result = FVM_OUT_OF_MEMORY;
     }
 
     if (result == FVM_OK && graph && graph->exact)
@@ -139,15 +130,16 @@ FVM_Result fvm_gc_commit_manual(FVM_Context *context, FVM_GCRetirement *batch, u
     }
     else if (result == FVM_OK)
     {
-        /* [GC:] EN: Callbacks, weak observers and debugger bookkeeping still
-         * require the current-heap path. No speculative plan is installed.
-         * RU: Колбэки, слабые ссылки и отладчик требуют проверки живой кучи.
-         * Не устанавливать предварительный план. */
-        result = fvm_gc_run(context, 0, batch, reclaimed);
+        /* [GC:] EN: Publish certified marks for owner-affine callbacks and
+         * bookkeeping. Subsequent remarks request fresh worker snapshots.
+         * RU: Принять точные метки для колбэков и учёта владельца.
+         * Повторная маркировка запросит новые снимки у потока. */
+        result = fvm_gc_run(context, graph, batch, reclaimed);
     }
     if (graph)
     {
         graph->published.swap(batch->published);
+        graph->next = batch->snapshot;
         batch->snapshot = graph;
     }
     FVM_GCRetirement *prior = background.retirement;

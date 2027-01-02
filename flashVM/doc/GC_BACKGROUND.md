@@ -8,6 +8,29 @@ objects and cycles in a copied graph. The retirement thread frees object
 storage and traced string buffers after their owner detaches them. Contexts
 on the same runtime submit independent jobs to the two queues.
 
+## Manual callback remarks (0.3187)
+
+All explicit full collections trace their initial complete snapshot on the
+native GC thread, including contexts with weak observers, sampler or debug
+bookkeeping. If the result cannot directly replace the heap tables, the
+owner applies the certified candidate marks, runs owner-affine callbacks
+and updates the owner-specific metadata. Following a finalizer, it captures
+a new graph that keeps newborns; following arbitrary native resource
+release, it also keeps previously marked objects. Both remarks are
+classified on the trace worker, with original string marks reset or merged
+according to the existing resurrection contract. The final sweep is not
+performed before a successful remark. Trace failures return OUT_OF_MEMORY;
+callbacks already executed cannot be rolled back. Consumed graph descriptors
+are linked to the retirement batch without further allocation.
+
+The explicit caller still waits; this is not an incremental, time-bounded
+collection. Raw reference capture and owner bookkeeping/compaction remain
+on the initiating VM thread; automatic acceptance of stale snapshots still
+uses live-edge validation. The owner never executes native worker traversal
+as a fallback in the explicit path. [Regression](../tests/gc_explicit_retirement.cpp)
+checks thread identity, a finalizer that resurrects and changes roots,
+newborn retention and weak observers.
+
 ## Manual snapshot trace (0.3186)
 
 For an explicit full pass, the idle owner retains immutable heap and string

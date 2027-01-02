@@ -1,5 +1,7 @@
 # Component limit register
 
+**0.3187 · GC.** All explicit full initial traces and callback remarks use complete worker snapshots. A remark failure retains the heap before final sweep; already executed callbacks are not rolled back. Owner-affine callback execution, unversioned reference capture and bookkeeping still run on the requester.
+
 **0.3186 · GC.** Explicit capture includes wide rows without the automatic per-turn entry limit. Eligible exact full marking and table preparation run on the native trace lane; weak/sampler/debugger and arbitrary callback cases retain owner validation. No total memory/time limit on explicit capture.
 
 **0.3184 · 3D regression.** The [generated model check](../flashVM/tests/model_preview_generated.inc) alternates two embedded GLB/glTF variants for eight rounds under a 128 MiB explicit native import budget; input fixture files are at most 32 MiB each. It checks mesh, two motion tables, revision and GC object/string counts, not display timing, process RSS or video memory.

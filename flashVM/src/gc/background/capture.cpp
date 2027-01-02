@@ -3,6 +3,7 @@
  * RU: Публиковать ограниченные порции копии ссылок владельца.
  */
 #include "capture.hpp"
+#include "workers.hpp"
 #include "epoch.hpp"
 #include "../common/edges.hpp"
 #include "../common/leaf_release.hpp"
@@ -177,7 +178,10 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
         }
         if (graph.exact)
         {
-            graph.callbacks.push_back(!fvm_gc_leaf_release(*object) || (object->metatable && !object->finalized));
+            if (graph.allow_replacement)
+            {
+                graph.callbacks.push_back(!fvm_gc_leaf_release(*object) || (object->metatable && !object->finalized));
+            }
             if (graph.string_count)
             {
                 graph.string_ends.push_back(graph.string_edges.size());
@@ -204,6 +208,30 @@ void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
     {
         *more = 1;
     }
+}
+
+
+/* [GC:] EN/RU: See capture.hpp. / См. capture.hpp. */
+FVM_GCGraph *fvm_gc_trace_manual(FVM_Context *context, bool replace, size_t newborn, bool preserve)
+{
+    std::auto_ptr<FVM_GCGraph> graph(fvm_gc_create_snapshot(context, true));
+    graph->full = true;
+    graph->allow_replacement = replace;
+    while (!graph->captured)
+    {
+        fvm_gc_capture_slice(context, *graph, 0);
+    }
+    for (size_t i = preserve ? 0 : newborn; i < graph->count; ++i)
+    {
+        const FVM_Object *object = context->objects[i];
+        if (i >= newborn || object->gc_marked)
+        {
+            graph->roots.push_back(object->gc_slot);
+        }
+    }
+    fvm_gc_workers_trace_wait(context->gc_background.workers, graph.get());
+    ++context->gc_background.stats.manual_traces;
+    return graph.release();
 }
 
 

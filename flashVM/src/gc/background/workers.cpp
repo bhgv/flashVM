@@ -47,6 +47,7 @@ static void run_trace(void *argument)
             return;
         }
         workers->graph_head = graph->next;
+        graph->next = 0;
         if (!workers->graph_head)
         {
             workers->graph_tail = 0;

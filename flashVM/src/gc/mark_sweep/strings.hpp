@@ -26,6 +26,13 @@ class FVM_StringGCPlan
                      fvm_detail::vector<unsigned char> *);
 
 
+    /* [GC:] EN: Import worker marks for the original allocation prefix.
+     * With preserve, keep previous marks as well. Newborn strings survive.
+     * RU: Принять метки потока для исходного префикса. При preserve сохранить
+     * предыдущие метки. Новые строки сохраняются. */
+    void merge_marks(const fvm_detail::vector<unsigned char> &marks, bool preserve);
+
+
     /* [GC:] Clear string marks before initial tracing and resurrection tracing. */
     void reset();
 

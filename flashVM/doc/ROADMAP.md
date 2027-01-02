@@ -8,6 +8,41 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3187 · Manual callback remarks / Ручная перемаркировка
+
+[GC](GC_BACKGROUND.md#manual-callback-remarks-03187) submits all explicit
+initial and post-callback traces to the native worker. Weak/sampler/debugger
+and arbitrary callback cases apply certified marks, not a DFS on the owner.
+A finalizer remark roots newborns; a resource release remark also preserves
+previous marks. Original string marks follow the same reset/union contract.
+Callback execution and owner bookkeeping/compaction remain owner-affine.
+Trace failure aborts final sweep; already executed callbacks are not rolled
+back. Consumed snapshots are linked to the retirement batch without further
+allocation. Linux x64, CMake 3.10.3: 77 targeted headless GC/timer/native x64,
+FRE and native model tests passed, one AVM2 timer fixture skipped. The
+additional BitmapData FRE test passed in interpreter and JIT under the
+AGG player profile. The generated high woman (109,728 triangles, 17 bones)
+alternated GLB/glTF eight times, collected three temporary objects each time,
+retained 114 objects and returned traced string counts/bytes to baseline.
+This is native import, not interactive IDE or physical GPU measurement.
+
+[GC](GC_BACKGROUND.ru.md#ручная-перемаркировка-после-колбэков-03187) передаёт
+в нативный поток все ручные начальные и повторные обходы. При слабых
+ссылках, сэмплере, отладчике и произвольных колбэках владелец применяет
+точные метки без DFS живого графа. После финализатора сохраняются новые
+объекты, после нативного освобождения также прежние метки. Метки исходных
+строк сбрасываются или объединяются по прежнему контракту. Колбэки, учёт
+и уплотнение таблиц остаются у владельца. Отказ обхода не запускает
+итоговый sweep; исполненные колбэки не откатываются. Пакет освобождения
+получает использованные снимки без дополнительных выделений.
+Linux x64, CMake 3.10.3: 77 проверок GC, таймеров, x64, FRE и нативных
+моделей в профиле без графики прошли, один тест таймеров AVM2 пропущен.
+Дополнительный тест FRE BitmapData прошёл в интерпретаторе и JIT с AGG.
+Сгенерированная woman-high (109 728 треугольников, 17 костей) восемь раз
+чередовала GLB/glTF, два движения; каждый раз три временных объекта
+освобождались, 114 оставались, счётчик и байты трассируемых строк
+возвращались к исходным. Это нативный импорт, не замер IDE или GPU.
+
 ## v0.3186 · Manual snapshot trace / Ручной обход снимка
 
 [GC](GC_BACKGROUND.md#manual-snapshot-trace-03186) submits a complete explicit

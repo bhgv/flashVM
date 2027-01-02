@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3187 · Deferred GC.** [Manual initial and callback traces](GC_BACKGROUND.md#manual-callback-remarks-03187) moved to the native worker, including weak observer bookkeeping at owner acceptance. Automatic stale-snapshot validation remains open.
+
 **0.3186 · Deferred GC.** [Full exact manual trace](GC_BACKGROUND.md#manual-snapshot-trace-03186) uses the worker; callback-affine validation remains open.
 
 **0.3183 · Deferred GC.** [Manual retirement](GC_BACKGROUND.md#manual-retirement-03183) frees detached shells, strings and audited native payloads on the native retirement thread; exact full marking and arbitrary owner-affine callbacks remain separate work.

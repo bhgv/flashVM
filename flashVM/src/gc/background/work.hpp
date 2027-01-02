@@ -75,9 +75,10 @@ struct FVM_GCGraph
     unsigned long lost;                     /* Possible reference losses at capture start. */
     unsigned long debt;                     /* Allocation debt at capture start. */
     unsigned remark_depth;                  /* Prior callback passes in this collection. */
-    FVM_GCGraph *next;                       /* Queue linkage under the worker mutex. */
+    FVM_GCGraph *next;                       /* Queue linkage, then detached snapshot chain. */
     void (*wake)(void *);                     /* Native-only callback, borrowed until cancel. */
     void *wake_state;                        /* Callback state valid under the worker mutex. */
+    bool allow_replacement;                 /* Full trace may still require owner callbacks/bookkeeping. */
     bool full;                              /* Explicit owner requests complete rows and a receipt. */
     bool captured;                          /* Owner-only: all rows and roots have been copied. */
     bool urgent;                            /* Owner-only: pressure forced this collection during input. */
@@ -95,7 +96,7 @@ struct FVM_GCGraph
      * При exact подготовить план замены, если результат удовлетворяет условиям. */
     FVM_GCGraph(size_t count, size_t last_identity, size_t strings, unsigned long debt, bool exact)
         : string_origin(0), stores(0), retirement(0), count(count), last_identity(last_identity), string_count(strings), lost(0), debt(debt),
-          remark_depth(0), next(0), wake(0), wake_state(0), full(false), captured(false), urgent(false), exact(exact),
+          remark_depth(0), next(0), wake(0), wake_state(0), allow_replacement(true), full(false), captured(false), urgent(false), exact(exact),
           all_strings_live(false), submitted(false),
           done(false), abandoned(false), result(FVM_OK)
     {
@@ -122,7 +123,7 @@ struct FVM_GCRetirement
     FVM_GCHeapPages object_pages;            /* Displaced heap descriptors released on retirement. */
     FVM_GCStringPages string_pages;          /* Displaced immutable string pages released on retirement. */
     FVM_GCReplacement *replacement;         /* Exact result, then displaced owner metadata. */
-    FVM_GCGraph *snapshot;                   /* Consumed trace data released on the retirement lane. */
+    FVM_GCGraph *snapshot;                   /* Chain of consumed traces released on the retirement lane. */
     FVM_GCRetirement *next;                  /* Queue linkage under the worker mutex. */
     bool *completion;                        /* Optional explicit caller receipt, under the same mutex. */
 

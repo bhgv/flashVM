@@ -4,10 +4,13 @@
  */
 #include "../src/core/runtime.hpp"
 #include "../src/gc/common/edges.hpp"
+#include "../src/gc/common/weak_object.hpp"
 #include "../ports/thread_port.h"
 #include "../ports/channel_sync.h"
 #include "flashvm/gc.h"
 #include "flashvm/gc_roots.h"
+#include "flashvm/table.h"
+#include "flashvm/metamethod.h"
 #include "flashvm/userdata.h"
 #include <new>
 #include <cstdio>
@@ -139,6 +142,94 @@ static void exact_trace(FVM_Context *context)
 }
 
 
+/* [GC:] EN: References used by the owner-affine test finalizer.
+ * RU: Ссылки тестового финализатора владельца. */
+struct RemarkFixture
+{
+    FVM_Object *old;   /* Initially pinned, dropped by finalizer. */
+    FVM_Object *child; /* Initially dead, rescued by a newborn. */
+    unsigned calls;   /* Owner-side callback executions. */
+};
+
+
+/* [GC:] EN: Restore the candidate, drop an old root, and allocate an unrooted
+ * object pointing at another candidate. The newborn survives this collection.
+ * RU: Восстановить кандидата, снять старое удержание и создать объект без
+ * корня со ссылкой на другого кандидата. Новый объект переживает проход. */
+static FVM_Result remark_finalizer(FVM_Context *context, FVM_Object *, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *raw)
+{
+    CHECK(fvm_port_thread_is_current(owner) && argc && args[0].type == FVM_VALUE_OBJECT);
+    RemarkFixture &fixture = *static_cast<RemarkFixture *>(raw);
+    ++fixture.calls;
+    CHECK(fvm_set_global(context, "manual_resurrected", args) == FVM_OK);
+    CHECK(fvm_gc_unpin(context, fixture.old) == FVM_OK);
+    FVM_Object *newborn = 0;
+    CHECK(fvm_object_create(context, &newborn) == FVM_OK);
+    FVM_Value v;
+    fvm_value_undefined(&v);
+    v.type = FVM_VALUE_OBJECT;
+    v.object = fixture.child;
+    CHECK(fvm_object_set(context, newborn, "child", &v) == FVM_OK);
+    fvm_value_undefined(out);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Full manual marking must preserve the historic newborn and
+ * resurrection contract, even though trace and remark are worker jobs.
+ * RU: Ручной обход сохраняет контракт новых и воскрешённых объектов,
+ * хотя маркировка и перемаркировка выполнены в потоке GC. */
+static void finalizer_remark(FVM_Context *context)
+{
+    RemarkFixture fixture = {0, 0, 0};
+    FVM_Object *subject = 0, *meta = 0;
+    CHECK(fvm_object_create(context, &fixture.old) == FVM_OK);
+    CHECK(fvm_object_create(context, &fixture.child) == FVM_OK);
+    CHECK(fvm_object_create(context, &subject) == FVM_OK);
+    CHECK(fvm_object_create(context, &meta) == FVM_OK);
+    CHECK(fvm_gc_pin(context, fixture.old) == FVM_OK);
+    CHECK(fvm_meta_register(context, meta, "__gc", remark_finalizer, &fixture) == FVM_OK);
+    CHECK(fvm_table_set_metatable(context, subject, meta) == FVM_OK);
+    FVM_GCBackgroundStats before, after;
+    fvm_gc_background_stats(context, &before);
+    object_watch = fixture.old;
+    unsigned long freed = 0;
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && freed == 1 && fixture.calls == 1);
+    fvm_gc_background_stats(context, &after);
+    CHECK(after.manual_traces == before.manual_traces + 2 && after.manual_exact == before.manual_exact);
+    CHECK(!object_watch);
+    FVM_Value v;
+    CHECK(fvm_get_global(context, "manual_resurrected", &v) == FVM_OK && v.object == subject);
+    fvm_value_undefined(&v);
+    CHECK(fvm_set_global(context, "manual_resurrected", &v) == FVM_OK);
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && freed == 4 && fixture.calls == 1);
+}
+
+
+/* [GC:] EN: A live weak observer prevents direct table replacement, but
+ * does not force a live graph walk. Dead targets are cleared before retirement.
+ * RU: Слабый наблюдатель запрещает прямую замену таблиц, но не требует
+ * обхода живого графа. Мёртвые цели очищаются до освобождения. */
+static void weak_marks(FVM_Context *context)
+{
+    FVM_Object *first = 0, *second = 0;
+    CHECK(fvm_object_create(context, &first) == FVM_OK);
+    CHECK(fvm_object_create(context, &second) == FVM_OK);
+    CHECK(fvm_gc_pin(context, second) == FVM_OK);
+    FVM_WeakObjectRef dead(*first, 0, 0, 0), live(*second, 0, 0, 0);
+    FVM_GCBackgroundStats before, after;
+    fvm_gc_background_stats(context, &before);
+    unsigned long freed = 0;
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && freed == 1);
+    CHECK(!dead.get() && live.get() == second);
+    CHECK(fvm_gc_unpin(context, second) == FVM_OK);
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && freed == 1 && !live.get());
+    fvm_gc_background_stats(context, &after);
+    CHECK(after.manual_traces == before.manual_traces + 2 && after.manual_exact == before.manual_exact);
+}
+
+
 /* [GC:] EN: Exercise manual full collection while automatic GC is suspended.
  * RU: Проверить полную ручную сборку при приостановленном автоматическом GC. */
 static void collect(void *start)
@@ -181,7 +272,7 @@ static void collect(void *start)
     fvm_gc_background_stats(context, &after);
     CHECK(after.workers == 2 && after.detached == 2 && after.released == 2);
     CHECK(!after.submitted && !after.completed && !after.pending);
-    CHECK(after.manual_traces == 1 && !after.manual_exact);
+    CHECK(after.manual_traces == 2 && !after.manual_exact);
     CHECK(object_freed == 1 && string_freed == 1 && callbacks == 1);
     CHECK(!object_watch && !string_watch);
     FVM_GCStringStats strings;
@@ -197,6 +288,8 @@ static void collect(void *start)
     int mode = 0;
     CHECK(fvm_gc_state(context, &mode) == FVM_OK && mode == FVM_GC_SUSPENDED);
     exact_trace(context);
+    finalizer_remark(context);
+    weak_marks(context);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 }

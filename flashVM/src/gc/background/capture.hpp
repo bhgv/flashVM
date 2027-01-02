@@ -17,4 +17,11 @@ FVM_GCGraph *fvm_gc_create_snapshot(FVM_Context *context, bool exact);
  * RU: Скопировать порцию из context в неопубликованный graph. В конце скопировать
  * активные корни либо установить more, если нужен ещё проход владельца. */
 void fvm_gc_capture_slice(FVM_Context *context, FVM_GCGraph &graph, int *more);
+/* [GC:] EN: Snapshot every reference and wait for worker classification.
+ * Preserve the newborn tail and optionally previous marks for a remark.
+ * Caller owns the returned graph, including on trace failure.
+ * RU: Скопировать все ссылки и дождаться классификации потоком.
+ * При повторе сохранить новые объекты и при необходимости прежние метки.
+ * Граф принадлежит вызывающему также при ошибке обхода. */
+FVM_GCGraph *fvm_gc_trace_manual(FVM_Context *context, bool replace, size_t newborn, bool preserve);
 #endif

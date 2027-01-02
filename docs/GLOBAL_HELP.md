@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3187 · GC.** [Manual callback remarks](../flashVM/doc/GC_BACKGROUND.md#manual-callback-remarks-03187): initial and post-callback marking on native worker.
+
 **0.3186 · GC.** [Complete explicit snapshot trace](../flashVM/doc/GC_BACKGROUND.md#manual-snapshot-trace-03186): worker marking with a condition receipt.
 
 **0.3184 · 3D samples.** [Emperor penguin](../ide/as3/models/README.md#penguin-03184): original upright rig, waddle/dive clips, grouped mesh and all matched motion formats; repeated native GLB/glTF/GC regression.

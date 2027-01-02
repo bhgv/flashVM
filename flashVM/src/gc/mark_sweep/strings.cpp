@@ -69,6 +69,23 @@ FVM_StringGCPlan::FVM_StringGCPlan(FVM_Context *c, const FVM_StringGCRanges *pre
 }
 
 
+/* [GC:] EN/RU: See strings.hpp. / См. strings.hpp. */
+void FVM_StringGCPlan::merge_marks(const fvm_detail::vector<unsigned char> &marks, bool preserve)
+{
+    if (!preserve)
+    {
+        reset();
+    }
+    for (size_t i = 0; i < live_.size() && i < marks.size(); ++i)
+    {
+        if (marks[i])
+        {
+            live_[i] = 1;
+        }
+    }
+}
+
+
 /* [GC:] Finalizer mutations require a fresh root traversal rather than retaining obsolete marks. */
 void FVM_StringGCPlan::reset()
 { /* [GC:] Avoid passing a null vector pointer to memset for an empty arena. */
