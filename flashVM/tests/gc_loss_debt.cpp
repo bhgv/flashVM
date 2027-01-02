@@ -8,6 +8,8 @@
 #include "../src/gc/background/work.hpp"
 #include "flashvm/gc.h"
 #include "flashvm/property.h"
+#include "flashvm/native_lease.h"
+#include "flashvm/stack.h"
 #include "../ports/thread_port.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,6 +23,8 @@ static FVM_Object *object(FVM_Context *context)
     CHECK(fvm_object_create(context, &out) == FVM_OK);
     return out;
 }
+
+#include "gc_native_registration_loss.inc"
 
 /* [GC:] EN: Retire a live map with a mixture of managed objects, traced
  * text, borrowed strings and unchanged numeric slots. Replacement does not
@@ -108,6 +112,7 @@ int main()
     FVM_Context *context = 0;
     CHECK(fvm_config_init(&cfg) == FVM_OK && fvm_runtime_create(&cfg, &runtime) == FVM_OK);
     bulk_tables(runtime);
+    registrations(runtime);
     CHECK(fvm_context_create(runtime, &context) == FVM_OK);
     CHECK(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
     FVM_Object *parent = object(context);

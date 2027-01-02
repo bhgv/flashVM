@@ -41,6 +41,10 @@ extern "C" FVM_Result fvm_stack_register_rooted_bytes(
         entry.userdata = userdata;
         entry.root = root;
         FVM_StackEntry &registration = c->stack_functions[key];
+        if (registration.root && registration.root != entry.root)
+        {
+            fvm_gc_add_loss(c->gc_background.loss_debt, 1);
+        }
         registration = entry;
         fvm_gc_registry_root(c->native_stack_refs, &registration, entry.root);
         return FVM_OK;
@@ -172,6 +176,10 @@ FVM_Result fvm_stack_register_cfunction_bytes(
 
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         FVM_StackEntry &registration = context->stack_functions[key];
+        if (registration.root && registration.root != entry.root)
+        {
+            fvm_gc_add_loss(context->gc_background.loss_debt, 1);
+        }
         registration = entry;
         fvm_gc_registry_root(context->native_stack_refs, &registration, entry.root);
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */

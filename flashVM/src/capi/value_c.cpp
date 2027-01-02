@@ -1446,6 +1446,10 @@ FVM_Result fvm_register_function_rooted_bytes(
             key = previous->first;
         }
         FVM_NativeEntry &registration = c->functions[key];
+        if (registration.root && registration.root != entry.root)
+        {
+            fvm_gc_add_loss(c->gc_background.loss_debt, 1);
+        }
         registration = entry;
         fvm_gc_registry_root(c->native_function_refs, &registration, entry.root);
         /* [GC:] A stale cached wrapper must not keep the replaced capture alive.
@@ -1457,6 +1461,7 @@ FVM_Result fvm_register_function_rooted_bytes(
              cached->second->invocable.collector_entry != entry.collector_entry))
         {
             fvm_gc_registry_root(c->native_wrapper_refs, &cached->second, 0);
+            fvm_gc_add_loss(c->gc_background.loss_debt, 1);
             c->function_objects.erase(key);
         }
         return FVM_OK;
@@ -1998,6 +2003,10 @@ FVM_Result fvm_register_constructor_rooted_bytes(
             key = previous->first;
         }
         FVM_NativeEntry &registration = c->constructors[key];
+        if (registration.root && registration.root != entry.root)
+        {
+            fvm_gc_add_loss(c->gc_background.loss_debt, 1);
+        }
         registration = entry;
         fvm_gc_registry_root(c->native_constructor_refs, &registration, entry.root);
         /* [GC:] Возвращаем результат операции сборщика или защиты корней. */

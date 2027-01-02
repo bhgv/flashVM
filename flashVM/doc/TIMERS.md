@@ -55,6 +55,14 @@ apart from explicit side effects of user coercion. Registration/cancellation err
 undefined outputs through ordinary global/Function invocation. Clock sampling may update
 the existing clock state before a later allocation/work failure.
 
+Since 0.3179, cancellation accounts for the removed scheduled root values
+without starting a heap traversal; repeat cancellation is a no-op. An active
+one-shot or self-cancelled timer keeps its callback and arguments rooted
+through delivery, including nested explicit GC. Exiting that active scope
+accounts for possible loss again. A continuing interval keeps its equivalent
+scheduled roots and does not add loss debt for releasing the temporary copy.
+See [background GC](GC_BACKGROUND.md) and [regressions](../tests/gc_timer_loss.inc).
+
 ## fvm_timers_poll contract
 
 Pass a live owning-thread context and non-null `unsigned int *delivered`.

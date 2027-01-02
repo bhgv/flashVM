@@ -7,6 +7,7 @@
 #include "../core/native_lease_internal.hpp"
 #include "../core/string_internal.hpp"
 #include "../core/execution_work_scope.hpp"
+#include "../gc/common/raw_roots.hpp"
 #include "flashvm/execution.h"
 #include <limits>
 
@@ -128,6 +129,9 @@ FVM_Result fvm_timer_cancel(FVM_Context *context, unsigned long id, FVM_Executio
             return result;
         }
     }
+    // [GC:] EN: Charge the removed queue's roots only after admission to cancel.
+    // RU: Учесть снятые корни очереди лишь после успешного допуска отмены.
+    fvm_gc_retire_raw_values(context, record->values);
     context->scheduled_calls.erase(id);
     delete record;
     return FVM_OK;

@@ -2,6 +2,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "timers_fixture.hpp"
+#include "../ports/thread_port.h"
+#define CHECK(condition) do { if (!(condition)) { fprintf(stderr, "Timer GC line %d: %s\n", __LINE__, #condition); exit(EXIT_FAILURE); } } while (0)
+
+#include "gc_timer_loss.inc"
 
 
 struct DeliveryState
@@ -87,6 +91,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
+    retirement(rt);
     for (unsigned repeating = 0; repeating < 2; ++repeating)
     {
         for (unsigned failure = 0; failure < 3; ++failure)
@@ -147,6 +152,9 @@ int main()
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
+            // [GC:] The full collection inside body consumed cancellation debt.
+            // Its active snapshot then released the function, object and string.
+            CHECK(c->gc_background.loss_debt >= 3);
             if (state.result == FVM_EXCEPTION)
             {
                 if (!(fvm_exception_clear(c) == FVM_OK))

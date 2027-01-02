@@ -119,6 +119,20 @@ staging do not charge owner loss. Other raw replacement sites require audit.
 [Helper](../src/gc/common/bulk_property_loss.hpp) ·
 [Regression](../tests/gc_loss_debt.cpp).
 
+**Native registrations and scheduled roots (0.3179).** Replacing a
+function/constructor/stack/CFunction entry accounts for its displaced capture
+and an invalidated cached wrapper, but not an unchanged capture. Successful
+lease revocation accounts for the anchor, removed name/cache and previously
+retained capture. Failed admission and repeat revocation do not create debt.
+Cancellation of a scheduled call charges only its removed value slots. A
+one-shot or self-cancelled timer keeps its active snapshot rooted across
+callbacks, then records loss at unlink even if a callback already collected.
+A still-scheduled interval retains the same values and does not charge for
+the snapshot. These are owner-side accounting events; no tracing or
+reclamation takes place in these helpers. The existing background lanes
+still do tracing and detached release. [Native registration test](../tests/gc_native_registration_loss.inc)
+· [Timer cancellation test](../tests/gc_timer_loss.inc) · [Reentry](../tests/timers_gc_reentry.cpp).
+
 The owner publishes a stable prefix of heap handles and slot identities by
 retaining one descriptor page. The tracing worker materializes its tables
 from the prefix. Allocations append records, rollback restores the old prefix
@@ -297,8 +311,9 @@ An explicit `gc.collect()`, `gc.step()` above the threshold, or
 [`FVM_GC_FULL`](../include/flashvm/gc.h#L26) runs one synchronous owner pass.
 Suspension, a synchronous collection, context shutdown and a rolled-back
 graph import cancel unpublished background work. Runtime shutdown drains the
-retirement queue and joins both threads. Allocation or thread startup
-failure during snapshot preparation uses the synchronous collector.
+retirement queue and joins both threads. Failure of automatic snapshot
+admission or worker startup is reported, not converted to a synchronous
+full pass. Explicit full collection still runs on the owner.
 String buffer reclamation follows the [selected string mode](GC_TRACED_STRINGS.md).
 
 ## AVM2 fixture

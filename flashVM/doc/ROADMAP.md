@@ -8,6 +8,30 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3179 · Scheduled and native roots / Корни таймеров и нативных регистраций
+
+[GC](GC_BACKGROUND.md) records actual retirement of registration captures,
+cached native wrappers, revoked leases and cancelled scheduled roots.
+Active one-shots/self-cancelled timers record loss at callback exit even
+after nested collection; continuing intervals do not charge snapshot loss.
+Linux x64 CMake 3.10.3: 10 runtime CTests passed (native captures and leases,
+loss debt, JIT timers, allocation/budget, graph, reentry, delay and worker
+cancellation); one AVM2 timer fixture skipped for lack of external SWF
+compiler. Native compiler also cannot yet build that fixture. Exact root
+loss alone wakes one background pass in the native regression, after which
+128 clean turns produce no collection. Explicit full collection and parts
+of validation/capture still run on the owner.
+
+[GC](GC_BACKGROUND.ru.md) учитывает реальные потери захватов регистраций,
+кэшированных нативных обёрток, корней отозванных аренд и отменённых таймеров.
+Однократный или отменивший себя таймер учитывает потерю после колбэка даже
+после вложенной сборки; постоянный интервал не начисляет долг за снимок.
+Linux x64, CMake 3.10.3: 10 тестов CTest прошли, один тест AVM2-таймера
+пропущен из-за отсутствия внешнего SWF-компилятора. Собственный компилятор
+пока также не собирает этот тест. В регрессии потеря корней без новых
+выделений вызвала один фоновый проход, 128 чистых итераций — ни одного.
+Явная полная сборка и часть проверки/захвата ещё работают у владельца.
+
 ## v0.3178 · Guide and surface frames / Реперы направляющей и опоры
 
 [CAD.sweepSections](CAD_CADSWEEPSECTIONS.md) now supports a second guide

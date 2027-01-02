@@ -98,8 +98,13 @@ void forget(FVM_Context *context, FVM_Object *anchor)
             if (wrapper != context->function_objects.end())
             {
                 fvm_gc_registry_root(context->native_wrapper_refs, &wrapper->second, 0);
+                fvm_gc_add_loss(context->gc_background.loss_debt, 1);
             }
             fvm_gc_registry_root(context->native_function_refs, &it->second, 0);
+            if (it->second.root)
+            {
+                fvm_gc_add_loss(context->gc_background.loss_debt, 1);
+            }
             context->function_objects.erase(it->first);
             context->functions.erase(it->first);
             return;
@@ -282,12 +287,17 @@ static void detach(FVM_Context *context, FVM_NativeLease id, FVM_Object *anchor,
 {
     binding->call = 0;
     binding->userdata = 0;
+    if (anchor->resource_result_valid)
+    {
+        fvm_gc_note_loss(context->gc_background.loss_debt, anchor->resource_result, 0, context);
+    }
     anchor->resource_result_valid = false;
     fvm_value_undefined(&anchor->resource_result);
     if (binding->named)
     {
         forget(context, anchor);
     }
+    fvm_gc_add_loss(context->gc_background.loss_debt, 1);
     context->native_leases.erase(id);
     const FVM_GCReferences roots = {0, 0, 0};
     context->native_lease_refs.store(id, roots);

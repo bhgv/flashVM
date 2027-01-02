@@ -9,6 +9,7 @@
 #include "flashvm/timers.h"
 #include "flashvm/execution.h"
 #include "../core/value_vector_root_scope.hpp"
+#include "../gc/common/raw_roots.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "../avm2/bound_method.hpp"
 #include "../avm2/timer.hpp"
@@ -37,6 +38,48 @@ FVM_Result sample_scheduled_clock(FVM_Context *c)
     }
     return FVM_OK;
 }
+
+
+/* [GC:] EN: Own the active snapshot's root scope from delivery until return.
+ * Account for its actual loss only when the schedule entry no longer exists:
+ * a one-shot or self-cancelled call. A live interval still owns the same roots.
+ * RU: Удерживать корни активного снимка до возврата. Учесть их снятие только
+ * при исчезновении записи очереди (одноразовый или самоотменившийся вызов).
+ * Действующий интервал сохраняет те же корни. */
+class ActiveTimerRoots
+{
+    FVM_Context *context_;                 /* Owner of the queue / Владелец очереди. */
+    unsigned long id_;                     /* Never reused ID / Неповторяемый ID. */
+    const FVM_ScheduledCall &record_;      /* Snapshot outlives this scope / Живой снимок. */
+    FVM_ValueVectorRootScope roots_;       /* Retains copied values / Корни копии. */
+    ActiveTimerRoots(const ActiveTimerRoots &);
+    ActiveTimerRoots &operator=(const ActiveTimerRoots &);
+
+public:
+
+
+    /* [GC:] EN: Link this prepared snapshot without allocation or guest calls.
+     * RU: Связать готовый снимок без выделений и исполнения гостя. */
+    ActiveTimerRoots(FVM_Context *context, unsigned long id, const FVM_ScheduledCall &record)
+        : context_(context), id_(id), record_(record), roots_(context, record.values)
+    {
+    }
+
+
+    /* [GC:] EN: After a collecting callback returns, the active snapshot can
+     * be the last owner. Queue cancellation may already have been collected;
+     * charge now as well. A still-pending repeat needs no notification.
+     * RU: После сборки внутри callback снимок может остаться последним корнем.
+     * Долг отмены очереди уже мог быть принят; учесть снятие сейчас.
+     * Остающийся в очереди интервал не требует уведомления. */
+    ~ActiveTimerRoots()
+    {
+        if (!fvm_timer_pending(context_, id_))
+        {
+            fvm_gc_retire_raw_values(context_, record_.values);
+        }
+    }
+};
 
 
 /* Prevent nested polls and context teardown throughout snapshot construction and delivery. */
@@ -238,7 +281,7 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
 
 
             /* [GC:] Active arguments and target survive self-cancellation and collecting callbacks. */
-            FVM_ValueVectorRootScope roots(c, active.values);
+            ActiveTimerRoots roots(c, due[i], active);
             if (active.repeat)
             {
                 double next = now + active.delay;
