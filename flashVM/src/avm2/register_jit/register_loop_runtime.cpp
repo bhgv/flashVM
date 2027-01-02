@@ -173,6 +173,10 @@ struct RegisterLoopFrame
     static bool admit(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                       RegisterBoundField *fields);
 
+    /* [GC:] EN: Select a version by inspecting the rooted receiver at this entry.
+     * RU: Выбрать вариант по удерживаемому получателю текущего входа. */
+    static const FVM_JitCode &select(Invocation &state, const FVM_JitCode &general, RegisterLoopHeader &header);
+
     /* [GC:] EN: Prepare rooted ASCII views and cap a complete passage by the remaining guest work.
      * RU: Подготовить удерживаемые буферы ASCII и проверить бюджет на целый проход. */
     static bool admit_text(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
@@ -208,12 +212,51 @@ struct RegisterLoopFrame
                         unsigned long budget, unsigned long text_work, size_t admission);
 };
 
+
+/* [GC:] EN: Match the same-domain class without publishing or saving a reference.
+ * RU: Сверить класс текущего домена без публикации или сохранения ссылки. */
+static bool matching_register_classes(const FVM_AVM2Movie &movie, const FVM_Value *locals,
+                                      const RegisterClassVersion &version)
+{
+    for (size_t i = 0; i < version.count; ++i)
+    {
+        const RegisterClassChoice &choice = version.receivers[i];
+        if (register_instance(movie, locals[choice.local], choice.klass).index != choice.klass)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+
+/* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+const FVM_JitCode &RegisterLoopFrame::select(Invocation &state, const FVM_JitCode &general, RegisterLoopHeader &header)
+{
+    const Activation &activation = state.activation;
+    for (size_t i = 0; i < general.blocks.size(); ++i)
+    {
+        const FVM_JitCode &version = *general.blocks[i].code;
+        std::memcpy(&header, version.source.begin(), sizeof(header));
+        if (matching_register_classes(activation.script_.movie, activation.locals_.begin(), header.specialization))
+        {
+            return version;
+        }
+    }
+    std::memcpy(&header, general.source.begin(), sizeof(header));
+    return general;
+}
+
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 bool RegisterLoopFrame::admit(Invocation &state, const FVM_JitCode &child, const RegisterLoopHeader &header,
                               RegisterBoundField *fields)
 {
     const Activation &activation = state.activation;
     const FVM_AVM2Movie &movie = activation.script_.movie;
+    if (!matching_register_classes(movie, activation.locals_.begin(), header.specialization))
+    {
+        return false;
+    }
     if (header.calls && (state.context->avm2_trace_level || fvm_sampler_active(*state.context) ||
         activation.depth_ + header.inline_depth >= FVM_AVM1_MAX_SCRIPT_DEPTH || activation.method_.entry != activation.script_.index ||
         movie.state_bytes > activation.available_ || header.inline_bytes > activation.available_ - movie.state_bytes))
@@ -353,9 +396,8 @@ FVM_Result enter_register_loop(FVM_JitInvocation *frame, unsigned int child_inde
     state.condition = false;
     const FVM_JitBlock &block = state.code->blocks[child_index];
     state.next = block.offset;
-    const FVM_JitCode &child = *block.code;
     RegisterLoopHeader header;
-    std::memcpy(&header, child.source.begin(), sizeof(header));
+    const FVM_JitCode &child = RegisterLoopFrame::select(state, *block.code, header);
     if (header.forward_calls && ((!header.sliced && !direct_interval(state, header.exit - block.offset)) ||
         context->avm2_trace_level || fvm_sampler_active(*context) || !fvm_gc_background_slice_allowed(context)))
     {

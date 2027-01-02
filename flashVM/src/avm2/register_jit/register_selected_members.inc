@@ -31,7 +31,7 @@ struct RegisterFieldOrigin
 bool resolve_field(const RegisterLowering &state, const Instruction &ins, size_t root, size_t lexical,
                    bool write, RegisterFieldOrigin &origin)
 {
-    const size_t klass = register_receiver_class(state.movie, state.method, root);
+    const size_t klass = register_member_class(state, root);
     if (klass == FVM_AVM2_NO_CLASS)
     {
         return false;

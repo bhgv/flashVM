@@ -5,6 +5,7 @@
 #include "register_lowering.hpp"
 #include "register_budget.hpp"
 #ifdef FVM_AVM2_NATIVE_REGISTER_LOOPS
+#include "../class_layout.hpp"
 #include "../core_members.hpp"
 #include <algorithm>
 #include <cmath>
@@ -314,6 +315,9 @@ void register_publications(const RegisterLoop &loop, fvm_detail::vector<Register
 }
 
 
+#include "register_class_versions.inc"
+
+
 /* EN: Own one emitted region and store the data needed by its guarded entry.
  * RU: Удержать выпущенный участок и записать данные, необходимые для проверок на входе. */
 void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, RegisterLoopGate &gate,
@@ -369,6 +373,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     parent.blocks.back().code = child;
     const bool deferred_calls = loop.once && !loop.sliced && !loop.calls.empty() && resumes == 0 && !loop.indexed &&
         loop.fields.empty() && loop.borrows.empty() && loop.texts.empty() && !loop.unary && !loop.binary;
+    const RegisterClassVersion general = RegisterClassVersion();
     RegisterLoopHeader header = {exit, loop.maximum_work, 0, loop.homes.size(), loop.binary64,
                                  loop.fields.size(), loop.field_uses.size(), loop.calls.size(), loop.inline_labels ? 1 : loop.inline_work,
                                  loop.inline_bytes, loop.inline_depth, loop.borrows.size(),
@@ -376,7 +381,7 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
                                  loop.returns, loop.return_cell, loop.texts.size(),
                                  !loop.inline_cycles.empty(), loop.count_ranges.size(), loop.work_expressions.size(),
                                  0, 0, loop.indexed, 0, 0, loop.sliced, 0, state.forward_receivers != 0,
-                                 !state.receiver_choices.empty()};
+                                 !state.receiver_choices.empty(), state.specialization ? *state.specialization : general};
     /* EN: Verification appends marks in body order. An inherited line has no stop
      * at this opcode. A debugfile change may clear the source before the region ends.
      * RU: Верификатор добавляет метки по порядку тела. Наследование строки не создаёт
@@ -465,6 +470,10 @@ void emit_register_region(RegisterLowering &state, FVM_JitCode &parent, Register
     gate.resumes = resumes;
     gate.exit = header.exit;
     gate.child = child_index;
+    if (!state.specialization && loop.sliced && !loop.calls.empty() && !state.forward_receivers && (loop.returns || !loop.once))
+    {
+        compile_register_versions(state, *child, gate, first, available_actions, code_left);
+    }
 }
 
 #include "register_loop_selection.inc"

@@ -126,7 +126,7 @@ bool lower_resolved_call(RegisterLowering &state, size_t target, size_t argument
 bool resolve_virtual_call(const RegisterLowering &state, const Instruction &ins, size_t root,
                           size_t arguments, bool discard, RegisterCall &call)
 {
-    const size_t klass = register_receiver_class(state.movie, state.method, root);
+    const size_t klass = register_member_class(state, root);
     if (klass == FVM_AVM2_NO_CLASS || state.movie.classes[klass].base != NativeObject)
     {
         return false;

@@ -312,6 +312,24 @@ struct RegisterLoopGate
     size_t resumes; /* Count of ABC resume targets at the end of the child metadata. */
 };
 
+
+/* [GC:] EN: A specialized leaf narrows an invariant rooted local at entry.
+ * RU: Специализированный участок уточняет класс неизменяемого корня на входе. */
+struct RegisterClassChoice
+{
+    size_t local;
+    size_t klass;
+};
+
+
+/* EN: Exact receiver classes for one speculative version of the same entry.
+ * RU: Точные классы получателей одного варианта того же машинного входа. */
+struct RegisterClassVersion
+{
+    RegisterClassChoice receivers[2]; /* Checked together before the leaf runs. */
+    size_t count;                   /* Zero for the general version. */
+};
+
 /* EN: Serialized header followed by scalar homes, guarded fields and guarded calls.
  * RU: Заголовок с последующими скалярными ячейками, полями и проверками вызовов. */
 struct RegisterLoopHeader
@@ -347,6 +365,7 @@ struct RegisterLoopHeader
     unsigned int draw;         /* Optional numeric successor on a complete unobserved exit. */
     bool forward_calls;        /* Pure caller graph with native-call and polling guards. */
     bool root_writes;           /* A passage may publish a reference copy to the activation. */
+    RegisterClassVersion specialization;
 };
 
 /* EN: Fold AVM2 literal word operands before assigning machine locations in loop.

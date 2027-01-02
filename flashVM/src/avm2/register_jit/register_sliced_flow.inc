@@ -251,14 +251,17 @@ void sliced_writes(RegisterLowering &state, const fvm_detail::vector<size_t> &wr
 
 /* EN: Put a checkpoint at a forward successor whose longest remaining
  * passage would exceed the native work quantum. Later checkpoints may
- * shorten a reservation already computed for another predecessor.
+ * shorten a reservation already computed for another predecessor. Backward
+ * edges always check the reserve at their destination.
  * RU: Поставить контрольную точку на прямом преемнике, если оставшийся
  * проход не помещается в квант. Поздняя отметка может укоротить уже
- * рассчитанный резерв другого предшественника. */
-bool reserve_forward_passages(RegisterLoop &loop, const fvm_detail::vector<size_t> &leaders)
+ * рассчитанный резерв другого предшественника. Обратные рёбра всегда
+ * проверяют резерв в своей цели. */
+bool reserve_fixed_passages(RegisterLoop &loop, const fvm_detail::vector<size_t> &leaders, bool backward)
 {
     const size_t count = loop.blocks.size();
     fvm_detail::vector<size_t> forward(count + 1);
+    loop.slices.clear();
     loop.slices.resize(count);
     for (size_t i = count; i; --i)
     {
@@ -268,11 +271,17 @@ bool reserve_forward_passages(RegisterLoop &loop, const fvm_detail::vector<size_
         {
             continue;
         }
-        if (block.taken <= index || block.extra_work.expression ||
+        if ((!backward && block.taken <= index) || block.extra_work.expression ||
             block.work > FVM_AVM2_REGISTER_POLL_WORK ||
             block.extra_work.fixed > FVM_AVM2_REGISTER_POLL_WORK - block.work)
         {
             return false;
+        }
+        if (block.taken <= index)
+        {
+            RegisterSlice &header = loop.slices[block.taken];
+            header.pc = static_cast<unsigned int>(leaders[block.taken]);
+            header.work = 1;
         }
         const size_t work = block.work + block.extra_work.fixed;
         const size_t room = FVM_AVM2_REGISTER_POLL_WORK - work;
@@ -281,7 +290,7 @@ bool reserve_forward_passages(RegisterLoop &loop, const fvm_detail::vector<size_
         for (size_t edge = 0; edge < 2; ++edge)
         {
             const size_t target = targets[edge];
-            if (target == count)
+            if (target == count || target <= index)
             {
                 continue;
             }
@@ -297,6 +306,10 @@ bool reserve_forward_passages(RegisterLoop &loop, const fvm_detail::vector<size_
             }
         }
         forward[index] = work + tail;
+        if (loop.slices[index].work)
+        {
+            loop.slices[index].work = forward[index];
+        }
     }
     loop.maximum_work.fixed = forward[0];
     return loop.maximum_work.fixed != 0;
@@ -326,7 +339,7 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
     }
     if (state.forward_receivers)
     {
-        if (!reserve_forward_passages(loop, leaders))
+        if (!reserve_fixed_passages(loop, leaders, false))
         {
             return false;
         }
@@ -364,10 +377,18 @@ bool prepare_sliced_flow(RegisterLowering &state, const fvm_detail::vector<size_
         if ((block.condition.left != NoRegisterValue &&
              !combine_register_work(loop, WorkMaximum, work, forward[block.next])) ||
             !combine_register_work(loop, WorkAdd, work, base) ||
-            !combine_register_work(loop, WorkAdd, work, block.extra_work) ||
-            work.fixed > FVM_AVM2_REGISTER_POLL_WORK)
+            !combine_register_work(loop, WorkAdd, work, block.extra_work))
         {
             return false;
+        }
+        if (work.fixed > FVM_AVM2_REGISTER_POLL_WORK)
+        {
+            if (!loop.work_expressions.empty() || !reserve_fixed_passages(loop, leaders, true))
+            {
+                return false;
+            }
+            sliced_writes(state, writers);
+            return !loop.indexed || !loop.index_exits.empty();
         }
     }
     /* EN: Share one admitted bound among passages that depend on entry

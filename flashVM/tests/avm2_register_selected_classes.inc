@@ -66,10 +66,12 @@ Bytes selected_class_call(bool counted)
 
 
 /* EN: Build either unrelated slot layouts or an explicit subclass override.
- * A base-typed argument can hide the override and must use ordinary dispatch.
+ * Base-typed receivers can hide one or two overrides. An allocating getter
+ * exercises the ordinary fallback for a target that cannot be inlined.
  * RU: Построить независимые раскладки полей либо явное переопределение.
- * Если параметр объявлен базовым классом, скрытое переопределение идёт штатно. */
-Bytes selected_class_movie(bool inherited, bool hidden, unsigned long visits)
+ * За базовым типом могут скрываться одно или два переопределения. Геттер
+ * с выделением памяти проверяет штатный выход для невстраиваемой цели. */
+Bytes selected_class_movie(bool inherited, bool hidden, unsigned long visits, bool both = false, bool allocating = false)
 {
     const unsigned char pools[] = {16, 0, 46, 0, 0, 0, 0};
     Bytes abc(pools, pools + sizeof(pools));
@@ -121,7 +123,8 @@ Bytes selected_class_movie(bool inherited, bool hidden, unsigned long visits)
     {
         entry.push_back(0x1d);
     }
-    const unsigned char call[] = {0x68, 3, 0x60, 2, 0x42, 0, 0xd5, 0x60, 3, 0x42, 0, 0xd6, 0x5d, 4, 0xd1, 0xd2, 0x25};
+    const unsigned char call[] = {0x68, 3, 0x60, static_cast<unsigned char>(both ? 3 : 2), 0x42, 0, 0xd5,
+        0x60, 3, 0x42, 0, 0xd6, 0x5d, 4, 0xd1, 0xd2, 0x25};
     append(entry, call);
     u30(entry, visits);
     const unsigned char report[] = {0x46, 8, 2, 0x4f, 4, 1,
@@ -147,7 +150,9 @@ Bytes selected_class_movie(bool inherited, bool hidden, unsigned long visits)
     const unsigned char first_self[] = {0xd0, 0x30, 0xd0, 0x48};
     const unsigned char second_self[] = {0xd0, 0x30, 0xd0, 0x66, 6, 0x11, 2, 0, 0, 0xd0, 0x48, 0xd0, 0x48};
     body(abc, 10, 1, 1, 3, 4, first_self, sizeof(first_self));
-    body(abc, 11, 1, 1, outer, outer + 1, second_self, sizeof(second_self));
+    const unsigned char allocation[] = {0xd0, 0x30, 0x56, 0, 0x29, 0xd0, 0x48};
+    body(abc, 11, 1, 1, outer, outer + 1, allocating ? allocation : second_self,
+        allocating ? sizeof(allocation) : sizeof(second_self));
     return movie(abc, 0, false, 10);
 }
 
@@ -179,11 +184,12 @@ unsigned long selected_class_checkpoint(const GeneralReturnProbe &probe)
  * RU: Сверить независимые раскладки полей, переопределение и точный учёт на выходах. */
 bool verify_selected_classes(bool require)
 {
-    for (size_t shape = 0; shape < 3; ++shape)
+    for (size_t shape = 0; shape < 5; ++shape)
     {
-        const Bytes swf = selected_class_movie(shape != 0, shape == 2, 1000);
+        const Bytes swf = selected_class_movie(shape != 0, shape >= 2, 1000, shape == 3, shape == 4);
         const Outcome base = play(swf, Modes[0], 0);
-        const char *answers[] = {"2760", "2760", shape ? "6270" : "6020"};
+        const char *own = shape == 3 ? "6270" : "2760";
+        const char *answers[] = {own, own, shape ? "6270" : "6020"};
         if (base.status != FVM_OK || base.lines != std::vector<std::string>(answers, answers + 3))
         {
             std::fprintf(stderr, "selected classes interpreter shape %lu status %d result %s\n",
@@ -194,10 +200,10 @@ bool verify_selected_classes(bool require)
         {
             GeneralReturnProbe probe = GeneralReturnProbe();
             const Outcome out = play(swf, Modes[mode], 0, install_general_return_probe, &probe);
-            const unsigned long wrappers = shape ? 7 : 6;
+            const unsigned long wrappers = shape == 3 ? 8 : shape ? 7 : 6;
             const unsigned long edge = selected_class_checkpoint(probe);
             const bool resumed = edge && out.native == out.regions + wrappers;
-            if (!general_same_outcome(base, out) || (require && mode == 2 && resumed != (shape != 2)))
+            if (!general_same_outcome(base, out) || (require && mode == 2 && resumed != (shape != 4)))
             {
                 std::fprintf(stderr, "selected classes shape %lu mode %d work %lu/%lu native %lu regions %lu checkpoint %lu..%lu..%lu\n",
                     static_cast<unsigned long>(shape), Modes[mode], out.work, base.work, out.native, out.regions,
@@ -225,5 +231,80 @@ bool verify_selected_classes(bool require)
  * RU: Измерить один SWF с двумя представлениями полей и разными виртуальными целями. */
 bool benchmark_selected_classes()
 {
-    return measure_sliced_calls(selected_class_movie(false, false, 2000), "5510");
+    return measure_sliced_calls(selected_class_movie(true, true, 2000, true), "12520");
+}
+
+
+/* EN: Two individually bounded calls exceed one passage together. Observe
+ * the first field write at the forward checkpoint and cancel at that edge.
+ * RU: Два ограниченных вызова вместе превышают квант. Проверить запись
+ * первого вызова в прямой контрольной точке и отменить исполнение там. */
+bool verify_call_passage_split(bool require)
+{
+    const unsigned char init[] = {0xd0, 0x30, 0xd2, 0x63, 4};
+    Bytes code(init, init + sizeof(init));
+    const size_t head = code.size();
+    const unsigned char call[] = {0xd0, 0x24, 1, 0x4f, 6, 1};
+    append(code, call);
+    const unsigned char parity[] = {0x62, 4, 0x24, 1, 0xa8};
+    append(code, parity);
+    const size_t skip = branch(code, 0x12);
+    code.push_back(0x02);
+    link(code, skip, code.size());
+    append(code, call);
+    const unsigned char step[] = {0xc3, 4, 0x62, 4};
+    append(code, step);
+    link(code, branch(code, 0x11), head);
+    const unsigned char result[] = {0xd0, 0x66, 5, 0x48};
+    append(code, result);
+
+    const unsigned char prefix[] = {0xd0, 0x30, 0x25};
+    Bytes bump(prefix, prefix + sizeof(prefix));
+    u30(bump, 270);
+    bump.push_back(0xd6);
+    const size_t repeat = bump.size();
+    const unsigned char write[] = {0xd0, 0x2a, 0x66, 5, 0xd1, 0xa0, 0x61, 5, 0xc3, 2, 0xd2};
+    append(bump, write);
+    link(bump, branch(bump, 0x11), repeat);
+    bump.push_back(0x47);
+
+    const Bytes swf = sliced_field_movie(SlicedLinearCall, false, 0, 8, &code, false, &bump);
+    const Outcome base = play(swf, Modes[0], 0);
+    const char *answers[] = {"4330", "4330", "20"};
+    if (base.status != FVM_OK || base.lines != std::vector<std::string>(answers, answers + 3))
+    {
+        return false;
+    }
+    for (size_t mode = 1; mode < sizeof(Modes) / sizeof(*Modes); ++mode)
+    {
+        SlicedFieldProbe probe = SlicedFieldProbe();
+        const Outcome out = play(swf, Modes[mode], 0, install_sliced_field_probe, &probe);
+        const unsigned long edge = probe.work.resumed[0];
+        const bool split = out.regions == 16 && edge > probe.work.before &&
+            edge - probe.work.before <= FVM_AVM2_REGISTER_POLL_WORK && probe.first == 280 && probe.second == 550;
+        if (!general_same_outcome(base, out) || (require && mode == 2 && !split))
+        {
+            std::fprintf(stderr, "split call passage mode %d work %lu/%lu native %lu regions %lu field %.0f..%.0f\n",
+                Modes[mode], out.work, base.work, out.native, out.regions, probe.first, probe.second);
+            return false;
+        }
+        if (split)
+        {
+            for (unsigned long limit = edge - 5; limit < edge + 25; ++limit)
+            {
+                if (!general_same_outcome(play(swf, Modes[0], limit), play(swf, Modes[mode], limit)))
+                {
+                    return false;
+                }
+            }
+            SlicedFieldProbe canceled = SlicedFieldProbe();
+            canceled.work.cancel_at = edge;
+            const Outcome stopped = play(swf, Modes[mode], 0, install_sliced_field_probe, &canceled);
+            if (stopped.status != FVM_ERROR || stopped.work != edge || canceled.last != 280 || !stopped.lines.empty())
+            {
+                return false;
+            }
+        }
+    }
+    return true;
 }

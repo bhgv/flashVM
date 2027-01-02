@@ -62,6 +62,21 @@ size_t register_receiver_class(const FVM_AVM2Movie &movie, const Method &method,
 }
 
 /* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
+size_t register_member_class(const RegisterLowering &state, size_t root)
+{
+    for (size_t i = 0; state.specialization && i < state.specialization->count; ++i)
+    {
+        const RegisterClassChoice &choice = state.specialization->receivers[i];
+        if (choice.local == root)
+        {
+            return choice.klass;
+        }
+    }
+    return register_receiver_class(state.movie, state.method, root);
+}
+
+
+/* EN/RU: See register_lowering.hpp. / См. register_lowering.hpp. */
 Instance register_instance(const FVM_AVM2Movie &movie, const FVM_Value &value, size_t klass)
 {
     const Instance absent = {0, FVM_AVM2_NO_CLASS};
