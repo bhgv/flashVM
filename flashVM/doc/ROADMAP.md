@@ -8,6 +8,26 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3174 · Multi-section spine sweeps / Протяжка сечений по траектории
+
+[CAD.sweepSections](CAD_CADSWEEPSECTIONS.md) adds up to 16 wire sections,
+solid or shell, corrected/Frenet/discrete frames, fixed binormal and parallel
+sections with explicit frame axes. The existing independent CAD object
+publishes validated shapes; no VM intrinsic or new ABI. With the bundled
+OCCT 7.6.3, CMake 3.10.3, Linux x64 and a functional -O0 kernel build,
+the native module test passes in interpreter and JIT: tapered solid 140/3,
+five frames at volume 20, curved varying-section solid 60.691941, open
+shell, OBJ export, invalid flags/directions/handles and independent opens.
+
+[CAD.sweepSections](CAD_CADSWEEPSECTIONS.ru.md): до 16 сечений по одной
+траектории, тело или оболочка, исправленный/обычный репер Френе, дискретный,
+постоянная бинормаль и параллельные сечения с явными осями репера.
+Существующий независимый объект CAD, без встроенной функции ВМ или нового ABI.
+Включённый OCCT 7.6.3, CMake 3.10.3, Linux x64 и функциональная сборка ядра
+с -O0: пройдены интерпретатор и JIT; объём перехода 140/3, пять реперов
+с объёмом 20, криволинейное тело 60,691941, открытая оболочка, OBJ,
+отказ для недопустимых флагов/направлений/handle и независимые открытия.
+
 ## v0.3173 · Original Bactrian camel / Авторский двугорбый верблюд
 
 [Procedural asset and two clips](../../ide/as3/models/README.md#03173--bactrian-camel):

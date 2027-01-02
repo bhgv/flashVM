@@ -11,7 +11,8 @@ using namespace fvm_cad;
 static const FVM_NativeModuleExportV2 entries[] = {
     CAD_ENTRY("box",box), CAD_ENTRY("wire",wire), CAD_ENTRY("curve",curve),
     CAD_ENTRY("face",face), CAD_ENTRY("surface",surface), CAD_ENTRY("extrude",extrude),
-    CAD_ENTRY("revolve",revolve), CAD_ENTRY("sweep",sweep), CAD_ENTRY("loft",loft),
+    CAD_ENTRY("revolve",revolve), CAD_ENTRY("sweep",sweep), CAD_ENTRY("sweepSections",sweep_sections),
+    CAD_ENTRY("loft",loft),
     CAD_ENTRY("offset",offset), CAD_ENTRY("thicken",thicken), CAD_ENTRY("fuse",fuse),
     CAD_ENTRY("cut",cut), CAD_ENTRY("common",common), CAD_ENTRY("fillet",fillet),
     CAD_ENTRY("chamfer",chamfer), CAD_ENTRY("volume",volume), CAD_ENTRY("mesh",mesh),

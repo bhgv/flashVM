@@ -3,13 +3,17 @@
  * RU: Точные операции BRep протяжки, переходов, смещения и толщины.
  */
 #include "cad_operations.hpp"
+#include <algorithm>
 #include <BRepPrimAPI_MakePrism.hxx>
 #include <BRepPrimAPI_MakeRevol.hxx>
 #include <BRepOffsetAPI_MakePipe.hxx>
+#include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepOffsetAPI_ThruSections.hxx>
 #include <BRepOffsetAPI_MakeOffsetShape.hxx>
 #include <BRepOffsetAPI_MakeThickSolid.hxx>
 #include <gp_Ax1.hxx>
+#include <gp_Ax2.hxx>
+#include <TopoDS_Wire.hxx>
 #include <gp_Dir.hxx>
 #include <gp_Vec.hxx>
 #include <TopoDS.hxx>
@@ -66,6 +70,117 @@ int sweep(Call &call)
     }
     BRepOffsetAPI_MakePipe op(TopoDS::Wire(*path),*profile);
     return op.IsDone() ? call.publish(op.Shape()) : FVM_ERROR;
+}
+
+
+/* EN: Read a nonzero direction before creating a kernel operation.
+ * RU: Прочитать ненулевое направление до создания операции ядра. */
+static bool direction(Call &call,int first,gp_Dir &out)
+{
+    double x,y,z;
+    if (!call.number(first,x) || !call.number(first+1,y) || !call.number(first+2,z) ||
+        (x==0 && y==0 && z==0))
+    {
+        return false;
+    }
+    const double scale=std::max(std::abs(x),std::max(std::abs(y),std::abs(z)));
+    out=gp_Dir(x/scale,y/scale,z/scale);
+    return true;
+}
+
+
+/* EN: Sweep one to sixteen sections along a common spine, with explicit
+ * frame and placement policy. Validate every input before starting the sweep.
+ * RU: Протяжка от одного до шестнадцати сечений по общей траектории,
+ * с выбором репера и размещения. Проверить все входы до построения. */
+int sweep_sections(Call &call)
+{
+    enum Frame { CorrectedFrenet, Frenet, Discrete, FixedBinormal, Parallel };
+    const unsigned int section_limit=16;
+    const TopoDS_Shape *path=call.count()>=6 ? call.shape(1) : 0;
+    bool solid=false,contact=false,orthogonal=false;
+    double frame;
+    if (!path || path->ShapeType()!=TopAbs_WIRE || !call.flag(2,solid) ||
+        !call.number(3,frame) || frame<CorrectedFrenet || frame>Parallel ||
+        frame!=std::floor(frame) || !call.flag(4,contact) || !call.flag(5,orthogonal))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const int mode=static_cast<int>(frame);
+    unsigned int first=6;
+    gp_Dir axis(0,0,1),xdir(1,0,0);
+    if (mode==FixedBinormal || mode==Parallel)
+    {
+        if (call.count()<9 || !direction(call,6,axis))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        first+=3;
+    }
+    if (mode==Parallel)
+    {
+        if (call.count()<12 || !direction(call,9,xdir) || axis.IsParallel(xdir,1e-8))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        first+=3;
+    }
+    if (call.count()<first || call.count()-first+1>section_limit)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    std::vector<TopoDS_Wire> sections;
+    for (unsigned int i=first;i<=call.count();++i)
+    {
+        const TopoDS_Shape *section=call.shape(static_cast<int>(i));
+        if (!section || section->ShapeType()!=TopAbs_WIRE || (solid && !section->Closed()))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        sections.push_back(TopoDS::Wire(*section));
+    }
+    BRepOffsetAPI_MakePipeShell op(TopoDS::Wire(*path));
+    switch (mode)
+    {
+        case CorrectedFrenet:
+            op.SetMode(false);
+            break;
+        case Frenet:
+            op.SetMode(true);
+            break;
+        case Discrete:
+            op.SetDiscreteMode();
+            break;
+        case FixedBinormal:
+            op.SetMode(axis);
+            break;
+        case Parallel:
+            op.SetMode(gp_Ax2(gp_Pnt(0,0,0),axis,xdir));
+            break;
+    }
+    for (size_t i=0;i<sections.size();++i)
+    {
+        op.Add(sections[i],contact,orthogonal);
+    }
+    if (!op.IsReady())
+    {
+        return FVM_ERROR;
+    }
+    op.Build();
+    if (!op.IsDone())
+    {
+        return FVM_ERROR;
+    }
+    if (solid)
+    {
+        if (!op.MakeSolid() || op.Shape().ShapeType()!=TopAbs_SOLID)
+        {
+            return FVM_ERROR;
+        }
+        TopoDS_Solid result=TopoDS::Solid(op.Shape());
+        return BRepLib::OrientClosedSolid(result) ? call.publish(result) : FVM_ERROR;
+    }
+    return call.publish(op.Shape());
 }
 
 

@@ -184,6 +184,55 @@ bool profiles(FVM_Context *context)
 }
 
 
+/* EN: Verify variable section sweeps, orientation and strict admission.
+ * RU: Проверить протяжку переменного сечения, ориентацию и допуск. */
+bool section_sweeps(FVM_Context *context,const std::string &box)
+{
+    std::string path,a,b,curved,end,open,result;
+    CHECK(string_result(context,"wire",Args()<<"0 0 0 0 0 5"<<0.0,path));
+    CHECK(square(context,-1,1,0,a));
+    CHECK(square(context,-2,2,5,b));
+    CHECK(string_result(context,"sweepSections",Args()<<path<<1.0<<0.0<<0.0<<0.0<<a<<b,result));
+    CHECK(near_volume(context,result,5.0*(4+8+16)/3,1e-4));
+    for (int mode=0;mode<=4;++mode)
+    {
+        Args args;
+        args<<path<<1.0<<static_cast<double>(mode)<<0.0<<0.0;
+        if (mode==3)
+        {
+            args<<0.0<<1.0<<0.0;
+        }
+        if (mode==4)
+        {
+            args<<0.0<<0.0<<1.0<<1.0<<0.0<<0.0;
+        }
+        CHECK(string_result(context,"sweepSections",args<<a,result));
+        CHECK(near_volume(context,result,20.0,1e-5));
+    }
+    CHECK(string_result(context,"bezier",Args()<<"0 0 0 0 0 3 2 0 6 2 0 9",curved));
+    CHECK(square(context,-1.5,1.5,9,end));
+    CHECK(string_result(context,"translate",Args()<<end<<2.0<<0.0<<0.0,end));
+    CHECK(string_result(context,"sweepSections",Args()<<curved<<1.0<<0.0<<1.0<<1.0<<a<<end,result));
+    double actual;
+    CHECK(volume(context,result,actual) && actual>35 && actual<90);
+    CHECK(string_result(context,"mesh",Args()<<result<<0.1<<0.3,end));
+    CHECK(end.find("\nf ")!=std::string::npos);
+    CHECK(string_result(context,"wire",Args()<<"-1 -1 0 1 -1 0 1 1 0"<<0.0,open));
+    CHECK(string_result(context,"sweepSections",Args()<<path<<0.0<<0.0<<0.0<<0.0<<open,result));
+    FVM_Value invalid;
+    CHECK(invoke(context,"sweepSections",Args()<<path<<1.0<<0.0<<0.0<<0.0<<open,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(invoke(context,"sweepSections",Args()<<box<<1.0<<0.0<<0.0<<0.0<<a,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(invoke(context,"sweepSections",Args()<<path<<1.0<<1.5<<0.0<<0.0<<a,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(invoke(context,"sweepSections",Args()<<path<<1.0<<3.0<<0.0<<0.0<<0.0<<0.0<<0.0<<a,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(invoke(context,"sweepSections",Args()<<path<<1.0<<4.0<<0.0<<0.0<<0.0<<0.0<<1.0<<0.0<<0.0<<1.0<<a,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(invoke(context,"sweepSections",Args()<<path<<1.0<<0.0<<2.0<<0.0<<a,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(invoke(context,"sweepSections",Args()<<path<<1.0<<0.0<<0.0<<0.0,invalid,FVM_INVALID_ARGUMENT));
+    CHECK(near_volume(context,box,1000,1e-6));
+    std::printf("PASS variable section sweep, curved volume=%.6f\n",actual);
+    return true;
+}
+
+
 /* EN: Exact conics, composite arcs, Bezier, holes and rigid/scale placement.
  * RU: Точные коники, составные дуги, Безье, отверстия и преобразования. */
 bool curves(FVM_Context *context,const std::string &box)
@@ -350,7 +399,7 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
     CHECK(fvm_movieclip_advance(context,root,1)==FVM_OK);
     CHECK(fvm_native_module_open(context,path,0,&module)==FVM_OK);
     size_t count=0;
-    CHECK(fvm_native_module_export_count(module,&count)==FVM_OK && count==30);
+    CHECK(fvm_native_module_export_count(module,&count)==FVM_OK && count==31);
     FVM_Object *cad=0,*cad_other=0;
     CHECK(fvm_native_module_object(module,&cad)==FVM_OK);
     CHECK(fvm_native_extension_publish(context,"CAD",3,cad)==FVM_OK);
@@ -363,6 +412,7 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
     std::string box,obj;
     CHECK(solids(context,box));
     CHECK(profiles(context));
+    CHECK(section_sweeps(context,box));
     CHECK(limit(context,box));
     CHECK(curves(context,box));
     CHECK(string_result(context,"mesh",Args()<<box<<0.1<<0.3,obj));

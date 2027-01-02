@@ -6,7 +6,7 @@
 
 The optional module keeps exact OCCT BRep shapes in native state and exposes operations through the same rooted, Lua-like local stack ABI as other modules. The VM owns only counted string identifiers and generated OBJ text, not native pointers. The mesh layer is display/export only; edits operate on exact geometry. Smooth normals are stored in OBJ, but the simple AS3 OBJ viewer currently validates their indices and uses flat triangle lighting, not interpolated normals. No GPU or system CAD installation is required. STEPcode remains independent.
 
-A trusted host loads the absolute module path and creates the CAD object. Each open owns up to 128 shapes; release unused handles with CAD.drop/CAD.clear. Owner detachment or module close releases them all; ordinary VM GC cannot infer whether a native shape is still wanted from a plain string. Identifiers are session-scoped, not authorization tokens or permanent topology names. Numeric input parameters are finite and bounded to ±1e6. At most 512 input points, 50,000 unique topological subshapes per accepted result, 300,000 mesh vertices, 200,000 triangles, 16 MiB OBJ text. These are admission/output limits, not a hard OCCT heap or CPU quota: the kernel may allocate before checking the result. Calls are synchronous. Remote DisVM transport, arbitrary section orientation control, material/texture export, STEP-to-BRep conversion, parametric history, stable topology naming and IDE CAD editing tools are not implemented.
+A trusted host loads the absolute module path and creates the CAD object. Each open owns up to 128 shapes; release unused handles with CAD.drop/CAD.clear. Owner detachment or module close releases them all; ordinary VM GC cannot infer whether a native shape is still wanted from a plain string. Identifiers are session-scoped, not authorization tokens or permanent topology names. Numeric input parameters are finite and bounded to ±1e6. At most 512 input points, 50,000 unique topological subshapes per accepted result, 300,000 mesh vertices, 200,000 triangles, 16 MiB OBJ text. These are admission/output limits, not a hard OCCT heap or CPU quota: the kernel may allocate before checking the result. Calls are synchronous. Remote DisVM transport, support-surface and auxiliary-guide orientation, material/texture export, STEP-to-BRep conversion, parametric history, stable topology naming and IDE CAD editing tools are not implemented.
 
 ## Using the module
 
@@ -67,6 +67,7 @@ and uniform scale return new figures without retiring the source handles.
 | [CAD.extrude](CAD_CADEXTRUDE.md) | Extrude an exact profile linearly. |
 | [CAD.revolve](CAD_CADREVOLVE.md) | Revolve a profile around an axis. |
 | [CAD.sweep](CAD_CADSWEEP.md) | Sweep a profile along a curved path. |
+| [CAD.sweepSections](CAD_CADSWEEPSECTIONS.md) | Sweep up to 16 different sections along a spine with explicit frame. |
 | [CAD.loft](CAD_CADLOFT.md) | Build a section-to-section loft. |
 | [CAD.offset](CAD_CADOFFSET.md) | Offset a face/shell along its normal. |
 | [CAD.thicken](CAD_CADTHICKEN.md) | Create a solid from a surface with normal thickness. |

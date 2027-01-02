@@ -24,6 +24,7 @@ int surface(Call &call);  /* B-spline surface / B-сплайн поверхно�
 int extrude(Call &call);  /* Linear prism / Прямая протяжка. */
 int revolve(Call &call);  /* Axis rotation / Вращение. */
 int sweep(Call &call);    /* Along a wire / Вдоль линии. */
+int sweep_sections(Call &call); /* Multiple sections / Несколько сечений. */
 int loft(Call &call);     /* Through sections / По сечениям. */
 int offset(Call &call);   /* Normal surface shift / Смещение поверхности. */
 int thicken(Call &call);  /* Build a solid from a surface / Толщина поверхности. */
