@@ -1,5 +1,7 @@
 # libstyxrpc
 
+[Отложенные уведомления отладчика](reference/control_enable_events.ru.md) · [Публикация изменений](reference/control_notice.ru.md).
+
 [90 локальных проверок FlashVM и DisVM](../../flashVM/doc/G8_LOCAL_BRIDGE.ru.md)
 
 Copyright (c) 2026 bhgv

@@ -23,6 +23,8 @@ struct FVM_DebugTasks
     FVM_DebugSourceSet *sources;            /* Shared source catalog retained until the movie changes. */
     FVM_AbcDebugPoints *abc_points;         /* Native snapshot, borrowed only under sync. */
     unsigned long abc_revision;             /* Generation of the copied ABC point table. */
+    void (*notice)(void *);                 /* Native event publication, borrowed through task teardown. */
+    void *notice_state;                     /* Borrowed by notice only. */
     FVM_PortSync *sync;                     /* Held only for native control data. */
     FVM_DebugTask *workers[FVM_ASYNC_MAX_TASKS]; /* Owned registrations, removed by the workers. */
     unsigned long last_id;                  /* Never recycle IDs during a session. */
@@ -67,6 +69,30 @@ FVM_DebugTasks *fvm_debug_tasks_create(void)
         }
     }
     return tasks;
+}
+
+
+/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
+void fvm_debug_tasks_set_notice(FVM_DebugTasks *tasks, void (*notice)(void *), void *state)
+{
+    if (tasks)
+    {
+        fvm_port_sync_lock(tasks->sync);
+        tasks->notice = notice;
+        tasks->notice_state = state;
+        fvm_port_sync_unlock(tasks->sync);
+    }
+}
+
+
+/* EN: Signal a native-only change while the task latch is held.
+ * RU: Подать нативный сигнал изменения под latch задач. */
+static void notice_change(FVM_DebugTasks *tasks)
+{
+    if (tasks->notice)
+    {
+        tasks->notice(tasks->notice_state);
+    }
 }
 
 
@@ -165,6 +191,7 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     }
     task->stop = &copied;
     task->watch = &watch;
+    notice_change(tasks);
     while (!tasks->closing && task->command == FVM_DEBUG_TASK_IDLE)
     {
         if (watch.pending)
@@ -182,6 +209,7 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     task->command = FVM_DEBUG_TASK_IDLE;
     task->stop = NULL;
     task->watch = NULL;
+    notice_change(tasks);
     fvm_port_sync_signal_all(tasks->sync);
     fvm_port_sync_unlock(tasks->sync);
     fvm_debug_watch_release(&index);
@@ -275,6 +303,7 @@ FVM_DebugTask *fvm_debug_task_attach(FVM_DebugTasks *tasks, FVM_Context *context
         task->slot = slot;
         fvm_worker_set_checkpoint(worker, task_checkpoint, task);
         tasks->workers[slot] = task;
+        notice_change(tasks);
     }
     fvm_port_sync_unlock(tasks->sync);
     if (!task->id)
@@ -296,6 +325,7 @@ void fvm_debug_task_detach(FVM_DebugTask *task)
         fvm_worker_set_checkpoint(task->worker, NULL, NULL);
         fvm_port_sync_lock(tasks->sync);
         tasks->workers[task->slot] = NULL;
+        notice_change(tasks);
         fvm_port_sync_unlock(tasks->sync);
         free(task);
     }
@@ -377,125 +407,4 @@ FVM_WatchExchange fvm_debug_tasks_poll_watch(FVM_DebugTasks *tasks, const FVM_De
 }
 
 
-/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
-int fvm_debug_task_select(FVM_DebugTasks *tasks, unsigned long id)
-{
-    int accepted = 0;
-    if (tasks)
-    {
-        fvm_port_sync_lock(tasks->sync);
-        if (!id || find_task(tasks, id))
-        {
-            tasks->selected = id;
-            accepted = 1;
-        }
-        fvm_port_sync_unlock(tasks->sync);
-    }
-    return accepted;
-}
-
-
-/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
-int fvm_debug_task_command(FVM_DebugTasks *tasks, FVM_DebugTaskCommand command, unsigned long stop,
-                                  const unsigned long *expected)
-{
-    int accepted = -1;
-    if (tasks)
-    {
-        fvm_port_sync_lock(tasks->sync);
-        if (expected && *expected != tasks->selected)
-        {
-            accepted = 0;
-        }
-        else if (tasks->selected)
-        {
-            FVM_DebugTask *task = find_task(tasks, tasks->selected);
-            accepted = 0;
-            if (task && task->command == FVM_DEBUG_TASK_IDLE &&
-                ((command == FVM_DEBUG_TASK_PAUSE && !task->stop) ||
-                 (command > FVM_DEBUG_TASK_PAUSE && task->stop && task->stop->stop == stop)))
-            {
-                task->command = command;
-                fvm_port_sync_signal_all(tasks->sync);
-                accepted = 1;
-            }
-        }
-        fvm_port_sync_unlock(tasks->sync);
-    }
-    else if (expected && *expected)
-    {
-        accepted = 0;
-    }
-    return accepted;
-}
-
-
-/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
-void fvm_debug_tasks_group(FVM_DebugTasks *tasks, int pause)
-{
-    if (!tasks)
-    {
-        return;
-    }
-    fvm_port_sync_lock(tasks->sync);
-    for (unsigned int i = 0; i < FVM_ASYNC_MAX_TASKS && !tasks->closing; ++i)
-    {
-        FVM_DebugTask *task = tasks->workers[i];
-        if (!task)
-        {
-            continue;
-        }
-        if (pause && !task->stop && task->command == FVM_DEBUG_TASK_IDLE)
-        {
-            task->command = FVM_DEBUG_TASK_PAUSE;
-        }
-        else if (!pause && task->stop)
-        {
-            task->command = FVM_DEBUG_TASK_RESUME;
-        }
-        else if (!pause && task->command == FVM_DEBUG_TASK_PAUSE)
-        {
-            task->command = FVM_DEBUG_TASK_IDLE;
-        }
-    }
-    fvm_port_sync_signal_all(tasks->sync);
-    fvm_port_sync_unlock(tasks->sync);
-}
-
-
-/* EN/RU: See debug_tasks.h. / См. debug_tasks.h. */
-void fvm_debug_tasks_read(FVM_DebugTasks *tasks, FVM_DebugTaskView *view)
-{
-    const FVM_DebugTask *selected;
-    unsigned int i;
-    memset(view, 0, sizeof(*view));
-    if (!tasks)
-    {
-        return;
-    }
-    fvm_port_sync_lock(tasks->sync);
-    view->selected = tasks->selected;
-    for (i = 0; i < FVM_ASYNC_MAX_TASKS; ++i)
-    {
-        const FVM_DebugTask *task = tasks->workers[i];
-        if (task)
-        {
-            FVM_DebugTaskRow *row = &view->rows[view->count++];
-            row->id = task->id;
-            row->state = task->stop ? 's' : task->command == FVM_DEBUG_TASK_PAUSE ? 'p' : 'r';
-        }
-    }
-    selected = tasks->selected ? find_task(tasks, tasks->selected) : NULL;
-    if (selected)
-    {
-        view->live = 1;
-        if (selected->stop)
-        {
-            view->stop = *selected->stop;
-            view->unit = selected->unit;
-            view->line = selected->line;
-            memcpy(view->abc_source, selected->abc_source, sizeof(view->abc_source));
-        }
-    }
-    fvm_port_sync_unlock(tasks->sync);
-}
+#include "debug_task_selection.inc"

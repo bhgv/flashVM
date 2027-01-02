@@ -61,10 +61,12 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     debug->resume = 0;
     debug->watch_index = &index;
     debug->sample.stopped = 1;
+    styxrpc_control_notice(playback->control);
     while (!debug->resume && styxrpc_server_step_control(debug->server))
     {
     }
     debug->sample.stopped = 0;
+    styxrpc_control_notice(playback->control);
     debug->watch_index = NULL;
     fvm_debug_watch_release(&index);
     return debug->resume > 0 ? FVM_OK : FVM_ERROR;
@@ -94,7 +96,7 @@ static size_t decimal(const char *bytes, size_t size, unsigned long *out)
 
 /* EN: Interpret a debugger-only command. The stop ID must match the active stop on resume.
  * RU: Обработать команду отладчика. Номер для продолжения должен совпасть с активным. */
-static int debug_command(void *data, const char *bytes, size_t size)
+static int apply_debug_command(void *data, const char *bytes, size_t size)
 {
     static const char *const words[] = {"break ", "clear ", "break-line ", "clear-line ", "break-line-if ",
         "continue ", "step ", "next ", "step-line ", "next-line ", "finish ", "finish-line "};
@@ -105,14 +107,6 @@ static int debug_command(void *data, const char *bytes, size_t size)
     unsigned long value;
     int assigned;
     char function[FVM_DEBUG_FUNCTION_MAX + 1];
-    if (playback->host_command)
-    {
-        int handled = playback->host_command(playback->spec.host, bytes, size);
-        if (handled >= 0)
-        {
-            return handled;
-        }
-    }
     if (!debug->attached)
     {
         return 0;
@@ -253,6 +247,29 @@ static int debug_command(void *data, const char *bytes, size_t size)
 }
 
 
+/* EN: Notify only accepted debugger mutations (not inspection or host I/O).
+ * RU: Уведомлять лишь о принятых изменениях отладки, не чтении или I/O хоста. */
+static int debug_command(void *data, const char *bytes, size_t size)
+{
+    FVM_StyxRpcPlayback *playback = data;
+    int accepted;
+    if (playback->host_command)
+    {
+        int handled = playback->host_command(playback->spec.host, bytes, size);
+        if (handled >= 0)
+        {
+            return handled;
+        }
+    }
+    accepted = apply_debug_command(data, bytes, size);
+    if (accepted && !(size >= 11 && !memcmp(bytes, "watch-page ", 11)))
+    {
+        styxrpc_control_notice(playback->control);
+    }
+    return accepted;
+}
+
+
 #ifdef STYXRPC_CONTROL_MOVIE_SNAPSHOT
 /* EN: Match the handed-off image and stop before accepting an exact viewport command.
  * RU: Сверить образ и остановку перед приёмом точной команды просмотра. */
@@ -298,6 +315,14 @@ static int movie_snapshot(void *data, unsigned char **out, size_t *length)
 #endif
 
 
+/* EN: Publish a copied worker state change without entering its heap.
+ * RU: Опубликовать изменение состояния задачи без входа в её кучу. */
+static void debug_notice(void *control)
+{
+    styxrpc_control_notice(control);
+}
+
+
 /* EN/RU: See playback_debug.h. / См. playback_debug.h. */
 void fvm_styxrpc_debug_init(FVM_StyxRpcPlayback *playback, StyxRpcServer *server)
 {
@@ -307,6 +332,10 @@ void fvm_styxrpc_debug_init(FVM_StyxRpcPlayback *playback, StyxRpcServer *server
         if (!playback->debug_tasks)
         {
             playback->debug_tasks = fvm_debug_tasks_create();
+        }
+        if (styxrpc_control_enable_events(playback->control, server))
+        {
+            fvm_debug_tasks_set_notice(playback->debug_tasks, debug_notice, playback->control);
         }
         styxrpc_control_set_extension(playback->control, debug_command);
 #ifdef STYXRPC_CONTROL_MOVIE_SNAPSHOT

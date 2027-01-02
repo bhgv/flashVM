@@ -108,20 +108,16 @@ DesktopState: adt
     watchwriteack: int; # Pending Watch edit reply, 1 applied or 2 refused.
     watchreloaded: int; # Refresh existing source tabs after replacing the image.
     debugbusy: int;                               # Worker operation in progress / Выполняется операция отладки.
-    debugattached: int;                           # Follow polling enabled / Разрешён автоматический опрос отладчика.
+    debugattached: int;                           # Follow change notifications / Принимать события отладчика.
     debugqueued: int;                             # Pending debugger command or zero / Отложенная команда отладки или ноль.
     debugqueuedpoint: string;                     # Captured path and line for the command / Путь и строка для отложенной команды.
     debugqueuedorigin: chan of Idedeskpane->Request; # Pane awaiting admission / окно ожидающей команды.
     debugpending: array of DeferredDebug;        # FIFO beyond the admitted command / очередь после принятой команды.
     debughead: int;                               # Next waiting slot / следующая ячейка.
     debugcount: int;                              # Pending slot count / число ожидающих команд.
-    debugstride: int;                            # Extra ticks skipped while stopped and idle.
-    debugskip: int;                              # Pending skips before the next status read.
-    debugtick: chan of int;                       # Temporary ticks for current Flash only.
-    debugevents: chan of int;                     # Dis notification source, local or external.
+    debugevents: chan of int;                     # Native debugger notification source.
     debugeventpid: int;                           # Owned cancellable reader for the attached target.
-    debugclockstop: chan of int;                  # Timer shutdown signal / Сигнал остановки таймера.
-    quietticks: chan of int;                      # Idle tick source while detached / Канал без отправителя вне сеанса отладки.
+    parkedevents: chan of int;                     # No sender while detached / Нет отправителя вне сеанса.
     debugorigin: chan of Idedeskpane->Request;    # Pane focused when the command began / Окно в фокусе при запуске команды.
     debugpoints: string;                          # Latest copied source points / Последний снимок точек останова.
     debugpointpartial: int;                       # Partial point snapshot indicator / Признак неполного списка точек.

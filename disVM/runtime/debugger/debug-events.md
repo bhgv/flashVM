@@ -40,3 +40,5 @@ supervisor also waits on readiness and an explicit shutdown event rather
 than periodically checking the command pipe.
 
 [Transport implementation](pipe_transport.c) · [Two-process test](../../../ide/tests/check_attached_reload.py)
+
+For the paired FlashVM player, see [deferred Styx notifications](../../../flashVM/doc/STYX_RPC_DEBUG.md#change-notifications).

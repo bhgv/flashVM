@@ -31,6 +31,13 @@ typedef enum FVM_DebugTaskCommand
 /* Create the optional registry before publishing an attached debugger. */
 FVM_DebugTasks *fvm_debug_tasks_create(void);
 
+
+/* EN: Set a nonblocking, native-only notice borrowed until task teardown.
+ * Called by the owner; callback may execute under the native task latch.
+ * RU: Установить неблокирующий нативный сигнал до teardown задач.
+ * Вызывает владелец; callback может выполняться под нативным latch. */
+void fvm_debug_tasks_set_notice(FVM_DebugTasks *, void (*notice)(void *), void *state);
+
 /* Retire it after every registered worker has left its context. */
 void fvm_debug_tasks_destroy(FVM_DebugTasks *);
 

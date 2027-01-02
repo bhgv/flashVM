@@ -331,7 +331,7 @@ including when names collide.
 
 | Menu item | Capability supplied by the host |
 | --- | --- |
-| **Flash** | A Styx mount of a separate player at `/debug-target`. The IDE opens `/debug-target/.state`. |
+| **Flash** | A Styx mount of a separate player at `/debug-target`. The IDE opens `/debug-target/.state` and the required read-only `/debug-target/.debug-events` stream. |
 | **Dis** | Three connected streams to an external DisVM started with `--debug-fds` and `--debug-events`. Pass the IDE's ends as `--fd 8 CONTROL --fd-wait 9 REPLIES --fd-wait 10 EVENTS` before the mounted launch separator. A delegated mount can supply the streams at `/debug-target/commands` and `/debug-target/replies`, `/debug-target/events`. The IDE selects the first available PID. |
 
 For an external FlashVM player, select **Flash** and then **Cont.**. Attaching
@@ -380,8 +380,10 @@ the selected Dis frame advances. For external Dis attachment, supply
 snapshot. The IDE parks the display after it confirms the Dis stop. Without
 the event stream the attachment is refused; closure ends the attachment.
 The in-process Dis provider waits on its own launch revision with
-`Limboscript.debugrecv`. Only the FlashVM control-file provider still needs
-a change interface before its observation timer can be removed.
+`Limboscript.debugrecv`. For FlashVM, the delegated `.debug-events` fid blocks
+until a new revision. Both remote sources retain their stream across image
+reload, and closure detaches. No provider uses an idle status timer. Explicit
+step/pause completion still has bounded sampling; it is not an idle observer.
 The status pane shows the last acknowledged display mode. The player continues
 to serve the application's Styx requests while its frame clock is paused.
 

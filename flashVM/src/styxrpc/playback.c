@@ -248,6 +248,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     playback->debug.pause_pending = 0;
     playback->ticks = 0;
     playback->state = PLAYBACK_READY;
+    styxrpc_control_notice(playback->control);
     return FVM_OK;
 }
 
@@ -394,76 +395,14 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
     if (playback->last != FVM_OK)
     {
         playback->state = PLAYBACK_FAILED;
+        styxrpc_control_notice(playback->control);
     }
     playback->debug.ticking = 0;
     return playback->last;
 }
 
 
-/* [ASINC] EN: Apply a recognized command between owner activations.
- * RU: Применить распознанную команду между активациями владельца. */
-static int command(void *data, StyxRpcControlCommand what)
-{
-    FVM_StyxRpcPlayback *playback = data;
-    if (!playback->context || playback->debug.sample.stopped)
-    {
-        return 0;
-    }
-    switch (what)
-    {
-    case STYXRPC_CONTROL_PAUSE:
-        if (playback->state == PLAYBACK_FAILED)
-        {
-            return 0;
-        }
-        playback->state = PLAYBACK_PAUSED;
-        return 1;
-    case STYXRPC_CONTROL_DEBUG:
-        playback->state = PLAYBACK_PAUSED;
-        if (playback->spec.debug)
-        {
-            playback->last = playback->spec.debug(playback->spec.host, playback->context);
-            if (playback->last != FVM_OK)
-            {
-                return 0;
-            }
-        }
-        playback->last = fvm_styxrpc_debug_attach(playback);
-        if (playback->last != FVM_OK)
-        {
-            return 0;
-        }
-        if (playback->debug.scene_supported)
-        {
-            fvm_attached_scene_capture(&playback->debug.scene, playback->context, playback->root);
-        }
-        playback->state = PLAYBACK_DEBUG;
-        return 1;
-    case STYXRPC_CONTROL_RESTART:
-        playback->last = prepare(playback, playback->swf, playback->size, playback->project);
-        if (playback->last != FVM_OK)
-        {
-            return 0;
-        }
-        break;
-    case STYXRPC_CONTROL_START:
-        if (playback->state == PLAYBACK_RUNNING)
-        {
-            return 1;
-        }
-        if (playback->state == PLAYBACK_FAILED)
-        {
-            return 0;
-        }
-        break;
-    default:
-        return 0;
-    }
-    playback->state = PLAYBACK_RUNNING;
-    ++playback->schedule;
-    return playback->defer_command_tick || fvm_styxrpc_playback_tick(playback, PLAYBACK_FIRST_TICK) == FVM_OK;
-}
-
+#include "playback_control.inc"
 
 /* EN/RU: See playback_clock.h. / См. playback_clock.h. */
 int fvm_styxrpc_playback_clock(FVM_StyxRpcPlayback *playback, double *period, unsigned long *schedule)

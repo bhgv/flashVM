@@ -9,6 +9,7 @@
 #include "control/internal.h"
 #include "styxrpc/exchange_qid.h"
 #include "styxrpc/named_channel.h"
+#include "styxrpc/control_events.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -122,6 +123,12 @@ static FVM_Result openfile(void *state, const char *path, const char *mode, DVM_
         goto failed;
     }
     opened->directory = meta.directory;
+    opened->event_stream = !meta.directory && how == 0 &&
+        meta.identity == STYXRPC_CONTROL_EVENTS_QID && !strcmp(meta.name, STYXRPC_CONTROL_EVENTS_NAME);
+    if (opened->event_stream && !styxclientwatchable(mount->client))
+    {
+        goto failed;
+    }
     opened->named_channel = !meta.directory && how == 2 && !strcmp(meta.name, STYXRPC_NAMED_SERVICE);
     if (meta.directory)
     {
@@ -141,7 +148,7 @@ static FVM_Result openfile(void *state, const char *path, const char *mode, DVM_
     }
     out->native_flags = styxclientcancellable(mount->client) ?
         DVM_VFS_CANCEL_CLOSE | DVM_VFS_CANCEL_INFO | (meta.directory ? DVM_VFS_CANCEL_LIST : DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_SEEK) : 0;
-    if (opened->named_channel && out->native_flags)
+    if ((opened->named_channel || opened->event_stream) && out->native_flags)
     {
         out->native_flags |= DVM_VFS_DEFER_DATA;
     }

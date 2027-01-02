@@ -2,10 +2,18 @@
  * EN: Framed single upload and owner command/status transactions over ordinary fids.
  * RU: Одна кадровая загрузка, команды и состояние владельца через обычные fid.
  */
+#include <lib9.h>
+#include <styx.h>
+#include <styxserver.h>
+#include "server.h"
 #include "styxrpc/control.h"
 #include "control_internal.h"
+#include "control_events_internal.h"
+#include "styxrpc/vfs_client.h"
 #include <stdlib.h>
 #include <string.h>
+
+typedef struct ControlFile ControlFile; /* Native per-open state. */
 
 struct StyxRpcControl
 {
@@ -14,10 +22,13 @@ struct StyxRpcControl
     int (*sources)(void *, unsigned char **, size_t *); /* Optional immutable source snapshot. */
     int (*movie)(void *, unsigned char **, size_t *); /* Optional immutable movie snapshot. */
     int (*movie_command)(void *, const char *, size_t); /* View commands only. */
+    struct StyxPhyWake *events_wake; /* Retained immutable wake after enable. */
+    unsigned long event_revision; /* Atomic change cursor; zero means no initial publication. */
+    ControlFile *event_files; /* Owner-only event fids. */
     int upload_open;        /* An upload fid owns the one staging slot. */
 };
 
-typedef struct ControlFile
+struct ControlFile
 {
     StyxRpcControl *control; /* Borrowed through close. */
     uint64_t id;             /* Exact held node. */
@@ -28,11 +39,16 @@ typedef struct ControlFile
     unsigned char *data;     /* Owned payload staging or status snapshot. */
     int finished;           /* This fid can no longer commit a second command or upload. */
     int sampled;            /* Status snapshot has been acquired. */
-} ControlFile;
+    StyxRead *waiting; /* Exact deferred event read, native owner only. */
+    unsigned long event_revision; /* Latest observed publication for this open. */
+    uint64_t event_offset; /* Delivered stream byte offset. */
+    ControlFile *next_event; /* Owner list of event fids. */
+};
 
 static const StyxRpcEntry entries[] = {
     {CONTROL_ROOT, "/", 0555, 1}, {CONTROL_UPLOAD, ".upload", 0222, 0}, {CONTROL_STATE, ".state", 0666, 0},
-    {CONTROL_SOURCES, ".debug-sources", 0444, 0}, {CONTROL_MOVIE, ".debug-movie", 0666, 0}
+    {CONTROL_SOURCES, ".debug-sources", 0444, 0}, {CONTROL_MOVIE, ".debug-movie", 0666, 0},
+    {CONTROL_EVENTS, STYXRPC_CONTROL_EVENTS_NAME, 0444, 0}
 }; /* Fixed public control nodes. */
 
 
@@ -58,7 +74,11 @@ StyxRpcStatus styxrpc_control_create(const StyxRpcControlSpec *spec, StyxRpcCont
 /* EN/RU: See styxrpc/control.h. / См. styxrpc/control.h. */
 void styxrpc_control_destroy(StyxRpcControl *control)
 {
-    free(control);
+    if (control)
+    {
+        styxphywakefree(control->events_wake);
+        free(control);
+    }
 }
 
 
@@ -94,11 +114,15 @@ void styxrpc_control_set_movie(StyxRpcControl *control, int (*snapshot)(void *, 
 }
 
 
+#include "control_events.inc"
+
+
 /* EN: Return the number of enabled root file entries.
  * RU: Вернуть число доступных файлов корня. */
 size_t styxrpc_control_file_count(const StyxRpcControl *control)
 {
-    return (size_t)CONTROL_STATE + (control->sources != NULL ? 1U : 0U) + (control->movie != NULL ? 1U : 0U);
+    return (size_t)CONTROL_STATE + (control->sources != NULL ? 1U : 0U) + (control->movie != NULL ? 1U : 0U) +
+        (control->events_wake != NULL ? 1U : 0U);
 }
 
 
@@ -111,11 +135,20 @@ static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t i
     {
         return NULL;
     }
-    if (index >= CONTROL_STATE && !control->sources)
+    if (index < CONTROL_STATE)
     {
-        ++index;
+        return entries + index + 1;
     }
-    return entries + index + 1;
+    index -= CONTROL_STATE;
+    if (control->sources && index-- == 0)
+    {
+        return entries + CONTROL_STATE + 1;
+    }
+    if (control->movie && index-- == 0)
+    {
+        return entries + CONTROL_STATE + 2;
+    }
+    return control->events_wake && !index ? entries + CONTROL_STATE + 3 : NULL;
 }
 
 
@@ -138,6 +171,11 @@ static int describe(void *context, uint64_t id, StyxRpcNode *node)
         }
         return 1;
     }
+    if (id == CONTROL_EVENTS && control->events_wake)
+    {
+        *node = (StyxRpcNode){.entry = entries[CONTROL_STATE + 3], .parent = CONTROL_ROOT};
+        return 1;
+    }
     if (id > CONTROL_STATE)
     {
         return 0;
@@ -152,10 +190,11 @@ static int describe(void *context, uint64_t id, StyxRpcNode *node)
 static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
 {
     StyxRpcControl *control = context;
-    if (id < CONTROL_UPLOAD || (id > CONTROL_STATE && (id != CONTROL_SOURCES || !control->sources) && (id != CONTROL_MOVIE || !control->movie)) ||
+    if (id < CONTROL_UPLOAD || (id > CONTROL_STATE && (id != CONTROL_SOURCES || !control->sources) && (id != CONTROL_MOVIE || !control->movie) &&
+        (id != CONTROL_EVENTS || !control->events_wake)) ||
         !access || (access & ~(STYXRPC_READ | STYXRPC_WRITE)) ||
         (id == CONTROL_UPLOAD && (access != STYXRPC_WRITE || control->upload_open)) ||
-        (id == CONTROL_SOURCES && access != STYXRPC_READ) ||
+        ((id == CONTROL_SOURCES || id == CONTROL_EVENTS) && access != STYXRPC_READ) ||
         (id == CONTROL_MOVIE && (access & STYXRPC_WRITE) && !control->movie_command))
     {
         return 0;
@@ -172,6 +211,11 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
     {
         control->upload_open = 1;
     }
+    if (id == CONTROL_EVENTS)
+    {
+        file->next_event = control->event_files;
+        control->event_files = file;
+    }
     *cookie = file;
     return 1;
 }
@@ -182,7 +226,7 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
 static int read_file(void *cookie, uint64_t offset, void *bytes, size_t capacity, size_t *used)
 {
     ControlFile *file = cookie;
-    if (!(file->access & STYXRPC_READ))
+    if (!(file->access & STYXRPC_READ) || file->id == CONTROL_EVENTS)
     {
         return 0;
     }
@@ -335,6 +379,10 @@ static void close_file(void *cookie)
     if (file->id == CONTROL_UPLOAD)
     {
         file->control->upload_open = 0;
+    }
+    if (file->id == CONTROL_EVENTS)
+    {
+        close_event(file);
     }
     free(file->data);
     free(file);

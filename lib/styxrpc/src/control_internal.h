@@ -5,6 +5,7 @@
 #ifndef STYXRPC_CONTROL_INTERNAL_H
 #define STYXRPC_CONTROL_INTERNAL_H
 #include <stddef.h>
+#include "styxrpc/control_events.h"
 
 enum
 {
@@ -12,8 +13,11 @@ enum
     CONTROL_UPLOAD,   /* Counted write-only upload. */
     CONTROL_STATE,    /* Read snapshot, write commands. */
     CONTROL_SOURCES = 4, /* Read-only sources. ID 3 remains the executable service. */
-    CONTROL_MOVIE = 5    /* MovieClip snapshot and view control. */
+    CONTROL_MOVIE = 5,   /* MovieClip snapshot and view control. */
+    CONTROL_EVENTS = STYXRPC_CONTROL_EVENTS_QID   /* Coalesced debugger notifications, blocking read. */
 };
 struct StyxRpcControl;
 size_t styxrpc_control_file_count(const struct StyxRpcControl *);
+/* EN/RU: Unwrap a mixed root's control fid / Получить внутренний fid управления. */
+void *styxrpc_slot_control_cookie(void *);
 #endif

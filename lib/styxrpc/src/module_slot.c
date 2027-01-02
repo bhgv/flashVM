@@ -387,6 +387,15 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
 }
 
 
+/* EN: Borrow only a live nested control cookie, not an image or callback.
+ * RU: Заимствовать только живой вложенный fid управления, не образ или колбэк. */
+void *styxrpc_slot_control_cookie(void *cookie)
+{
+    SlotFile *opened = cookie;
+    return opened && opened->file.ops == &styxrpc_control_tree.files ? opened->file.cookie : NULL;
+}
+
+
 /* EN: Read the original open or refuse a retired image fid.
  * RU: Читать исходный файл либо отклонить отозванный fid образа. */
 static int read_file(void *cookie, uint64_t offset, void *bytes, size_t capacity, size_t *used)

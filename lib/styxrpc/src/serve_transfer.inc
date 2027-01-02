@@ -26,6 +26,13 @@ static char *read_node(Qid qid, char *bytes, ulong *count, vlong offset)
     {
         return Eperm;
     }
+    if (qid.path == CONTROL_EVENTS && (active->tree == &styxrpc_control_tree ||
+        active->tree == &styxrpc_module_slot_tree))
+    {
+        void *cookie = active->tree == &styxrpc_control_tree ? fid->file.cookie :
+            styxrpc_slot_control_cookie(fid->file.cookie);
+        return styxrpc_control_events_read(&active->wire, cookie, (uint64_t)offset, bytes, count);
+    }
     if (fid->file.ops == &styxrpc_message_files && ((uint64_t)offset & MESSAGE_WAIT_OFFSET))
     {
         return styxrpc_message_watch(&active->wire, fid->file.cookie, (uint64_t)offset - MESSAGE_WAIT_OFFSET,

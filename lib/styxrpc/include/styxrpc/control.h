@@ -64,6 +64,20 @@ void styxrpc_control_set_movie(StyxRpcControl *control, int (*snapshot)(void *, 
     int (*command)(void *, const char *, size_t));
 
 
+/* EN: Enable .debug-events before serving the control tree, retaining the
+ * supplied server's native wake. Return 1 on success. Publish from workers
+ * only after enable and join them before destroying control.
+ * RU: Включить .debug-events перед обслуживанием, удерживая сигнал server.
+ * Вернуть 1 при успехе. Публиковать из потоков после включения, выполнить
+ * join перед уничтожением control. */
+int styxrpc_control_enable_events(StyxRpcControl *control, StyxRpcServer *server);
+
+
+/* EN: Publish a coalesced change and wake the server without guest access.
+ * RU: Опубликовать объединяемое изменение и разбудить сервер без доступа к гостю. */
+void styxrpc_control_notice(StyxRpcControl *control);
+
+
 /* EN: Wait for one owner server cycle with only debugger control and source reads enabled.
  * Use between ordinary steps on a control or module-slot tree. Return 0 on
  * disconnect, error or recursive use of the same server. Fid cleanup still runs.

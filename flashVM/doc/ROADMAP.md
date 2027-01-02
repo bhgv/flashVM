@@ -8,6 +8,34 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3154 · Deferred debugger events / Отложенные события отладчиков
+
+The FlashVM control tree advertises `.debug-events`: an independent
+read-only fid delivers an initial notification and then waits for a new
+revision. The owner completes deferred reads on native wakeups, including
+inside a genuine breakpoint. The native Dis VFS delegates these reads
+without its ordinary RPC deadline and cancels them with the guest process.
+The IDE requires the event stream and no longer observes any debugger with
+an idle status timer. Local Dis reload changes the scope; remote reload
+retains the open event fid. Explicit command-completion sampling and worker
+cancellation/Watch timed waits still need replacement; this is not full
+event-driven completion or an end of R55.
+
+Дерево управления FlashVM публикует `.debug-events`: независимый fid на
+чтение получает первое уведомление, затем ждёт новой ревизии. Владелец
+завершает отложенные чтения по нативному пробуждению, в том числе внутри
+настоящей точки останова. Нативная VFS Dis передаёт такие чтения без обычного
+срока RPC и отменяет их вместе с процессом. IDE требует поток событий;
+фонового таймера опроса состояния больше нет ни у одного её провайдера.
+Перезагрузка локального Dis меняет область, удалённая сохраняет открытый fid.
+Ограниченный опрос завершения явных команд и таймеры отмены/Watch рабочих
+потоков ещё требуют замены. Это не полное событийное завершение и не конец R55.
+
+[Protocol](STYX_RPC_DEBUG.md#change-notifications) ·
+[Протокол](STYX_RPC_DEBUG.ru.md#уведомления-об-изменениях) ·
+[Transport regression](../../lib/styxrpc/tests/control_events.c) ·
+[Mounted test](../../ide/tests/check_flash_debug_events.py)
+
 ## v0.3153 · Prompt loss admission / Быстрый допуск потерь ссылок
 
 FlashVM admits a nonzero reference-loss debt on quiet host turns, without

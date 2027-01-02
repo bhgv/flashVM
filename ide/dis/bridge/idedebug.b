@@ -60,6 +60,7 @@ Endpoint: adt
     displaynative: int; # Supervisor can relay the clock command to its own paired player.
     displaymode: int; # Last acknowledged playback mode, or zero when unknown.
     displaystep: int; # Keep presentation parked during an instruction step.
+    flashevents: ref Sys->FD; # Native deferred debugger event stream.
     disevents: int; # The supervisor advertises an independent change stream.
     distasks: int; # The supervisor advertises copied registry snapshots.
     disclockpid: int; # Live resident accepted by the native display relay.
@@ -120,7 +121,12 @@ attach(target: ref Target, display: string, generation: int): ref Endpoint
     endpoint.disgeneration = generation;
     pick route := target {
     Flash =>
-        if (len route.state == 0 || !flashattach(route.state)) {
+        extent := len route.state;
+        if (extent < 6 || route.state[extent-6:] != ".state") {
+            return nil;
+        }
+        endpoint.flashevents = sys->open(route.state[:extent-6] + ".debug-events", Sys->OREAD);
+        if (endpoint.flashevents == nil || !flashattach(route.state)) {
             return nil;
         }
     Dis =>
@@ -166,6 +172,9 @@ inspect(endpoint: ref Endpoint, result: ref Reply, poll: int)
     pick route := endpoint.target {
     Flash =>
         flashinspect(endpoint, route.state, result, poll);
+        if (result.attached) {
+            result.events = endpoint.flashevents;
+        }
     Dis =>
         disinspect(endpoint, route.commands, route.results, result, poll);
         if (result.attached && endpoint.disevents) {

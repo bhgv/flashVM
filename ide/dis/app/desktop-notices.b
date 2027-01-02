@@ -213,16 +213,10 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
         if (stroke == nil && !desktop.pointing && !desktop.drawing && !desktop.modal && !desktop.closing) {
             pendingfaults = desktop.scriptnotices;
         }
-        pendingticks := desktop.quietticks;
-        pendingevents := desktop.quietticks;
-        if (desktop.debugattached && !desktop.debugbusy && desktop.debuganswer == nil) {
-            # Only the current Flash control-file provider still lacks notifications.
-            # Уведомления пока отсутствуют только у текущего файлового провайдера Flash.
-            if (desktop.debugevents != nil) {
-                pendingevents = desktop.debugevents;
-            } else if (desktop.debugtick != nil) {
-                pendingticks = desktop.debugtick;
-            }
+        pendingevents := desktop.parkedevents;
+        if (desktop.debugattached && !desktop.debugbusy && desktop.debuganswer == nil &&
+            desktop.debugevents != nil) {
+            pendingevents = desktop.debugevents;
         }
         alt {
         changed := <-pendingevents =>
@@ -233,14 +227,6 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
             } else {
                 requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil, nil);
             }
-            desktop.debugbusy = 1;
-        <-pendingticks =>
-            if (desktop.debugskip > 0) {
-                --desktop.debugskip;
-                continue;
-            }
-            desktop.debugskip = desktop.debugstride;
-            requestdebug(desktop.sys, desktop.debugger, desktop.session, desktop.debuganswers, 0, "", nil, nil);
             desktop.debugbusy = 1;
         sample := <-desktop.debuganswers =>
             desktop.debugbusy = 0;
@@ -279,26 +265,19 @@ recvdesktopinput(desktop: ref DesktopState): (ref Uibridge->Message, ref PairedI
                 desktop.debuganswer = ref sample;
             } else {
                 desktop.debugattached = sample.attached;
+                newattach := sample.status == Idedebug->Ok &&
+                    (sample.id == Idetools->DebugDis || sample.id == Idetools->DebugFlash);
                 if (!sample.attached) {
                     stopdebugmonitor(desktop);
-                    stopdebugtimer(desktop);
-                } else if ((sample.status == Idedebug->Ok &&
-                    (sample.id == Idetools->DebugDis || sample.id == Idetools->DebugFlash)) || sample.reloaded) {
-                    if (sample.eventkey != nil) {
-                        stopdebugtimer(desktop);
-                        stopdebugmonitor(desktop);
-                        startlocaldebugmonitor(desktop, sample.eventkey);
-                    } else if (sample.events != nil) {
-                        stopdebugtimer(desktop);
-                        stopdebugmonitor(desktop);
-                        startdebugmonitor(desktop, sample.events);
-                    } else {
-                        startdebugtimer(desktop);
-                    }
+                } else if (sample.eventkey != nil && (newattach || sample.reloaded)) {
+                    stopdebugmonitor(desktop);
+                    startlocaldebugmonitor(desktop, sample.eventkey);
+                } else if (sample.events != nil && (newattach || desktop.debugevents == nil)) {
+                    # A remote reload retains the event fid. Do not cancel its pending read.
+                    stopdebugmonitor(desktop);
+                    startdebugmonitor(desktop, sample.events);
                 }
                 if (sample.changed) {
-                    desktop.debugstride = debugpollstride(desktop.sys, sample);
-                    desktop.debugskip = desktop.debugstride;
                     desktop.debuganswer = ref sample;
                 }
             }

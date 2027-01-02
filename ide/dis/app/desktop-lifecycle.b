@@ -140,7 +140,7 @@ startdesktop(paired: int): ref DesktopState
     desktop.debughead = 0;
     desktop.debugcount = 0;
     desktop.debugqueuedpoint = ""; # Source path and caret line captured for that command.
-    desktop.quietticks = chan of int; # Disabled observation channel; no sender.
+    desktop.parkedevents = chan of int; # Disabled event channel; no sender.
     desktop.profileanswers = chan[1] of Idedebug->Reply; # Holds one result without blocking the debugger.
     desktop.profilepending = 0; # One outstanding read per desktop.
     desktop.clipboard = desktop.clips->start();
@@ -259,7 +259,6 @@ stopdesktop(desktop: ref DesktopState)
 {
     residents := array[] of {desktop.scriptreader, desktop.textpid, desktop.actionsPid,
         desktop.sceneLinkPid, desktop.debugStatePid};
-    stopdebugtimer(desktop);
     stopdebugmonitor(desktop);
     cancelleddebug := desktop.debugbusy || desktop.profilepending;
     if (cancelleddebug) {

@@ -152,46 +152,6 @@ debugtabpoint(text: string): string
 }
 
 
-# EN: Wait between polls. A disconnected or busy desktop need not take a tick.
-# RU: Выдержать паузу между опросами. Отключённый или занятый стол может не брать такт.
-debugtimer(sys: Sys, tick, stop: chan of int)
-{
-    for (;;) {
-        sys->sleep(250);
-        alt {
-        tick <-= 1 =>
-            continue;
-        <-stop =>
-            return;
-        }
-    }
-}
-
-
-# EN: Start a temporary observation worker only for current providers without events.
-# RU: Запустить временного наблюдателя только для текущих реализаций без событий.
-startdebugtimer(desktop: ref DesktopState)
-{
-    if (desktop.debugtick == nil) {
-        desktop.debugtick = chan of int;
-        desktop.debugclockstop = chan[1] of int;
-        spawn debugtimer(desktop.sys, desktop.debugtick, desktop.debugclockstop);
-    }
-}
-
-
-# EN: Signal the temporary worker, then discard its private channels.
-# RU: Остановить временного наблюдателя и больше не использовать его каналы.
-stopdebugtimer(desktop: ref DesktopState)
-{
-    if (desktop.debugclockstop != nil) {
-        desktop.debugclockstop <-= 1;
-        desktop.debugclockstop = nil;
-        desktop.debugtick = nil;
-    }
-}
-
-
 # EN: Forward stream readiness without interpreting it as a stopped snapshot.
 # This child waits on the delegated file or on the desktop, and can be cancelled in both places.
 # RU: Передать готовность потока, не считая её снимком остановки.
@@ -264,23 +224,6 @@ stopdebugmonitor(desktop: ref DesktopState)
         desktop.debugeventpid = 0;
         desktop.debugevents = nil;
     }
-}
-
-
-# EN: Read idle stopped targets at one second, and running or pending ones at 250 ms.
-# RU: Опросить бездействующую остановку раз в секунду, активную цель раз в 250 мс.
-debugpollstride(sys: Sys, sample: Idedebug->Reply): int
-{
-    if (!sample.attached || sample.watch == nil) {
-        return 0;
-    }
-    (nil, fields) := sys->tokenize(sample.tasks, " \n");
-    for (; fields != nil; fields = tl fields) {
-        if (hd fields == "r" || hd fields == "p" || hd fields == "t") {
-            return 0;
-        }
-    }
-    return 3;
 }
 
 

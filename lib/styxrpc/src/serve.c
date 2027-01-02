@@ -8,6 +8,7 @@
 #include "server.h"
 #include "serve_wire.h"
 #include "control_internal.h"
+#include "control_events_internal.h"
 #include "message_internal.h"
 #include "module_slot_internal.h"
 #include "styxrpc/channel_ref.h"
@@ -253,7 +254,7 @@ static void release_fid(void *state)
  * RU: Допускать только файлы отладчика и их корень на остановке. */
 static int debugger_file(uint64_t id)
 {
-    return id == CONTROL_STATE || id == CONTROL_SOURCES || id == CONTROL_MOVIE;
+    return id == CONTROL_STATE || id == CONTROL_SOURCES || id == CONTROL_MOVIE || id == CONTROL_EVENTS;
 }
 
 
@@ -392,6 +393,7 @@ StyxRpcServer *styxrpc_program_server_create(RemotePhy *phy, StyxRpcPrograms *pr
 #include "serve_messages.inc"
 #include "diagnostic_timing.inc"
 #include "serve_diagnostics.inc"
+#include "serve_control.inc"
 
 
 /* EN/RU: See serve.h. / См. serve.h. */
@@ -404,14 +406,7 @@ int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms)
     server->started = 1;
     StyxRpcServer *previous = active;
     active = server;
-    if (!server->program_only)
-    {
-        drain_clunks(server);
-        for (size_t i = 0; i < STYXRPC_MESSAGE_ROOTS_MAX; ++i)
-        {
-            styxrpc_message_resume(server->messages[i].service);
-        }
-    }
+    resume_owner_reads(server);
     if (owner_ready(server))
     {
         timeout_ms = 0;
@@ -468,7 +463,6 @@ int styxrpc_server_step(StyxRpcServer *server)
     return styxrpc_server_step_for(server, -1);
 }
 
-#include "serve_control.inc"
 /* EN/RU: See serve.h. / См. serve.h. */
 void styxrpc_server_destroy(StyxRpcServer *server)
 {
