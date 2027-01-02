@@ -59,10 +59,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:199](../include/flashvm/fre.h#L199) |
-| `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:208](../include/flashvm/fre.h#L208) |
-| `fvm_fre_context_object` | function | [include/flashvm/fre.h:217](../include/flashvm/fre.h#L217) |
-| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:58](../src/capi/fre_context_private.hpp#L58) |
+| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:219](../include/flashvm/fre.h#L219) |
+| `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:228](../include/flashvm/fre.h#L228) |
+| `fvm_fre_context_object` | function | [include/flashvm/fre.h:237](../include/flashvm/fre.h#L237) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:61](../src/capi/fre_context_private.hpp#L61) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:235](../src/core/runtime.hpp#L235) |

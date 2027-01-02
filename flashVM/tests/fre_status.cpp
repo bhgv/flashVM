@@ -298,6 +298,91 @@ bool queues(FVM_FREContext *a, FREContext first, FVM_FREContext *b, FREContext s
 }
 
 
+/* EN: Wake accounting is serialized by the FRE status registry. The test
+ * reads the count only when the producer has joined or is absent.
+ * RU: Счётчик сигналов защищён реестром FRE. Читаем его только
+ * после join или при отсутствии отправителя. */
+struct WakeProbe
+{
+    unsigned int signals;  /* Native wakes / Нативные сигналы. */
+    FREContext token;      /* Worker post destination / Токен отправителя. */
+    FREResult result;      /* Written before join / Записано до join. */
+};
+
+
+/* EN: Record a native signal, without VM entry or locking.
+ * RU: Записать нативный сигнал без входа в VM или блокировок. */
+void wake_status(void *state)
+{
+    ++static_cast<WakeProbe *>(state)->signals;
+}
+
+
+/* EN: Submit exactly one event from a foreign thread.
+ * RU: Отправить одно событие из другого потока. */
+void wake_producer(void *state)
+{
+    WakeProbe *probe = static_cast<WakeProbe *>(state);
+    probe->result = post(probe->token, "wake", "worker");
+}
+
+
+/* EN: Verify a count without consuming any record.
+ * RU: Проверить число событий без извлечения записи. */
+bool pending(FVM_FREExtension *extension, size_t expected)
+{
+    size_t count = 0;
+    CHECK(fvm_fre_extension_status_pending(extension, &count) == FVM_OK && count == expected);
+    return true;
+}
+
+
+/* EN: Verify immediate notification, replacement, asynchronous posting,
+ * clearing and aggregate counts across two independent instance FIFOs.
+ * RU: Проверить немедленный сигнал, замену, отправку из другого потока,
+ * снятие сигнала и общий счётчик двух независимых FIFO. */
+bool notifications(FVM_FREExtension *extension, FVM_FREContext *a, FREContext first,
+    FVM_FREContext *b, FREContext second)
+{
+    WakeProbe old = {0, first, FRE_INVALID_ARGUMENT};
+    WakeProbe replacement = {0, second, FRE_INVALID_ARGUMENT};
+    CHECK(pending(extension, 0));
+    CHECK(post(first, "one", "A") == FRE_OK && post(second, "two", "B") == FRE_OK);
+    CHECK(pending(extension, 2));
+    CHECK(fvm_fre_extension_status_notify(extension, wake_status, &old) == FVM_OK && old.signals == 1);
+    FVM_PortThread *thread = fvm_port_thread_start(wake_producer, &old);
+    CHECK(thread);
+    fvm_port_thread_join(thread);
+    CHECK(old.result == FRE_OK && old.signals == 2 && pending(extension, 3));
+    CHECK(fvm_fre_extension_status_notify(extension, wake_status, &replacement) == FVM_OK);
+    CHECK(replacement.signals == 1 && old.signals == 2);
+    CHECK(post(second, "three", "B") == FRE_OK && replacement.signals == 2);
+    CHECK(post(second, "\xc0\x80", "invalid") == FRE_INVALID_ARGUMENT && replacement.signals == 2);
+    CHECK(fvm_fre_extension_status_notify(extension, 0, &old) == FVM_INVALID_ARGUMENT);
+    CHECK(fvm_fre_extension_status_notify(extension, 0, 0) == FVM_OK);
+    CHECK(post(first, "four", "A") == FRE_OK && replacement.signals == 2 && old.signals == 2);
+    CHECK(pending(extension, 5));
+    CHECK(receive(a, "one", "A") && receive(b, "two", "B") && pending(extension, 3));
+    CHECK(receive(a, "wake", "worker") && receive(a, "four", "A"));
+    CHECK(receive(b, "three", "B") && pending(extension, 0));
+    CHECK(fvm_fre_extension_status_notify(extension, wake_status, &replacement) == FVM_OK);
+    for (unsigned int i = 0; i < FVM_FRE_STATUS_LIMIT; ++i)
+    {
+        CHECK(post(first, "limit", "A") == FRE_OK);
+    }
+    const unsigned int full_signals = replacement.signals;
+    CHECK(post(first, "discard", "A") == FRE_INSUFFICIENT_MEMORY);
+    CHECK(replacement.signals == full_signals && pending(extension, FVM_FRE_STATUS_LIMIT));
+    CHECK(fvm_fre_extension_status_notify(extension, 0, 0) == FVM_OK);
+    for (unsigned int i = 0; i < FVM_FRE_STATUS_LIMIT; ++i)
+    {
+        CHECK(receive(a, "limit", "A"));
+    }
+    CHECK(pending(extension, 0));
+    return true;
+}
+
+
 /* [GC:] EN: Exercise both endpoints of the token lifetime on the owner thread.
  * A failed context must not leave a queue behind or reuse an earlier token.
  * RU: Проверить границы жизни токена в потоке владельца. После отказа не
@@ -323,19 +408,29 @@ bool scenario(FVM_Context *&owner)
     CHECK(receive(b, "created", "info"));
     CHECK(fields(a, first));
     CHECK(queues(a, first, b, second));
+    CHECK(notifications(extension, a, first, b, second));
+    WakeProbe detach_wake = {0, second, FRE_INVALID_ARGUMENT};
+    CHECK(fvm_fre_extension_status_notify(extension, wake_status, &detach_wake) == FVM_OK);
 
     CHECK(retire(owner, a, first, false) && ends == 1);
+    CHECK(pending(extension, 0) && detach_wake.signals >= FVM_FRE_STATUS_LIMIT / 2);
     CHECK(post(second, "still", "live") == FRE_OK);
     reject_table = true;
     FVM_FREContext *out = b;
     CHECK(fvm_fre_context_create(extension, 0, &out) == FVM_UNSUPPORTED && out == b);
     reject_table = false;
     CHECK(passed && ends == 2 && latest != first && latest != second);
+    CHECK(pending(extension, 1));
     CHECK(post(latest, "rejected", "late") == FRE_INVALID_ARGUMENT);
     CHECK(post(first, "reused", "late") == FRE_INVALID_ARGUMENT);
     CHECK(receive(b, "still", "live") && unchanged(b, FVM_NOT_FOUND));
     CHECK(retire(owner, b, second, true) && starts == 3 && starts == ends);
+    const unsigned int signals = detach_wake.signals;
+    size_t unchanged_count = 19;
+    CHECK(fvm_fre_extension_status_pending(extension, &unchanged_count) == FVM_INVALID_ARGUMENT && unchanged_count == 19);
+    CHECK(fvm_fre_extension_status_notify(extension, wake_status, &detach_wake) == FVM_INVALID_ARGUMENT);
     CHECK(fvm_fre_extension_close(extension) == FVM_OK);
+    CHECK(detach_wake.signals == signals);
     CHECK(post(second, "closed", "late") == FRE_INVALID_ARGUMENT);
     return true;
 }

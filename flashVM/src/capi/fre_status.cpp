@@ -27,6 +27,28 @@ namespace
 FVM_FREContext *registered = 0; /* Live tokens under registry lock / Живые токены под блокировкой. */
 
 
+/* EN: Wake a native wait loop while registration cannot be withdrawn.
+ * A foreign callback must not reenter FRE or block. An accidental C++
+ * exception cannot unwind the registry or undo an enqueued event.
+ * RU: Разбудить хост, пока регистрация защищена мьютексом. Нельзя входить
+ * в FRE или блокироваться. Исключение C++ не отменяет событие и не
+ * покидает защищённый участок. */
+void signal_status(FVM_FREExtension *extension)
+{
+    if (extension->status_wake)
+    {
+        try
+        {
+            extension->status_wake(extension->status_state);
+        }
+        catch (...)
+        {
+            /* The event remains queued. / Событие остаётся в очереди. */
+        }
+    }
+}
+
+
 /* EN: Accept a bounded NUL-terminated input and copy into a full output
  * field. Embedded bytes after the first NUL are outside this API.
  * RU: Проверить ограниченную входную строку input и скопировать в поле
@@ -53,6 +75,30 @@ bool copy_field(const uint8_t *input, char *output)
 }
 
 
+/* EN/RU: See fre_context_private.hpp. / См. fre_context_private.hpp. */
+void fvm_fre_status_notify(FVM_FREExtension *extension, void (*wake)(void *), void *state)
+{
+    fvm_port_registry_lock();
+    extension->status_wake = wake;
+    extension->status_state = state;
+    if (extension->status_pending)
+    {
+        signal_status(extension);
+    }
+    fvm_port_registry_unlock();
+}
+
+
+/* EN/RU: See fre_context_private.hpp. / См. fre_context_private.hpp. */
+size_t fvm_fre_status_pending(FVM_FREExtension *extension)
+{
+    fvm_port_registry_lock();
+    const size_t pending = extension->status_pending;
+    fvm_port_registry_unlock();
+    return pending;
+}
+
+
 /* EN: Publish the initialized token of context before the first callback.
  * RU: Опубликовать готовый токен context перед первым обработчиком. */
 void fvm_fre_status_register(FVM_FREContext *context)
@@ -74,6 +120,11 @@ void fvm_fre_status_withdraw(FVM_FREExtension *extension, FVM_FREContext *contex
 {
     FREStatusNode *discard = 0;
     fvm_port_registry_lock();
+    if (!context)
+    {
+        extension->status_wake = 0;
+        extension->status_state = 0;
+    }
     FVM_FREContext **link = &registered;
     while (*link)
     {
@@ -97,6 +148,7 @@ void fvm_fre_status_withdraw(FVM_FREExtension *extension, FVM_FREContext *contex
                 discard = entry->head;
                 entry->head = 0;
                 entry->tail = 0;
+                extension->status_pending -= entry->pending;
                 entry->pending = 0;
             }
             if (context)
@@ -167,7 +219,9 @@ extern "C" FREResult FREDispatchStatusEventAsync(FREContext context,
         }
         entry->tail = node;
         ++entry->pending;
+        ++entry->extension->status_pending;
         result = FRE_OK;
+        signal_status(entry->extension);
         break;
     }
     fvm_port_registry_unlock();
@@ -195,6 +249,7 @@ extern "C" FVM_Result fvm_fre_context_poll_status(FVM_FREContext *context, FVM_F
     {
         context->head = node->next;
         --context->pending;
+        --context->extension->status_pending;
         if (!context->head)
         {
             context->tail = 0;

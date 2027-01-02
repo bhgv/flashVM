@@ -1,5 +1,7 @@
 # Как передать функцию FRE в FlashVM
 
+**0.3189 · Статусы FRE.** [Регистрация нативного сигнала](FVM_FRE_EXTENSION_STATUS_NOTIFY.ru.md) и [общий счётчик очередей](FVM_FRE_EXTENSION_STATUS_PENDING.ru.md) позволяют событийное встраивание без изменения ABI AIR.
+
 **0.3136 · [FRENewObject](FRENEWOBJECT.ru.md).** В вызове AIR можно создать экземпляр публичного наследника Object, уже инициализированного в вызывающем фильме.
 
 **0.3135 · [FRE](FRECALLOBJECTMETHOD.ru.md).** Публичные методы, слоты и аксессоры локальных наследников Object доступны с общим бюджетом AIR.
@@ -209,12 +211,12 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_context_function_serve` | function | [include/flashvm/capability.h:80](../include/flashvm/capability.h#L80) |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
-| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:199](../include/flashvm/fre.h#L199) |
-| `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:208](../include/flashvm/fre.h#L208) |
+| `fvm_fre_context_dispatch_status` | function | [include/flashvm/fre.h:219](../include/flashvm/fre.h#L219) |
+| `fvm_fre_context_dispatcher` | function | [include/flashvm/fre.h:228](../include/flashvm/fre.h#L228) |
 | `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:121](../include/flashvm/fre.h#L121) |
 | `fvm_fre_context_function` | function | [include/flashvm/fre.h:111](../include/flashvm/fre.h#L111) |
-| `fvm_fre_context_object` | function | [include/flashvm/fre.h:217](../include/flashvm/fre.h#L217) |
-| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:190](../include/flashvm/fre.h#L190) |
+| `fvm_fre_context_object` | function | [include/flashvm/fre.h:237](../include/flashvm/fre.h#L237) |
+| `fvm_fre_context_poll_status` | function | [include/flashvm/fre.h:210](../include/flashvm/fre.h#L210) |
 | `fvm_fre_extension_close` | function | [include/flashvm/fre.h:128](../include/flashvm/fre.h#L128) |
 | `fvm_fre_extension_open` | function | [include/flashvm/fre.h:63](../include/flashvm/fre.h#L63) |
 | `fvm_fre_extension_open_ane` | function | [include/flashvm/fre.h:93](../include/flashvm/fre.h#L93) |

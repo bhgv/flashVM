@@ -183,6 +183,26 @@ FVM_API FREResult FREDispatchStatusEventAsync(FREContext context,
     const uint8_t *code, const uint8_t *level);
 
 
+/* EN: Install or clear a host wake for all instances of extension.
+ * The callback may run on any posting thread under the status registry
+ * lock; it must only signal, not block, enter the VM, or call FRE.
+ * A pending queue signals immediately when installing a non-null wake.
+ * Replacing or clearing the wake synchronizes with prior invocations.
+ * RU: Установить или снять сигнал хоста для всех экземпляров extension.
+ * Сигнал возможен из любого потока под мьютексом реестра; только разбудить
+ * хост, без ожидания, входа в VM или FRE. При наличии событий новый сигнал
+ * вызывается сразу. Замена и снятие синхронизированы с прежними вызовами. */
+FVM_API FVM_Result fvm_fre_extension_status_notify(FVM_FREExtension *extension,
+    void (*wake)(void *), void *state);
+
+
+/* EN: Read the total queued status count across extension instances on
+ * the idle owner; pending is unchanged on failure.
+ * RU: Прочитать общее число ожидающих событий экземпляров extension в
+ * свободном потоке владельца; при отказе pending не меняется. */
+FVM_API FVM_Result fvm_fre_extension_status_pending(FVM_FREExtension *extension, size_t *pending);
+
+
 /* EN: On the idle owner thread remove the oldest status from context into
  * out. FVM_NOT_FOUND for an empty queue. Failures leave out unchanged.
  * RU: В свободном потоке владельца извлечь старейшее событие context в out.

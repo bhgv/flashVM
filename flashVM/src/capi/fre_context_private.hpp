@@ -23,6 +23,9 @@ struct FVM_FREExtension
     FREFinalizer close;            /* Optional extension cleanup / Очистка расширения. */
     FREInitializer pending;         /* One delayed activation / Одна отложенная активация. */
     size_t contexts;               /* Undisposed children / Живые контексты. */
+    size_t status_pending;         /* Total under status registry lock / Общая очередь под мьютексом. */
+    void (*status_wake)(void *);    /* Registry-guarded native signal / Сигнал под мьютексом. */
+    void *status_state;            /* Borrowed until unregister / Заимствован до снятия сигнала. */
     FVM_FREExtension *published_next; /* Same owner only / Только тот же владелец. */
     FVM_FREContext *guests;           /* Children owned by AS3 / Экземпляры AS3. */
     size_t guest_limit;               /* Simultaneous guest instances / Лимит экземпляров AS3. */
@@ -128,6 +131,16 @@ FVM_Result fvm_fre_finalize_context(FVM_FREContext *context);
 /* EN: Register context before entering its initializer on the owner thread.
  * RU: Зарегистрировать context перед инициализатором в потоке владельца. */
 void fvm_fre_status_register(FVM_FREContext *context);
+
+
+/* EN: Store a wake/state pair under the registry lock and signal pending work.
+ * RU: Установить пару wake/state под мьютексом и оповестить о наличии событий. */
+void fvm_fre_status_notify(FVM_FREExtension *extension, void (*wake)(void *), void *state);
+
+
+/* EN: Snapshot the aggregate count while holding the registry lock.
+ * RU: Снять общее число событий под мьютексом реестра. */
+size_t fvm_fre_status_pending(FVM_FREExtension *extension);
 
 
 /* EN: Withdraw one context or every child of extension if context is null.

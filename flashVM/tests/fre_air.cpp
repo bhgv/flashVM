@@ -266,6 +266,14 @@ bool post(FREContext address, const char *code)
 }
 
 
+/* EN: Count a host-native notification without entering the VM.
+ * RU: Считать сигнал хоста без входа в VM. */
+void event_wake(void *state)
+{
+    ++*static_cast<unsigned int *>(state);
+}
+
+
 /* [GC:] EN: Check pause, zero-time polling, reentry protection, fair order,
  * self-disposal and exceptions. No listener can replay a popped message.
  * RU: Проверить паузу, нулевой шаг, запрет повторного входа, чередование,
@@ -278,21 +286,32 @@ bool events(FVM_Context *owner, Trace &trace)
     CHECK(fvm_fre_extension_open(owner, open_extension, 0, &right) == FVM_OK);
     CHECK(fvm_fre_extension_publish(left, "left", 2) == FVM_OK);
     CHECK(fvm_fre_extension_publish(right, "right", 1) == FVM_OK);
+    unsigned int left_wakes = 0, right_wakes = 0;
+    CHECK(fvm_fre_extension_status_notify(left, event_wake, &left_wakes) == FVM_OK);
+    CHECK(fvm_fre_extension_status_notify(right, event_wake, &right_wakes) == FVM_OK);
     FREContext a, b, c;
     CHECK(subscribe(trace.root, "left", Retire, a));
     CHECK(subscribe(trace.root, "left", Note, b));
     CHECK(subscribe(trace.root, "right", Note, c));
     CHECK(post(a, "A") && post(a, "discard") && post(b, "B") && post(b, "D"));
     CHECK(post(c, "C") && post(c, "E"));
+    CHECK(left_wakes == 4 && right_wakes == 2);
+    size_t left_pending = 0, right_pending = 0;
+    CHECK(fvm_fre_extension_status_pending(left, &left_pending) == FVM_OK && left_pending == 4);
+    CHECK(fvm_fre_extension_status_pending(right, &right_pending) == FVM_OK && right_pending == 2);
     owner->player9_system_paused = true;
     CHECK(fvm_advance(owner, 0) == FVM_OK && trace.lines.empty());
     owner->player9_system_paused = false;
     const char *expected[] = {"C","B","E","A","D"};
+    const size_t left_counts[] = {4, 3, 3, 1, 0};
+    const size_t right_counts[] = {1, 1, 0, 0, 0};
     for (unsigned int i = 0; i < 5; ++i)
     {
         CHECK(fvm_gc_collect(owner, 0) == FVM_OK);
         CHECK(fvm_advance(owner, i == 2 ? 100 : 0) == FVM_OK);
         CHECK(trace.lines.size() == i+1 && trace.lines[i] == expected[i]);
+        CHECK(fvm_fre_extension_status_pending(left, &left_pending) == FVM_OK && left_pending == left_counts[i]);
+        CHECK(fvm_fre_extension_status_pending(right, &right_pending) == FVM_OK && right_pending == right_counts[i]);
     }
     CHECK(!post(a, "stale") && fvm_advance(owner, 0) == FVM_OK && trace.lines.size() == 5);
     CHECK(subscribe(trace.root, "left", Fail, a) && post(a, "first") && post(a, "second"));

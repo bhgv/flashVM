@@ -71,7 +71,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_function_serve` | function | [include/flashvm/capability.h:80](../include/flashvm/capability.h#L80) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_fre_context_dispose` | function | [include/flashvm/fre.h:121](../include/flashvm/fre.h#L121) |
-| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:58](../src/capi/fre_context_private.hpp#L58) |
+| `FVM_FREContext` | struct | [src/capi/fre_context_private.hpp:61](../src/capi/fre_context_private.hpp#L61) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

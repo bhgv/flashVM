@@ -319,6 +319,31 @@ extern "C" FVM_Result fvm_fre_context_dispose(FVM_FREContext *context)
 #include "fre_info.inc"
 
 
+/* EN/RU: See flashvm/fre.h. / См. flashvm/fre.h. */
+extern "C" FVM_Result fvm_fre_extension_status_notify(FVM_FREExtension *extension,
+    void (*wake)(void *), void *state)
+{
+    if (!extension || extension->busy || !available(extension->owner) || (!wake && state))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_fre_status_notify(extension, wake, state);
+    return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/fre.h. / См. flashvm/fre.h. */
+extern "C" FVM_Result fvm_fre_extension_status_pending(FVM_FREExtension *extension, size_t *pending)
+{
+    if (!extension || !pending || extension->busy || !available(extension->owner))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *pending = fvm_fre_status_pending(extension);
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Release script instances before closing, also after owner detach.
  * RU: Освободить экземпляры AS3 до закрытия, включая отсоединённую VM. */
 extern "C" FVM_Result fvm_fre_extension_close(FVM_FREExtension *extension)

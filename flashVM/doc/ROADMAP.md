@@ -8,6 +8,28 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3189 · Native FRE status wakes / Нативные сигналы статусов FRE
+
+[R55](FVM_FRE_EXTENSION_STATUS_NOTIFY.md): install a host-native wake on a
+live extension and read its aggregate [pending count](FVM_FRE_EXTENSION_STATUS_PENDING.md).
+The status registry serializes registration, successful posts, consumption
+and withdrawal; queue limits and individual FIFO order stay unchanged.
+A host can wake its native wait and service manual or AIR guest contexts
+without periodic discovery polling. The stock player is not wired to
+this opt-in API yet. Linux x64, CMake 3.10.3: native FRE status producer and
+the AIR SWF 44/50/51 fixture passed, including interpreter and JIT, pending
+counts, pause, listener errors, disposal and concurrent token retirement.
+
+[R55](FVM_FRE_EXTENSION_STATUS_NOTIFY.ru.md): сигнал хоста живого расширения
+и общий [счётчик статусов](FVM_FRE_EXTENSION_STATUS_PENDING.ru.md). Реестр
+синхронизирует установку, отправку, извлечение и отзыв; прежние пределы
+очередей и порядок FIFO сохраняются. Хост может разбудить нативное ожидание
+и обслужить ручные либо AS3-экземпляры без периодического обнаружения
+событий. Штатный плеер к этому API пока не подключён. Linux x64, CMake
+3.10.3: тест отправителя FRE и AIR SWF 44/50/51 прошли в интерпретаторе
+и JIT; счётчики, пауза, исключения слушателей, удаление экземпляра и
+параллельный отзыв токена проверены.
+
 ## v0.3188 · Automatic snapshot disposal / Удаление автоматических снимков
 
 [GC](GC_BACKGROUND.md#automatic-snapshot-disposal-03188): enqueue canceled

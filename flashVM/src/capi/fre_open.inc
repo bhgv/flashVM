@@ -67,6 +67,9 @@ static FVM_Result prepare_extension(FVM_Context *owner, FREInitializer initializ
         return FVM_OUT_OF_MEMORY;
     }
     extension->owner = owner;
+    extension->status_pending = 0;
+    extension->status_wake = 0;
+    extension->status_state = 0;
     extension->delayed = delayed;
     extension->close = finalizer;
     extension->pending = initializer;

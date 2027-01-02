@@ -39,8 +39,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Context` | struct | [src/core/runtime.hpp:382](../src/core/runtime.hpp#L382) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_fre_context_create` | function | [include/flashvm/fre.h:101](../include/flashvm/fre.h#L101) |
-| `fvm_fre_extension_defer` | function | [include/flashvm/fre.h:227](../include/flashvm/fre.h#L227) |
-| `fvm_fre_extension_defer_ane` | function | [include/flashvm/fre.h:235](../include/flashvm/fre.h#L235) |
+| `fvm_fre_extension_defer` | function | [include/flashvm/fre.h:247](../include/flashvm/fre.h#L247) |
+| `fvm_fre_extension_defer_ane` | function | [include/flashvm/fre.h:255](../include/flashvm/fre.h#L255) |
 | `FVM_FREBinding` | struct | [include/flashvm/fre.h:71](../include/flashvm/fre.h#L71) |
 | `FVM_FREExtension` | struct | [src/capi/fre_context_private.hpp:16](../src/capi/fre_context_private.hpp#L16) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
