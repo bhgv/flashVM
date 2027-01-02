@@ -331,6 +331,41 @@ StyxRpcIoOutcome styxrpc_vfs_file_read_until(StyxRpcVfsFile *file, uint64_t offs
 
 
 /* EN/RU: See vfs_client.h. / См. vfs_client.h. */
+StyxRpcIoOutcome styxrpc_vfs_file_watch_byte(StyxRpcVfsFile *file, uint64_t offset,
+    unsigned char *byte, size_t *used, StyxRpcVfsStop stop, void *state)
+{
+    if (!used)
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    *used = 0;
+    if (!file || !byte || offset > STYXRPC_VFS_OFFSET_MAX || !styxclientfidwatchable(file))
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    StyxRpcVfsWait wait = {stop, state, 0};
+    StyxCancel *cancel = NULL;
+    StyxRpcIoOutcome status = styxrpc_vfs_control_begin(&wait, 1, &cancel);
+    if (status != STYXRPC_IO_OK)
+    {
+        return status;
+    }
+    StyxTransfer result;
+    styxclientreadwatch(file, offset, byte, 1, cancel, &result);
+    status = styxrpc_vfs_control_end(&wait, cancel, &result, 0, STYXRPC_IO_FAILED);
+    if (status == STYXRPC_IO_OK)
+    {
+        status = styxrpc_vfs_transfer_outcome(&result, 1);
+        if (status == STYXRPC_IO_OK)
+        {
+            *used = result.count;
+        }
+    }
+    return status;
+}
+
+
+/* EN/RU: See vfs_client.h. / См. vfs_client.h. */
 StyxRpcIoOutcome styxrpc_vfs_file_write_until(StyxRpcVfsFile *file, uint64_t offset, const void *bytes,
     size_t size, size_t *used, StyxRpcVfsStop stop, void *state)
 {

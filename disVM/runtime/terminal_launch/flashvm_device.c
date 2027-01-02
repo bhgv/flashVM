@@ -9,6 +9,7 @@
 #include "vfs/resource.h"
 #include "mount_grant.h"
 #include "styxrpc/exchange.h"
+#include "styxrpc/control_events.h"
 #include "styxrpc/named_channel.h"
 #include <stdlib.h>
 #include <string.h>
@@ -154,6 +155,8 @@ static DVM_Provider *device_view(DVM_Provider *player, DVM_Provider *profile, DV
         !dvm_view_map(view, "/.state", player, ".state", io, 0) ||
         !dvm_view_map(view, "/.debug-sources", player, ".debug-sources", FVM_ACCESS_READ, 0) ||
         !dvm_view_map(view, "/.debug-movie", player, ".debug-movie", io, 0) ||
+        !dvm_view_map(view, "/" STYXRPC_CONTROL_EVENTS_NAME, player, STYXRPC_CONTROL_EVENTS_NAME, FVM_ACCESS_READ, 0) ||
+        !dvm_view_map(view, "/" STYXRPC_CONTROL_MOVIE_EVENTS_NAME, player, STYXRPC_CONTROL_MOVIE_EVENTS_NAME, FVM_ACCESS_READ, 0) ||
         !dvm_view_map(view, "/" DVM_FLASHVM_PORTS STYXRPC_UNIBUS_FILE, terminal, ".", io, 0) ||
         !dvm_view_map(view, "/" DVM_FLASHVM_PORTS STYXRPC_EXCHANGE_DEFAULT, exchange, ".", io, 0))
     {

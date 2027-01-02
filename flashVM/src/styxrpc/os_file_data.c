@@ -70,6 +70,51 @@ FVM_Result fvm_os_read_file(FVM_Context *context, FVM_Object *self, unsigned arg
 }
 
 
+/* [ASINC] EN: Read one event byte without the regular wire deadline. Only a
+ * worker may block; advance the held state cursor on a confirmed byte, return
+ * undefined at EOF and retire the exact fid on task cancellation.
+ * RU: Прочитать байт события без обычного срока RPC. Ждать может только
+ * worker; сдвинуть курсор state на подтверждённый байт, вернуть undefined
+ * при EOF и закрыть точный fid при отмене задачи. */
+FVM_Result fvm_os_read_event(FVM_Context *context, FVM_Object *self, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    OsHandle *handle = state;
+    FVM_Worker *worker = NULL;
+    unsigned char byte = 0;
+    size_t used = 0;
+    StyxRpcIoOutcome outcome;
+    (void)self;
+    (void)args;
+    fvm_worker_current(context, &worker);
+    if (argc || !handle->file || !worker || handle->offset >= FVM_STYXRPC_FILE_OFFSET_MAX)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    outcome = styxrpc_vfs_file_watch_byte(handle->file, handle->offset, &byte, &used,
+        fvm_styxrpc_worker_stopped, worker);
+    if (outcome != STYXRPC_IO_OK)
+    {
+        if (outcome == STYXRPC_IO_CANCELLED)
+        {
+            close_cancelled_file(handle);
+            return fvm_styxrpc_managed_fail(context, "os event read cancelled");
+        }
+        return fvm_styxrpc_managed_fail(context, "os event read failed");
+    }
+    handle->offset += used;
+    if (used)
+    {
+        fvm_value_number(out, byte);
+    }
+    else
+    {
+        fvm_value_undefined(out);
+    }
+    return FVM_OK;
+}
+
+
 /* [ASINC] EN: Snapshot args before wire I/O and report the confirmed prefix.
  * If the task stops during a write, close state handle's exact file fid.
  * RU: Скопировать args перед передачей и вернуть подтверждённую длину.

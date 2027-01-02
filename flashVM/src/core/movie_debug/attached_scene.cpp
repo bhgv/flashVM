@@ -105,7 +105,7 @@ extern "C" void fvm_attached_scene_clear(FVM_AttachedScene **slot)
 
 
 /* EN/RU: See attached_scene.h. / См. attached_scene.h. */
-extern "C" void fvm_attached_scene_capture(FVM_AttachedScene **slot, FVM_Context *context, FVM_Object *root)
+extern "C" int fvm_attached_scene_capture(FVM_AttachedScene **slot, FVM_Context *context, FVM_Object *root)
 {
     try
     {
@@ -113,12 +113,14 @@ extern "C" void fvm_attached_scene_capture(FVM_AttachedScene **slot, FVM_Context
         if (state && state->scene.capture(state->view, true) == FVM_OK)
         {
             state->dirty = true;
+            return 1;
         }
     }
     catch (const std::bad_alloc &)
     {
         fvm_attached_scene_clear(slot);
     }
+    return 0;
 }
 
 

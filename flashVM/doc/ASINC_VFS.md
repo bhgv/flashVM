@@ -35,6 +35,12 @@ while the callback waits. A confirmed write prefix remains in effect,
 and an outstanding fragment may already have changed the file. The player
 retains the connection through task teardown.
 
+For a dedicated event node, use [`file.readEvent()`](STYX_RPC_FILE_READEVENT.md)
+in a worker. It waits for one event byte without the ordinary data deadline,
+advances the offset by one on success, returns undefined at EOF, and closes
+the exact fid on cancellation. It requires a watchable node; it does not
+retry ordinary files with a polling loop.
+
 The same stop flag reaches ordinary path walks, `open`, `opendir`, `cd`,
 `attr`, `stat`, `file.len()`, and end-relative seek. It also reaches
 `dir.next_file()`, exclusive creation with `open(path, "wx")`, `mkdir`

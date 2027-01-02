@@ -26,7 +26,7 @@ static char *read_node(Qid qid, char *bytes, ulong *count, vlong offset)
     {
         return Eperm;
     }
-    if (qid.path == CONTROL_EVENTS && (active->tree == &styxrpc_control_tree ||
+    if ((qid.path == CONTROL_EVENTS || qid.path == CONTROL_MOVIE_EVENTS) && (active->tree == &styxrpc_control_tree ||
         active->tree == &styxrpc_module_slot_tree))
     {
         void *cookie = active->tree == &styxrpc_control_tree ? fid->file.cookie :

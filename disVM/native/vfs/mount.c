@@ -124,7 +124,8 @@ static FVM_Result openfile(void *state, const char *path, const char *mode, DVM_
     }
     opened->directory = meta.directory;
     opened->event_stream = !meta.directory && how == 0 &&
-        meta.identity == STYXRPC_CONTROL_EVENTS_QID && !strcmp(meta.name, STYXRPC_CONTROL_EVENTS_NAME);
+        ((meta.identity == STYXRPC_CONTROL_EVENTS_QID && !strcmp(meta.name, STYXRPC_CONTROL_EVENTS_NAME)) ||
+         (meta.identity == STYXRPC_CONTROL_MOVIE_EVENTS_QID && !strcmp(meta.name, STYXRPC_CONTROL_MOVIE_EVENTS_NAME)));
     if (opened->event_stream && !styxclientwatchable(mount->client))
     {
         goto failed;

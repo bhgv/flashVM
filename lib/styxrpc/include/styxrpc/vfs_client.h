@@ -161,6 +161,18 @@ StyxRpcIoOutcome styxrpc_vfs_file_read_until(StyxRpcVfsFile *file, uint64_t offs
     size_t size, size_t *used, StyxRpcVfsStop stop, void *state);
 
 
+/* EN: Wait for one byte at offset on a watchable, borrowed read fid without
+ * the ordinary RPC deadline. stop/state are the caller's optional cancellation
+ * predicate and data. On success used is 0 for EOF or 1 for a byte. Close the
+ * exact fid on cancellation; serialize its operations. No retry or fallback.
+ * RU: Ждать байт со смещения offset на заимствованном fid чтения с поддержкой
+ * watch без обычного срока RPC. stop/state — необязательный предикат отмены
+ * и его данные. При успехе used равен 0 (EOF) либо 1. При отмене закрыть fid;
+ * сериализовать его операции. Без повторов и запасного опроса. */
+StyxRpcIoOutcome styxrpc_vfs_file_watch_byte(StyxRpcVfsFile *file, uint64_t offset,
+    unsigned char *byte, size_t *used, StyxRpcVfsStop stop, void *state);
+
+
 /* EN: Write up to size bytes at offset on file using read_until's stop contract.
  * Return the confirmed prefix in used. On cancellation the pending write may
  * have taken effect. Close the cancelled fid and avoid automatic replay.

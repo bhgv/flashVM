@@ -88,11 +88,20 @@ init()
     if (events == nil || sys->read(events, bytes, len bytes) != 1) {
         raise "fail: missing initial event";
     }
+    preview := sys->open("/screen/.debug-movie-events", Sys->OREAD);
+    if (preview == nil || sys->read(preview, bytes, len bytes) != 1) {
+        raise "fail: missing initial preview event";
+    }
+    previewready := chan of int;
+    previewresult := chan[1] of int;
+    spawn reader(preview, previewready, previewresult);
+    previewpid := <-previewready;
     ready := chan of int;
     result := chan[1] of int;
     spawn reader(events, ready, result);
     pid := <-ready;
     quiet(result);
+    quiet(previewresult);
 
     file := sys->open("/event-movie.swf", Sys->OREAD);
     upload := sys->open("/screen/.upload", Sys->OWRITE);
@@ -108,7 +117,15 @@ init()
     if (<-result != 1) {
         raise "fail: upload event";
     }
+    if (<-previewresult != 1) {
+        raise "fail: upload preview event";
+    }
     command("debug");
+    if (sys->read(preview, bytes, len bytes) != 1) {
+        raise "fail: debug preview event";
+    }
+    spawn reader(preview, previewready, previewresult);
+    previewpid = <-previewready;
     if (sys->read(events, bytes, len bytes) != 1) {
         raise "fail: debug event";
     }
@@ -120,7 +137,13 @@ init()
     if (state == nil || sys->read(state, data, len data) <= 0) {
         raise "fail: status while event pending";
     }
+    quiet(previewresult);
+    control->killwait(previewpid);
     control->killwait(pid);
+    preview = sys->open("/screen/.debug-movie-events", Sys->OREAD);
+    if (preview == nil || sys->read(preview, bytes, len bytes) != 1) {
+        raise "fail: preview reopen after cancellation";
+    }
     second := sys->open("/screen/.debug-events", Sys->OREAD);
     if (second == nil || sys->read(second, bytes, len bytes) != 1) {
         raise "fail: independent reader after cancellation";
@@ -130,10 +153,16 @@ init()
         raise "fail: armed event";
     command("start");
     stopid := awaitstop(second, bytes);
+    if (sys->read(preview, bytes, len bytes) != 1) {
+        raise "fail: stop preview event";
+    }
     command("step " + stopid);
     nextid := awaitstop(second, bytes);
     if (stopid == nextid)
         raise "fail: step reused stop id";
+    if (sys->read(preview, bytes, len bytes) != 1) {
+        raise "fail: step preview event";
+    }
     command("continue " + nextid);
     sys->print("PASS FlashVM deferred debugger events through native Dis VFS\n");
 }

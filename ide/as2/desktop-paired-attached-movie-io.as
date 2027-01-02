@@ -78,11 +78,7 @@ refreshDesktopAttachedMovie = function(editor) {
         if (editor.reading) {
             editor.sceneRefresh = true;
         } else {
-            if (editor.movieTimer) {
-                var timer = clearTimeout(editor.movieTimer);
-                editor.movieTimer = false;
-            }
-            var queued = _root.wakeDesktopAttachedMovie(editor, 1);
+            var queued = _root.tickDesktopAttachedMovie(editor);
         }
     }
 };

@@ -14,7 +14,8 @@ enum
     CONTROL_STATE,    /* Read snapshot, write commands. */
     CONTROL_SOURCES = 4, /* Read-only sources. ID 3 remains the executable service. */
     CONTROL_MOVIE = 5,   /* MovieClip snapshot and view control. */
-    CONTROL_EVENTS = STYXRPC_CONTROL_EVENTS_QID   /* Coalesced debugger notifications, blocking read. */
+    CONTROL_EVENTS = STYXRPC_CONTROL_EVENTS_QID, /* Coalesced debugger notifications, blocking read. */
+    CONTROL_MOVIE_EVENTS = STYXRPC_CONTROL_MOVIE_EVENTS_QID /* Independent preview notifications. */
 };
 struct StyxRpcControl;
 size_t styxrpc_control_file_count(const struct StyxRpcControl *);

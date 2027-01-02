@@ -37,6 +37,7 @@ to start another enumeration on the same open directory.
 | File method | Result |
 | --- | --- |
 | `read(count)` | Array of confirmed bytes at the current offset. EOF can yield a short array or an empty one. |
+| [`readEvent()`](STYX_RPC_FILE_READEVENT.md) | One event byte in a worker, without the RPC deadline; undefined at EOF; transfer errors fail. |
 | `write(bytes)` | Confirmed byte count. Pass a dense array of integers 0–255. |
 | `seek(delta[, origin])` | New byte offset. The default `"set"` starts at zero. `"cur"` and `"end"` use the current position or live EOF. |
 | `len()` | Current opened file length in bytes. |

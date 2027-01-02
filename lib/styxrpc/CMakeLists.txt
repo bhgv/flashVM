@@ -194,7 +194,7 @@ endfunction()
 
 if(BUILD_TESTING AND TARGET styxrpc_serve)
     add_executable(styxrpc-control-events-test tests/control_events.c)
-    target_link_libraries(styxrpc-control-events-test PRIVATE StyxRpc::serve Styx::client)
+    target_link_libraries(styxrpc-control-events-test PRIVATE StyxRpc::serve StyxRpc::launch Styx::client)
     set_target_properties(styxrpc-control-events-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
     add_test(NAME styxrpc-control-events COMMAND styxrpc-control-events-test)
     set_tests_properties(styxrpc-control-events PROPERTIES TIMEOUT 15)

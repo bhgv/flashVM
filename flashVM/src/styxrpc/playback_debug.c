@@ -62,11 +62,13 @@ static FVM_Result breakpoint(FVM_Context *context, const FVM_DebugBreakpoint *po
     debug->watch_index = &index;
     debug->sample.stopped = 1;
     styxrpc_control_notice(playback->control);
+    styxrpc_control_movie_notice(playback->control);
     while (!debug->resume && styxrpc_server_step_control(debug->server))
     {
     }
     debug->sample.stopped = 0;
     styxrpc_control_notice(playback->control);
+    styxrpc_control_movie_notice(playback->control);
     debug->watch_index = NULL;
     fvm_debug_watch_release(&index);
     return debug->resume > 0 ? FVM_OK : FVM_ERROR;
@@ -279,6 +281,7 @@ static int movie_command(void *data, const char *bytes, size_t size)
     const PlaybackDebug *debug = &playback->debug;
     unsigned long value;
     size_t prefix, digits;
+    int accepted;
     if (size && bytes[size - 1] == '\n')
     {
         --size;
@@ -295,9 +298,14 @@ static int movie_command(void *data, const char *bytes, size_t size)
     }
     prefix += digits + 1;
     digits = decimal(bytes + prefix, size - prefix, &value);
-    return digits && value == (debug->sample.stopped ? debug->sample.stop : 0) &&
+    accepted = digits && value == (debug->sample.stopped ? debug->sample.stop : 0) &&
         prefix + digits < size && bytes[prefix + digits] == ' ' && fvm_attached_scene_command(debug->scene,
             bytes + prefix + digits + 1, size - prefix - digits - 1, debug->sample.stopped);
+    if (accepted)
+    {
+        styxrpc_control_movie_notice(playback->control);
+    }
+    return accepted;
 }
 
 

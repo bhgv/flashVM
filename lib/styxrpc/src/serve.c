@@ -254,7 +254,7 @@ static void release_fid(void *state)
  * RU: Допускать только файлы отладчика и их корень на остановке. */
 static int debugger_file(uint64_t id)
 {
-    return id == CONTROL_STATE || id == CONTROL_SOURCES || id == CONTROL_MOVIE || id == CONTROL_EVENTS;
+    return id == CONTROL_STATE || id == CONTROL_SOURCES || id == CONTROL_MOVIE || id == CONTROL_EVENTS || id == CONTROL_MOVIE_EVENTS;
 }
 
 

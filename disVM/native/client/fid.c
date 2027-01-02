@@ -64,3 +64,11 @@ const char *styxclientfidpath(const StyxFid *fid)
 {
     return fid && fid->walk_path[0] ? fid->walk_path : NULL;
 }
+
+
+
+/* EN/RU: See client.h. / См. client.h. */
+int styxclientfidwatchable(StyxFid *fid)
+{
+    return fid && styxclientwatchable(fid->client);
+}

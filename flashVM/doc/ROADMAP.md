@@ -8,6 +8,37 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3166 · Independent attached scene events / Независимые события сцены
+
+The attached AS2 preview subscribes to a dedicated event fid
+`.debug-movie-events` (Qid 7), with one-byte coalescing notifications.
+A native worker reads without a routine RPC deadline and flushes/clunks its
+fid on cancellation. Completed captures, scene commands and lifecycle
+changes update only the preview revision; ordinary Watch subscribers are
+not awakened by frame notifications. The IDE no longer polls the attached
+scene on a timer and coalesces new events during snapshot reads. The
+native control-stream test exercises independent cursors, quiet waits
+beyond the ordinary deadline and cancellation on actual connected sockets.
+A real DisVM native mount additionally passed upload, pause, independent
+preview cancellation/reopen and step publications in interpreter/socketpair
+and JIT/TCP. The paired AS2 presentation compiled; complete visual IDE
+interaction acceptance remains separate.
+
+Подключённый предпросмотр AS2 подписывается на выделенный fid событий
+`.debug-movie-events` (Qid 7) с объединяемыми однобайтовыми уведомлениями.
+Нативная задача читает без обычного срока RPC и отменяет/закрывает свой fid.
+Готовые снимки, команды сцены и смена состояния обновляют ревизию
+просмотра; кадры не будят обычный Watch. IDE больше не опрашивает
+подключённую сцену по таймеру, новые события во время чтения объединяются.
+Нативный тест проверяет независимые курсоры, ожидание дольше обычного
+срока и отмену на реальных сокетах. Реальная нативная VFS DisVM также
+прошла загрузку, паузу, независимую отмену/повторное открытие и шаги
+в интерпретаторе/socketpair и JIT/TCP. AS2-представление IDE собрано;
+полная визуальная проверка взаимодействий IDE остаётся отдельной.
+
+[Protocol](STYX_RPC_DEBUG.md) · [Протокол](STYX_RPC_DEBUG.ru.md) ·
+[AS2 event read](STYX_RPC_FILE_READEVENT.md) · [Regression](../../lib/styxrpc/tests/control_events.c).
+
 ## v0.3164 · AVM1 operand and frame retirement / Снятие корней AVM1
 
 Both execution engines record possible object-reference loss when operands are

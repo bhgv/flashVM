@@ -78,6 +78,18 @@ int styxrpc_control_enable_events(StyxRpcControl *control, StyxRpcServer *server
 void styxrpc_control_notice(StyxRpcControl *control);
 
 
+/* EN: Publish a scene-only change on the playback owner. No regular debugger
+ * cursor is advanced; without preview subscribers no wake is sent.
+ * RU: Опубликовать изменение вида у владельца плеера. Обычный курсор отладки
+ * не меняется; без подписчиков просмотра сигнал не посылается. */
+void styxrpc_control_movie_notice(StyxRpcControl *control);
+
+
+/* EN: Report whether any open preview event fid requests live publications.
+ * RU: Проверить наличие открытых fid событий просмотра для живых публикаций. */
+int styxrpc_control_movie_watched(const StyxRpcControl *control);
+
+
 /* EN: Wait for one owner server cycle with only debugger control and source reads enabled.
  * Use between ordinary steps on a control or module-slot tree. Return 0 on
  * disconnect, error or recursive use of the same server. Fid cleanup still runs.

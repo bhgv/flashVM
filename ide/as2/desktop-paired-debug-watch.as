@@ -187,7 +187,6 @@ acceptDesktopWatchGraph = function(watch, slot, flags, text) {
         }
     }
     var followed = _root.followDesktopAttachedSource(watch);
-    var refreshed = _root.refreshDesktopAttachedMovie(desktopAttachedMovie);
     var pane = _root.desktopRootWindow(slot);
     var painted = _root.paintDesktopWatch();
     if (painted) {

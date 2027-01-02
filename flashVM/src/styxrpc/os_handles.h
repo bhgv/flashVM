@@ -36,6 +36,9 @@ FVM_Result fvm_os_wrap_handle(FVM_Context *, OsHandle *, int, FVM_Value *);
  * RU: Прочитать запрошенное число байтов с курсора дескриптора state. */
 FVM_Result fvm_os_read_file(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 
+/* EN: Worker-only wait for an event byte. / RU: Ожидание байта события только в worker. */
+FVM_Result fvm_os_read_event(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
+
 
 /* [ASINC] EN: Write the byte snapshot supplied to state handle's cursor.
  * RU: Записать снимок переданных байтов с курсора дескриптора state. */

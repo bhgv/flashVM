@@ -24,6 +24,8 @@ struct StyxRpcControl
     int (*movie_command)(void *, const char *, size_t); /* View commands only. */
     struct StyxPhyWake *events_wake; /* Retained immutable wake after enable. */
     unsigned long event_revision; /* Atomic change cursor; zero means no initial publication. */
+    unsigned long movie_event_revision; /* Independent preview revision. */
+    size_t movie_readers; /* Atomic count of open preview event fids. */
     ControlFile *event_files; /* Owner-only event fids. */
     int upload_open;        /* An upload fid owns the one staging slot. */
 };
@@ -48,7 +50,8 @@ struct ControlFile
 static const StyxRpcEntry entries[] = {
     {CONTROL_ROOT, "/", 0555, 1}, {CONTROL_UPLOAD, ".upload", 0222, 0}, {CONTROL_STATE, ".state", 0666, 0},
     {CONTROL_SOURCES, ".debug-sources", 0444, 0}, {CONTROL_MOVIE, ".debug-movie", 0666, 0},
-    {CONTROL_EVENTS, STYXRPC_CONTROL_EVENTS_NAME, 0444, 0}
+    {CONTROL_EVENTS, STYXRPC_CONTROL_EVENTS_NAME, 0444, 0},
+    {CONTROL_MOVIE_EVENTS, STYXRPC_CONTROL_MOVIE_EVENTS_NAME, 0444, 0}
 }; /* Fixed public control nodes. */
 
 
@@ -122,7 +125,8 @@ void styxrpc_control_set_movie(StyxRpcControl *control, int (*snapshot)(void *, 
 size_t styxrpc_control_file_count(const StyxRpcControl *control)
 {
     return (size_t)CONTROL_STATE + (control->sources != NULL ? 1U : 0U) + (control->movie != NULL ? 1U : 0U) +
-        (control->events_wake != NULL ? 1U : 0U);
+        (control->events_wake != NULL ? 1U : 0U) +
+        (control->movie && control->events_wake ? 1U : 0U);
 }
 
 
@@ -148,7 +152,11 @@ static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t i
     {
         return entries + CONTROL_STATE + 2;
     }
-    return control->events_wake && !index ? entries + CONTROL_STATE + 3 : NULL;
+    if (control->events_wake && index-- == 0)
+    {
+        return entries + CONTROL_STATE + 3;
+    }
+    return control->movie && control->events_wake && !index ? entries + CONTROL_STATE + 4 : NULL;
 }
 
 
@@ -176,6 +184,11 @@ static int describe(void *context, uint64_t id, StyxRpcNode *node)
         *node = (StyxRpcNode){.entry = entries[CONTROL_STATE + 3], .parent = CONTROL_ROOT};
         return 1;
     }
+    if (id == CONTROL_MOVIE_EVENTS && control->movie && control->events_wake)
+    {
+        *node = (StyxRpcNode){.entry = entries[CONTROL_STATE + 4], .parent = CONTROL_ROOT};
+        return 1;
+    }
     if (id > CONTROL_STATE)
     {
         return 0;
@@ -191,10 +204,11 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
 {
     StyxRpcControl *control = context;
     if (id < CONTROL_UPLOAD || (id > CONTROL_STATE && (id != CONTROL_SOURCES || !control->sources) && (id != CONTROL_MOVIE || !control->movie) &&
-        (id != CONTROL_EVENTS || !control->events_wake)) ||
+        (id != CONTROL_EVENTS || !control->events_wake) &&
+        (id != CONTROL_MOVIE_EVENTS || !control->movie || !control->events_wake)) ||
         !access || (access & ~(STYXRPC_READ | STYXRPC_WRITE)) ||
         (id == CONTROL_UPLOAD && (access != STYXRPC_WRITE || control->upload_open)) ||
-        ((id == CONTROL_SOURCES || id == CONTROL_EVENTS) && access != STYXRPC_READ) ||
+        ((id == CONTROL_SOURCES || id == CONTROL_EVENTS || id == CONTROL_MOVIE_EVENTS) && access != STYXRPC_READ) ||
         (id == CONTROL_MOVIE && (access & STYXRPC_WRITE) && !control->movie_command))
     {
         return 0;
@@ -211,8 +225,12 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
     {
         control->upload_open = 1;
     }
-    if (id == CONTROL_EVENTS)
+    if (id == CONTROL_EVENTS || id == CONTROL_MOVIE_EVENTS)
     {
+        if (id == CONTROL_MOVIE_EVENTS)
+        {
+            __atomic_add_fetch(&control->movie_readers, 1, __ATOMIC_RELEASE);
+        }
         file->next_event = control->event_files;
         control->event_files = file;
     }
@@ -226,7 +244,7 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
 static int read_file(void *cookie, uint64_t offset, void *bytes, size_t capacity, size_t *used)
 {
     ControlFile *file = cookie;
-    if (!(file->access & STYXRPC_READ) || file->id == CONTROL_EVENTS)
+    if (!(file->access & STYXRPC_READ) || file->id == CONTROL_EVENTS || file->id == CONTROL_MOVIE_EVENTS)
     {
         return 0;
     }
@@ -380,8 +398,12 @@ static void close_file(void *cookie)
     {
         file->control->upload_open = 0;
     }
-    if (file->id == CONTROL_EVENTS)
+    if (file->id == CONTROL_EVENTS || file->id == CONTROL_MOVIE_EVENTS)
     {
+        if (file->id == CONTROL_MOVIE_EVENTS)
+        {
+            __atomic_sub_fetch(&file->control->movie_readers, 1, __ATOMIC_RELEASE);
+        }
         close_event(file);
     }
     free(file->data);

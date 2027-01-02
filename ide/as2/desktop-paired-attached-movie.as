@@ -25,15 +25,34 @@ trackDesktopAttachedMovie = function(action) {
 };
 
 
-// EN: Schedule a detached preview read without overlapping any preceding request.
-// RU: Запланировать чтение снимка, не запуская его параллельно с предыдущим.
-wakeDesktopAttachedMovie = function(editor, delay) {
-    if (!editor.closed && !editor.movieTimer && !editor.reading) {
-        editor.movieTimer = setTimeout(function() {
-            editor.movieTimer = false;
-            var tick = _root.tickDesktopAttachedMovie(editor);
-        }, delay);
-    }
+// EN: Own one cancellable subscription per preview. A native event byte advances
+// the shared sequence, which wakes the desktop without a timer or repeated open.
+// RU: Владеть одной отменяемой подпиской на просмотр. Байт события продвигает
+// общую последовательность, будит рабочий стол без таймера и повторных open.
+watchDesktopAttachedMovie = function(editor) {
+    var sequence = 0;
+    var work = asinc function() {
+        var events = vfs.open("/debug-target/.debug-movie-events");
+        while (events.readEvent() == 1) {
+            sequence = sequence + 1;
+        }
+        var closed = events.close();
+    };
+    var observed = sequence.onChangeVarAsinc(function(previous, current) {
+        if (!editor.closed && current != previous) {
+            var refreshed = _root.refreshDesktopAttachedMovie(editor);
+        }
+    });
+    editor.eventTask = work();
+    var finished = editor.eventTask.onDone(function(reply) {
+        var detached = sequence.onChangeVarAsinc(null);
+        editor.eventTask = false;
+        if (!editor.closed) {
+            editor.movieDebugText = "Attached movie event stream unavailable";
+            var drawn = _root.paintDesktopMovieWindow(editor.movieWindow);
+            var shown = _root.presentDesktopEditor(editor.movieWindow.pane);
+        }
+    });
 };
 
 
@@ -78,33 +97,27 @@ acceptDesktopAttachedMovie = function(editor, text) {
 };
 
 
-// EN: Poll the exposed fid only while the attached preview is open.
-// RU: Опросить fid только пока открыт предпросмотр подключённого ролика.
+// EN: Read once after publication; coalesce events arriving during the read.
+// RU: Читать один раз после публикации, объединяя события во время чтения.
 tickDesktopAttachedMovie = function(editor) {
     var task = _root.readDesktopAttachedMovie(editor.remoteMeta, _root.desktopFrameUTF8Text);
     editor.reading = task;
     var subscribed = task.onDone(function(reply) {
         if (!editor.closed) {
             editor.reading = false;
-            var delay = 350;
             if (!reply.status && reply.value) {
                 if (reply.value != "=") {
                     var accepted = _root.acceptDesktopAttachedMovie(editor, reply.value);
-                }
-                if (editor.sceneMovie.debugStop) {
-                    delay = 1000;
                 }
             } else {
                 editor.movieDebugText = "Attached movie unavailable";
                 var drawn = _root.paintDesktopMovieWindow(editor.movieWindow);
                 var shown = _root.presentDesktopEditor(editor.movieWindow.pane);
-                delay = 1000;
             }
             if (editor.sceneRefresh) {
                 editor.sceneRefresh = false;
-                delay = 1;
+                var queued = _root.refreshDesktopAttachedMovie(editor);
             }
-            var queued = _root.wakeDesktopAttachedMovie(editor, delay);
         }
     });
 };
@@ -129,8 +142,8 @@ requestDesktopAttachedClip = function(editor, kind, value, y) {
             if (reply.status || !reply.value) {
                 editor.movieClipTree.pending = false;
                 editor.movieClipTree.next = false;
+                var refreshed = _root.refreshDesktopAttachedMovie(editor);
             }
-            var refreshed = _root.refreshDesktopAttachedMovie(editor);
         }
     });
     return true;
@@ -172,7 +185,9 @@ openDesktopAttachedMovie = function() {
     editor.movieWindow = _root.openDesktopFloatingNote(editor.movieWindow, "Attached Movie", "",
         150, 70, false, editor);
     var focused = _root.focusDesktopAttachedMovieKeys(editor.movieWindow);
-    var awake = _root.wakeDesktopAttachedMovie(editor, 1);
+    if (!editor.eventTask) {
+        var watching = _root.watchDesktopAttachedMovie(editor);
+    }
 };
 
 
@@ -183,8 +198,8 @@ closeDesktopAttachedMovie = function(editor) {
     if (editor.reading) {
         var cancelled = editor.reading.cancel();
     }
-    if (editor.movieTimer) {
-        var timer = clearTimeout(editor.movieTimer);
+    if (editor.eventTask) {
+        var retired = editor.eventTask.cancel();
     }
     desktopAttachedMovie = false;
 };

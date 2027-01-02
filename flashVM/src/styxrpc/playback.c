@@ -249,6 +249,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     playback->ticks = 0;
     playback->state = PLAYBACK_READY;
     styxrpc_control_notice(playback->control);
+    styxrpc_control_movie_notice(playback->control);
     return FVM_OK;
 }
 
@@ -335,6 +336,17 @@ int fvm_styxrpc_playback_start_local(FVM_StyxRpcPlayback *playback, unsigned cha
 }
 
 
+/* EN: Publish a scene only after its owner successfully captures copied paint.
+ * RU: Опубликовать вид только после успешного захвата копии у владельца. */
+static void capture_debug_movie(FVM_StyxRpcPlayback *playback)
+{
+    if (fvm_attached_scene_capture(&playback->debug.scene, playback->context, playback->root))
+    {
+        styxrpc_control_movie_notice(playback->control);
+    }
+}
+
+
 /* [ASINC] EN/RU: See flashvm/styxrpc_playback.h. / См. flashvm/styxrpc_playback.h. */
 FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int ticks)
 {
@@ -349,7 +361,7 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
     fvm_styxrpc_channel_collect_refs(playback->movies);
     if (playback->debug.scene_supported && playback->debug.attached && !playback->debug.scene)
     {
-        fvm_attached_scene_capture(&playback->debug.scene, playback->context, playback->root);
+        capture_debug_movie(playback);
     }
     playback->debug.ticking = 1;
     if (!playback->movies || ticks > FVM_MOVIECLIP_MAX_TICKS_PER_CALL)
@@ -364,6 +376,12 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
         if (playback->last == FVM_OK)
         {
             playback->ticks += ticks;
+            if (playback->debug.scene_supported && playback->debug.attached)
+            {
+                playback->debug.ticking = 0;
+                capture_debug_movie(playback);
+                playback->debug.ticking = 1;
+            }
         }
     }
     else
@@ -386,7 +404,7 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
             if (playback->debug.scene_supported && playback->debug.attached)
             {
                 playback->debug.ticking = 0;
-                fvm_attached_scene_capture(&playback->debug.scene, playback->context, playback->root);
+                capture_debug_movie(playback);
                 playback->debug.ticking = 1;
             }
         }
@@ -396,6 +414,7 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
     {
         playback->state = PLAYBACK_FAILED;
         styxrpc_control_notice(playback->control);
+        styxrpc_control_movie_notice(playback->control);
     }
     playback->debug.ticking = 0;
     return playback->last;
@@ -429,11 +448,16 @@ FVM_Result fvm_styxrpc_playback_dispatch(FVM_StyxRpcPlayback *playback, FVM_Play
     fvm_styxrpc_channel_collect_refs(playback->movies);
     if (playback->debug.scene_supported && playback->debug.attached && !playback->debug.scene)
     {
-        fvm_attached_scene_capture(&playback->debug.scene, playback->context, playback->root);
+        capture_debug_movie(playback);
     }
     playback->debug.ticking = 1;
     result = dispatch(playback->context, playback->root, state);
     playback->debug.ticking = 0;
+    if (result == FVM_OK && playback->debug.scene_supported && playback->debug.attached &&
+        styxrpc_control_movie_watched(playback->control))
+    {
+        capture_debug_movie(playback);
+    }
     return apply_reload(playback, result);
 }
 

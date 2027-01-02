@@ -345,6 +345,13 @@ int styxclientcancellable(StyxClient *client);
 int styxclientwatchable(StyxClient *client);
 
 
+/* EN: Report the borrowed fid's connection watch capability without I/O.
+ * Caller must keep the fid alive and serialize its operations. NULL is false.
+ * RU: Проверить возможность watch соединения заимствованного fid без I/O.
+ * Удерживать fid и сериализовать его операции. NULL возвращает 0. */
+int styxclientfidwatchable(StyxFid *fid);
+
+
 /* EN/RU: Long-lived native read without ordinary request deadline; explicit token required.
  * Same precision/flush fences as readcancel. Heartbeat/terminal/cancel still operate.
  * Caller pins/serializes fid and token; requires watchable client, uses one RPC slot.

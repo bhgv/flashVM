@@ -13,6 +13,7 @@ int styxrpc_control_enable_events(StyxRpcControl *control, StyxRpcServer *server
     }
     control->events_wake = styxrpc_server_pin_wake(server);
     control->event_revision = 1;
+    control->movie_event_revision = 1;
     return control->events_wake != NULL;
 }
 
@@ -25,6 +26,33 @@ void styxrpc_control_notice(StyxRpcControl *control)
         __atomic_add_fetch(&control->event_revision, 1, __ATOMIC_RELEASE);
         styxphywake(control->events_wake);
     }
+}
+
+
+/* EN/RU: See control.h. / См. control.h. */
+int styxrpc_control_movie_watched(const StyxRpcControl *control)
+{
+    return control && __atomic_load_n(&control->movie_readers, __ATOMIC_ACQUIRE) != 0;
+}
+
+
+/* EN/RU: See control.h. / См. control.h. */
+void styxrpc_control_movie_notice(StyxRpcControl *control)
+{
+    if (control && control->events_wake && styxrpc_control_movie_watched(control))
+    {
+        __atomic_add_fetch(&control->movie_event_revision, 1, __ATOMIC_RELEASE);
+        styxphywake(control->events_wake);
+    }
+}
+
+
+/* EN: Acquire the independent revision chosen by the open event fid.
+ * RU: Получить независимую ревизию, выбранную открытым fid событий. */
+static unsigned long event_revision(const ControlFile *file)
+{
+    return __atomic_load_n(file->id == CONTROL_MOVIE_EVENTS ? &file->control->movie_event_revision :
+        &file->control->event_revision, __ATOMIC_ACQUIRE);
 }
 
 
@@ -42,7 +70,7 @@ static void release_event(void *cookie)
 char *styxrpc_control_events_read(Styxserver *wire, void *cookie, uint64_t offset, char *bytes, ulong *count)
 {
     ControlFile *file = cookie;
-    if (!file || file->id != CONTROL_EVENTS || file->waiting || offset != file->event_offset ||
+    if (!file || (file->id != CONTROL_EVENTS && file->id != CONTROL_MOVIE_EVENTS) || file->waiting || offset != file->event_offset ||
         offset >= STYXRPC_VFS_OFFSET_MAX)
     {
         return Ebadarg;
@@ -51,7 +79,7 @@ char *styxrpc_control_events_read(Styxserver *wire, void *cookie, uint64_t offse
     {
         return nil;
     }
-    unsigned long revision = __atomic_load_n(&file->control->event_revision, __ATOMIC_ACQUIRE);
+    unsigned long revision = event_revision(file);
     if (file->event_revision != revision)
     {
         bytes[0] = 1;
@@ -77,9 +105,9 @@ void styxrpc_control_events_resume(StyxRpcControl *control)
     {
         return;
     }
-    unsigned long revision = __atomic_load_n(&control->event_revision, __ATOMIC_ACQUIRE);
     for (ControlFile *file = control->event_files; file; file = file->next_event)
     {
+        unsigned long revision = event_revision(file);
         char event = 1;
         if (file->waiting && file->event_revision != revision && styxreadreply(file->waiting, &event, 1, nil))
         {

@@ -173,9 +173,11 @@ opens in the attached debugger's existing tabs. The preview toolbar has **Pause*
 **Step in**, **Step over**, **Step out** and **Watch**. From the preview or a Flash source tab,
 **F5** continues, **F10** steps over, **F11** steps in and **Shift+F11** steps out.
 Step out resumes execution when there is no caller. On pause, browsing uses the latest completed frame and the
-live tree at the current stop. The attached preview checks for changes once
-per second while paused and refreshes after a debugger reply or a clip
-selection. It limits the longest bitmap side to 512 pixels.
+live tree at the current stop. The attached preview subscribes on a separate
+`.debug-movie-events` fid. Frame captures, stop/resume and scene changes wake
+that subscription; the ordinary Watch does not receive frame notifications.
+Closing the preview cancels its pending read. Snapshot reads coalesce while
+one is outstanding; there is no timed polling or legacy fallback. It limits the longest bitmap side to 512 pixels.
 
 In the clip shelf, **Frames** lists the viewed clip's labeled frames, mapped
 scripts and authored placement handlers. Select a row to open its source

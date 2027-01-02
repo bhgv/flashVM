@@ -11,9 +11,6 @@ desktopDebugMenuAttached = false; // Last explicitly chosen debugger target, eve
 controlDesktopAttachedMovie = function(hit) {
     var actions = [39, 40, 41, 42, 54, 50];
     var queued = desktopChromeCommands.push([1, actions[hit - 10], ""]);
-    if (hit < 15) {
-        var refreshed = _root.refreshDesktopAttachedMovie(desktopAttachedMovie);
-    }
 };
 
 

@@ -38,7 +38,7 @@ static int apply_command(void *data, StyxRpcControlCommand what)
         }
         if (playback->debug.scene_supported)
         {
-            fvm_attached_scene_capture(&playback->debug.scene, playback->context, playback->root);
+            capture_debug_movie(playback);
         }
         playback->state = PLAYBACK_DEBUG;
         return 1;
@@ -78,6 +78,7 @@ static int command(void *data, StyxRpcControlCommand what)
     if (before != playback->state || (accepted && what == STYXRPC_CONTROL_RESTART))
     {
         styxrpc_control_notice(playback->control);
+        styxrpc_control_movie_notice(playback->control);
     }
     return accepted;
 }

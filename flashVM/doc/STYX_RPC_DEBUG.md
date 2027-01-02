@@ -31,6 +31,18 @@ Stopped AS workers wait on a native condition also signalled by cancellation.
 Synchronous Watch pages wait for an answer or invalidation of the stop;
 there is no short periodic retry inside the paused worker.
 
+The separate read-only `.debug-movie-events` (wire Qid 7) uses the same
+one-byte, next-offset protocol. It is available for a player with the scene
+provider and events enabled. A completed scene capture, replacement, stop,
+resume or accepted scene command publishes a preview revision. It does
+not advance the ordinary debugger revision. The subscription delivers the
+first notification immediately, then waits without the ordinary RPC deadline.
+No frame notifications are sent to ordinary Watch subscribers. Close or flush
+the preview fid independently; the IDE uses an asynchronous
+[`readEvent()`](STYX_RPC_FILE_READEVENT.md) worker and coalesces snapshot reads.
+[Publish preview](../../lib/styxrpc/reference/control_movie_notice.md) ·
+[Subscriber check](../../lib/styxrpc/reference/control_movie_watched.md).
+
 [Enable the stream](../../lib/styxrpc/reference/control_enable_events.md) ·
 [Publish](../../lib/styxrpc/reference/control_notice.md) ·
 [Dis notifications](../../disVM/runtime/debugger/debug-events.md).

@@ -16,8 +16,10 @@ typedef struct FVM_AttachedScene FVM_AttachedScene; /* Owner-local tree and rast
 void fvm_attached_scene_clear(FVM_AttachedScene **);
 
 /* EN: Capture after a completed tick; borrow the VM only on its owner thread.
- * RU: Записать снимок после такта, заимствуя VM только в её потоке. */
-void fvm_attached_scene_capture(FVM_AttachedScene **, FVM_Context *, FVM_Object *);
+ * Return 1 when a copied scene is ready for publication, otherwise 0.
+ * RU: Записать снимок после такта, заимствуя VM только в её потоке.
+ * Вернуть 1 при готовности копии к публикации, иначе 0. */
+int fvm_attached_scene_capture(FVM_AttachedScene **, FVM_Context *, FVM_Object *);
 
 /* EN: Copy raw topology at a stop and retain the last completed paint.
  * RU: Скопировать топологию на остановке и сохранить последнюю запись рисования. */

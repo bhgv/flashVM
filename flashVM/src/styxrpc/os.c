@@ -381,9 +381,9 @@ static FVM_Result rewind_directory(FVM_Context *context, FVM_Object *self, unsig
  * RU: Установить методы дескриптора с удержанием объекта извлечёнными методами. */
 FVM_Result fvm_os_wrap_handle(FVM_Context *context, OsHandle *handle, int directory, FVM_Value *out)
 {
-    static const char *const names[] = {"close", "read", "write", "flush", "seek", "len", "load", "moduleInfo", "next_file", "rewind"};
+    static const char *const names[] = {"close", "read", "write", "flush", "seek", "len", "load", "moduleInfo", "next_file", "rewind", "readEvent"};
     static const FVM_NativeFunction calls[] =
-        {close_handle, fvm_os_read_file, fvm_os_write_file, flush_file, seek_file, len_file, load_file, fvm_os_file_module_info, next_file, rewind_directory};
+        {close_handle, fvm_os_read_file, fvm_os_write_file, flush_file, seek_file, len_file, load_file, fvm_os_file_module_info, next_file, rewind_directory, fvm_os_read_event};
     FVM_GCRootScope *roots;
     FVM_Value value;
     FVM_Result status = fvm_gc_roots_begin(context, &roots);
@@ -409,7 +409,8 @@ FVM_Result fvm_os_wrap_handle(FVM_Context *context, OsHandle *handle, int direct
     }
     for (i = 0; i < sizeof(calls) / sizeof(calls[0]) && status == FVM_OK; ++i)
     {
-        if ((!i || (directory ? i >= 8 : i < 8)) &&
+        if ((!i || (directory ? calls[i] == next_file || calls[i] == rewind_directory :
+                calls[i] != next_file && calls[i] != rewind_directory)) &&
             (calls[i] != load_file || handle->module || handle->movies->root ||
                 (handle->file && fvm_os_extension(handle->path, ".dis"))))
         {
