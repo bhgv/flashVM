@@ -73,8 +73,10 @@ unsigned long fvm_debug_stop_id(FVM_DebugTasks *);
 /* Select a live worker ID or zero for the timeline. */
 int fvm_debug_task_select(FVM_DebugTasks *, unsigned long id);
 
-/* EN: Ask the selected stopped worker to copy a page, with a bounded wait.
- * RU: Попросить выбранный остановленный поток скопировать страницу с ограниченным ожиданием. */
+/* EN: Ask the selected stopped worker for one copied page. Wait for its reply
+ * or stop/selection/registry invalidation, without time-based sampling.
+ * RU: Запросить копию страницы у выбранного остановленного потока. Ждать
+ * ответа или смены остановки/выбора/закрытия реестра без опроса по времени. */
 int fvm_debug_tasks_watch(FVM_DebugTasks *, const FVM_DebugWatchQuery *, FVM_DebugWatchPage *);
 
 /* Queue control on the selected worker. Return -1 for the timeline.

@@ -387,6 +387,10 @@ step/pause completion still has bounded sampling; it is not an idle observer.
 The status pane shows the last acknowledged display mode. The player continues
 to serve the application's Styx requests while its frame clock is paused.
 
+Stopped AS workers are parked on their native lifecycle condition, with
+explicit wakeup for commands, Watch requests and cancellation. The synchronous
+Watch and timeline edit paths no longer use short timed retry loops.
+
 - [Set up the notification stream](../disVM/runtime/debugger/debug-events.md)
 - [FlashVM protocol and command example](../flashVM/doc/STYX_RPC_DEBUG.md)
 - [DisVM supervisor](../disVM/runtime/debugger/)

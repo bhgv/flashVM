@@ -7,6 +7,7 @@
 #define FVM_INTERNAL_WORKER_CONTEXT_H
 #include "flashvm/worker.h"
 #include "flashvm/channel.h"
+#include "../../ports/channel_sync.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -22,6 +23,23 @@ void fvm_context_bind_worker(FVM_Context *, FVM_Worker *);
 typedef FVM_Result (*FVM_WorkerCheckpoint)(FVM_Context *, void *);
 void fvm_worker_set_checkpoint(FVM_Worker *, FVM_WorkerCheckpoint, void *);
 FVM_Result fvm_worker_checkpoint(FVM_Context *, FVM_Worker *);
+
+
+/* EN: Wait once on worker's native lifecycle condition, releasing the caller's
+ * held gate only after acquiring the worker lock. Return with gate held again.
+ * A debugger producer must hold the same gate when publishing and waking.
+ * Cancellation already set or received under the worker lock needs no timeout.
+ * RU: Ждать на нативном условии worker, сняв удерживаемый gate только после
+ * захвата замка worker. Вернуться с gate. Отладчик публикует и будит под тем
+ * же gate. Уже выставленная или полученная отмена не требует таймера. */
+void fvm_worker_wait_control(FVM_Worker *worker, FVM_PortSync *gate);
+
+
+/* EN: Wake a control waiter; caller holds its predicate gate (gate -> worker).
+ * Keep the worker alive until return. No guest callbacks or reverse lock order.
+ * RU: Будить ожидающего; вызывающий удерживает gate предиката (gate -> worker).
+ * Worker жив до возврата. Без гостевых колбэков и обратного порядка замков. */
+void fvm_worker_wake_control(FVM_Worker *worker);
 
 /* EN: Track imported AVM2 plans on the owning worker thread. A null worker reads as zero.
  * RU: Учитывать импорт планов AVM2 в потоке-владельце. Для null запрос возвращает ноль. */

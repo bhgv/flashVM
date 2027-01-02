@@ -13,7 +13,11 @@ int fvm_debug_task_select(FVM_DebugTasks *tasks, unsigned long id)
         fvm_port_sync_lock(tasks->sync);
         if (!id || find_task(tasks, id))
         {
-            tasks->selected = id;
+            if (tasks->selected != id)
+            {
+                tasks->selected = id;
+                fvm_port_sync_signal_all(tasks->sync);
+            }
             accepted = 1;
         }
         fvm_port_sync_unlock(tasks->sync);
@@ -43,6 +47,7 @@ int fvm_debug_task_command(FVM_DebugTasks *tasks, FVM_DebugTaskCommand command, 
                  (command > FVM_DEBUG_TASK_PAUSE && task->stop && task->stop->stop == stop)))
             {
                 task->command = command;
+                fvm_worker_wake_control(task->worker);
                 fvm_port_sync_signal_all(tasks->sync);
                 accepted = 1;
             }
@@ -79,6 +84,7 @@ void fvm_debug_tasks_group(FVM_DebugTasks *tasks, int pause)
         else if (!pause && task->stop)
         {
             task->command = FVM_DEBUG_TASK_RESUME;
+            fvm_worker_wake_control(task->worker);
         }
         else if (!pause && task->command == FVM_DEBUG_TASK_PAUSE)
         {

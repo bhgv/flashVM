@@ -45,6 +45,9 @@ FVM_Result fvm_worker_checkpoint(FVM_Context *context, FVM_Worker *worker)
 }
 
 
+#include "worker_control.inc"
+
+
 /* Copy value. */
 static FVM_Result copy_value(FVM_Value *dst, const FVM_Value *src)
 {

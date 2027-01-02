@@ -17,11 +17,12 @@ bool timeline_watch(MovieDebug &movie, const FVM_DebugWatchQuery &query, FVM_Deb
         movie.watch.pending = 1;
         movie.watch.accepted = 0;
         fvm_port_sync_signal_all(movie.sync);
-        for (unsigned int attempt = 0; attempt < 2 && movie.watch.pending && movie.sample.stopped; ++attempt)
+        while (!movie.cancel && movie.command == MovieIdle && movie.watch.pending &&
+            movie.sample.stopped && movie.sample.stop == query.stop)
         {
-            fvm_port_sync_wait_ms(movie.sync, 25);
+            fvm_port_sync_wait(movie.sync);
         }
-        accepted = movie.sample.stopped && movie.sample.stop == query.stop &&
+        accepted = !movie.cancel && movie.command == MovieIdle && movie.sample.stopped && movie.sample.stop == query.stop &&
             !movie.watch.pending && movie.watch.accepted;
         if (accepted)
         {
@@ -165,11 +166,11 @@ FVM_Result edit_watch(MovieDebug &movie, unsigned argc, const FVM_Value *args, F
             }
             else
             {
-                for (unsigned attempt = 0; attempt < 4 && movie.edit.pending && movie.sample.stopped; ++attempt)
+                while (!movie.cancel && movie.command == MovieIdle && movie.edit.pending && movie.sample.stopped)
                 {
-                    fvm_port_sync_wait_ms(movie.sync, 25);
+                    fvm_port_sync_wait(movie.sync);
                 }
-                fvm_value_boolean(out, !movie.edit.pending && movie.edit.accepted);
+                fvm_value_boolean(out, !movie.cancel && !movie.edit.pending && movie.edit.accepted);
                 if (!movie.edit.pending)
                 {
                     movie.edit.stop = 0;

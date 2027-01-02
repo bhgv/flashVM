@@ -8,6 +8,22 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3155 · Native worker debugger waits / Нативные ожидания отладчика worker
+
+Stopped AS workers wait on their own lifecycle condition, shared with
+cancellation. Debugger commands and Watch requests wake the selected
+worker explicitly. Synchronous Watch pages and timeline edits wait for
+a reply, invalidated stop or cancellation instead of short timed polls.
+A native regression covers worker stops, Watch pages, stale stop IDs,
+stepping, cancellation and group continuation in both execution engines.
+
+Остановленные AS-потоки ждут на собственном условии жизненного цикла,
+общем с отменой. Команды отладчика и Watch явно пробуждают нужный поток.
+Синхронный Watch и изменения переменных timeline ждут ответа, смены
+остановки или отмены вместо коротких ожиданий с таймером. Нативный тест
+проверяет остановки worker, Watch, устаревшие ID остановок, шаг, отмену и
+продолжение группы в обоих движках.
+
 ## v0.3154 · Deferred debugger events / Отложенные события отладчиков
 
 The FlashVM control tree advertises `.debug-events`: an independent

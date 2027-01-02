@@ -15,8 +15,6 @@
 #include <stdlib.h>
 #include <new>
 
-#define FVM_DEBUG_TASK_CANCEL_WAIT_MS 50UL /* Check cancellation even while the owner is joining. */
-
 /* All listed workers share one latch for registration, selection and copied stops. */
 struct FVM_DebugTasks
 {
@@ -37,7 +35,7 @@ struct FVM_DebugTasks
 struct FVM_DebugTask
 {
     FVM_DebugTasks *tasks;        /* Borrowed through worker teardown. */
-    FVM_Worker *worker;          /* Borrowed on the worker thread for cancellation only. */
+    FVM_Worker *worker;          /* Borrowed through registration; native wake and cancellation. */
     FVM_DebugSnapshot *stop;         /* Stack-owned copied snapshot, published under the latch. */
     FVM_DebugWatchMailbox *watch;    /* Stack-owned page mailbox published during a stop. */
     unsigned long unit;          /* Mapped unit of the currently held activation. */
@@ -155,7 +153,6 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     FVM_DebugTaskCommand command;
     FVM_DebugSourcePosition source;
     int mapped;
-    int cancelled = 0;
     if (task->enter_source)
     {
         task->enter_source = false;
@@ -199,11 +196,13 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
             fvm_debug_watch_answer(context, index, watch, tasks->sync);
         }
         if (tasks->closing || task->command != FVM_DEBUG_TASK_IDLE ||
-            fvm_worker_stop_requested(task->worker, &cancelled) != FVM_OK || cancelled ||
-            !fvm_port_sync_wait_ms(tasks->sync, FVM_DEBUG_TASK_CANCEL_WAIT_MS))
+            fvm_worker_cancelled(task->worker))
         {
             break;
         }
+        // EN: Registry -> worker lock handoff closes the publication/wait race.
+        // RU: Передача registry -> worker закрывает гонку публикации и ожидания.
+        fvm_worker_wait_control(task->worker, tasks->sync);
     }
     command = tasks->closing ? FVM_DEBUG_TASK_IDLE : task->command;
     task->command = FVM_DEBUG_TASK_IDLE;
@@ -213,8 +212,7 @@ static FVM_Result task_breakpoint(FVM_Context *context, const FVM_DebugBreakpoin
     fvm_port_sync_signal_all(tasks->sync);
     fvm_port_sync_unlock(tasks->sync);
     fvm_debug_watch_release(&index);
-    if (command == FVM_DEBUG_TASK_IDLE ||
-        fvm_worker_stop_requested(task->worker, &cancelled) != FVM_OK || cancelled)
+    if (command == FVM_DEBUG_TASK_IDLE || fvm_worker_cancelled(task->worker))
     {
         return FVM_ERROR;
     }
@@ -373,10 +371,10 @@ int fvm_debug_tasks_watch(FVM_DebugTasks *tasks, const FVM_DebugWatchQuery *quer
         watch->query = *query;
         watch->pending = 1;
         watch->accepted = 0;
-        fvm_port_sync_signal_all(tasks->sync);
-        for (unsigned int attempt = 0; attempt < 2 && watch && watch->pending; ++attempt)
+        fvm_worker_wake_control(find_task(tasks, query->task)->worker);
+        while (watch && watch->pending)
         {
-            fvm_port_sync_wait_ms(tasks->sync, FVM_DEBUG_TASK_CANCEL_WAIT_MS / 2);
+            fvm_port_sync_wait(tasks->sync);
             watch = watch_at(tasks, query);
         }
         if (watch && !watch->pending && watch->accepted && watch->query.object == query->object &&
@@ -401,7 +399,12 @@ FVM_WatchExchange fvm_debug_tasks_poll_watch(FVM_DebugTasks *tasks, const FVM_De
 {
     fvm_port_sync_lock(tasks->sync);
     FVM_DebugWatchMailbox *watch = watch_at(tasks, &query);
+    const bool already_pending = watch && watch->pending;
     const FVM_WatchExchange result = watch ? fvm_debug_watch_exchange(*watch, tasks->sync, query, out) : FVM_WATCH_REFUSED;
+    if (!already_pending && result == FVM_WATCH_PENDING)
+    {
+        fvm_worker_wake_control(find_task(tasks, query.task)->worker);
+    }
     fvm_port_sync_unlock(tasks->sync);
     return result;
 }

@@ -27,6 +27,10 @@ Cancel outstanding reads with Tflush, clunk the fid, or close the connection.
 The IDE requires this stream; native Dis VFS uses cancellable watch reads
 without the normal mounted I/O deadline.
 
+Stopped AS workers wait on a native condition also signalled by cancellation.
+Synchronous Watch pages wait for an answer or invalidation of the stop;
+there is no short periodic retry inside the paused worker.
+
 [Enable the stream](../../lib/styxrpc/reference/control_enable_events.md) ·
 [Publish](../../lib/styxrpc/reference/control_notice.md) ·
 [Dis notifications](../../disVM/runtime/debugger/debug-events.md).
