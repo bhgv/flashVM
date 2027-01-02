@@ -4,6 +4,9 @@
  */
 #include "../src/core/runtime.hpp"
 #include "../src/gc/common/edges.hpp"
+#include "../src/gc/background/accept.hpp"
+#include "../src/gc/background/capture.hpp"
+#include "../src/gc/background/workers.hpp"
 #include "../src/gc/common/weak_object.hpp"
 #include "../ports/thread_port.h"
 #include "../ports/channel_sync.h"
@@ -25,6 +28,8 @@ static const void *string_watch; /* Buffer until observed delete[]. */
 static unsigned object_freed;   /* Watched shell frees. */
 static unsigned string_freed;   /* Watched buffer frees. */
 static unsigned callbacks;      /* Arbitrary userdata callbacks. */
+static FVM_PortSync *graph_sync; /* Protect the metadata watch across both lanes. */
+static void *graph_watch;        /* One unaccepted or metadata-only snapshot. */
 
 /* [GC:] EN: Replace normal allocation for observation, without allocating from
  * the delete hook. Receipt synchronization makes the final counter reads safe.
@@ -50,6 +55,16 @@ void operator delete(void *p) throw()
         CHECK(!fvm_port_thread_is_current(owner));
         object_watch = 0;
         ++object_freed;
+    }
+    if (p && graph_sync)
+    {
+        fvm_port_sync_lock(graph_sync);
+        if (p == graph_watch)
+        {
+            CHECK(!fvm_port_thread_is_current(owner));
+            graph_watch = 0;
+        }
+        fvm_port_sync_unlock(graph_sync);
     }
     std::free(p);
 }
@@ -230,6 +245,120 @@ static void weak_marks(FVM_Context *context)
 }
 
 
+/* [GC:] EN: Observe a graph allocation from before ownership handoff.
+ * RU: Наблюдать выделение graph до передачи владения потоку. */
+static void watch_graph(FVM_GCGraph *graph)
+{
+    fvm_port_sync_lock(graph_sync);
+    CHECK(!graph_watch);
+    graph_watch = graph;
+    fvm_port_sync_unlock(graph_sync);
+}
+
+
+/* [GC:] EN: Verify that the watched graph has been destroyed on a worker.
+ * The caller has already synchronized with the appropriate queue.
+ * RU: Проверить удаление снимка в потоке GC после синхронизации с очередью. */
+static void check_graph()
+{
+    fvm_port_sync_lock(graph_sync);
+    CHECK(!graph_watch);
+    fvm_port_sync_unlock(graph_sync);
+}
+
+
+/* [GC:] EN: Wait through an empty explicit trace behind prior discard jobs.
+ * RU: Дождаться пустого ручного обхода после предыдущих отменённых заданий. */
+static void trace_barrier(FVM_GCWorkers *workers)
+{
+    FVM_GCGraph *fence = new FVM_GCGraph(0, 0, 0, 0, false);
+    fence->full = true;
+    fvm_gc_workers_trace_wait(workers, fence);
+    CHECK(fence->result == FVM_OK);
+    delete fence;
+    check_graph();
+}
+
+
+/* [GC:] EN: Cancel a draft and a completed snapshot, reject a failed result,
+ * then accept an exact all-live result without owner-side graph destruction.
+ * Use empty graphs to isolate metadata from actual object retirement.
+ * RU: Отменить черновик и готовый снимок, отклонить ошибку обхода,
+ * затем принять точный результат без мусора. Пустые графы изолируют
+ * освобождение метаданных от удаления настоящих объектов. */
+static void graph_cleanup(FVM_Context *context)
+{
+    FVM_GCBackground &background = context->gc_background;
+    FVM_GCWorkers *workers = background.workers;
+    CHECK(workers && !background.graph && !background.retirement);
+
+    FVM_GCGraph *draft = new FVM_GCGraph(0, 0, 0, 0, false);
+    watch_graph(draft);
+    background.graph = draft;
+    fvm_gc_background_cancel(context);
+    CHECK(!background.graph);
+    trace_barrier(workers);
+
+    /* [GC:] A canceled replacement is only a draft: its object and string
+     * handles still belong to the context, even when the worker marked them
+     * dead. / Отменённая замена не владеет объектами и строками кучи. */
+    FVM_Object *candidate = 0;
+    CHECK(fvm_object_create(context, &candidate) == FVM_OK);
+    FVM_Value marker;
+    fvm_value_number(&marker, 3188);
+    CHECK(fvm_object_set(context, candidate, "marker", &marker) == FVM_OK);
+    FVM_GCGraph *complete = fvm_gc_trace_manual(context, true, context->objects.size(), false);
+    CHECK(complete->result == FVM_OK && complete->exact && complete->retirement);
+    CHECK(complete->retirement->objects.size() == 1 && complete->retirement->objects[0] == candidate);
+    watch_graph(complete);
+    fvm_gc_workers_cancel(workers, complete);
+    trace_barrier(workers);
+    CHECK(fvm_object_get(context, candidate, "marker", &marker) == FVM_OK && marker.number == 3188);
+    unsigned long freed = 0;
+    CHECK(fvm_gc_collect(context, &freed) == FVM_OK && freed == 1);
+
+    FVM_GCGraph *failed = new FVM_GCGraph(0, 0, 0, 0, false);
+    failed->full = true;
+    fvm_gc_workers_trace_wait(workers, failed);
+    /* Inject the published failure after receipt, before owner acceptance. */
+    failed->result = FVM_OUT_OF_MEMORY;
+    watch_graph(failed);
+    CHECK(fvm_gc_commit_snapshot(context, failed, false) == FVM_OUT_OF_MEMORY);
+    CHECK(background.retry_requested);
+    trace_barrier(workers);
+    background.retry_requested = false;
+
+    FVM_GCGraph *all_live = new FVM_GCGraph(0, 0, 0, 0, true);
+    bool submitted = false;
+    for (unsigned attempt = 0; attempt < 1000 && !submitted; ++attempt)
+    {
+        submitted = fvm_gc_workers_submit(workers, all_live);
+        if (!submitted)
+        {
+            fvm_port_thread_sleep_us(1000);
+        }
+    }
+    CHECK(submitted);
+    int ready = 0;
+    for (unsigned attempt = 0; attempt < 1000 && ready != 1; ++attempt)
+    {
+        ready = fvm_gc_workers_ready(workers, all_live);
+        if (ready != 1)
+        {
+            fvm_port_thread_sleep_us(1000);
+        }
+    }
+    CHECK(ready == 1 && all_live->result == FVM_OK && all_live->exact);
+    CHECK(all_live->retirement && !all_live->retirement->replacement);
+    watch_graph(all_live);
+    CHECK(fvm_gc_commit_snapshot(context, all_live, true) == FVM_OK);
+    FVM_GCRetirement *prior = background.retirement;
+    background.retirement = 0;
+    fvm_gc_workers_retire_wait(workers, prior, new FVM_GCRetirement);
+    check_graph();
+}
+
+
 /* [GC:] EN: Exercise manual full collection while automatic GC is suspended.
  * RU: Проверить полную ручную сборку при приостановленном автоматическом GC. */
 static void collect(void *start)
@@ -290,6 +419,7 @@ static void collect(void *start)
     exact_trace(context);
     finalizer_remark(context);
     weak_marks(context);
+    graph_cleanup(context);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 }
@@ -302,11 +432,16 @@ int main()
 {
     FVM_PortSync *sync = fvm_port_sync_create();
     CHECK(sync);
+    graph_sync = fvm_port_sync_create();
+    CHECK(graph_sync);
     fvm_port_sync_lock(sync);
     owner = fvm_port_thread_start(collect, sync);
     CHECK(owner);
     fvm_port_sync_unlock(sync);
     fvm_port_thread_join(owner);
+    FVM_PortSync *watch_sync = graph_sync;
+    graph_sync = 0;
+    fvm_port_sync_destroy(watch_sync);
     fvm_port_sync_destroy(sync);
     return 0;
 }

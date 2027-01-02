@@ -8,6 +8,33 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3188 · Automatic snapshot disposal / Удаление автоматических снимков
+
+[GC](GC_BACKGROUND.md#automatic-snapshot-disposal-03188): enqueue canceled
+drafts and completed or rejected trace metadata on the native tracing lane
+without allocating a new queue item. Exact automatic all-live results carry
+a worker-prepared retirement receipt; no object or string is detached by
+discarding a replacement draft. Owner-side deletion remains possible before
+native lanes exist. Raw capture, candidate-local tracing and live-edge
+validation of stale automatic results remain open. Linux x64, CMake 3.10.3:
+the explicit-retirement regression observes physical graph deletion on the
+worker and verifies that a canceled replacement does not free its borrowed
+candidate. Automatic GC, exact GC, AVM2 GC hint and local FRE context, method
+and status tests passed; the independent AVM2 timer fixture was skipped.
+
+[GC](GC_BACKGROUND.ru.md#удаление-автоматических-снимков-03188): отменённые
+черновики, готовые и отклонённые снимки передаются потоку обхода без нового
+элемента очереди. Точный автоматический результат без мусора получает
+подготовленный пакет освобождения метаданных. Отмена черновика замены
+не удаляет заимствованные объекты и строки. До запуска потоков остаётся
+возможность удаления черновика у владельца. Копирование сырых ссылок,
+локальный обход кандидатов и проверка устаревших автоматических снимков
+ещё открыты. Linux x64, CMake 3.10.3: регрессия ручного освобождения
+наблюдает физическое удаление графа потоком GC и сохранение объекта при
+отмене черновика замены. Автоматический и точный GC, подсказка GC AVM2,
+контексты, методы и статусы FRE проверены; независимый тест таймеров AVM2
+пропущен.
+
 ## v0.3187 · Manual callback remarks / Ручная перемаркировка
 
 [GC](GC_BACKGROUND.md#manual-callback-remarks-03187) submits all explicit

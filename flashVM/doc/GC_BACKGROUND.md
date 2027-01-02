@@ -8,6 +8,30 @@ objects and cycles in a copied graph. The retirement thread frees object
 storage and traced string buffers after their owner detaches them. Contexts
 on the same runtime submit independent jobs to the two queues.
 
+## Automatic snapshot disposal (0.3188)
+
+When the native lanes already exist, cancellation transfers a partial owner
+draft or a completed snapshot to the trace lane via its existing queue link.
+Cancellation during tracing revokes the native wake under the same queue
+mutex; the running worker disposes of the snapshot on completion. Failed
+results and an automatic acceptance allocation failure also use this path.
+No additional allocation or wait for traversal is required; the queue mutex
+only protects handoff and wake lifetime. A canceled graph is not traced twice
+and its destructor never frees the borrowed live object or string addresses.
+
+For an exact automatic result with no detached objects or strings, the trace
+lane prepares a metadata-only retirement batch. The owner uses the same
+nonblocking handoff as for a nonempty exact result. The allocation failure
+path retains the existing fallback to owner validation, not owner disposal
+of the completed graph. Before the native lanes have ever started, an
+unsubmitted draft can still be destroyed on the owner.
+
+[Regression](../tests/gc_explicit_retirement.cpp) observes physical snapshot
+deletion, not merely submission counters. It covers a partial draft, a
+completed cancellation, a rejected trace and an exact all-live receipt.
+[Worker queues](../src/gc/background/workers.cpp) ·
+[Automatic acceptance](../src/gc/background/accept.cpp).
+
 ## Manual callback remarks (0.3187)
 
 All explicit full collections trace their initial complete snapshot on the

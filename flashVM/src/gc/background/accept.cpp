@@ -40,7 +40,7 @@ static void accept_exact(FVM_Context *context, FVM_GCGraph *graph)
     }
     else
     {
-        delete graph;
+        fvm_gc_workers_cancel(background.workers, graph);
     }
 }
 
@@ -55,7 +55,7 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
     if (graph->result != FVM_OK)
     {
         const FVM_Result failure = graph->result;
-        delete graph;
+        fvm_gc_workers_cancel(background.workers, graph);
         background.retry_requested = true;
         return failure;
     }
@@ -67,7 +67,7 @@ FVM_Result fvm_gc_commit_snapshot(FVM_Context *context, FVM_GCGraph *graph, bool
     FVM_GCRetirement *batch = new (std::nothrow) FVM_GCRetirement;
     if (!batch)
     {
-        delete graph;
+        fvm_gc_workers_cancel(background.workers, graph);
         background.retry_requested = true;
         return FVM_OUT_OF_MEMORY;
     }

@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3188 · Deferred GC.** [Automatic snapshot disposal](GC_BACKGROUND.md#automatic-snapshot-disposal-03188) transfers canceled drafts, ready or failed results and all-live exact metadata to native lanes; owner capture and stale validation remain open.
+
 **0.3187 · Deferred GC.** [Manual initial and callback traces](GC_BACKGROUND.md#manual-callback-remarks-03187) moved to the native worker, including weak observer bookkeeping at owner acceptance. Automatic stale-snapshot validation remains open.
 
 **0.3186 · Deferred GC.** [Full exact manual trace](GC_BACKGROUND.md#manual-snapshot-trace-03186) uses the worker; callback-affine validation remains open.

@@ -243,8 +243,12 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
         try
         {
             fvm_gc_prepare_replacement(graph, live, string_live);
-            if (graph.exact && !graph.retirement && !graph.published.empty())
+            if (graph.exact && !graph.retirement && !graph.full)
             {
+                /* [GC:] EN: Even an all-live exact result owns metadata.
+                 * Give acceptance an allocation-free transfer to retirement.
+                 * RU: Даже точный результат без мусора владеет метаданными.
+                 * Подготовить передачу на освобождение без выделения у владельца. */
                 graph.retirement = new FVM_GCRetirement;
             }
         }

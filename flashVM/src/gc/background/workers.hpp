@@ -42,10 +42,12 @@ void fvm_gc_workers_trace_wait(FVM_GCWorkers *workers, FVM_GCGraph *graph);
 int fvm_gc_workers_ready(FVM_GCWorkers *workers, const FVM_GCGraph *graph);
 
 
-/* [GC:] EN: Cancel the submitted graph and its borrowed wake. Dispose of the
- * result here if complete, otherwise the worker will dispose of its copy.
- * RU: Отменить отправленный граф и его сигнал. Готовый результат удалить
- * здесь, иначе копию удалит поток. */
+/* [GC:] EN: Transfer a draft or submitted graph to the trace lane for
+ * disposal, revoking its borrowed wake under the queue lock. Does not
+ * allocate or wait for traversal. The caller must not access graph again.
+ * RU: Передать черновик или отправленный graph потоку обхода для удаления,
+ * отозвав сигнал под мьютексом очереди. Без выделения и ожидания обхода.
+ * Вызывающий больше не обращается к graph. */
 void fvm_gc_workers_cancel(FVM_GCWorkers *workers, FVM_GCGraph *graph);
 
 

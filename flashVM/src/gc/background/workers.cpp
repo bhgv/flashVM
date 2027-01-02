@@ -264,15 +264,21 @@ int fvm_gc_workers_ready(FVM_GCWorkers *workers, const FVM_GCGraph *graph)
 void fvm_gc_workers_cancel(FVM_GCWorkers *workers, FVM_GCGraph *graph)
 {
     fvm_port_sync_lock(workers->sync);
-    const bool ready = graph->done;
+    const bool needs_queue = !graph->submitted || graph->done;
     graph->abandoned = true;
     graph->wake = 0;
     graph->wake_state = 0;
-    fvm_port_sync_unlock(workers->sync);
-    if (ready)
+    if (needs_queue)
     {
-        delete graph;
+        /* [GC:] EN: A draft or completed result no longer has a worker.
+         * Reuse its intrusive queue link; the trace lane skips traversal
+         * and destroys only the snapshot, never the borrowed heap handles.
+         * RU: У черновика или готового результата больше нет потока.
+         * Повторно использовать звено очереди: поток пропустит обход
+         * и удалит только снимок, а не заимствованные объекты. */
+        enqueue_graph_locked(workers, graph);
     }
+    fvm_port_sync_unlock(workers->sync);
 }
 
 

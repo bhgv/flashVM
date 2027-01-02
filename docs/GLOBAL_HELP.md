@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3188 · GC.** [Snapshot disposal on native lanes](../flashVM/doc/GC_BACKGROUND.md#automatic-snapshot-disposal-03188): discard and all-live metadata no longer released on the VM owner.
+
 **0.3187 · GC.** [Manual callback remarks](../flashVM/doc/GC_BACKGROUND.md#manual-callback-remarks-03187): initial and post-callback marking on native worker.
 
 **0.3186 · GC.** [Complete explicit snapshot trace](../flashVM/doc/GC_BACKGROUND.md#manual-snapshot-trace-03186): worker marking with a condition receipt.

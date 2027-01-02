@@ -450,7 +450,7 @@ void fvm_gc_background_cancel(FVM_Context *context)
         return;
     }
     background.graph = 0;
-    if (graph->submitted)
+    if (background.workers)
     {
         fvm_gc_workers_cancel(background.workers, graph);
     }
