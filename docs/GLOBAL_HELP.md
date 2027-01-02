@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3181 · R55.** [Width along straight rails](../flashVM/doc/CAD_CADSWEEPSECTIONS.md#straight-guide-as-a-width-boundary-03181): exact ruled geometry, expanding and shrinking sections, open shells.
+
 **0.3180 · DisVM debugger.** [Frame readiness and event notifications](../disVM/runtime/debugger/debug-events.md): one deadline per active frame, interruptible by shutdown, no idle polling.
 
 **0.3179 · GC.** [Native registrations and lease retirement](../flashVM/doc/GC_BACKGROUND.md) and [timer root loss](../flashVM/doc/TIMERS.md) wake background work on actual removal, not continuing interval delivery.

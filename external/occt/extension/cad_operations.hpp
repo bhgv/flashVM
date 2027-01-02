@@ -5,6 +5,7 @@
 #ifndef FVM_CAD_OPERATIONS_HPP
 #define FVM_CAD_OPERATIONS_HPP
 #include "cad_state.hpp"
+#include <TopoDS_Wire.hxx>
 namespace fvm_cad
 {
 int circle(Call &call); /* Exact circle / Точная окружность. */
@@ -25,6 +26,8 @@ int surface(Call &call);  /* B-spline surface / B-сплайн поверхно�
 int extrude(Call &call);  /* Linear prism / Прямая протяжка. */
 int revolve(Call &call);  /* Axis rotation / Вращение. */
 int sweep(Call &call);    /* Along a wire / Вдоль линии. */
+int sweep_rail_width(Call &call, const TopoDS_Shape &path, const TopoDS_Shape &guide,
+    const TopoDS_Wire &section, bool solid); /* Straight guide width / Ширина по прямой. */
 int sweep_sections(Call &call); /* Multiple sections / Несколько сечений. */
 int loft(Call &call);     /* Through sections / По сечениям. */
 int offset(Call &call);   /* Normal surface shift / Смещение поверхности. */

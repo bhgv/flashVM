@@ -1,5 +1,7 @@
 # AIR and SWF 44–51: compatibility roadmap R49–R55
 
+**0.3181 · R55.** [CAD straight-rail width](CAD_CADSWEEPSECTIONS.md) adds an exact ruled one-section sweep. General curved rail width and multi-face support remain open.
+
 **0.3144 · R55.** [Extension objects and independent contexts](NATIVE_EXTENSION_OBJECTS.md). Common Object/lease layer for V1/V2, linked handlers and proxies. Import `flashvm.Extensions`; 30 CAD object operations.
 
 **0.3141 · R55.** [Exact profiles and placement](CAD_MODULE.md). Circles, ellipses, circular arcs, polynomial Bezier curves, joined wires, planar holes and independent placement transforms.

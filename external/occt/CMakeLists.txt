@@ -89,7 +89,7 @@ ExternalProject_Add(fvm_occt_kernel
 add_library(fvm_cad MODULE
     extension/cad_state.cpp extension/cad_profiles.cpp extension/cad_sweeps.cpp
     extension/cad_boolean.cpp extension/cad_mesh.cpp extension/cad_module.cpp
-    extension/cad_curves.cpp extension/cad_transform.cpp)
+    extension/cad_curves.cpp extension/cad_transform.cpp extension/cad_rail_width.cpp)
 add_dependencies(fvm_cad fvm_occt_kernel)
 target_include_directories(fvm_cad PRIVATE "../../flashVM/include")
 target_include_directories(fvm_cad SYSTEM PRIVATE "${FVM_OCCT_INSTALL_DIR}/include/opencascade")

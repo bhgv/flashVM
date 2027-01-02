@@ -8,6 +8,31 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3181 · Straight rail width / Ширина по прямым направляющим
+
+[CAD.sweepSections](CAD_CADSWEEPSECTIONS.md) guide-contact mode 2 uses exact
+corresponding ruled edges between a profile and its scaled translated copy.
+One planar section at the spine start, two single straight edges, common
+normal end planes, positive codirectional radial offsets and zero placement
+flags are required; the kernel automatic guide law is not used because it
+discards other profiles and relies on successful implicit intersections.
+CMake 3.10.3, bundled OCCT 7.6.3, Linux x64: both VM modes passed square
+expansion/contraction (volume 140/3), circular frustum (35*pi/3), open shell,
+OBJ end extents, both length flags and rejection cases. General curved rail
+width, multiple support faces and STEP-to-BRep remain open.
+
+[CAD.sweepSections](CAD_CADSWEEPSECTIONS.ru.md), режим контакта 2:
+линейчатая геометрия по соответствующим рёбрам профиля и его
+масштабированной перенесённой копии. Требуются одно плоское сечение в
+начале, два одиночных прямых ребра, нормальные торцевые плоскости,
+положительные сонаправленные смещения и нулевые флаги размещения.
+Автоматический закон OCCT не используется: он сбрасывает предыдущие
+сечения и зависит от успешного неявного пересечения. CMake 3.10.3, OCCT
+7.6.3, Linux x64: в обоих режимах прошли расширение/сужение квадрата
+(140/3), круглый усечённый конус (35*pi/3), открытая оболочка, габариты
+OBJ, два флага сопоставления и недопустимые входы. Кривые направляющие
+ширины, многоопорный репер и STEP-to-BRep открыты.
+
 ## v0.3180 · Debugger frame readiness / Готовность кадра отладчика
 
 [DisVM](../../disVM/runtime/debugger/debug-events.md) replaces the four

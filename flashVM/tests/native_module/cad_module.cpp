@@ -8,6 +8,7 @@
 #include "flashvm/execution_mode.h"
 #include "flashvm/jit.h"
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -417,6 +418,7 @@ bool exercise(FVM_Runtime *runtime,const char *path,FVM_ExecutionMode mode)
     CHECK(profiles(context));
     CHECK(section_sweeps(context,box));
     CHECK(guided_sweeps(context,box));
+    CHECK(boundary_sweeps(context));
     CHECK(limit(context,box));
     CHECK(curves(context,box));
     CHECK(string_result(context,"mesh",Args()<<box<<0.1<<0.3,obj));

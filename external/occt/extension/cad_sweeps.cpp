@@ -100,7 +100,7 @@ static bool direction(Call &call,int first,gp_Dir &out)
 int sweep_sections(Call &call)
 {
     enum Frame { CorrectedFrenet, Frenet, Discrete, FixedBinormal, Parallel, Guide, Support };
-    enum GuideContact { GuideOrientation, GuideTouch };
+    enum GuideContact { GuideOrientation, GuideTouch, GuideBoundary };
     const unsigned int section_limit=16;
     const TopoDS_Shape *path=call.count()>=6 ? call.shape(1) : 0;
     bool solid=false,contact=false,orthogonal=false;
@@ -138,7 +138,7 @@ int sweep_sections(Call &call)
         guide=call.count()>=9 ? call.shape(6) : 0;
         if (!guide || guide->ShapeType()!=TopAbs_WIRE || guide->IsSame(*path) ||
             !call.flag(7,length_ratio) || !call.number(8,guide_contact) ||
-            (guide_contact!=GuideOrientation && guide_contact!=GuideTouch))
+            (guide_contact!=GuideOrientation && guide_contact!=GuideTouch && guide_contact!=GuideBoundary))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -180,6 +180,16 @@ int sweep_sections(Call &call)
             return FVM_INVALID_ARGUMENT;
         }
         sections.push_back(TopoDS::Wire(*section));
+    }
+    if (mode==Guide && guide_contact==GuideBoundary)
+    {
+        // EN: The straight rail law needs one explicitly placed section.
+        // RU: Для прямых направляющих нужно одно размещённое сечение.
+        if (sections.size()!=1 || contact || orthogonal)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        return sweep_rail_width(call,*path,*guide,sections[0],solid);
     }
     BRepOffsetAPI_MakePipeShell op(TopoDS::Wire(*path));
     switch (mode)

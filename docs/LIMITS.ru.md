@@ -1,5 +1,7 @@
 # Реестр ограничений
 
+**0.3181 · CAD.** [Ширина по прямым](../flashVM/doc/CAD_CADSWEEPSECTIONS.ru.md): режим контакта 2 принимает одно сечение, два одиночных открытых прямых ребра, нормальные торцевые плоскости, ненулевые сонаправленные смещения и масштаб от 1e-6 до 1e6. Флаги размещения — ноль. Проверка в [cad_rail_width.cpp](../external/occt/extension/cad_rail_width.cpp) и [sweep_sections](../external/occt/extension/cad_sweeps.cpp); отказ INVALID_ARGUMENT. [Регрессия](../flashVM/tests/native_module/cad_guided_sweeps.inc).
+
 **0.3178 · CAD.** [Реперы опоры и направляющей](../flashVM/doc/CAD_CADSWEEPSECTIONS.ru.md): прежний максимум 16 сечений. Опора — одна грань с общими невырожденными рёбрами осевой, флаги контакта направляющей только 0/1. Недопустимые аргументы дают INVALID_ARGUMENT, несовместимая геометрия может быть отклонена ядром. [Проверка](../flashVM/tests/native_module/cad_guided_sweeps.inc).
 
 **0.3144 · R55.** Имена экспортов Object и публикаций расширения — непустые имена WTF-8 с длиной в байтах; числовые индексы, `__proto__` и (для экспортов) повторные ключи отклоняются. Правила регистра текущего SWF сохраняются. Проверка: `native_module_object.inc`, тест `flashvm_tests_native_module_object`; отказ не изменяет опубликованные имена или существующие lease.
