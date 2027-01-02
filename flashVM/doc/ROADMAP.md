@@ -8,6 +8,33 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3180 · Debugger frame readiness / Готовность кадра отладчика
+
+[DisVM](../../disVM/runtime/debugger/debug-events.md) replaces the four
+25 ms read/reply attempts with one monotonic 100 ms deadline for each
+active socket command or pipe/socket reply. Native readiness and the
+shutdown FD drive the wait; idle transports keep their indefinite waits.
+The real pipe test checks 16 distinct reads, blocked output and shutdown.
+CMake 3.10.3: four of five focused CTests passed (native I/O deadline,
+remote reload, local debugger interpreter and JIT). The remote reload test
+runs both execution modes; the local tests use the linked compiler,
+source stops, stack, edits, stepping, isolated tasks and clean shutdown.
+The live Unix socket regression is registered but skipped on this host
+because socket creation is forbidden. Scoped native revision and cancellation
+test also passed independently.
+
+[DisVM](../../disVM/runtime/debugger/debug-events.ru.md) заменяет четыре
+попытки по 25 мс единым сроком 100 мс для активной команды сокета или
+ответа сокета/канала. Ожидание по готовности и дескриптору остановки, в
+простое — прежнее бессрочное ожидание. Тест настоящих каналов проверяет
+16 отдельных чтений, заблокированную запись и остановку. CMake 3.10.3:
+четыре из пяти целевых CTest прошли (срок, удалённая перезагрузка,
+локальный отладчик в обоих режимах). Перезагрузка проверена в обоих
+режимах, локальные тесты используют встроенный компилятор, точки,
+стек, правку, шаги, изолированные задачи и завершение. Проверка реального
+Unix-сокета зарегистрирована, но пропущена из-за запрета создания сокета
+на стенде. Независимый тест ревизий и отмены нативного локального отладчика также прошёл.
+
 ## v0.3179 · Scheduled and native roots / Корни таймеров и нативных регистраций
 
 [GC](GC_BACKGROUND.md) records actual retirement of registration captures,

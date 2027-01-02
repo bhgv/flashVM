@@ -8,6 +8,7 @@
 #include "fns.h"
 #include "interp.h"
 #include "internal.h"
+#include "io_deadline.h"
 #include "mounted_reload.h"
 #include <sys/socket.h>
 #include <sys/eventfd.h>
@@ -182,16 +183,19 @@ static void client_command(int client)
     size_t used = 0;
     size_t sent = 0;
     int complete = 0;
-    unsigned int attempts;
-    for (attempts = 0; attempts < 4 && used + 1 < sizeof(input); attempts++)
+    struct timespec deadline;
+    if (!dvm_debug_io_begin(&deadline))
     {
-        struct pollfd wait = {client, POLLIN, 0};
-        ssize_t bytes;
-        if (poll(&wait, 1, 25) <= 0)
+        return;
+    }
+    while (used + 1 < sizeof(input) &&
+           dvm_debug_io_wait(client, POLLIN, dvm_debug_service.stop_fd, &deadline))
+    {
+        ssize_t bytes = recv(client, input + used, sizeof(input) - used - 1, 0);
+        if (bytes < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
         {
             continue;
         }
-        bytes = recv(client, input + used, sizeof(input) - used - 1, 0);
         if (bytes <= 0)
         {
             return;
@@ -212,19 +216,22 @@ static void client_command(int client)
         return;
     }
     used = strlen(output);
-    for (attempts = 0; attempts < 4 && sent < used; attempts++)
+    if (!dvm_debug_io_begin(&deadline))
     {
-        struct pollfd wait = {client, POLLOUT, 0};
-        ssize_t bytes;
-        if (poll(&wait, 1, 25) <= 0)
+        return;
+    }
+    while (sent < used && dvm_debug_io_wait(client, POLLOUT, dvm_debug_service.stop_fd, &deadline))
+    {
+        ssize_t bytes = send(client, output + sent, used - sent, MSG_NOSIGNAL);
+        if (bytes < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
         {
             continue;
         }
-        bytes = send(client, output + sent, used - sent, MSG_NOSIGNAL);
-        if (bytes > 0)
+        if (bytes <= 0)
         {
-            sent += (size_t)bytes;
+            return;
         }
+        sent += (size_t)bytes;
     }
 }
 

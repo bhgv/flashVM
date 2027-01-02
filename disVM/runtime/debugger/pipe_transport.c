@@ -8,6 +8,7 @@
 #include "fns.h"
 #include "interp.h"
 #include "internal.h"
+#include "io_deadline.h"
 #include "mounted_reload.h"
 #include "thread_port.h"
 #include <poll.h>
@@ -248,18 +249,21 @@ static void reply(const char *output)
         return;
     }
     size_t sent = 0;
-    unsigned int attempt;
-    for (attempt = 0; attempt < 4 && sent < count; attempt++)
+    struct timespec deadline;
+    if (dvm_debug_io_begin(&deadline))
     {
-        struct pollfd wait = {dvm_debug_service.output, POLLOUT, 0};
-        ssize_t bytes;
-        if (poll(&wait, 1, 25) <= 0)
+        while (sent < count &&
+               dvm_debug_io_wait(dvm_debug_service.output, POLLOUT, dvm_debug_service.stop_fd, &deadline))
         {
-            continue;
-        }
-        bytes = write(dvm_debug_service.output, output + sent, count - sent);
-        if (bytes > 0)
-        {
+            ssize_t bytes = write(dvm_debug_service.output, output + sent, count - sent);
+            if (bytes < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
+            {
+                continue;
+            }
+            if (bytes <= 0)
+            {
+                break;
+            }
             sent += (size_t)bytes;
         }
     }

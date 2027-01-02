@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3180 · DisVM debugger.** [Frame readiness and event notifications](../disVM/runtime/debugger/debug-events.md): one deadline per active frame, interruptible by shutdown, no idle polling.
+
 **0.3179 · GC.** [Native registrations and lease retirement](../flashVM/doc/GC_BACKGROUND.md) and [timer root loss](../flashVM/doc/TIMERS.md) wake background work on actual removal, not continuing interval delivery.
 
 **0.3178 · R55.** [Guided and support-surface sweeps](../flashVM/doc/CAD_CADSWEEPSECTIONS.md): second guide wire with two correspondence modes, contact and existing surface-edge orientation. [CAD.edgePath](../flashVM/doc/CAD_CADEDGEPATH.md) keeps the edge geometry and its surface representation.

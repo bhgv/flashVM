@@ -17,6 +17,15 @@ if(DVM_RUNTIME_TESTS)
             "${CMAKE_CURRENT_SOURCE_DIR}/test_debug_reload_events.py" "$<TARGET_FILE:disvm>"
             "$<TARGET_FILE:limbo_dis>" "${u}/module")
         set_tests_properties(disvm_debug_reload_events PROPERTIES TIMEOUT 65 LABELS "native;debugger")
+        add_executable(disvm_test_debug_io_deadline "${root}/disVM/tests/debug_io_deadline.c")
+        target_include_directories(disvm_test_debug_io_deadline PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+        target_link_libraries(disvm_test_debug_io_deadline PRIVATE Threads::Threads)
+        add_test(NAME disvm_debug_io_deadline COMMAND disvm_test_debug_io_deadline)
+        set_tests_properties(disvm_debug_io_deadline PROPERTIES TIMEOUT 5 LABELS "native;debugger")
+        add_test(NAME disvm_debug_socket_deadline COMMAND "${PYTHON_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/test_debug_transport_deadline.py" "$<TARGET_FILE:disvm>"
+            "$<TARGET_FILE:limbo_dis>" "${u}/module")
+        set_tests_properties(disvm_debug_socket_deadline PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77 LABELS "native;debugger")
         if(DVM_RUNTIME_COMPILER)
             # EN/RU: Exercise the real scoped local debugger / Проверка штатного локального отладчика.
             set(local_debug_image "${CMAKE_CURRENT_BINARY_DIR}/limbo-local-debug.dis")

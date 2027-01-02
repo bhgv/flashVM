@@ -16,6 +16,14 @@ the latest state. An event carries no PID, command result, or snapshot data.
 EOF means the notification carrier closed. The command and reply streams keep
 their existing framing and session token rules.
 
+Since 0.3180 the socket command frame and the pipe/socket reply each
+use one 100 ms monotonic readiness deadline. Fragmented reads/writes and
+interrupted waits consume the remaining deadline instead of a fixed number
+of 25 ms attempts. The supervisor's separate shutdown FD interrupts this
+wait; it is not consumed by an I/O operation. Idle command and event waits
+remain indefinite, and a partial reply on a persistent pipe still closes
+its output instead of reusing a truncated frame.
+
 On Linux, pass the receiving end to the mounted IDE with `--fd-wait 10 FD` in
 the descriptor grants before `--`. It appears at `/.fd/10`. The grant waits
 for one readable chunk on that socket, and guest process cancellation interrupts
