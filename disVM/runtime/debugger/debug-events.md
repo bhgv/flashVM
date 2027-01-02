@@ -35,6 +35,15 @@ reports a closed or invalid key, cancellation or failure. Concurrent readers
 have independent cursors. Reload closes the previous key; another local
 launch cannot wake this scope. Notifications contain no guest objects.
 
+As of 0.3171, a ready revision and a zero-timeout check return directly
+under the native registry lock, without creating a cancellation subscription
+or retaining a wait record. Only a genuinely outstanding wait installs a
+cancellable tap; it rechecks the revision under the lock before sleeping.
+Invalid capabilities and absent cancellation scopes are rejected before
+admission. Concurrent readers retain separate cursors; closing the scope
+or requesting its native cancellation wakes the blocking reader without
+periodic status traffic. [Native regression](../../tests/debug_local_events.c).
+
 The desktop uses this call instead of its observation timer. The external
 supervisor also waits on readiness and an explicit shutdown event rather
 than periodically checking the command pipe.

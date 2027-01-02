@@ -29,6 +29,14 @@ static int events_stopping; /* Shutdown permanently closes admission. */
 static LocalEvent *events;                                      /* Live launch scopes. */
 
 
+/* EN: Accept only a terminated private 32-digit hexadecimal capability.
+ * RU: Принимать только завершённый нулём закрытый ключ из 32 hex-цифр. */
+static int valid_key(const char *key)
+{
+    return key && strspn(key, "0123456789abcdef") == 32 && key[32] == '\0';
+}
+
+
 /* EN: Find key while events_lock is held; returned record is borrowed.
  * RU: Найти key под events_lock; запись заимствуется. */
 static LocalEvent *find(const char *key)
@@ -77,6 +85,10 @@ static void wake_callback(void *state)
 /* EN/RU: See debugger.h. / См. debugger.h. */
 int dvm_debug_local_events_open(const char *key)
 {
+    if (!valid_key(key))
+    {
+        return 0;
+    }
     LocalEvent *event = calloc(1, sizeof(*event));
     pthread_condattr_t attributes;
     if (!event)
@@ -118,7 +130,7 @@ int dvm_debug_local_events_open(const char *key)
 /* EN/RU: See debugger.h. / См. debugger.h. */
 int dvm_debug_local_events_available(const char *key)
 {
-    if (!key || !*key)
+    if (!valid_key(key))
     {
         return 0;
     }
@@ -133,7 +145,7 @@ int dvm_debug_local_events_available(const char *key)
 /* EN/RU: See debugger.h. / См. debugger.h. */
 void dvm_debug_local_events_notice(const char *key)
 {
-    if (!key || !*key)
+    if (!valid_key(key))
     {
         return;
     }
@@ -170,6 +182,10 @@ static void close_locked(LocalEvent **link)
 /* EN/RU: See debugger.h. / См. debugger.h. */
 void dvm_debug_local_events_close(const char *key)
 {
+    if (!valid_key(key))
+    {
+        return;
+    }
     pthread_mutex_lock(&events_lock);
     for (LocalEvent **link = &events; *link; link = &(*link)->next)
     {
@@ -219,16 +235,24 @@ static int deadline_ms(struct timespec *deadline, int timeout)
 int64_t dvm_debug_local_events_recv(const char *key, int64_t after, int timeout, DVM_Cancel *cancel)
 {
     struct timespec deadline;
-    if (after < 0 || timeout < -1 || (timeout >= 0 && !deadline_ms(&deadline, timeout)))
+    if (!valid_key(key) || !cancel || after < 0 || timeout < -1 ||
+        (timeout > 0 && !deadline_ms(&deadline, timeout)))
     {
         return 0;
     }
     pthread_mutex_lock(&events_lock);
     LocalEvent *event = find(key);
-    if (!event || event->closed || after > event->revision)
+    if (!event || event->closed || after > event->revision || dvm_cancel_requested(cancel))
     {
         pthread_mutex_unlock(&events_lock);
         return 0;
+    }
+    /* Already ready or a one-shot check needs neither a pin nor a cancel tap. */
+    if (event->revision != after || !timeout)
+    {
+        const int64_t result = event->revision != after ? event->revision : -1;
+        pthread_mutex_unlock(&events_lock);
+        return result;
     }
     event->references += 2; /* Caller and cancellation state, independent of registry. */
     pthread_mutex_unlock(&events_lock);

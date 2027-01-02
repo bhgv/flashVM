@@ -784,6 +784,22 @@ endif()
 add_subdirectory(envelope)
 
 
+# Exercise actual scoped local-debugger waits and cancellation without a guest heap.
+# Проверить ожидание и отмену локального отладчика отдельно от гостевой кучи.
+if(BUILD_TESTING AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+ add_executable(disvm_test_local_debug_events tests/debug_local_events.c
+  runtime/debugger/local_events.c runtime/vfs/cancel.c runtime/vfs/notice.c
+  "${CMAKE_CURRENT_SOURCE_DIR}/../flashVM/ports/linux/channel_sync.c")
+ target_include_directories(disvm_test_local_debug_events PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "${CMAKE_CURRENT_SOURCE_DIR}/../flashVM/ports"
+  "${CMAKE_CURRENT_SOURCE_DIR}/../flashVM/include")
+ target_compile_definitions(disvm_test_local_debug_events PRIVATE _POSIX_C_SOURCE=200809L)
+ target_link_libraries(disvm_test_local_debug_events PRIVATE pthread)
+ add_test(NAME disvm_local_debug_events COMMAND disvm_test_local_debug_events)
+ set_tests_properties(disvm_local_debug_events PROPERTIES TIMEOUT 30)
+endif()
+
+
 # Native counts are an independent host library; fallback needs the selected port.
 add_library(disvm_refcount STATIC host/refcount.c)
 target_include_directories(disvm_refcount PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"

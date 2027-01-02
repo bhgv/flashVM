@@ -8,6 +8,24 @@ v0.1960 checkpoint for explicit Microphone capture and timed PCM publication alo
 В [реестре совместимости](COMPATIBILITY_STATUS.md#v01960) отмечена
 версия v0.1960 с явным захватом Microphone и публикацией PCM одновременно с видео.
 
+## v0.3171 · Local debugger event waits / Ожидание событий локального отладчика
+
+In-process Dis debugger returns ready revisions and one-shot checks without
+allocating a cancellation subscription. Outstanding waits remain cancellable
+and block without a periodic timer. Validate private event keys at the
+native boundary. A standalone CMake 3.10 native test covers independent
+readers, notification races, cancellation, close and shutdown without a
+managed heap.
+
+Внутрипроцессный отладчик Dis возвращает готовые ревизии и однократные
+проверки без выделения подписки отмены. Ожидающие вызовы отменяемы и блокируются
+без периодического таймера. На нативной границе проверяются ключи областей.
+Самостоятельный тест CMake 3.10 проверяет независимых читателей, гонки событий,
+отмену, закрытие и остановку без управляемой кучи.
+
+[Events](../../disVM/runtime/debugger/debug-events.md) ·
+[События](../../disVM/runtime/debugger/debug-events.ru.md).
+
 ## v0.3170 · Traced string reference loss / Потеря ссылок на строки
 
 Checked property and operand/root retirement detects loss of traced owned
