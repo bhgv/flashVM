@@ -4,15 +4,20 @@
  */
 
 
-/* [GC:] EN: Keep the exact polling cadence. Do not elide a debugger stop,
- * worker check or collection point, even when it falls on the consumer.
- * RU: Сохранять точные проверки отладчика, рабочего потока и сборщика,
- * в том числе в позиции потребителя результата. */
-static bool direct_interval(const Invocation &state, size_t count)
+/* [GC:] EN: Admit count ABC instructions in state without skipping an
+ * observable poll. A rooted call chain may span an input poll because GC
+ * activation returns immediately in that turn. Each guest effect requires
+ * the caller to check eligibility again before advancing the frame.
+ * RU: Допустить count команд ABC в state без пропуска наблюдаемого опроса.
+ * Цепочка с корнями в кадре может пройти опрос при вводе: активация GC
+ * в этом проходе сразу возвращается. После каждого эффекта нужно повторно
+ * проверить допуск, прежде чем менять состояние кадра. */
+static bool direct_interval(const Invocation &state, size_t count, bool rooted_chain = false)
 {
     const FVM_Context &context = *state.context;
     const unsigned long phase = state.steps & FVM_JIT_POLL_MASK;
-    return phase && count <= FVM_JIT_POLL_MASK + 1 - phase &&
+    const bool within_poll = phase && count <= FVM_JIT_POLL_MASK + 1 - phase;
+    return (within_poll || (rooted_chain && context.gc_background.input)) &&
         !context.worker && !context.exception_pending && !context.fault_pending &&
         !context.execution_mode.breakpoint_busy && !context.execution_mode.replay_depth &&
         !context.execution_mode.breakpoint_step && !context.crash.source_step.armed &&

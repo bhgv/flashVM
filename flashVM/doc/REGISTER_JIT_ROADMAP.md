@@ -13,12 +13,11 @@ and entries into ordinary handlers for dynamic operations.
 The implementation order is **x64 → ARM64 → ARM32 → x86 → RISC‑V 64 → RISC‑V 32**.
 Record acceptance and benchmark results separately for each port.
 
-## Remaining work after v0.3156
+## Remaining work after v0.3163
 
-1. Extend combined calls to interleaved arithmetic and effectful producers.
-   Preserve getters and user conversions. Carry inlined
-   call state through loop checkpoints. Extend loops with changing receivers
-   and dynamic accesses.
+1. Extend combined arithmetic and calls to dynamic accesses with more general
+   control flow. Carry inlined call state through native loop checkpoints when
+   receivers change. Pass Number values in registers through more typed calls.
 2. Finish the common dispatcher exit route. Reuse the IR, allocator and
    leaf contract. Specify live reference maps before admitting mutable
    references held only in machine registers.
@@ -2305,6 +2304,44 @@ v0.3154 base. Two runs of 800 warm switches per build and mode provided
 The register-mode median rose while its p95 fell. Its input-handling
 CPU median also rose from 4.467 to 4.989 ms. Control-mode times varied
 between replays.
+
+### v0.3163 · Arithmetic between x64 getters and calls
+
+A property chain accepts complete numeric assignments before the next receiver
+load and numeric expressions in its arguments. SSE2 evaluates each pure interval
+in ABC order. Intermediate Number values live in XMM within the interval. The
+interval publishes final locals and the ordinary dynamic call receives AVM2 values.
+
+The frame holds preceding stores before each effectful operation. Getters and
+calls publish reference results in rooted frame locals. A stop immediately after
+a getter hands its value to the original operand stack. A failed numeric guard
+resumes at the start of that computation, with earlier getters already complete.
+Exception positions and charged work match the original ABC.
+
+[Chain planner](../src/avm2/register_jit/register_property_chain.inc) ·
+[Argument evaluation](../src/avm2/register_jit/register_receiver_arguments.inc) ·
+[Roots and continuations](../src/avm2/register_jit/register_receiver_runtime.inc) ·
+[Tests](../tests/avm2_register_receivers.inc)
+
+Run `flashvm_tests_avm2_register_callee_bounds --require-register-callee-bounds`
+to require native entry and check guards before and after the second getter,
+a getter exception, and charged work at every cutoff of the short case. The
+repeated case changes receivers on each of 129 iterations and crosses normal poll
+points. The method's call plan executes the loop backedge.
+
+#### x64 property chains across input poll boundaries
+
+During native input the GC already defers activation polls. A property chain
+with rooted locals can cross such a boundary without sending intermediate
+operands to the ordinary handlers. The instruction counter retains the ABC
+poll phase. After each getter or call the chain checks the input state, budget
+and observers again. When a callback ends deferral or enables a debugger,
+the chain hands its result to the original continuation. Tests include a
+getter changing the input state before the next numeric interval.
+
+[Admission](../src/avm2/register_jit/register_direct_runtime.inc) ·
+[Call exits](../src/avm2/register_jit/register_receiver_runtime.inc) ·
+[Poll boundary tests](../tests/avm2_register_receivers.inc)
 
 ## 2. Establish the shared porting contract
 

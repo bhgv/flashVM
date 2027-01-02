@@ -25,6 +25,10 @@
 #define FVM_INVOKE_PREFIX 0x00800000U /* Local transfers are included before the call's loads. */
 #define FVM_INVOKE_SCRATCH 8U        /* Larger scattered lists use ordinary operand loads. */
 
+#define FVM_CHAIN_SCATTERED 0U    /* Arguments copied from scattered locals or literals. */
+#define FVM_CHAIN_SPAN 1U         /* Arguments borrowed from consecutive locals. */
+#define FVM_CHAIN_NUMERIC_BASE 2U /* First index into the trailing numeric argument records. */
+
 #define FVM_READ_LOCAL 0x40000000U /* Direct property read with a separate store continuation. */
 #define FVM_READ_BRANCH 0x10000000U /* Getter result consumed by a local test and forward branch. */
 #define FVM_READ_PCS 65536U         /* Low 16 bits hold a verified PC, the rest hold flags. */

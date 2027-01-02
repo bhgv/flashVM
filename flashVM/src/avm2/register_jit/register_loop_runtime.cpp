@@ -127,6 +127,14 @@ struct RegisterLoopFrame
                                 const FVM_Value *args, FVM_Value &result);
 
 
+    /* [GC:] EN: Evaluate count operands into scratch and publish numeric
+     * locals in state. Return false on a guard miss before changing the frame.
+     * RU: Вычислить count операндов в scratch и записать числа в кадр state.
+     * При отказе проверки вернуть false до изменений кадра. */
+    static bool evaluate_arguments(Invocation &state, const RegisterCallArguments &arguments,
+                                   size_t count, FVM_Value *scratch);
+
+
     /* [GC:] EN: Carry the receiver from its producer to the consuming property operation.
      * RU: Передать вычисленного получателя из источника в операцию-потребитель. */
     static FVM_Result invoke_receiver(Invocation &state, unsigned int plan,

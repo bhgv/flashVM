@@ -269,7 +269,7 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
         taken.branch = FVM_JIT_REGISTER_ROUTE;
         taken.target = labels[site.branch];
         taken.register_pc = static_cast<unsigned int>(site.branch);
-        if (site.routes() - site.argument_stages - (site.argument_resume != 0) == 3)
+        if (site.routes() - site.argument_stages - site.argument_guards - (site.argument_resume != 0) == 3)
         {
             FVM_JitAction &test = code.actions[index];
             test.offset = index++;
@@ -294,6 +294,14 @@ void emit_direct_site(const RegisterDirectSite &site, FVM_JitCode &code,
         {
             RegisterPropertyStage stage;
             std::memcpy(&stage, record, sizeof(stage));
+            if (stage.operands >= FVM_CHAIN_NUMERIC_BASE)
+            {
+                FVM_JitAction &guard = code.actions[index];
+                guard.offset = index++;
+                guard.branch = FVM_JIT_REGISTER_ROUTE;
+                guard.register_pc = stage.first;
+                guard.target = labels[stage.first];
+            }
             FVM_JitAction &resume = code.actions[index];
             resume.offset = index++;
             resume.branch = FVM_JIT_REGISTER_ROUTE;

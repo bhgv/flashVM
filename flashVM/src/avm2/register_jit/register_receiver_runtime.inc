@@ -22,6 +22,44 @@ FVM_Result RegisterLoopFrame::invoke_producer(Invocation &state, size_t pc, size
 }
 
 
+/* [GC:] EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
+bool RegisterLoopFrame::evaluate_arguments(Invocation &state, const RegisterCallArguments &arguments,
+                                           size_t count, FVM_Value *scratch)
+{
+    const Instruction *const code = state.operations;
+    Activation &activation = state.activation;
+    const FVM_Value *const locals = activation.locals_.begin();
+    typedef int (*Evaluate)(const FVM_Value *, RegisterDrawOutput *);
+    const FVM_JitCode &group = *state.code->blocks.back().code;
+    const unsigned char *entry = static_cast<const unsigned char *>(group.memory) + arguments.entry;
+    Evaluate evaluate = 0;
+    std::memcpy(&evaluate, &entry, sizeof(evaluate));
+    RegisterDrawOutput values;
+    if (!evaluate(locals, &values))
+    {
+        return false;
+    }
+    for (size_t i = 0; i < arguments.stores; ++i)
+    {
+        FVM_Value value;
+        fvm_value_number(&value, values.locals[i]);
+        activation.store_local(arguments.targets[i], value);
+    }
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (arguments.numeric & (1U << i))
+        {
+            fvm_value_number(scratch + i, values.arguments[i]);
+        }
+        else
+        {
+            invoke_operand(code[arguments.loads[i]], locals, scratch[i]);
+        }
+    }
+    return true;
+}
+
+
 /* EN/RU: See RegisterLoopFrame. / См. RegisterLoopFrame. */
 FVM_Result RegisterLoopFrame::invoke_receiver(Invocation &state, unsigned int plan,
                                                const RegisterCallArguments *arguments, const unsigned char *stages)
@@ -33,8 +71,9 @@ FVM_Result RegisterLoopFrame::invoke_receiver(Invocation &state, unsigned int pl
     const bool source_key = invoke_late(access.opcode);
     const size_t source_count = invoke_read(access.opcode) ? 0 : access.arguments;
     const size_t first = arguments ? arguments->first : producer - source_count - 1 - source_key;
+    const bool rooted_chain = arguments && arguments->stages;
     state.next = first;
-    if (!direct_interval(state, tail + 1 - first))
+    if (!direct_interval(state, tail + 1 - first, rooted_chain))
     {
         return FVM_OK;
     }
@@ -43,18 +82,40 @@ FVM_Result RegisterLoopFrame::invoke_receiver(Invocation &state, unsigned int pl
     const FVM_Value *const locals = activation.locals_.begin();
     FVM_Value argument_values[FVM_INVOKE_SCRATCH], key, receiver;
     FVM_Result status;
-    if (arguments && arguments->stages)
+    if (rooted_chain)
     {
         RegisterPropertyStage stage;
+        const unsigned char *const numeric = stages + arguments->stages * sizeof(stage);
         std::memcpy(&stage, stages, sizeof(stage));
         for (size_t i = 0; i < arguments->stages; ++i)
         {
-            status = invoke_producer(state, stage.call, stage.first, stage.span, argument_values, receiver);
+            if (stage.operands >= FVM_CHAIN_NUMERIC_BASE)
+            {
+                RegisterCallArguments operands;
+                const size_t index = stage.operands - FVM_CHAIN_NUMERIC_BASE;
+                std::memcpy(&operands, numeric + index * sizeof(operands), sizeof(operands));
+                const Instruction &op = code[stage.call];
+                const size_t count = invoke_read(op.opcode) ? 0 : op.arguments;
+                if (!evaluate_arguments(state, operands, count, argument_values))
+                {
+                    return FVM_OK;
+                }
+                if (invoke_late(op.opcode))
+                {
+                    invoke_operand(code[operands.target + 1], locals, key);
+                }
+                status = invoke_at(state, stage.call, locals[code[operands.target].index], key, argument_values, receiver);
+            }
+            else
+            {
+                status = invoke_producer(state, stage.call, stage.first, stage.operands == FVM_CHAIN_SPAN,
+                    argument_values, receiver);
+            }
             if (status != FVM_OK)
             {
                 return status;
             }
-            if (!direct_interval(state, tail + 1 - state.next))
+            if (!direct_interval(state, tail + 1 - state.next, rooted_chain))
             {
                 activation.stack_.push_back(receiver);
                 return FVM_OK;
@@ -64,7 +125,7 @@ FVM_Result RegisterLoopFrame::invoke_receiver(Invocation &state, unsigned int pl
             {
                 std::memcpy(&stage, stages, sizeof(stage));
             }
-            const size_t next = i + 1 < arguments->stages ? stage.first : arguments->target;
+            const size_t next = i + 1 < arguments->stages ? stage.first : arguments->resume;
             status = admitted_moves(state, state.next, next - state.next, &receiver);
             if (status != FVM_OK)
             {
@@ -111,42 +172,15 @@ FVM_Result RegisterLoopFrame::invoke_receiver(Invocation &state, unsigned int pl
     FVM_ObjectRootScope root(unrooted ? state.context : 0, unrooted ? receiver.object : 0);
 
     const FVM_Value *args = argument_values;
-    if (arguments && !arguments->stages)
+    if (arguments && (arguments->numeric || arguments->stores))
     {
-        typedef int (*Evaluate)(const FVM_Value *, RegisterDrawOutput *);
-        const FVM_JitCode &group = *state.code->blocks.back().code;
-        const unsigned char *entry = static_cast<const unsigned char *>(group.memory) + arguments->entry;
-        Evaluate evaluate = 0;
-        std::memcpy(&evaluate, &entry, sizeof(evaluate));
-        RegisterDrawOutput values;
-        if (!evaluate(locals, &values))
+        if (!evaluate_arguments(state, *arguments, count, argument_values))
         {
-            /* [GC:] EN: Resume after the producer or after the stores already
-             * committed above. The leaf made no guest-visible changes.
-             * RU: Продолжить после источника или уже выполненных записей.
-             * Машинная функция не меняла видимое скрипту состояние. */
             if (unrooted)
             {
                 activation.stack_.push_back(receiver);
             }
             return FVM_OK;
-        }
-        for (size_t i = 0; i < arguments->stores; ++i)
-        {
-            FVM_Value value;
-            fvm_value_number(&value, values.locals[i]);
-            activation.store_local(arguments->targets[i], value);
-        }
-        for (size_t i = 0; i < count; ++i)
-        {
-            if (arguments->numeric & (1U << i))
-            {
-                fvm_value_number(argument_values + i, values.arguments[i]);
-            }
-            else
-            {
-                invoke_operand(code[arguments->loads[i]], locals, argument_values[i]);
-            }
         }
     }
     else

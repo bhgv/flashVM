@@ -15,6 +15,7 @@
 #include "flashvm/source_debug.h"
 #include "flashvm/crash.h"
 #include "flashvm/raster.h"
+#include "flashvm/native_lease.h"
 #include <fstream>
 #include <iterator>
 #include <limits>
@@ -299,6 +300,10 @@ int main(int argc, char **argv)
     {
         return benchmark_receiver_argument(ReceiverChain) ? 0 : 1;
     }
+    if (argc == 2 && std::strcmp(argv[1], "--benchmark-mixed-property-chain") == 0)
+    {
+        return benchmark_receiver_argument(ReceiverMixedChain) ? 0 : 1;
+    }
     if (argc == 3 && std::strcmp(argv[1], "--benchmark-forward-calls") == 0)
     {
         const bool skipped = std::strcmp(argv[2], "skipped") == 0;
@@ -319,7 +324,8 @@ int main(int argc, char **argv)
     {
         return benchmark(install_source_probe) ? 0 : 1;
     }
-    if (!verify_receivers(require) || !verify_resumed_paths(require) || !verify_forward_paths(require) ||
+    if (!verify_receivers(require) || !verify_mixed_receiver_loop(require) ||
+        !verify_resumed_paths(require) || !verify_forward_paths(require) ||
         !verify_dependent_invokes(require) || !verify_bounded_invokes(require) || !verify_invoke(require, true) || !verify_invoke(require, false) ||
         !verify_graphics_stops() || !verify_graphics_calls(require) || !verify_draw(require) || !verify_method_returns(require) || !verify_method_return_limit(require) ||
         !verify_counted_returns(require) || !verify_general_returns(require) || !verify_nested_fields(require) ||

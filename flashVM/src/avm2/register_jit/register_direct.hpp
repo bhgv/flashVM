@@ -18,15 +18,16 @@ namespace fvm_avm2
  * RU: Линейная цепочка локальных пересылок либо вызов с возможным потребителем. */
 struct RegisterDirectSite
 {
-    size_t first;   /* First load and ordinary fallback PC. */
-    size_t call;    /* Verified property call or zero for local transfers. */
-    size_t exit;    /* Fallthrough after consuming the result. */
-    size_t branch;  /* Optional second continuation, zero when absent. */
-    unsigned int leaf;  /* Draw descriptor offset or local predicate flags. */
-    fvm_pen::Operation pen; /* Numeric Graphics operation or None for pane calls and moves. */
-    unsigned int arguments; /* One plus the numeric argument descriptor offset, or zero. */
-    unsigned int argument_resume; /* Receiver reload after committed temporary stores. */
-    unsigned int argument_stages; /* Producer continuations in a property chain. */
+    size_t first;                  /* First load and ordinary fallback PC. */
+    size_t call;                   /* Verified property call or zero for local transfers. */
+    size_t exit;                   /* Fallthrough after consuming the result. */
+    size_t branch;                 /* Optional second continuation, zero when absent. */
+    unsigned int leaf;             /* Draw descriptor offset or local predicate flags. */
+    fvm_pen::Operation pen;        /* Numeric Graphics operation or None for pane calls and moves. */
+    unsigned int arguments;        /* One plus the numeric argument descriptor offset, or zero. */
+    unsigned int argument_resume;  /* Consumer interval after committed temporary stores. */
+    unsigned int argument_stages;  /* Producer continuations in a property chain. */
+    unsigned int argument_guards;  /* Additional numeric guard continuations in the chain. */
 
 
     /* EN: Initialize an ordinary site before attaching any numeric arguments.
@@ -34,7 +35,7 @@ struct RegisterDirectSite
     RegisterDirectSite(size_t start = 0, size_t invoke = 0, size_t end = 0, size_t alternate = 0,
                        unsigned int flags = 0, fvm_pen::Operation operation = fvm_pen::None)
         : first(start), call(invoke), exit(end), branch(alternate), leaf(flags), pen(operation),
-          arguments(0), argument_resume(0), argument_stages(0)
+          arguments(0), argument_resume(0), argument_stages(0), argument_guards(0)
     {
     }
 
@@ -52,9 +53,10 @@ struct RegisterDirectSite
      * RU: Посчитать штатные продолжения для частично выполненных операций. */
     size_t routes() const
     {
+        const size_t chain_routes = argument_stages + argument_guards + (argument_resume != 0);
         if (!branch)
         {
-            return 1 + argument_stages;
+            return 1 + chain_routes;
         }
         if (call && (leaf & FVM_INVOKE_LOCAL) && (leaf & FVM_INVOKE_TEST))
         {
@@ -62,10 +64,10 @@ struct RegisterDirectSite
         }
         if (computed_receiver())
         {
-            return (exit == call + 1 ? 2 : 3) + (argument_resume != 0);
+            return (exit == call + 1 ? 2 : 3) + chain_routes;
         }
         return ((!call && (leaf & FVM_READ_LOCAL) && (leaf & (FVM_READ_BRANCH | FVM_READ_EQUAL))) ? 3 : 2) +
-            argument_stages;
+            chain_routes;
     }
 };
 
@@ -144,6 +146,7 @@ struct RegisterCallArguments
     unsigned int numeric; /* Bit set for each argument evaluated by the leaf. */
     unsigned int stages; /* Number of trailing property-stage descriptors. */
     unsigned int stores; /* Numeric temporaries published after the leaf succeeds. */
+    unsigned int resume; /* First uncommitted consumer instruction after producer stores. */
     unsigned int loads[FVM_INVOKE_SCRATCH]; /* First instruction of each original argument. */
     unsigned int targets[FVM_DRAW_SAVED]; /* Locals assigned by the numeric prefix. */
 };
@@ -155,7 +158,7 @@ struct RegisterPropertyStage
 {
     unsigned int first; /* First load preceding the property instruction. */
     unsigned int call; /* Original property PC. Resume at call + 1 after an observer. */
-    bool span; /* Arguments occupy consecutive rooted locals. */
+    unsigned int operands; /* Scattered, contiguous, or an index into the numeric operands. */
 };
 
 
