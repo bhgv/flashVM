@@ -253,6 +253,18 @@ bool limit(FVM_Context *context,const std::string &box)
     CHECK(string_result(context,"cadFace",Args()<<w,target));
     CHECK(string_result(context,"cadPrismLimit",Args()<<box<<face<<top<<target<<0.0<<0.0<<1.0<<1.0,result));
     CHECK(near_volume(context,result,1020.0,1e-5));
+    std::ostringstream grid;
+    for (int u=0;u<4;++u)
+    {
+        for (int v=0;v<4;++v)
+        {
+            const double x=10.0*u/3,y=10.0*v/3;
+            grid<<x<<' '<<y<<' '<<14+0.02*(x*x+y*y)<<' ';
+        }
+    }
+    CHECK(string_result(context,"cadSurface",Args()<<4.0<<4.0<<grid.str(),target));
+    CHECK(string_result(context,"cadPrismLimit",Args()<<box<<face<<top<<target<<0.0<<0.0<<1.0<<1.0,result));
+    CHECK(near_volume(context,result,1000+4*(4+0.04*28.0/3),0.05));
     CHECK(near_volume(context,box,1000,1e-6));
     return true;
 }

@@ -1,5 +1,7 @@
 # cadPrismLimit
 
+The regression exercises removal between base faces, addition to a separate planar face and addition to a fitted curved B-spline face; this is not a guarantee for every possible limiting surface.
+
 [Русский](CAD_CADPRISMLIMIT.ru.md) · [CAD module](CAD_MODULE.md)
 
 Build an additive or subtractive prism feature to a limiting face.

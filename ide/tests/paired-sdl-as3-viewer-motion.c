@@ -210,6 +210,22 @@ static void motion(SDL_Renderer *renderer)
         puts("PASS visible loading meter");
         printf("mesh first visible ms=%u\n", SDL_GetTicks()-load_begin);
         measurement("load_ms",SDL_GetTicks()-load_begin,0);
+        if (getenv("FVM_TEST_ASSET_STATIC"))
+        {
+            puts("PASS shared static model file dialog");
+            ++round;
+            if (limit && round < strtoul(limit,NULL,10))
+            {
+                prior = now;
+                saw_loading = 0;
+                step = 3;
+                click(248,142);
+                return;
+            }
+            close_native_window(renderer);
+            step = 9;
+            return;
+        }
         if (embedded)
         {
             prior = now;

@@ -1,8 +1,10 @@
 # Exact CAD native module
 
+[Flange model and generator](../../ide/as3/models/README.md) use the public C ABI to model and export OBJ.
+
 [Русский](CAD_MODULE.ru.md) · [Building the kernel](../../external/occt/README.md) · [Stateful C ABI](NATIVE_MODULE_STACK.md)
 
-The optional module keeps exact OCCT BRep shapes in native state and exposes operations through the same rooted, Lua-like local stack ABI as other modules. The VM owns only counted string identifiers and generated OBJ text, not native pointers. The mesh layer is display/export only; edits operate on exact geometry. No GPU or system CAD installation is required. STEPcode remains independent.
+The optional module keeps exact OCCT BRep shapes in native state and exposes operations through the same rooted, Lua-like local stack ABI as other modules. The VM owns only counted string identifiers and generated OBJ text, not native pointers. The mesh layer is display/export only; edits operate on exact geometry. Smooth normals are stored in OBJ, but the simple AS3 OBJ viewer currently validates their indices and uses flat triangle lighting, not interpolated normals. No GPU or system CAD installation is required. STEPcode remains independent.
 
 A trusted host loads the absolute module path and registers the selected exports. Each open owns up to 128 shapes; release unused handles with cadDrop/cadClear. Owner detachment or module close releases them all; ordinary VM GC cannot infer whether a native shape is still wanted from a plain string. Identifiers are session-scoped, not authorization tokens or permanent topology names. Numeric input parameters are finite and bounded to ±1e6. At most 512 input points, 50,000 unique topological subshapes per accepted result, 300,000 mesh vertices, 200,000 triangles, 16 MiB OBJ text. These are admission/output limits, not a hard OCCT heap or CPU quota: the kernel may allocate before checking the result. Calls are synchronous. Remote DisVM transport, arbitrary section orientation control, material/texture export, STEP-to-BRep conversion, parametric history, stable topology naming and IDE CAD editing tools are not implemented.
 

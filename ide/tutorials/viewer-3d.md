@@ -1,5 +1,7 @@
 # 3D workshop. Inspect models and pose the skeleton
 
+[CAD flange](../as3/models/README.md) is a 2418-triangle OBJ generated from exact BRep.
+
 **0.3120 · glTF.** Open [manta-ray-rigged.gltf](../as3/models/README.md) from the shared dialog. The camera starts and resets at 48° for a broad, shallow skeleton. Other models retain 14°. Only bind pivots enter the calculation so a pose change cannot alter the reset angle.
 
 **0.3117 · Changing a model.** The IDE runs a synchronous full System.gc() before fetching a chosen file. After a successful VFS transfer of a supported model it stops playback, drops the old source, clip, bones and native geometry and collects again before parsing. A malformed replacement can therefore leave an empty viewport. Use Open again. Motion keeps the rig and validates the new clip before switching. The viewer collects temporary data after the callback returns and releases the active model on close. A full pass can pause the UI. It reclaims unreachable VM values, with no promise that the process will return memory to the OS immediately.

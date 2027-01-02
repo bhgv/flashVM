@@ -1,5 +1,7 @@
 # Global project help
 
+**0.3142 · IDE.** [CAD flange](../ide/as3/models/README.md). Original exact CAD model, generated through the native extension and saved as text OBJ.
+
 **0.3141 · R55.** [Exact profiles and placement](../flashVM/doc/CAD_MODULE.md). Circles, ellipses, circular arcs, polynomial Bezier curves, joined wires, planar holes and independent placement transforms.
 
 **0.3140 · R55.** [Exact CAD native module](../flashVM/doc/CAD_MODULE.md). Optional vendored OCCT; exact BRep modeling, sweeps, loft, surface offsets, Boolean, fillets, chamfers, smoothed display mesh.

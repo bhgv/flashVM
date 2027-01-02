@@ -1,5 +1,22 @@
 # 3D test assets and independent motion examples
 
+**0.3142 · CAD flange.** [cad-flange.obj](cad-flange.obj) is an original text
+model built through the public CAD ABI. Six bolt holes, a central bore and
+a raised hub; exact volume 262.29157065, 2414 vertices and 2418 triangles
+in the Linux x64 mesh. After welding coincident seam points there are 1197
+vertices and every edge has two oppositely oriented sides. The OBJ has
+smooth normals; exact geometry lives in CAD while constructing it. The simple OBJ viewer still uses flat triangle lighting.
+
+Build `fvm_cad_flange` with `-DFVM_BUILD_OCCT_CAD=ON`, then run with
+the absolute module path and OBJ output name:
+`./fvm_cad_flange /absolute/sdk/lib/libfvm_cad.so cad-flange.obj`.
+The [generator](cad_flange.c) does not link to OCCT directly.
+The [mesh check](../../tests/check_cad_asset.py) verifies normal orientation,
+closure after welding seams and volume (0.5% tolerance). Open the resulting
+OBJ through the IDE shared file dialog. This is a static mechanical part,
+not a skeletal model.
+
+
 ## 0.3132 · Shore crab and jumping spider
 
 The [generator](shore_rigs.py) builds two original models. Each has a continuous weighted mesh, eight two-segment legs and two 49-key clips at 24 Hz, including the loop seam. Their alternating support groups follow authored keyframes. There is no foot contact solver.
